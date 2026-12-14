@@ -23,7 +23,8 @@ class PasswordChangeOwnershipTest(unittest.TestCase):
             self.assertNotIn(forbidden, owner)
 
     def test_all_hosts_enter_shared_requests_and_keep_modes(self):
-        desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
+        desktop_dir = ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose'
+        desktop = '\n'.join(p.read_text() for p in sorted(desktop_dir.glob('*.kt')))
         self.assertIn('PasswordChangeSurfaceContent(PasswordChangeSurface.Workflow(', desktop)
         for phase in ('INPUT', 'INVALID_INPUT', 'WORKING', 'CHANGED', 'FAILED'):
             self.assertIn('DesktopPasswordChange.Status.' + phase + ' -> PasswordChangePhase.' + phase, desktop)

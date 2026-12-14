@@ -4,7 +4,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMON = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
-HOST = ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt'
+DESKTOP_COMPOSE = ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose'
+
+
+def _host_text():
+    return '\n'.join(p.read_text() for p in sorted(DESKTOP_COMPOSE.glob('*.kt')))
 
 
 class OperationNoticeOwnershipTest(unittest.TestCase):
@@ -18,7 +22,7 @@ class OperationNoticeOwnershipTest(unittest.TestCase):
         self.assertIn('onConfirm = notice::confirm, onDismiss = notice.onDismiss', owner)
 
     def test_desktop_exhaustively_maps_engine_outcomes_without_presentation(self):
-        host = HOST.read_text()
+        host = _host_text()
         for outcome in ('DELETED', 'COUNTER_ADVANCED', 'PIN_SAVED', 'ADDED', 'REPLACED', 'SAVE_FAILED'):
             self.assertIn('DesktopEntryTransaction.Result.' + outcome + ' -> VaultTransactionOutcome.' + outcome, host)
         for phase in ('WRITING', 'SAVED', 'EXISTS', 'FAILED'):

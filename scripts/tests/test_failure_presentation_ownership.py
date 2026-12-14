@@ -4,12 +4,16 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMON = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultFailureStrings.kt'
-HOST = ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt'
+DESKTOP_COMPOSE = ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose'
+
+
+def _host_text():
+    return '\n'.join(p.read_text() for p in sorted(DESKTOP_COMPOSE.glob('*.kt')))
 
 
 class FailurePresentationOwnershipTest(unittest.TestCase):
     def test_host_exhaustively_maps_failures_without_wording(self):
-        host = HOST.read_text()
+        host = _host_text()
         for engine, target, cases in (
             ('DesktopEntryCreation.Failure', 'EntryFailureKind', ('INVALID_INPUT', 'SAVE_FAILED')),
             ('DesktopEntryEditing.Failure', 'EntryFailureKind', ('INVALID_INPUT', 'SAVE_FAILED')),
@@ -27,7 +31,7 @@ class FailurePresentationOwnershipTest(unittest.TestCase):
         self.assertNotIn('error = when (exportRequest.failure)', host)
 
     def test_recovery_copy_has_one_owner_and_no_exception_payload(self):
-        host, common = HOST.read_text(), COMMON.read_text()
+        host, common = _host_text(), COMMON.read_text()
         for sentence in ('The original entry was retained', 'A partial file may remain',
                          'A missing, invalid or outdated enrollment also requires password unlock.',
                          'Saving pauses other edits and runs in the background.'):

@@ -98,6 +98,10 @@ import com.fairuniversal.offlineotp.ui.vault.VaultArtwork
  */
 abstract class ComposeDialogHost(private val activity: Activity) : AbstractComposeView(activity) {
 
+    init {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+    }
+
     private var attachedTo: ViewGroup? = null
     private var dismissListener: (() -> Unit)? = null
     var dismissals: Int = 0
@@ -165,10 +169,6 @@ class BiometricEnableComposeView(
         return onConfirm(password)
     }
 
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
     @Composable
     override fun Content() {
         ForestTheme {
@@ -200,10 +200,6 @@ class DeleteConfirmationComposeView(
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
 
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
     @Composable
     override fun Content() {
         ForestTheme {
@@ -227,9 +223,6 @@ class ThunderbirdImportComposeView(
     private val onConfirm: () -> Unit,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -254,10 +247,6 @@ class PinEntryComposeView(
     private val onDismiss: () -> Unit,
     private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -292,10 +281,6 @@ class CounterEntryComposeView(
     private val onDismiss: () -> Unit,
     private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -332,10 +317,6 @@ class ThumbnailPickerComposeView(
         VaultArtwork { name -> loader(name)?.asImageBitmap() }
     }
 
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
     @Composable
     override fun Content() {
         ForestTheme {
@@ -363,10 +344,6 @@ class HideableNoticeComposeView(
     private val onHiddenChanged: (Boolean) -> Unit,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -396,10 +373,6 @@ class EntryCopyComposeView(
     private val message: String? = null
 ) : ComposeDialogHost(activity) {
 
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
     @Composable
     override fun Content() {
         ForestTheme {
@@ -424,10 +397,6 @@ class EmailDetailsComposeView(
     private val onEditPasswords: (() -> Unit)? = null,
     private val strings: SharedEmailDetailsStrings
 ) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -454,10 +423,6 @@ class EmailSettingsComposeView(
     private val onDismiss: () -> Unit,
     private val strings: EmailDialogStrings = EmailDialogStrings()
 ) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -488,10 +453,6 @@ class EmailPasswordComposeView(
     private val strings: EmailDialogStrings = EmailDialogStrings()
 ) : ComposeDialogHost(activity) {
 
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
     @Composable
     override fun Content() {
         var errorText by remember { mutableStateOf<String?>(null) }
@@ -520,10 +481,6 @@ class EntryDetailsComposeView(
     private val confirmLabel: String,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -557,10 +514,6 @@ class EmailImportPasswordComposeView(
         if (!succeeded && dismissals == 0) { consumed = false; failed = true }
     }
 
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
     @Composable
     override fun Content() {
         ForestTheme {
@@ -585,7 +538,6 @@ class SearchFieldsComposeView(
     private val onSaved: () -> Unit,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
 
     override fun onHostDismissed() { flow.close() }
 
@@ -609,7 +561,6 @@ class BooleanSettingsComposeView(
     private val onSaved: (com.fairuniversal.offlineotp.ui.portable.BooleanSettingsEffects) -> Unit,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     val initialSelected: Set<Int> get() = flow.initialSelected
     fun confirmSelection(selected: Set<Int>) { if (flow.confirmSelection(selected)) onSaved(flow.effectsOnSave) }
@@ -634,10 +585,6 @@ open class MultiChoiceSelectionComposeView(
     private val allowEmpty: Boolean = false,
     private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     /** Direct entry point for headless host checks while Compose stubs remain inert. */
     open fun confirmSelection(selected: Set<Int>) {
@@ -675,10 +622,6 @@ class QrCodeComposeView(
 
     private val qrBitmap = bitmap.asImageBitmap()
 
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
     @Composable
     override fun Content() {
         ForestTheme {
@@ -703,10 +646,6 @@ class CheckboxConfirmationComposeView(
     private val onConfirm: (Boolean) -> Unit,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -737,10 +676,6 @@ class EncryptedRestorePasswordComposeView(
     private val onConfirm: (Boolean) -> Unit = {}
 ) : ComposeDialogHost(activity) {
 
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
     @Composable
     override fun Content() {
         ForestTheme {
@@ -769,7 +704,6 @@ class PreferencesImportFlowComposeView(activity: Activity,
     private val onApplied: (com.fairuniversal.offlineotp.ui.portable.PreferencesImportSummary) -> Unit,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     fun confirm() { flow.confirm()?.let(onApplied) }
     @Composable override fun Content() {
@@ -797,10 +731,6 @@ class PreferencesImportComposeView(
         if (consumed || dismissals > 0) return
         consumed = true
         onDismiss()
-    }
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
     }
 
     @Composable
@@ -832,7 +762,6 @@ class EncryptedExportComposeView(
     private val strings: BackupDialogStrings = BackupDialogStrings(),
     private val words: com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings = com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings()
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
 
     @Composable
     override fun Content() {
@@ -860,10 +789,6 @@ class UriImportComposeView(
 
     private var statusMessage by mutableStateOf<String?>(null)
     var collectingBatch by mutableStateOf(false)
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -893,10 +818,6 @@ class PasswordImportComposeView(
     private val onDismiss: () -> Unit,
     private val strings: SharedPasswordImportStrings
 ) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -939,10 +860,6 @@ class PasswordExportComposeView(
     private val strings: PasswordExportStrings
 ) : ComposeDialogHost(activity) {
 
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
     @Composable
     override fun Content() {
         ForestTheme {
@@ -966,10 +883,6 @@ class ArchiveExportComposeView(
     private val onDismiss: () -> Unit,
     private val strings: ArchiveExportStrings
 ) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -1001,10 +914,6 @@ class HardwareCopyComposeView(
         private set
     var selecting by mutableStateOf(true)
         private set
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     fun selectEntry(index: Int) {
         if (index !in labels.indices) return
@@ -1058,10 +967,6 @@ class StorageLocationComposeView(
     private val strings: StorageLocationStrings
 ) : ComposeDialogHost(activity) {
 
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
-
     @Composable
     override fun Content() {
         ForestTheme {
@@ -1082,7 +987,6 @@ class SecurityTaskProgressComposeView(activity: Activity,
     private val progress: com.fairuniversal.offlineotp.ui.portable.SecurityTaskProgress,
     private val text: (com.fairuniversal.offlineotp.ui.portable.SecurityOperationText) -> String
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     private val attachment = progress.attachmentGeneration
     override fun onHostDismissed() { progress.detached(attachment) }
     @Composable override fun Content() {
@@ -1098,10 +1002,6 @@ class BusyProgressComposeView(
     val cancelLabel: String? = null,
     private val onCancel: (() -> Unit)? = null
 ) : ComposeDialogHost(activity) {
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     @Composable
     override fun Content() {
@@ -1126,7 +1026,6 @@ class HardwareConsentComposeView(activity: Activity,
     private val flow: com.fairuniversal.offlineotp.ui.portable.HardwareConsentFlow,
     private val onConfirmed: (CharArray) -> Unit, private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     fun confirm(pin: CharArray = charArrayOf()) { if (flow.confirm()) onConfirmed(pin) else pin.fill('\u0000') }
     @Composable override fun Content() {
@@ -1142,7 +1041,6 @@ class CardDisplayComposeView(
     private val onDismiss: () -> Unit,
     private val strings: SharedCardLayoutStrings = SharedCardLayoutStrings()
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     val current: PortableCardDisplaySelection get() = flow.current
     fun saveSelection(selection: PortableCardDisplaySelection) {
@@ -1164,7 +1062,6 @@ class AutoLockComposeView(
     private val onDismiss: () -> Unit,
     private val strings: AutoLockStrings
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     val currentSeconds: Int get() = flow.currentSeconds
     val relockOnBackground: Boolean get() = flow.relockOnBackground
@@ -1200,10 +1097,6 @@ class PasswordChangeComposeView(
     var errorText: String? by mutableStateOf(null)
         private set
     private var revision: Int by mutableStateOf(0)
-
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-    }
 
     fun updateState(
         busy: Boolean = this.busy,
@@ -1259,7 +1152,6 @@ class PreferencesExportComposeView(
     private val exportStrings: PreferencesExportStrings,
     private val strings: SharedProgressStrings
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { disclosure.close() }
     fun confirm(includeSavedPassword: Boolean) { disclosure.confirm(includeSavedPassword)?.let(onConfirm) }
     @Composable override fun Content() {
@@ -1428,7 +1320,6 @@ class HardwareUnlockComposeView(
     private var active = true
 
     init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
         isSaveEnabled = false
     }
 
@@ -1470,7 +1361,6 @@ class KeyStoreResetComposeView(activity: Activity,
     private val flow: com.fairuniversal.offlineotp.ui.portable.KeyStoreResetFlow,
     private val onConfirmed: () -> Unit, private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     fun confirm() { if (flow.confirm()) onConfirmed() }
     @Composable override fun Content() {
@@ -1483,7 +1373,6 @@ class EncryptionSelectionComposeView(activity: Activity,
     private val onSelected: (com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction) -> Unit,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     fun confirmSelection(index: Int) { flow.submit(index)?.let(onSelected) }
     fun confirmChange() { flow.confirm()?.let(onSelected) }
@@ -1497,7 +1386,6 @@ class AuthenticationSelectionComposeView(activity: Activity,
     private val onSelected: (com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionAction) -> Unit,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     fun confirmSelection(index: Int) { flow.submit(index)?.let(onSelected) }
     @Composable override fun Content() {
@@ -1509,7 +1397,6 @@ class BiometricDisableComposeView(activity: Activity,
     private val flow: com.fairuniversal.offlineotp.ui.portable.BiometricDisableFlow,
     private val onDisabled: (String) -> Unit, private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     fun confirm() {
         if (flow.confirm()) onDisabled(flow.text(com.fairuniversal.offlineotp.ui.portable.BiometricDisableText.COMPLETE))
@@ -1528,7 +1415,6 @@ class BackupPasswordComposeView(activity: Activity,
     private val protectedContent = object : AbstractComposeView(activity) {
         init {
             isSaveEnabled = false
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             if (blockAccessibility) setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
             if (blockAutofill) setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS)
         }
@@ -1536,7 +1422,7 @@ class BackupPasswordComposeView(activity: Activity,
             ForestTheme { com.fairuniversal.offlineotp.ui.vault.BackupPasswordFields(form, onSaved) }
         }
     }
-    init { isSaveEnabled = false; setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
+    init { isSaveEnabled = false }
     override fun onHostDismissed() { form.close() }
     fun confirm() { if (form.confirm()) onSaved() }
     @Composable override fun Content() {
@@ -1552,7 +1438,6 @@ class BackupSourceComposeView(
     private val onSaved: () -> Unit,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     fun confirmSelection(index: Int) { if (flow.submit(index)) onSaved() }
     fun confirmLegacyRemoval() { if (flow.confirmLegacyRemoval()) onSaved() }
@@ -1568,7 +1453,6 @@ class ChoiceSettingsComposeView(
     private val onSaved: (recreateWindow: Boolean) -> Unit,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     fun confirmSelection(index: Int) { if (flow.submit(index)) onSaved(flow.recreateWindowOnSave) }
     @Composable
@@ -1592,7 +1476,6 @@ class SingleChoiceSelectionComposeView(
     private val permittedIndices = enabledIndices?.toSet()
     private val choices = items.toList()
     private var consumed = false
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     fun confirmSelection(index: Int) {
         if (consumed || dismissals > 0 || index !in choices.indices) return
         if (permittedIndices != null && index !in permittedIndices) return
@@ -1617,7 +1500,6 @@ class NumericPreferenceComposeView(
     private val onSaved: () -> Unit,
     private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     override fun onHostDismissed() { flow.close() }
     fun submitValue(text: String) { if (flow.submit(text)) onSaved() }
     @Composable
@@ -1666,7 +1548,7 @@ class AuthenticationComposeView(context: android.content.Context,
             }
         }
     }
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow); isSaveEnabled = false }
+    init { isSaveEnabled = false }
     fun render(busy: Boolean, hardware: Boolean, biometric: Boolean, foreground: Boolean,
                autoUnlockAfterAutofill: Boolean = false) {
         if (closed) return
@@ -1726,7 +1608,6 @@ class ConfirmedSecretPreferenceComposeView(activity: Activity,
     private val protectedContent = object : AbstractComposeView(activity) {
         init {
             isSaveEnabled = false
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             if (blockAccessibility) setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
             if (blockAutofill) setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS)
         }
@@ -1734,7 +1615,7 @@ class ConfirmedSecretPreferenceComposeView(activity: Activity,
             ForestTheme { com.fairuniversal.offlineotp.ui.vault.AuthenticationPasswordFields(form, onSave) }
         }
     }
-    init { isSaveEnabled = false; setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
+    init { isSaveEnabled = false }
     override fun onHostDismissed() { form.close() }
     fun confirm() { form.take()?.let(onSave) }
     @Composable override fun Content() {
@@ -1847,7 +1728,6 @@ class HardwareOathDeleteComposeView(activity: Activity, private val label: Strin
                                     private val onConfirm: (CharArray) -> Unit,
                                     private val onDismiss: () -> Unit,
                                     private val strings: HardwareOathDialogStrings) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     @Composable override fun Content() {
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.HardwareAccountConfirmationSurfaceContent(
@@ -1861,7 +1741,6 @@ class HardwareOathRenameComposeView(activity: Activity, private val label: Strin
                                     private val onConfirm: (CharArray, String, String) -> Unit,
                                     private val onDismiss: () -> Unit,
                                     private val strings: HardwareOathDialogStrings) : ComposeDialogHost(activity) {
-    init { setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow) }
     @Composable override fun Content() {
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.HardwareAccountConfirmationSurfaceContent(

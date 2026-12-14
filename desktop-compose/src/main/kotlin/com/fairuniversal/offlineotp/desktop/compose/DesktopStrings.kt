@@ -3,15 +3,21 @@ package com.fairuniversal.offlineotp.desktop.compose
 import com.fairuniversal.offlineotp.ui.portable.ComposeLocales
 import com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings
 import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
+import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockWording
 import com.fairuniversal.offlineotp.ui.vault.AppearanceStrings
 import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
+import com.fairuniversal.offlineotp.ui.vault.BackupDialogWording
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
+import com.fairuniversal.offlineotp.ui.vault.HardwareCopyWording
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
-import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
-import com.fairuniversal.offlineotp.ui.vault.SharedVaultStrings
-import com.fairuniversal.offlineotp.ui.vault.VaultStrings
+import com.fairuniversal.offlineotp.ui.vault.PasswordExportWording
 import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsWording
+import com.fairuniversal.offlineotp.ui.vault.SharedVaultStrings
+import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
+import com.fairuniversal.offlineotp.ui.vault.StorageLocationWording
+import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 
 /**
  * The desktop's wording: the shared Compose roster, in the OS language.
@@ -51,17 +57,11 @@ internal object DesktopStrings {
         cancel = t("compose_cancel") ?: AutoLockStrings().cancel
     )
 
-    /** The browser-password export chooser; the phone resolves `cancel` from `compose_cancel`. */
-    val passwordExport: PasswordExportStrings = PasswordExportStrings(
-        cancel = t("compose_cancel") ?: PasswordExportStrings().cancel
-    )
+    /** The browser-password export chooser. */
+    val passwordExport: PasswordExportStrings = PasswordExportWording.of(locale)
 
-    /** The restore/export dialogs; the phone resolves the confirm-password field and the restore title. */
-    val backup: BackupDialogStrings = BackupDialogStrings(
-        confirmPasswordField = t("compose_backup_confirm_password_field") ?: BackupDialogStrings().confirmPasswordField,
-        modeTitle = t("compose_backup_mode_title") ?: BackupDialogStrings().modeTitle,
-        cancel = t("button_cancel") ?: BackupDialogStrings().cancel
-    )
+    /** The restore/export dialogs. */
+    val backup: BackupDialogStrings = BackupDialogWording.of(locale)
 
     /** The PIN/counter/delete dialogs: the buttons the shared dialogs reuse, in the OS language. */
     val cancel: String = t("compose_cancel") ?: "Cancel"
@@ -79,8 +79,8 @@ internal object DesktopStrings {
      * the app today (the phone falls back to English for them too), so the defaults are the words on
      * both builds. They are named here so this stays the one place a future translated face lands.
      */
-    val emailDetails: SharedEmailDetailsStrings = SharedEmailDetailsStrings()
-    val hardwareCopy: HardwareCopyStrings = HardwareCopyStrings()
-    val storageLocation: StorageLocationStrings = StorageLocationStrings()
-    val hardwareUnlock: HardwareUnlockStrings = HardwareUnlockStrings()
+    val emailDetails: SharedEmailDetailsStrings = SharedEmailDetailsWording.of(locale)
+    val hardwareCopy: HardwareCopyStrings = HardwareCopyWording.of(locale)
+    val storageLocation: StorageLocationStrings = StorageLocationWording.of(locale)
+    val hardwareUnlock: HardwareUnlockStrings = HardwareUnlockWording.of(locale)
 }
