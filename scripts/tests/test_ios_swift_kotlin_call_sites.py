@@ -297,7 +297,7 @@ class SwiftKotlinCallSiteTest(unittest.TestCase):
                         "UnlockViewController.kt").read_text(encoding="utf-8")
         self.assertIn("val strings: UnlockStrings = UnlockStrings()", presentation)
         host = (IOS / "App/Sources/ComposeUnlockHost.swift").read_text(encoding="utf-8")
-        self.assertIn("strings: coordinator.presentation.strings", host)
+        self.assertIn("strings: coordinator.presentation.localizedStrings(locale:", host)
 
     def test_no_swift_call_names_a_method_in_an_objective_c_method_family(self):
         """`copySomething` is not callable by that name from Swift; name it `selectSomething`."""

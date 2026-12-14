@@ -104,6 +104,7 @@ import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.AndroidPreferencesPort
 import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
 import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
+import com.fairuniversal.offlineotp.Utilities.applyCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.setSearchValues
 import com.fairuniversal.offlineotp.Utilities.PreferencesExport
 import com.fairuniversal.offlineotp.Utilities.SshConnection
@@ -8585,6 +8586,15 @@ fun main() {
                 ?: throw AssertionError("Settings must use shared card display form")
             val chosen = fixture.settings.currentCardDisplaySelection(fixture.context).copy(hideIssuer = true, labelSizeSp = 18)
             display.saveSelection(chosen)
+            for (invalid in listOf(chosen.copy(labelSizeSp = 99, hideIssuer = false),
+                chosen.copy(thumbnailSizeDp = 97, hideIssuer = false),
+                chosen.copy(tapToRevealTimeoutSeconds = 601, hideIssuer = false),
+                chosen.copy(tokenGroupSize = 1, hideIssuer = false))) {
+                expect(!fixture.settings.applyCardDisplaySelection(fixture.context, invalid),
+                    { "invalid card selection reached Android storage" })
+                expect(fixture.settings.currentCardDisplaySelection(fixture.context).hideIssuer,
+                    { "invalid card selection partially updated Android storage" })
+            }
             expect(fixture.settings.currentCardDisplaySelection(fixture.context).hideIssuer && fixture.settings.getLabelSize() == 18,
                 { "shared Settings display form did not persist typed values" })
             overview.selectTool("autoLock")

@@ -22,11 +22,10 @@ object VaultHostWording {
     /** The controller's own words: titles, notices and result text. */
     val controller: VaultControllerStrings = VaultControllerStrings()
 
-    /** Assigns both catalogues the controller reads, and the module-scoped card labels with them. */
+    /** Assigns both catalogues the controller reads without changing another presentation. */
     fun assignController(to: PortableVaultController): PortableVaultController {
         to.strings = controller
         to.surfaceStrings = surface
-        PortableCardStrings.current = surface.card
         return to
     }
 

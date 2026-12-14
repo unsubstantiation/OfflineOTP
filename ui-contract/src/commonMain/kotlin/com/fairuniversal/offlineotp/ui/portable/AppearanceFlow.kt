@@ -12,7 +12,10 @@ object AppearanceSubmission {
     fun submit(controller: PortableVaultController, port: AppearancePort): PortablePreferenceCompletion {
         val request = controller.beginPreferences(port.generation(), port.authorized(), false)
             ?: return PortablePreferenceCompletion(false, false, controller.submitError, false, false, false)
-        val saved = if (request.operation == "appearance") {
+        // Authorization callbacks may synchronously replace or close the form. Recheck ownership
+        // immediately before dispatch; the native port must still guard the actual atomic write.
+        val admitted = port.authorized() && request.generation == port.generation() && controller.ownsSubmission(request)
+        val saved = if (admitted && request.operation == "appearance") {
             try { port.persist(request.values) } catch (_: Exception) { false }
         } else false
         val live = port.authorized() && request.generation == port.generation() && controller.ownsSubmission(request)

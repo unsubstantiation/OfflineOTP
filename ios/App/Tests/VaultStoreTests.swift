@@ -1136,6 +1136,11 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertEqual(before, try Data(contentsOf: directory.appendingPathComponent(VaultStore.settingsFilename)))
         XCTAssertThrowsError(try store.persistCardDisplaySettings(["layout": "FULL", "hideIssuer": "yes"]))
         XCTAssertEqual("DEFAULT", store.cardLayout)
+        for invalid in [["tapSingle": "COPY_BACKGROUND"], ["tokenGroupSize": "1"],
+                        ["thumbnailSizeDp": "97"], ["tapToRevealTimeoutSeconds": "601"]] {
+            XCTAssertThrowsError(try store.persistCardDisplaySettings(invalid))
+            XCTAssertEqual(before, try Data(contentsOf: directory.appendingPathComponent(VaultStore.settingsFilename)))
+        }
         try store.persistCardDisplaySettings(["layout": "COMPACT", "hideIssuer": "true", "labelSizeSp": "20",
             "thumbnailSizeDp": "48", "tapSingle": "COPY", "tapToRevealTimeoutSeconds": "60", "tokenGroupSize": "2"])
         store.reloadInactivityLock()

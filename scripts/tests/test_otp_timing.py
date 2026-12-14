@@ -119,8 +119,10 @@ class OtpTimingTest(unittest.TestCase):
 
     def test_the_ring_is_the_totp_step(self):
         projection = read(PROJECTION)
-        self.assertIn("val periodMillis = OtpTiming.periodMillis()", projection)
-        self.assertIn("val remainingMillis = periodMillis - Math.floorMod(nowMillis, periodMillis)", projection)
+        self.assertIn("VaultRolloverProjection.project(nowMillis", projection)
+        common = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultRolloverProjection.kt")
+        self.assertIn("val period = OtpTiming.periodMillis()", common)
+        self.assertIn("((nowMillis % period) + period) % period", common)
 
     def test_the_contracts_card_shares_the_window(self):
         text = read(CONTRACT_CARD)
@@ -139,9 +141,8 @@ class OtpTimingTest(unittest.TestCase):
 
     def test_the_iphone_reads_the_clock(self):
         swift = read(SWIFT_HOST)
-        self.assertIn("OtpTiming.shared.periodMillis()", swift)
-        self.assertIn("remainingMillis <= OtpTiming.shared.warningMillis()", swift)
-        self.assertIn("Int64(entry.period) != Int64(OtpTiming.shared.periodSeconds())", swift)
+        self.assertIn("VaultRolloverProjection.shared.project(nowMillis:", swift)
+        self.assertIn("warningMillis: OtpTiming.shared.warningMillis()", swift)
         self.assertIn("OtpTiming.shared.motpStepSeconds()", swift)
         self.assertIsNone(STEP_LITERAL.search(swift), "the iPhone host types a step again")
 

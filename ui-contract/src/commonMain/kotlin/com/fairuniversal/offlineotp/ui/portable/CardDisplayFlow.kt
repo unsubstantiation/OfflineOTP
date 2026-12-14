@@ -19,7 +19,10 @@ object CardDisplaySubmission {
     fun submit(controller: PortableVaultController, port: CardDisplayWritePort): PortablePreferenceCompletion {
         val request = controller.beginPreferences(port.generation(), port.authorized(), false)
             ?: return PortablePreferenceCompletion(false, false, controller.submitError, false, false, false)
-        val saved = if (request.operation == "cardLayout") {
+        // Authorization callbacks may synchronously replace or close the form. Recheck ownership
+        // immediately before dispatch; the native port must still guard the actual atomic write.
+        val admitted = port.authorized() && request.generation == port.generation() && controller.ownsSubmission(request)
+        val saved = if (admitted && request.operation == "cardLayout") {
             try { port.persist(request.values) } catch (_: Exception) { false }
         } else false
         val live = port.authorized() && request.generation == port.generation() && controller.ownsSubmission(request)
@@ -30,6 +33,18 @@ object CardDisplaySubmission {
 
 /** One field vocabulary for native typed snapshots and the portable preference operation. */
 object CardDisplayFields {
+    /** Native hosts retain their own storage, but interpret stored display values identically. */
+    fun storedTapMode(raw: String?, fallback: String): String =
+        PortableTapMode.fromName(raw, PortableTapMode.fromName(fallback)).name
+
+    /** Null means a malformed form value; specialized stored gestures survive an ordinary COPY. */
+    fun storedTapToken(chosen: String, existing: String?): String? =
+        PortableTapMode.values().firstOrNull { it.name == chosen }?.let {
+            PortableTapMode.storeToken(it, existing)
+        }
+
+    fun storedGroupSize(value: Int): Int = PortableCodeFormat.normalizeGroupSize(value)
+
     fun values(selection: PortableCardDisplaySelection): Map<String, String> = with(selection) {
         mapOf("layout" to layout.name, "hideIssuer" to hideIssuer.toString(),
             "showPreviousToken" to showPreviousToken.toString(), "tokenGroupSize" to (tokenGroupSize ?: 3).toString(),

@@ -34,5 +34,7 @@ object PortableCardDetail {
         listOf(url, host, site).firstOrNull { it.isNotBlank() } ?: columns
 
     /** A password archive has no site; the card says what it is and how large. */
-    fun archiveContent(bytes: Int): String = PortableCardStrings.current.archive(bytes)
+    fun archiveContent(bytes: Int): String = archiveContentWithStrings(bytes, PortableCardStrings())
+
+    fun archiveContentWithStrings(bytes: Int, strings: PortableCardStrings): String = strings.archive(bytes)
 }

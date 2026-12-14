@@ -1,5 +1,6 @@
 import XCTest
 import OfflineOTPPresentation
+import OfflineOTPKit
 @testable import OfflineOTP
 
 /// Compile against the real generated Kotlin framework, not Swift stand-ins.
@@ -25,6 +26,36 @@ final class SharedSwiftExportTests: XCTestCase {
         XCTAssertEqual(controller.surfaceStrings.operations.save, "Speichern")
         let fallback = VaultWordingResolver.shared.of(locale: "zz")
         XCTAssertEqual(fallback.surface.operations.save, "Save")
+    }
+
+    func testSshCreationRespectsAnExplicitArtworkChoice() throws {
+        let entry = try SharedEntryDraftAdapter.submit(existing: nil, kind: "SSH_KEY",
+            fields: ["issuer": "GitHub", "label": "server", "publicKey": "public"], thumbnail: "Default", now: 1)
+        XCTAssertEqual(entry.thumbnail, "Default")
+        let direct = try SharedEntryDraftAdapter.create(kind: .sshKey, issuer: "GitHub", label: "server",
+            publicKey: "public", thumbnailName: "Default", newEntry: true, now: 1)
+        XCTAssertEqual(direct.thumbnail, "Default")
+    }
+
+    func testIosPresentationAcceptsExplicitLocalizedWording() {
+        let words = VaultWordingResolver.shared.of(locale: "de-DE")
+        let vault = PortableVaultPresentation()
+        vault.updateWording(wording: words, locale: "de-DE")
+        let unlock = UnlockPresentation()
+        XCTAssertEqual(unlock.localizedStrings(locale: "de-DE").unlockAction, "Entsperren")
+        vault.close()
+        unlock.close()
+    }
+
+    func testCardDisplayPreferenceRulesCrossGeneratedFrameworkBoundary() {
+        let fields = CardDisplayFields.shared
+        XCTAssertEqual(fields.storedTapMode(raw: " copy_background ", fallback: "REVEAL"), "COPY")
+        XCTAssertEqual(fields.storedTapToken(chosen: "COPY", existing: "send_keystrokes"), "send_keystrokes")
+        XCTAssertNil(fields.storedTapToken(chosen: "COPY_BACKGROUND", existing: nil))
+        XCTAssertEqual(fields.storedGroupSize(value: 9), 3)
+        let rules = VaultPreferenceSurfaces()
+        XCTAssertNil(rules.cardChanges(draft: ["layout": "FULL", "labelSizeSp": "99"]))
+        XCTAssertEqual(rules.cardChanges(draft: ["layout": "FULL", "unknown": "ignored"]), ["layout": "FULL"])
     }
 
 }

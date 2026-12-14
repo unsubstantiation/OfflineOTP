@@ -19,16 +19,13 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
  */
 object EntryDraft {
 
-    private val WHITESPACE = "\\s+".toRegex()
-
     /**
      * A secret is Base32 or a raw mOTP/OTP seed: whitespace is never part of it, and a pasted secret
      * is commonly broken across lines. Notes and SSH keys are free text and keep every character.
      */
     @JvmStatic
     fun sanitizeSecret(type: Entry.OTPType?, raw: String): String =
-        if (type == Entry.OTPType.NOTE || type == Entry.OTPType.SSH_KEY) raw
-        else raw.replace(WHITESPACE, "")
+        com.fairuniversal.offlineotp.domain.EntryDraftEditPolicy.sanitizeSecret(type?.name, raw)
 
     /**
      * The kinds a manual-entry form offers, in the model's own order. Password and email entries

@@ -109,24 +109,18 @@ class PortableContractVocabularyTest {
     }
 
     @Test fun theWordingObjectAssignsEverySurfaceAHostBuilds() {
-        val previous = PortableCardStrings.current
-        try {
-            val controller = VaultHostWording.assignController(PortableVaultController())
-            assertSame(VaultHostWording.controller, controller.strings)
-            assertSame(VaultHostWording.surface, controller.surfaceStrings)
-            assertSame(VaultHostWording.surface.card, PortableCardStrings.current)
+        val controller = VaultHostWording.assignController(PortableVaultController())
+        assertSame(VaultHostWording.controller, controller.strings)
+        assertSame(VaultHostWording.surface, controller.surfaceStrings)
 
-            val preferences = VaultHostWording.assignPreferences(VaultPreferenceSurfaces())
-            assertSame(VaultHostWording.surface.preferences, preferences.strings)
+        val preferences = VaultHostWording.assignPreferences(VaultPreferenceSurfaces())
+        assertSame(VaultHostWording.surface.preferences, preferences.strings)
 
-            val operations = VaultHostWording.assignOperations(VaultOperationSurfaces())
-            assertSame(VaultHostWording.surface.operations, operations.strings)
+        val operations = VaultHostWording.assignOperations(VaultOperationSurfaces())
+        assertSame(VaultHostWording.surface.operations, operations.strings)
 
-            val settings = VaultHostWording.assignSettings(VaultSettingsSurfaces())
-            assertSame(VaultHostWording.surface.settings, settings.strings)
-        } finally {
-            PortableCardStrings.current = previous
-        }
+        val settings = VaultHostWording.assignSettings(VaultSettingsSurfaces())
+        assertSame(VaultHostWording.surface.settings, settings.strings)
     }
 
     @Test fun theWordingHandsBackTheSameSurfaceItWasGiven() {

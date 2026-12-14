@@ -35,7 +35,7 @@ events. Examples, all of them the same class of failure:
 
 * Android, `app/…/View/AndroidVaultController.kt:242` — "The session changed."
 * desktop, `desktop-compose/…/compose/ComposeMain.kt:298` — "Password change did not report success. The vault remains locked. Try your current password, then the new password if necessary. Preserve the vault files if neither works; do not create a replacement vault."
-* iPhone, `ios/App/Sources/VaultStore.swift:1022` — "Vault password updated. Turn quick unlock back on if desired."
+* iPhone, historical `ios/App/Sources/VaultStore.swift` wording — "Vault password updated. Turn quick unlock back on if desired." (subsequently moved to `ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultControllerStrings.kt:159` and `ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultControllerStrings.kt:164`).
 
 Why it does not need to differ: the *event* is the platform's, the *sentence* is the product's.
 `docs/translation-coverage.md` already records that the iPhone has no string table and that

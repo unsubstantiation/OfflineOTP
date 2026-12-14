@@ -82,7 +82,7 @@ class CardLayoutStringsTest(unittest.TestCase):
         contract = CONTRACT.read_text(encoding="utf-8")
         self.assertIn('return if (normalized <= 0) "Default" else "$normalized dp"', contract)
         # The reveal-timeout label's words moved to `PortableCardStrings`; the shape stayed here.
-        self.assertIn('if (seconds <= 0) PortableCardStrings.current.stayVisible else "${seconds}s"', contract)
+        self.assertIn('if (seconds <= 0) strings.stayVisible else "${seconds}s"', contract)
         self.assertIn('val stayVisible: String = "Stay visible until hidden"',
                       (CONTRACT.parent / "PortableCardStrings.kt").read_text(encoding="utf-8"))
         dialog = DIALOG.read_text(encoding="utf-8")

@@ -1043,8 +1043,12 @@ class AndroidVaultController(
     @Suppress("UNUSED_PARAMETER")
     private fun copyPasswordValue(position: Int, entry: Entry, dropToBackground: Boolean): Boolean {
         val choices = entry.passwordChoicesToCopy()
-        if (choices.isEmpty()) return false
-        if (choices.size == 1) return publishCopyValue(entry, choices.single().second, dropToBackground)
+        when (PasswordCopyPresentation.route(choices.size,
+            choices.firstOrNull()?.let { first -> choices.all { it.second == first.second } } ?: false)) {
+            PasswordCopyRoute.UNAVAILABLE -> return false
+            PasswordCopyRoute.COPY_FIRST -> return publishCopyValue(entry, choices.first().second, dropToBackground)
+            PasswordCopyRoute.CHOOSE -> Unit
+        }
 
         // The chooser receives names and an index only. Re-read the selected value after the user
         // chooses, and verify the available field names have not changed under the same identity.

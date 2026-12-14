@@ -156,7 +156,7 @@ fun Settings.currentCardDisplaySelection(context: Context): PortableCardDisplayS
         rawThumb == defaultThumb || parsedThumbDp == null -> 0
         else -> PortableCardLayout.normalizeThumbnailSizeDp(parsedThumbDp)
     }
-    val groupSize = getTokenSplitGroupSize().let { if (it == 0 || it == 2 || it == 3) it else 3 }
+    val groupSize = com.fairuniversal.offlineotp.ui.portable.CardDisplayFields.storedGroupSize(getTokenSplitGroupSize())
     return PortableCardDisplaySelection(
         layout = layout,
         hideIssuer = isHideIssuerEnabled(),
@@ -186,6 +186,7 @@ fun Settings.applyCardDisplaySelection(
     context: Context,
     selection: PortableCardDisplaySelection
 ): Boolean {
+    if (!com.fairuniversal.offlineotp.ui.portable.CardDisplayFields.valid(selection, allowDefaultGrouping = false)) return false
     val splitSize = (selection.tokenGroupSize ?: 3).let {
         if (it == 0 || it == 2 || it == 3) it else 3
     }

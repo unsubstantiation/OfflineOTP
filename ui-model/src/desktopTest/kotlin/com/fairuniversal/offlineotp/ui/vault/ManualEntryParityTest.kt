@@ -172,4 +172,14 @@ class ManualEntryParityTest {
         } finally { original.destroy() }
     }
 
+    @Test fun unicodeWhitespaceIsNormalizedOnlyForOtpSecretsOnBothPaths() {
+        val spaced = "JBSW\u00a0Y3DP\u2009EHPK\u20283PXP"
+        val jvm = ManualEntryInput(type = Entry.OTPType.TOTP, label = "entry", secret = spaced).build()
+        val json = EntryDraftCodec().submit(null, "TOTP", mapOf("label" to "entry", "secret" to spaced,
+            "digits" to "6", "period" to "30"), "Default", "Default", null, false, 1).json!!
+        val portable = VaultJson.stringToEntries(json).single()
+        try { assertEquals(jvm.getSecretEncoded(), portable.getSecretEncoded()) }
+        finally { jvm.destroy(); portable.destroy() }
+    }
+
 }

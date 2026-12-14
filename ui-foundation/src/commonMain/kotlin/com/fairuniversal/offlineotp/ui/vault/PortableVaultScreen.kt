@@ -32,14 +32,15 @@ fun PortableVaultScreen(
     onDismissToast: () -> Unit,
     cardLayout: PortableCardLayout = PortableCardLayout.DEFAULT,
     artwork: VaultArtwork? = null,
-    strings: PortableVaultScreenStrings = PortableVaultScreenStrings()
+    strings: PortableVaultScreenStrings = PortableVaultScreenStrings(),
+    cardStrings: PortableCardStrings = PortableCardStrings()
 ) {
     val filterKey = listOf(state.tabs.indexOfFirst { it.selected }, state.query, state.sortLabel)
     SharedVaultScreenContent(
         cards = state.cards, key = { it.stableId }, filterKey = filterKey,
         canMove = { card, _ -> card.canReorder },
         onMove = { card, direction -> onCard(card.index, if (direction < 0) PortableCardCommands.MOVE_UP else PortableCardCommands.MOVE_DOWN) },
-        cardContent = { portableCardContent(it, state, cardLayout) },
+        cardContent = { portableCardContent(it, state, cardLayout, cardStrings) },
         onCardCommand = { card, command -> onCard(card.index, command) },
         title = strings.appName, countLabel = state.countLabel,
         lock = VaultScreenAction(strings.lock, strings.lockDescription) { onTool("lock") },

@@ -15,8 +15,8 @@ package com.fairuniversal.offlineotp.ui.portable
  * but no host can invent a different shape.
  */
 object PortableCardText {
-    /** The value behind the three labels; a host assigns [PortableCardStrings.current] to translate them. */
-    val strings: PortableCardStrings get() = PortableCardStrings.current
+    /** Stable English defaults; translated renderers receive their own wording explicitly. */
+    val strings: PortableCardStrings = PortableCardStrings()
 
     /** Shown while an mOTP entry has no PIN, the only thing a PIN-less card can say. */
     val PIN_REQUIRED: String get() = strings.pinRequired

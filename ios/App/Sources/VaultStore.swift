@@ -713,8 +713,7 @@ public final class VaultStore: ObservableObject {
     }
 
     private static func storedThumbnailSizeDp(_ raw: Int?) -> Int {
-        guard let raw, raw > 0 else { return 0 }
-        return min(max(raw, 20), 96)
+        Int(PortableCardLayout.companion.normalizeThumbnailSizeDp(value: Int32(clamping: raw ?? 0)))
     }
 
     private static func storedBackupAppendDateTime(_ raw: String?) -> Bool {
@@ -727,37 +726,16 @@ public final class VaultStore: ObservableObject {
         return raw != "false"
     }
 
-    /// The token to persist for a chosen gesture: `COPY` keeps a stored gesture this host cannot
-    /// perform (the phone's copy-in-the-background and keystroke send), as `PortableTapMode.storeToken`
-    /// does for the other hosts.
-    private static func storedTapToken(_ chosen: String, existing: String?) -> String {
-        guard let current = existing?.uppercased() else { return chosen }
-        if chosen == "COPY", current == "COPY_BACKGROUND" || current == "SEND_KEYSTROKES",
-           let existing, !existing.isEmpty {
-            return existing
-        }
-        return chosen
-    }
-
     private static func storedTapMode(_ raw: String?, fallback: String) -> String {
-        guard let candidate = raw?.uppercased() else { return fallback }
-        // The phone's two further copy gestures — copy in the background, send keystrokes to the
-        // previous app — are copies this host cannot perform. `PortableTapMode.fromName` reads them
-        // as COPY for every host that shares it; treating them as unknown here is what made an
-        // imported copy-on-tap reveal the code instead.
-        if candidate == "COPY_BACKGROUND" || candidate == "SEND_KEYSTROKES" { return "COPY" }
-        guard ["NOTHING", "REVEAL", "COPY"].contains(candidate) else { return fallback }
-        return candidate
+        CardDisplayFields.shared.storedTapMode(raw: raw, fallback: fallback)
     }
 
     private static func storedTokenGroupSize(_ raw: Int?) -> Int {
-        guard let raw, [0, 2, 3].contains(raw) else { return 3 }
-        return raw
+        Int(CardDisplayFields.shared.storedGroupSize(value: Int32(clamping: raw ?? 3)))
     }
 
     private static func storedRevealTimeoutSeconds(_ raw: Int?) -> Int {
-        guard let raw, raw > 0 else { return 0 }
-        return min(max(raw, 5), 600)
+        Int(PortableTapMode.companion.normalizeRevealTimeoutSeconds(value: Int32(clamping: raw ?? 0)))
     }
 
     private static func storedSearchIncludes(_ raw: String?) -> Set<SearchInclude> {
@@ -788,28 +766,28 @@ public final class VaultStore: ObservableObject {
     /// Validate the complete submitted form before committing once; never half-apply display edits.
     public func persistCardDisplaySettings(_ draft: [String: String]) throws {
         guard isUnlocked else { throw VaultCryptoError.invalidParameters }
+        // Revalidate at the native storage boundary, even when a shared form admitted the request.
+        guard let validated = VaultPreferenceSurfaces().cardChanges(draft: draft) else {
+            throw VaultCryptoError.invalidParameters
+        }
         var changes: [String: PreferencesExport.Value] = [:]
-        let enums: [(String, String, [String])] = [
-            ("layout", PreferencesExport.cardLayoutKey, ["DEFAULT", "COMPACT", "FULL"]),
-            ("labelDisplay", PreferencesExport.labelDisplayKey, ["TRUNCATE", "SCROLL", "MULTILINE"])
+        let texts: [(String, String)] = [
+            ("layout", PreferencesExport.cardLayoutKey),
+            ("labelDisplay", PreferencesExport.labelDisplayKey)
         ]
-        for (field, key, allowed) in enums {
-            if let raw = draft[field] {
-                guard allowed.contains(raw) else { throw VaultCryptoError.invalidParameters }
-                changes[key] = .text(raw)
+        for (field, key) in texts {
+            if let raw = validated[field] { changes[key] = .text(raw) }
+        }
+        for (field, key, storedKey) in [
+            ("tapSingle", PreferencesExport.tapSingleKey, VaultStore.tapSingleSettingKey),
+            ("tapDouble", PreferencesExport.tapDoubleKey, VaultStore.tapDoubleSettingKey)
+        ] {
+            if let raw = validated[field] {
+                guard let token = CardDisplayFields.shared.storedTapToken(chosen: raw, existing: settings.string(storedKey)) else {
+                    throw VaultCryptoError.invalidParameters
+                }
+                changes[key] = .text(token)
             }
-        }
-        // The phone's own `COPY_BACKGROUND`/`SEND_KEYSTROKES` may be stored; a plain `COPY` save keeps
-        // the stored spelling, as the other hosts' writers do through `PortableTapMode.storeToken`.
-        if let raw = draft["tapSingle"] {
-            guard ["NOTHING", "REVEAL", "COPY"].contains(raw) else { throw VaultCryptoError.invalidParameters }
-            let resolved = raw
-            changes[PreferencesExport.tapSingleKey] = .text(VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.tapSingleSettingKey)))
-        }
-        if let raw = draft["tapDouble"] {
-            guard ["NOTHING", "REVEAL", "COPY"].contains(raw) else { throw VaultCryptoError.invalidParameters }
-            let resolved = raw
-            changes[PreferencesExport.tapDoubleKey] = .text(VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.tapDoubleSettingKey)))
         }
         let flags: [(String, String)] = [
             ("hideIssuer", PreferencesExport.hideIssuerKey),
@@ -821,27 +799,19 @@ public final class VaultStore: ObservableObject {
             ("focusSearchOnStart", PreferencesExport.focusSearchOnStartKey)
         ]
         for (field, key) in flags {
-            if let raw = draft[field] {
-                guard raw == "true" || raw == "false" else { throw VaultCryptoError.invalidParameters }
-                changes[key] = .boolean(raw == "true")
-            }
+            if let raw = validated[field] { changes[key] = .boolean(raw == "true") }
         }
-        let integers: [(String, String, ClosedRange<Int>)] = [
-            ("labelSizeSp", PreferencesExport.labelSizeSpKey, 12...24),
-            ("thumbnailSizeDp", PreferencesExport.thumbnailSizeDpKey, 20...96),
-            ("tapToRevealTimeoutSeconds", PreferencesExport.tapToRevealTimeoutKey, 5...600)
+        let integers: [(String, String)] = [
+            ("labelSizeSp", PreferencesExport.labelSizeSpKey),
+            ("thumbnailSizeDp", PreferencesExport.thumbnailSizeDpKey),
+            ("tapToRevealTimeoutSeconds", PreferencesExport.tapToRevealTimeoutKey),
+            ("tokenGroupSize", PreferencesExport.splitGroupSizeKey)
         ]
-        for (field, key, range) in integers {
-            if let raw = draft[field] {
-                guard let number = Int(raw), number == 0 || range.contains(number) else {
-                    throw VaultCryptoError.invalidParameters
-                }
+        for (field, key) in integers {
+            if let raw = validated[field] {
+                guard let number = Int(raw) else { throw VaultCryptoError.invalidParameters }
                 changes[key] = .integer(number)
             }
-        }
-        if let raw = draft["tokenGroupSize"] {
-            guard let number = Int(raw), [0, 2, 3].contains(number) else { throw VaultCryptoError.invalidParameters }
-            changes[PreferencesExport.splitGroupSizeKey] = .integer(number)
         }
         try PreferencesPort(settings: settings).writeBatch(changes)
     }

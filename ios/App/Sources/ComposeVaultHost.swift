@@ -124,7 +124,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         self.onImport = onImport
         self.onOpenLink = onOpenLink
         super.init()
-        _ = controller // Install this session's card wording before building the first frame.
+        _ = controller
+        presentation.updateWording(wording: wording, locale: Locale.preferredLanguages.first)
         sessionChanges = store.$generation.dropFirst().sink { [weak self] generation in
             guard let self else { return }
             if self.controller.preservesExecutingRekey(nextGeneration: Int64(generation)) {
@@ -279,8 +280,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                         url: fields.value(PasswordCsvExport.fieldURL),
                         host: fields.value("host"), site: fields.value("site"),
                         columns: fields.items.map { $0.name }.joined(separator: ", "))
-                case .passwordArchive: return PortableCardDetail.shared.archiveContent(
-                    bytes: Int32(clamping: entry.passwordArchiveBytes?.count ?? 0))
+                case .passwordArchive: return PortableCardDetail.shared.archiveContentWithStrings(
+                    bytes: Int32(clamping: entry.passwordArchiveBytes?.count ?? 0), strings: wording.surface.card)
                 case .email:
                     let account = try? entry.emailAccount()
                     return PortableCardDetail.shared.emailContent(address: account?.address ?? "",
@@ -323,13 +324,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let countLabel = VaultCountLabel.shared.of(
             shown: Int32(cards.count), total: Int32(totalEntries), entries: "entries")
         let nowMillis = Int64((now.timeIntervalSince1970 * 1000.0).rounded())
-        // The step and the warning window are the shared ones; this host used to type 30 000 and
-        // 8 000 here, which is how its card and the other two hosts' cards could drift apart.
-        let periodMillis = OtpTiming.shared.periodMillis()
-        let modMillis = ((nowMillis % periodMillis) + periodMillis) % periodMillis
-        let remainingMillis = periodMillis - modMillis
-        let globalProgress: Float = totalEntries == 0 ? 0 : Float(remainingMillis) / Float(periodMillis)
-        let globalExpiring = totalEntries > 0 && remainingMillis <= OtpTiming.shared.warningMillis()
+        let rollover = VaultRolloverProjection.shared.project(nowMillis: nowMillis,
+            hasEntries: totalEntries > 0, warningMillis: OtpTiming.shared.warningMillis())
         return PortableVaultState(
             tabs: EntryCategory.allCases.map {
                 PortableChip(label: $0.title, count: Int32(store.entryCount(for: $0)), selected: $0 == store.category,
@@ -350,8 +346,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             highlightExpiringTokens: store.highlightToken,
             tapSingleName: store.tapSingle,
             tapDoubleName: store.tapDouble,
-            globalProgress: globalProgress,
-            globalExpiring: globalExpiring,
+            globalProgress: rollover.progress,
+            globalExpiring: rollover.expiring,
             hideGlobalTimeout: store.hideGlobalTimeout,
             customThumbnailSizeDp: Int32(store.thumbnailSizeDp),
             focusSearchOnStart: store.focusSearchOnStart,
