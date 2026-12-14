@@ -1,5 +1,10 @@
 # Shared Compose: what is left, and the chunks that close it
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Measured at `3baf91d` (branch `arena/2452672a-offlineotp`, the merge of PR #202 into `master`). This
 page supersedes the "remaining" list in `shared-compose-remaining-audit-2026-12-05.md` and keeps its
 verdicts where nothing has moved. Every number below was produced by a command against this commit, and

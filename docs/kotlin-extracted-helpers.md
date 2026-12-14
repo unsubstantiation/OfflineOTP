@@ -1,5 +1,10 @@
 # Kotlin extraction record
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 The Android application sources were converted from Java to Kotlin in incremental
 batches. Original Java implementations were removed rather than retained as a
 second engine. The detailed batch journal and then-current test counts are retained

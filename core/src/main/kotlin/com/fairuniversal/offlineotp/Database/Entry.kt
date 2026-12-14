@@ -480,14 +480,10 @@ open class Entry {
             val email = getEmailAccount()
             buildList {
                 val incoming = email.account.optString("password").orEmpty()
-                if (incoming.isNotEmpty()) add("Incoming password" to incoming)
-                email.identities.forEachIndexed { index, identity ->
-                    val outgoing = identity.optString("password").orEmpty()
-                    if (outgoing.isNotEmpty()) {
-                        val choiceLabel = if (email.identities.size == 1) "Outgoing password" else "Outgoing #${index + 1} password"
-                        add(choiceLabel to outgoing)
-                    }
-                }
+                val outgoing = email.identities.map { it.optString("password").orEmpty() }
+                com.fairuniversal.offlineotp.domain.EmailCopyPolicy.selectors(incoming.isNotEmpty(), outgoing.map { it.isNotEmpty() })
+                    .forEach { selector -> add(com.fairuniversal.offlineotp.domain.EmailCopyPolicy.label(selector, outgoing.size) to
+                        if (selector == -1) incoming else outgoing[selector]) }
                 if (getHiddenLabel().isNotEmpty()) add("Password" to getHiddenLabel())
             }
         }.getOrDefault(emptyList())

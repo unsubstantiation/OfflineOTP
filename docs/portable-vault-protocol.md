@@ -1,7 +1,12 @@
 # Portable vault and backup wire policy — chunk 3
 
+> **Superseded format references:** LinSCP and earlier SSHBoss import descriptions
+> below are historical. Only [current encrypted SSHBoss category backups](sshboss-key-session-interchange.md)
+> are accepted by the production SSHBoss importer. Tags are no longer a supported feature;
+> only the andOTP import path may recognize and discard them.
+
 > Implementation handoff; test counts and unexecuted gates below describe that slice.
-> See [current verification status](shared-ui-migration-status.md) for subsequent user verification and iOS failure.
+> See [current verification status](shared-ui-migration-status.md); historical passes do not validate later changes.
 > Earlier Swift-oracle retention gates are superseded by the [active Kotlin cutover](ios-kotlin-cutover.md);
 > the standalone SwiftPM suite is no longer an iOS CI gate.
 

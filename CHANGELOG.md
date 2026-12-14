@@ -5,6 +5,14 @@ not current build instructions or feature status. See [current documentation](do
 
 #### Unreleased
 
+- Support current encrypted SSHBoss category-backup import for sessions and SSH keys
+  only; exclude host trust/settings and reject legacy import formats. Existing
+  credential export remains separate. Add synthetic fixtures and unrun specifications.
+- Expose Debian/Windows/Android release compiler and Gradle failure annotations.
+  This improves diagnosis; no successful rerun is recorded for these changes.
+- Refresh project/store/build documentation, remove stale tag/LinSCP feature claims,
+  and label historical audits and test counts rather than treating them as current evidence.
+
 - Share recoverable one-shot UI completion ownership for desktop workers and Android
   hardware discovery. Retain results across rejected wakeups without repeating writes
   or device commands; retire queued results on disposal. Share write-lease recovery,

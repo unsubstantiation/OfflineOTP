@@ -52,6 +52,46 @@ class EntryEditorAndBackupTest {
     }
 
     @Test
+    fun desktopUriMigrationRequiresConfirmationAndRejectsReusedConfirmation() {
+        val (dir, controller, state) = harness()
+        val coordinator = BackupCoordinator(controller, state)
+        val importer = DesktopUriImport(state, coordinator)
+        try {
+            importer.open()
+            val request = checkNotNull(importer.pending)
+            assertFalse(importer.submit(request, MigrationFixture.migrationUri(0, "first"), true) { true })
+            assertTrue(state.entries().isEmpty())
+            assertFalse(importer.submit(request, MigrationFixture.migrationUri(1, "second"), true) { true })
+            assertTrue(state.entries().isEmpty())
+            assertTrue(request.confirmation.orEmpty().contains("first"))
+            assertTrue(request.confirmation.orEmpty().contains("second"))
+            assertFalse(importer.confirm(request) { false })
+            assertTrue(state.entries().isEmpty())
+            assertTrue(importer.confirm(request) { true })
+            assertEquals(2, state.entries().size)
+            assertFalse(importer.confirm(request) { true })
+            assertEquals(2, state.entries().size)
+        } finally { importer.close(); state.lock(); dir.deleteRecursively() }
+    }
+
+    @Test
+    fun desktopUriMigrationCancellationWipesPreparedBatchWithoutWriting() {
+        val (dir, controller, state) = harness()
+        val coordinator = BackupCoordinator(controller, state)
+        val importer = DesktopUriImport(state, coordinator)
+        try {
+            importer.open(); val request = checkNotNull(importer.pending)
+            importer.submit(request, MigrationFixture.migrationUri(0, "first"), true) { true }
+            importer.submit(request, MigrationFixture.migrationUri(1, "second"), true) { true }
+            assertTrue(coordinator.migrationPreview != null)
+            importer.dismiss(request)
+            assertTrue(coordinator.migrationPreview == null)
+            assertFalse(importer.confirm(request) { true })
+            assertTrue(state.entries().isEmpty())
+        } finally { importer.close(); state.lock(); dir.deleteRecursively() }
+    }
+
+    @Test
     fun visibilityPersistsAcrossVaultAndEncryptedBackupAndFailsClosed() {
         val (dir, controller, state) = harness()
         val editor = EntryEditor(controller, state)

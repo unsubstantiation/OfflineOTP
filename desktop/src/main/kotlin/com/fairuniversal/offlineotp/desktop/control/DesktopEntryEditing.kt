@@ -16,6 +16,7 @@ class DesktopEntryEditing(private val state: DesktopVaultState, private val repl
         internal val target: Entry,
         val emailMode: EmailMode = EmailMode.FULL
     ) {
+        internal val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         val emailSettings: Boolean get() = emailMode == EmailMode.SETTINGS
         val emailPasswords: Boolean get() = emailMode == EmailMode.PASSWORDS
         val isEmail: Boolean get() = target.isEmail()
@@ -55,76 +56,52 @@ class DesktopEntryEditing(private val state: DesktopVaultState, private val repl
 
     fun submitEmailEdit(request: Request, input: com.fairuniversal.offlineotp.ui.vault.EmailEditInput,
                         revealed: Boolean, active: () -> Boolean): Boolean {
-        if (!revealed || !current(request) || !active() || !current(request) || !request.isEmail) return false
-        val replacement = try { input.build(request.target) } catch (_: Exception) {
-            request.failure = Failure.INVALID_INPUT; return false
-        }
-        return persist(request, replacement, active)
+        if (!request.isEmail) return false
+        return execute(request, revealed, active) { input.build(request.target) }
     }
 
     fun initialEmailSettings(request: Request): EmailSettingsInput? =
         if (current(request) && request.isEmail && request.emailSettings) EmailSettingsInput.fromEntry(request.target) else null
 
     fun submitEmailSettings(request: Request, input: EmailSettingsInput, revealed: Boolean, active: () -> Boolean = { true }): Boolean {
-        if (!revealed || !current(request) || !active() || !current(request) || !request.isEmail || !request.emailSettings) return false
-        val replacement = try { input.build(request.target) } catch (_: IllegalArgumentException) {
-            request.failure = Failure.INVALID_INPUT; return false
-        }
-        return persist(request, replacement, active)
+        if (!request.isEmail || !request.emailSettings) return false
+        return execute(request, revealed, active) { input.build(request.target) }
     }
 
     fun initialEmailPasswords(request: Request): EmailPasswordInput? =
         if (current(request) && request.isEmail && !request.emailSettings) EmailPasswordInput.fromEntry(request.target) else null
 
     fun submitEmailPasswords(request: Request, input: EmailPasswordInput, revealed: Boolean, active: () -> Boolean = { true }): Boolean {
-        if (!revealed || !current(request) || !active() || !current(request) || !request.isEmail || request.emailSettings) return false
-        val replacement = try { input.build(request.target) } catch (_: IllegalArgumentException) {
-            request.failure = Failure.INVALID_INPUT
-            return false
-        }
-        return persist(request, replacement, active)
+        if (!request.isEmail || request.emailSettings) return false
+        return execute(request, revealed, active) { input.build(request.target) }
     }
 
     fun submitPassword(request: Request, input: PasswordEntryInput, revealed: Boolean, active: () -> Boolean = { true }): Boolean {
-        if (!revealed || !current(request) || !active() || !current(request) || !request.isPassword) return false
-        val replacement = try { input.build(request.target) } catch (_: Exception) {
-            request.failure = Failure.INVALID_INPUT
-            return false
-        }
-        return persist(request, replacement, active)
+        if (!request.isPassword) return false
+        return execute(request, revealed, active) { input.build(request.target) }
     }
-    fun dismiss(request: Request) { if (pending === request) pending = null }
-    fun close() { closed = true; pending = null }
+    fun dismiss(request: Request) { if (pending === request) { request.submission.close(); pending = null } }
+    fun close() { pending?.submission?.close(); closed = true; pending = null }
 
     /** [revealed] is checked against the presenter's live reveal set, never the opening frame. */
     fun submit(request: Request, input: ManualEntryInput, revealed: Boolean, active: () -> Boolean = { true }): Boolean {
-        if (!revealed || !current(request) || !active() || !current(request) || request.isPassword || request.isEmail) return false
-        val replacement = try { input.build(request.target) } catch (_: IllegalArgumentException) {
-            request.failure = Failure.INVALID_INPUT
-            return false
-        }
-        return persist(request, replacement, active)
+        if (request.isPassword || request.isEmail) return false
+        return execute(request, revealed, active) { input.build(request.target) }
     }
 
     private fun requestActive(request: Request) = !closed && !state.isLocked && pending === request
 
-    private fun persist(request: Request, replacement: Entry, active: () -> Boolean): Boolean {
-        try {
-            if (!active() || !current(request)) return false
-            val saved = replace(request.target, replacement)
-            // On success the original is no longer in state. Check request identity instead.
-            if (!active() || !requestActive(request)) return false
-            if (saved) {
-                pending = null
-                return true
-            }
-            request.failure = Failure.SAVE_FAILED
-            return false
-        } catch (_: Exception) {
-            if (active() && requestActive(request)) request.failure = Failure.SAVE_FAILED
-            return false
-        } finally {
-            if (!state.containsEntry(replacement)) replacement.destroy()
+    private fun execute(request: Request, revealed: Boolean, active: () -> Boolean, build: () -> Entry): Boolean {
+        val outcome = request.submission.execute(
+            before = { revealed && current(request) && active() && current(request) },
+            after = { active() && requestActive(request) },
+            build = build, persist = { replace(request.target, it) },
+            release = { if (!state.containsEntry(it)) it.destroy() })
+        return when (outcome) {
+            com.fairuniversal.offlineotp.ui.portable.EditorSubmissionOutcome.SAVED -> { pending = null; true }
+            com.fairuniversal.offlineotp.ui.portable.EditorSubmissionOutcome.INVALID -> { request.failure = Failure.INVALID_INPUT; false }
+            com.fairuniversal.offlineotp.ui.portable.EditorSubmissionOutcome.FAILED -> { request.failure = Failure.SAVE_FAILED; false }
+            else -> false
         }
     }
 }

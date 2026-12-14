@@ -5,11 +5,10 @@ Swift engine/host dependencies still exist in `OfflineOTPKit` and `App/Sources`;
 their Kotlin replacement is **in progress**, not complete. Only a narrow bridge to
 the official YubiKit SDK is intended to remain in Swift.
 
-**Status:** the last reported iOS build failed. Subsequent source/workflow fixes
-have local checks but no recorded successful native run. Earlier non-iOS builds/platforms
-were user-reported verified; the latest dependency refresh still needs platform builds.
-CodeQL also exposed iOS metadata compilation errors;
-the [source fixes](../docs/ios-kotlin-cutover.md#metadata-compilation-follow-up) await a successful rerun.
+**Validation:** no successful native run of the latest changes is established here.
+Historical build/test results do not validate later Swift/Kotlin changes. A cancelled
+Swift CodeQL job reported hosted-runner allocation failure, not a compiler verdict.
+See [current status](../docs/shared-ui-migration-status.md).
 
 ## Requirements
 

@@ -24,10 +24,10 @@ exact candidate hash/artifact as well as each scenario's result.
 - [ ] Setup create/restore, Back, busy/completed navigation and Activity recreation preserve authority.
 
 ## Vault and common forms
-- [ ] OTP/password/email/SSH/note add/edit/delete, reveal/copy, tags, sort, filtering and reorder.
-- [ ] Invalid input/storage failures in entry editors, tags, card layout, auto-lock, preferences,
+- [ ] OTP/password/email/SSH/note add/edit/delete, reveal/copy, sort, filtering and reorder.
+- [ ] Invalid input/storage failures in entry editors, card layout, auto-lock, preferences,
       password change and confirmation dialogs show common in-form status and allow safe retry.
-- [ ] Email/password/Thunderbird/LinSCP/CSV import/export: success, corrupt/read/write failure,
+- [ ] Email/password/Thunderbird/CSV import/export and current SSHBoss backup import: success, corrupt/read/write failure,
       canceled picker, empty data, duplicate confirmation and failure retry; check buffer cleanup.
 - [ ] Google multipart QR: duplicate/wrong-batch/ordinary OTP/invalid input, scan cancel/failure,
       image picker failure, complete preview/import, duplicate counts and lock while staged.
@@ -125,7 +125,7 @@ See `shared-ui-native-validation.md` for detailed historical scenarios and workf
 - [ ] Existing v2 OpenPGP automatic configurations fail visibly and can be forgotten; no conversion
       or fallback to password encryption, unsigned encryption or full-file copies.
 - [ ] Password exports and exact vault copies still restore; retention never deletes old PGP files.
-- [ ] No OpenPGP engines/native staging remain; LinSCP key/session round trips and shared vault crypto remain intact.
+- [ ] No OpenPGP engines/native staging remain; current SSHBoss backup import excludes settings/trust and rejects old formats; shared vault crypto remains intact.
 
 ## OATH mutations and retired Android compatibility trees
 - [ ] On each host, delete only the selected hardware account after typed `DELETE`; wrong key,

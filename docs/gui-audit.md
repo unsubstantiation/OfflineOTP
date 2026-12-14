@@ -1,8 +1,12 @@
 # Full GUI ownership audit
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 > **Historical baseline:** the route findings and numeric counts below describe the earlier
-> audit revision named in its text, not the current working tree. For the ongoing changes on
-> `arena/40d5f527-offlineotp`, see
+> audit revision named in its text, not the current working tree. For subsequent merged changes and unresolved ownership work, see
 > [shared presentation consolidation](shared-presentation-consolidation-2026-11-20.md).
 > The current source census is [gui-source-inventory.json](gui-source-inventory.json).
 > Source ownership changes are uncompiled and do not establish whole-app completion.

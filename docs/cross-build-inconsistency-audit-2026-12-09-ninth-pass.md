@@ -1,5 +1,10 @@
 # Cross-build inconsistencies, ninth pass — 2026-12-09
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Asked for: *"audit what inconsistencies exist in our codebase, ui, gui, and anything else that doesn't
 need to be different per build."* Same question as the eighth pass. Started from `75fc45a` (PR #244,
 the merged eighth pass). The eighth pass swept the typed Android catalogues and the iPhone call

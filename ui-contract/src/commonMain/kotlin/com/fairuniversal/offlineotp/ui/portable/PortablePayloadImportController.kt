@@ -9,7 +9,12 @@ interface PortablePayloadImportPort {
     fun cancelPayloadMigration()
 }
 /** Capability statuses, not display strings. Unknown statuses fail closed. */
-class PortablePayloadImportReply(val status: String, val safeMessage: String?)
+class PortablePayloadImportReply(val status: String, val safeMessage: String?) {
+    var count: Int = -1
+    var received: Int = -1
+    var expected: Int = -1
+    var collecting: Boolean = false
+}
 class PortablePayloadImportRequest internal constructor(val generation: Long, val allowAdditional: Boolean, payload: String) {
     private var payload: String? = payload
     internal var consumed = false
@@ -27,6 +32,8 @@ class PortablePayloadImportController {
 
     private var pending: PortablePayloadImportRequest? = null
     private var imagePayload: String? = null
+    private var batchDuplicatePolicy: Boolean? = null
+    val collecting: Boolean get() = batchDuplicatePolicy != null
     val busy: Boolean get() = pending != null
     val imageReady: Boolean get() = imagePayload != null
     var imageFailed: Boolean = false
@@ -46,7 +53,7 @@ class PortablePayloadImportController {
     fun discardImage() { if (!busy) { imagePayload = null; imageFailed = false } }
     fun cancel() {
         pending?.discard(); pending = null
-        imagePayload = null; imageFailed = false; message = ""
+        imagePayload = null; imageFailed = false; message = ""; batchDuplicatePolicy = null
     }
     fun submitImage(port: PortablePayloadImportPort, allowAdditional: Boolean): PortablePayloadImportCompletion {
         val payload = imagePayload ?: return PortablePayloadImportCompletion(false, false, strings.qrImageMissing)
@@ -57,8 +64,10 @@ class PortablePayloadImportController {
         val context = try { port.payloadContext() } catch (_: Exception) { null }
         if (context == null || !context.permitted) return PortablePayloadImportCompletion(false, false, strings.vaultContextLost)
         val payload = text.trim()
-        if (payload.isEmpty()) return PortablePayloadImportCompletion(false, false, strings.linkMissing)
-        val request = PortablePayloadImportRequest(context.generation, allowAdditional, payload)
+        if (payload.isEmpty() || payload.length > PortableInputBounds.MAX_URI_CHARS)
+            return PortablePayloadImportCompletion(false, false, strings.linkMissing)
+        val policy = batchDuplicatePolicy ?: allowAdditional
+        val request = PortablePayloadImportRequest(context.generation, policy, payload)
         pending = request
         message = ""
         var reply = try { port.executePayload(request) } catch (_: Exception) { PortablePayloadImportReply("failed", null) }
@@ -79,22 +88,38 @@ class PortablePayloadImportController {
         if (reply.status == "migration-ready") {
             reply = try { port.confirmPayloadMigration(request.generation) } catch (_: Exception) { PortablePayloadImportReply("failed", null) }
             if (!current()) return abandon()
-            if (reply.status != "migration-imported") {
+            if (reply.status != "migration-imported" && reply.status != "migration-confirmation") {
                 reply = PortablePayloadImportReply("failed", reply.safeMessage)
                 try { port.cancelPayloadMigration() } catch (_: Exception) { /* No retained confirmation on retry. */ }
             }
         }
         request.discard(); pending = null
         val success = reply.status == "added" || reply.status == "migration-imported"
+        batchDuplicatePolicy = if (reply.collecting || reply.status in setOf("migration-progress", "duplicate-part", "different-export", "expected-migration")) policy else null
         imagePayload = if (reply.status == "duplicate-issuer") payload else null
         imageFailed = false
-        message = when (reply.status) {
-            "added" -> strings.linkImportAdded
-            "migration-imported" -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: strings.migrationImported
-            "duplicate-issuer" -> strings.migrationDuplicateIssuer
-            "migration-progress" -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: strings.migrationProgress
-            else -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: strings.linkImportFailed
-        }
-        return PortablePayloadImportCompletion(true, success, message)
+        message = PayloadImportPresentation.message(reply, strings)
+        return PortablePayloadImportCompletion(true, success || reply.status == "migration-confirmation", message)
     }
+}
+
+/** Semantic outcomes and recovery wording, shared by URI, camera/image and migration adapters. */
+object PayloadImportPresentation {
+    fun message(reply: PortablePayloadImportReply, strings: VaultControllerStrings): String = when (reply.status) {
+        "added" -> if (reply.count >= 0) strings.payloadImportedFormat.replace("{count}", reply.count.toString()) else strings.linkImportAdded
+        "migration-imported" -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: strings.migrationImported
+        "migration-confirmation" -> ""
+        "duplicate-issuer" -> strings.migrationDuplicateIssuer
+        "duplicate-entry" -> strings.payloadDuplicateEntry
+        "duplicate-part" -> strings.payloadDuplicatePart
+        "different-export" -> strings.payloadDifferentExport
+        "expected-migration" -> strings.payloadExpectedMigration
+        "migration-progress" -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: if (reply.received >= 0 && reply.expected >= reply.received)
+            strings.payloadProgressFormat.replace("{received}", reply.received.toString()).replace("{expected}", reply.expected.toString())
+            else strings.migrationProgress
+        "save-failed" -> strings.payloadSaveFailed
+        else -> reply.safeMessage?.takeIf { it.isNotBlank() } ?: strings.linkImportFailed
+    }
+    /** Leaving an import form for a source picker preserves a pending batch, not a dismiss event. */
+    fun retainBatchForSource(collecting: Boolean): Boolean = collecting
 }

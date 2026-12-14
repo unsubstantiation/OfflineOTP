@@ -1,5 +1,10 @@
 # Cross-build inconsistencies, fourth pass — 2026-11-20
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Read at `5195c41` (the finding-2 branch, one commit past `120476d` on `master`). The three earlier
 passes closed what they found: the wording of the vault page, the countdown's numbers, the collation,
 the verbatim sentences a host retyped. This pass asks a narrower question than the third did — not

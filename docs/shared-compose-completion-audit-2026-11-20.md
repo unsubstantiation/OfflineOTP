@@ -1,5 +1,10 @@
 # Shared Compose completion audit — 2026-11-20
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 > **Superseded.** Read at `9b12eef`; the tree has moved. For the current state use
 > [What remains for the shared Compose codebase](shared-compose-remaining-audit-2026-11-20.md)
 > (`59a5520`), which also corrects this page's P1 verdict and its 614-line `surfaceState` figure.

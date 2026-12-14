@@ -1,19 +1,34 @@
 # Current migration and verification status
 
-**Current GUI ownership verdict:** G1–G7 corrective source migrations are implemented
-in the current working tree; local common-workspace-root gates have passed. The [full production GUI audit](gui-audit.md) records the completed
-feature-family/common-root ownership review and reproducible inventory. Native
-hosts now project values, lifecycle/session admission and platform effects into
-common application presentation owners. This is not native/package certification:
-G8 has advanced: native Windows/Debian/macOS workflows pass at merged candidate
-`011d190`, while Android compile and iOS app-test compilation fail. Repairs are published at `746669b` on
-`arena/daaec3f4-offlineotp`; both attempted native rerun dispatches returned HTTP
-403 and started no runs. See the
-[native failure evidence](shared-ui-native-validation.md#g8-native-workflow-failures-at-011d190).
-Earlier blocked dispatches and historical platform reports are not current results.
+## Current evidence
 
-This is the current status summary. Dated audits and earlier per-chunk test counts
-are historical snapshots, not competing descriptions of the shipping architecture.
+The [source ownership review](shared-ui-ownership-review.md) identifies six remaining
+consolidation areas: editors, details, email copy choices, URI import, hardware
+progress/cancellation and unlock form state. Most leaf rendering is common, not
+all application presentation/workflow ownership.
+
+The shared-presentation consolidation and current SSHBoss backup importer are merged.
+Neither merge establishes complete GUI convergence or native interoperability.
+The [consolidation record](shared-presentation-consolidation-2026-11-20.md) identifies
+remaining ownership/lifecycle review; [SSHBoss import](sshboss-key-session-interchange.md)
+documents supported categories and the separate, older export format.
+
+Latest inspected failures at `e796bb5`:
+
+- Android: unresolved `JSONObject` in an obsolete `SshBossVault` branch. The merged
+  importer rewrite removes that branch; no successful rebuild is recorded here.
+- Debian/Windows: app-image build steps failed. Exact causes were unavailable through
+  accessible annotations. Added compiler/Gradle annotations improve diagnosis, not proof of repair.
+- Swift CodeQL: hosted runner was not acquired; cancellation supplies no compilation result.
+
+No builds, tests or workflow dispatches were run for the importer/diagnostic changes
+or this documentation refresh. Earlier counts and platform passes below belong to
+their stated revisions and must not be used as current certification.
+
+## Earlier migration inventory
+
+The sections below retain implementation-time ownership claims for review. They
+are not a freshly measured call graph or proof that all native orchestration is shared.
 
 ## Shared GUI requirement and confirmed remaining exceptions
 

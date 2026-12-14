@@ -12,10 +12,10 @@ logic and Compose Multiplatform UI. The iOS engine/host conversion is still in p
 - **Desktop:** Compose/JVM; Debian and Windows artifacts target x86-64, macOS targets ARM64.
 - **iOS:** iOS 17 deployment minimum; shared Compose UI with remaining Swift production
   dependencies. Only a thin YubiKit SDK bridge is intended to remain in Swift.
-- Earlier non-iOS builds/platform checks were user-reported verified. **The iOS build
-  has failed; fixes and the Kotlin cutover still need a successful native run.**
-  The latest dependency refresh has local checks, not full platform-build validation.
-  See [dependency versions and validation limits](docs/dependency-refresh.md).
+- **Validation:** recent Android CI failed compilation; Debian/Windows packaging also
+  failed, and Swift CodeQL could not acquire a hosted runner. Subsequent source and
+  diagnostic changes have not been validated by a successful platform run. Historical
+  passes do not certify the current revision.
 
 See the [documentation index](docs/README.md), [current migration status](docs/shared-ui-migration-status.md)
 and [iOS cutover inventory](docs/ios-kotlin-cutover.md). Do not run two clients against
@@ -45,9 +45,11 @@ content or copy actions. A note is encrypted with the vault, not stored as a sep
 
 ### Passwords and Email tabs
 
-Import browser CSV credentials, SSHBoss keys/sessions, FairEmail backups or Thunderbird
+Import browser CSV credentials, current encrypted SSHBoss backups, FairEmail backups or Thunderbird
 login credentials through the relevant import action. CSV and QR exports can contain
 plaintext secrets: transfer them privately and remove temporary copies when no longer needed.
+SSHBoss import takes sessions and SSH keys only, not host trust or application settings.
+Its existing credential exporter does not write the current SSHBoss backup format.
 See [SSHBoss interoperability](docs/sshboss-key-session-interchange.md) and
 [email compatibility](docs/email-parity-audit.md).
 
@@ -137,11 +139,12 @@ Generate the dependency inventory with `./gradlew writeDependencyInventory`.
 
 GitHub Actions builds platform artifacts, not releases. Android/Windows/Debian have
 push and manual triggers; macOS, iOS and the separate desktop validation workflow are
-manual; the Kotlin/Native iOS validation workflow was deleted on 2026-11-20.
+manual. iOS delivery and simulator validation are separate workflows.
 Android signed release APKs require configured signing and the permitted branch;
 missing credentials do not produce a replacement debug release. The manual Android
-device gate runs 59 selected test cases across the F-Droid (API 28) and Play (API 36)
-flavors; it is not the full device suite.
+device gate selects cases across the F-Droid (API 28) and Play (API 36)
+flavors; inspect `.github/workflows/android.yml` for the selection, not a historical
+case count. It is not the full device suite.
 
 Artifacts use the displayed build version in their lowercase filenames:
 

@@ -1,5 +1,10 @@
 # Cross-build inconsistencies that have no reason to be (twelfth pass)
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Twelfth pass, 2026-12-09, on `arena/1ae9ce5a-offlineotp` at `7ff6808` (branched from `master`).
 Method is the same as every earlier pass: the tree is read, never inferred from a document; every
 finding names file and line; every fix moves a guard with it; nothing here is a Gradle, Xcode,

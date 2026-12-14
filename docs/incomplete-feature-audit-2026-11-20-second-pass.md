@@ -1,5 +1,10 @@
 # Incomplete features, second pass: what the app still cannot do
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Audited at `c71a107` (the merge of PR #205). This page re-asks the question the first pass asked in
 `incomplete-feature-chunks-2026-11-20.md` — not "what is left of the shared-UI migration" but "what does
 the product not do, or do worse on one build than another" — because #205 changed the answer: the

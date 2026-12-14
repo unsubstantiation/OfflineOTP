@@ -3,13 +3,13 @@ OfflineOTP is an offline authenticator and encrypted credential vault for Androi
 ONE VAULT, THE THINGS YOU ACTUALLY GUARD
 • One-time passwords: TOTP, HOTP, Steam Guard and mOTP, added by QR scan, image import, manual entry or otpauth:// link. Google Authenticator multipart export import with review before install.
 • Secure notes, encrypted with the same vault.
-• SSH keys (SSHBoss key/session interchange).
+• SSH keys and saved sessions from current encrypted SSHBoss backups; application settings and host trust are excluded.
 • Passwords — import a browser CSV export.
 • Email accounts — import a FairEmail backup. OfflineOTP is not a mail client and does not send email.
-• Tabs, search, tags and ordering keep large vaults navigable.
+• Tabs, search and ordering keep large vaults navigable.
 
 MODERN SECURITY ALGORITHMS
-New vaults derive a 256-bit key with Argon2id v1.3 (64 MiB memory, 3 iterations, 4 lanes) and encrypt entries with AES-256-GCM. Password-encrypted backups use the same construction, with a fresh nonce and random salt each time. Optional local unlock conveniences — biometric or a compatible FIDO2/OATH security key — never replace the recovery password. Android KeyStore-backed vaults are supported, and password recovery stays possible with a plain recovery password on any platform.
+New vaults derive a 256-bit key with Argon2id v1.3 (64 MiB memory, 3 iterations, 4 lanes) and encrypt entries with AES-256-GCM. Password-encrypted backups use the same construction, with a fresh nonce and random salt each time. Optional local unlock conveniences — biometric or a compatible FIDO2/OATH security key — never replace the recovery password. Keep the recovery password: device-bound unlock grants do not move with a backup. Legacy device-only vaults need password migration before portable recovery.
 
 BACKUPS YOU OWN
 • Full backup: an exact copy of the encrypted vault file — restores saved entries with the recovery password.
@@ -18,7 +18,7 @@ BACKUPS YOU OWN
 Always test a restore before uninstalling, clearing data or moving devices.
 
 WORKS ACROSS YOUR DEVICES
-The same portable vault and interchange formats are shared across builds, so a vault created on Android opens on Debian, Windows and macOS, and an encrypted export moves data between any of them. (An iOS build is in progress and is not part of this listing.)
+The builds share portable vault formats; keep a tested backup before moving devices. Platform-specific settings and local unlock grants are not portable. Native validation of the latest changes remains incomplete. (An iOS build is in progress and is not part of this listing.)
 
 LICENSE
 OfflineOTP Custom Noncommercial License with Attribution and Artificial Intelligence Restrictions, Version 1.0 — noncommercial use only; commercial use requires a separate written license from the author. See fairuniversal.com.

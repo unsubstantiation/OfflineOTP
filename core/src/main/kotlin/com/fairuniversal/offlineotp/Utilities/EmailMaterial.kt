@@ -44,46 +44,9 @@ object EmailMaterial {
      */
     @JvmStatic
     fun details(account: Account, revealSecrets: Boolean): List<Detail> {
-        val rows = ArrayList<Detail>()
-        rows.add(Detail("Account", account.account.optString("name").orEmpty()))
-        rows.add(Detail("Address", account.address))
-        val protocolValue = if (account.account.has("protocol")) account.account.optInt("protocol", -1)
-            else if (account.account.optBoolean("pop")) 1 else 0
-        val protocol = when (protocolValue) { 0 -> "IMAP"; 1 -> "POP"; else -> "Unknown ($protocolValue)" }
-        rows.addAll(connection("Incoming ($protocol)", account.account, revealSecrets))
-        account.identities.forEachIndexed { index, identity ->
-            val title = "Outgoing (SMTP)" + if (index == 0) "" else " #${index + 1}"
-            rows.add(Detail("$title sender name", identity.optString("name").orEmpty()))
-            rows.add(Detail("$title sender address", identity.optString("email").orEmpty()))
-            rows.add(Detail("$title primary identity", if (identity.optBoolean("primary")) "Yes" else "No"))
-            rows.addAll(connection(title, identity, revealSecrets))
-        }
-        return rows
-    }
-
-    private fun connection(title: String, json: JSONObject, revealSecrets: Boolean): List<Detail> {
-        val password = json.optString("password").orEmpty()
-        val shown = when {
-            password.isEmpty() -> ""
-            revealSecrets -> password
-            else -> SECRET_MASK
-        }
-        return listOf(
-            Detail("$title server", json.optString("host").orEmpty()),
-            Detail("$title port", json.optInt("port", 0).toString()),
-            Detail("$title encryption", encryptionName(if (json.has("encryption")) json.optInt("encryption", -1)
-                else if (json.optBoolean("starttls")) 1 else 0)),
-            Detail("$title authentication", json.optInt("auth_type", 0).toString()),
-            Detail("$title user name", json.optString("user").orEmpty()),
-            Detail("$title password", shown, secret = true)
-        )
-    }
-
-    private fun encryptionName(value: Int): String = when (value) {
-        0 -> "SSL"
-        1 -> "STARTTLS"
-        2 -> "None"
-        else -> "Unknown ($value)"
+        return com.fairuniversal.offlineotp.domain.CredentialPresentationCodec()
+            .emailPartsDetails(account.account.toString(), account.identities.map { it.toString() }, revealSecrets)
+            .map { Detail(it.label, it.value, it.secret) }
     }
 
     /** Build one account from FairEmail's documented account + identity JSON fields. */

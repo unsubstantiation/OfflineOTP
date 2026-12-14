@@ -1,7 +1,11 @@
 # Dependency refresh — 2026-11-20
 
+> Historical dependency-refresh record. Versions and local checks below belong to
+> that change; current build files and [validation status](shared-ui-migration-status.md)
+> take precedence. This is not evidence that every dependency is the latest release.
+
 > OpenPGP follow-up: unused Rust/rpgp/UniFFI/PGPainless engines, direct engine JNA
-> dependencies and their CI steps are now removed. LinSCP is independent.
+> dependencies and their CI steps are now removed. SSHBoss cryptography is independent.
 
 Direct dependencies were refreshed against published releases available on this date.
 This is not a claim that every transitive dependency is current or every build passes.
@@ -52,7 +56,7 @@ Android's target/minimum SDK and Apple's deployment target are unchanged.
   55; it is not a full Gradle/CodeQL pass. Scanning remains unchanged.
 - **OpenPGP retirement:** removed unused rpgp/UniFFI/PGPainless engines, direct JNA
   dependencies and Rust build prerequisites. Shared vault/Argon2id/AES implementations,
-  LinSCP payload codecs and hardware SDK dependencies remain.
+  SSH credential payload codecs and hardware SDK dependencies remain.
 
 ## Validation and environment limits
 

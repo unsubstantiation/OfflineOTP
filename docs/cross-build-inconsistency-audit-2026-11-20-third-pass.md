@@ -1,5 +1,10 @@
 # Cross-build inconsistencies, third pass — 2026-11-20
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Read at `5aff4ad` (merge of PR #237) on branch `arena/3e353c61-offlineotp`. The two earlier passes
 closed the *rules* they found: the image bounds, the export names, the artwork parser, the LinSCP
 session name, the Swift list projection, the transient-message lifetime, the HOTP validator, the

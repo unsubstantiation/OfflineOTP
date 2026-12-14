@@ -1,5 +1,10 @@
 # OfflineOTP upstream-issue carry-over pass — issue #39 (2026-10-19)
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 > **Historical record:** the follow-ups below run through 2026-10-22. CI results apply to the
 > named commits; they do not establish acceptance for later changes. The GitHub Actions
 > workflows used by those runs have since been removed.

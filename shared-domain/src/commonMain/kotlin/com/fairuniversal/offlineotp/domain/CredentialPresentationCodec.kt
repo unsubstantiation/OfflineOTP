@@ -88,9 +88,19 @@ class CredentialPresentationCodec {
         }
     }
     fun emailDetails(document: String, revealSecrets: Boolean): List<CredentialDetail> = single(document) { record ->
-        val view = emailRecord(record)
-        val account = EntryJsonText.parse(view.accountJson) as EntryObject
-        val rows = mutableListOf(CredentialDetail("Account", view.accountName, false), CredentialDetail("Address", view.address, false))
+        emailDetailRows(emailRecord(record), revealSecrets)
+    } ?: emptyList()
+    private fun emailDetailRows(view: EmailAccountView, revealSecrets: Boolean): List<CredentialDetail> =
+        emailPartsDetails(view.accountJson, view.identitiesJson, revealSecrets)
+    /** Read-only trusted-model projection; accepts incomplete connection fields without rewriting them. */
+    fun emailPartsDetails(accountJson: String, identitiesJson: List<String>, revealSecrets: Boolean): List<CredentialDetail> {
+        require(identitiesJson.size in 1..128)
+        require(EntryDocumentCodec.utf8Size(accountJson) + identitiesJson.sumOf { EntryDocumentCodec.utf8Size(it) } <= 128 * 1024)
+        val account = EntryJsonText.parse(accountJson) as EntryObject
+        val identities = identitiesJson.map { EntryJsonText.parse(it) as EntryObject }
+        val protocolMode = integer(account, "protocol") ?: if ((account["pop"] as? EntryBoolean)?.value == true) 1 else 0
+        val protocol = when (protocolMode) { 0 -> "IMAP"; 1 -> "POP"; else -> "Unknown ($protocolMode)" }
+        val rows = mutableListOf(CredentialDetail("Account", text(account, "name"), false), CredentialDetail("Address", text(identities.first(), "email"), false))
         fun connectionRows(title: String, obj: EntryObject) {
             val mode = integer(obj, "encryption") ?: if ((obj["starttls"] as? EntryBoolean)?.value == true) 1 else 0
             val encryption = when (mode) { 0 -> "SSL"; 1 -> "STARTTLS"; 2 -> "None"; else -> "Unknown ($mode)" }
@@ -99,10 +109,16 @@ class CredentialPresentationCodec {
             val password = text(obj, "password")
             rows.add(CredentialDetail("$title password", if (password.isEmpty() || revealSecrets) password else "********", true))
         }
-        connectionRows("Incoming (${if (view.protocolMode == 1) "POP" else "IMAP"})", account)
-        view.identitiesJson.forEachIndexed { index, json -> connectionRows("Outgoing (SMTP)" + if (index == 0) "" else " #${index + 1}", EntryJsonText.parse(json) as EntryObject) }
-        rows
-    } ?: emptyList()
+        connectionRows("Incoming ($protocol)", account)
+        identities.forEachIndexed { index, obj ->
+            val title = "Outgoing (SMTP)" + if (index == 0) "" else " #${index + 1}"
+            rows.add(CredentialDetail("$title sender name", text(obj, "name"), false))
+            rows.add(CredentialDetail("$title sender address", text(obj, "email"), false))
+            rows.add(CredentialDetail("$title primary identity", if ((obj["primary"] as? EntryBoolean)?.value == true) "Yes" else "No", false))
+            connectionRows(title, obj)
+        }
+        return rows
+    }
     fun accountToCopy(document: String): String = single(document) { record ->
         when (record.parameters.kind) {
             EntryRecordKind.NOTE, EntryRecordKind.PASSWORD_ARCHIVE -> ""
@@ -122,10 +138,10 @@ class CredentialPresentationCodec {
             EntryRecordKind.EMAIL -> {
                 val email = emailRecord(record); val result = mutableListOf<CredentialCopyChoice>()
                 val incoming = text(EntryJsonText.parse(email.accountJson) as EntryObject, "password")
-                if (incoming.isNotEmpty()) result.add(CredentialCopyChoice("Incoming password", incoming))
-                email.identitiesJson.forEachIndexed { index, json ->
-                    val outgoing = text(EntryJsonText.parse(json) as EntryObject, "password")
-                    if (outgoing.isNotEmpty()) result.add(CredentialCopyChoice(if (email.identitiesJson.size == 1) "Outgoing password" else "Outgoing #${index + 1} password", outgoing))
+                val outgoing = email.identitiesJson.map { text(EntryJsonText.parse(it) as EntryObject, "password") }
+                EmailCopyPolicy.selectors(incoming.isNotEmpty(), outgoing.map { it.isNotEmpty() }).forEach { selector ->
+                    result.add(CredentialCopyChoice(EmailCopyPolicy.label(selector, outgoing.size),
+                        if (selector == -1) incoming else outgoing[selector]))
                 }
                 if (hidden.isNotEmpty()) result.add(CredentialCopyChoice("Password", hidden))
                 result

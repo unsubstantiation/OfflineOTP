@@ -1,5 +1,10 @@
 # Cross-build inconsistencies, tenth pass — 2026-12-09
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Asked for: *"audit what inconsistencies exist in our codebase, ui, gui, and anything else that doesn't
 need to be different per build."* Same question as passes one through nine. Started from `9d02ce9`
 (PR #245, the merged ninth pass / Inter consolidation). The ninth pass swept the Android dependency

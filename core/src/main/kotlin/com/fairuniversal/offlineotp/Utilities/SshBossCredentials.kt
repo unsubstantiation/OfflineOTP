@@ -127,63 +127,9 @@ object SshBossCredentials {
      */
     @JvmStatic
     fun formatPasswordDetails(fields: PasswordMaterial.Fields): String {
-        val sessionJson = fields.value(SESSION_JSON_COLUMN)
-        if (sessionJson.isBlank()) {
-            val cols = fields.columns()
-            return cols.indices.joinToString("\n\n") { "${cols[it]}: ${fields.valueAt(it)}" }
-        }
-        val lines = ArrayList<String>()
-        fun addLine(label: String, value: String) {
-            if (value.isNotEmpty()) lines.add("$label: $value")
-        }
-        addLine("URL", fields.value("url"))
-        addLine("Username", fields.value("username"))
-        addLine("Password", fields.value("password"))
-        try {
-            val site = JSONObject(sessionJson)
-            addLine("Protocol", SshBossText.nonNullString(site, "protocol"))
-            val host = SshBossText.nonNullString(site, "host")
-            val port = site.optInt("port", 0)
-            if (host.isNotEmpty()) {
-                addLine("Host", if (port > 0) "$host:$port" else host)
-            }
-            addLine("Remote directory", SshBossText.nonNullString(site, "remote_directory"))
-            addLine("Host key", SshBossText.nonNullString(site, "hostkey"))
-            addLine("Preset", SshBossText.nonNullString(site, "preset"))
-            val sshKeyLabel = fields.value(SSH_KEY_LABEL_COLUMN)
-            addLine("SSH key entry", sshKeyLabel)
-            val tunnelObj = site.opt("tunnel") as? JSONObject
-            if (tunnelObj != null && (tunnelObj.optBoolean("enabled", false) ||
-                        SshBossText.nonNullString(tunnelObj, "host").isNotEmpty())) {
-                val tHost = SshBossText.nonNullString(tunnelObj, "host")
-                val tPort = tunnelObj.optInt("port", 22)
-                val tUser = SshBossText.nonNullString(tunnelObj, "username")
-                val target = if (tPort > 0) "$tHost:$tPort" else tHost
-                addLine("Jump host", if (tUser.isNotEmpty()) "$tUser@$target" else target)
-                addLine("Jump-host password", SshBossText.nonNullString(tunnelObj, "password"))
-                addLine("Jump-host key entry", fields.value(TUNNEL_KEY_LABEL_COLUMN))
-            }
-            val proxyMethod = SshBossText.nonNullString(site, "proxy_method")
-            val proxyHost = SshBossText.nonNullString(site, "proxy_host")
-            if (proxyHost.isNotEmpty() && !proxyMethod.equals("none", ignoreCase = true) && proxyMethod != "0") {
-                val proxyPort = site.optInt("proxy_port", 0)
-                addLine("Proxy", "$proxyMethod ${if (proxyPort > 0) "$proxyHost:$proxyPort" else proxyHost}".trim())
-                addLine("Proxy username", SshBossText.nonNullString(site, "proxy_username"))
-                addLine("Proxy password", SshBossText.nonNullString(site, "proxy_password"))
-            }
-        } catch (_: JSONException) {
-            addLine(SESSION_JSON_COLUMN, sessionJson)
-        }
-        for (col in fields.columns()) {
-            val normalized = col.trim().lowercase(Locale.ROOT)
-            if (normalized !in setOf(
-                    "url", "username", "password",
-                    SESSION_JSON_COLUMN, SSH_KEY_LABEL_COLUMN, TUNNEL_KEY_LABEL_COLUMN
-                )) {
-                addLine(col, fields.value(col))
-            }
-        }
-        return lines.joinToString("\n\n")
+        return com.fairuniversal.offlineotp.domain.EntryDetailsPresentation.format(
+            com.fairuniversal.offlineotp.domain.EntryDetailsPresentation.passwords(
+                fields.columns(), fields.columns().map { fields.value(it) }))
     }
 
     /**

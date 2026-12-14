@@ -1,5 +1,10 @@
 # Bug hunt and unfinished-feature follow-up, 2026-10-18
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 > **Historical record:** findings, paths and test results below describe the reviewed revision,
 > not current implementation or verification. See [current status](shared-ui-migration-status.md)
 > and the [documentation index](README.md).

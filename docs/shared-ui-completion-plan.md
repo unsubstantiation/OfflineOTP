@@ -1,5 +1,10 @@
 # Shared UI completion — active plan
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Reviewed base: `92de92ad849b5a392f0ce2375b034ba832d42b3d`.
 Branch: `arena/6da044f0-offlineotp`. Review date: 2026-12-02.
 

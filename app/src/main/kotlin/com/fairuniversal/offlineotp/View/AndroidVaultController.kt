@@ -275,64 +275,58 @@ class AndroidVaultController(
         }
     }
 
+    private fun submitCreatedEditor(
+        flow: com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow, generation: Long,
+        owns: () -> Boolean, build: () -> Entry, clear: () -> Unit
+    ): String? = synchronized(VaultSession.MutationLock) {
+        val key = encryptionKey
+        var category: EntryListPresentation.Category? = null
+        fun authorized() = owns() && VaultSession.isCurrent(generation) && key != null && encryptionKey === key && VaultSession.getKey() === key
+        val outcome = flow.execute(::authorized, ::authorized,
+            build = { build().also { category = EntryListPresentation.categoryOf(it) } },
+            persist = { importEntries(arrayListOf(it), publishCategory = false)?.added == 1 },
+            release = { draft -> if (entries.getEntries().none { it === draft }) draft.destroy() })
+        if (outcome == com.fairuniversal.offlineotp.ui.portable.EditorSubmissionOutcome.STALE && owns()) clear()
+        if (outcome == com.fairuniversal.offlineotp.ui.portable.EditorSubmissionOutcome.SAVED) setCategory(category)
+        com.fairuniversal.offlineotp.ui.portable.EditorSubmissionPresentation.message(outcome, messages)
+    }
+
+    private fun submitExistingEditor(
+        flow: com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow, target: EntryActionTarget,
+        owns: () -> Boolean, build: (Entry) -> Entry, clear: () -> Unit
+    ): String? = synchronized(VaultSession.MutationLock) {
+        val generation = VaultSession.generation()
+        val key = encryptionKey
+        var actual: Entry? = null
+        fun authorized() = owns() && composeEditTarget === target && VaultSession.isCurrent(generation) &&
+            key != null && encryptionKey === key && VaultSession.getKey() === key
+        val outcome = flow.execute(
+            before = { actual = target.resolve(entries, VaultSession.generation()); authorized() && actual?.let(::composeRevealed) == true },
+            after = ::authorized, build = { build(checkNotNull(actual)) },
+            persist = { replaceEntry(checkNotNull(actual), it, preserveMissingPin = false) },
+            release = { draft -> if (entries.getEntries().none { it === draft }) draft.destroy() })
+        if (outcome == com.fairuniversal.offlineotp.ui.portable.EditorSubmissionOutcome.STALE && owns()) clear()
+        if (outcome == com.fairuniversal.offlineotp.ui.portable.EditorSubmissionOutcome.SAVED) composeEditTarget = null
+        com.fairuniversal.offlineotp.ui.portable.EditorSubmissionPresentation.message(outcome, messages)
+    }
+
     fun openSharedCreation(type: Entry.OTPType = Entry.OTPType.TOTP): Boolean {
         val view = composeEditorView ?: return false
         if (encryptionKey == null || VaultSession.getKey() !== encryptionKey) return false
         val generation = VaultSession.generation()
+        val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         val initial = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput(type = type)
         composeEditTarget = null
         view.showEntryEditor(initial, editing = false) { input ->
-            synchronized(VaultSession.MutationLock) {
-                if (!view.ownsEntryEditor(initial) || !VaultSession.isCurrent(generation) ||
-                    encryptionKey == null || VaultSession.getKey() !== encryptionKey) {
-                    view.clearEntryEditor(); "The session changed."
-                } else {
-                    val draft = try { input.build() } catch (_: IllegalArgumentException) { null }
-                    if (draft == null) "Invalid entry. Check the fields and re-enter cleared credentials."
-                    else {
-                        val category = EntryListPresentation.categoryOf(draft)
-                        val saved = importEntries(arrayListOf(draft))
-                        if (saved?.added == 1) { setCategory(category); null }
-                        else "Entry not added (duplicate or save failure). Re-enter cleared credentials to retry."
-                    }
-                }
-            }
+            submitCreatedEditor(submission, generation, { view.ownsEntryEditor(initial) }, { input.build() }, view::clearEntryEditor)
         }
         view.setSharedCreationHandlers(
             initial = initial,
             onPasswordSubmit = { input ->
-                synchronized(VaultSession.MutationLock) {
-                    if (!view.ownsEntryEditor(initial) || !VaultSession.isCurrent(generation) ||
-                        encryptionKey == null || VaultSession.getKey() !== encryptionKey) {
-                        view.clearEntryEditor(); "The session changed."
-                    } else {
-                        val draft = try { input.buildNew() } catch (_: Exception) { null }
-                        if (draft == null) "Invalid password entry. Check fields and re-enter the password."
-                        else {
-                            val category = EntryListPresentation.categoryOf(draft)
-                            val saved = importEntries(arrayListOf(draft))
-                            if (saved?.added == 1) { setCategory(category); null }
-                            else "Not added (duplicate or save failure). Re-enter the password to retry."
-                        }
-                    }
-                }
+                submitCreatedEditor(submission, generation, { view.ownsEntryEditor(initial) }, { input.buildNew() }, view::clearEntryEditor)
             },
             onEmailSubmit = { input ->
-                synchronized(VaultSession.MutationLock) {
-                    if (!view.ownsEntryEditor(initial) || !VaultSession.isCurrent(generation) ||
-                        encryptionKey == null || VaultSession.getKey() !== encryptionKey) {
-                        view.clearEntryEditor(); "The session changed."
-                    } else {
-                        val draft = try { input.build() } catch (_: Exception) { null }
-                        if (draft == null) "Invalid email entry. Check fields and re-enter credentials."
-                        else {
-                            val category = EntryListPresentation.categoryOf(draft)
-                            val saved = importEntries(arrayListOf(draft))
-                            if (saved?.added == 1) { setCategory(category); null }
-                            else "Not added (duplicate or save failure). Re-enter credentials to retry."
-                        }
-                    }
-                }
+                submitCreatedEditor(submission, generation, { view.ownsEntryEditor(initial) }, { input.build() }, view::clearEntryEditor)
             }
         )
         return true
@@ -353,6 +347,7 @@ class AndroidVaultController(
         val view = composeEditorView ?: return false
         if (encryptionKey == null || VaultSession.getKey() !== encryptionKey) return false
         val generation = VaultSession.generation()
+        val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         val key = Any()
         composeEditTarget = null
         view.showPasswordCreation(
@@ -368,21 +363,7 @@ class AndroidVaultController(
                 }
             }
         ) { input ->
-            synchronized(VaultSession.MutationLock) {
-                if (!view.ownsPasswordCreation(key) || !VaultSession.isCurrent(generation) ||
-                    encryptionKey == null || VaultSession.getKey() !== encryptionKey) {
-                    view.clearEntryEditor(); "The session changed."
-                } else {
-                    val draft = try { input.buildNew() } catch (_: Exception) { null }
-                    if (draft == null) "Invalid password entry. Check fields and re-enter the password."
-                    else {
-                        val category = EntryListPresentation.categoryOf(draft)
-                        val saved = importEntries(arrayListOf(draft))
-                        if (saved?.added == 1) { setCategory(category); null }
-                        else "Not added (duplicate or save failure). Re-enter the password to retry."
-                    }
-                }
-            }
+            submitCreatedEditor(submission, generation, { view.ownsPasswordCreation(key) }, { input.buildNew() }, view::clearEntryEditor)
         }
         return true
     }
@@ -391,6 +372,7 @@ class AndroidVaultController(
         val view = composeEditorView ?: return false
         if (encryptionKey == null || VaultSession.getKey() !== encryptionKey) return false
         val generation = VaultSession.generation()
+        val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         val key = Any()
         composeEditTarget = null
         view.showEmailCreation(
@@ -406,21 +388,7 @@ class AndroidVaultController(
                 }
             }
         ) { input ->
-            synchronized(VaultSession.MutationLock) {
-                if (!view.ownsEmailCreation(key) || !VaultSession.isCurrent(generation) ||
-                    encryptionKey == null || VaultSession.getKey() !== encryptionKey) {
-                    view.clearEntryEditor(); "The session changed."
-                } else {
-                    val draft = try { input.build() } catch (_: Exception) { null }
-                    if (draft == null) "Invalid email entry. Check fields and re-enter credentials."
-                    else {
-                        val category = EntryListPresentation.categoryOf(draft)
-                        val saved = importEntries(arrayListOf(draft))
-                        if (saved?.added == 1) { setCategory(category); null }
-                        else "Not added (duplicate or save failure). Re-enter credentials to retry."
-                    }
-                }
-            }
+            submitCreatedEditor(submission, generation, { view.ownsEmailCreation(key) }, { input.build() }, view::clearEntryEditor)
         }
         return true
     }
@@ -492,6 +460,7 @@ class AndroidVaultController(
         val view = composeEditorView ?: return false
         if (!entry.isEmail() || !composeRevealed(entry)) return false
         val initial = com.fairuniversal.offlineotp.ui.vault.EmailEditInput.fromEntry(entry)
+        val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         composeEditTarget = target
         view.showEmailEditor(
             initial = initial,
@@ -503,18 +472,7 @@ class AndroidVaultController(
             },
             onDelete = { deleteFromComposeEditor(view, target) }
         ) { input ->
-            synchronized(VaultSession.MutationLock) {
-                val actual = target.resolve(entries, VaultSession.generation())
-                if (!view.ownsEmailEditor(initial) || composeEditTarget !== target || encryptionKey == null ||
-                    VaultSession.getKey() !== encryptionKey || actual == null || !composeRevealed(actual)) {
-                    view.clearEntryEditor(); "The entry or session changed."
-                } else {
-                    val replacement = try { input.build(actual) } catch (_: Exception) { null }
-                    if (replacement == null) messages.emailEntryInvalid
-                    else if (replaceEntry(actual, replacement, preserveMissingPin = false)) null
-                    else messages.emailEntrySaveFailed
-                }
-            }
+            submitExistingEditor(submission, target, { view.ownsEmailEditor(initial) }, { actual -> input.build(actual) }, { view.clearEntryEditor() })
         }
         return true
     }
@@ -525,6 +483,7 @@ class AndroidVaultController(
         activeEmailDialog?.dismiss()
         activeEmailDialog = null
         val initial = com.fairuniversal.offlineotp.ui.vault.EmailSettingsInput.fromEntry(entry)
+        val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         composeEditTarget = target
         val pending = object { var host: ComposeDialogHost? = null }
         val dialog = EmailSettingsComposeView(
@@ -532,20 +491,7 @@ class AndroidVaultController(
             initial = initial,
             strings = AndroidEmailDialogStrings.of(activity),
             onSubmit = { input ->
-                synchronized(VaultSession.MutationLock) {
-                    val actual = target.resolve(entries, VaultSession.generation())
-                    if (activeEmailDialog !== pending.host || composeEditTarget !== target || encryptionKey == null ||
-                        VaultSession.getKey() !== encryptionKey || actual == null || !composeRevealed(actual)) {
-                        pending.host?.dismiss()
-                        if (activeEmailDialog === pending.host) activeEmailDialog = null
-                        "The entry or session changed."
-                    } else {
-                        val replacement = try { input.build(actual) } catch (_: Exception) { null }
-                        if (replacement == null) "Invalid email settings. Check server, port and sender fields."
-                        else if (replaceEntry(actual, replacement, preserveMissingPin = false)) null
-                        else messages.emailSettingsSaveFailed
-                    }
-                }
+                submitExistingEditor(submission, target, { activeEmailDialog === pending.host }, { actual -> input.build(actual) }, { pending.host?.dismiss(); if (activeEmailDialog === pending.host) activeEmailDialog = null })
             },
             onDismiss = {
                 pending.host?.dismiss()
@@ -564,6 +510,7 @@ class AndroidVaultController(
         activeEmailDialog?.dismiss()
         activeEmailDialog = null
         val initial = com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput.fromEntry(entry)
+        val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         composeEditTarget = target
         val pending = object { var host: ComposeDialogHost? = null }
         val dialog = EmailPasswordComposeView(
@@ -571,20 +518,7 @@ class AndroidVaultController(
             initial = initial,
             strings = AndroidEmailDialogStrings.of(activity),
             onSubmit = { input ->
-                synchronized(VaultSession.MutationLock) {
-                    val actual = target.resolve(entries, VaultSession.generation())
-                    if (activeEmailDialog !== pending.host || composeEditTarget !== target || encryptionKey == null ||
-                        VaultSession.getKey() !== encryptionKey || actual == null || !composeRevealed(actual)) {
-                        pending.host?.dismiss()
-                        if (activeEmailDialog === pending.host) activeEmailDialog = null
-                        "The entry or session changed."
-                    } else {
-                        val replacement = try { input.build(actual) } catch (_: Exception) { null }
-                        if (replacement == null) "Invalid email credentials."
-                        else if (replaceEntry(actual, replacement, preserveMissingPin = false)) null
-                        else messages.emailCredentialsRetained
-                    }
-                }
+                submitExistingEditor(submission, target, { activeEmailDialog === pending.host }, { actual -> input.build(actual) }, { pending.host?.dismiss(); if (activeEmailDialog === pending.host) activeEmailDialog = null })
             },
             onDismiss = {
                 pending.host?.dismiss()
@@ -648,6 +582,7 @@ class AndroidVaultController(
         val view = composeEditorView ?: return false
         if (!composeRevealed(entry) || !com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.supportsAny(entry)) return false
         val initial = com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.fromAnyEntry(entry)
+        val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         composeEditTarget = target
         view.showPasswordEditor(
             initial = initial,
@@ -664,19 +599,7 @@ class AndroidVaultController(
             },
             onDelete = { deleteFromComposeEditor(view, target) }
         ) { input ->
-            synchronized(VaultSession.MutationLock) {
-                val actual = target.resolve(entries, VaultSession.generation())
-                if (!view.ownsPasswordEditor(initial) || composeEditTarget !== target || encryptionKey == null ||
-                    VaultSession.getKey() !== encryptionKey || actual == null || !composeRevealed(actual)) {
-                    view.clearEntryEditor(); "The entry or session changed."
-                } else {
-                    val replacement = try { input.build(actual) } catch (_: Exception) { null }
-                    if (replacement == null) "Invalid password entry. Check the fields."
-                    else if (replaceEntry(actual, replacement, preserveMissingPin = false)) {
-                        composeEditTarget = null; null
-                    } else "Could not save the password entry. Original retained."
-                }
-            }
+            submitExistingEditor(submission, target, { view.ownsPasswordEditor(initial) }, { actual -> input.build(actual) }, { view.clearEntryEditor() })
         }
         return true
     }
@@ -684,6 +607,7 @@ class AndroidVaultController(
     private fun openSharedEditor(target: EntryActionTarget, entry: Entry): Boolean {
         val view = composeEditorView ?: return false
         if (!composeRevealed(entry) || (entry.getType() !in com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.otpTypes && !entry.isNote() && !entry.isSshKey())) return false
+        val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         composeEditTarget = target
         val initial = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(entry)
         val canShowQr = entry.hasOtpUri()
@@ -708,21 +632,7 @@ class AndroidVaultController(
             },
             onDelete = { deleteFromComposeEditor(view, target) }
         ) { input ->
-            synchronized(VaultSession.MutationLock) {
-                val actual = target.resolve(entries, VaultSession.generation())
-                if (!view.ownsEntryEditor(initial) || composeEditTarget !== target || encryptionKey == null || VaultSession.getKey() !== encryptionKey ||
-                    actual == null || !composeRevealed(actual)) {
-                    view.clearEntryEditor()
-                    "The entry or session changed."
-                } else {
-                    val replacement = try { input.build(actual) } catch (_: IllegalArgumentException) { null }
-                    if (replacement == null) "Invalid entry. Check the fields and re-enter cleared credentials."
-                    else if (replaceEntry(actual, replacement, preserveMissingPin = false)) {
-                        composeEditTarget = null
-                        null
-                    } else "Could not save the entry. Re-enter cleared credentials to retry."
-                }
-            }
+            submitExistingEditor(submission, target, { view.ownsEntryEditor(initial) }, { actual -> input.build(actual) }, { view.clearEntryEditor() })
         }
         return true
     }
@@ -984,13 +894,18 @@ class AndroidVaultController(
         }
     }
 
+    /** Native adoption fact used by synchronous import cleanup; not a reveal/operation lease. */
+    internal fun retainsEntry(entry: Entry): Boolean = synchronized(VaultSession.MutationLock) {
+        entries.getEntries().any { it === entry }
+    }
+
     internal data class BatchImportResult(val added: Int, val skipped: Int)
 
     /**
      * Consumes [incoming], skips identical entries, and commits the whole batch in one vault write.
      * Returns null on failure; no partial batch is inserted into the in-memory list.
      */
-    internal fun importEntries(incoming: ArrayList<Entry>): BatchImportResult? {
+    internal fun importEntries(incoming: ArrayList<Entry>, publishCategory: Boolean = true): BatchImportResult? {
         val retained = Collections.newSetFromMap(IdentityHashMap<Entry, Boolean>())
         try {
             synchronized(VaultSession.MutationLock) {
@@ -1030,7 +945,7 @@ class AndroidVaultController(
                 }
                 retained.addAll(accepted)
                         entriesChanged(NO_POSITION)
-                (context as? MainActivity)?.showEntryCategory(accepted.first())
+                if (publishCategory) (context as? MainActivity)?.showEntryCategory(accepted.first())
                 return BatchImportResult(accepted.size, skipped)
             }
         } finally {
@@ -1453,83 +1368,12 @@ class AndroidVaultController(
                 if (index in choices.indices) withTarget(target, Consumer { actual ->
                     if (!actual.isSshKey()) return@Consumer
                     val current = actual.getSshKeys()
-                    val value = when (choices[index]) {
-                        SshField.PUBLIC_KEY -> current.publicKey
-                        SshField.PRIVATE_KEY -> current.privateKey
-                        SshField.PASSWORD -> actual.getSshConnection()?.password.orEmpty()
-                    }
-                    if (value.isBlank()) return@Consumer
-                    val currentPos = presentation.indexOf(actual)
-                    val currentIndex = entries.indexOf(actual)
-                    if (!EntryIndexGuard.isValid(currentIndex, entries.getEntries().size)) return@Consumer
-                    copyWithFeedback(value)
-                    updateLastUsedAndFrequency(currentPos, currentIndex)
-                    if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
-                })
-            }
-        })
-    }
-
-    /**
-     * Shared body of the four "choose a field to copy" dialogs: an identity-tracked
-     * [activeSshCopyDialog] host, so only the newest prompt can dismiss or clear it and a
-     * stale selection cannot copy into a session it no longer owns.
-     */
-    private fun showFieldChooserDialog(title: String, fields: List<String>, onSelect: (Int) -> Unit) {
-        activeSshCopyDialog?.dismiss()
-        activeSshCopyDialog = null
-        val activity = context as? Activity ?: return
-        val pending = object { var host: ComposeDialogHost? = null }
-        val view = EntryCopyComposeView(
-            activity = activity,
-            title = title,
-            cancelLabel = context.getString(R.string.button_cancel),
-            fields = fields,
-            onSelect = { index ->
-                pending.host?.dismiss()
-                if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
-                onSelect(index)
-            },
-            onDismiss = {
-                pending.host?.dismiss()
-                if (activeSshCopyDialog === pending.host) activeSshCopyDialog = null
-            }
-        )
-        pending.host = view
-        activeSshCopyDialog = view
-        view.show()
-    }
-
-    private fun copyAccountValue(selected: Entry, dropToBackground: Boolean): Boolean {
-        val value = selected.accountToCopy()
-        if (value.isEmpty()) return false
-        if (!recordCopyUse(selected)) {
-            showFeedback(context.getString(R.string.toast_copy_not_saved))
-            return false
-        }
-        copyWithFeedback(value)
-        if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
-        return true
-    }
-
-    private fun copyPasswordValue(position: Int, selected: Entry, dropToBackground: Boolean): Boolean {
-        val choices = selected.passwordChoicesToCopy()
-        if (choices.isEmpty()) return false
-        if (PasswordCopyPresentation.route(choices.size, choices.all { it.second == choices.first().second }) == PasswordCopyRoute.COPY_FIRST) {
-            if (!recordCopyUse(selected)) {
-                showFeedback(context.getString(R.string.toast_copy_not_saved))
-                return false
-            }
-            copyWithFeedback(choices.first().second)
-            if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
-            return true
-        }
-        showActionDialog(position, BiConsumer { target, entry ->
-            val currentChoices = entry.passwordChoicesToCopy()
-            if (currentChoices.isEmpty()) return@BiConsumer
-            showFieldChooserDialog(operations.choosePasswordToCopy, currentChoices.map { it.first }) { index ->
-                withTarget(target, Consumer { actual ->
-                    val value = actual.passwordChoicesToCopy().getOrNull(index)?.second.orEmpty()
+                    val selector = choices[index]
+                    // Reject changed identity topology rather than copying a different row by position.
+                    if (currentAccount.identities.size != emailAccount.identities.size ||
+                        currentAccount.identities.map { it.toString() } != emailAccount.identities.map { it.toString() }) return@Consumer
+                    val value = if (selector == -1) currentAccount.account.optString("password").orEmpty()
+                        else currentAccount.identities.getOrNull(selector)?.optString("password").orEmpty()
                     if (value.isEmpty()) return@Consumer
                     if (!recordCopyUse(actual)) {
                         showFeedback(context.getString(R.string.toast_copy_not_saved))
@@ -1543,35 +1387,32 @@ class AndroidVaultController(
         return true
     }
 
-    private enum class EmailCopyField { INCOMING_PASSWORD, OUTGOING_PASSWORD }
-
     private fun chooseEmailPasswordToCopy(position: Int, dropToBackground: Boolean) {
         showActionDialog(position, BiConsumer { target, entry ->
             val emailAccount = entry.getEmailAccount()
-            val choices = ArrayList<EmailCopyField>()
-            val labels = ArrayList<String>()
-            if (emailAccount.account.optString("password").orEmpty().isNotEmpty()) {
-                choices.add(EmailCopyField.INCOMING_PASSWORD)
-                labels.add("Incoming password")
-            }
-            if (emailAccount.identity.optString("password").orEmpty().isNotEmpty()) {
-                choices.add(EmailCopyField.OUTGOING_PASSWORD)
-                labels.add("Outgoing password")
-            }
+            val identitySnapshot = emailAccount.identities.map { it.toString() }
+            val choices = com.fairuniversal.offlineotp.domain.EmailCopyPolicy.selectors(
+                emailAccount.account.optString("password").orEmpty().isNotEmpty(),
+                emailAccount.identities.map { it.optString("password").orEmpty().isNotEmpty() })
+            val labels = choices.map { selector -> if (selector == -1) operations.incomingPassword
+                else if (emailAccount.identities.size == 1) operations.outgoingPassword
+                else operations.outgoingPasswordAt(selector + 1) }
             if (choices.isEmpty()) return@BiConsumer
             showFieldChooserDialog(operations.chooseFieldToCopy, labels) { index ->
                 if (index in choices.indices) withTarget(target, Consumer { actual ->
                     if (!actual.isEmail()) return@Consumer
                     val currentAccount = actual.getEmailAccount()
-                    val value = when (choices[index]) {
-                        EmailCopyField.INCOMING_PASSWORD -> currentAccount.account.optString("password").orEmpty()
-                        EmailCopyField.OUTGOING_PASSWORD -> currentAccount.identity.optString("password").orEmpty()
-                    }
+                    if (currentAccount.identities.map { it.toString() } != identitySnapshot) return@Consumer
+                    val selector = choices[index]
+                    val value = if (selector == -1) currentAccount.account.optString("password").orEmpty()
+                        else currentAccount.identities.getOrNull(selector)?.optString("password").orEmpty()
                     if (value.isEmpty()) return@Consumer
                     if (!recordCopyUse(actual)) {
                         showFeedback(context.getString(R.string.toast_copy_not_saved))
                         return@Consumer
                     }
+                    if (target.resolve(entries, VaultSession.generation()) !== actual ||
+                        encryptionKey == null || VaultSession.getKey() !== encryptionKey) return@Consumer
                     copyWithFeedback(value)
                     if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
                 })
