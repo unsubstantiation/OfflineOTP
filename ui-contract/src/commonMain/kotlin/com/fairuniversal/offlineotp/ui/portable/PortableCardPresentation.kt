@@ -14,7 +14,7 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
         revealed = card.revealed, isOtp = card.isOtp, hasCode = card.hasCode, copyable = card.canCopy,
         account = card.canCopyAccount, password = card.canCopyPassword, pin = card.pinRequired,
         counter = card.canStep, email = card.isEmail, editable = card.canEdit), capabilities, title,
-        description = strings.commandDescription, specialDescription = { key -> when (key) {
+        word = strings.commandWord, description = strings.commandDescription, specialDescription = { key -> when (key) {
             PortableCardCommands.MOVE_UP -> strings.moveUp(title)
             PortableCardCommands.MOVE_DOWN -> strings.moveDown(title)
             PortableCardCommands.REVEAL -> strings.revealDescription(title)
@@ -25,33 +25,37 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
         PortableTapMode.COPY -> if (card.canCopy) PortableCardCommands.COPY else null
         PortableTapMode.NOTHING -> null
     }
-    return VaultCardContent(
-        title = title, subtitle = card.subtitle, revealed = card.revealed,
-        showThumbnail = state.showThumbnails,
-        thumbnailName = if (card.revealed || !state.hiddenTitleEnabled) card.mark else "",
-        tileSeed = card.visibleMark(state.hiddenTitleEnabled), thumbnailSizeDp = layout.effectiveThumbnailSizeDp(state.customThumbnailSizeDp),
-        scrollLabels = state.labelDisplay.scrollLabels, labelSizeSp = state.labelSizeSp.takeIf { it > 0 },
-        labelMaxLines = state.labelDisplay.labelMaxLines(layout), verticalPaddingDp = layout.cardVerticalPaddingDp,
-        outerVerticalPaddingDp = 4, codeBelowIdentity = layout.codeBelowIdentity,
-        showCodeArea = VaultCardContent.showsCodeArea(
-            hasCode = card.hasCode, isOtp = card.isOtp, revealed = card.revealed,
-            pinRequired = card.pinRequired, hasCounter = card.counterLabel.isNotEmpty()
-        ),
-        customPeriodLabel = card.customPeriodLabel.ifEmpty { null },
-        detailLabel = card.visibleDetailLabel().ifEmpty { null }, metadataLabel = card.metadata,
-        metadataWarning = state.highlightExpiringTokens && card.isExpiring && card.revealed,
-        revealedContent = card.visibleRevealedContent().ifEmpty { null }, isNote = card.isNote,
-        // The code is passed whether or not it is revealed: `VaultCardContent` conceals it, and a
-        // fixed placeholder here drew six dots for every code shape there is.
-        token = card.code.takeIf { card.hasCode },
-        tokenVisible = card.revealed && card.hasCode, expiring = state.highlightExpiringTokens && card.isExpiring,
-        previousToken = card.previousCode.takeIf { card.revealed && card.hasCode && it.isNotEmpty() },
-        showCountdown = card.hasCode && card.showCountdown && card.secondsLeft > 0,
+    val code = VaultCardCodeProjection.from(VaultCardCodeFacts(
+        token = card.code.takeIf { card.hasCode }, previousToken = card.previousCode.takeIf { it.isNotEmpty() },
+        revealed = card.revealed, isOtp = card.isOtp, pinRequired = card.pinRequired,
+        hasCounter = card.counterLabel.isNotEmpty(),
+        countdownEligible = card.hasCode && card.showCountdown && card.secondsLeft > 0,
         progress = card.countdownProgress, remainingSeconds = card.secondsLeft,
-        pinRequired = card.pinRequired && card.revealed,
-        // `counterLabel` is the counter's own text; the line's wording and format are shared.
-        counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }
-            ?.let { PortableCardText.counter(PortableCardText.COUNTER, it) },
-        onTap = tap(state.tapSingle), onDoubleTap = tap(state.tapDouble), actions = commands
+        expiring = state.highlightExpiringTokens && card.isExpiring
+    ))
+    return VaultCardRenderProjection.project(
+        identity = VaultCardIdentityFacts(
+            title = title, subtitle = card.subtitle, revealed = card.revealed,
+            showThumbnails = state.showThumbnails, detailsVisible = true,
+            hideIssuer = state.hiddenTitleEnabled, mark = card.mark, concealedMark = card.concealedTitle
+        ),
+        layout = VaultCardLayoutFacts(
+            thumbnailSizeDp = layout.effectiveThumbnailSizeDp(state.customThumbnailSizeDp),
+            scrollLabels = state.labelDisplay.scrollLabels, labelSizeSp = state.labelSizeSp.takeIf { it > 0 },
+            labelMaxLines = state.labelDisplay.labelMaxLines(layout), verticalPaddingDp = layout.cardVerticalPaddingDp,
+            outerVerticalPaddingDp = 4, codeBelowIdentity = layout.codeBelowIdentity
+        ),
+        details = VaultCardDetailFacts(
+            customPeriodLabel = card.customPeriodLabel.ifEmpty { null },
+            detailLabel = card.visibleDetailLabel().ifEmpty { null }, metadataLabel = card.metadata,
+            metadataWarning = state.highlightExpiringTokens && card.isExpiring && card.revealed,
+            revealedContent = card.visibleRevealedContent().ifEmpty { null }, isNote = card.isNote,
+            counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }
+                ?.let { PortableCardText.counter(PortableCardText.COUNTER, it) }
+        ),
+        code = code,
+        interactions = VaultCardInteractionFacts(
+            onTap = tap(state.tapSingle), onDoubleTap = tap(state.tapDouble), actions = commands
+        )
     )
 }

@@ -438,7 +438,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         names = {path.name for path in kotlin_files(MODEL_TEST)}
         self.assertEqual(
             {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "PortableSurfaceNavigationTest.kt", "VaultPreferenceSurfacesTest.kt", "VaultOperationSurfacesTest.kt", "VaultPreferenceSubmissionTest.kt", "VaultFileImportSubmissionTest.kt", "VaultOtpFieldSubmissionTest.kt", "VaultPasswordSubmissionTest.kt", "VaultEmailPasswordsSubmissionTest.kt", "VaultEmailEditSubmissionTest.kt", "VaultEmailSettingsSubmissionTest.kt", "VaultEmailAccountSubmissionTest.kt", "VaultEntrySubmissionTest.kt", "VaultRekeySubmissionTest.kt", "VaultRestoreSubmissionTest.kt", "NewVaultRestoreSubmissionTest.kt", "VaultEmailExportSubmissionTest.kt", "VaultSshBossExportSubmissionTest.kt", "VaultSshBossImportSubmissionTest.kt", "VaultPayloadImportSubmissionTest.kt", "VaultFileArrivalSubmissionTest.kt", "VaultFilePreviewSubmissionTest.kt", "VaultAutomaticBackupSubmissionTest.kt", "VaultAutomaticBackupResumeSubmissionTest.kt", "VaultProjectionTest.kt", "VaultSessionStateTest.kt", "VaultFilterTest.kt",
-             "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "ManualEntryInputTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt", "HardwarePageActionTest.kt", "AccountNameTest.kt", "PortableCardDetailTest.kt"}, names
+             "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "ManualEntryInputTest.kt", "ManualEntryParityTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt", "HardwarePageActionTest.kt", "AccountNameTest.kt", "PortableCardDetailTest.kt"}, names
         )
         # A host that paints one row at a time (the Swing table) asks for a single card; the same
         # per-entry rules must therefore be reachable without building a frame.
@@ -478,7 +478,12 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         card = (MODEL_MAIN / "vault/VaultCardState.kt").read_text(encoding="utf-8")
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
         self.assertIn("val tokenVisible: Boolean get() = token != null && revealed", card)
-        self.assertIn("token = card.token, tokenVisible = card.tokenVisible", components)
+        self.assertIn("token = card.token, previousToken = card.previousToken, revealed = card.revealed", components)
+        self.assertIn("VaultCardRenderProjection.project(", components)
+        render = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt").read_text(encoding="utf-8")
+        self.assertIn("token = code.token, tokenVisible = code.tokenVisible", render)
+        projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCodeProjection.kt").read_text(encoding="utf-8")
+        self.assertIn("val tokenVisible: Boolean = facts.token != null && facts.revealed", projection)
 
     def test_secret_bearing_state_redacts_its_diagnostics(self):
         card = (MODEL_MAIN / "vault/VaultCardState.kt").read_text(encoding="utf-8")
@@ -620,7 +625,11 @@ class ComposeUiWiringTest(unittest.TestCase):
     def test_compose_artwork_uses_host_loaders_and_preserves_privacy(self):
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         shared_artwork = (UI_FOUNDATION / "vault/VaultArtwork.kt").read_text()
-        self.assertIn("appearance.showThumbnails && card.detailsVisible", widgets)
+        self.assertIn("showThumbnails = appearance.showThumbnails, detailsVisible = card.detailsVisible", widgets)
+        render = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt").read_text()
+        self.assertIn("showThumbnail = identity.showThumbnails && identity.detailsVisible", render)
+        self.assertIn('thumbnailName = if (hideMark) "" else identity.mark', render)
+        self.assertIn("if (hideMark) identity.concealedMark else identity.mark", render)
         self.assertIn("SharedIssuerArtwork(", widgets)
         self.assertIn("remember(artwork, thumbnailName)", shared_artwork)
         self.assertIn("contentScale = ContentScale.Fit", shared_artwork)

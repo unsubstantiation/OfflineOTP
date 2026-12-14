@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultRenderContract.kt"
+PROJECTION = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCodeProjection.kt"
 APPLE_ADAPTER = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt"
 JVM_ADAPTER = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt"
 CARD = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt"
@@ -34,15 +35,20 @@ class CodeAreaGateGuardTest(unittest.TestCase):
         self.assertIn("hasCode || (revealed && (isOtp || pinRequired || hasCounter))", text)
 
     def test_both_adapters_ask_the_rule(self):
+        projection = PROJECTION.read_text(encoding="utf-8")
+        self.assertIn("val showCodeArea: Boolean = VaultCardContent.showsCodeArea(", projection)
+        self.assertIn("hasCode = facts.token != null, isOtp = facts.isOtp, revealed = facts.revealed,", projection)
+        for path in (APPLE_ADAPTER, JVM_ADAPTER):
+            adapter = path.read_text(encoding="utf-8")
+            self.assertIn("VaultCardCodeProjection.from(VaultCardCodeFacts(", adapter)
+            self.assertIn("VaultCardRenderProjection.project(", adapter)
+        render = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt").read_text(encoding="utf-8")
+        self.assertIn("showCodeArea = code.showCodeArea", render)
         apple = APPLE_ADAPTER.read_text(encoding="utf-8")
-        self.assertIn("showCodeArea = VaultCardContent.showsCodeArea(", apple)
-        self.assertNotIn("showCodeArea = card.hasCode ||", apple)
+        self.assertIn("token = card.code.takeIf { card.hasCode }", apple)
         jvm = JVM_ADAPTER.read_text(encoding="utf-8")
-        self.assertIn("showCodeArea = VaultCardContent.showsCodeArea(", jvm)
+        self.assertIn("token = card.token, previousToken = card.previousToken, revealed = card.revealed", jvm)
         self.assertNotIn("showCodeArea = card.detailsVisible &&", jvm)
-        # Concealment in the projection nulls the token, so the adapter must not gate on the flag too.
-        self.assertIn("hasCode = card.token != null, isOtp = card.kind == VaultEntryKind.OTP, revealed = card.revealed,",
-                      jvm)
 
     def test_the_shared_card_can_tell_an_otp_row_from_a_note(self):
         text = CARD.read_text(encoding="utf-8")

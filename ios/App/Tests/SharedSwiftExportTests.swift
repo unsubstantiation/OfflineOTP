@@ -16,4 +16,15 @@ final class SharedSwiftExportTests: XCTestCase {
         XCTAssertEqual(unlocked + 1, authority.lockByUser())
         XCTAssertFalse(authority.isUnlocked(expected: unlocked))
     }
+
+    func testLocalizedVaultWordingCrossesTheGeneratedFrameworkBoundary() {
+        let words = VaultWordingResolver.shared.of(locale: "de-DE")
+        XCTAssertEqual(words.surface.operations.save, "Speichern")
+        XCTAssertEqual(words.surface.card.counter, "Zähler")
+        let controller = words.assignController(to: PortableVaultController())
+        XCTAssertEqual(controller.surfaceStrings.operations.save, "Speichern")
+        let fallback = VaultWordingResolver.shared.of(locale: "zz")
+        XCTAssertEqual(fallback.surface.operations.save, "Save")
+    }
+
 }

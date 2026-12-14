@@ -36,6 +36,8 @@ data class PortableCardStrings(
     val moveUp: (String) -> String = { title -> "Move $title up" },
     val moveDown: (String) -> String = { title -> "Move $title down" },
     val revealDescription: (String) -> String = { title -> "Show or hide the code for $title" },
+    /** Command identities remain untranslated; only the labels passed to the renderer change. */
+    val commandWord: (VaultCardCommandWord) -> String = { it.fallback },
 ) {
     companion object {
         /** Assigned once by a host, on the presentation thread, before any card is built. */

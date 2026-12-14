@@ -37,28 +37,39 @@ fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: Va
             VaultCardCommandWord.EDIT -> strings.editEntry
             VaultCardCommandWord.MOVE_UP, VaultCardCommandWord.MOVE_DOWN -> word.fallback
         } })
-    return VaultCardContent(
-        title = card.title, subtitle = card.subtitle, revealed = card.revealed,
-        showThumbnail = appearance.showThumbnails && card.detailsVisible,
-        thumbnailName = if (appearance.showIssuer || card.revealed) card.thumbnailName else "",
-        tileSeed = card.thumbnailName.ifBlank { card.title }, thumbnailSizeDp = appearance.thumbnailSizeDp,
-        scrollLabels = appearance.scrollLabels, labelSizeSp = appearance.labelSizeSp, labelMaxLines = appearance.labelMaxLines,
-        verticalPaddingDp = appearance.cardVerticalPaddingDp, codeBelowIdentity = appearance.codeBelowIdentity,
-        showCodeArea = VaultCardContent.showsCodeArea(
-            hasCode = card.token != null, isOtp = card.kind == VaultEntryKind.OTP, revealed = card.revealed,
-            pinRequired = card.pinRequired, hasCounter = card.counter != null
+    val code = VaultCardCodeProjection.from(VaultCardCodeFacts(
+        token = card.token, previousToken = card.previousToken, revealed = card.revealed,
+        isOtp = card.kind == VaultEntryKind.OTP, pinRequired = card.pinRequired,
+        hasCounter = card.counter != null, countdownEligible = card.hasCountdown && card.showCountdown,
+        progress = card.progress ?: 0f, remainingSeconds = card.remainingSeconds ?: 0,
+        expiring = card.showsExpiry, pinVisibleWhenConcealed = true
+    ))
+    return VaultCardRenderProjection.project(
+        identity = VaultCardIdentityFacts(
+            title = card.title, subtitle = card.subtitle, revealed = card.revealed,
+            showThumbnails = appearance.showThumbnails, detailsVisible = card.detailsVisible,
+            hideIssuer = !appearance.showIssuer, mark = card.thumbnailName,
+            concealedMark = PortableVaultWording.concealedTitle(card.label),
+            fallbackMark = card.title, fallbackBlankMark = true
         ),
-
-        customPeriodLabel = card.customPeriodSeconds?.takeIf { card.detailsVisible }?.let { strings.customPeriod(it) },
-        detailLabel = card.detailLabel?.takeIf { card.detailsVisible }, revealedContent = card.revealedContent?.takeIf { card.detailsVisible },
-        isNote = card.kind == VaultEntryKind.NOTES,
-        // The render contract conceals a card that is not visible; masking here as well was a second
-        // rule with a second character to keep in step.
-        token = card.token, tokenVisible = card.tokenVisible,
-        expiring = card.showsExpiry, previousToken = card.previousToken,
-        showCountdown = card.hasCountdown && card.showCountdown, progress = card.progress ?: 0f, remainingSeconds = card.remainingSeconds ?: 0,
-        pinRequired = card.pinRequired, pinRequiredLabel = strings.pinRequired, counterText = card.counter?.let { strings.counterText(it.toString()) },
-        noCodeLabel = strings.noCode, onTap = PortableCardCommands.TAP, onDoubleTap = if (actions.onCardDoubleTap != null) PortableCardCommands.DOUBLE_TAP else null, actions = commands
+        layout = VaultCardLayoutFacts(
+            thumbnailSizeDp = appearance.thumbnailSizeDp, scrollLabels = appearance.scrollLabels,
+            labelSizeSp = appearance.labelSizeSp, labelMaxLines = appearance.labelMaxLines,
+            verticalPaddingDp = appearance.cardVerticalPaddingDp, codeBelowIdentity = appearance.codeBelowIdentity
+        ),
+        details = VaultCardDetailFacts(
+            customPeriodLabel = card.customPeriodSeconds?.takeIf { card.detailsVisible }?.let { strings.customPeriod(it) },
+            detailLabel = card.detailLabel?.takeIf { card.detailsVisible },
+            revealedContent = card.revealedContent?.takeIf { card.detailsVisible },
+            isNote = card.kind == VaultEntryKind.NOTES, pinRequiredLabel = strings.pinRequired,
+            counterText = card.counter?.let { strings.counterText(it.toString()) }, noCodeLabel = strings.noCode
+        ),
+        code = code,
+        interactions = VaultCardInteractionFacts(
+            onTap = PortableCardCommands.TAP,
+            onDoubleTap = if (actions.onCardDoubleTap != null) PortableCardCommands.DOUBLE_TAP else null,
+            actions = commands
+        )
     )
 }
 

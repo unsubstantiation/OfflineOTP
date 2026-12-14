@@ -5,12 +5,10 @@ package com.fairuniversal.offlineotp.ui.portable
  *
  * Each catalogue is a `data class` so a host *can* build a translated instance, and Android does
  * exactly that where it has string resources (`AndroidBackupDialogStrings`, `VaultStrings`, the
- * resources behind `BiometricWording`). The desktop and the iPhone have no translations at all —
- * there is no `Localizable.strings` in `ios/App` — and they spelled the sentences out instead:
- * eight in `ComposeMain.kt`, one in `DesktopEntryActions.kt`, fifteen across four Swift files. Those
- * literals were byte-identical to a value here, so the third-pass audit counted them as the same
- * statement made twice (finding 2). This object is the answer for a host in that position: read the
- * value, do not retype it.
+ * resources behind `BiometricWording`). Historically desktop and iOS duplicated these defaults;
+ * callers without a localized face still read them here rather than retyping them. The iOS vault
+ * host now resolves available catalogue entries through [VaultWordingResolver]; many untranslated
+ * fields and other iOS surfaces still use these English defaults.
  *
  * It states nothing new. Every member is one of the five catalogues above, and
  * `scripts/tests/test_vault_sentences.py` checks that the references a host writes resolve to real

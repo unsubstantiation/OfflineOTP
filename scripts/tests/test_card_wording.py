@@ -56,10 +56,10 @@ class CardWordingGuardTest(unittest.TestCase):
 
     def test_both_adapters_format_the_counter_line_the_same_way(self):
         apple = APPLE_ADAPTER.read_text()
-        self.assertIn("?.let { PortableCardText.counter(PortableCardText.COUNTER, it) },", apple)
+        self.assertIn("?.let { PortableCardText.counter(PortableCardText.COUNTER, it) }", apple)
         self.assertIn('counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }', apple)
         jvm = JVM_ADAPTER.read_text()
-        self.assertIn("counterText = card.counter?.let { strings.counterText(it.toString()) },", jvm)
+        self.assertIn("counterText = card.counter?.let { strings.counterText(it.toString()) }", jvm)
         self.assertNotIn('"${strings.counterLabel} $it"', jvm,
                          "the JVM adapter formats the counter line itself again")
 

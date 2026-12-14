@@ -53,15 +53,19 @@ class EntryDraftCodec {
         val old = existingDocument?.let { single(it) }
         try {
             val oldKind = old?.parameters?.kind?.name
-            val changed = old != null && oldKind != kind
-            val otp = setOf("TOTP", "HOTP", "STEAM", "MOTP")
-            require(!changed || (oldKind in otp && kind in otp))
-            require(!changed || !fields["secret"].isNullOrBlank())
             fun previous(name: String) = (old?.field(name) as? EntryText)?.value.orEmpty()
             fun text(name: String, fallback: String = "") = fields[name] ?: fallback
-            fun retained(name: String, stored: String, clear: String? = null) =
-                if (clear != null && fields[clear] == "true") "" else text(name).ifEmpty { stored }
-            val secret = if (old != null && !changed && text("secret").isBlank()) {
+            require(EntryDraftEditPolicy.permits(oldKind, kind, text("secret"),
+                text("clearPin") == "true", text("pin"),
+                text("clearSshPassword") == "true", text("sshPassword"),
+                text("clearHiddenLabel") == "true", text("hiddenLabel")))
+            // Notes are verbatim text: whitespace-only input is a replacement, not an empty field.
+            val emptySecret = if (kind == "NOTE") text("secret").isEmpty() else text("secret").isBlank()
+            val material = EntryDraftEditPolicy.materialPlan(oldKind, kind, emptySecret,
+                text("privateKey").isEmpty(), text("publicKey").isEmpty(), text("pin").isEmpty(),
+                text("sshPassword").isEmpty(), text("hiddenLabel").isEmpty(),
+                text("clearPin") == "true", text("clearSshPassword") == "true", text("clearHiddenLabel") == "true")
+            val secret = material.secret.resolve(text("secret")) {
                 when (kind) {
                     "NOTE", "MOTP" -> {
                         val bytes = InterchangeEncoding.unbase32(previous("secret"))
@@ -70,20 +74,27 @@ class EntryDraftCodec {
                     "SSH_KEY" -> ""
                     else -> previous("secret")
                 }
-            } else text("secret")
-            val privateKey = if (old != null && kind == "SSH_KEY" && text("privateKey").isEmpty()) {
+            }
+            // Decode stored SSH material only if at least one field needs it.
+            val priorKeys by lazy {
                 val bytes = InterchangeEncoding.unbase32(previous("secret"))
-                try { requireNotNull(CredentialMaterialCodec().sshDecode(bytes)).values[1] } finally { bytes.fill(0) }
-            } else text("privateKey")
+                try { requireNotNull(CredentialMaterialCodec().sshDecode(bytes)).values } finally { bytes.fill(0) }
+            }
+            val privateKey = material.privateKey.resolve(text("privateKey")) { priorKeys[1] }
+            val publicKey = material.publicKey.resolve(text("publicKey")) { priorKeys[0] }
+            // Steam creation uses canonical parameters, but an edit must retain the selected
+            // algorithm/step: silently resetting a legacy entry changes its generated codes.
+            val parameters = EntryDraftEditPolicy.parameters(kind, old == null, text("digits", "6"),
+                if (kind == "HOTP") text("counter", "0") else text("period", "30"),
+                text("algorithm", old?.parameters?.algorithm?.name ?: "SHA1"))
             val resolved = mapOf("issuer" to text("issuer"), "label" to text("label"),
-                "hiddenLabel" to if (kind in setOf("NOTE", "SSH_KEY")) "" else retained("hiddenLabel", previous("hidden_label"), "clearHiddenLabel"),
-                "secret" to secret, "digits" to text("digits", "6"),
-                "timing" to if (kind == "HOTP") text("counter", "0") else text("period", "30"),
-                "algorithm" to if (kind == "STEAM") "SHA1" else text("algorithm", "SHA1"),
-                "pin" to if (kind != "MOTP") "" else retained("pin", if (changed) "" else previous("pin"), "clearPin"),
-                "publicKey" to text("publicKey"), "privateKey" to privateKey, "sshHost" to text("sshHost"),
+                "hiddenLabel" to if (kind == "SSH_KEY") "" else material.hiddenLabel.resolve(text("hiddenLabel")) { previous("hidden_label") },
+                "secret" to secret, "digits" to parameters.digits,
+                "timing" to parameters.timing, "algorithm" to parameters.algorithm,
+                "pin" to material.pin.resolve(text("pin")) { previous("pin") },
+                "publicKey" to publicKey, "privateKey" to privateKey, "sshHost" to text("sshHost"),
                 "sshPort" to text("sshPort"), "sshUsername" to text("sshUsername"),
-                "sshPassword" to retained("sshPassword", previous("ssh_password"), "clearSshPassword"))
+                "sshPassword" to material.sshPassword.resolve(text("sshPassword")) { previous("ssh_password") })
             val created = create(kind, resolved, thumbnail, old == null, now)
             val json = created.json ?: reject(created.error ?: EntryDraftFailure.INVALID_PARAMETERS)
             if (existingDocument == null) json else {
@@ -113,9 +124,9 @@ class EntryDraftCodec {
         val bytes = when (kind) {
             "SSH_KEY" -> {
                 if (label.isBlank() && issuer.isBlank()) reject(EntryDraftFailure.TITLE_REQUIRED)
-                val publicKey = text("publicKey").trim()
-                val privateKey = text("privateKey").ifEmpty { secret }.trim()
-                if (publicKey.isEmpty() && privateKey.isEmpty()) reject(EntryDraftFailure.SSH_KEY_REQUIRED)
+                val publicKey = text("publicKey")
+                val privateKey = text("privateKey").ifEmpty { secret }
+                if (publicKey.isBlank() && privateKey.isBlank()) reject(EntryDraftFailure.SSH_KEY_REQUIRED)
                 if ('\u0000' in publicKey || '\u0000' in privateKey) reject(EntryDraftFailure.INVALID_SECRET)
                 ssh = sshConnection(fields)
                 CredentialMaterialCodec().sshEncode(publicKey, privateKey) ?: reject(EntryDraftFailure.INVALID_SECRET)
@@ -170,6 +181,9 @@ class EntryDraftCodec {
             val fresh = single(replacement)
             try {
                 val result = fresh.fields().toMutableMap()
+                if (old.parameters.kind == EntryRecordKind.SSH_KEY && fresh.parameters.kind == EntryRecordKind.SSH_KEY) {
+                    old.field("hidden_label")?.let { result["hidden_label"] = it }
+                }
                 for ((name, json) in old.extensionFieldsJson()) result[name] = EntryJsonText.parse(json)
                 if (old.metadata.detailsVisible) result["details_visible"] = EntryBoolean(true) else result.remove("details_visible")
                 result["last_used"] = EntryNumber(old.metadata.lastUsed.toString())

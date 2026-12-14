@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultRenderContract.kt"
+PROJECTION = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCodeProjection.kt"
 APPLE_ADAPTER = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt"
 JVM_ADAPTER = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt"
 TOKEN_DISPLAY = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TokenDisplay.kt"
@@ -42,11 +43,18 @@ class ConcealedCodeGuardTest(unittest.TestCase):
         adapter = APPLE_ADAPTER.read_text()
         self.assertIn("token = card.code.takeIf { card.hasCode }", adapter)
         self.assertNotIn("••• •••", adapter, "a fixed placeholder cannot match every code shape")
-        self.assertIn("tokenVisible = card.revealed && card.hasCode", adapter)
+        self.assertIn("VaultCardRenderProjection.project(", adapter)
+        render = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt").read_text()
+        self.assertIn("token = code.token, tokenVisible = code.tokenVisible", render)
+        self.assertIn("val tokenVisible: Boolean = facts.token != null && facts.revealed", PROJECTION.read_text())
 
     def test_the_jvm_adapter_passes_the_code_and_the_flag(self):
         adapter = JVM_ADAPTER.read_text()
-        self.assertIn("token = card.token, tokenVisible = card.tokenVisible", adapter)
+        self.assertIn("token = card.token, previousToken = card.previousToken, revealed = card.revealed", adapter)
+        self.assertIn("VaultCardRenderProjection.project(", adapter)
+        render = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt").read_text()
+        self.assertIn("token = code.token, tokenVisible = code.tokenVisible", render)
+        self.assertIn("val tokenVisible: Boolean = facts.token != null && facts.revealed", PROJECTION.read_text())
         self.assertNotIn("TokenDisplay.mask", adapter, "the frame adapter masks before the contract sees it")
         self.assertNotIn("mask(", adapter)
 

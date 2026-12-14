@@ -1,0 +1,45 @@
+package com.fairuniversal.offlineotp.ui.portable
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertSame
+
+class VaultWordingResolverTest {
+    @Test fun localeResolvesAvailableWordsAndKeepsEnglishFallbacks() {
+        val german = VaultWordingResolver.of("de-DE")
+        assertEquals("Speichern", german.surface.operations.save)
+        assertEquals("Abbrechen", german.surface.operations.cancel)
+        assertEquals("Sortieren", german.surface.preferences.sortTitle)
+        assertEquals("Zähler", german.surface.card.counter)
+        assertEquals("Token kopieren", german.surface.card.commandWord(VaultCardCommandWord.COPY_TOKEN))
+        assertEquals("Show entry", german.surface.card.commandWord(VaultCardCommandWord.PRIVACY_REVEAL))
+        assertEquals("Einstellungen", german.surface.settings.title)
+        assertEquals(VaultHostWording.surface.operations.unsupportedAction, german.surface.operations.unsupportedAction)
+        val unknown = VaultWordingResolver.of("zz")
+        assertEquals(VaultHostWording.surface.operations.save, unknown.surface.operations.save)
+        assertEquals(VaultHostWording.surface.card.counter, unknown.surface.card.counter)
+    }
+
+    @Test fun assignmentReusesOneFaceAcrossControllersAndSurfaces() {
+        val before = PortableCardStrings.current
+        try {
+            val words = VaultWordingResolver.of("de")
+            val controller = words.assignController(PortableVaultController())
+            assertSame(words.controller, controller.strings)
+            assertSame(words.surface, controller.surfaceStrings)
+            assertSame(words.surface.card, PortableCardStrings.current)
+            assertSame(words.surface.preferences, words.assignPreferences(VaultPreferenceSurfaces()).strings)
+            assertSame(words.surface.operations, words.assignOperations(VaultOperationSurfaces()).strings)
+            assertSame(words.surface.settings, words.assignSettings(VaultSettingsSurfaces()).strings)
+        } finally { PortableCardStrings.current = before }
+    }
+
+    @Test fun portableCardActionLabelsUseResolvedWordingNotCommandIds() {
+        val words = VaultWordingResolver.of("de").surface.card
+        val card = PortableCard(0, "issuer", "account", "account", "123456", "", "TOTP", 15,
+            true, false, true, "issuer")
+        val content = portableCardContent(card, PortableVaultState.EMPTY, PortableCardLayout.DEFAULT, words)
+        assertEquals("Token kopieren", content.actions.single { it.key == PortableCardCommands.COPY }.label)
+        assertEquals("Bearbeiten", content.actions.single { it.key == PortableCardCommands.EDIT }.label)
+    }
+}

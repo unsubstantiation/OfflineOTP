@@ -221,6 +221,25 @@ class ManualEntryInputTest {
         }
     }
 
+    @Test fun sharedEditorPreservesVerbatimKeyMaterialAndWhitespaceOnlyNotes() {
+        val publicKey = "  ssh-ed25519 AAAA user@example\n"
+        val privateKey = "-----BEGIN PRIVATE KEY-----\nbody\n-----END PRIVATE KEY-----\n"
+        val ssh = ManualEntryInput(type = Entry.OTPType.SSH_KEY, label = "key", secret = privateKey,
+            publicKey = publicKey).build()
+        val note = ManualEntryInput(type = Entry.OTPType.NOTE, label = "note", secret = "private").build()
+        try {
+            assertEquals(publicKey, ssh.getSshKeys().publicKey)
+            assertEquals(privateKey, ssh.getSshKeys().privateKey)
+            val edited = ManualEntryInput.fromEntry(ssh).copy(label = "renamed").build(ssh)
+            val blankNote = ManualEntryInput.fromEntry(note).copy(secret = "   ").build(note)
+            try {
+                assertEquals(publicKey, edited.getSshKeys().publicKey)
+                assertEquals(privateKey, edited.getSshKeys().privateKey)
+                assertEquals("   ", blankNote.getNote())
+            } finally { edited.destroy(); blankNote.destroy() }
+        } finally { ssh.destroy(); note.destroy() }
+    }
+
     @Test
     fun steamParametersAreFixedAndSecretsAreRedactedAndClearable() {
         val input = ManualEntryInput(type = Entry.OTPType.STEAM, secret = "JBSWY3DPEHPK3PXP",

@@ -124,7 +124,7 @@ class AccountNameGuardTest(unittest.TestCase):
         self.assertIn("AccountName.shared.forCopy(issuer: entry.issuer, account: entry.label,", swift)
         self.assertIn('type: entry.kind?.rawValue ?? "",', swift,
                       "the Apple picker stopped naming the type the key will hold")
-        self.assertIn('unnamed: VaultSentences.shared.hardwareStrings().unnamedAccount)', swift)
+        self.assertIn('unnamed: wording.surface.hardware.unnamedAccount)', swift)
         shared_words = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultHardwareStrings.kt").read_text()
         self.assertIn('val unnamedAccount: String = "Unnamed account"', shared_words)
         self.assertNotIn('private static let hardwareUnnamedAccount', swift)
