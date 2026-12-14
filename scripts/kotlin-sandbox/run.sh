@@ -126,6 +126,8 @@ CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PreferencesInterchangeCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CredentialMaterialCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CredentialPresentationCodec.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDetailsPresentation.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EmailCopyPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/InterchangeCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BrowserCsvCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ThunderbirdCsvCodec.kt"

@@ -921,15 +921,20 @@ class PortableVaultController {
             sessionGeneration).also { pending = it }
     }
 
+    private fun completeEditor(request: PortableSubmitRequest, generation: Long, authorized: Boolean,
+                               outcome: EditorSubmissionOutcome, invalid: String, failed: String,
+                               success: String, safeError: String?): PortableSubmitCompletion {
+        if (!acceptCompletion(request, generation, authorized)) return PortableSubmitCompletion(false, false, "")
+        val completion = EditorSubmissionPresentation.completion(outcome, invalid, failed, success, safeError)
+        if (completion.closeSurface) close() else submitError = completion.message
+        return completion
+    }
+
     fun completeEntry(request: PortableEntryRequest, saved: Boolean, safeError: String?, sessionGeneration: Long,
                       authorized: Boolean): PortableSubmitCompletion {
-        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
-        if (!saved) {
-            submitError = safeError ?: strings.entrySaveFailed
-            return PortableSubmitCompletion(true, false, submitError)
-        }
-        close()
-        return PortableSubmitCompletion(true, true, strings.entrySaved)
+        return completeEditor(request, sessionGeneration, authorized, EditorSubmissionPresentation.outcome(saved),
+            strings.entryFieldsInvalid, strings.entrySaveFailed,
+            strings.entrySaved, safeError)
     }
 
     fun emailAccountSurface(editing: Boolean, catalog: List<String>): PortableSurfaceState =
@@ -973,14 +978,9 @@ class PortableVaultController {
 
     fun completeEmailAccount(request: PortableEmailAccountRequest, outcome: String, safeError: String?,
                              sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
-        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
-        if (outcome != "saved") {
-            submitError = safeError ?: if (outcome == "invalid") strings.emailFieldsInvalid
-                else strings.emailAccountSaveFailed
-            return PortableSubmitCompletion(true, false, submitError)
-        }
-        close()
-        return PortableSubmitCompletion(true, true, strings.emailAccountSaved)
+        return completeEditor(request, sessionGeneration, authorized, EditorSubmissionPresentation.outcome(outcome == "saved", outcome == "invalid"),
+            strings.emailFieldsInvalid, strings.emailAccountSaveFailed,
+            strings.emailAccountSaved, safeError)
     }
 
     fun emailSettingsSurface(): PortableSurfaceState = withSubmissionState(operations().emailSettings(draft))
@@ -1005,15 +1005,9 @@ class PortableVaultController {
 
     fun completeEmailSettings(request: PortableEmailSettingsRequest, outcome: String, safeError: String?,
                              sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
-        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
-        if (outcome != "saved") {
-            submitError = safeError ?: if (outcome == "invalid")
-                strings.emailSettingsFieldsFailed
-                else strings.emailSettingsSaveFailed
-            return PortableSubmitCompletion(true, false, submitError)
-        }
-        close()
-        return PortableSubmitCompletion(true, true, strings.emailSettingsSaved)
+        return completeEditor(request, sessionGeneration, authorized, EditorSubmissionPresentation.outcome(outcome == "saved", outcome == "invalid"),
+            strings.emailSettingsFieldsFailed, strings.emailSettingsSaveFailed,
+            strings.emailSettingsSaved, safeError)
     }
 
     /**
@@ -1137,14 +1131,9 @@ class PortableVaultController {
 
     fun completeEmailEdit(request: PortableEmailEditRequest, outcome: String, safeError: String?,
                          sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
-        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
-        if (outcome != "saved") {
-            submitError = safeError ?: if (outcome == "invalid") strings.emailEntryInvalid
-                else strings.emailEntrySaveFailed
-            return PortableSubmitCompletion(true, false, submitError)
-        }
-        close()
-        return PortableSubmitCompletion(true, true, strings.emailEntrySaved)
+        return completeEditor(request, sessionGeneration, authorized, EditorSubmissionPresentation.outcome(outcome == "saved", outcome == "invalid"),
+            strings.emailEntryInvalid, strings.emailEntrySaveFailed,
+            strings.emailEntrySaved, safeError)
     }
 
     fun emailPasswordSurface(): PortableSurfaceState =
@@ -1174,15 +1163,9 @@ class PortableVaultController {
 
     fun completeEmailPasswords(request: PortableEmailPasswordsRequest, outcome: String, safeError: String?,
                                sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
-        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
-        if (outcome != "saved") {
-            submitError = safeError ?: if (outcome == "invalid")
-                strings.emailCredentialsSaveFailed
-                else strings.emailCredentialsRetained
-            return PortableSubmitCompletion(true, false, submitError)
-        }
-        close()
-        return PortableSubmitCompletion(true, true, strings.emailCredentialsSaved)
+        return completeEditor(request, sessionGeneration, authorized, EditorSubmissionPresentation.outcome(outcome == "saved", outcome == "invalid"),
+            strings.emailCredentialsSaveFailed, strings.emailCredentialsRetained,
+            strings.emailCredentialsSaved, safeError)
     }
 
     private fun releasePasswordDraft() {
@@ -1221,16 +1204,9 @@ class PortableVaultController {
 
     fun completePasswordEntry(request: PortablePasswordEntryRequest, outcome: String, safeError: String?,
                               sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
-        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
-        if (outcome != "saved") {
-            submitError = safeError ?: if (request.creating) strings.passwordAddFailed
-                else if (outcome == "invalid") strings.passwordUpdateEmpty
-                else strings.passwordSaveFailed
-            return PortableSubmitCompletion(true, false, submitError)
-        }
-        val message = if (request.creating) strings.passwordEntryAdded else strings.passwordEntryUpdated
-        close()
-        return PortableSubmitCompletion(true, true, message)
+        return completeEditor(request, sessionGeneration, authorized, EditorSubmissionPresentation.outcome(outcome == "saved", outcome == "invalid"),
+            if (request.creating) strings.passwordAddFailed else strings.passwordUpdateEmpty, if (request.creating) strings.passwordAddFailed else strings.passwordSaveFailed,
+            if (request.creating) strings.passwordEntryAdded else strings.passwordEntryUpdated, safeError)
     }
 
     fun draftSnapshot(): Map<String, String> = draft.toMap()

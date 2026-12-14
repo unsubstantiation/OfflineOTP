@@ -1,5 +1,10 @@
 # Compose desktop cutover
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Compose replaced the Swing desktop UI; no in-tree Swing renderer or fallback tasks
 remain. PR #125 (`3e8fb2700a5622f6c7e4062283190cf82ac7165d`) records that transition,
 not the exact artifact tested later. Engine and AWT services remain in `:desktop`.

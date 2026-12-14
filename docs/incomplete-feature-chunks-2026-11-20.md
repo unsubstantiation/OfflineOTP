@@ -1,5 +1,10 @@
 # Incomplete features, and the chunks that finish them
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Audited at `506b1db` (branch `arena/3b6666ed-offlineotp`, the merge of PR #203). This page answers a
 different question from `shared-compose-completion-chunks.md`: not "what is left of the migration" but
 "what does the app not do yet". Every number was produced by a command at this commit; where a gap can

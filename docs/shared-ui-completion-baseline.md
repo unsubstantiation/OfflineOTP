@@ -1,5 +1,10 @@
 # Shared UI completion baseline — chunk 1
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 > Historical audit of `a7ed3455`, not the current ownership checklist. Use the
 > [refreshed completion checklist](shared-ui-completion-checklist.md) for the reviewed
 > `150d72fb` production chains, completed deletions and next acceptance gates.

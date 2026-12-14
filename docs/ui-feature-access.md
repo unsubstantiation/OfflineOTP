@@ -1,8 +1,7 @@
 # Feature access in the UI
 
 This is a source-route inventory, not a claim that every platform build or device
-scenario passes. Earlier non-iOS verification is user-reported; the dependency
-refresh and iOS fixes still need native validation. Use a disposable vault for
+scenario passes. Current native validation is incomplete; historical passes do not validate later changes. Use a disposable vault for
 [device acceptance](shared-ui-device-checklist.md).
 
 ## Where to find features
@@ -16,12 +15,12 @@ Some operations intentionally live in nested dialogs rather than the main menu.
 | Vault create/unlock/restore | Startup/unlock screens; password recovery remains available alongside supported local quick unlock |
 | OTP, notes, SSH keys, passwords and email | Category tabs → Add; revealed card → Edit/actions; type-specific forms expose supported fields |
 | Reveal/copy, HOTP advance, mOTP PIN, delete | Card controls/actions; protected operations remain subject to reveal/PIN/session checks |
-| Tags, thumbnail and entry details | Revealed card's actions/editor; email exposes connection/settings/password editors |
-| Search, sort, tag rules and reorder | Vault filter header and card move controls/drag when manual ordering permits |
+| Thumbnail and entry details | Revealed card's actions/editor; email exposes connection/settings/password editors |
+| Search, sort and reorder | Vault filter header and card move controls/drag when manual ordering permits |
 | OTP URI, QR images and Google multipart export import | Tools → OTP URI/QR import; scan/image controls and batch review. iOS also lists camera and image import directly |
 | Desktop camera | URI import dialog → camera capture; requires local FFmpeg, a supported camera and permission |
 | Browser password CSV and password archives | Tools → password import/export; archive export is separate from CSV and requires eligible entries |
-| FairEmail, Thunderbird and LinSCP | Tools → named import/export actions, then format-specific review/selection |
+| FairEmail, Thunderbird and SSHBoss | Tools → named import actions and format-specific review. SSHBoss accepts current encrypted backups; its older export format is separate |
 | Exact saved-vault copy and legacy migration | Tools → encrypted backup/export → full file copy or explicit migration; distinct from separately encrypted exports |
 | Password-encrypted export and restore | Tools → encrypted backup actions → password, preview and confirmation |
 | Automatic backups | Desktop/iOS: Tools → automatic backups; Android: Settings → backup controls. Mode, credentials, folder and retention remain explicit |

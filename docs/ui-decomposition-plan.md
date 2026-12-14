@@ -1,5 +1,10 @@
 # UI decomposition plan
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Historical context: full-vault OpenPGP backups and their external-provider integration have since been removed; see [current scope](openpgp-client-parity.md). Credential/key/message engines remain.
 
 > **Historical record:** findings, paths and test results below describe the reviewed revision,

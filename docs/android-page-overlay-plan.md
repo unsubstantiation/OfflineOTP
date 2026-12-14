@@ -1,5 +1,10 @@
 # Android's secondary pages in the one vault frame
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Every other build swaps pages in place: the desktop draws its settings, backups and hardware pages
 inside its single window, and the iPhone composes its pages over the vault. Android starts an activity
 per page, so the same page arrives with a window of its own, its own entry in the app switcher, and a

@@ -1381,10 +1381,17 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onDismiss = { if (lifetime.checkActive()) passwordImporter.dismissNotice(noticeIdentity) }))
     }
     val importRequest = uriImporter.pending
-    if (importRequest != null) UriImportFlowContent(ImportSurface.Uri(inputKey = importRequest, message = importRequest.message,
+    if (importRequest?.confirmation != null) com.fairuniversal.offlineotp.ui.vault.EntryConfirmationDialog(
+        title = com.fairuniversal.offlineotp.domain.MigrationPresentation.title,
+        message = importRequest.confirmation.orEmpty(),
+        confirmLabel = com.fairuniversal.offlineotp.ui.vault.UriImportStrings().importAction,
+        dismissLabel = com.fairuniversal.offlineotp.ui.vault.UriImportStrings().closeCancelBatch,
+        onConfirm = { uriImporter.confirm(importRequest, lifetime::checkActive); imageReader.clear(); revision++ },
+        onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); revision++ })
+    else if (importRequest != null) UriImportFlowContent(ImportSurface.Uri(inputKey = importRequest, message = importRequest.message,
         collecting = importRequest.collecting,
         onSubmit = { uri, allow ->
-            if (uriImporter.submit(importRequest, uri, allow, lifetime::checkActive)) revision++
+            uriImporter.submit(importRequest, uri, allow, lifetime::checkActive); revision++
         }, onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); revision++ },
         imageBusy = imageReader.busy, imageReady = imageReader.ready, imageFailed = imageReader.failed, cameraInput = cameraInput,
         onChooseImage = {
@@ -1401,7 +1408,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onImportImage = { allow ->
             if (lifetime.checkActive() && uriImporter.pending === importRequest) {
                 imageReader.take()?.let { uri ->
-                    if (uriImporter.submit(importRequest, uri, allow, lifetime::checkActive)) revision++
+                    uriImporter.submit(importRequest, uri, allow, lifetime::checkActive); revision++
                 }
                 revision++
             }

@@ -4,10 +4,11 @@
 
 All application screens, dialogs, fields, typography, layout and presentation decisions have one common Compose owner. Android, iOS and desktop hosts supply lifecycle and platform services, not alternative application widgets. An OS permission prompt, document picker or biometric prompt is distinct from application-owned UI. Native credential widgets are migration debt, not a permanent exemption.
 
-G1–G7 corrective source migrations are now implemented in the current tree (local
-workspace-root gates passed); G8 native/package/device verification is
-still open. This is source-level convergence, not device certification or a
-completed release migration. It supersedes any interpretation of earlier migration notes that permits permanent parallel application rendering.
+Earlier G1–G7 source-closure claims were superseded by the
+[consolidation review](shared-presentation-consolidation-2026-11-20.md), which records
+remaining presentation/workflow ownership work. Shared leaf rendering is not whole-app
+convergence. Native compilation, lifecycle and packaged/device verification remain open.
+The route inventory below is historical source evidence, not a completion certificate.
 
 ## Full audit
 

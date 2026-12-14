@@ -25,6 +25,9 @@ class DesktopEntryCopy(
         val passwordChoiceLabels: List<String> = emptyList(),
         val immediate: Boolean = false
     ) {
+        // Exact ordered identity documents prevent a positional choice drifting to another sender.
+        internal val emailIdentities: List<String>? = if (target.isEmail())
+            target.getEmailAccount().identities.map { it.toString() } else null
         val entryId: Long get() = target.getListId()
     }
     var pending: Request? = null
@@ -45,17 +48,17 @@ class DesktopEntryCopy(
         pending = null
         val target = frame.targets[card] ?: return null
         if (!live(target)) return null
+        if (target.isEmail()) {
+            val choices = target.passwordChoicesToCopy()
+            if (choices.isEmpty()) return null
+            return Request(target, emptyList(), choices.map { it.first }).also { pending = it }
+        }
         val fields = when {
             target.isSshKey() -> buildList {
                 val keys = target.getSshKeys()
                 if (keys.publicKey.isNotEmpty()) add(EntryEditor.CopyField.SSH_PUBLIC_KEY)
                 if (keys.privateKey.isNotEmpty()) add(EntryEditor.CopyField.SSH_PRIVATE_KEY)
                 if (!target.getSshConnection()?.password.isNullOrEmpty()) add(EntryEditor.CopyField.SSH_PASSWORD)
-            }
-            target.isEmail() -> buildList {
-                val email = target.getEmailAccount()
-                if (email.account.optString("password").orEmpty().isNotEmpty()) add(EntryEditor.CopyField.EMAIL_INCOMING_PASSWORD)
-                if (email.identity.optString("password").orEmpty().isNotEmpty()) add(EntryEditor.CopyField.EMAIL_OUTGOING_PASSWORD)
             }
             target.isPassword() -> buildList {
                 if (target.getPasswordFields().value("password").isNotEmpty()) add(EntryEditor.CopyField.PASSWORD)
@@ -131,6 +134,8 @@ class DesktopEntryCopy(
         }
         pending = null
         val target = request.target
+        if (request.emailIdentities != null &&
+            (!target.isEmail() || target.getEmailAccount().identities.map { it.toString() } != request.emailIdentities)) return Result.UNAVAILABLE
         val copied = editor.copyPasswordChoice(target, index)
         if (!active() || !live(target) || pending != null) return Result.UNAVAILABLE
         return when (copied) {

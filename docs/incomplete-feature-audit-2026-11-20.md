@@ -1,5 +1,10 @@
 # Incomplete-feature audit — 2026-11-20
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Reviewed revision: `6ba06d7ee41c307f429bbe07324200cd7761db63` (master base of
 `arena/ea29c4bb-offlineotp`). This is a source audit, not a native build, security
 certification, or proof that every feature works. The original audit changed no production

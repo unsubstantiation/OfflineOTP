@@ -1,5 +1,10 @@
 # Cross-build inconsistencies that have no reason to be (2026-11-20)
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Every build draws from the same contract, but a contract only covers what someone remembered to put
 in it. This is a pass over the things that still differ between Android, the desktop and the iPhone —
 in the words on screen, in numbers that decide behaviour, and in code that exists three times because

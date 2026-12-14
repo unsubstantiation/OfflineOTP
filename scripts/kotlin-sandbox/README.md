@@ -55,8 +55,8 @@ use an SDK-shaped credential fixture shared with the sandbox.
 
 `ui-contract/src/commonTest` is a real test source set — Gradle builds it for the JVM,
 Android and both iOS targets — and `run.sh`'s third phase compiles and runs it, so the
-module's rules are checked here rather than only in the Kotlin Native workflow (which is
-where `VaultPageBodyTest` sat failing on master for a week, its report an artifact).
+module's rules can be checked without a native build. This does not replace the
+separate iOS simulator validation workflow.
 
 There is no Gradle and no JUnit in the sandbox, so `contract-tests/kotlin/test/SandboxTest.kt`
 declares the slice of `kotlin.test` the tests use (`@Test`, `assertEquals` with a tolerance,
@@ -81,6 +81,6 @@ pasteboard signatures are not Kotlin/Native or Apple ABI verification.
 
 These scripts perform no Gradle dependency resolution, Android manifest/resource
 processing, native compilation, APK/IPA packaging, signing or independent-build
-comparison. Native gates and current user-reported verification are documented in
+comparison. Native gates and validation limits are documented in
 the [project guide](../../README.md) and
 [native handoff](../../docs/shared-ui-native-validation.md).

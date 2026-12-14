@@ -1,5 +1,10 @@
 # The Swift kit inventory (`ios/Sources/OfflineOTPKit`)
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Chunk 7a said this package "still duplicates models, crypto, backup and password vault logic that
 shared Kotlin owns" and that deleting it needs "a source-level inventory before deleting anything the
 YubiKit bridge needs". This is that inventory, taken on base `aa031aa`.

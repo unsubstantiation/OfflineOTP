@@ -1,5 +1,10 @@
 # What remains before the shared Compose codebase is complete — 2026-12-05
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Audited revision: **`3e76998`** (merge of PR #200 into `master`), branch `arena/613898c2-offlineotp`,
 clean tree. Supersedes [the 2026-11-20 audit](shared-compose-remaining-audit-2026-11-20.md), taken at
 `59a5520`, which in turn superseded [the completion audit](shared-compose-completion-audit-2026-11-20.md)

@@ -1,72 +1,84 @@
 package com.fairuniversal.offlineotp.desktop.control
 
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.ui.portable.*
 
-/** UI-thread, session-bound URI import. Owns the coordinator's incomplete migration batch. */
+/** Native coordinator/authority adapter. Common code owns admission, batch policy and feedback. */
 class DesktopUriImport(private val state: DesktopVaultState, private val coordinator: BackupCoordinator) {
-    class Request internal constructor() {
+    class Request internal constructor(internal val generation: Long) {
+        internal val flow = PortablePayloadImportController()
         var message: String? = null
             internal set
-        internal var duplicatePolicy: Boolean? = null
-        val collecting: Boolean get() = duplicatePolicy != null
+        val collecting: Boolean get() = flow.collecting
+        var confirmation: String? = null
+            internal set
     }
     var pending: Request? = null
         private set
     private var closed = false
-
     fun open() {
-        if (closed || state.isLocked || pending != null) return
-        pending = Request()
+        if (!closed && !state.isLocked && pending == null) pending = Request(state.generation)
     }
     fun dismiss(request: Request) {
         if (pending !== request) return
-        coordinator.cancelMigrationImport(); pending = null
+        request.flow.cancel(); coordinator.cancelMigrationImport(); pending = null
     }
-    fun close() { closed = true; coordinator.cancelMigrationImport(); pending = null }
+    fun close() { pending?.let(::dismiss); closed = true }
+    private fun current(request: Request) = !closed && !state.isLocked && pending === request && state.generation == request.generation
 
-    /** Returns true only when the vault changed; neither raw URI nor parser details are retained. */
     fun submit(request: Request, uri: String, allowDuplicateIssuers: Boolean, active: () -> Boolean): Boolean {
-        if (!current(request) || !active() || !current(request)) return false
-        if (uri.isBlank() || uri.length > InputPolicy.MAX_URI_CHARS) {
-            request.message = "Enter a supported OTP URI within the size limit."
-            return false
-        }
-        val policy = request.duplicatePolicy ?: allowDuplicateIssuers
-        val result = try {
-            coordinator.importQrPayload(uri, BackupCoordinator.DuplicateIssuerPolicy { policy })
-        } catch (_: Exception) {
-            if (!afterImport(request, active)) return false
-            coordinator.cancelMigrationImport(); request.duplicatePolicy = null
-            request.message = "Import failed. Check the URI and vault storage, then try again."
-            return false
-        }
-        if (!afterImport(request, active)) return false
-        request.duplicatePolicy = if (coordinator.migrationInProgress()) policy else null
-        request.message = when (result) {
-            is BackupCoordinator.ImportResult.Imported -> "Imported ${result.count} accounts. Exact duplicates and excluded issuers are skipped."
-            is BackupCoordinator.ImportResult.MigrationPart -> "Received ${result.received} of ${result.expected} parts. Paste the next part; nothing is saved until the batch is complete."
-            is BackupCoordinator.ImportResult.DuplicateIssuerRejected -> "An account from this issuer already exists. Enable additional accounts and paste the URI again to import it."
-            is BackupCoordinator.ImportResult.DuplicateEntry -> "This account is already in the vault."
-            is BackupCoordinator.ImportResult.PersistenceFailed -> "Could not save the import. No accounts were added; paste the URI or all migration parts again."
-            is BackupCoordinator.ImportResult.MigrationRejected -> when (result.why) {
-                BackupCoordinator.ImportResult.MigrationRejection.DUPLICATE_PART -> "This part was already received. Paste a different part."
-                BackupCoordinator.ImportResult.MigrationRejection.DIFFERENT_EXPORT -> "This part belongs to another export. Finish this batch or cancel before starting another."
-                BackupCoordinator.ImportResult.MigrationRejection.EXPECTED_MIGRATION -> "A migration batch is pending. Paste the next migration part or cancel."
-                else -> "The migration batch was rejected. Cancel and start again with all parts."
+        if (!current(request) || request.confirmation != null) return false
+        var changed = false
+        val completion = request.flow.submit(object : PortablePayloadImportPort {
+            override fun payloadContext() = PortablePayloadImportContext(state.generation,
+                current(request) && active() && current(request))
+            override fun executePayload(requestInput: PortablePayloadImportRequest): PortablePayloadImportReply {
+                val payload = requestInput.takePayload() ?: return PortablePayloadImportReply("failed", null)
+                if (!current(request) || !active() || state.generation != requestInput.generation) return PortablePayloadImportReply("failed", null)
+                val result = coordinator.importQrPayload(payload, BackupCoordinator.DuplicateIssuerPolicy { requestInput.allowAdditional }, deferMigrationConfirmation = true)
+                return when (result) {
+                    is BackupCoordinator.ImportResult.Imported -> PortablePayloadImportReply("added", null).also { it.count = result.count; changed = result.count > 0 }
+                    is BackupCoordinator.ImportResult.MigrationPart -> PortablePayloadImportReply(
+                        if (coordinator.migrationPreview != null) "migration-ready" else "migration-progress", null).also {
+                        it.received = result.received; it.expected = result.expected; it.collecting = true
+                    }
+                    is BackupCoordinator.ImportResult.DuplicateIssuerRejected -> PortablePayloadImportReply("duplicate-issuer", null)
+                    is BackupCoordinator.ImportResult.DuplicateEntry -> PortablePayloadImportReply("duplicate-entry", null)
+                    is BackupCoordinator.ImportResult.PersistenceFailed -> PortablePayloadImportReply("save-failed", null)
+                    is BackupCoordinator.ImportResult.MigrationRejected -> PortablePayloadImportReply(when (result.why) {
+                        BackupCoordinator.ImportResult.MigrationRejection.DUPLICATE_PART -> "duplicate-part"
+                        BackupCoordinator.ImportResult.MigrationRejection.DIFFERENT_EXPORT -> "different-export"
+                        BackupCoordinator.ImportResult.MigrationRejection.EXPECTED_MIGRATION -> "expected-migration"
+                        else -> "failed"
+                    }, null).also { it.collecting = coordinator.migrationInProgress() }
+                    else -> PortablePayloadImportReply("failed", null)
+                }
             }
-            else -> "The URI is not a valid supported OTP import."
-        }
-        return result is BackupCoordinator.ImportResult.Imported && result.count > 0
+            override fun confirmPayloadMigration(generation: Long): PortablePayloadImportReply {
+                if (!current(request) || !active() || state.generation != generation) return PortablePayloadImportReply("failed", null)
+                request.confirmation = coordinator.migrationPreview
+                return PortablePayloadImportReply(if (request.confirmation != null) "migration-confirmation" else "failed", null)
+            }
+            override fun cancelPayloadMigration() {
+                // Never clear a newer request's collector after reentrant replacement.
+                if (pending === request) coordinator.cancelMigrationImport()
+            }
+        }, uri, allowDuplicateIssuers)
+        if (!current(request)) return false
+        if (!completion.accepted && completion.message.isEmpty()) { dismiss(request); return false }
+        request.message = completion.message
+        return completion.accepted && changed
     }
-    private fun current(request: Request) = !closed && !state.isLocked && pending === request
-
-    private fun afterImport(request: Request, active: () -> Boolean): Boolean {
-        // A write may already be committed. Invalidate completion and buffered migration data,
-        // but never cancel a newer request created by a reentrant guard.
-        val live = active()
-        if (live && current(request)) return true
-        if (pending === request) dismiss(request)
-        return false
+    fun confirm(request: Request, active: () -> Boolean): Boolean {
+        if (!current(request) || request.confirmation == null || !active() || !current(request)) return false
+        request.confirmation = null // revoke before the synchronous native write
+        val result = try { coordinator.confirmMigrationImport() }
+            catch (_: Exception) { BackupCoordinator.ImportResult.PersistenceFailed }
+        if (!active() || !current(request)) { coordinator.cancelMigrationImport(); return false }
+        request.message = PayloadImportPresentation.message(when (result) {
+            is BackupCoordinator.ImportResult.Imported -> PortablePayloadImportReply("added", null).also { it.count = result.count }
+            else -> PortablePayloadImportReply("save-failed", null)
+        }, VaultSentences.controller)
+        return result is BackupCoordinator.ImportResult.Imported && result.count > 0
     }
 
 }

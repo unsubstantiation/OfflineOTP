@@ -275,18 +275,25 @@ class VaultOperationSurfaces {
             return PortableSurfaceState("details:$index", text.details, emptyList(), confirmLabel = text.done,
                 dismissLabel = text.close, showConfirm = false)
         }
-        val fields = mutableListOf(text.type to summary.kind, text.issuer to summary.issuer,
-            text.account to summary.label)
+        val fields = com.fairuniversal.offlineotp.domain.EntryDetailsPresentation.metadata(
+            summary.kind, summary.issuer, summary.label, summary.algorithm, summary.digits,
+            summary.counter, summary.period, if (summary.revealed) summary.sshPublicKey else "",
+            summary.revealed && summary.hasSshPrivateKey,
+            if (summary.revealed) summary.sshDestination else "").filter {
+                summary.revealed || it.label in setOf("Type", "Issuer", "Account")
+            }.map { line ->
+                val label = when (line.label) {
+                    "Type" -> text.type; "Issuer" -> text.issuer; "Account" -> text.account
+                    "Algorithm" -> text.algorithm; "Digits" -> text.digits; "Counter" -> text.counter
+                    "Period" -> text.periodShort; "Destination" -> text.destination
+                    "Public key" -> text.publicKey; "Private key" -> text.privateKey
+                    else -> line.label
+                }
+                label to if (line.label == "Period") text.seconds(if (summary.kind == "MOTP") 10 else summary.period) else line.value
+            }.toMutableList()
         if (summary.revealed) {
-            fields += text.password to summary.hiddenLabel
-            if (summary.kind == "TOTP" || summary.kind == "HOTP") fields += text.algorithm to summary.algorithm
-            if (summary.isOtp) {
-                fields += text.digits to summary.digits.toString()
-                fields += if (summary.kind == "HOTP") text.counter to summary.counter.toString()
-                else text.periodShort to text.seconds(summary.period)
-            }
+            if (summary.hiddenLabel.isNotEmpty()) fields += text.password to summary.hiddenLabel
             if (summary.note.isNotEmpty()) fields += text.note to summary.note
-            if (summary.sshDestination.isNotEmpty()) fields += text.destination to summary.sshDestination
             if (summary.kind == "PASSWORD_ARCHIVE") fields += text.archiveSize to text.bytes(summary.archiveBytes)
         }
         // Info rows are keyed by position: the label is a word, and a word is not a key.
@@ -295,12 +302,11 @@ class VaultOperationSurfaces {
         }.toMutableList()
         if (summary.isPassword) {
             if (summary.revealed) {
-                summary.passwordColumns.forEachIndexed { position, column ->
-                    if (column.value.isNotEmpty()) {
-                        rows += PortableRow("pwField:$position", column.name, value = column.value,
-                            kind = PortableRow.KIND_INFO)
+                com.fairuniversal.offlineotp.domain.EntryDetailsPresentation.passwords(
+                    summary.passwordColumns.map { it.name }, summary.passwordColumns.map { it.value })
+                    .forEachIndexed { position, line ->
+                        rows += PortableRow("pwField:$position", line.label, value = line.value, kind = PortableRow.KIND_INFO)
                     }
-                }
             }
             rows += PortableRow("copyPassword:$index", text.copyPasswordRow,
                 detail = text.columnsCount(summary.passwordColumns.size))
@@ -344,11 +350,12 @@ class VaultOperationSurfaces {
                 if (summary.canCopyUsername) rows += field("copyUsername", text.username)
             }
             summary.isEmail -> {
-                if (summary.emailIncomingSecret) rows += field("copyImapPassword", text.incomingPassword)
-                // The identity's own index names its row and its title, so a vault whose first identity has
-                // no password still numbers the rest the way the entry stores them.
-                for (identity in summary.emailOutgoingIdentities) {
-                    rows += if (identity == 0) field("copySmtpPassword", text.outgoingPassword)
+                val outgoing = summary.emailOutgoingIdentities.filter { it in 0 until PortableInputBounds.MAX_EMAIL_PASSWORD_IDENTITIES }.toSet()
+                val max = (outgoing.maxOrNull() ?: -1) + 1
+                com.fairuniversal.offlineotp.domain.EmailCopyPolicy.selectors(summary.emailIncomingSecret,
+                    List(max) { it in outgoing }).forEach { identity ->
+                    rows += if (identity == -1) field("copyImapPassword", text.incomingPassword)
+                    else if (identity == 0) field("copySmtpPassword", text.outgoingPassword)
                     else PortableRow("copySmtpPasswordIdx:$index:$identity", text.outgoingPasswordAt(identity + 1))
                 }
             }

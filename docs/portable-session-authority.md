@@ -1,7 +1,7 @@
 # Portable session/unlock authority (chunk 5)
 
 > Implementation handoff; test counts and unexecuted gates below describe that slice.
-> See [current verification status](shared-ui-migration-status.md) for subsequent user verification and iOS failure.
+> See [current verification status](shared-ui-migration-status.md); historical passes do not validate later changes.
 > Earlier Swift-oracle retention gates are superseded by the [active Kotlin cutover](ios-kotlin-cutover.md);
 > the standalone SwiftPM suite is no longer an iOS CI gate.
 

@@ -1,5 +1,10 @@
 # Cross-build inconsistencies, fifth pass — 2026-12-08
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Read at `bd99223` (`arena/e67a59c1-offlineotp`, branched from `master` at the finding-2 merge). This
 pass asks a broader question than the fourth did: not "which statements may not differ" but
 **everything that exists in more than one build while having no per-build reason to** — the codebase,

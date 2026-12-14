@@ -114,6 +114,23 @@ class BackupCoordinator(
         }
     }
 
+    private var confirmationEntries: List<Entry>? = null
+    private var confirmationPolicy: DuplicateIssuerPolicy? = null
+    private var confirmationGeneration: Long? = null
+    var migrationPreview: String? = null
+        private set
+
+    /** Consumes the exact prepared batch once; callers retain their native session authority. */
+    fun confirmMigrationImport(): ImportResult {
+        val entries = confirmationEntries ?: return ImportResult.NotRecognized
+        val policy = confirmationPolicy ?: return ImportResult.NotRecognized
+        val generation = confirmationGeneration
+        confirmationEntries = null; confirmationPolicy = null; confirmationGeneration = null; migrationPreview = null
+        if (state.isLocked || state.generation != generation) { entries.forEach { it.destroy() }; return ImportResult.NotRecognized }
+        return try { commitBatch(entries, policy) }
+        finally { destroyUnpublished(entries) }
+    }
+
     /** True while a multi-part Google export is waiting for more QR images. */
     fun migrationInProgress(): Boolean = migration != null
 
@@ -121,6 +138,8 @@ class BackupCoordinator(
     fun cancelMigrationImport() {
         migration?.close()
         migration = null
+        confirmationEntries?.forEach { it.destroy() }
+        confirmationEntries = null; confirmationPolicy = null; confirmationGeneration = null; migrationPreview = null
     }
 
     /** Decodes an image file, classifies its QR text and imports any recognized accounts. */
@@ -136,11 +155,13 @@ class BackupCoordinator(
 
     /** Classifies and imports a pasted `otpauth://` or `otpauth-migration://` URI string. */
     @JvmOverloads
-    fun importQrPayload(payload: String, policy: DuplicateIssuerPolicy = duplicateIssuerPolicy): ImportResult {
+    fun importQrPayload(payload: String, policy: DuplicateIssuerPolicy = duplicateIssuerPolicy,
+                        deferMigrationConfirmation: Boolean = false): ImportResult {
         val outcome = QrImport.classify(payload.trim())
         // While a multi-part export is open, only another migration QR may join it (Android parity).
-        if (migration != null && outcome !is QrImport.Outcome.Migration) {
+        if (confirmationEntries != null || (migration != null && outcome !is QrImport.Outcome.Migration)) {
             if (outcome is QrImport.Outcome.Otp) outcome.result.value.close()
+            if (outcome is QrImport.Outcome.Migration) outcome.result.payload.close()
             return ImportResult.MigrationRejected(ImportResult.MigrationRejection.EXPECTED_MIGRATION)
         }
         return when (outcome) {
@@ -154,7 +175,7 @@ class BackupCoordinator(
                     outcome.result.value.close()
                 }
             }
-            is QrImport.Outcome.Migration -> handleMigration(outcome.result, policy)
+            is QrImport.Outcome.Migration -> handleMigration(outcome.result, policy, deferMigrationConfirmation)
         }
     }
 
@@ -176,14 +197,14 @@ class BackupCoordinator(
     }
 
     private fun handleMigration(parsed: MigrationParseResult.Success,
-                                policy: DuplicateIssuerPolicy): ImportResult {
+                                policy: DuplicateIssuerPolicy, deferConfirmation: Boolean): ImportResult {
         // While collecting, a non-migration QR can never join the batch (Android parity).
         val collector = migration ?: MigrationBatchCollector(sessionGeneration).also { migration = it }
         // collector.add() consumes the payload (including its seed) on every branch.
         return when (val status = collector.add(parsed.payload, sessionGeneration, true)) {
             MigrationBatchStatus.ADDED ->
                 ImportResult.MigrationPart(collector.received, collector.expected)
-            MigrationBatchStatus.COMPLETE -> completeMigration(collector, policy)
+            MigrationBatchStatus.COMPLETE -> completeMigration(collector, policy, deferConfirmation)
             MigrationBatchStatus.DUPLICATE ->
                 ImportResult.MigrationRejected(ImportResult.MigrationRejection.DUPLICATE_PART)
             MigrationBatchStatus.DIFFERENT_EXPORT ->
@@ -200,7 +221,7 @@ class BackupCoordinator(
     }
 
     private fun completeMigration(collector: MigrationBatchCollector,
-                                  policy: DuplicateIssuerPolicy): ImportResult {
+                                  policy: DuplicateIssuerPolicy, deferConfirmation: Boolean): ImportResult {
         migration = null
         val accounts = collector.takeAccounts(sessionGeneration, true)
             ?: return ImportResult.MigrationRejected(ImportResult.MigrationRejection.STALE)
@@ -215,6 +236,20 @@ class BackupCoordinator(
             }
         } finally {
             accounts.forEach { runCatching { it.close() } }
+        }
+        if (deferConfirmation) {
+            val preview = try {
+                com.fairuniversal.offlineotp.domain.MigrationPresentation.preview(
+                    entries.map { it.getIssuer() }, entries.map { it.getLabel() })
+            } catch (error: Exception) { entries.forEach { it.destroy() }; throw error }
+            confirmationEntries?.forEach { it.destroy() }
+            confirmationEntries = entries
+            confirmationPolicy = policy
+            confirmationGeneration = state.generation
+            migrationPreview = preview.replace(
+                com.fairuniversal.offlineotp.domain.MigrationPresentation.duplicateNotice,
+                com.fairuniversal.offlineotp.ui.portable.VaultSentences.controller.payloadConfirmationPolicy)
+            return ImportResult.MigrationPart(collector.received, collector.expected)
         }
         return commitBatch(entries, policy)
     }

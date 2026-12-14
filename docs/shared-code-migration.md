@@ -1,5 +1,10 @@
 # Shared-code consolidation plan
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Chunks 1–10 established shared domain/workflow rules, portable Compose rendering and
 cleanup gates. **The iOS engine/host cutover is not complete.** See
 [current status](shared-ui-migration-status.md), [ownership](shared-ui-ownership.md),

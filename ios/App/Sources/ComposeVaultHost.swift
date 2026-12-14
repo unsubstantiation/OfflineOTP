@@ -2452,8 +2452,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case .duplicateIssuer: return PortablePayloadImportReply(status: "duplicate-issuer", safeMessage: nil)
         case .migration(let step):
             return PortablePayloadImportReply(status: step.entries == nil ? "migration-progress" : "migration-ready", safeMessage: step.message)
-        case .duplicateEntry, .rejected:
-            return PortablePayloadImportReply(status: "failed", safeMessage: store.message)
+        case .duplicateEntry: return PortablePayloadImportReply(status: "duplicate-entry", safeMessage: nil)
+        case .rejected: return PortablePayloadImportReply(status: "failed", safeMessage: store.message)
         }
     }
 

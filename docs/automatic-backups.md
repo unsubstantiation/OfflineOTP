@@ -92,8 +92,9 @@ as unsigned, password-encrypted or vault-copy backups. There is no conversion or
 Existing `.pgp`/`.gpg` files are left untouched and are not pruned or imported by these workflows.
 
 Unused OpenPGP credential/key/message engines and native packaging are also removed.
-LinSCP key/session interchange uses independent cryptography and remains supported; see
-[OpenPGP retirement](openpgp-client-parity.md).
+SSHBoss backup import uses independent Argon2id/AES-GCM cryptography; it is not an
+OpenPGP or automatic-backup format. See [SSHBoss import](sshboss-key-session-interchange.md)
+and [OpenPGP retirement](openpgp-client-parity.md).
 
 ## Verification limits
 

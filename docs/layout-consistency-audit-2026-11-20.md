@@ -1,5 +1,10 @@
 # Layout and UI consistency audit — 2026-11-20
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 Read at `29343ac` (merge of PR #204) on branch `arena/04671a6d-offlineotp`; F1's deletions landed
 on that branch afterwards. This page records
 where the three builds still render *different* layout and UI for the same feature, and what it

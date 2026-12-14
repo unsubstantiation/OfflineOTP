@@ -2,8 +2,8 @@
 
 Compose is the only desktop UI. `:desktop` supplies JVM engine/AWT services;
 `:desktop-compose` supplies the launcher and app image.
-Earlier non-iOS builds were user-reported verified; the latest dependency refresh
-still needs platform validation. See [validation limits](../../docs/dependency-refresh.md).
+Recent Debian/Windows app-image builds failed; pending fixes require new platform
+validation. See [current status](../../docs/shared-ui-migration-status.md).
 
 ## Outputs and requirements
 
@@ -24,8 +24,8 @@ Gradle configuration. Dependencies resolve from configured repositories; no Rust
   require explicit user approval or proper distribution signing after download.
 
 The Windows/Debian workflows produce x86-64 images; macOS produces ARM64. They
-upload artifacts, not GitHub releases. Windows/macOS ZIPs are downloaded directly;
-Debian retains a checksum manifest and artifact wrapper. Only the separate manual
+upload artifacts, not GitHub releases. Each desktop ZIP and its `SHA256SUMS.txt` are direct downloads, without an outer
+artifact archive. Debian extraction must preserve executable bits and symlinks. Only the separate manual
 validation workflow runs the broader desktop test matrix.
 
 ## Fresh install failures

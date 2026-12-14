@@ -25,8 +25,9 @@ Search existing issues first. Back up before clearing data or reinstalling.
 
 ## Redacted diagnostics
 
-Include relevant build/runtime logs; use logcat for Android where appropriate.
-Remove account data, filenames or screenshots that expose secrets.
+Include a failing workflow URL and exact compiler/OS error when available.
+Production code follows a no-logs convention; do not enable secret-bearing diagnostics.
+Redact account data and identifying filenames; use only disposable data in screenshots.
 
 ```text
 Relevant excerpt

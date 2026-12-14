@@ -1,5 +1,10 @@
 # OfflineOTP self-audit — 2026-12-10
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 **What this is.** A security-focused review of this checkout, performed as part of the 2026-12-10
 maintenance batch. **What this is not.** An independent or external audit, a certification, a
 penetration test, a formal assessment, or a claim of fitness for any purpose. It was performed by

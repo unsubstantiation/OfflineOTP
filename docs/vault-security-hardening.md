@@ -18,12 +18,12 @@ The launcher/import activity remains public for account import. An external `ACT
 
 | Input | Policy |
 | --- | --- |
-| Documents/provider output | 16 MiB; byte counts enforced independently of provider metadata |
+| Documents/provider output | Generally 16 MiB; current SSHBoss envelopes allow 63 additional framing bytes where the host read limit permits. Counts do not trust provider metadata |
 | JSON nesting | At most 32 levels, checked before recursive platform parsing; single-quoted/comment JSON extensions rejected |
 | Accounts | At most 2,000 per vault/import |
 | OTP URI | At most 16,384 characters; duplicate singleton parameters rejected |
 | Label/issuer/password | At most 1,024 characters |
-| Tags | At most 32, each at most 128 characters |
+| Tags | Unsupported; andOTP import may recognize and discard them |
 | Seed | At most 2,048 decoded bytes, validated encoding |
 | Period/digits/counter | Period 1–86,400 seconds; digits 1–9 (Steam fixed to its format); nonnegative counter below `Long.MAX_VALUE` |
 | Decoded QR image | Positive dimensions, each at most 8,192, at most 4,000,000 pixels; validated before allocating pixel buffers |
@@ -34,7 +34,7 @@ These limits deliberately reject formerly accepted oversized or malformed data. 
 
 JSON imports are all-or-nothing: malformed entries cannot produce a successful prefix. Missing files, missing keys, authentication failures, corrupt data and I/O failures have distinct load outcomes; none is treated as a legitimate empty database. Ordinary saves must authenticate the existing vault first. Only explicit setup/reset can initialize a missing vault. Crypto failures no longer manufacture a zero OTP.
 
-Storage Access Framework output uses `content:` URIs; arbitrary external `file:` reads are rejected (private cache fixture files remain supported). Display-name metadata is optional, length-limited and sanitized. Null streams, provider exceptions and oversized PGP output fail rather than becoming successful partial exports. Byte limits do **not** impose a wall-clock timeout on a blocking provider.
+Storage Access Framework output uses `content:` URIs; arbitrary external `file:` reads are rejected (private cache fixture files remain supported). Display-name metadata is optional, length-limited and sanitized. Null streams, provider exceptions and oversized output fail rather than becoming successful partial exports. Byte limits do **not** impose a wall-clock timeout on a blocking provider.
 
 ### Google Authenticator migration QR codes
 

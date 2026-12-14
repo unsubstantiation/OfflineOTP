@@ -1,5 +1,10 @@
 # Cross-build inconsistencies, second pass (2026-11-20)
 
+> **Documentation status: historical review/plan.** Findings, paths, completion claims
+> and test counts below apply to the revisions discussed, not necessarily this checkout.
+> See [current status](shared-ui-migration-status.md) for validation limits and
+> [SSHBoss import](sshboss-key-session-interchange.md) for the current backup contract.
+
 The [first pass](cross-build-inconsistency-audit-2026-11-20.md) measured the differences a user would
 notice from the outside: how long a message lives, how a failure is worded, how large a file may be,
 how the counter field validates. Four of its nine findings are closed, one is corrected and guarded, and

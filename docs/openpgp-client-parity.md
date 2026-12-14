@@ -7,11 +7,11 @@ app consumers after removal of full-vault backups; no replacement UI is planned.
 
 ## SSHBoss is independent
 
-SSHBoss key/session interchange uses Argon2id plus AES-256-GCM for `SSHBVLT2`,
-separate symmetric decryption for `sshboss1$` session secrets, and opaque SSH key and
-session metadata codecs. It does not require OpenPGP. All session fields, TLS
-material, unknown metadata and key payloads remain preserved; see
-[SSHBoss interchange](sshboss-key-session-interchange.md).
+Current SSHBoss backup import uses Argon2id and AES-256-GCM with the full
+47-byte header authenticated. It imports sessions and SSH keys only, excluding
+host trust, TLS material and application settings. Existing credential export
+is a different, older format. Neither path requires OpenPGP; see the
+[SSHBoss contract](sshboss-key-session-interchange.md).
 
 General vault cryptography, password-encrypted exports, vault copies, QR decoding
 and YubiKit hardware support remain. Engine removal is not permission to remove

@@ -1,5 +1,12 @@
 package com.fairuniversal.offlineotp.Activities
 
+import com.fairuniversal.offlineotp.ui.portable.PortablePayloadImportController
+import com.fairuniversal.offlineotp.ui.portable.PortablePayloadImportPort
+import com.fairuniversal.offlineotp.ui.portable.PortablePayloadImportContext
+import com.fairuniversal.offlineotp.ui.portable.PortablePayloadImportReply
+import com.fairuniversal.offlineotp.ui.portable.PortablePayloadImportRequest
+import com.fairuniversal.offlineotp.ui.portable.PayloadImportPresentation
+
 import com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
 import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.AndroidEmailImportStrings
@@ -889,259 +896,192 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
         if (isFinishing() || VaultSession.getKey() == null || adapter?.encryptionKey !== VaultSession.getKey()) return
         uriImportPrompt?.dismiss()
         uriImportPrompt = null
-        var handingOffToMigrationConfirm = false
+        val epoch = VaultSession.generation()
+        val originalKey = VaultSession.getKey()
+        val flow = PortablePayloadImportController()
+        flow.strings = com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings(
+            linkMissing = getString(R.string.toast_invalid_qr_code),
+            linkImportFailed = getString(R.string.toast_invalid_qr_code),
+            payloadDuplicatePart = getString(R.string.google_import_already_scanned),
+            payloadDifferentExport = getString(R.string.google_import_wrong_batch),
+            payloadExpectedMigration = getString(R.string.google_import_expected_qr))
+        var handingOff = false
         var host: UriImportComposeView? = null
+        var ready: ArrayList<Entry>? = null
+        var importedCategory: com.fairuniversal.offlineotp.View.EntryListPresentation.Category? = null
+        var ownedCollector = migrationCollector
+        fun clearReady() { ready?.forEach { it.destroy() }; ready = null }
+        fun authorized() = !isFinishing() && host != null && uriImportPrompt === host &&
+            VaultSession.isCurrent(epoch) && originalKey != null && VaultSession.getKey() === originalKey && adapter?.encryptionKey === originalKey
         val closeHost = {
-            val h = host
-            if (uriImportPrompt === h) uriImportPrompt = null
-            h?.dismiss()
+            val old = host
+            if (uriImportPrompt === old) uriImportPrompt = null
+            old?.dismiss()
             Unit
         }
-        val dialog = UriImportComposeView(
-            activity = this,
-            strings = AndroidUriImportStrings.of(this),
-            onChooseImage = {
-                if (migrationCollector != null) {
-                    handingOffToMigrationConfirm = true
-                    awaitingMigrationQr = true
+        val port = object : PortablePayloadImportPort {
+            override fun payloadContext() = PortablePayloadImportContext(VaultSession.generation(), authorized())
+            override fun cancelPayloadMigration() {
+                clearReady()
+                if (migrationCollector === ownedCollector) dismissMigrationImport()
+            }
+            override fun confirmPayloadMigration(generation: Long) =
+                PortablePayloadImportReply(if (generation == epoch && ready != null && authorized()) "migration-confirmation" else "failed", null)
+            override fun executePayload(request: PortablePayloadImportRequest): PortablePayloadImportReply {
+                val text = request.takePayload() ?: return PortablePayloadImportReply("failed", null)
+                return synchronized(VaultSession.MutationLock) {
+                    if (!authorized() || request.generation != epoch) return@synchronized PortablePayloadImportReply("failed", null)
+                    if (GoogleAuthenticatorMigration.isMigration(text)) {
+                        readMigrationPart(text, epoch) { ready = it }.also { it.collecting = migrationCollector != null; ownedCollector = migrationCollector }
+                    } else if (migrationCollector != null) PortablePayloadImportReply("expected-migration", null)
+                    else {
+                        var candidate: Entry? = null
+                        val current = checkNotNull(adapter)
+                        try {
+                            val entry = Entry(text); candidate = entry
+                            if (!request.allowAdditional && current.hasIssuer(entry.getIssuer().trim()))
+                                PortablePayloadImportReply("duplicate-issuer", null)
+                            else {
+                                val category = com.fairuniversal.offlineotp.View.EntryListPresentation.categoryOf(entry)
+                                val result = current.importEntries(arrayListOf(entry), publishCategory = false)
+                                if ((result?.added ?: 0) > 0) {
+                                    importedCategory = category; candidate = null
+                                    refreshEntryProjection()
+                                    PortablePayloadImportReply("added", null)
+                                } else PortablePayloadImportReply(if ((result?.skipped ?: 0) > 0) "duplicate-entry" else "save-failed", null)
+                            }
+                        } catch (_: Exception) { PortablePayloadImportReply("failed", null) }
+                        finally { candidate?.let { if (!current.retainsEntry(it)) it.destroy() } }
+                    }
                 }
-                closeHost()
-                val collecting = migrationCollector != null
-                if (!showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE, reportFailure = !collecting) && collecting) {
+            }
+        }
+        fun nextSource(image: Boolean) {
+            handingOff = PayloadImportPresentation.retainBatchForSource(migrationCollector != null)
+            awaitingMigrationQr = handingOff
+            closeHost()
+            if (image) {
+                if (!showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE, reportFailure = !handingOff) && handingOff) {
                     awaitingMigrationQr = false
                     showMigrationProgress(R.string.backup_toast_file_selection_failed)
                 }
-            },
-            onScanCamera = {
-                if (migrationCollector != null) {
-                    handingOffToMigrationConfirm = true
-                    awaitingMigrationQr = true
-                }
-                closeHost()
-                try {
-                    scanQRCode()
-                } catch (_: RuntimeException) {
-                    awaitingMigrationQr = false
-                    if (migrationCollector != null) showMigrationProgress(R.string.google_import_scan_failed)
-                    else showVaultFeedback(R.string.google_import_scan_failed)
-                }
-            },
-            onSubmit = { rawUri, allowAdditional ->
-                val trimmed = rawUri.trim()
-                if (trimmed.isEmpty()) {
-                    getString(R.string.toast_invalid_qr_code)
-                } else if (GoogleAuthenticatorMigration.isMigration(trimmed)) {
-                    submitMigrationUriFromDialog(trimmed, host, onCompleted = {
-                        handingOffToMigrationConfirm = true
-                        closeHost()
-                    })
-                } else if (migrationCollector != null) {
-                    getString(R.string.google_import_expected_qr)
-                } else {
-                    var parsedEntry: Entry? = null
-                    val epoch = VaultSession.generation()
-                    try {
-                        val entry = Entry(trimmed)
-                        parsedEntry = entry
-                        synchronized(VaultSession.MutationLock) {
-                            val currentAdapter = adapter
-                            val key = VaultSession.getKey()
-                            if (isFinishing() || !VaultSession.isCurrent(epoch) || key == null ||
-                                currentAdapter == null || currentAdapter.encryptionKey !== key) {
-                                entry.destroy()
-                                parsedEntry = null
-                                closeHost()
-                                null
-                            } else {
-                                val issuer = entry.getIssuer().trim()
-                                if (!allowAdditional && currentAdapter.hasIssuer(issuer)) {
-                                    entry.destroy()
-                                    parsedEntry = null
-                                    getString(R.string.dialog_msg_duplicate_issuer, issuer)
-                                } else {
-                                    saveImportedEntry(entry, epoch, R.string.toast_invalid_qr_code)
-                                    parsedEntry = null
-                                    showEntryCategory(entry)
-                                    closeHost()
-                                    null
-                                }
-                            }
-                        }
-                    } catch (_: Exception) {
-                        parsedEntry?.destroy()
-                        getString(R.string.toast_invalid_qr_code)
-                    }
-                }
-            },
-            onDismiss = closeHost
-        )
-        dialog.collectingBatch = migrationCollector != null
-        dialog.setOnDismissListener {
-            if (uriImportPrompt === dialog) uriImportPrompt = null
-            if (!handingOffToMigrationConfirm && dialog.collectingBatch) {
-                dismissMigrationImport()
+            } else try { scanQRCode() } catch (_: RuntimeException) {
+                awaitingMigrationQr = false
+                if (migrationCollector != null) showMigrationProgress(R.string.google_import_scan_failed)
+                else showVaultFeedback(R.string.google_import_scan_failed, epoch)
             }
         }
-        host = dialog
-        uriImportPrompt = dialog
+        val dialog = UriImportComposeView(activity = this, strings = AndroidUriImportStrings.of(this),
+            onChooseImage = { nextSource(true) }, onScanCamera = { nextSource(false) },
+            onSubmit = { text, allow ->
+                val completion = flow.submit(port, text, allow)
+                host?.collectingBatch = flow.collecting || migrationCollector != null
+                if (completion.accepted && completion.closeSurface) {
+                    val entries = ready; ready = null
+                    handingOff = entries != null
+                    importedCategory?.let { adapter?.setCategory(it) }; importedCategory = null
+                    closeHost()
+                    if (entries != null) try { showMigrationConfirmation(entries, epoch) } catch (_: RuntimeException) {
+                        entries.forEach { it.destroy() }
+                        showVaultFeedback(R.string.google_import_invalid, epoch)
+                    }
+                    null
+                } else {
+                    if (!authorized()) clearReady()
+                    completion.message.takeIf { it.isNotEmpty() }
+                }
+            }, onDismiss = closeHost)
+        dialog.collectingBatch = migrationCollector != null
+        dialog.setOnDismissListener {
+            flow.cancel()
+            clearReady()
+            if (uriImportPrompt === dialog) uriImportPrompt = null
+            if (!handingOff && migrationCollector === ownedCollector) dismissMigrationImport()
+        }
+        host = dialog; uriImportPrompt = dialog
         dialog.show()
     }
 
-
-    internal fun MainActivity.submitMigrationUriFromDialog(
-        contents: String,
-        host: UriImportComposeView?,
-        onCompleted: () -> Unit
-    ): String? {
-        val epoch = VaultSession.generation()
+    /** Native parse/material capability. No prompt, navigation or outcome wording policy. */
+    private fun MainActivity.readMigrationPart(contents: String, epoch: Long,
+        onReady: (ArrayList<Entry>) -> Unit): PortablePayloadImportReply {
         val parsed = GoogleAuthenticatorMigration.parse(contents)
-        if (parsed is MigrationParseResult.Failure) {
-            val message = if (parsed.error == MigrationError.UNSUPPORTED)
-                R.string.google_import_unsupported else R.string.google_import_invalid
-            return getString(message)
-        }
+        if (parsed is MigrationParseResult.Failure) return PortablePayloadImportReply("failed",
+            getString(if (parsed.error == MigrationError.UNSUPPORTED) R.string.google_import_unsupported else R.string.google_import_invalid))
         val payload = (parsed as MigrationParseResult.Success).payload
         synchronized(VaultSession.MutationLock) {
             val key = VaultSession.getKey()
             if (isFinishing() || !VaultSession.isCurrent(epoch) || key == null || adapter?.encryptionKey !== key) {
                 payload.close()
-                dismissMigrationImport()
-                onCompleted()
-                return null
+                return PortablePayloadImportReply("failed", null)
             }
             var collector = migrationCollector
             if (collector == null) {
-                dismissPendingImport()
-                dismissMigrationImport()
-                collector = MigrationBatchCollector(epoch)
-                migrationCollector = collector
+                dismissPendingImport(); dismissMigrationImport()
+                collector = MigrationBatchCollector(epoch); migrationCollector = collector
             }
             return when (collector.add(payload, VaultSession.generation(), true)) {
-                MigrationBatchStatus.ADDED -> {
-                    host?.collectingBatch = true
-                    getString(R.string.google_import_progress, collector.received, collector.expected)
-                }
-                MigrationBatchStatus.DUPLICATE -> {
-                    host?.collectingBatch = true
-                    getString(R.string.google_import_already_scanned)
-                }
-                MigrationBatchStatus.DIFFERENT_EXPORT -> {
-                    host?.collectingBatch = true
-                    getString(R.string.google_import_wrong_batch)
-                }
-                MigrationBatchStatus.TOO_MANY -> {
-                    dismissMigrationImport()
-                    host?.collectingBatch = false
-                    getString(R.string.google_import_too_many)
-                }
-                MigrationBatchStatus.STALE -> {
-                    dismissMigrationImport()
-                    onCompleted()
-                    null
-                }
+                MigrationBatchStatus.ADDED -> PortablePayloadImportReply("migration-progress",
+                    getString(R.string.google_import_progress, collector.received, collector.expected)).also {
+                        it.received = collector.received; it.expected = collector.expected; it.collecting = true
+                    }
+                MigrationBatchStatus.DUPLICATE -> PortablePayloadImportReply("duplicate-part", null).also { it.collecting = true }
+                MigrationBatchStatus.DIFFERENT_EXPORT -> PortablePayloadImportReply("different-export", null).also { it.collecting = true }
+                MigrationBatchStatus.TOO_MANY -> { dismissMigrationImport(); PortablePayloadImportReply("failed", getString(R.string.google_import_too_many)) }
+                MigrationBatchStatus.STALE -> { dismissMigrationImport(); PortablePayloadImportReply("failed", null) }
                 MigrationBatchStatus.COMPLETE -> {
-                    val accounts = try {
-                        collector.takeAccounts(VaultSession.generation(), true)
-                    } catch (_: RuntimeException) {
-                        dismissMigrationImport()
-                        host?.collectingBatch = false
-                        return getString(R.string.google_import_invalid)
-                    }
+                    val accounts = try { collector.takeAccounts(VaultSession.generation(), true) } catch (_: RuntimeException) { null }
                     migrationCollector = null
-                    host?.collectingBatch = false
-                    if (accounts == null) {
-                        dismissMigrationImport()
-                        onCompleted()
-                        return null
-                    }
+                    collector.close()
+                    if (accounts == null) return PortablePayloadImportReply("failed", null)
                     val entries = ArrayList<Entry>()
                     try {
                         accounts.forEach { entries.add(Entry(it)) }
-                        onCompleted()
-                        showMigrationConfirmation(entries, epoch)
-                        null
+                        onReady(entries)
+                        PortablePayloadImportReply("migration-ready", null)
                     } catch (_: RuntimeException) {
-                        entries.forEach { it.destroy() }
-                        getString(R.string.google_import_invalid)
-                    } finally {
-                        accounts.forEach { it.close() }
-                    }
+                        entries.forEach { it.destroy() }; PortablePayloadImportReply("failed", null)
+                    } finally { accounts.forEach { it.close() } }
                 }
             }
         }
     }
-
 
     /** Accumulates only matching export parts and never commits a partial batch. */
     internal fun MainActivity.addMigrationQRCode(contents: String?) {
         val epoch = VaultSession.generation()
-        val parsed = GoogleAuthenticatorMigration.parse(contents)
-        if (parsed is MigrationParseResult.Failure) {
-            val message = if (parsed.error == MigrationError.UNSUPPORTED)
-                R.string.google_import_unsupported else R.string.google_import_invalid
-            if (migrationCollector != null) showMigrationProgress(message)
-            else showVaultFeedback(message, epoch)
-            return
-        }
-        val payload = (parsed as MigrationParseResult.Success).payload
-        synchronized(VaultSession.MutationLock) {
-            val key = VaultSession.getKey()
-            if (isFinishing() || !VaultSession.isCurrent(epoch) || key == null || adapter?.encryptionKey !== key) {
-                payload.close()
-                dismissMigrationImport()
-                return
+        val key = VaultSession.getKey()
+        var ready: ArrayList<Entry>? = null
+        var ownedCollector = migrationCollector
+        val flow = PortablePayloadImportController()
+        val port = object : PortablePayloadImportPort {
+            override fun payloadContext() = PortablePayloadImportContext(VaultSession.generation(),
+                !isFinishing() && key != null && VaultSession.isCurrent(epoch) && VaultSession.getKey() === key && adapter?.encryptionKey === key)
+            override fun executePayload(request: PortablePayloadImportRequest): PortablePayloadImportReply {
+                val text = request.takePayload() ?: return PortablePayloadImportReply("failed", null)
+                return readMigrationPart(text, request.generation) { ready = it }.also { it.collecting = migrationCollector != null; ownedCollector = migrationCollector }
             }
-            var collector = migrationCollector
-            if (collector == null) {
-                dismissPendingImport()
-                dismissMigrationImport()
-                collector = MigrationBatchCollector(epoch)
-                migrationCollector = collector
-            }
-            when (collector.add(payload, VaultSession.generation(), true)) {
-                MigrationBatchStatus.ADDED -> showMigrationProgress()
-                MigrationBatchStatus.DUPLICATE -> {
-                    showMigrationProgress(R.string.google_import_already_scanned)
-                }
-                MigrationBatchStatus.DIFFERENT_EXPORT -> {
-                    showMigrationProgress(R.string.google_import_wrong_batch)
-                }
-                MigrationBatchStatus.TOO_MANY -> {
-                    dismissMigrationImport()
-                    showVaultFeedback(R.string.google_import_too_many, epoch)
-                }
-                MigrationBatchStatus.STALE -> dismissMigrationImport()
-                MigrationBatchStatus.COMPLETE -> {
-                    val accounts = try {
-                        collector.takeAccounts(VaultSession.generation(), true)
-                    } catch (_: RuntimeException) {
-                        dismissMigrationImport()
-                        showVaultFeedback(R.string.google_import_invalid, epoch)
-                        return
-                    }
-                    migrationCollector = null
-                    if (accounts == null) {
-                        dismissMigrationImport()
-                        return
-                    }
-                    val entries = ArrayList<Entry>()
-                    try {
-                        accounts.forEach { entries.add(Entry(it)) }
-                        showMigrationConfirmation(entries, epoch)
-                    } catch (_: RuntimeException) {
-                        entries.forEach { it.destroy() }
-                        showVaultFeedback(R.string.google_import_invalid, epoch)
-                    } finally {
-                        accounts.forEach { it.close() }
-                    }
-                }
+            override fun confirmPayloadMigration(generation: Long) =
+                PortablePayloadImportReply(if (generation == epoch && ready != null) "migration-confirmation" else "failed", null)
+            override fun cancelPayloadMigration() {
+                ready?.forEach { it.destroy() }; ready = null
+                if (migrationCollector === ownedCollector) dismissMigrationImport()
             }
         }
+        val completion = flow.submit(port, contents.orEmpty(), false)
+        val entries = ready; ready = null
+        if (!completion.accepted) entries?.forEach { it.destroy() }
+        else if (completion.closeSurface && entries != null) try { showMigrationConfirmation(entries, epoch) } catch (_: RuntimeException) {
+            entries.forEach { it.destroy() }; showVaultFeedback(R.string.google_import_invalid, epoch)
+        }
+        else if (migrationCollector != null) showMigrationProgress(feedbackText = completion.message)
+        else if (completion.message.isNotEmpty()) showVaultFeedback(completion.message, epoch)
+        flow.cancel()
     }
 
 
     /** Offers either camera or image input for the next part; cancellation wipes the batch. */
-    internal fun MainActivity.showMigrationProgress(feedbackId: Int? = null) {
+    internal fun MainActivity.showMigrationProgress(feedbackId: Int? = null, feedbackText: String? = null) {
         val collector = migrationCollector ?: return
         if (isFinishing() || VaultSession.getKey() == null || adapter?.encryptionKey !== VaultSession.getKey()) {
             dismissMigrationImport()
@@ -1162,7 +1102,8 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
         dialog = SingleChoiceSelectionComposeView(this,
             title = getString(R.string.google_import_title),
             message = getString(R.string.google_import_progress, collector.received, collector.expected) +
-                (feedbackId?.let { "\n\n" + getString(it) } ?: ""),
+                (feedbackText?.takeIf { it.isNotEmpty() }?.let { "\n\n" + it }
+                    ?: feedbackId?.let { "\n\n" + getString(it) } ?: ""),
             items = listOf(getString(R.string.button_scan_qr), getString(R.string.button_qr_from_image)),
             initialSelected = 0, confirmLabel = getString(R.string.button_ok), dismissLabel = getString(R.string.button_cancel),
             onConfirm = { index ->
