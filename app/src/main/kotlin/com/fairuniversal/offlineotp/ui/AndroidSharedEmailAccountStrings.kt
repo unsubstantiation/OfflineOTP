@@ -9,7 +9,7 @@ import com.fairuniversal.offlineotp.ui.vault.SharedEmailAccountStrings
  *
  * `VaultComposeView` opens it through the `:ui` adapter `EmailEntryDialog`, so the whole form is
  * translated: `compose_email_account_*` for what this form alone says, plus names that already existed for
- * the email settings and details dialogs where the English is identical (`compose_email_tags_field`,
+ * the email settings and details dialogs where the English is identical (
  * `compose_email_artwork`, `compose_email_keep_current`, `compose_email_keep_current_artwork`,
  * `compose_email_choose_artwork`, `compose_email_saving`) and the long-standing `button_save` / `compose_cancel`
  * for the buttons. None of them needed new translation work.
@@ -43,7 +43,7 @@ object AndroidSharedEmailAccountStrings {
             outgoingUser = res.getString(R.string.compose_email_account_outgoing_user),
             outgoingPassword = res.getString(R.string.compose_email_account_outgoing_password),
             outgoingPasswordStored = res.getString(R.string.compose_email_account_outgoing_password_stored),
-            tagsField = res.getString(R.string.compose_email_tags_field),
+
             sectionIncoming = res.getString(R.string.compose_email_account_section_incoming),
             sectionOutgoing = res.getString(R.string.compose_email_account_section_outgoing),
             encryptionLine = { section -> res.getString(R.string.compose_email_account_encryption, section) },

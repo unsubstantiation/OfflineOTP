@@ -100,6 +100,45 @@ class DesktopQrImageReadTest {
         rejected.submit(File("unused")) { true }; worker.run()
         assertFalse(rejected.ready); assertTrue(rejected.take() == null); rejected.close()
     }
+    @Test fun reentrantBusyNotificationCannotStartASecondCapture() {
+        val worker = ManualExecutor(); val ui = ManualExecutor()
+        lateinit var reader: DesktopQrImageRead
+        var checking = false
+        reader = DesktopQrImageRead(worker, ui::execute, {
+            if (!checking) {
+                checking = true
+                try { assertFalse(reader.submit(File("nested")) { true }) }
+                finally { checking = false }
+            }
+        }, { it.name })
+        assertTrue(reader.submit(File("first")) { true })
+        assertEquals(1, worker.tasks.size)
+        // Stop observing before normal completion, where a new capture is legitimately allowed.
+        checking = true
+        worker.run(); ui.run()
+        assertEquals("first", reader.take())
+        reader.close()
+    }
+
+    @Test fun authorizationReplacementCannotClearANewerCapture() {
+        val worker = ManualExecutor(); val ui = ManualExecutor()
+        val reader = DesktopQrImageRead(worker, ui::execute, {}, { it.name })
+        var replace = false
+        reader.submit(File("old")) {
+            if (replace) {
+                replace = false
+                reader.clear()
+                assertTrue(reader.submit(File("new")) { true })
+            }
+            true
+        }
+        worker.run(); replace = true; ui.run()
+        assertTrue(reader.busy)
+        worker.run(); ui.run()
+        assertEquals("new", reader.take())
+        reader.close()
+    }
+
     @Test fun realReaderRejectsNonImageWithoutDependingOnZxing() {
         val file = Files.createTempFile("qr-invalid-", ".txt").toFile()
         val worker = ManualExecutor(); val ui = ManualExecutor()

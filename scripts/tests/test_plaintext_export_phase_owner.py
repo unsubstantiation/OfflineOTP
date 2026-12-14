@@ -15,10 +15,10 @@ class PlaintextExportPhaseOwnerTest(unittest.TestCase):
         ):
             block = host.split(exporter + '.pending?.let { request ->', 1)[1].split('\n    }\n', 1)[0]
             self.assertIn('PlaintextExportPresentationContent(PlaintextExportPresentation(', block)
-            self.assertIn('notice = request.status.takeUnless { it == PlaintextExportStatus.SELECT }', block)
+            self.assertIn('phase = request.status,', block)
+            self.assertNotIn('takeUnless', block)
             self.assertIn('PlaintextExportPresentation.Selection.' + selection + '(', block)
             self.assertIn('kind = PlaintextExportKind.' + kind, block)
-            self.assertIn('phase = phase.toNoticePhase()', block)
             self.assertIn(exporter + '.choose(request,', block)
             self.assertIn(exporter + '.confirm(request, lifetime::checkActive)', block)
             self.assertIn(exporter + '.pending === request', block)
@@ -33,6 +33,8 @@ class PlaintextExportPhaseOwnerTest(unittest.TestCase):
             self.assertIn('class ' + variant + '(val request: ' + request + ')', owner)
             self.assertIn('is PlaintextExportPresentation.Selection.' + variant + ' ->', owner)
         self.assertIn('fun selectedForm(): Selection? = if (notice == null) selection() else null', owner)
+        self.assertIn('PlaintextExportPhase.SELECT -> return null', owner)
+        self.assertIn('private fun noticeFor(', owner)
         self.assertIn('if (notice != null) PlaintextExportNoticeContent(notice)', owner)
         self.assertIn('null -> Unit', owner)
         for forbidden in ('@Composable () ->', 'remember(', 'import android.', 'import java.',

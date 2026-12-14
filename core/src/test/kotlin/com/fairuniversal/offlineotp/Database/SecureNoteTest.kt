@@ -10,7 +10,7 @@ import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 
 class SecureNoteTest {
-    private fun note(text: String) = Entry(Entry.OTPType.NOTE, text, "", "Private key", arrayListOf("private"))
+    private fun note(text: String) = Entry(Entry.OTPType.NOTE, text, "", "Private key")
 
     @Test fun noteRoundTripsThroughVaultAndEncryptedBackupWithoutOtpBehavior() {
         val text = "key with spaces\nand unicode 🔐"
@@ -20,7 +20,7 @@ class SecureNoteTest {
         val restored = VaultJson.stringToEntries(EncryptedBackupCodec.open("password", blob)).single()
         assertEquals(Entry.OTPType.NOTE, restored.getType())
         assertEquals(text, restored.getNote())
-        assertEquals(listOf("private"), restored.getTags())
+        assertEquals(false,restored.toJSON().has("tags"))
         assertFalse(restored.isTimeBased())
         assertFalse(restored.isCounterBased())
         assertFalse(restored.updateOTP(false))
@@ -35,7 +35,7 @@ class SecureNoteTest {
             try { note(text); throw AssertionError("invalid note accepted") }
             catch (_: IllegalArgumentException) { }
         }
-        try { Entry(Entry.OTPType.NOTE, "value", "", " ", arrayListOf()); throw AssertionError("blank title") }
+        try { Entry(Entry.OTPType.NOTE, "value", "", " "); throw AssertionError("blank title") }
         catch (_: IllegalArgumentException) { }
     }
 

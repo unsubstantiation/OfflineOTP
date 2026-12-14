@@ -12,11 +12,10 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 
 class EntryListPresentationTest {
     private val labelSearch = listOf(Constants.SearchIncludes.LABEL)
-    private val or = Constants.TagFunctionality.OR
 
     private fun entry(label: String, tag: String): Entry =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Example", label,
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf(tag))
+            TokenCalculator.HashAlgorithm.SHA1)
 
     private fun labels(presentation: EntryListPresentation): List<String> =
         (0 until presentation.size()).map { presentation.get(it).getLabel() }
@@ -28,7 +27,7 @@ class EntryListPresentationTest {
         source.addEntry(entry)
         val presentation = EntryListPresentation(source)
         presentation.setCategory(EntryListPresentation.Category.OTP)
-        presentation.filterByTags(listOf("work"), false, or)
+        presentation.refresh()
         presentation.setSortMode(Constants.SortMode.LABEL)
         presentation.setSearch("alice", labelSearch)
         val result = presentation.search("alice", labelSearch)
@@ -36,9 +35,7 @@ class EntryListPresentationTest {
         assertEquals("alice", selection.query)
         assertEquals(EntryListPresentation.Category.OTP, selection.category)
         assertEquals(Constants.SortMode.LABEL, selection.sortMode)
-        (selection.tags as MutableList<String>).clear()
         (selection.includes as MutableList<Constants.SearchIncludes>).clear()
-        assertEquals(listOf("work"), presentation.selection().tags)
         assertEquals(labelSearch, presentation.selection().includes)
         assertTrue(presentation.publishSearch(result))
         assertEquals(listOf("alice"), labels(presentation))
@@ -46,7 +43,7 @@ class EntryListPresentationTest {
     }
 
     @Test
-    fun activeSearchSurvivesTagSortAndEntryChangesUntilCleared() {
+    fun activeSearchSurvivesSortAndEntryChangesUntilCleared() {
         val source = EntryList()
         val first = entry("alice-work", "work")
         val second = entry("alice-home", "home")
@@ -55,28 +52,28 @@ class EntryListPresentationTest {
         try {
             entries.forEach { source.addEntry(it) }
             val presentation = EntryListPresentation(source)
-            presentation.filterByTags(listOf("work"), false, or)
-            assertEquals(listOf("alice-work", "bob"), labels(presentation))
+            presentation.refresh()
+            assertEquals(listOf("alice-work", "alice-home", "bob"), labels(presentation))
 
             presentation.setSearch("alice", labelSearch)
             assertTrue(presentation.publishSearch(presentation.search("alice", labelSearch)))
-            // Search intentionally covers all entries, not just the selected tag.
+            // Search covers the selected category.
             assertEquals(listOf("alice-work", "alice-home"), labels(presentation))
 
-            presentation.filterByTags(listOf("home"), false, or)
+            presentation.refresh()
             assertEquals(listOf("alice-work", "alice-home"), labels(presentation))
             third.setLabel("alice-new")
             presentation.setSortMode(Constants.SortMode.LABEL)
-            presentation.refreshTags(false, or)
+            presentation.refresh()
             assertEquals(listOf("alice-home", "alice-new", "alice-work"), labels(presentation))
 
             second.setLabel("other")
-            presentation.refreshTags(false, or)
+            presentation.refresh()
             assertEquals(listOf("alice-new", "alice-work"), labels(presentation))
 
             presentation.setSearch("", labelSearch)
-            presentation.refreshTags(false, or)
-            assertEquals(listOf("other"), labels(presentation))
+            presentation.refresh()
+            assertEquals(listOf("alice-new", "alice-work", "other"), labels(presentation))
             presentation.clear()
             assertEquals(0, presentation.size())
             assertEquals("alice-work", first.getLabel()) // the projection never owns entries
@@ -134,7 +131,7 @@ class EntryListPresentationTest {
 
             val beforeRefresh = presentation.search("new", labelSearch)
             newEntry.setLabel("changed")
-            presentation.refreshTags(false, or)
+            presentation.refresh()
             assertFalse(presentation.publishSearch(beforeRefresh))
             assertEquals(emptyList<String>(), labels(presentation))
 
@@ -143,7 +140,7 @@ class EntryListPresentationTest {
             val startedAfterClear = presentation.search("new", labelSearch)
             assertFalse(presentation.publishSearch(startedAfterClear))
             assertNull(startedAfterClear.entries)
-            presentation.filterByTags(listOf("work"), false, or)
+            presentation.refresh()
             assertEquals(listOf("old", "changed"), labels(presentation))
         } finally {
             oldEntry.destroy()

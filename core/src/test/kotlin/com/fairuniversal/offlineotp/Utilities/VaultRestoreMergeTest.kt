@@ -17,7 +17,7 @@ class VaultRestoreMergeTest {
 
     private fun entry(issuer: String, label: String): Entry =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, issuer, label,
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
 
     @Test
     fun aMergePutsTheImportedEntriesFirstAndKeepsTheCurrentOnes() {

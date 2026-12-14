@@ -4,9 +4,10 @@ import kotlin.test.*
 
 class OverviewProjectionTest {
     private fun settings(auth: Boolean = true, enc: Boolean = true, password: Boolean = true,
-                         automatic: Boolean = true, theme: String = "auto", special: Boolean = true) =
+                         automatic: Boolean = true, theme: String = "auto", special: Boolean = true,
+                         biometric: Boolean = true) =
         SettingsOverviewSnapshot(auth, enc, password, automatic, theme, special, "duration-localized", 23,
-            "card-layout", "search-localized")
+            "card-layout", "search-localized", biometricEnabled = biometric)
 
     private fun orderedKeys(body: VaultPageBody): List<String> = body.sections.flatMap { section ->
         body.rows().filter { it.section == section }.map { it.key }
@@ -40,6 +41,13 @@ class OverviewProjectionTest {
                     assertEquals(special, rows["resetKeyStore"]?.enabled)
                     assertEquals(orderedKeys(VaultPageBody.SETTINGS_ANDROID).filter { auth || it != "autoLock" }, rows.keys.toList())
                 }
+    }
+
+    @Test fun biometricEnrollmentIsNotASettingsActionButEnrolledUsersCanRevokeIt() {
+        val without = SettingsOverviewProjection.groups(settings(biometric = false), "en") { it.name }
+        assertFalse(without.flatMap { it.items }.any { it.key == "biometricUnlock" })
+        val with = SettingsOverviewProjection.groups(settings(biometric = true), "en") { it.name }
+        assertTrue(with.flatMap { it.items }.any { it.key == "biometricUnlock" && it.enabled })
     }
 
     @Test fun expandedBackupUsesRealToolsCatalogueAndAllFourSections() {

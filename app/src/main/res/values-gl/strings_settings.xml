@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Dobre toque</string>
     <string name="settings_title_thumbnail_size_ask">Tamaño de miniatura</string>
     <string name="settings_title_split_group_size">Separa o testemuño cun espazo</string>
-    <string name="settings_title_tag_functionality">Comportamento do selector de etiquetas</string>
     <string name="settings_title_minimize_on_copy">Minimizar app tras copiar OTP</string>
     <string name="settings_title_search_includes">Comportamento da busca</string>
     <string name="settings_title_label_highlight_token">Resaltar testemuños caducados</string>
@@ -133,7 +132,6 @@ a campos de contrasinal dentro da app</string>
     <string-array name="settings_entries_search_includes">
         <item>Etiqueta</item>
         <item>Provedor</item>
-        <item>Etiquetas</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Auto</item>
@@ -166,11 +164,6 @@ a campos de contrasinal dentro da app</string>
         <item>Non separar</item>
         <item>Após dous caracteres</item>
         <item>Após tres caracteres</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Mostra todas as entradas coincidentes de <b>calquera</b> das etiquetas seleccionadas (ou)</item>
-        <item>Só mostra entradas coincidentes de <b>todas</b> as etiquetas seleccionadas (e)</item>
-        <item>Cambiar entre etiquetas (só permite unha etiqueta seleccionada cada vez)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Copias cifradas</item>

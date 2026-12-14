@@ -93,7 +93,7 @@ class SharedVaultPageTest(unittest.TestCase):
         """A bar inside the band must not add its own inset: `VaultScreen` used to pass 8 and 16 to
         bars that already sat in a 16 dp band, so its chips ended at 24 and 32 dp."""
         common = (VAULT / "SharedVaultScreenContent.kt").read_text()
-        for bar in ("SharedVaultCategoryBar(", "SharedVaultTagBar("):
+        for bar in ("SharedVaultCategoryBar(",):
             self.assertRegex(call_arguments(common, bar), r"horizontalPaddingDp\s*=\s*0", bar)
 
     def test_both_screens_keep_their_own_content(self):
@@ -102,7 +102,7 @@ class SharedVaultPageTest(unittest.TestCase):
         portable = PORTABLE.read_text(encoding="utf-8")
         for action in ('onTool("add")', 'onTool("sort")', 'onTool("backups")', 'onTool("settings")'):
             self.assertIn(action, portable)
-        self.assertIn('onTool("tagRule")', portable)
+        self.assertNotIn('onTool("tagRule")', portable)
         self.assertIn("cardContent = { portableCardContent(it, state, cardLayout) }", portable)
 
         jvm = JVM_SCREEN.read_text(encoding="utf-8")

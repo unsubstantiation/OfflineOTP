@@ -15,7 +15,7 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 
 class EntryActionTargetTest {
     private fun entry(label: String): Entry = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6,
-        "Example", label, TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+        "Example", label, TokenCalculator.HashAlgorithm.SHA1)
 
     private fun listWith(vararg entries: Entry): EntryList = EntryList().apply {
         for (candidate in entries) addEntry(candidate)

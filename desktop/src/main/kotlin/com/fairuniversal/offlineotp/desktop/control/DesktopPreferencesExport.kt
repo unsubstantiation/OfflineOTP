@@ -21,7 +21,7 @@ class DesktopPreferencesExport(state: DesktopVaultState, worker: Executor,
     : PlaintextExportControl<DesktopPreferencesExport.PreferencesExportRequest>(state, worker, dispatch, changed, write) {
 
     /** Request marker for the preferences write; the control tracks the byte count beside it. */
-    class PreferencesExportRequest : PlaintextExportMutableRequest(PlaintextExportStatus.SELECT)
+    class PreferencesExportRequest : PlaintextExportMutableRequest(PlaintextExportStatus.CONFIRM)
 
     var count = 0
         private set
@@ -35,9 +35,15 @@ class DesktopPreferencesExport(state: DesktopVaultState, worker: Executor,
         if (!canOpen() || !active()) return false
         val request = PreferencesExportRequest()
         openPending(request)
-        val data = try { snapshot() } catch (_: Exception) { return preparationFailed(request) }
-        count = data.keysWritten
-        val written = beginWrite(request, data.bytes, file, active)
+        val bytes = preparePayload(request, active) {
+            val data = snapshot()
+            count = data.keysWritten
+            data.bytes
+        } ?: run {
+            if (request.status != PlaintextExportStatus.FAILED) dismiss(request)
+            return false
+        }
+        val written = beginWrite(request, bytes, file, active)
         if (!written) { dismiss(request); count = 0 } // The hand-off lost currency; the spine wiped the bytes, leave no FAILED dialog.
         return written
     }

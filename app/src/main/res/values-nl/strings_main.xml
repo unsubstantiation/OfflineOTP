@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">QR-code scannen</string>
     <string name="button_save">Opslaan</string>
-    <string name="button_new_tag">Nieuw label</string>
-    <string name="button_all_tags">Alle labels</string>
-    <string name="button_no_tags">Geen labels</string>
     <string name="button_qr_from_image">QR-code van afbeelding</string>
     <string name="button_accept">Accepteer</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Uitgever</string>
     <string name="label_label">Etiket</string>
     <string name="label_algorithm">Algoritme</string>
-    <string name="label_tags">Labels</string>
     <string name="label_advanced">Geavanceerde opties</string>
     <!-- Drawer -->
-    <string name="drawer_open">Labels tonen</string>
-    <string name="drawer_close">Labels verbergen</string>
     <!-- Menu -->
     <string name="menu_main_about">Over</string>
     <string name="menu_main_backup">Reservekopie</string>

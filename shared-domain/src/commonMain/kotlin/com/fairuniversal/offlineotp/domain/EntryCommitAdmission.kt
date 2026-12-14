@@ -78,13 +78,6 @@ class EntryCommitExecutor {
     fun delete(document: String, index: Int, port: EntryDocumentCommitPort): EntryPersistenceDecision =
         attempt({ deleteBuilt(document, index) }, port)
 
-    fun setTags(document: String, index: Int, tags: List<String>, port: EntryDocumentCommitPort): EntryPersistenceDecision {
-        val cleaned = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        if (cleaned.size > EntryMetadata.MAX_TAGS || cleaned.any { it.length > EntryMetadata.MAX_TAG_CHARS })
-            return EntryPersistenceDecision.FAILED
-        return attempt({ patchBuilt(document, index, "tags", EntryArray(cleaned.map { EntryText(it) }).json()) }, port)
-    }
-
     fun setThumbnail(document: String, index: Int, name: String, port: EntryDocumentCommitPort): EntryPersistenceDecision {
         if (name.length > EntryMetadata.MAX_TEXT_CHARS) return EntryPersistenceDecision.FAILED
         return attempt({ patchBuilt(document, index, "thumbnail", EntryText(name).json()) }, port)
@@ -100,7 +93,7 @@ class EntryCommitExecutor {
         attempt({ advanceBuilt(document, index) }, port)
 
     fun setPin(document: String, index: Int, pin: String, port: EntryDocumentCommitPort): EntryPersistenceDecision {
-        if (pin.isEmpty() || pin.length > EntryMetadata.MAX_TAG_CHARS) return EntryPersistenceDecision.FAILED
+        if (pin.isEmpty() || pin.length > OtpInputLimits.MAX_PIN_CHARS) return EntryPersistenceDecision.FAILED
         return attempt({ pinBuilt(document, index, pin) }, port)
     }
 

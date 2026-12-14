@@ -8,6 +8,7 @@ import com.fairuniversal.offlineotp.Utilities.PasswordMaterial
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailField
 import java.util.Locale
+import com.fairuniversal.offlineotp.domain.PasswordEditFieldPolicy
 
 /** Password / archive creation and edit fields; never preload a stored password. */
 data class PasswordEntryInput(
@@ -16,7 +17,6 @@ data class PasswordEntryInput(
     val password: String = "",
     val issuer: String = "",
     val label: String = "",
-    val tags: String? = null,
     val thumbnail: String? = null,
     val extraFields: List<PortableEmailField>? = null,
     val customColumnsMode: Boolean = false,
@@ -40,11 +40,7 @@ data class PasswordEntryInput(
             require('\u0000' !in value) { "Password field contains NUL" }
         }
         require(thumbnail.isNullOrEmpty() || thumbnail in ThumbnailCatalog.NAMES) { "Unknown thumbnail" }
-        val parsedTags = tags?.let { raw ->
-            ArrayList(raw.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() }.distinct())
-        } ?: ArrayList()
-        require(parsedTags.size <= InputPolicy.MAX_TAGS) { "Too many tags" }
-        parsedTags.forEach { InputPolicy.text(it, InputPolicy.MAX_TAG_CHARS) }
+
         val resolvedName = trimmedIssuer.ifEmpty { trimmedUrl }
         val resolvedLabel = trimmedUser.ifEmpty { "Password" }
         val entry = Entry.passwordFields(
@@ -57,7 +53,6 @@ data class PasswordEntryInput(
                 PasswordCsvExport.FIELD_PASSWORD to password,
                 "note" to note
             ),
-            tags = parsedTags
         )
         try {
             if (!thumbnail.isNullOrEmpty()) {
@@ -75,9 +70,7 @@ data class PasswordEntryInput(
         require(thumbnail.isNullOrEmpty() || thumbnail in ThumbnailCatalog.NAMES || thumbnail == existing.getThumbnailName()) {
             "Unknown thumbnail"
         }
-        val parsedTags = tags?.let { raw ->
-            ArrayList(raw.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() }.distinct())
-        }
+
         if (archiveMode || existing.isPasswordArchive()) {
             require(existing.isPasswordArchive()) { "Expected password archive entry" }
             val replacement = existing.detachedCopy()
@@ -85,7 +78,6 @@ data class PasswordEntryInput(
                 replacement.setColor(existing.getColor())
                 replacement.setIssuer(issuer, false)
                 replacement.setLabel(label.ifBlank { existing.getLabel() })
-                if (parsedTags != null) replacement.setTags(parsedTags)
                 if (!thumbnail.isNullOrEmpty()) replacement.setThumbnailName(thumbnail)
                 replacement.validate()
                 return replacement
@@ -104,13 +96,13 @@ data class PasswordEntryInput(
                 val colName = orig.columns()[idx]
                 val norm = colName.trim().lowercase(Locale.ROOT)
                 val typed = submitted[idx].value
-                val nextVal = if (norm in PASSWORD_COLUMN_NAMES && typed.isEmpty()) orig.valueAt(idx) else typed
+                val nextVal = if (PasswordEditFieldPolicy.secret(norm) && typed.isEmpty()) orig.valueAt(idx) else typed
                 pairs.add(colName to nextVal)
             }
-            val hasPasswordColumn = pairs.any { it.first.trim().lowercase(Locale.ROOT) in PASSWORD_COLUMN_NAMES }
+            val hasPasswordColumn = pairs.any { PasswordEditFieldPolicy.secret(it.first) }
             if (hasPasswordColumn) {
                 val effectivePw = pairs.lastOrNull { it.first.trim().lowercase(Locale.ROOT) == PasswordCsvExport.FIELD_PASSWORD }?.second
-                    ?: pairs.firstOrNull { it.first.trim().lowercase(Locale.ROOT) in PASSWORD_COLUMN_NAMES }?.second
+                    ?: pairs.firstOrNull { PasswordEditFieldPolicy.secret(it.first) }?.second
                 require(!effectivePw.isNullOrEmpty()) { "A password cannot be empty" }
             } else {
                 require(pairs.any { it.second.isNotEmpty() }) { "At least one column value is required" }
@@ -123,7 +115,6 @@ data class PasswordEntryInput(
                     replacement.setColor(existing.getColor())
                     replacement.setIssuer(issuer, false)
                     replacement.setLabel(label.ifBlank { existing.getLabel() })
-                    if (parsedTags != null) replacement.setTags(parsedTags)
                     if (!thumbnail.isNullOrEmpty()) replacement.setThumbnailName(thumbnail)
                     replacement.validate()
                     return replacement
@@ -152,8 +143,9 @@ data class PasswordEntryInput(
                     val colName = currentFields.columns()[idx]
                     val norm = colName.trim().lowercase(Locale.ROOT)
                     val curVal = currentFields.valueAt(idx)
-                    if (norm !in CORE_COMMON_COLUMNS && norm in extraMap) {
-                        val nextVal = extraMap.getValue(norm)
+                    if (!PasswordEditFieldPolicy.common(norm) && norm in extraMap) {
+                        val typed = extraMap.getValue(norm)
+                        val nextVal = if (PasswordEditFieldPolicy.secret(norm) && typed.isEmpty()) curVal else typed
                         if (nextVal != curVal) changedExtra = true
                         colName to nextVal
                     } else {
@@ -175,7 +167,6 @@ data class PasswordEntryInput(
                     }
                 }
             }
-            if (parsedTags != null) replacement.setTags(parsedTags)
             if (!thumbnail.isNullOrEmpty()) replacement.setThumbnailName(thumbnail)
             replacement.validate()
             return replacement
@@ -188,15 +179,13 @@ data class PasswordEntryInput(
     fun withoutPassword() = copy(
         password = "",
         extraFields = extraFields?.map { field ->
-            if (field.kind == PortableEmailField.KIND_SECRET) field.copy(value = "") else field
+            if (field.kind == PortableEmailField.KIND_SECRET || PasswordEditFieldPolicy.secret(field.name)) field.copy(value = "") else field
         }
     )
 
     override fun toString() = "PasswordEntryInput(redacted)"
 
     companion object {
-        private val CORE_COMMON_COLUMNS = setOf("url", "username", "password")
-        private val PASSWORD_COLUMN_NAMES = setOf("password", "pass", "login_password", "passphrase", "pwd", "secret")
 
         /** Avoid silently rewriting conflicting aliases or inventing missing columns. */
         fun supports(entry: Entry): Boolean = PasswordCsvExport.supportsCommonEdit(entry)
@@ -209,13 +198,14 @@ data class PasswordEntryInput(
             val fields = entry.getPasswordFields()
             val extras = fields.columns().indices.mapNotNull { idx ->
                 val name = fields.columns()[idx]
-                if (name.trim().lowercase(Locale.ROOT) in CORE_COMMON_COLUMNS) null
-                else PortableEmailField(name = name, value = fields.valueAt(idx), kind = PortableEmailField.KIND_TEXT)
+                if (PasswordEditFieldPolicy.common(name)) null
+                else PortableEmailField(name = name,
+                    value = if (PasswordEditFieldPolicy.secret(name)) "" else fields.valueAt(idx),
+                    kind = if (PasswordEditFieldPolicy.secret(name)) PortableEmailField.KIND_SECRET else PortableEmailField.KIND_TEXT)
             }
             return PasswordEntryInput(
                 url = fields.value(PasswordCsvExport.FIELD_URL),
                 username = fields.value(PasswordCsvExport.FIELD_USERNAME),
-                tags = entry.getTags().joinToString("\n"),
                 thumbnail = entry.getThumbnailName(),
                 extraFields = extras
             )
@@ -227,7 +217,6 @@ data class PasswordEntryInput(
                 return PasswordEntryInput(
                     issuer = entry.getIssuer(),
                     label = entry.getLabel(),
-                    tags = entry.getTags().joinToString("\n"),
                     thumbnail = entry.getThumbnailName(),
                     archiveMode = true,
                     archiveSizeBytes = entry.getSecret()?.size ?: 0
@@ -237,7 +226,7 @@ data class PasswordEntryInput(
             val fields = entry.getPasswordFields()
             val allCols = fields.columns().indices.map { idx ->
                 val name = fields.columns()[idx]
-                val isSecret = name.trim().lowercase(Locale.ROOT) in PASSWORD_COLUMN_NAMES
+                val isSecret = PasswordEditFieldPolicy.secret(name)
                 PortableEmailField(
                     name = name,
                     value = if (isSecret) "" else fields.valueAt(idx),
@@ -247,7 +236,6 @@ data class PasswordEntryInput(
             return PasswordEntryInput(
                 issuer = entry.getIssuer(),
                 label = entry.getLabel(),
-                tags = entry.getTags().joinToString("\n"),
                 thumbnail = entry.getThumbnailName(),
                 extraFields = allCols,
                 customColumnsMode = true

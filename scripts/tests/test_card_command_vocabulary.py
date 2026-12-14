@@ -32,6 +32,7 @@ SWIFT = ROOT / "ios/App/Sources/ComposeVaultHost.swift"
 # `delete`, the hardware page has its own `copy` and `delete` commands — so a directory-wide scan would
 # report drift that is not drift.
 CARD_SENDERS = [
+    "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt",
     "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
     "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt",
     "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",

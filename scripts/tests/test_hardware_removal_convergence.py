@@ -25,18 +25,23 @@ class HardwareRemovalConvergenceTest(unittest.TestCase):
 
     def test_native_removal_is_one_shot_and_projects_both_outcomes(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('summary.removalPhase = hardwareRemovalPhase', host)
+        self.assertIn('summary.removalPhase = hardwareRemoval?.phase ?? .confirm', host)
         route = host[host.index('case "hardwareRemoveConfirm":'):host.index('case "hardwareOath":', host.index('case "hardwareRemoveConfirm":'))]
-        self.assertIn('!hardwareBusy, surfaceEpoch == store.generation', route)
-        self.assertIn('hardwareRemovalPhase == .confirm', route)
-        command = route.index('try store.removeHardwareUnlockEnvelope()')
-        self.assertLess(route.index('hardwareRemovalPhase = .removing'), command)
-        self.assertIn('hardwareRemovalPhase = .removed', route)
-        self.assertIn('hardwareRemovalPhase = .failed', route)
+        self.assertIn('!hardwareBusy && surfaceEpoch == store.generation', route)
+        self.assertIn('removal.beginSnapshot(currentGeneration:', route)
+        self.assertLess(route.index('removal.beginSnapshot('), route.index('try store.removeHardwareUnlockEnvelope()'))
         self.assertEqual(1, route.count('try store.removeHardwareUnlockEnvelope()'))
-        self.assertIn('hardwareMessage = VaultSentences.shared.hardwareStrings().removeRecordFailed', route)
+        self.assertIn('removal.complete(success: success', route)
+        self.assertIn('removal.message(words:', route)
         opened = host[host.index('case "hardwareEnroll", "hardwareRemove":'):host.index('case "hardwareEnrollNFC", "hardwareEnrollUSB":')]
-        self.assertIn('hardwareRemovalPhase = .confirm', opened)
+        self.assertIn('HardwareRemovalFlow(generation: Int64(store.generation))', opened)
+        desktop = (ROOT / 'desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopHardwareRemoval.kt').read_text()
+        self.assertIn('internal val flow = HardwareRemovalFlow(generation)', desktop)
+        self.assertIn('request.flow.begin(', desktop)
+        self.assertIn('request.flow.complete(', desktop)
+        common = (CONTRACT / 'HardwareRemovalFlow.kt').read_text()
+        self.assertIn('phase = PortableHardwareRemovalPhase.REMOVING', common)
+        self.assertIn('phase = if (success) PortableHardwareRemovalPhase.REMOVED else PortableHardwareRemovalPhase.FAILED', common)
 
     def test_common_removal_acknowledgement_is_consumed(self):
         owner = (UI / 'HardwareSurface.kt').read_text()

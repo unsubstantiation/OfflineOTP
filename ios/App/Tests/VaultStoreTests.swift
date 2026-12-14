@@ -33,10 +33,9 @@ final class VaultStoreTests: XCTestCase {
         return store
     }
 
-    private func draft(_ label: String, issuer: String = "Issuer", kind: EntryKind = .totp,
-                       tags: [String] = []) throws -> Entry {
+    private func draft(_ label: String, issuer: String = "Issuer", kind: EntryKind = .totp) throws -> Entry {
         try SharedEntryDraftAdapter.create(kind: kind, issuer: issuer, label: label, secret: "JBSWY3DPEHPK3PXP",
-                             digits: "6", timing: "30", algorithm: .sha1, tags: tags,
+                             digits: "6", timing: "30", algorithm: .sha1,
                              newEntry: true)
     }
 
@@ -52,7 +51,7 @@ final class VaultStoreTests: XCTestCase {
             "last_used": .int(0),
             "used_frequency": .int(0),
             "period": .int(30),
-            "tags": .array([]),
+
         ]))
     }
 
@@ -260,7 +259,7 @@ final class VaultStoreTests: XCTestCase {
             "last_used": .int(0),
             "used_frequency": .int(0),
             "counter": .int(0),
-            "tags": .array([]),
+
         ]))
         XCTAssertTrue(store.add(hotp))
         XCTAssertTrue(store.advanceCounter(at: 1))
@@ -275,11 +274,11 @@ final class VaultStoreTests: XCTestCase {
 
     // MARK: - The list rules reach the files
 
-    func testTheTabsSearchAndTagsComposeOverTheStoredEntries() throws {
+    func testTheTabsAndSearchComposeOverTheStoredEntries() throws {
         let store = unlockedStore()
-        XCTAssertTrue(store.add(try draft("alice-work", tags: ["work"])))
-        XCTAssertTrue(store.add(try draft("alice-home", tags: ["home"])))
-        XCTAssertTrue(store.add(try draft("bob", tags: ["work"])))
+        XCTAssertTrue(store.add(try draft("alice-work")))
+        XCTAssertTrue(store.add(try draft("alice-home")))
+        XCTAssertTrue(store.add(try draft("bob")))
         XCTAssertTrue(store.add(try draft("Recovery", kind: .note)))
 
         store.category = .otp
@@ -295,20 +294,7 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertEqual(store.visibleIndices.count, 0)
         store.category = .otp
 
-        // Emptying the search brings the tag filter back.
-        store.query = ""
-        store.toggleTag("work")
-        XCTAssertEqual(store.visibleIndices.map { store.entries[$0].label }, ["alice-work", "bob"])
-        store.toggleTag("home")
-        XCTAssertEqual(store.visibleIndices.count, 3)
-        store.setTagFunctionality(.and)
-        // Both tags are now selected and no entry carries both, so the intersection is empty.
-        XCTAssertEqual(store.visibleIndices.count, 0)
-        store.toggleTag("home")
-        XCTAssertEqual(store.visibleIndices.map { store.entries[$0].label }, ["alice-work", "bob"])
-
-        // The chip list, ordered case-insensitively and without duplicates.
-        XCTAssertEqual(store.tags(for: .otp), ["home", "work"])
+        // Clearing the search restores the complete selected category.
         store.clearFilters()
         XCTAssertEqual(store.visibleIndices.count, 3)
         XCTAssertEqual(store.entryCount(for: .notes), 1)
@@ -357,7 +343,7 @@ final class VaultStoreTests: XCTestCase {
     func testAnExportedBackupRestoresIntoAnotherVault() throws {
         let source = unlockedStore()
         XCTAssertTrue(source.add(try rawEntry("alice@example.com")))
-        XCTAssertTrue(source.add(try draft("bob", issuer: "Acme", tags: ["work"])))
+        XCTAssertTrue(source.add(try draft("bob", issuer: "Acme")))
 
         let exported = try XCTUnwrap(source.exportBackup(password: "backup pass",
                                                         now: Date(timeIntervalSince1970: 0)))
@@ -379,7 +365,7 @@ final class VaultStoreTests: XCTestCase {
                                               replace: false))
         XCTAssertEqual(plan.added, 2)
         XCTAssertEqual(other.entries.map(\.label).sorted(), ["alice@example.com", "bob"])
-        XCTAssertEqual(other.entries.first { $0.label == "bob" }?.tags, ["work"])
+        XCTAssertEqual(other.entries.first { $0.label == "bob" }?.fields["tags"], nil)
         // The restore reaches the file, not only the screen.
         let reopened = VaultStore(directory: elsewhere)
         reopened.unlock(password: "correct horse")
@@ -475,10 +461,10 @@ final class VaultStoreTests: XCTestCase {
     func testAPastedLinkBecomesAnEntry() throws {
         let store = unlockedStore()
         XCTAssertEqual(store.importUri("otpauth://totp/Example:alice@example.com?"
-                                       + "secret=JBSWY3DPEHPK3PXP&issuer=Example&tags=work"), .added)
+                                       + "secret=JBSWY3DPEHPK3PXP&issuer=Example"), .added)
         XCTAssertEqual(store.entries.count, 1)
         XCTAssertEqual(store.entries[0].issuer, "Example")
-        XCTAssertEqual(store.entries[0].tags, ["work"])
+        XCTAssertEqual(store.entries[0].fields["tags"], nil)
         // An imported account is concealed like any other, so it shows no code until it is revealed.
         XCTAssertNil(store.code(for: store.entries[0],
                                 at: Date(timeIntervalSince1970: 1_700_000_000)))
@@ -658,7 +644,7 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertFalse(preview.contains(entries[0].secretBase32 ?? "\u{0}"))
     }
 
-    // MARK: - Parity: password change, auto-lock, tags, reorder, credentials & OpenPGP
+    // MARK: - Parity: password change, auto-lock, reorder, credentials & OpenPGP
 
     func testChangePasswordAndAutoLockWorkInPlace() throws {
         let store = unlockedStore()
@@ -990,7 +976,7 @@ final class VaultStoreTests: XCTestCase {
     }
 
 
-    func testManualReorderTagsAndCredentialInterchange() throws {
+    func testManualReorderAndCredentialInterchange() throws {
         let store = VaultStore(directory: directory)
         store.unlock(password: "correct horse", confirmation: "correct horse", creating: true)
         XCTAssertTrue(store.add(try draft("first", issuer: "Alpha")))
@@ -999,8 +985,8 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertTrue(store.moveDisplayed(from: 0, to: 1))
         XCTAssertEqual(store.entries.map(\.label), ["second", "first"])
 
-        XCTAssertTrue(store.setTags(at: 0, tags: ["ops", "prod"]))
-        XCTAssertEqual(store.entries[0].tags, ["ops", "prod"])
+        XCTAssertTrue(store.setThumbnail(at: 0, name: "Amazon"))
+        XCTAssertEqual(store.entries[0].thumbnail, "Amazon")
 
         let csv = Data("name,url,username,password\r\nGitLab,gitlab.example.com,alice,pw123\r\n".utf8)
         XCTAssertNotNil(store.importBrowserPasswords(filename: "logins.csv", data: csv, mode: .individual))
@@ -1054,7 +1040,10 @@ final class VaultStoreTests: XCTestCase {
     @MainActor
     func testAtomicAutoLockSavePreservesPreviousPolicyOnDiskFailureAndReopensTogether() throws {
         let store = unlockedStore()
-        try store.saveAutoLockSettings(seconds: 45, relockOnBackground: true)
+        let previous = store.inactivityLockSeconds
+        try store.persistAutoLockSettings(seconds: 45, relockOnBackground: true)
+        XCTAssertEqual(previous, store.inactivityLockSeconds)
+        try store.activateAutoLockSettings()
         XCTAssertEqual(45, store.inactivityLockSeconds); XCTAssertTrue(store.relockOnBackground)
         let file = directory.appendingPathComponent(VaultStore.settingsFilename)
         let original = try Data(contentsOf: file)
@@ -1064,26 +1053,53 @@ final class VaultStoreTests: XCTestCase {
             try? FileManager.default.removeItem(at: file)
             try? original.write(to: file, options: [.atomic])
         }
-        XCTAssertThrowsError(try store.saveAutoLockSettings(seconds: 0, relockOnBackground: false))
+        XCTAssertThrowsError(try store.persistAutoLockSettings(seconds: 0, relockOnBackground: false))
         XCTAssertEqual(45, store.inactivityLockSeconds); XCTAssertTrue(store.relockOnBackground)
         try FileManager.default.removeItem(at: file)
         try original.write(to: file, options: [.atomic])
         let reopened = VaultStore(directory: directory)
         XCTAssertEqual(45, reopened.inactivityLockSeconds); XCTAssertTrue(reopened.relockOnBackground)
-        XCTAssertThrowsError(try store.saveAutoLockSettings(seconds: -1, relockOnBackground: false))
+        XCTAssertThrowsError(try store.persistAutoLockSettings(seconds: -1, relockOnBackground: false))
+    }
+
+    @MainActor
+    func testAppearancePairPersistsBeforePublishingAndKeepsPreviousPolicyOnFailure() throws {
+        let store = unlockedStore()
+        let previous = store.theme
+        try store.persistAppearance(values: ["theme": "dark", "blackInAuto": "true"])
+        XCTAssertEqual(previous, store.theme)
+        store.publishAppearance()
+        XCTAssertEqual("dark", store.theme); XCTAssertFalse(store.themeBlackAuto)
+        let file = directory.appendingPathComponent(VaultStore.settingsFilename)
+        let original = try Data(contentsOf: file)
+        XCTAssertThrowsError(try store.persistAppearance(values: ["theme": "unsupported", "blackInAuto": "false"]))
+        XCTAssertEqual(original, try Data(contentsOf: file))
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)
+        defer {
+            try? FileManager.default.removeItem(at: file)
+            try? original.write(to: file, options: [.atomic])
+        }
+        XCTAssertThrowsError(try store.persistAppearance(values: ["theme": "system", "blackInAuto": "true"]))
+        XCTAssertEqual("dark", store.theme); XCTAssertFalse(store.themeBlackAuto)
+        try FileManager.default.removeItem(at: file)
+        try original.write(to: file, options: [.atomic])
+        let reopened = VaultStore(directory: directory)
+        XCTAssertEqual("dark", reopened.theme); XCTAssertFalse(reopened.themeBlackAuto)
     }
 
     @MainActor
     func testCardDisplayBatchRejectsInvalidFieldsWithoutPartialEditsAndReopens() throws {
         let store = unlockedStore()
         let before = try Data(contentsOf: directory.appendingPathComponent(VaultStore.settingsFilename))
-        XCTAssertThrowsError(try store.saveCardDisplaySettings(["layout": "FULL", "labelSizeSp": "99"]))
+        XCTAssertThrowsError(try store.persistCardDisplaySettings(["layout": "FULL", "labelSizeSp": "99"]))
         XCTAssertEqual("DEFAULT", store.cardLayout)
         XCTAssertEqual(before, try Data(contentsOf: directory.appendingPathComponent(VaultStore.settingsFilename)))
-        XCTAssertThrowsError(try store.saveCardDisplaySettings(["layout": "FULL", "hideIssuer": "yes"]))
+        XCTAssertThrowsError(try store.persistCardDisplaySettings(["layout": "FULL", "hideIssuer": "yes"]))
         XCTAssertEqual("DEFAULT", store.cardLayout)
-        try store.saveCardDisplaySettings(["layout": "COMPACT", "hideIssuer": "true", "labelSizeSp": "20",
+        try store.persistCardDisplaySettings(["layout": "COMPACT", "hideIssuer": "true", "labelSizeSp": "20",
             "thumbnailSizeDp": "48", "tapSingle": "COPY", "tapToRevealTimeoutSeconds": "60", "tokenGroupSize": "2"])
+        store.reloadInactivityLock()
         XCTAssertEqual("COMPACT", store.cardLayout)
         XCTAssertTrue(store.hideIssuer)
         let reopened = VaultStore(directory: directory)
@@ -1131,7 +1147,7 @@ final class VaultStoreTests: XCTestCase {
     }
 
     @MainActor
-    func testDisplayPreferencesSearchFieldsAndTagRulePersistAndRoundTrip() throws {
+    func testDisplayPreferencesAndSearchFieldsPersistAndRoundTrip() throws {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try draft("ops-label", issuer: "AcmeIssuer")))
         store.toggleReveal(at: 0)
@@ -1151,16 +1167,14 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertEqual(store.tokenGroupSize, 2)
 
         XCTAssertNil(adapter.action(key: "searchIncludes"))
-        adapter.change(key: "selectedIndices", value: "LABEL,TAGS")
+        adapter.change(key: "selectedIndices", value: "LABEL")
         XCTAssertNil(adapter.action(key: "confirm"))
-        XCTAssertEqual(store.searchIncludes, [.label, .tags])
+        XCTAssertEqual(store.searchIncludes, [.label])
         store.query = "AcmeIssuer"
         XCTAssertTrue(store.visibleIndices.isEmpty)
         store.query = "ops-label"
         XCTAssertEqual(store.visibleIndices.count, 1)
 
-        adapter.tool(action: "tagRule")
-        XCTAssertEqual(store.tagFunctionality, .and)
 
         let exported = try SharedPreferences.export(store.preferencesPort)
         store.setCardLayout("DEFAULT")
@@ -1169,7 +1183,6 @@ final class VaultStoreTests: XCTestCase {
         store.setShowIndividualTimeouts(true)
         store.setTokenGroupSize(3)
         store.setSearchIncludes(Set(SearchInclude.allCases))
-        store.setTagFunctionality(.or)
 
         adapter.imported(data: exported.bytes, kind: "preferences")
         XCTAssertNil(adapter.action(key: "confirm"))
@@ -1178,8 +1191,7 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertFalse(store.showPreviousToken)
         XCTAssertFalse(store.showIndividualTimeouts)
         XCTAssertEqual(store.tokenGroupSize, 2)
-        XCTAssertEqual(store.searchIncludes, [.label, .tags])
-        XCTAssertEqual(store.tagFunctionality, .and)
+        XCTAssertEqual(store.searchIncludes, [.label])
         adapter.invalidate()
     }
 

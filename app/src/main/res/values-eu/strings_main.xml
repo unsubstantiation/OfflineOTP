@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">QR kodea eskaneatu</string>
     <string name="button_save">Gorde</string>
-    <string name="button_new_tag">Etiketa berria</string>
-    <string name="button_all_tags">Etiketa guztiak</string>
-    <string name="button_no_tags">Etiketarik ez</string>
     <string name="button_qr_from_image">QR kodea iruditik</string>
     <string name="button_accept">Onartu</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Jaulkitzailea</string>
     <string name="label_label">Etiketa</string>
     <string name="label_algorithm">Algoritmoa</string>
-    <string name="label_tags">Etiketak</string>
     <string name="label_advanced">Aukera aurreratuak</string>
     <!-- Drawer -->
-    <string name="drawer_open">Etiketak erakutsi</string>
-    <string name="drawer_close">Etiketak ezkutatu</string>
     <!-- Menu -->
     <string name="menu_main_about">Honi buruz</string>
     <string name="menu_main_backup">Segurtasun kopia</string>

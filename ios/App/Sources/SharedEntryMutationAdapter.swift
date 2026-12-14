@@ -20,10 +20,6 @@ enum SharedEntryMutationAdapter {
         return try decode(EntryMutationCodec().replacing(document: documents.encode([entry]),
             replacement: documents.encode([replacement])), documents: documents)
     }
-    static func setTags(_ entry: Entry, tags: [String]) throws -> Entry {
-        let documents = SharedEntryDocumentAdapter()
-        return try decode(EntryMutationCodec().setTags(document: documents.encode([entry]), tags: tags), documents: documents)
-    }
     static func setThumbnail(_ entry: Entry, name: String) throws -> Entry {
         guard name.isEmpty || ThumbnailCatalog.names.contains(name) else { throw EntryError.invalidParameters }
         let resolved = name.isEmpty ? ThumbnailCatalog.resolveName(entry.issuer) : name

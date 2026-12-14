@@ -57,6 +57,10 @@ class AutomaticBackupSchedule {
 class BackupRetentionCandidate(val name: String, val modified: Long)
 /** Supports existing provider UUID names and desktop/Apple managed names without renaming files. */
 class AutomaticBackupRetention {
+    companion object {
+        /** Offered retention policies; zero disables pruning. Shared by form and native writer. */
+        val KEEP_CHOICES: List<Int> = listOf(0, 5, 10, 20, 50)
+    }
     fun providerName(name: String): Boolean {
         if (!name.startsWith("otp_accounts_")) return false
         val suffix = ".json.aes"

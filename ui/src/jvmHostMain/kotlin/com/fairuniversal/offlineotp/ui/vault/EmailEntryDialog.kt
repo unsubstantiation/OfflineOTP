@@ -56,6 +56,6 @@ internal fun PortableEmailAccountDraft.toEntryInput(): EmailEntryInput = EmailEn
     outgoingAuth = outgoingAuth,
     outgoingUser = outgoingUser,
     outgoingPassword = outgoingPassword,
-    tags = tags,
+
     thumbnailName = thumbnail.ifEmpty { null }
 )

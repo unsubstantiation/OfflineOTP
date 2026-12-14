@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VaultEmailEditSubmissionTest {
-    private val initial = PortableEmailEditDraft(issuer = "Email", label = "Account", tags = "one\ntwo",
+    private val initial = PortableEmailEditDraft(issuer = "Email", label = "Account",
         account = listOf(PortableEmailField("protocol", "0", "NUMBER"), PortableEmailField("pop", "false", "BOOLEAN"),
             PortableEmailField("password", "original-secret"), PortableEmailField("opaque", "{\"x\":1}", "OBJECT")),
         identities = listOf(listOf(PortableEmailField("password", "smtp-secret")),
@@ -31,7 +31,6 @@ class VaultEmailEditSubmissionTest {
         assertEquals("smtp-secret", input.identities[0][0].value)
         assertEquals("9007199254740995", input.identities[1][0].value)
         assertEquals("NUMBER", input.identities[1][0].kind)
-        assertEquals(listOf("one", "two"), input.tagValues())
         assertEquals(null, request.takeInput())
         assertTrue(controller.emailEditSurface(initial, emptyList()).busy)
         assertFalse(controller.change("issuer", "duplicate", true, false).accepted)

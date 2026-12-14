@@ -4,7 +4,7 @@ import kotlin.test.*
 
 class MigrationInstallPlannerTest {
     private fun entry(label: String, now: Long = 1): String = assertNotNull(ProvisioningEntryCodec().assemble(
-        "TOTP", byteArrayOf(1, 2, 3), 30, 6, 0, "issuer", label, "SHA1", listOf("tag"), "custom", true, now).json)
+        "TOTP", byteArrayOf(1, 2, 3), 30, 6, 0, "issuer", label, "SHA1", "custom", true, now).json)
     private fun combine(vararg docs: String) = docs.joinToString(",", "[", "]") { it.removePrefix("[").removeSuffix("]") }
     @Test fun deduplicatesCurrentAndWithinImportAndStampsOnlyNewRecords() {
         val current = entry("old", 8)
@@ -16,7 +16,7 @@ class MigrationInstallPlannerTest {
         val rows = assertNotNull(EntryModelCodec().decode(assertNotNull(plan.json)).models)
         assertEquals(listOf("old", "new"), rows.map { it.label })
         assertEquals(listOf(8L, 42L), rows.map { it.lastUsed })
-        assertTrue(rows.all { it.thumbnail == "custom" && it.tags == listOf("tag") })
+        assertTrue(rows.all { it.thumbnail == "custom" })
     }
     @Test fun allDuplicatesAreSuccessfulNoOpAndIssuerAloneDoesNotDeduplicate() {
         val planner = MigrationInstallPlanner()

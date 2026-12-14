@@ -15,7 +15,9 @@ PAIR = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/
 class ConfirmedSecretPromptTest(unittest.TestCase):
     def setUp(self):
         self.text = ACTIVITY.read_text(encoding="utf-8")
-        self.helper = self.text.split("private fun showConfirmedSecretPrompt(", 1)[1].split("private fun showSharedAuthenticationPassword()", 1)[0]
+        self.helper = self.text.split("private fun showSharedAuthenticationPassword()", 1)[1].split("private fun showSharedSeparateBackupPassword()", 1)[0]
+        self.common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedAuthenticationPasswordEntry.kt").read_text()
+        self.entry = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/AuthenticationPasswordEntry.kt").read_text()
         self.host = HOST.read_text().split("class ConfirmedSecretPreferenceComposeView(", 1)[1].split("/** Full-screen shared About", 1)[0]
         self.pair = PAIR.read_text()
 
@@ -29,14 +31,16 @@ class ConfirmedSecretPromptTest(unittest.TestCase):
     def test_the_screen_builds_the_host_once(self):
         self.assertEqual(1, self.text.count("ConfirmedSecretPreferenceComposeView(this,"))
 
-    def test_both_preferences_delegate_to_the_one_prompt(self):
-        for name in ("showSharedAuthenticationPassword", "showSharedSeparateBackupPassword"):
-            body = self.text.split("private fun " + name + "() {", 1)[1].split("\n    }\n", 1)[0]
-            self.assertIn("showConfirmedSecretPrompt(", body)
-            self.assertNotIn("TextWatcher", body)
+    def test_preferences_delegate_to_common_forms(self):
+        auth = self.text.split("private fun showSharedAuthenticationPassword() {", 1)[1].split("\n    }\n", 1)[0]
+        backup = self.text.split("private fun showSharedSeparateBackupPassword() {", 1)[1].split("\n    }\n", 1)[0]
+        self.assertIn("AndroidAuthenticationPasswordEntry.entry(this)", auth)
+        self.assertIn("BackupPasswordComposeView(this,", backup)
+        self.assertIn("AndroidBackupPasswordSettings.flow", backup)
+        self.assertNotIn("canConfirm", backup)
 
     def test_transient_fields_and_visibility_live_in_common_code(self):
-        self.assertIn("SharedCredentialPair(state,", self.host)
+        self.assertIn("SharedCredentialPair(form.input,", self.common)
         self.assertEqual(2, self.pair.count("    SharedCredentialField("))
         self.assertNotIn("rememberSaveable", self.pair)
         self.assertIn("isSaveEnabled = false", self.host)
@@ -54,35 +58,40 @@ class ConfirmedSecretPromptTest(unittest.TestCase):
         self.assertNotIn("AndroidView(factory = { field })", self.host)
 
     def test_clear_before_save_and_all_tracked_close_paths(self):
-        self.assertIn("showTrackedSettingsPrompt(onDismiss = { host?.releaseInput(); Unit })", self.helper)
-        self.assertIn("fun releaseInput() { state.close() }", self.host)
-        self.assertLess(self.host.index("state.take()"), self.host.index("onSave(value)"))
+        self.assertIn("override fun onHostDismissed() { form.close() }", self.host)
+        self.assertIn("fun close() { entry.close(); input.close() }", self.common)
+        self.assertIn("return input.take()", self.common)
+        self.assertIn("form.take()?.let(onSave)", self.host)
         self.assertIn('closed = true; password = ""; confirmation = ""; revealed = false', self.pair)
         self.assertIn("DisposableEffect(state) { onDispose { state.close() } }", self.pair)
-        self.assertIn("state.close(); onDismiss()", self.host)
+        self.assertIn("form.close(); onDismiss()", self.common)
 
     def test_the_save_is_tied_to_the_opening_session_and_revalidates(self):
-        self.assertIn("val generation = overviewGeneration", self.helper)
-        self.assertIn("owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)", self.helper)
+        self.assertIn("isOwned() && canGoBack && overviewSessionReady()", self.helper)
+        self.assertIn("generation != port.generation()", self.entry)
+        self.assertIn("!port.authorized() || closed", self.entry)
         self.assertIn("password == confirmation && canConfirm(password, confirmation)", self.pair)
         self.assertIn("if (!valid) return null", self.pair)
-        self.assertIn("if (dismissals > 0) return", self.host)
+        self.assertIn("input.closed || !entry.admit", self.common)
 
     def test_each_preference_keeps_its_validity_rule(self):
         auth = self.text.split("private fun showSharedAuthenticationPassword() {", 1)[1].split("\n    }\n", 1)[0]
         backup = self.text.split("private fun showSharedSeparateBackupPassword() {", 1)[1].split("\n    }\n", 1)[0]
-        self.assertIn("CredentialPolicy.canSaveCredentials(", auth)
-        self.assertIn("Constants.AUTH_MIN_PASSWORD_LENGTH", auth)
-        self.assertIn("InputPolicy.MAX_TEXT_CHARS", backup)
-        self.assertIn("value == repeated", backup)
-        self.assertIn("hasUnpairedSurrogates(value)", backup)
-        self.assertNotIn("isNotEmpty()", backup, "blank pair must still clear backup credentials")
+        self.assertIn("AuthenticationPasswordPolicy::valid", self.common)
+        self.assertNotIn("canSaveCredentials", auth)
+        policy = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupPasswordFlow.kt").read_text()
+        self.assertIn("PortableInputBounds.MAX_TEXT_CHARS", policy)
+        self.assertIn("PasswordPairPolicy.valid(value, repeated", policy)
+        pair_policy = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordPairPolicy.kt").read_text()
+        self.assertIn("password == confirmation", pair_policy)
+        self.assertIn("hasUnpairedSurrogates(password)", pair_policy)
+        self.assertNotIn("isNotEmpty()", policy, "blank pair must still clear backup credentials")
 
     def test_shared_shell_and_both_label_resources_remain(self):
-        self.assertIn("ConfirmedSecretPreferenceDialog(", self.host)
+        self.assertIn("ConfirmedSecretPreferenceDialog(", self.common)
         for label in ("settings_hint_password", "settings_hint_password_confirm",
                       "compose_email_show_password", "compose_email_hide_password"):
-            self.assertIn("getString(R.string." + label + ")", self.helper)
+            self.assertIn("R.string." + label, (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidAuthenticationPasswordEntry.kt").read_text())
 
 
 if __name__ == "__main__":

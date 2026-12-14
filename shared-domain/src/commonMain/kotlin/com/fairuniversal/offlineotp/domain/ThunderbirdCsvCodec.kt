@@ -12,7 +12,7 @@ package com.fairuniversal.offlineotp.domain
  * Password Exporter add-on) write the same CSV Firefox does: url, username, password ….
  *
  * OfflineOTP keeps imported Thunderbird credentials as PASSWORD vault entries — the same
- * material PasswordImport uses — so they survive encrypted backups, tag/search/sort, and the
+ * material PasswordImport uses — so they survive encrypted backups, search/sort, and the
  * Passwords-tab details view, without needing a separate EMAIL-shaped account. The CSV
  * itself is the Thunderbird interchange: import reads url or hostname as the origin, export
  * writes the Firefox/Thunderbird canonical header.

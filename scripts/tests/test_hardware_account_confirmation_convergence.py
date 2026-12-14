@@ -43,7 +43,17 @@ class HardwareAccountConfirmationConvergenceTest(unittest.TestCase):
         self.assertIn('if (accepting && HardwareInteractionPolicy.canRename(busy, true, name, confirmation))', leaf)
         self.assertIn('if (accepting && HardwareInteractionPolicy.canDelete(busy, confirmation))', leaf)
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        for guard in ('draft["hardwareRenameConfirmation"] == "RENAME"',
-                      'draft["hardwareDeleteConfirmation"] == "DELETE"',
+        for guard in ('HardwareInteractionPolicy.shared.canRename(busy: hardwareBusy,',
+                      'HardwareInteractionPolicy.shared.canDelete(busy: hardwareBusy,',
                       'hardwareAccounts[selected].permitsRename(issuer: issuer, account: name)'):
             self.assertIn(guard, host)
+        rename = host.split('case "hardwareRenameConfirm":', 1)[1].split('case "hardwareDeleteSelect":', 1)[0]
+        delete = host.split('case "hardwareDeleteConfirm":', 1)[1].split('case "hardwareCalculate":', 1)[0]
+        self.assertIn('confirmation: draft["hardwareRenameConfirmation"] ?? ""', rename)
+        self.assertIn('capable: hardwareAccounts[selected].canRename', rename)
+        self.assertLess(rename.index('HardwareInteractionPolicy.shared.canRename('), rename.index('return runHardware('))
+        self.assertIn('confirmation: draft["hardwareDeleteConfirmation"] ?? ""', delete)
+        self.assertLess(delete.index('HardwareInteractionPolicy.shared.canDelete('), delete.index('return runHardware('))
+        policy = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableHardwareSummary.kt').read_text()
+        self.assertIn('confirmation == "RENAME"', policy)
+        self.assertIn('confirmation == "DELETE"', policy)

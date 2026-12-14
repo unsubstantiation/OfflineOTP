@@ -7,13 +7,13 @@ Historical description of chunk 2a, the first vertical slice. The remainder is n
 
 `:shared-domain` is a Kotlin Multiplatform module for Android, desktop JVM, iOS device and
 simulators. It depends on neither the JVM engine nor Compose/JSON libraries. Its first value is
-`EntryMetadata`: issuer, label, hidden label, ordered tags, last-used timestamp, usage frequency
+`EntryMetadata`: issuer, label, hidden label, last-used timestamp, usage frequency
 and details visibility. Collections are detached on input/output and diagnostic text is redacted.
 A hidden label can contain sensitive information; this is not a public/loggable display DTO.
 Immutable strings/serialized JSON are not guaranteed physically zeroized.
 
-The model owns metadata size validation (UTF-16 text/tag limits) and metadata-only JSON encoding.
-Its bounded encoder escapes JSON strings without trimming, sorting/deduplicating tags, normalizing
+The model owns metadata size validation (UTF-16 text limits) and metadata-only JSON encoding.
+Its bounded encoder escapes JSON strings without trimming, normalizing
 Unicode, or converting signed 64-bit values through floating point. Decoding remains with the
 existing validated engine adapters for this slice. Numeric coercion/default behavior on malformed
 legacy usage fields is deliberately not changed in this structural migration.
@@ -21,7 +21,7 @@ legacy usage fields is deliberately not changed in this structural migration.
 ## Production adapters
 
 - JVM `EntryJson` validates portable metadata and uses its JSON patch to serialize issuer, label,
-  tags and usage values. Existing field ordering and kind-specific writing remain intact. Public
+  usage values. Existing field ordering and kind-specific writing remain intact. Public
   `InputPolicy` metadata constants delegate to the portable contract.
 - `:ui-foundation` exports the domain API through `OfflineOTPPresentation`, without making the
   domain depend on UI. This is a transitional framework packaging choice, not a domain/UI edge.
@@ -42,7 +42,7 @@ still use the Swift engine and migrate in subsequent entry slices.
 - `PortableEntryMetadataTest` exercises collection ownership, bounds, Unicode/escaping, optional
   fields, exact Long extrema and redacted diagnostic text.
 - `portable-entry-metadata.json` is a synthetic shared corpus with TOTP/HOTP, nested/null extensions,
-  duplicate ordered tags, explicit defaults, control/Unicode text and integers above 2^53.
+  explicit defaults, control/Unicode text and integers above 2^53.
 - Desktop `PortableEntryMetadataContractTest` round-trips the actual JVM entry/vault adapters.
 - iOS app `SharedEntryMetadataAdapterTests` exercises the actual exported Kotlin model/serializer
   through the Swift adapter. XcodeGen bundles the same corpus into the **test** target; tests do

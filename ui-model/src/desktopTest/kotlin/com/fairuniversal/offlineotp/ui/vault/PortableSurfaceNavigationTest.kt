@@ -220,7 +220,7 @@ class PortableSurfaceNavigationTest {
         assertEquals(3L, request.entryIndex)
         assertTrue(controller.deleteSurface("Account", "").busy)
         assertEquals(null, controller.beginDelete(3, true, 5, true).request)
-        assertEquals(null, controller.beginTags(3, true, 5, true))
+        assertEquals(null, controller.beginBiometric(5, true))
         val failed = controller.completeDelete(request, false, "Storage is unavailable.", 5, true)
         assertTrue(failed.accepted)
         assertFalse(failed.closeSurface)
@@ -252,85 +252,6 @@ class PortableSurfaceNavigationTest {
             val before = controller.draftSnapshot()
             assertFalse(controller.completeDelete(request, true, null,
                 if (transition == "session") 6 else 5, transition != "locked").accepted)
-            assertEquals(before, controller.draftSnapshot())
-            assertFalse(controller.submitting)
-        }
-    }
-
-    private fun tagsController(): PortableVaultController = PortableVaultController().also {
-        it.open("tagEdit", 4, false)
-        it.replaceDraft(mapOf("tags" to "work, personal\nwork\r\nother\u2028last"))
-    }
-
-    @Test fun tagsSubmissionParsesAllNewlinesAndLeavesNormalizationToDomain() {
-        val controller = tagsController()
-        val request = checkNotNull(controller.beginTags(42, true, 4, true))
-        assertEquals(42L, request.entryIndex)
-        assertEquals(listOf("work", " personal", "work", "other", "last"), request.tags)
-        assertFalse(request.toString().contains("personal"))
-        assertTrue(controller.tagsSurface(emptyList()).busy)
-        assertEquals(null, controller.beginTags(42, true, 4, true))
-        assertEquals(null, controller.beginBiometric(4, true))
-        assertFalse(controller.change("tags", "changed", true, false).accepted)
-        val empty = tagsController()
-        empty.replaceDraft(mapOf("tags" to ",\n\r\u000B\u000C\u0085\u2028\u2029"))
-        assertTrue(checkNotNull(empty.beginTags(0, true, 4, true)).tags.isEmpty())
-    }
-
-    @Test fun tagsAdmissionRejectsStaleSelectionAndMissingDraftBeforeRequest() {
-        for (index in listOf(-1L, -10L)) {
-            val controller = tagsController()
-            assertEquals(null, controller.beginTags(index, true, 4, true))
-            assertEquals("The entry changed or no tags were entered.", controller.submitError)
-            assertFalse(controller.submitting)
-        }
-        assertEquals(null, tagsController().beginTags(0, false, 4, true))
-        assertEquals(null, tagsController().beginTags(0, true, 5, true))
-        assertEquals(null, tagsController().beginTags(0, true, 4, false))
-        val controller = tagsController()
-        controller.replaceDraft(emptyMap())
-        assertEquals(null, controller.beginTags(0, true, 4, true))
-        controller.open("editor", 4, true)
-        assertEquals(null, controller.beginTags(0, true, 4, true))
-    }
-
-    @Test fun tagsFailureRetryAndSuccessAreOwnedByController() {
-        val controller = tagsController()
-        val request = checkNotNull(controller.beginTags(0, true, 4, true))
-        val failure = controller.completeTags(request, false, "Use at most 32 tags.", 4, true)
-        assertTrue(failure.accepted)
-        assertFalse(failure.closeSurface)
-        assertEquals(failure.message, controller.tagsSurface(emptyList()).message)
-        assertFalse(controller.submitting)
-        assertTrue(controller.draftSnapshot().containsKey("tags"))
-        controller.change("tags", "corrected", true, false)
-        assertEquals("", controller.submitError)
-        val retry = checkNotNull(controller.beginTags(0, true, 4, true))
-        assertFalse(controller.completeTags(request, true, null, 4, true).accepted)
-        val success = controller.completeTags(retry, true, null, 4, true)
-        assertTrue(success.accepted)
-        assertTrue(success.closeSurface)
-        assertEquals("Tags updated.", success.message)
-        assertTrue(controller.draftSnapshot().isEmpty())
-        assertEquals("", controller.navigation.key)
-        assertFalse(controller.completeTags(retry, true, null, 4, true).accepted)
-        val fallback = tagsController()
-        val failed = checkNotNull(fallback.beginTags(0, true, 4, true))
-        assertEquals("The tags could not be saved.", fallback.completeTags(failed, false, null, 4, true).message)
-    }
-
-    @Test fun tagsCompletionCannotCloseAnotherFormOrNewSession() {
-        for (transition in listOf("open", "close", "draft", "session", "locked")) {
-            val controller = tagsController()
-            val request = checkNotNull(controller.beginTags(0, true, 4, true))
-            when (transition) {
-                "open" -> controller.open("editor", 4, false)
-                "close" -> controller.close()
-                "draft" -> controller.replaceDraft(mapOf("label" to "new"))
-            }
-            val before = controller.draftSnapshot()
-            assertFalse(controller.completeTags(request, true, null,
-                if (transition == "session") 5 else 4, transition != "locked").accepted)
             assertEquals(before, controller.draftSnapshot())
             assertFalse(controller.submitting)
         }

@@ -51,10 +51,10 @@ class SharedEntryEditingTest(unittest.TestCase):
 class SharedRecordPatchOwnershipTest(unittest.TestCase):
     def test_live_metadata_patches_use_complete_shared_candidates(self):
         store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
-        for call in ('setTags(proposed[index], tags: cleaned)', 'setThumbnail(proposed[index], name: name)',
+        for call in ('setThumbnail(proposed[index], name: name)',
                      'setDetailsVisible(current, visible: true)', 'setDetailsVisible(current, visible: false)'):
             self.assertIn('SharedEntryMutationAdapter.' + call, store)
-        self.assertNotIn('proposed[index].setTags(', store)
+        self.assertNotIn('public func setTags(', store)
         self.assertNotIn('proposed[index].setThumbnail(', store)
         self.assertNotIn('proposed[index].setDetailsVisible(', store)
         conceal = store.split('public func setDetailsVisible(at index:', 1)[1].split('/// Re-masks', 1)[0]

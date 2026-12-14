@@ -62,17 +62,8 @@ data class VaultStrings(
     val lockAction: String = "Lock",
     val sortAction: String = "Sort",
     val clearFilters: String = "Clear",
-    val allTags: String = "All tags",
-    // The page's three sentences, from the one statement the phone, the desktop and the iPhone read.
-    val tagRuleAny: String = PortableVaultWording.TAG_RULE_ANY,
-    val tagRuleAll: String = PortableVaultWording.TAG_RULE_ALL,
-    val tagRuleSingle: String = PortableVaultWording.TAG_RULE_SINGLE,
-
-    /** Screen-reader text for the tag-rule button; the label above is what sighted users read. */
-    val tagRuleDescription: String = "How selected tags combine",
-
     /** Screen-reader text for the clear-filters button, which shows only an icon. */
-    val clearFiltersDescription: String = "Clear the search and tag filters",
+    val clearFiltersDescription: String = "Clear the search",
     val privacyReveal: String = "Reveal entry details",
     val privacyHide: String = "Hide entry details",
     val moveUp: String = "Move up",
@@ -105,10 +96,9 @@ data class VaultStrings(
     val emptyTitle: String = "No entries yet",
     val emptyDescription: String = "Add an account and it will appear in this tab.",
     val noMatchesTitle: String = "No matches",
-    val noMatchesDescription: String = "No entry matches the current search and tag filter.",
+    val noMatchesDescription: String = "No entry matches the current search.",
     val emptyTabTitle: String = "Nothing in this tab",
     val emptyTabDescription: String = "Entries of this kind appear here.",
-    val tagChipUntagged: String = PortableVaultWording.UNTAGGED,
     /** Noun after the entry count in the app bar. */
     val entriesSuffix: String = "entries",
     // Tab and sort labels travel with the rest: the Android resources own the wording
@@ -145,24 +135,12 @@ data class VaultStrings(
         EntryListPresentation.Category.EMAILS -> categoryEmail
     }
 
-    /** Label for one list order, matching the Android sort menu. */
-    fun sortTitle(mode: Constants.SortMode): String = when (mode) {
-        Constants.SortMode.UNSORTED -> sortUnsorted
-        Constants.SortMode.ISSUER -> sortIssuer
-        Constants.SortMode.LABEL -> sortLabel
-        Constants.SortMode.LAST_USED -> sortLastUsed
-        Constants.SortMode.MOST_USED -> sortMostUsed
-    }
-
-    /** Label for the active tag combination mode (`OR`, `AND`, `SINGLE`). */
-    fun tagRuleTitle(functionality: Constants.TagFunctionality): String = when (functionality) {
-        Constants.TagFunctionality.OR -> tagRuleAny
-        Constants.TagFunctionality.AND -> tagRuleAll
-        Constants.TagFunctionality.SINGLE -> tagRuleSingle
-    }
-
-    /** `Tag (3)` as the tag panel shows it; a zero count is not a count. */
-    fun tagCount(name: String, count: Int): String = PortableVaultWording.counted(name, count)
+    /** Localized resource adapter; option selection and ordering belong to the common catalogue. */
+    private val sortWords = com.fairuniversal.offlineotp.ui.portable.VaultPreferenceStrings(
+        sortUnsorted = sortUnsorted, sortIssuer = sortIssuer, sortLabel = sortLabel,
+        sortLastUsed = sortLastUsed, sortMostUsed = sortMostUsed)
+    fun sortTitle(mode: Constants.SortMode): String = requireNotNull(
+        com.fairuniversal.offlineotp.ui.portable.SortPresentation.title(mode.name, sortWords))
 
     /** `Codes (12)` in a tab label. */
     fun categoryCount(category: EntryListPresentation.Category, count: Int): String =

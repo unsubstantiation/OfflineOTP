@@ -56,7 +56,7 @@ data class SharedManualEntryStrings(
     val sshUsernameField: String = "Username (optional)",
     val sshPasswordField: String = "Password (optional)",
     val newSshPasswordField: String = "New SSH password (blank keeps stored)",
-    val tagsField: String = "Tags (one per line)",
+
 
     // Removing a stored secret is an explicit, undoable choice in the edit form.
     val removePassword: String = "Remove stored Password",
@@ -67,7 +67,7 @@ data class SharedManualEntryStrings(
     val undoRemoveSshPassword: String = "Will remove SSH password — undo",
 
     // Edit-mode actions.
-    val manageTags: String = "Manage tags",
+
     val showQrCode: String = "Show QR code",
     /** The QR overlay [showQrCode] opens, and the action that closes it. */
     val qrTitle: String = "QR code",

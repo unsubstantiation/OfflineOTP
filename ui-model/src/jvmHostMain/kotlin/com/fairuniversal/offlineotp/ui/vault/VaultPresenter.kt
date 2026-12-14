@@ -36,10 +36,6 @@ class VaultPresenter(
     private val deleteEntry: ((VaultCardState) -> Unit)? = null,
     /** Remembers the chosen order after the filter has changed. */
     private val sortSelected: ((Constants.SortMode) -> Unit)? = null,
-    /** Remembers the chosen tag-matching rule after cycling. */
-    private val tagRuleSelected: ((Constants.TagFunctionality) -> Unit)? = null,
-    /** Remembers the active tag chips and untagged selection after toggling or clearing. */
-    private val tagSelectionChanged: ((List<String>, Boolean) -> Unit)? = null,
     /** Locks the vault, after the revealed rows have already been forgotten. */
     private val lockVault: (() -> Unit)? = null,
     private val onChange: (() -> Unit)? = null,
@@ -325,7 +321,7 @@ class VaultPresenter(
         locked = true
         revealed.clear()
         revealedAtMillis.clear()
-        filter = VaultFilter(combination = filter.combination)
+        filter = VaultFilter()
         try {
             lockVault?.invoke()
         } finally {
@@ -421,36 +417,10 @@ class VaultPresenter(
         onDelete = deleteEntry,
         onQueryChange = { query -> applyFilter(filter.withQuery(query)) },
         onSelectCategory = { category -> applyFilter(filter.withCategory(category)) },
-        onToggleTag = { tag ->
-            if (!locked) {
-                val next = filter.withTagToggled(tag)
-                applyFilter(next)
-                tagSelectionChanged?.invoke(next.selectedTags, next.untaggedSelected)
-            }
-        },
-        onToggleUntagged = {
-            if (!locked) {
-                val next = filter.withUntaggedToggled()
-                applyFilter(next)
-                tagSelectionChanged?.invoke(next.selectedTags, next.untaggedSelected)
-            }
-        },
-        onCycleTagRule = {
-            if (!locked) {
-                val prevTags = filter.selectedTags
-                val next = filter.withCycledTagFunctionality()
-                applyFilter(next)
-                tagRuleSelected?.invoke(next.tagFunctionality)
-                if (next.selectedTags != prevTags) {
-                    tagSelectionChanged?.invoke(next.selectedTags, next.untaggedSelected)
-                }
-            }
-        },
         onClearFilters = {
             if (!locked) {
                 val next = filter.clearedFilters()
                 applyFilter(next)
-                tagSelectionChanged?.invoke(next.selectedTags, next.untaggedSelected)
             }
         },
         onSelectSort = { mode ->
@@ -492,5 +462,5 @@ class VaultPresenter(
     // secrets, so the shape is enough.
     override fun toString(): String =
         "VaultPresenter(category=${filter.category}, revealed=${revealed.size}, " +
-            "filtered=${filter.hasQuery || filter.hasTagFilter})"
+            "filtered=${filter.hasQuery})"
 }

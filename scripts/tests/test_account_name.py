@@ -106,8 +106,10 @@ class AccountNameGuardTest(unittest.TestCase):
     def test_the_desktop_export_pickers_no_longer_join_labels_themselves(self):
         email = DESKTOP_EMAIL.read_text()
         thunderbird = DESKTOP_THUNDERBIRD.read_text()
-        self.assertIn('AccountName.of(entry.getIssuer(), entry.getLabel(), "Email account")', email)
-        self.assertIn("AccountName.of(entry.getIssuer(), entry.getLabel(), kindTag)", thunderbird)
+        self.assertIn('CredentialExportChecklist.label(', email)
+        self.assertIn('CredentialExportChecklist.label(', thunderbird)
+        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/CredentialExportChecklist.kt").read_text()
+        self.assertIn('AccountName.of(null, words.choiceLabel(issuer, account), fallback)', common)
         for name, text in (("email", email), ("thunderbird", thunderbird)):
             self.assertNotIn('joinToString(" — ")', text, name)
             self.assertNotIn("entry.getIssuer().trim(), entry.getLabel().trim()", text, name)
@@ -122,7 +124,10 @@ class AccountNameGuardTest(unittest.TestCase):
         self.assertIn("AccountName.shared.forCopy(issuer: entry.issuer, account: entry.label,", swift)
         self.assertIn('type: entry.kind?.rawValue ?? "",', swift,
                       "the Apple picker stopped naming the type the key will hold")
-        self.assertIn('private static let hardwareUnnamedAccount = "Unnamed account"', swift)
+        self.assertIn('unnamed: VaultSentences.shared.hardwareStrings().unnamedAccount)', swift)
+        shared_words = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultHardwareStrings.kt").read_text()
+        self.assertIn('val unnamedAccount: String = "Unnamed account"', shared_words)
+        self.assertNotIn('private static let hardwareUnnamedAccount', swift)
         # One picker row and one selected-account line, both through the shared naming helper.
         self.assertEqual(2, swift.count("hardwareCopyName(entry)") + swift.count("hardwareCopyName($0)"),
                          "a seed-export row joins the name itself again")

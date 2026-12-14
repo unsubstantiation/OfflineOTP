@@ -33,14 +33,20 @@ class ForegroundFeedbackConvergenceTest(unittest.TestCase):
         self.assertIn('val ownerKey = encryptionKey', capture)
         self.assertIn('VaultSession.isCurrent(generation)', body)
         self.assertIn('VaultSession.getKey() === ownerKey', body)
-        self.assertIn('showVaultFeedback(context.getString(message), generation)', body)
+        self.assertIn('showVaultFeedback(notice.message, generation)', body)
         self.assertIn('if (!foreground)', body)
         self.assertIn('NotificationHelper.notify(app,', body)
-        self.assertIn('is TaskOutcome.Cancelled -> null', body)
+        self.assertIn('AndroidBackupFeedback.completion(app, outcome, showSuccess = true)', body)
+        self.assertIn('val success = notice.success', body)
+        adapter = (APP / 'ui/AndroidBackupFeedback.kt').read_text()
+        self.assertIn('BackupFeedbackPresentation.completion(', adapter)
+        self.assertIn('is TaskOutcome.Cancelled -> BackupFeedbackOutcome.CANCELLED', adapter)
+        self.assertNotIn('.payload', adapter)
         self.assertNotIn('.payload', body)
         backup = (APP / 'Activities/BackupActivity.kt').read_text()
         restore = backup.split('private fun restoreEntries(', 1)[1]
         self.assertIn('NotificationHelper.notify(app,', restore)
+        self.assertIn('AndroidBackupFeedback.completion(app, outcome, showSuccess = false)', restore)
 
     def test_terminal_auth_failure_uses_shared_screen_and_revokes_authority_first(self):
         main = (APP / 'Activities/MainActivity.kt').read_text()

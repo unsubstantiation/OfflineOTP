@@ -7,8 +7,8 @@ import OfflineOTPPresentation
 final class SharedInterchangeAdapterTests: XCTestCase {
     private let policy = SharedInterchangeAdapter()
 
-    func testSharedProvisioningRoundTripsTheNativeEntryWithoutLosingTagsOrCounter() throws {
-        let source = "otpauth://hotp/Acme:alice%2Bwork?secret=JBSWY3DPEHPK3PXP&issuer=Acme&counter=42&tags=work&tags=mail"
+    func testSharedProvisioningRoundTripsTheNativeEntryWithoutLosingCounter() throws {
+        let source = "otpauth://hotp/Acme:alice%2Bwork?secret=JBSWY3DPEHPK3PXP&issuer=Acme&counter=42"
         let parsed = try policy.otp(source)
         XCTAssertEqual(parsed.label, "alice+work"); XCTAssertEqual(parsed.counter, 42)
         let entry = try SharedInterchangeAdapter.entry(parsed, now: 0)

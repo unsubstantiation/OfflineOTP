@@ -16,13 +16,11 @@ class EntryDraftResult internal constructor(val json: String?, val error: EntryD
  */
 class EntryDraftCodec {
     fun offerableKinds(): List<String> = listOf("TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY")
-    fun cleanedTags(tags: List<String>): List<String> = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
     /** Assemble FairEmail material without dropping unknown account/identity JSON fields. */
-    fun email(accountJson: String, identitiesJson: String, tags: List<String>, thumbnail: String,
+    fun email(accountJson: String, identitiesJson: String, thumbnail: String,
         now: Long): EntryDraftResult = checked {
         require(accountJson.length <= 128 * 1024 && identitiesJson.length <= 128 * 1024)
-        require(tags.size <= 1024 && tags.all { it.length <= 4096 })
         val account = EntryJsonText.parse(accountJson) as? EntryObject
             ?: reject(EntryDraftFailure.INVALID_PARAMETERS)
         val identities = EntryJsonText.parse(identitiesJson) as? EntryArray
@@ -43,14 +41,13 @@ class EntryDraftCodec {
             "label" to EntryText(if (rawName.isBlank()) issuer else rawName),
             "digits" to EntryNumber("6"), "type" to EntryText("EMAIL"),
             "algorithm" to EntryText("SHA1"), "thumbnail" to EntryText(thumbnail),
-            "last_used" to EntryNumber(now.toString()), "used_frequency" to EntryNumber("0"),
-            "tags" to EntryArray(cleanedTags(tags).map { EntryText(it) })))
+            "last_used" to EntryNumber(now.toString()), "used_frequency" to EntryNumber("0")))
     }
 
     /** General editor submission. Blank sensitive fields retain stored values unless explicitly cleared.
      * Session/selection admission is presentation-owned; this independently checks record kind and transitions.
      */
-    fun submit(existingDocument: String?, kind: String, fields: Map<String, String>, tags: List<String>,
+    fun submit(existingDocument: String?, kind: String, fields: Map<String, String>,
         thumbnail: String, existingDefaultThumbnail: String, validThumbnailOverride: String?,
         preserveCustomThumbnail: Boolean, now: Long): EntryDraftResult = checked {
         val old = existingDocument?.let { single(it) }
@@ -87,7 +84,7 @@ class EntryDraftCodec {
                 "publicKey" to text("publicKey"), "privateKey" to privateKey, "sshHost" to text("sshHost"),
                 "sshPort" to text("sshPort"), "sshUsername" to text("sshUsername"),
                 "sshPassword" to retained("sshPassword", previous("ssh_password"), "clearSshPassword"))
-            val created = create(kind, resolved, tags, thumbnail, old == null, now)
+            val created = create(kind, resolved, thumbnail, old == null, now)
             val json = created.json ?: reject(created.error ?: EntryDraftFailure.INVALID_PARAMETERS)
             if (existingDocument == null) json else {
                 val override = validThumbnailOverride?.takeIf { it != previous("thumbnail") }
@@ -97,11 +94,10 @@ class EntryDraftCodec {
         } finally { old?.destroy() }
     }
 
-    fun create(kind: String, fields: Map<String, String>, tags: List<String>, thumbnail: String,
+    fun create(kind: String, fields: Map<String, String>, thumbnail: String,
         newEntry: Boolean, now: Long): EntryDraftResult = checked {
         if (kind !in offerableKinds()) reject(EntryDraftFailure.KIND_NOT_OFFERABLE)
         require(fields.size <= 20 && fields.values.all { it.length <= 65544 } && thumbnail.length <= 1024)
-        require(tags.size <= 1024 && tags.all { it.length <= 4096 })
         fun text(name: String, default: String = "") = fields[name] ?: default
         val issuer = text("issuer"); val label = text("label")
         val secret = text("secret")
@@ -158,7 +154,6 @@ class EntryDraftCodec {
             "HOTP" -> number("counter", counter)
             "MOTP" -> if (text("pin").isNotEmpty()) put("pin", text("pin"))
         }
-        output["tags"] = EntryArray(cleanedTags(tags).map { EntryText(it) })
         // The legacy SSH form intentionally never attached the hidden-label field.
         if (kind != "SSH_KEY" && text("hiddenLabel").isNotEmpty()) put("hidden_label", text("hiddenLabel"))
         output.putAll(ssh)

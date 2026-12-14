@@ -96,13 +96,13 @@ class SshEntryCodecTest {
     @Test fun sharedDraftBuildsCompleteSshEntryAndMetadataEditsStayLossless() {
         val fields = mapOf("issuer" to "Prod Bastion", "label" to "deploy", "publicKey" to " PUBLIC \n", "privateKey" to "PRIVATE",
             "sshHost" to " host ", "sshPort" to "2222", "sshUsername" to " deploy ", "sshPassword" to " secret ")
-        val result = EntryDraftCodec().create("SSH_KEY", fields, listOf("ops", "ops", " prod "), "Server", true, 9007199254740993)
+        val result = EntryDraftCodec().create("SSH_KEY", fields, "Server", true, 9007199254740993)
         assertNull(result.error)
         val json = result.json!!
         assertEquals(listOf("PUBLIC", "PRIVATE"), codec.keys(json)!!.values)
         assertEquals("deploy@host:2222", codec.connection(json)!!.summary)
         val withExtension = json.replace("\"type\":\"SSH_KEY\"", "\"future\":{\"n\":9007199254740993},\"type\":\"SSH_KEY\"")
-        val replacement = EntryDraftCodec().create("SSH_KEY", fields + ("privateKey" to "ROTATED"), emptyList(), "Default", false, 0).json!!
+        val replacement = EntryDraftCodec().create("SSH_KEY", fields + ("privateKey" to "ROTATED"), "Default", false, 0).json!!
         val edited = EntryDraftCodec().preservingMetadata(withExtension, replacement, "Default", null, true)
         assertNull(edited.error)
         assertTrue(edited.json!!.contains("9007199254740993")); assertTrue(edited.json.contains("future"))
@@ -110,7 +110,7 @@ class SshEntryCodecTest {
         for ((change, failure) in listOf(mapOf("sshPort" to "+22") to EntryDraftFailure.INVALID_SSH_PORT,
             mapOf("sshHost" to "bad host") to EntryDraftFailure.INVALID_SSH_CONNECTION,
             mapOf("publicKey" to "", "privateKey" to "") to EntryDraftFailure.SSH_KEY_REQUIRED)) {
-            assertEquals(failure, EntryDraftCodec().create("SSH_KEY", fields + change, emptyList(), "Default", true, 0).error)
+            assertEquals(failure, EntryDraftCodec().create("SSH_KEY", fields + change, "Default", true, 0).error)
         }
     }
 }

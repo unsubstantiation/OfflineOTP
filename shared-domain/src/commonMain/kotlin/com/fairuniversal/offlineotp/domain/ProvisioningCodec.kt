@@ -16,9 +16,9 @@ object ProvisioningCodec {
     }
 
     fun encode(kind: String, seed: ByteArray, period: Int, digits: Int, counter: Long,
-               issuer: String, label: String, algorithm: String, tags: List<String>): String? = try {
+               issuer: String, label: String, algorithm: String): String? = try {
         val value = PortableOtp.create(EntryRecordKind.valueOf(kind), seed, period, digits, counter,
-            issuer, label, EntryRecordAlgorithm.valueOf(algorithm), tags)
+            issuer, label, EntryRecordAlgorithm.valueOf(algorithm))
         try {
             val secret = if (kind == "MOTP") seed.decodeToString(throwOnInvalidSequence = true) else InterchangeEncoding.base32(seed)
             val query = linkedMapOf("secret" to secret, "issuer" to issuer)
@@ -27,8 +27,7 @@ object ProvisioningCodec {
             if (digits != 6) query["digits"] = digits.toString()
             if (algorithm != "SHA1") query["algorithm"] = algorithm
             "otpauth://" + kind.lowercase() + "/" + percentEncode(label) + "?" +
-                query.entries.joinToString("&") { it.key + "=" + percentEncode(it.value) } +
-                tags.joinToString("") { "&tags=" + percentEncode(it) }
+                query.entries.joinToString("&") { it.key + "=" + percentEncode(it.value) }
         } finally { value.destroy() }
     } catch (_: Exception) { null }
 
@@ -56,21 +55,15 @@ object ProvisioningCodec {
             else -> reject(ProvisioningError.UNSUPPORTED_TYPE)
         }
         val parameters = LinkedHashMap<String, String>()
-        val tags = ArrayList<String>()
         uri.rawQuery?.split('&')?.forEach { part ->
             if (part.isEmpty()) reject(ProvisioningError.INVALID_URI)
             val separator = part.indexOf('=')
             val name = decode(if (separator < 0) part else part.substring(0, separator), true)
             val value = decode(if (separator < 0) "" else part.substring(separator + 1), true)
             if (name.isEmpty()) reject(ProvisioningError.INVALID_URI)
-            if (name == "tags") {
-                if (tags.size == InterchangeLimits.MAX_TAGS) reject(ProvisioningError.TOO_MANY_TAGS)
-                boundedText(value, InterchangeLimits.MAX_TAG_CHARS)
-                tags.add(value)
-            } else {
-                if (parameters.containsKey(name)) reject(ProvisioningError.DUPLICATE_PARAMETER)
-                parameters[name] = value // Unknown singletons remain forward-compatible.
-            }
+            if (parameters.containsKey(name)) reject(ProvisioningError.DUPLICATE_PARAMETER)
+            parameters[name] = value // Unknown singleton parameters are not retained in the entry.
+
         }
         val encodedSecret = parameters["secret"] ?: reject(ProvisioningError.MISSING_SECRET)
         if (encodedSecret.isEmpty()) reject(ProvisioningError.MISSING_SECRET)
@@ -96,7 +89,7 @@ object ProvisioningCodec {
         val secret = secret(encodedSecret, kind)
         try {
             return ProvisioningResult.Success(PortableOtp.create(kind, secret, period, digits.toInt(), counter,
-                issuer, label, algorithm, tags))
+                issuer, label, algorithm))
         } finally { secret.fill(0) }
     }
 

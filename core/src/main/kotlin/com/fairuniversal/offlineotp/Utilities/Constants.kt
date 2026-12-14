@@ -39,11 +39,6 @@ object Constants {
         ENCRYPTED, UNAVAILABLE
     }
 
-    /** How selected tags are combined: any tag (OR), all tags (AND), or only one tag at a time. */
-    enum class TagFunctionality {
-        OR, AND, SINGLE
-    }
-
     /** The notification channels used by the backup broadcasts. */
     enum class NotificationChannel {
         BACKUP_FAILED, BACKUP_SUCCESS
@@ -51,7 +46,7 @@ object Constants {
 
     /** The entry fields the search looks at (any combination of them). */
     enum class SearchIncludes {
-        LABEL, ISSUER, TAGS
+        LABEL, ISSUER
     }
 
     /** The selectable entry card layouts. */

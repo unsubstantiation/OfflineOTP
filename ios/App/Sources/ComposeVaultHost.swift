@@ -87,8 +87,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var automaticFolder: URL?
     private var automaticMinutes = Int(BackupAutomationPolicy().defaultMinutes)
     private var automaticKeep = Int(BackupAutomationPolicy().defaultRetention)
-    private var hardwareBusy = false
-    private var hardwareRemovalPhase = PortableHardwareRemovalPhase.confirm
+    private var plaintextExportConsent: PlaintextExportConsent?
+    private var preparePlaintextExport: (() -> (Data, String)?)?
+    private var hardwareOathCommand: HardwareOathCommandFlow?
+    private var hardwareEnrollment: HardwareEnrollmentFlow?
+    private var hardwareSeedCopy: HardwareSeedCopyFlow?
+    private var hardwareBusy: Bool { hardwareSeedCopy?.busy == true || hardwareOathCommand?.busy == true || hardwareEnrollment?.busy == true }
+    private var hardwareRemoval: HardwareRemovalFlow?
     private var hardwareAccounts: [HardwareOathReader.Account] = []
     private var hardwareCode: String?
     private var hardwareCodeExpiry: Date?
@@ -184,7 +189,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         presentation.clearFrame()
         cardIdentities = [:]; displayedEntries = [:]
         nativeRequestID = UUID()
-        hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
+        cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
         automaticBackup.disable(); automaticFolder = nil
     }
 
@@ -195,7 +200,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         guard foreground, store.isUnlocked else {
             presentation.clearFrame()
             cardIdentities = [:]; displayedEntries = [:]
-            hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
+            cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
             automaticBackup.disable(); draft = [:]
             return
         }
@@ -226,36 +231,30 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             cardIdentities[entry] = identity; displayedEntries[index] = entry
             let revealed = store.isRevealed(entry)
             let kind = entry.kind?.rawValue ?? "ENTRY"
-            let pinRequired = entry.kind == .motp && entry.pin.isEmpty
+            let pinRequired = VaultCardPolicy.shared.pinRequired(kind: kind, hasPin: !entry.pin.isEmpty)
             let code = try? SharedTokenAdapter().code(for: entry, unixTime: Int64(now.timeIntervalSince1970))
-            let hasCode = entry.kind?.isOtp == true && code != nil && code != Entry.motpNoPinCode
-            let canCopy: Bool = {
-                if hasCode { return true }
-                if entry.kind == .note { return !(entry.noteText ?? "").isEmpty }
-                if entry.kind == .sshKey {
-                    let keys = try? entry.sshKeys()
-                    return !(keys?.publicKey ?? "").isEmpty || !(keys?.privateKey ?? "").isEmpty
-                }
-                return false
-            }()
+            let hasCode = VaultCardPolicy.shared.hasCode(kind: kind, codeAvailable: code != nil && code != Entry.motpNoPinCode, requiresPin: pinRequired)
+            let sshKeys = entry.kind == .sshKey ? (try? entry.sshKeys()) : nil
+            let canCopy = VaultCardPolicy.shared.copyable(kind: kind, codeAvailable: hasCode, tokenCopyable: hasCode,
+                noteAvailable: !(entry.noteText ?? "").isEmpty,
+                sshMaterialAvailable: !(sshKeys?.publicKey ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                    !(sshKeys?.privateKey ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             let canCopyAccount = !entry.accountToCopy.isEmpty
             let canCopyPassword = !entry.passwordChoicesToCopy.isEmpty
             let previous: String
-            if revealed, store.showPreviousToken, (entry.kind == .totp || entry.kind == .steam),
+            if VaultCardPolicy.shared.previousAllowed(kind: kind, enabled: store.showPreviousToken, revealed: revealed),
                let older = try? SharedTokenAdapter().code(for: entry, unixTime: Int64(now.timeIntervalSince1970) - Int64(entry.period)) {
                 previous = PortableCodeFormat.shared.grouped(code: older, groupSize: Int32(store.tokenGroupSize))
             } else {
                 previous = ""
             }
             let seconds = PortableCodeFormat.shared.secondsRemaining(kind: kind, period: Int32(entry.period), unixSeconds: Int64(now.timeIntervalSince1970))?.intValue ?? 0
-            let nonDefaultPeriod = entry.kind == .motp || Int64(entry.period) != Int64(OtpTiming.shared.periodSeconds())
-            let showCountdown = store.showIndividualTimeouts || nonDefaultPeriod
+            let showCountdown = VaultCardPolicy.shared.showCountdown(kind: kind, period: Int32(entry.period),
+                individual: store.showIndividualTimeouts, revealed: revealed, hideWhenMasked: false)
             // The title rule, the untitled word and the concealed word are the contract's now.
             let title = PortableVaultWording.shared.cardTitle(issuer: entry.issuer, label: entry.label)
-            var metadata = kind
-            if entry.kind?.isOtp == true && showCountdown && seconds > 0 { metadata += " · \(seconds)s" }
-            if revealed, entry.kind == .hotp { metadata += " · counter \(entry.counter)" }
-            if revealed, !entry.tags.isEmpty { metadata += " · " + entry.tags.joined(separator: ", ") }
+            let metadata = VaultCardPolicy.shared.metadata(kind: kind, secondsLeft: Int32(seconds),
+                countdown: showCountdown, revealed: revealed, counter: entry.counter)
             // The hidden label names the account and an SSH key falls back to its connection: the one
             // rule the phone and the desktop use. This host dropped the hidden label entirely.
             let detailLabel: String = PortableCardDetail.shared.detailLabel(
@@ -263,7 +262,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 sshSummary: entry.kind == .sshKey ? (entry.sshConnection?.summary ?? "") : "")
             // The counter's own text: the shared card text builds the line ("Counter 42"), as it does
             // on the other two hosts.
-            let counterLabel: String = (revealed && entry.kind == .hotp) ? "\(entry.counter)" : ""
+            let counterLabel = VaultCardPolicy.shared.counterLabel(kind: kind, counter: entry.counter, revealed: revealed)
             // The non-code line a revealed card may print, decided by the shared rule: a public key's
             // first line only, a password entry's site from any of its usual columns, a mail address with
             // the account name as the fallback, an archive's size. This host had its own four answers.
@@ -291,17 +290,16 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return PortableCard(
                 index: Int32(index),
                 title: title,
-                subtitle: revealed && !entry.label.isEmpty && !entry.issuer.isEmpty ? entry.label : "",
+                subtitle: VaultCardPolicy.shared.subtitle(issuer: entry.issuer, label: entry.label, revealed: revealed),
                 concealedTitle: PortableVaultWording.shared.concealedTitle(label: entry.label),
                 code: PortableCodeFormat.shared.grouped(code: code ?? "", groupSize: Int32(store.tokenGroupSize)),
                 previousCode: previous,
                 metadata: metadata,
                 secondsLeft: Int32(seconds),
                 revealed: revealed,
-                canStep: entry.kind == .hotp && revealed,
+                canStep: VaultCardPolicy.shared.canStep(kind: kind, revealed: revealed),
                 hasCode: hasCode,
                 mark: entry.thumbnail != ThumbnailCatalog.defaultName ? entry.thumbnail : title,
-                tags: entry.tags,
                 canReorder: store.canReorder,
                 canCopy: canCopy,
                 canCopyAccount: canCopyAccount,
@@ -314,15 +312,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 showCountdown: showCountdown,
                 counterLabel: counterLabel,
                 isEmail: entry.kind == .email, stableId: identity,
-                isOtp: entry.kind?.isOtp == true)
+                isOtp: VaultCardPolicy.shared.isOtp(kind: kind),
+                canEdit: entry.kind != .password && entry.kind != .passwordArchive || SharedPasswordEntryAdapter.supportsCommonEdit(entry))
         }
-        let chips = store.tags(for: store.category).map { tag in
-            PortableChip(label: tag, count: Int32(store.tagCounts(for: store.category)[tag] ?? 0),
-                         selected: store.selectedTags.contains(tag))
-        }
-        // The untagged chip and the tag-rule sentence are the page's: the state carries the count and
-        // the stored spelling, so the words cannot drift from the phone's and the desktop's again.
-        let untaggedCount = store.entries.filter { $0.tags.isEmpty }.count
         let totalEntries = store.entries.count
         // The sentence is the contract's (`VaultCountLabel`), the noun is this build's — the same
         // two things Android and the desktop hand to `VaultStrings.countLabel`. This host used to
@@ -342,16 +334,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 PortableChip(label: $0.title, count: Int32(store.entryCount(for: $0)), selected: $0 == store.category)
             },
             query: store.query,
-            tags: chips,
-            includeUntagged: store.includeUntagged,
-            tagFunctionality: store.tagFunctionality.rawValue,
             cards: cards,
-            sortLabel: store.sortMode.title,
+            sortLabel: sortTitle(store.sortMode),
             toast: automaticBackup.failed ? automaticBackup.message : toast,
             hiddenTitleEnabled: store.hideIssuer,
             countLabel: countLabel,
-            sortOptions: SortMode.allCases.map {
-                PortableChip(label: $0.title, count: -1, selected: $0 == store.sortMode)
+            sortOptions: SortPresentation.shared.ids.compactMap(SortMode.init(rawValue:)).map {
+                PortableChip(label: sortTitle($0), count: -1, selected: $0 == store.sortMode)
             },
             labelDisplayName: store.labelDisplay,
             showThumbnails: store.showThumbnails,
@@ -365,8 +354,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             customThumbnailSizeDp: Int32(store.thumbnailSizeDp),
             focusSearchOnStart: store.focusSearchOnStart,
             toolGroups: settingsSurfaces.toolGroups(state: settingsSnapshot(), appendDateTime: store.backupAppendDateTime),
-            strings: VaultHostWording.shared.surface.emptyState,
-            untaggedCount: Int32(untaggedCount))
+            strings: VaultHostWording.shared.surface.emptyState)
     }
 
     // MARK: - Vault actions
@@ -388,32 +376,16 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         refresh()
     }
 
-    func toggleTag(tag: String) {
-        guard active, store.isUnlocked else { return }
-        noteActivity()
-        // The page answers the untagged chip with the contract's key, never with the word it drew.
-        if tag == PortableVaultWording.shared.UNTAGGED_KEY { store.toggleUntagged() }
-        else { store.toggleTag(tag) }
-        refresh()
-    }
 
-    func clearTags() {
+
+    func clearFilters() {
         guard active, store.isUnlocked else { return }
         noteActivity()
         store.clearFilters()
         refresh()
     }
 
-    func toggleTagRule() {
-        guard active, store.isUnlocked else { return }
-        noteActivity()
-        switch store.tagFunctionality {
-        case .or: store.setTagFunctionality(.and)
-        case .and: store.setTagFunctionality(.single)
-        case .single: store.setTagFunctionality(.or)
-        }
-        refresh()
-    }
+
 
     func tool(action: String) {
         guard active, store.isUnlocked else { return }
@@ -421,24 +393,17 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         switch action {
         case "lock": closeSurface(); store.lock()
         case "add":
-            let defaults = EntryEditorRouting.shared.creation(category: store.category.rawValue)
-            switch defaults.mode {
-            case .email: openEmailEditor(index: nil)
-            case .password: openPasswordCreator()
-            default: openEditor(index: nil, kind: EntryKind(rawValue: defaults.kind) ?? .totp)
-            }
-        case "sort": openSurface("sort")
-        case "tagRule": toggleTagRule()
-        case "backups": openSurface("backups")
-        case "settings": openSurface("settings")
+            openCreator(EntryEditorRouting.shared.creation(category: store.category.rawValue))
         case "dismissToast":
             if automaticBackup.failed { automaticBackup.dismissNotice() } else { toast = "" }
             refresh()
         default:
             if action.hasPrefix("sortIndex:"),
                let sortIdx = Int(action.dropFirst("sortIndex:".count)),
-               SortMode.allCases.indices.contains(sortIdx) {
-                applySortMode(SortMode.allCases[sortIdx], announce: false)
+               let boundedIndex = Int32(exactly: sortIdx),
+               let modeId = SortPresentation.shared.idAt(index: boundedIndex),
+               let mode = SortMode(rawValue: modeId) {
+                applySortMode(mode, announce: false)
                 refresh()
             } else {
                 _ = surfaceAction(action)
@@ -446,24 +411,24 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
     }
 
+    private func sortTitle(_ mode: SortMode) -> String {
+        SortPresentation.shared.title(id: mode.rawValue, words: VaultSentences.shared.preferenceStrings()) ?? ""
+    }
+
     private func applySortMode(_ mode: SortMode, announce: Bool) {
         let saved = store.setSortMode(mode)
-        if announce {
-            message(saved ? "Sorted by \(mode.title.lowercased())"
-                          : VaultSentences.shared.preferenceStrings().settingSaveFailed)
-        }
-        if (mode == .lastUsed || mode == .mostUsed) && !store.usedTokensDialogShown {
-            openSurface("usedTokensNotice")
-        } else if surfaceKey == "sort" {
-            closeSurface()
-        }
+        let completion = SortPresentation.shared.completion(id: mode.rawValue, saved: saved,
+            noticeShown: store.usedTokensDialogShown, sortSurfaceOpen: surfaceKey == "sort", announce: announce,
+            words: VaultSentences.shared.preferenceStrings())
+        if let text = completion.message { message(text) }
+        if completion.showUsageNotice { openSurface("usedTokensNotice") }
+        else if completion.closeSortSurface { closeSurface() }
     }
 
     func card(index: Int32, action: String) {
         guard active, foreground, store.isUnlocked else { return }
         let position = Int(index)
         guard store.entries.indices.contains(position), displayedEntries[position] == store.entries[position] else { return }
-        let entry = store.entries[position]
         noteActivity()
         switch action {
         case "reveal":
@@ -474,40 +439,18 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             copyAccount(at: position)
         case "copyPassword":
             copyEntryPassword(at: position)
-        case "pin":
-            if entry.kind == .motp {
-                editorIndex = position
-                openedFields = entry.compact()
-                draft = ["pin": entry.pin]
-                openSurface("pinEdit", keepDraft: true)
-            }
+        case "pin", "counter", "details", "emailDetails", "edit", "delete":
+            _ = openEntryModal(action: action, index: position)
         case "step":
-            if store.advanceCounter(at: position) { message("Counter stepped. Copy the new code for this step.") }
-            else { message(store.message ?? "This entry has no counter to step.") }
-        case "counter":
-            if entry.kind == .hotp, store.isRevealed(entry) {
-                editorIndex = position
-                openedFields = entry.compact()
-                draft = ["counter": String(entry.counter)]
-                openSurface("counterEdit", keepDraft: true)
-            }
-        case "details":
-            if store.isRevealed(entry) { openDetails(at: position) }
-        case "emailDetails":
-            if entry.kind == .email, store.isRevealed(entry) { openDetails(at: position) }
-        case "edit":
-            if store.isRevealed(entry) { openEntryEdit(at: position) }
-        case "delete":
-            editorIndex = position
-            openedFields = entry.compact()
-            openSurface("delete", keepDraft: true)
+            if store.advanceCounter(at: position) { message(VaultSentences.shared.operationStrings().counterStepped) }
+            else { message(store.message ?? VaultSentences.shared.operationStrings().counterUnavailable) }
         case "moveUp", "moveDown":
             guard let origin = store.visibleIndices.firstIndex(of: position) else { return }
             let destination = origin + (action == "moveUp" ? -1 : 1)
             if store.moveDisplayed(from: origin, to: destination) {
-                message("Entry moved.")
+                message(VaultSentences.shared.operationStrings().entryMoved)
             } else {
-                message(store.message ?? "This entry cannot be moved here.")
+                message(store.message ?? VaultSentences.shared.operationStrings().entryMoveFailed)
             }
         default: break
         }
@@ -515,7 +458,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     func showQrUnavailable() {
-        message("The camera is not available here. Import a QR image or paste a link instead.")
+        message(VaultSentences.shared.operationStrings().cameraUnavailable)
     }
 
     private func noteActivity() { store.noteUserActivity() }
@@ -530,41 +473,38 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func copyCredential(at index: Int) {
         guard store.entries.indices.contains(index) else { return }
         let entry = store.entries[index]
-        if entry.kind?.isOtp == true {
-            copyCode(at: index)
-            return
+        let fields = entry.kind == .password ? (try? entry.passwordFields()) : nil
+        let password = fields?.value("password") ?? ""
+        let username = fields?.value(PasswordCsvExport.fieldUsername) ?? ""
+        let note = entry.noteText ?? ""
+        let route = CredentialCopyPresentation.shared.route(kind: entry.kind?.rawValue ?? "",
+            hasPassword: !password.isEmpty, hasUsername: !username.isEmpty, hasNote: !note.isEmpty)
+        let words = VaultSentences.shared.operationStrings()
+        switch route {
+        case .token: copyCode(at: index)
+        case .note: copySecret(note, label: words.note, at: index)
+        case .password: copySecret(password, label: words.password, at: index)
+        case .username: copySecret(username, label: words.userName, at: index)
+        case .passwordChooser, .sshChooser, .emailChooser: openSurface("copySelect:\(index)")
+        default: return
         }
-        if entry.kind == .note {
-            if let note = entry.noteText, !note.isEmpty {
-                copySecret(note, label: "Note", at: index)
-            }
-            return
-        }
-        if entry.kind == .password, let fields = try? entry.passwordFields() {
-            let password = fields.value("password")
-            let username = fields.value(PasswordCsvExport.fieldUsername)
-            if !password.isEmpty && username.isEmpty {
-                copySecret(password, label: "Password", at: index)
-                return
-            }
-        }
-        openSurface("copySelect:\(index)")
     }
 
     private func copyAccount(at index: Int) {
         guard store.entries.indices.contains(index) else { return }
         let value = store.entries[index].accountToCopy
         guard !value.isEmpty else { return }
-        copySecret(value, label: "Account", at: index)
+        copySecret(value, label: VaultSentences.shared.operationStrings().account, at: index)
     }
 
     private func copyEntryPassword(at index: Int) {
         guard store.entries.indices.contains(index) else { return }
         let choices = store.entries[index].passwordChoicesToCopy
         guard !choices.isEmpty else { return }
-        let uniqueSecrets = Set(choices.map(\.secret))
-        if uniqueSecrets.count == 1, let first = choices.first {
-            copySecret(first.secret, label: "Password", at: index)
+        if PasswordCopyPresentation.shared.route(choiceCount: Int32(choices.count),
+            allValuesEqual: choices.allSatisfy { $0.secret == choices.first?.secret }) == .copyFirst,
+           let first = choices.first {
+            copySecret(first.secret, label: VaultSentences.shared.operationStrings().password, at: index)
             return
         }
         openSurface("copySelect:password:\(index)")
@@ -579,7 +519,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return
         }
         IosClipboard.shared.writeCode(code: fresh)
-        message("Token copied — the clipboard clears in \(Int(IosClipboard.shared.expirySeconds)) s")
+        message(EntryCopyPresentation.shared.confirmation(label: VaultSentences.shared.operationStrings().tokenLabel,
+            expirySeconds: IosClipboard.shared.expirySeconds, words: VaultSentences.shared.operationStrings()))
     }
 
     private func copySecret(_ secret: String, label: String, at index: Int) {
@@ -588,7 +529,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return
         }
         IosClipboard.shared.writeCode(code: secret)
-        message("\(label) copied — the clipboard clears in \(Int(IosClipboard.shared.expirySeconds)) s")
+        message(EntryCopyPresentation.shared.confirmation(label: label,
+            expirySeconds: IosClipboard.shared.expirySeconds, words: VaultSentences.shared.operationStrings()))
     }
 
     // MARK: - Shared dialogs
@@ -599,11 +541,15 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     private func openSurface(_ key: String, keepDraft: Bool = false) {
         let cleanup = surfaceNavigation.cleanup(nextKey: key, dismissing: false)
+        if cleanup.clearPlaintextExport {
+            plaintextExportConsent?.close(); plaintextExportConsent = nil; preparePlaintextExport = nil
+        }
         if cleanup.cancelRestore { store.cancelPendingRestore() }
         nativeRequestID = UUID()
         if cleanup.clearBackupSecrets { clearAutomaticBackupDraftSecrets() }
         if cleanup.cancelHardware {
-            hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
+            hardwareRemoval?.close(); hardwareRemoval = nil
+            cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
         }
         if cleanup.cancelMigrationImport {
             store.cancelMigrationImport()
@@ -628,13 +574,17 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     func closeSurface() {
         fileArrival.cancel()
         let cleanup = surfaceNavigation.cleanup(nextKey: "", dismissing: true)
+        if cleanup.clearPlaintextExport {
+            plaintextExportConsent?.close(); plaintextExportConsent = nil; preparePlaintextExport = nil
+        }
         if cleanup.cancelRestore { store.cancelPendingRestore() }
         nativeRequestID = UUID()
         if cleanup.clearBackupSecrets {
             clearAutomaticBackupDraftSecrets()
         }
         if cleanup.cancelHardware {
-            hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
+            hardwareRemoval?.close(); hardwareRemoval = nil
+            cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
         }
         if cleanup.cancelMigrationImport {
             store.cancelMigrationImport()
@@ -660,37 +610,23 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func openEntryEdit(at index: Int) {
         guard store.entries.indices.contains(index) else { return }
         let entry = store.entries[index]
-        if entry.kind == .email {
-            openEmailFullEditor(index: index)
-        } else if entry.kind == .password || entry.kind == .passwordArchive {
-            openPasswordEditor(index: index)
-        } else {
-            openEditor(index: index, kind: entry.kind ?? .totp)
+        switch EntryEditorRouting.shared.edit(isEmail: entry.kind == .email,
+                isPassword: entry.kind == .password || entry.kind == .passwordArchive,
+                emailSettings: false, emailPasswords: false) {
+        case .emailAccount: openEmailFullEditor(index: index)
+        case .password: openPasswordEditor(index: index)
+        default: openEditor(index: index, kind: entry.kind ?? .totp)
         }
     }
 
     private func openEmailFullEditor(index: Int) {
         guard store.entries.indices.contains(index),
-              store.isRevealed(store.entries[index]),
-              let initial = try? SharedEmailEntryAdapter.editInput(store.entries[index]) else { return }
+              store.isRevealed(store.entries[index]) else { return }
         editorIndex = index
         openedFields = store.entries[index].compact()
         openedGeneration = store.generation
-        draft = [
-            "issuer": initial.issuer,
-            "label": initial.label,
-            "hiddenLabel": initial.hiddenLabel,
-            "tags": initial.tags,
-            "thumbnail": initial.thumbnail
-        ]
-        for (fIdx, field) in initial.account.enumerated() {
-            draft["acctVal:\(fIdx)"] = field.value
-        }
-        for (idIdx, fields) in initial.identities.enumerated() {
-            for (fIdx, field) in fields.enumerated() {
-                draft["idVal:\(idIdx):\(fIdx)"] = field.value
-            }
-        }
+        guard let portable = try? SharedEmailEntryAdapter.portableEditInput(store.entries[index]) else { return }
+        draft = EditorDraftSeeds.shared.emailEdit(initial: portable)
         openSurface("emailEdit", keepDraft: true)
     }
 
@@ -701,41 +637,17 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         editorIndex = index
         openedFields = store.entries[index].compact()
         openedGeneration = store.generation
-        draft = ["identityCount": String(initial.outgoing.count)]
+        draft = EditorDraftSeeds.shared.emailPasswords(identityCount: Int32(initial.outgoing.count))
         openSurface("emailPasswordEdit", keepDraft: true)
     }
 
     private func openEmailSettingsEditor(index: Int) {
-        guard store.entries.indices.contains(index),
-              store.isRevealed(store.entries[index]),
-              let initial = try? SharedEmailEntryAdapter.settingsInput(store.entries[index]) else { return }
+        guard store.entries.indices.contains(index), store.isRevealed(store.entries[index]),
+              let initial = try? SharedEmailEntryAdapter.portableSettingsInput(store.entries[index]) else { return }
         editorIndex = index
         openedFields = store.entries[index].compact()
         openedGeneration = store.generation
-        draft = [
-            "accountName": initial.accountName ?? "",
-            "protocol": String(initial.protocolMode),
-            "inHost": initial.incoming.host,
-            "inPort": initial.incoming.port,
-            "inEnc": String(initial.incoming.encryption),
-            "inUser": initial.incoming.username,
-            "inAuth": initial.incoming.authentication ?? "0",
-            "identityCount": String(initial.outgoing.count),
-            "removableIndices": initial.removableIdentities.sorted().map(String.init).joined(separator: ",")
-        ]
-        for (idx, conn) in initial.outgoing.enumerated() {
-            draft["outHost:\(idx)"] = conn.host
-            draft["outPort:\(idx)"] = conn.port
-            draft["outEnc:\(idx)"] = String(conn.encryption)
-            draft["outUser:\(idx)"] = conn.username
-            draft["outAuth:\(idx)"] = conn.authentication ?? "0"
-        }
-        if let senders = initial.identities {
-            for (idx, sender) in senders.enumerated() {
-                draft["outName:\(idx)"] = sender.name
-                draft["outAddr:\(idx)"] = sender.address
-            }
-        }
+        draft = EditorDraftSeeds.shared.emailSettings(initial: initial)
         openSurface("emailSettingsEdit", keepDraft: true)
     }
 
@@ -748,31 +660,22 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         openedGeneration = store.generation
         let isArchive = entry.kind == .passwordArchive
         let commonEdit = !isArchive && SharedPasswordEntryAdapter.supportsCommonEdit(entry)
-        draft = [
-            "issuer": entry.issuer,
-            "label": entry.label,
-            "tags": entry.tags.joined(separator: "\n"),
-            "thumbnail": entry.thumbnail,
-            "archiveMode": isArchive ? "true" : "false",
-            "customColumnsMode": (!isArchive && !commonEdit) ? "true" : "false",
-            "archiveSizeBytes": String(entry.passwordArchiveBytes?.count ?? 0),
+        let fields = (try? entry.passwordFields().items) ?? []
+        draft = EditorDraftSeeds.shared.passwordSnapshot(metadata: [
+            "issuer": entry.issuer, "label": entry.label, "thumbnail": entry.thumbnail,
             "url": (try? entry.passwordFields().value(PasswordCsvExport.fieldURL)) ?? "",
-            "username": (try? entry.passwordFields().value(PasswordCsvExport.fieldUsername)) ?? "",
-            "password": ""
-        ]
-        if !isArchive, let fields = try? entry.passwordFields() {
-            let coreNames: Set<String> = ["url", "username", "password"]
-            let pwNames: Set<String> = ["password", "pass", "login_password", "passphrase", "pwd", "secret"]
-            var extraIdx = 0
-            for item in fields.items {
-                let norm = item.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                if commonEdit && coreNames.contains(norm) { continue }
-                let secret = !commonEdit && pwNames.contains(norm)
-                draft["pwColVal:\(extraIdx)"] = secret ? "" : item.value
-                extraIdx += 1
-            }
-        }
+            "username": (try? entry.passwordFields().value(PasswordCsvExport.fieldUsername)) ?? ""
+        ], fields: fields.map { PortableEmailField(name: $0.name, value: $0.value, kind: "TEXT") },
+            commonEdit: commonEdit, archive: isArchive, archiveBytes: Int32(entry.passwordArchiveBytes?.count ?? 0))
         openSurface("passwordEdit:\(index)", keepDraft: true)
+    }
+
+    private func openCreator(_ defaults: EntryCreationDefaults) {
+        switch defaults.mode {
+        case .email: openEmailCreator()
+        case .password: openPasswordCreator()
+        default: openEditor(index: nil, kind: EntryKind(rawValue: defaults.kind) ?? .totp)
+        }
     }
 
     private func openPasswordCreator() {
@@ -780,62 +683,16 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         passwordEditIndex = nil
         openedFields = nil
         openedGeneration = nil
-        draft = [
-            "issuer": "",
-            "url": "",
-            "username": "",
-            "password": "",
-            "note": "",
-            "tags": "",
-            "thumbnail": ""
-        ]
+        draft = EditorDraftSeeds.shared.passwordCreate()
         openSurface("passwordCreate", keepDraft: true)
     }
 
-    private func openEmailEditor(index: Int?) {
-        editorIndex = index
-        draft = [:]
-        if let index, store.entries.indices.contains(index),
-           let account = try? store.entries[index].emailAccount() {
-            let entry = store.entries[index]
-            openedFields = entry.compact()
-            let primary = account.identities.first ?? [:]
-            draft["name"] = account.account["name"]?.stringValue ?? ""
-            draft["address"] = account.address
-            draft["inHost"] = account.account["host"]?.stringValue ?? ""
-            draft["inPort"] = String(account.account["port"]?.intValue ?? 993)
-            draft["inEnc"] = String(account.account["encryption"]?.intValue ?? 0)
-            draft["inProto"] = String(account.account["protocol"]?.intValue ?? 0)
-            draft["inAuth"] = String(account.account["auth_type"]?.intValue ?? 1)
-            draft["inUser"] = account.account["user"]?.stringValue ?? ""
-            draft["inPass"] = ""
-            draft["outHost"] = primary["host"]?.stringValue ?? ""
-            draft["outPort"] = String(primary["port"]?.intValue ?? 465)
-            draft["outEnc"] = String(primary["encryption"]?.intValue ?? 0)
-            draft["outAuth"] = String(primary["auth_type"]?.intValue ?? 1)
-            draft["outUser"] = primary["user"]?.stringValue ?? ""
-            draft["outPass"] = ""
-            draft["tags"] = entry.tags.joined(separator: ", ")
-            draft["thumbnail"] = entry.thumbnail
-        } else {
-            draft["name"] = ""
-            draft["address"] = ""
-            draft["inHost"] = ""
-            draft["inPort"] = "993"
-            draft["inEnc"] = "0"
-            draft["inProto"] = "0"
-            draft["inAuth"] = "1"
-            draft["inUser"] = ""
-            draft["inPass"] = ""
-            draft["outHost"] = ""
-            draft["outPort"] = "465"
-            draft["outEnc"] = "0"
-            draft["outAuth"] = "1"
-            draft["outUser"] = ""
-            draft["outPass"] = ""
-            draft["tags"] = ""
-            draft["thumbnail"] = ""
-        }
+    private func openEmailCreator() {
+        editorIndex = nil
+        passwordEditIndex = nil
+        openedFields = nil
+        openedGeneration = nil
+        draft = EditorDraftSeeds.shared.emailCreate()
         openSurface("emailEditor", keepDraft: true)
     }
 
@@ -845,7 +702,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         draft = [:]
         let entry = index.flatMap { store.entries.indices.contains($0) ? store.entries[$0] : nil }
         openedFields = entry?.compact()
-        draft["type"] = kind.rawValue
+        openedGeneration = entry == nil ? nil : store.generation
         draft["issuer"] = entry?.issuer ?? ""
         draft["label"] = entry?.label ?? ""
         draft["hiddenLabel"] = entry?.hiddenLabel ?? ""
@@ -865,13 +722,15 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         default:
             draft["secret"] = entry?.secretBase32 ?? ""
         }
-        draft["digits"] = entry.map { String($0.digits) } ?? "6"
-        draft["period"] = entry.map { String($0.period) } ?? "30"
-        draft["counter"] = entry.map { String($0.counter) } ?? "0"
-        draft["algorithm"] = entry?.algorithm.rawValue ?? "SHA1"
+        if let entry {
+            draft["digits"] = String(entry.digits)
+            draft["period"] = String(entry.period)
+            draft["counter"] = String(entry.counter)
+            draft["algorithm"] = entry.algorithm.rawValue
+        }
         draft["pin"] = entry?.pin ?? ""
-        draft["tags"] = entry?.tags.joined(separator: ", ") ?? ""
         draft["thumbnail"] = entry?.thumbnail ?? ""
+        draft = EditorDraftSeeds.shared.manual(kind: kind.rawValue, values: draft)
         openSurface("editor", keepDraft: true)
     }
 
@@ -984,11 +843,15 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 summary.preferencesApplied = Int32(preview.applied)
                 summary.preferencesSkipped = Int32(preview.unknownKeys.count + preview.refusedKeys.count)
             } catch PreferencesExport.PreferencesError.wrongPlatform(let source, _) {
-                summary.preferencesError = "That preferences file was exported from \(source) and cannot be imported on iOS."
+                summary.preferencesFailure = .wrongPlatform
+                summary.preferencesSourcePlatform = source
+                summary.preferencesTargetPlatform = "iOS"
             } catch {
-                summary.preferencesError = VaultSentences.shared.controllerStrings().preferencesUnreadable
+                summary.preferencesFailure = .invalid
             }
             return controller.preferencesImportSurface(summary: summary)
+        case "plaintextExportConfirm":
+            return PlaintextExportPresentation.companion.defaultConsentSurface(consent: plaintextExportConsent)
         case "backupExportDialog":
             return controller.backupExportSurface()
         case "restore":
@@ -1002,8 +865,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return controller.otpFieldSurface(entryIndex: Int64(editorIndex ?? -1))
         case "counterEdit":
             return controller.otpFieldSurface(entryIndex: Int64(editorIndex ?? -1))
-        case "tagEdit":
-            return controller.tagsSurface(entryTags: store.entries.map { $0.tags })
         case "qr", "qrFromEdit": return qrSurface(key: key)
         case "fairEmailExportSelect", "thunderbirdExportSelect":
             return controller.emailExportSurface()
@@ -1029,7 +890,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             summary.archiveCandidates = store.entries.enumerated().compactMap { index, entry -> PortableExportCandidate? in
                 guard entry.kind == .passwordArchive else { return nil }
                 let label = AccountName.shared.named(issuer: entry.issuer, account: entry.label,
-                                                     unnamed: "Password archive")
+                                                     unnamed: VaultSentences.shared.operationStrings().passwordArchiveLabel)
                 return PortableExportCandidate(index: Int32(index), name: label)
             }
             return controller.archiveExportSurface(summary: summary)
@@ -1041,10 +902,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
     }
 
-    /// Host copy for an entry that carries neither an issuer nor a label: the phone's
-    /// `hardware_unnamed` resource and the desktop client's `DesktopHardwareCopy.UNNAMED`.
-    private static let hardwareUnnamedAccount = "Unnamed account"
-
     /// The name a seed-export row offers: the shared rule the phone and the desktop client already
     /// use, which drops an issuer that repeats the label, removes the invisible characters a name from
     /// a key, a QR or an import can carry, and bounds the result — a Swift join showed such a name
@@ -1054,7 +911,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func hardwareCopyName(_ entry: Entry) -> String {
         AccountName.shared.forCopy(issuer: entry.issuer, account: entry.label,
                                    type: entry.kind?.rawValue ?? "",
-                                   unnamed: VaultCoordinator.hardwareUnnamedAccount)
+                                   unnamed: VaultSentences.shared.hardwareStrings().unnamedAccount)
     }
 
     /// What the contract needs to draw one entry: values, flags and indexes, never a title or an order.
@@ -1072,9 +929,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         summary.kind = entry.kind?.rawValue ?? ""
         summary.issuer = entry.issuer
         summary.label = entry.label
-        summary.hiddenLabel = entry.hiddenLabel
+        summary.hiddenLabel = revealed ? entry.hiddenLabel : ""
         summary.thumbnail = entry.thumbnail
-        summary.tags = entry.tags
         summary.algorithm = entry.algorithm.rawValue
         summary.digits = Int32(entry.digits)
         summary.counter = entry.counter
@@ -1083,14 +939,19 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         summary.sshDestination = entry.sshConnection?.summary ?? ""
         let keys = try? entry.sshKeys()
         summary.sshPublicKey = keys?.publicKey ?? ""
-        summary.sshPrivateKey = keys?.privateKey ?? ""
-        summary.sshPassword = entry.sshConnection?.password ?? ""
+        summary.hasSshPrivateKey = !(keys?.privateKey ?? "").isEmpty
+        summary.hasSshPassword = !(entry.sshConnection?.password ?? "").isEmpty
+        summary.sshPrivateKey = revealed ? (keys?.privateKey ?? "") : ""
+        summary.sshPassword = revealed ? (entry.sshConnection?.password ?? "") : ""
         summary.revealed = revealed
         summary.hasOtpUri = store.otpUri(for: index) != nil
         summary.accountToCopy = entry.accountToCopy
         summary.passwordChoices = entry.passwordChoicesToCopy.map { $0.label }
-        summary.passwordColumns = ((try? entry.passwordFields())?.items ?? []).map { column in
-            PortableEntryColumn(name: column.name, value: column.value)
+        let columns = (try? entry.passwordFields())?.items ?? []
+        summary.hasPasswordValue = !(columns.first { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "password" }?.value ?? "").isEmpty
+        summary.hasUsernameValue = !(columns.first { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "username" }?.value ?? "").isEmpty
+        summary.passwordColumns = columns.map { column in
+            PortableEntryColumn(name: column.name, value: revealed ? column.value : "")
         }
         if entry.kind == .password, revealed,
            case .exportable(let dialect) = SharedPasswordEntryAdapter.support(entry) {
@@ -1120,9 +981,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         summary.supportedNfc = HardwareNativeOperation.supportsNFC
         summary.supportedUsb = HardwareNativeOperation.supportsUSBC
         summary.busy = hardwareBusy
-        summary.removalPhase = hardwareRemovalPhase
+        summary.enrollmentPhase = hardwareEnrollment?.phase ?? .input
+        summary.copyPhase = hardwareSeedCopy?.phase ?? .select
+        summary.removalPhase = hardwareRemoval?.phase ?? .confirm
         summary.fidoPin = draft["hardwareFidoPIN"] ?? ""
-        summary.transportStatus = hardwareTransportStatus
+        summary.showTransportAvailability = true
         summary.message = hardwareMessage
         summary.copyIndex = Int32(hardwareCopyIndex ?? -1)
         summary.copyName = hardwareCopyIndex.flatMap { store.entries.indices.contains($0) ? store.entries[$0] : nil }
@@ -1258,10 +1121,64 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return (side, chars)
     }
 
-    private func openDetails(at index: Int) {
-        guard store.entries.indices.contains(index) else { return }
+    private func editorEntryMatches(_ index: Int) -> Bool {
+        store.entries.indices.contains(index) && store.entries[index].compact() == openedFields && openedGeneration == store.generation
+    }
+
+    private func returnFromEditorChild() -> Bool {
+        guard controller.returnFromEditorChild(entryMatches: editorIndex.map(editorEntryMatches) ?? false,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else { return false }
         emailSecretsVisible = false
-        openSurface("details:\(index)")
+        presentation.updateSurface(state: surfaceState(surfaceKey))
+        return true
+    }
+
+    private func openEditorChild(_ action: EntryEditorAction, index: Int) -> Bool {
+        guard store.entries.indices.contains(index) else { return false }
+        guard controller.openEditorChild(action: action, entryIndex: Int64(index), entryMatches: editorEntryMatches(index),
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked && store.isRevealed(store.entries[index])) else { return false }
+        emailSecretsVisible = false
+        presentation.updateSurface(state: surfaceState(surfaceKey))
+        return true
+    }
+
+    /// Native identity and value extraction only; common policy selects modal/retained-child routing.
+    private func openEntryModal(action: String, index: Int) -> Bool {
+        guard store.entries.indices.contains(index),
+              PortableActionNavigation.shared.admitted(currentSurface: surfaceKey,
+                authorized: active && foreground && store.isUnlocked, submitting: controller.submitting,
+                surfaceGeneration: surfaceNavigation.generation, sessionGeneration: Int64(store.generation)) else { return false }
+        let entry = store.entries[index]
+        guard let plan = EntryModalPresentation.shared.plan(action: action, index: Int64(index),
+            kind: entry.kind?.rawValue ?? "", revealed: store.isRevealed(entry), hasQr: store.otpUri(for: index) != nil,
+            inEditor: controller.activeEditorKind != nil, authorized: active && foreground && store.isUnlocked,
+            submitting: controller.submitting) else { return false }
+        switch plan.effect {
+        case .editorChild:
+            guard let child = plan.childAction else { return false }
+            return openEditorChild(child, index: index)
+        case .edit:
+            openEntryEdit(at: index)
+        case .details:
+            emailSecretsVisible = false
+            passwordEditIndex = nil
+            openSurface(plan.surface)
+        case .qr:
+            editorIndex = index
+            openSurface(plan.surface, keepDraft: true)
+        case .pin, .counter, .thumbnail, .delete:
+            editorIndex = index
+            openedFields = entry.compact()
+            switch plan.effect {
+            case .pin: draft = ["pin": entry.pin]
+            case .counter: draft = ["counter": String(entry.counter)]
+            case .thumbnail: draft = ["thumbnail": entry.thumbnail]
+            default: break
+            }
+            openSurface(plan.surface, keepDraft: true)
+        default: return false
+        }
+        return true
     }
 
     // MARK: - Shared dialog callbacks
@@ -1283,26 +1200,16 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         noteActivity()
         defer { if active { refresh() } }
         if key == "dismiss" {
-            if surfaceKey == "qrFromEdit" {
-                openSurface("editor", keepDraft: true)
-                return nil
-            }
+            if returnFromEditorChild() { return nil }
             closeSurface()
             return nil
         }
         if key == "confirm" {
-            // A dialog opened in one session must never apply to a later one. Flow-specific
-            // surfaces keep their own epoch when they stage files or candidate lists.
-            if let epoch = surfaceEpoch,
-               ["passwordChange", "autoLock", "prefsExportConfirm", "prefsConfirm", "restore", "backupExportDialog",
-                "editor", "passwordCreate", "emailEditor", "emailEdit", "emailPasswordEdit", "emailSettingsEdit",
-                "delete", "tagEdit", "pinEdit", "counterEdit",
-                "biometricEnable", "uriImport", "fairEmailImport",
-                "fairEmailExportSelect", "thunderbirdExportSelect", "thunderbirdConfirm",
-                "cardLayout", "searchIncludes", "passwordImportChoice", "thumbnailEdit", "appearance"].contains(surfaceKey),
-               store.generation != epoch {
-                closeSurface()
-                return "The vault session changed. Close and reopen this dialog."
+            if returnFromEditorChild() { return nil }
+            let admission = controller.confirmSurfaceAdmission(sessionGeneration: Int64(store.generation))
+            guard admission.accepted else {
+                if admission.closeSurface { closeSurface() }
+                return admission.message.isEmpty ? nil : admission.message
             }
             return confirmSurface()
         }
@@ -1338,25 +1245,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             presentation.updateSurface(state: controller.deleteSurface(issuer: entry.issuer, label: entry.label))
             let saved = store.remove(at: Int(request.entryIndex))
             let completion = controller.completeDelete(request: request, saved: saved, safeError: store.message,
-                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
-            guard completion.accepted else { return nil }
-            if completion.closeSurface {
-                message(completion.message)
-                closeSurface()
-                return nil
-            }
-            return completion.message
-        case "tagEdit":
-            let selectedIndex = editorIndex ?? -1
-            let entryMatches = store.entries.indices.contains(selectedIndex)
-                && (openedFields == nil || store.entries[selectedIndex].compact() == openedFields)
-            guard let request = controller.beginTags(entryIndex: Int64(selectedIndex), entryMatches: entryMatches,
-                    sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
-                return controller.submitError.isEmpty ? nil : controller.submitError
-            }
-            presentation.updateSurface(state: controller.tagsSurface(entryTags: store.entries.map { $0.tags }))
-            let saved = store.setTags(at: Int(request.entryIndex), tags: request.tags)
-            let completion = controller.completeTags(request: request, saved: saved, safeError: store.message,
                 sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
             guard completion.accepted else { return nil }
             if completion.closeSurface {
@@ -1408,23 +1296,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
             return completion.message
         case "autoLock":
-            guard let request = controller.beginAutoLock(currentRelock: store.relockOnBackground,
-                    sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
-                return controller.submitError.isEmpty ? nil : controller.submitError
-            }
-            presentation.updateSurface(state: controller.autoLockSurface(
-                currentSeconds: Int64(store.inactivityLockSeconds), currentRelock: store.relockOnBackground))
-            let outcome: String
-            do {
-                try store.saveAutoLockSettings(seconds: Int(request.seconds), relockOnBackground: request.relockOnBackground)
-                outcome = "saved"
-            } catch VaultCryptoError.invalidParameters {
-                outcome = "invalid"
-            } catch {
-                outcome = "failed"
-            }
-            let completion = controller.completeAutoLock(request: request, outcome: outcome,
-                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
+            let port = SharedAutoLockPort(store: store, isAuthorized: { [weak self] in
+                self?.active == true && self?.foreground == true
+            })
+            let completion = AutoLockSubmission.shared.submit(controller: controller,
+                currentRelock: store.relockOnBackground, port: port)
             guard completion.accepted else { return nil }
             if completion.closeSurface {
                 message(completion.message)
@@ -1446,6 +1322,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return exportSshBossSelection()
         case "fairEmailExportSelect", "thunderbirdExportSelect":
             return submitEmailExport()
+        case "plaintextExportConfirm":
+            return submitPlaintextExport()
         case "backupExportDialog":
             guard let request = controller.beginBackupExport(sessionGeneration: Int64(store.generation),
                     authorized: active && foreground && store.isUnlocked) else {
@@ -1475,6 +1353,67 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return submitFileImport()
         default: closeSurface(); return nil
         }
+    }
+
+    private func submitBackupSnapshot(migrating: Bool) -> String? {
+        guard let request = controller.beginBackupSnapshot(migrating: migrating,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
+        }
+        presentation.updateSurface(state: controller.backupExportSurface())
+        let snapshot: VaultStore.ExportedBackup?
+        if request.mode == .migrateVaultCopy {
+            snapshot = request.takePassword().flatMap { store.migrateAndExportVaultSnapshot(password: $0) }
+        } else {
+            snapshot = store.exportVaultSnapshot()
+        }
+        let completion = controller.completeBackupExport(request: request, generated: snapshot != nil,
+            safeError: store.message, sessionGeneration: Int64(store.generation),
+            authorized: active && foreground && store.isUnlocked)
+        guard completion.accepted else { return nil }
+        if completion.closeSurface, let snapshot {
+            onExport(snapshot.data, snapshot.name)
+            closeSurface()
+            return nil
+        }
+        return completion.message
+    }
+
+    private func openPlaintextExport(kind: PlaintextExportKind, count: Int, position: Int = 1,
+                                     consent: PlaintextExportConsent? = nil, prepare: @escaping () -> (Data, String)?) {
+        openSurface("plaintextExportConfirm")
+        plaintextExportConsent?.close()
+        plaintextExportConsent = consent ?? PlaintextExportConsent(kind: kind, generation: Int64(store.generation),
+            revision: Int64(store.persistedRevision), count: Int32(count), selectedPosition: Int32(position), allAccounts: false)
+        preparePlaintextExport = prepare
+        refresh()
+    }
+
+    private func submitPlaintextExport() -> String? {
+        guard let consent = plaintextExportConsent, let prepare = preparePlaintextExport else { return nil }
+        let generation = store.generation
+        let revision = store.persistedRevision
+        var payload: (Data, String)?
+        func current() -> Bool {
+            active && foreground && store.isUnlocked && store.generation == generation &&
+                store.persistedRevision == revision && surfaceKey == "plaintextExportConfirm" && plaintextExportConsent === consent
+        }
+        let port = SharedPlaintextExportHandoffPort(generation: { Int64(self.store.generation) },
+            revision: { Int64(self.store.persistedRevision) }, authorized: {
+                self.store.checkInactivityAutoLock()
+                return current()
+            }, prepare: {
+                guard current() else { return false }
+                payload = prepare()
+                return payload != nil
+            }, handoff: {
+                guard current(), let exported = payload else { return false }
+                self.onExport(exported.0, exported.1)
+                return true // Native handoff only, not a successful save claim.
+            }, release: { payload = nil })
+        let completion = consent.execute(port: port)
+        if completion.closeSurface, plaintextExportConsent === consent { closeSurface() }
+        return nil
     }
 
     private func submitOtpField() -> String? {
@@ -1583,26 +1522,65 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
 
     private func submitPreferences() -> String? {
+        if surfaceKey == "appearance" {
+            let port = SharedAppearancePort(store: store, isAuthorized: { [weak self] in
+                self?.active == true && self?.foreground == true
+            })
+            let completion = AppearanceSubmission.shared.submit(controller: controller, port: port)
+            guard completion.accepted else { return nil }
+            if completion.closeSurface {
+                store.publishAppearance()
+                closeSurface()
+                openSurface("settings")
+                return nil
+            }
+            return completion.message
+        }
+        if surfaceKey == "cardLayout" {
+            let port = SharedCardDisplayPort(store: store, isAuthorized: { [weak self] in
+                self?.active == true && self?.foreground == true
+            })
+            let completion = CardDisplaySubmission.shared.submit(controller: controller, port: port)
+            guard completion.accepted else { return nil }
+            if completion.closeSurface {
+                store.reloadInactivityLock()
+                presentation.updateCardLayout(layout: store.cardLayout)
+                message(completion.message)
+                closeSurface()
+                return nil
+            }
+            return completion.message
+        }
+        if surfaceKey == "prefsExportConfirm" || surfaceKey == "prefsConfirm" {
+            let port = SharedPreferencesTransferPort(store: store, input: pendingImport, isAuthorized: { [weak self] in
+                self?.active == true && self?.foreground == true
+            })
+            let completion = PreferencesTransferSubmission.shared.submit(controller: controller, port: port)
+            guard completion.accepted else { return nil }
+            if completion.refreshDisplay {
+                store.reloadInactivityLock()
+                presentation.updateCardLayout(layout: store.cardLayout)
+            }
+            if completion.clearImport { pendingImport = Data() }
+            if completion.offerExport, let exported = port.exported {
+                onExport(exported, PreferencesTransferSubmission.shared.exportFilename())
+            }
+            if !completion.message.isEmpty, completion.closeSurface { message(completion.message) }
+            if completion.closeSurface { closeSurface(); return nil }
+            return completion.message
+        }
         guard let request = controller.beginPreferences(sessionGeneration: Int64(store.generation),
                 authorized: active && foreground && store.isUnlocked, hasImportData: !pendingImport.isEmpty) else {
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
         presentation.updateSurface(state: surfaceState(surfaceKey))
-        var exported: Data?
-        var importedCount: Int64 = 0
         let outcome: String
         do {
             switch request.operation {
-            case "appearance": try store.saveAppearance(values: request.values)
-            case "cardLayout": try store.saveCardDisplaySettings(request.values)
             case "searchIncludes":
                 store.setSearchIncludes(Set(request.selection.compactMap { SearchInclude(rawValue: $0) }))
             case "usedTokensNotice":
                 if request.rememberNotice { store.setUsedTokensDialogShown(true) }
-            case "prefsExportConfirm": exported = try SharedPreferences.export(store.preferencesPort).bytes
-            case "prefsConfirm":
-                let result = try SharedPreferences.apply(pendingImport, into: store.preferencesPort)
-                importedCount = Int64(result.applied)
             default: throw VaultCryptoError.invalidParameters
             }
             outcome = "saved"
@@ -1613,7 +1591,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         } catch {
             outcome = "failed"
         }
-        let completion = controller.completePreferences(request: request, outcome: outcome, importedCount: importedCount,
+        let completion = controller.completePreferences(request: request, outcome: outcome, importedCount: 0,
             sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
         guard completion.accepted else { return nil }
         if completion.refreshDisplay {
@@ -1621,12 +1599,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             presentation.updateCardLayout(layout: store.cardLayout)
         }
         if completion.clearImport { pendingImport = Data() }
-        if completion.offerExport, let exported { onExport(exported, request.exportFilename) }
         if !completion.message.isEmpty, completion.closeSurface { message(completion.message) }
         if completion.closeSurface {
             closeSurface()
-            // The dialog was drawn over the settings page; re-emit it so the appearance row reads the new value.
-            if request.operation == "appearance" { openSurface("settings") }
             return nil
         }
         return completion.message
@@ -1728,12 +1703,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let saved: Bool
             if request.creating {
                 saved = store.addPasswordEntry(issuer: fields["issuer"] ?? "", url: fields["url"] ?? "",
-                    username: fields["username"] ?? "", password: fields["password"] ?? "", note: fields["note"] ?? "",
-                    tags: request.tags, thumbnail: request.thumbnail)
+                    username: fields["username"] ?? "", password: fields["password"] ?? "", note: fields["note"] ?? "", thumbnail: request.thumbnail)
             } else {
                 guard let entry else { throw EntryError.invalidParameters }
-                let replacement = try SharedPasswordEntryAdapter.edit(entry, draft: fields,
-                    tags: request.tags, thumbnail: request.thumbnail)
+                let replacement = try SharedPasswordEntryAdapter.edit(entry, draft: fields, thumbnail: request.thumbnail)
                 saved = store.update(at: Int(request.entryIndex), with: replacement)
             }
             if !saved { safeError = store.message }
@@ -1869,11 +1842,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let saved: Bool
             if request.creating {
                 let account = try SharedEmailEntryAdapter.manualAccount(draft: fields)
-                saved = store.addEmailAccount(account, tags: request.tags, thumbnail: request.thumbnail)
+                saved = store.addEmailAccount(account, thumbnail: request.thumbnail)
             } else {
                 guard let entry else { throw EntryError.invalidParameters }
                 let account = try SharedEmailEntryAdapter.manualAccount(existing: entry, draft: fields)
-                var built = try SharedEntryDraftAdapter.email(account: account, tags: request.tags)
+                var built = try SharedEntryDraftAdapter.email(account: account)
                 built = try SharedEntryDraftAdapter.preservingMetadata(of: entry, in: built)
                 if !request.thumbnail.isEmpty {
                     built = try SharedEntryMutationAdapter.setThumbnail(built, name: request.thumbnail)
@@ -1918,26 +1891,24 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
-        presentation.updateSurface(state: controller.emailExportSurface())
+        guard let consent = controller.confirmEmailExportSelection(request: request,
+                currentRevision: Int64(store.persistedRevision), sessionGeneration: Int64(store.generation),
+                authorized: active && foreground && store.isUnlocked) else {
+            return controller.submitError.isEmpty ? nil : controller.submitError
+        }
         let indices = request.indices.compactMap { Int($0) }
-        var backup: VaultStore.ExportedBackup?
-        if active && foreground && store.isUnlocked && Int64(store.generation) == request.authority &&
-                Int64(store.persistedRevision) == request.revision && indices.count == request.indices.count &&
-                indices.allSatisfy({ store.entries.indices.contains($0) }) {
-            let selected = indices.map { store.entries[$0] }
-            backup = request.operation == "fairEmailExportSelect" ? store.exportFairEmailBackup(selected: selected)
-                : store.exportThunderbirdBackup(selected: selected)
+        openPlaintextExport(kind: consent.kind, count: indices.count, consent: consent) { [weak self] in
+            guard let self, self.active && self.foreground && self.store.isUnlocked,
+                    Int64(self.store.generation) == request.authority,
+                    Int64(self.store.persistedRevision) == request.revision,
+                    indices.count == request.indices.count,
+                    indices.allSatisfy({ self.store.entries.indices.contains($0) }) else { return nil }
+            let selected = indices.map { self.store.entries[$0] }
+            let backup = request.operation == "fairEmailExportSelect" ? self.store.exportFairEmailBackup(selected: selected)
+                : self.store.exportThunderbirdBackup(selected: selected)
+            return backup.map { ($0.data, $0.name) }
         }
-        let completion = controller.completeEmailExport(request: request, generated: backup != nil, safeError: store.message,
-            currentRevision: Int64(store.persistedRevision), sessionGeneration: Int64(store.generation),
-            authorized: active && foreground && store.isUnlocked)
-        guard completion.accepted else { return nil }
-        if completion.closeSurface, let backup {
-            onExport(backup.data, backup.name)
-            closeSurface()
-            return nil
-        }
-        return completion.message
+        return nil
     }
 
     private func previewRestore() -> String? {
@@ -2019,8 +1990,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         var saved = false
         do {
             guard let fields = request.takeFields() else { throw EntryError.invalidParameters }
-            let built = try SharedEntryDraftAdapter.submit(existing: entry, kind: request.kind, fields: fields,
-                tags: request.tags, thumbnail: request.thumbnail)
+            let built = try SharedEntryDraftAdapter.submit(existing: entry, kind: request.kind, fields: fields, thumbnail: request.thumbnail)
             if request.creating {
                 saved = store.add(built)
             } else {
@@ -2046,7 +2016,52 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func surfaceAction(_ key: String) -> String? {
         let parts = key.split(separator: ":", maxSplits: 1).map(String.init)
         guard let command = parts.first else { return nil }
+        if let route = PortableActionNavigation.shared.route(action: command, currentSurface: surfaceKey,
+            authorized: active && foreground && store.isUnlocked, submitting: controller.submitting,
+            surfaceGeneration: surfaceNavigation.generation, sessionGeneration: Int64(store.generation)) {
+            if route.cancelPayload { payloadImport.cancel() }
+            if route.closeCurrent { closeSurface() }
+            if route.clearDraft { draft = [:] }
+            if let surface = route.surface { openSurface(surface, keepDraft: route.keepDraft) }
+            if let picker = route.picker { onImport(picker) }
+            return nil
+        }
+        if ExportSelectionPresentation.shared.handles(action: command) {
+            let snapshot = store.passwordExportPlan()
+            let sshCandidates = store.entries.filter { $0.kind == .sshKey || $0.kind == .password }.count
+            let selection = ExportSelectionPresentation.shared.plan(action: command,
+                browserGroups: Int32(snapshot.groups.count), foreignPasswords: Int32(snapshot.foreignPasswords),
+                archives: Int32(snapshot.archives), sshBossCandidates: Int32(sshCandidates),
+                authorized: active && foreground && store.isUnlocked, submitting: controller.submitting,
+                currentSurface: surfaceKey, surfaceGeneration: surfaceNavigation.generation,
+                sessionGeneration: Int64(store.generation), words: VaultSentences.shared.exportStrings())
+            guard selection.accepted, let surface = selection.surface else {
+                return selection.message.isEmpty ? nil : selection.message
+            }
+            if selection.requiresSshBossSnapshot {
+                closeSurface()
+                controller.openSshBossExport(candidates: store.entries.enumerated().map {
+                    PortableInterchangeCandidate(index: Int32($0.offset), kind: $0.element.kind?.rawValue ?? "",
+                        label: SshBossCandidatePresentation.shared.name(issuer: $0.element.issuer, account: $0.element.label))
+                }, revision: Int64(store.persistedRevision), generation: Int64(store.generation))
+                presentation.updateSurface(state: controller.sshBossExportSurface())
+            } else {
+                openSurface(surface)
+            }
+            return nil
+        }
+        if let creation = EntryEditorRouting.shared.creationAction(action: command) {
+            guard PortableActionNavigation.shared.admitted(currentSurface: surfaceKey,
+                authorized: active && foreground && store.isUnlocked, submitting: controller.submitting,
+                surfaceGeneration: surfaceNavigation.generation, sessionGeneration: Int64(store.generation)) else { return nil }
+            openCreator(creation)
+            return nil
+        }
         let index = parts.count > 1 ? Int(parts[1]) : (editorIndex ?? passwordEditIndex)
+        if EntryModalPresentation.shared.handles(action: command) {
+            guard let index else { return VaultSentences.shared.operationStrings().entryChanged }
+            return openEntryModal(action: command, index: index) ? nil : VaultSentences.shared.operationStrings().entryChanged
+        }
         if command == "sshBossExportSelect", let index {
             _ = controller.toggleSshBossExport(index: Int64(index))
             return nil
@@ -2055,30 +2070,32 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let subparts = parts[1].split(separator: ":").compactMap { Int($0) }
             guard subparts.count == 2,
                   store.entries.indices.contains(subparts[0]) else {
-                return "The entry changed."
+                return VaultSentences.shared.operationStrings().entryChanged
             }
             let choices = store.entries[subparts[0]].passwordChoicesToCopy
             guard choices.indices.contains(subparts[1]) else {
-                return "That password choice is no longer available."
+                return VaultSentences.shared.operationStrings().passwordChoiceUnavailable
             }
             let item = choices[subparts[1]]
-            guard !item.secret.isEmpty else { return "This entry has no password to copy." }
+            guard !item.secret.isEmpty else { return VaultSentences.shared.operationStrings().noPasswordToCopy }
             copySecret(item.secret, label: item.label, at: subparts[0])
             closeSurface()
             return nil
         }
         if command == "copyAccount", let index {
-            guard store.entries.indices.contains(index) else { return "The entry changed." }
+            guard store.entries.indices.contains(index) else { return VaultSentences.shared.operationStrings().entryChanged }
             copyAccount(at: index)
             closeSurface()
             return nil
         }
         if command == "copyEntryPassword", let index {
-            guard store.entries.indices.contains(index) else { return "The entry changed." }
+            guard store.entries.indices.contains(index) else { return VaultSentences.shared.operationStrings().entryChanged }
             let choices = store.entries[index].passwordChoicesToCopy
-            guard !choices.isEmpty else { return "This entry has no password to copy." }
-            if Set(choices.map(\.secret)).count == 1, let first = choices.first {
-                copySecret(first.secret, label: "Password", at: index)
+            guard !choices.isEmpty else { return VaultSentences.shared.operationStrings().noPasswordToCopy }
+            if PasswordCopyPresentation.shared.route(choiceCount: Int32(choices.count),
+                allValuesEqual: choices.allSatisfy { $0.secret == choices.first?.secret }) == .copyFirst,
+               let first = choices.first {
+                copySecret(first.secret, label: VaultSentences.shared.operationStrings().password, at: index)
                 closeSurface()
             } else {
                 openSurface("copySelect:password:\(index)")
@@ -2091,11 +2108,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                   store.entries.indices.contains(subparts[0]),
                   let account = try? store.entries[subparts[0]].emailAccount(),
                   account.identities.indices.contains(subparts[1]) else {
-                return "The entry changed."
+                return VaultSentences.shared.operationStrings().entryChanged
             }
             let secret = account.identities[subparts[1]]["password"]?.stringValue ?? ""
-            guard !secret.isEmpty else { return "This identity has no outgoing password to copy." }
-            copySecret(secret, label: "Outgoing #\(subparts[1] + 1) password", at: subparts[0])
+            guard !secret.isEmpty else { return VaultSentences.shared.operationStrings().noOutgoingPasswordToCopy }
+            copySecret(secret, label: EntryCopyPresentation.shared.outgoingLabel(position: Int32(subparts[1] + 1), words: VaultSentences.shared.operationStrings()), at: subparts[0])
             closeSurface()
             return nil
         }
@@ -2108,34 +2125,34 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return nil
         }
         if command == "archiveExportSelect" || command == "exportArchive", let index {
-            guard let archive = store.exportPasswordArchive(at: index) else {
-                return store.message ?? "The password archive could not be exported."
+            guard store.entries.indices.contains(index) else { return VaultSentences.shared.operationStrings().entryChanged }
+            openPlaintextExport(kind: .archive, count: 1, position: index + 1) { [weak self] in
+                guard let exported = self?.store.exportPasswordArchive(at: index) else { return nil }
+                return (exported.data, exported.name)
             }
-            onExport(archive.data, archive.name)
-            closeSurface()
             return nil
         }
         if command == "exportPasswordCsv", let index {
             guard store.entries.indices.contains(index),
-                  case .exportable(let dialect) = SharedPasswordEntryAdapter.support(store.entries[index]),
-                  let exported = store.exportBrowserPasswordsCsvGroup(indices: [index], dialect: dialect) else {
-                return store.message ?? "The browser password CSV could not be written."
+                  case .exportable(let dialect) = SharedPasswordEntryAdapter.support(store.entries[index]) else {
+                return VaultSentences.shared.operationStrings().entryChanged
             }
-            onExport(exported.data, exported.name)
-            closeSurface()
+            openPlaintextExport(kind: .passwords, count: 1) { [weak self] in
+                guard let exported = self?.store.exportBrowserPasswordsCsvGroup(indices: [index], dialect: dialect) else { return nil }
+                return (exported.data, exported.name)
+            }
             return nil
         }
         if command == "pwGroup", let index {
             let plan = store.passwordExportPlan()
             guard plan.groups.indices.contains(index) else {
-                return "The password export group changed. Reopen the export dialog."
+                return VaultSentences.shared.operationStrings().exportGroupChanged
             }
             let group = plan.groups[index]
-            guard let exported = store.exportBrowserPasswordsCsvGroup(indices: group.indices, dialect: group.dialect) else {
-                return store.message ?? "The browser password CSV could not be written."
+            openPlaintextExport(kind: .passwords, count: group.indices.count, position: index + 1) { [weak self] in
+                guard let exported = self?.store.exportBrowserPasswordsCsvGroup(indices: group.indices, dialect: group.dialect) else { return nil }
+                return (exported.data, exported.name)
             }
-            onExport(exported.data, exported.name)
-            closeSurface()
             return nil
         }
         if command == "passwordImportMode", parts.count > 1 {
@@ -2145,7 +2162,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         if command == "link", parts.count > 1 {
             // The catalog is the whole truth about where an About link may lead.
             guard AboutLinkTrust.isKnownLink(parts[1]), let url = URL(string: parts[1]) else {
-                return "Unsupported link."
+                return VaultSentences.shared.operationStrings().unsupportedLink
             }
             onOpenLink(url)
             return nil
@@ -2158,12 +2175,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return nil
         }
         switch command {
-        case "about", "autoLock", "passwordChange", "settings", "backups", "uriImport", "storageLocation", "cardLayout", "searchIncludes", "appearance":
-            openSurface(command)
-            return nil
-        case "automaticBackup":
-            openSurface("automaticBackup")
-            return nil
         case "automaticEnable":
             return submitAutomaticBackup(action: "enable")
         case "automaticChooseFolder":
@@ -2179,86 +2190,103 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             automaticBackup.runNow()
             return nil
         case "hardwareSeedCopy":
-            hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil
-            hardwareBusy = false; hardwareMessage = ""
+            cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil
+            hardwareMessage = ""
             openSurface("hardwareSeedCopy")
+            hardwareSeedCopy = HardwareSeedCopyFlow(generation: Int64(store.generation), candidateCount: Int32(store.entries.count))
             return nil
         case "hardwareSeedSelect":
             guard surfaceKey == "hardwareSeedCopy", !hardwareBusy, surfaceEpoch == store.generation,
-                  let index = index, store.entries.indices.contains(index),
-                  let kind = store.entries[index].kind,
-                  OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(store.entries[index].digits),
-                      period: Int64(store.entries[index].period), counter: store.entries[index].counter, issuer: store.entries[index].issuer, account: store.entries[index].label) != nil else { return "Reopen account selection." }
+                  let index, store.entries.indices.contains(index),
+                  let flow = hardwareSeedCopy,
+                  flow.select(port: seedCopyAuthority(flow, index: index), index: Int32(index)) else { return VaultSentences.shared.hardwareStrings().reopenSeedSelection }
             hardwareCopyIndex = index; hardwareCopyFields = store.entries[index].compact()
             draft["hardwareSeedConsent"] = "false"; draft["hardwareSeedTouch"] = "true"
             return nil
         case "hardwareSeedNFC", "hardwareSeedUSB":
             guard surfaceKey == "hardwareSeedCopy", !hardwareBusy, surfaceEpoch == store.generation,
                   let index = hardwareCopyIndex, store.entries.indices.contains(index),
-                  store.entries[index].compact() == hardwareCopyFields else { return "The account changed. Reopen selection." }
-            guard draft["hardwareSeedConsent"] == "true" else { return "Explicit seed-export authorization is required." }
-            draft["hardwareSeedConsent"] = "false"
+                  store.entries[index].compact() == hardwareCopyFields,
+                  let flow = hardwareSeedCopy else { return VaultSentences.shared.hardwareStrings().seedAccountChanged }
             let password = draft.removeValue(forKey: "hardwareSeedPassword") ?? ""
+            let authority = seedCopyAuthority(flow, index: index)
+            guard flow.beginWrite(port: authority, passwordLength: Int32(password.utf16.count),
+                    consent: draft["hardwareSeedConsent"] == "true") else { return VaultSentences.shared.hardwareStrings().seedAuthorizationRequired }
+            draft["hardwareSeedConsent"] = "false"
             let touch = draft["hardwareSeedTouch"] != "false"
-            let generation = store.generation
-            hardwareBusy = true; hardwareMessage = ""
+            guard flow.start(port: authority) else { return nil }
+            hardwareMessage = ""
             hardwareWriter.copy(store.entries[index], transport: command == "hardwareSeedNFC" ? .nfc : .usbC,
                 password: password, requireTouch: touch) { [weak self] error in
-                guard let self = self, self.active, self.store.isUnlocked, self.store.generation == generation,
-                      self.surfaceKey == "hardwareSeedCopy" else { return }
-                self.hardwareBusy = false
-                self.hardwareMessage = error ?? VaultSentences.shared.hardwareStrings().seedDone
+                guard let self, self.hardwareSeedCopy === flow,
+                      flow.complete(port: authority, outcome: error == nil ? .copied : .uncertain) else { return }
+                self.hardwareMessage = flow.completionMessage(nativeError: error, words: VaultSentences.shared.hardwareStrings()) ?? ""
                 self.refresh()
             }
             return nil
         case "hardwareEnroll", "hardwareRemove":
-            hardwareRemovalPhase = .confirm
-            hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareMessage = ""
+            hardwareRemoval?.close()
+            cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareMessage = ""
             openSurface(command)
+            hardwareRemoval = command == "hardwareRemove" ? HardwareRemovalFlow(generation: Int64(store.generation)) : nil
+            refresh()
             return nil
         case "hardwareEnrollNFC", "hardwareEnrollUSB":
-            guard surfaceKey == "hardwareEnroll", !hardwareBusy, surfaceEpoch == store.generation else { return "Reopen enrollment for this vault session." }
+            guard surfaceKey == "hardwareEnroll", !hardwareBusy, surfaceEpoch == store.generation else { return VaultSentences.shared.hardwareStrings().reopenEnrollment }
             let pin = draft.removeValue(forKey: "hardwareFidoPIN") ?? ""
-            let generation = store.generation
+            let flow = hardwareEnrollment ?? HardwareEnrollmentFlow(generation: Int64(store.generation))
+            hardwareEnrollment = flow
+            let authority = SharedHardwareCommandAuthority(generation: { [weak self] in Int64(self?.store.generation ?? -1) }, authorized: { [weak self] in
+                guard let self else { return false }
+                self.store.checkInactivityAutoLock()
+                return self.active && self.foreground && self.store.isUnlocked && self.surfaceKey == "hardwareEnroll" && self.hardwareEnrollment === flow
+            })
+            let ticket = flow.reserve(port: authority, pinLength: Int32(pin.utf16.count))
+            guard ticket != 0 else { return VaultSentences.shared.hardwareStrings().reopenEnrollment }
             do {
                 var ownedKey = try store.hardwareEnrollmentKey()
                 defer { ownedKey.resetBytes(in: 0..<ownedKey.count) }
-                hardwareBusy = true; hardwareMessage = ""
+                guard flow.start(ticket: ticket, currentGeneration: Int64(store.generation), permitted: authority.authorized()) else { return nil }
+                hardwareMessage = ""
                 hardwareFido.enroll(transport: command == "hardwareEnrollNFC" ? .nfc : .usbC, pin: pin, vaultKey: ownedKey) { [weak self] envelope, error in
-                    guard let self = self, self.active, self.store.isUnlocked, self.store.generation == generation,
-                          self.surfaceKey == "hardwareEnroll" else { return }
-                    self.hardwareBusy = false
-                    if let envelope = envelope {
-                        do { try self.store.installHardwareUnlockEnvelope(envelope); self.hardwareMessage = VaultSentences.shared.hardwareStrings().enrollDone }
-                        catch { self.hardwareMessage = VaultSentences.shared.hardwareStrings().enrollRecordUnsaved }
-                    } else { self.hardwareMessage = error ?? VaultSentences.shared.hardwareStrings().enrollFailed }
+                    guard let self, self.hardwareEnrollment === flow,
+                          flow.beginCompletion(ticket: ticket, port: authority) else { return }
+                    let saved: Bool
+                    if let envelope {
+                        do { try self.store.installHardwareUnlockEnvelope(envelope); saved = true }
+                        catch { saved = false }
+                    } else { saved = false }
+                    guard flow.complete(ticket: ticket, port: authority, success: saved) else { return }
+                    self.hardwareMessage = flow.completionMessage(envelopeReceived: envelope != nil, nativeError: error,
+                        words: VaultSentences.shared.hardwareStrings())
                     self.refresh()
                 }
-            } catch { return "The vault key is unavailable. Unlock with its password and try again." }
-            return nil
-        case "hardwareRemoveConfirm":
-            guard surfaceKey == "hardwareRemove", !hardwareBusy, surfaceEpoch == store.generation,
-                  hardwareRemovalPhase == .confirm else { return "Reopen this operation." }
-            hardwareRemovalPhase = .removing
-            do {
-                try store.removeHardwareUnlockEnvelope()
-                hardwareRemovalPhase = .removed
-                hardwareMessage = VaultSentences.shared.hardwareStrings().removeDone
             } catch {
-                hardwareRemovalPhase = .failed
-                hardwareMessage = VaultSentences.shared.hardwareStrings().removeRecordFailed
-                return hardwareMessage
+                _ = flow.fail(ticket: ticket)
+                return VaultSentences.shared.hardwareStrings().vaultKeyUnavailable
             }
             return nil
+        case "hardwareRemoveConfirm":
+            guard let removal = hardwareRemoval,
+                  removal.beginSnapshot(currentGeneration: Int64(store.generation), permitted:
+                      active && store.isUnlocked && surfaceKey == "hardwareRemove" &&
+                          !hardwareBusy && surfaceEpoch == store.generation) else { return VaultSentences.shared.hardwareStrings().reopenOperation }
+            let success: Bool
+            do { try store.removeHardwareUnlockEnvelope(); success = true }
+            catch { success = false }
+            guard removal.complete(success: success, currentGeneration: Int64(store.generation),
+                permitted: active && store.isUnlocked && surfaceKey == "hardwareRemove") else { return nil }
+            hardwareMessage = removal.message(words: VaultSentences.shared.hardwareStrings())
+            return success ? nil : hardwareMessage
         case "hardwareOath":
-            hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
+            cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
             openSurface("hardwareOath")
             return nil
         case "hardwareNFC", "hardwareUSB":
             return runHardware(command == "hardwareNFC" ? .nfc : .usbC)
         case "hardwareRenameSelect":
             guard surfaceKey == "hardwareOath", !hardwareBusy, let index = index,
-                  hardwareAccounts.indices.contains(index), hardwareAccounts[index].canRename else { return "Read the key again." }
+                  hardwareAccounts.indices.contains(index), hardwareAccounts[index].canRename else { return VaultSentences.shared.hardwareStrings().readAgain }
             draft.removeValue(forKey: "hardwareDeleteIndex")
             draft.removeValue(forKey: "hardwareDeleteConfirmation")
             clearHardwareRenameDraft()
@@ -2268,18 +2296,22 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return nil
         case "hardwareRenameConfirm":
             guard surfaceKey == "hardwareOath", !hardwareBusy,
-                  draft["hardwareRenameConfirmation"] == "RENAME",
                   let selected = draft["hardwareRenameIndex"].flatMap(Int.init),
-                  hardwareAccounts.indices.contains(selected) else { return "Select an account and type RENAME." }
+                  hardwareAccounts.indices.contains(selected) else { return VaultSentences.shared.hardwareStrings().renameConfirmationRequired }
             let issuer = draft["hardwareRenameIssuer"] ?? ""
             let name = draft["hardwareRenameName"] ?? ""
+            guard HardwareInteractionPolicy.shared.canRename(busy: hardwareBusy,
+                capable: hardwareAccounts[selected].canRename, name: name,
+                confirmation: draft["hardwareRenameConfirmation"] ?? "") else {
+                return VaultSentences.shared.hardwareStrings().renameConfirmationRequired
+            }
             guard hardwareAccounts[selected].permitsRename(issuer: issuer, account: name) else {
-                return "Use an unambiguous account/issuer fitting the 64-byte hardware ID limit, including period prefix. No controls or colon in issuer."
+                return VaultSentences.shared.hardwareStrings().renameRefused
             }
             return runHardware(hardwareTransport, account: hardwareAccounts[selected], rename: .init(issuer: issuer, account: name))
         case "hardwareDeleteSelect":
             guard surfaceKey == "hardwareOath", !hardwareBusy, let index = index,
-                  hardwareAccounts.indices.contains(index) else { return "Read the key again." }
+                  hardwareAccounts.indices.contains(index) else { return VaultSentences.shared.hardwareStrings().readAgain }
             clearHardwareRenameDraft()
             draft["hardwareDeleteIndex"] = String(index)
             draft.removeValue(forKey: "hardwareDeleteConfirmation")
@@ -2288,73 +2320,36 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return nil
         case "hardwareDeleteConfirm":
             guard surfaceKey == "hardwareOath", !hardwareBusy,
-                  draft["hardwareDeleteConfirmation"] == "DELETE",
                   let selected = draft["hardwareDeleteIndex"].flatMap(Int.init),
-                  hardwareAccounts.indices.contains(selected) else { return "Select an account and type DELETE." }
+                  hardwareAccounts.indices.contains(selected) else { return VaultSentences.shared.hardwareStrings().deleteConfirmationRequired }
+            guard HardwareInteractionPolicy.shared.canDelete(busy: hardwareBusy,
+                confirmation: draft["hardwareDeleteConfirmation"] ?? "") else {
+                return VaultSentences.shared.hardwareStrings().deleteConfirmationRequired
+            }
             return runHardware(hardwareTransport, account: hardwareAccounts[selected], deleteConfirmed: true)
         case "hardwareCalculate":
-            guard let index = index, hardwareAccounts.indices.contains(index) else { return "Read the key again." }
+            guard let index = index, hardwareAccounts.indices.contains(index) else { return VaultSentences.shared.hardwareStrings().readAgain }
             return runHardware(hardwareTransport, account: hardwareAccounts[index])
         case "hardwareCopy":
             guard surfaceKey == "hardwareOath", !hardwareBusy,
-                  let code = hardwareCode, let expires = hardwareCodeExpiry, expires > Date() else { return "Code expired." }
-            guard IosClipboard.shared.writeCodeUntil(code: code, expiresAtEpochSeconds: expires.timeIntervalSince1970) else { return "Code expired." }
+                  let code = hardwareCode, let expires = hardwareCodeExpiry, expires > Date() else { return VaultSentences.shared.hardwareStrings().codeExpired }
+            guard IosClipboard.shared.writeCodeUntil(code: code, expiresAtEpochSeconds: expires.timeIntervalSince1970) else { return VaultSentences.shared.hardwareStrings().codeExpired }
             hardwareMessage = VaultSentences.shared.hardwareStrings().codeCopied
             return nil
-        case "hideIssuer":
-            let issuerHidden = store.setHideIssuer(!store.hideIssuer)
-            message(issuerHidden ? (store.hideIssuer ? "Issuer titles hidden while concealed." : "Issuer titles shown while concealed.")
-                                : VaultSentences.shared.preferenceStrings().settingSaveFailed)
-            return nil
-        case "backupTimestamp":
-            let timestamped = store.setBackupAppendDateTime(!store.backupAppendDateTime)
-            message(timestamped ? (store.backupAppendDateTime ? "Backup filenames will include timestamps." : "Backup filenames will omit timestamps.")
-                              : VaultSentences.shared.preferenceStrings().settingSaveFailed)
+        case "hideIssuer", "backupTimestamp":
+            let current = command == "hideIssuer" ? store.hideIssuer : store.backupAppendDateTime
+            guard let plan = PreferenceTogglePresentation.shared.plan(action: command, currentValue: current) else { return nil }
+            let saved = command == "hideIssuer" ? store.setHideIssuer(plan.nextValue) : store.setBackupAppendDateTime(plan.nextValue)
+            message(plan.completion(saved: saved, words: VaultSentences.shared.preferenceStrings()))
             return nil
         case "passwordImportPreview":
             return previewFileImport()
-        case "archiveExport":
-            guard store.entries.contains(where: { $0.kind == .passwordArchive }) else {
-                return "There are no stored password archives in this vault."
-            }
-            openSurface("archiveExport")
-            return nil
-        case "switchToManualEditor":
-            openEditor(index: nil, kind: .totp)
-            return nil
-        case "switchToPasswordEditor":
-            openPasswordCreator()
-            return nil
-        case "switchToEmailEditor":
-            openEmailEditor(index: nil)
-            return nil
-        case "switchToUriImport":
-            payloadImport.cancel()
-            openSurface("uriImport")
-            return nil
-        case "type":
-            let offerable = SharedEntryDraftAdapter.offerableKinds
-            let current = EntryKind(rawValue: draft["type"] ?? "") ?? editorKind
-            let next = offerable[((offerable.firstIndex(of: current) ?? 0) + 1) % offerable.count]
-            draft["type"] = next.rawValue
-            return nil
-        case "emailCycleProto":
-            let current = Int(draft["inProto"] ?? "0") ?? 0
-            draft["inProto"] = current == 1 ? "0" : "1"
-            return nil
-        case "emailCycleInEnc":
-            let current = Int(draft["inEnc"] ?? "0") ?? 0
-            draft["inEnc"] = String((current + 1) % 3)
-            return nil
-        case "emailCycleOutEnc":
-            let current = Int(draft["outEnc"] ?? "0") ?? 0
-            draft["outEnc"] = String((current + 1) % 3)
+        case "type", "emailCycleProto", "emailCycleInEnc", "emailCycleOutEnc":
+            _ = controller.cycleEditorOption(action: command, fallbackKind: editorKind.rawValue,
+                sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked)
             return nil
         case "toggleEmailSecrets":
             emailSecretsVisible.toggle()
-            return nil
-        case "prefsExport":
-            openSurface("prefsExportConfirm")
             return nil
         case "biometric":
             if store.biometricUnlockEnabled { store.disableBiometricUnlock(); closeSurface() }
@@ -2363,18 +2358,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "aboutLink":
             return nil
 
-        case "sshBossImport":
-            closeSurface(); onImport("sshBoss"); return nil
-        case "sshBossExport":
-            guard store.entries.contains(where: { $0.kind == .sshKey || $0.kind == .password }) else {
-                return "There are no SSH keys or password entries in this vault."
-            }
-            closeSurface()
-            controller.openSshBossExport(candidates: store.entries.enumerated().map {
-                PortableInterchangeCandidate(index: Int32($0.offset), kind: $0.element.kind?.rawValue ?? "", label: $0.element.label)
-            }, revision: Int64(store.persistedRevision), generation: Int64(store.generation))
-            presentation.updateSurface(state: controller.sshBossExportSurface())
-            return nil
         case "sshBossKey":
             guard controller.acceptsSshBossSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else { return nil }
             onImport("sshBossKey")
@@ -2394,40 +2377,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return previewRestore()
         case "fairEmailPreview":
             return previewFileImport()
-        case "qrCamera":
-            if surfaceKey != "uriImport" {
-                closeSurface()
-            }
-            onImport("qrCamera")
-            return nil
-        case "qrImageFromTools":
-            payloadImport.cancel()
-            openSurface("uriImport")
-            onImport("qrImage")
-            return nil
-        case "qrImage":
-            payloadImport.cancel()
-            onImport("qrImage")
-            return nil
-        case "qrImageDiscard":
-            payloadImport.cancel()
-            return nil
         case "qrImageImport":
             return publishPayloadCompletion(payloadImport.submitImage(port: self, allowAdditional: draft["allowAdditional"] == "true"))
-        case "backupImport", "csvImport", "importPasswordsCsv", "prefsImport",
-             "fairEmailImport", "thunderbirdImport":
-            // File selection stays native; the shared compose form asks for credentials.
-            closeSurface()
-            let kind: String
-            switch command {
-            case "prefsImport": kind = "preferences"
-            case "importPasswordsCsv": kind = "passwordsCsv"
-            case "fairEmailImport": kind = "fairEmail"
-            case "thunderbirdImport": kind = "thunderbird"
-            default: kind = "backup"
-            }
-            onImport(kind)
-            return nil
         case "fairEmailExport":
             openEmailExport(operation: "fairEmailExportSelect")
             return nil
@@ -2435,42 +2386,12 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             openEmailExport(operation: "thunderbirdExportSelect")
             return nil
         case "migrateVaultSnapshot":
-            guard surfaceKey == "backupExportDialog" else { return "Open the backup form first." }
-            let password = draft.removeValue(forKey: "migrationPassword") ?? ""
-            guard let snapshot = store.migrateAndExportVaultSnapshot(password: password) else {
-                return store.message ?? "Migration requires the current vault recovery password."
-            }
-            onExport(snapshot.data, snapshot.name)
-            closeSurface()
-            return nil
+            return submitBackupSnapshot(migrating: true)
         case "vaultSnapshot":
-            guard surfaceKey == "backupExportDialog", let snapshot = store.exportVaultSnapshot() else {
-                return store.message ?? "Open the backup form and unlock the vault first."
-            }
-            draft.removeValue(forKey: "backupPassword"); draft.removeValue(forKey: "backupConfirm")
-            onExport(snapshot.data, snapshot.name)
-            closeSurface()
-            return nil
-        case "backupExport":
-            draft = [:]
-            openSurface("backupExportDialog", keepDraft: true)
-            return nil
-        case "csvExport":
-            let plan = store.passwordExportPlan()
-            if !plan.groups.isEmpty || plan.foreignPasswords > 0 || plan.archives > 0 {
-                draft = [:]
-                openSurface("passwordExport", keepDraft: true)
-                return nil
-            }
-            guard let csv = store.exportBrowserPasswordsCsv() else {
-                return store.message ?? "No browser passwords could be exported."
-            }
-            onExport(csv.data, ExportFileNames.browserPasswords)
-            closeSurface()
-            return nil
+            return submitBackupSnapshot(migrating: false)
         case "copy", "copyNote", "copyPublic", "copyPrivate", "copySshPassword",
              "copyPassword", "copyUsername", "copyImapPassword", "copySmtpPassword":
-            guard let index, store.entries.indices.contains(index) else { return "The entry changed." }
+            guard let index, store.entries.indices.contains(index) else { return VaultSentences.shared.operationStrings().entryChanged }
             let entry = store.entries[index]
             if command == "copy" {
                 copyCode(at: index)
@@ -2478,101 +2399,41 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 return nil
             }
             var secret = ""
-            var label = "Value"
+            guard let label = EntryCopyPresentation.shared.label(command: command,
+                words: VaultSentences.shared.operationStrings()) else { return nil }
             switch command {
-            case "copyNote": secret = entry.noteText ?? ""; label = "Note"
-            case "copyPublic": secret = (try? entry.sshKeys().publicKey) ?? ""; label = "Public key"
-            case "copyPrivate": secret = (try? entry.sshKeys().privateKey) ?? ""; label = "Private key"
-            case "copySshPassword": secret = entry.sshConnection?.password ?? ""; label = "SSH password"
+            case "copyNote": secret = entry.noteText ?? ""
+            case "copyPublic": secret = (try? entry.sshKeys().publicKey) ?? ""
+            case "copyPrivate": secret = (try? entry.sshKeys().privateKey) ?? ""
+            case "copySshPassword": secret = entry.sshConnection?.password ?? ""
             case "copyImapPassword":
                 secret = (try? entry.emailAccount().account["password"]?.stringValue) ?? ""
-                label = "Incoming password"
             case "copySmtpPassword":
                 secret = (try? entry.emailAccount().identities.first?["password"]?.stringValue) ?? ""
-                label = "Outgoing password"
             case "copyPassword", "copyUsername":
                 if let fields = try? entry.passwordFields() {
                     let wanted = command == "copyPassword" ? "password" : PasswordCsvExport.fieldUsername
                     secret = fields.items.first { $0.name.lowercased() == wanted.lowercased() }?.value ?? ""
                 }
-                label = command == "copyPassword" ? "Password" : "User name"
             default: break
             }
-            guard !secret.isEmpty else { return "This entry has no \(label.lowercased()) to copy." }
+            guard !secret.isEmpty else { return EntryCopyPresentation.shared.unavailable(label: label, words: VaultSentences.shared.operationStrings()) }
             copySecret(secret, label: label, at: index)
             closeSurface()
             return nil
         case "reveal":
-            guard let index else { return "The entry changed." }
+            guard let index else { return VaultSentences.shared.operationStrings().entryChanged }
             store.toggleReveal(at: index)
             closeSurface()
             return nil
         case "step":
-            guard let index else { return "The entry changed." }
-            if store.advanceCounter(at: index) { message("Counter stepped. Copy the new code.") }
-            else { return store.message ?? "This entry has no counter." }
+            guard let index else { return VaultSentences.shared.operationStrings().entryChanged }
+            if store.advanceCounter(at: index) { message(VaultSentences.shared.operationStrings().counterStepped) }
+            else { return store.message ?? VaultSentences.shared.operationStrings().counterUnavailable }
             closeSurface()
             return nil
-        case "details":
-            guard let index, store.entries.indices.contains(index),
-                  store.isRevealed(store.entries[index]) else {
-                return "The entry changed."
-            }
-            passwordEditIndex = nil
-            openDetails(at: index)
-            return nil
-        case "tags":
-            guard let index, store.entries.indices.contains(index) else { return "The entry changed." }
-            passwordEditIndex = nil
-            editorIndex = index
-            openedFields = store.entries[index].compact()
-            draft = ["tags": store.entries[index].tags.joined(separator: ", ")]
-            openSurface("tagEdit", keepDraft: true)
-            return nil
-        case "thumbnail":
-            guard let index, store.entries.indices.contains(index) else { return "The entry changed." }
-            editorIndex = index
-            openedFields = store.entries[index].compact()
-            draft = ["thumbnail": store.entries[index].thumbnail]
-            openSurface("thumbnailEdit", keepDraft: true)
-            return nil
-        case "pin":
-            guard let index, store.entries.indices.contains(index),
-                  store.entries[index].kind == .motp else { return "The entry changed." }
-            editorIndex = index
-            openedFields = store.entries[index].compact()
-            draft = ["pin": store.entries[index].pin]
-            openSurface("pinEdit", keepDraft: true)
-            return nil
-        case "counter":
-            guard let index, store.entries.indices.contains(index),
-                  store.entries[index].kind == .hotp else { return "The entry changed." }
-            editorIndex = index
-            openedFields = store.entries[index].compact()
-            draft = ["counter": String(store.entries[index].counter)]
-            openSurface("counterEdit", keepDraft: true)
-            return nil
-        case "qr":
-            guard let index, store.otpUri(for: index) != nil else { return "This entry has no QR link." }
-            editorIndex = index
-            openSurface("qr", keepDraft: true)
-            return nil
-        case "qrFromEdit":
-            guard let index = editorIndex, store.otpUri(for: index) != nil else { return "This entry has no QR link." }
-            draft["showingQr"] = "true"
-            return nil
         case "closeQrFromEdit":
-            draft.removeValue(forKey: "showingQr")
-            return nil
-        case "edit":
-            guard let index, store.entries.indices.contains(index) else { return "The entry changed." }
-            openEntryEdit(at: index)
-            return nil
-        case "delete":
-            guard let index, store.entries.indices.contains(index) else { return "The entry changed." }
-            editorIndex = index
-            openedFields = store.entries[index].compact()
-            openSurface("delete", keepDraft: true)
+            _ = returnFromEditorChild()
             return nil
         default: return nil
         }
@@ -2840,41 +2701,97 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         refresh()
     }
 
-    private var hardwareTransportStatus: String {
-        let nfc = HardwareNativeOperation.supportsNFC ? "available" : "unavailable"
-        let usb = HardwareNativeOperation.supportsUSBC ? "available" : "unavailable"
-        return "NFC: \(nfc). USB-C smart-card: \(usb). Connected-key protocol support is checked separately. "
-    }
-
     private func clearHardwareRenameDraft() {
         for key in ["hardwareRenameIndex", "hardwareRenameIssuer", "hardwareRenameName", "hardwareRenameConfirmation"] {
             draft.removeValue(forKey: key)
         }
     }
 
+    private func seedCopyAuthority(_ flow: HardwareSeedCopyFlow, index: Int) -> SharedHardwareCommandAuthority {
+        SharedHardwareCommandAuthority(generation: { [weak self] in Int64(self?.store.generation ?? -1) }, authorized: { [weak self] in
+            guard let self, self.active, self.foreground, self.store.isUnlocked,
+                  self.surfaceKey == "hardwareSeedCopy", self.hardwareSeedCopy === flow,
+                  self.store.entries.indices.contains(index), let kind = self.store.entries[index].kind else { return false }
+            let entry = self.store.entries[index]
+            if flow.selected == Int32(index) && entry.compact() != self.hardwareCopyFields { return false }
+            return OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(entry.digits), period: Int64(entry.period),
+                counter: entry.counter, issuer: entry.issuer, account: entry.label) != nil
+        })
+    }
+
+    private func cancelHardwareSeedCopy() {
+        let interrupted = hardwareSeedCopy?.close(words: VaultSentences.shared.hardwareStrings())
+        hardwareSeedCopy = nil
+        hardwareWriter.cancel()
+        if let interrupted {
+            toast = interrupted
+            toastExpiry = Date().addingTimeInterval(SharedFeedback.shared.durationSeconds)
+        }
+    }
+
+    private func cancelHardwareEnrollment() {
+        hardwareEnrollment?.close()
+        hardwareEnrollment = nil
+        hardwareFido.cancel()
+    }
+
+    private func cancelHardwareOath() {
+        let interrupted = hardwareOathCommand?.close(words: VaultSentences.shared.hardwareStrings())
+        hardwareOathCommand = nil
+        hardwareReader.cancel()
+        if let interrupted {
+            hardwareMessage = interrupted
+            toast = interrupted
+            toastExpiry = Date().addingTimeInterval(SharedFeedback.shared.durationSeconds)
+        }
+    }
+
     private func runHardware(_ transport: HardwareOathReader.Transport, account: HardwareOathReader.Account? = nil, deleteConfirmed: Bool = false, rename: HardwareOathReader.Rename? = nil) -> String? {
-        guard active, store.isUnlocked, surfaceKey == "hardwareOath", !hardwareBusy else { return nil }
+        guard active, foreground, store.isUnlocked, surfaceKey == "hardwareOath", !hardwareBusy else { return nil }
         let consent = draft["hardwareCounterConsent"] == "true"
-        guard rename != nil || deleteConfirmed || account?.counterBased != true || consent else { return VaultSentences.shared.hardwareStrings().oathConsentRequired }
+        let operation = HardwareOathOperationPolicy.shared.operation(renaming: rename != nil, deleting: deleteConfirmed)
+        let flow = hardwareOathCommand ?? HardwareOathCommandFlow(generation: Int64(store.generation))
+        hardwareOathCommand = flow
+        let authority = SharedHardwareCommandAuthority(generation: { [weak self] in Int64(self?.store.generation ?? -1) }, authorized: { [weak self] in
+            guard let self else { return false }
+            self.store.checkInactivityAutoLock()
+            return self.active && self.foreground && self.store.isUnlocked && self.surfaceKey == "hardwareOath" && self.hardwareOathCommand === flow
+        })
         let password = draft.removeValue(forKey: "hardwarePassword") ?? ""
+        let ticket = flow.begin(port: authority, operation: operation, counterBased: account?.counterBased == true,
+            counterConsent: consent, passwordLength: Int32(password.utf16.count))
+        guard ticket != 0 else { return VaultSentences.shared.hardwareStrings().oathConsentRequired }
         draft.removeValue(forKey: "hardwareDeleteIndex")
         draft.removeValue(forKey: "hardwareDeleteConfirmation")
         clearHardwareRenameDraft()
-        draft["hardwareCounterConsent"] = "false" // One operation, never sticky permission.
-        let generation = store.generation
+        draft["hardwareCounterConsent"] = "false"
         hardwareTransport = transport
-        hardwareBusy = true; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
+        hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
+        if flow.retireAccounts { hardwareAccounts = [] }
         hardwareReader.start(transport, password: password, account: account, allowCounterAdvance: consent, deleteConfirmed: deleteConfirmed, rename: rename) { [weak self] result, error in
-            guard let self = self, self.active, self.store.isUnlocked,
-                self.store.generation == generation, self.surfaceKey == "hardwareOath" else { return }
-            self.hardwareBusy = false
-            if let result = result {
-                self.hardwareAccounts = result.accounts
-                self.hardwareCode = result.code; self.hardwareCodeExpiry = result.expires
+            guard let self, self.hardwareOathCommand === flow else { return }
+            let completion = flow.complete(ticket: ticket, port: authority,
+                outcome: result != nil && error == nil ? .success : .failed,
+                accountsEmpty: result?.accounts.isEmpty == true, nativeError: error,
+                words: VaultSentences.shared.hardwareStrings())
+            guard completion.accepted else {
+                // A rejected old ticket must not touch a newer listing. The common owner only
+                // asks for retirement when this exact in-flight result lost its authority.
+                if completion.clearAccounts {
+                    self.hardwareAccounts = []; self.hardwareCode = nil; self.hardwareCodeExpiry = nil
+                    self.hardwareMessage = completion.message ?? ""
+                    self.refresh()
+                }
+                return
             }
-            if deleteConfirmed { self.hardwareAccounts = [] }
-            if rename != nil { self.hardwareAccounts = [] }
-            self.hardwareMessage = error ?? (rename != nil ? VaultSentences.shared.hardwareStrings().renameDone : deleteConfirmed ? VaultSentences.shared.hardwareStrings().deleteDone : result?.accounts.isEmpty == true ? VaultSentences.shared.hardwareStrings().oathEmpty : VaultSentences.shared.hardwareStrings().oathReady)
+            if let result {
+                self.hardwareAccounts = completion.clearAccounts ? [] : result.accounts
+                self.hardwareCode = completion.publishCode ? result.code : nil
+                self.hardwareCodeExpiry = completion.publishCode ? result.expires : nil
+            } else {
+                self.hardwareAccounts = []; self.hardwareCode = nil; self.hardwareCodeExpiry = nil
+            }
+            self.hardwareMessage = completion.message ?? ""
             self.refresh()
         }
         return nil
@@ -2885,9 +2802,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         closeSurface()
         nativeRequestID = UUID()
         active = false
+        hardwareRemoval?.close(); hardwareRemoval = nil
         cardIdentities = [:]; displayedEntries = [:]
         automaticBackup.disable(); automaticFolder = nil
-        hardwareWriter.cancel(); hardwareCopyIndex = nil; hardwareCopyFields = nil; hardwareFido.cancel(); hardwareReader.cancel(); hardwareBusy = false; hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
+        cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
         backupChanges?.cancel(); backupChanges = nil
         sessionChanges?.cancel(); sessionChanges = nil
         draft = [:]

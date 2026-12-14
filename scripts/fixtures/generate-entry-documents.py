@@ -36,7 +36,7 @@ valid = []
 for kind, payload in payloads.items():
     row = dict(secret=b32(payload), issuer='Synthetic 😀', label=kind + ' example', digits=6,
                type=kind, algorithm='SHA256', thumbnail='Default', last_used=9007199254740993,
-               used_frequency=7, tags=['ordered', 'duplicate', 'duplicate'], hidden_label='Synthetic hidden',
+               used_frequency=7, hidden_label='Synthetic hidden',
                details_visible=True, extension_null=None,
                extension_object={'future': [True, None, {'large_integer': 9007199254740995, 'fraction': 1.25}]})
     if kind == 'TOTP': row['period'] = 45
@@ -51,7 +51,7 @@ invalid = [dict(name='missing-secret', document='[{"label":"missing"}]'),
            dict(name='unknown-kind', document=compact([dict(base, type='FUTURE')])),
            dict(name='fractional-digits', document=compact([dict(base, digits=6.5)])),
            dict(name='counter-overflow', document=compact([dict(base, type='HOTP', counter=2**63)])),
-           dict(name='invalid-tag-type', document=compact([dict(base, tags=[None])])),
+           dict(name='invalid-issuer-type', document=compact([dict(base, issuer=42)])),
            dict(name='valid-prefix-invalid-tail', document=compact([base, {}])),
            dict(name='duplicate-field', document='[{"secret":"ON4W45DIMV2GSYY=","label":"x","label":"y"}]'),
            dict(name='trailing-document', document=compact([base]) + '[]')]

@@ -14,15 +14,15 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import java.util.Locale
 
 class EntryListTest {
-    private fun entry(label: String, issuer: String = "", tags: List<String> = emptyList()): Entry =
+    private fun entry(label: String, issuer: String = ""): Entry =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, issuer, label,
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList(tags))
+            TokenCalculator.HashAlgorithm.SHA1)
 
     private fun populatedList(): EntryList {
         val list = EntryList()
-        list.addEntry(entry("github", "GitHub", listOf("work")))
-        list.addEntry(entry("aws", "Amazon", listOf("work", "cloud")))
-        list.addEntry(entry("forum", "Meta", listOf("personal")))
+        list.addEntry(entry("github", "GitHub"))
+        list.addEntry(entry("aws", "Amazon"))
+        list.addEntry(entry("forum", "Meta"))
         list.addEntry(entry("bank", "MyBank"))
         return list
     }
@@ -148,25 +148,9 @@ class EntryListTest {
         assertEquals(4, list.getEntries().size)
     }
 
-    @Test
-    fun allTagsAreCollected() {
-        val tags = populatedList().getAllTags().sorted()
-        assertEquals(listOf("cloud", "personal", "work"), tags)
-    }
 
-    @Test
-    fun tagCountsCountEveryEntryOnceEvenWhenATagRepeats() {
-        val list = EntryList()
-        // A repeated tag is accepted by the URI parser and by imported documents, so a single
-        // entry must still count as one entry per tag in the drawer.
-        list.addEntry(entry("github", "GitHub", listOf("work", "work")))
-        list.addEntry(entry("aws", "Amazon", listOf("work", "cloud")))
 
-        val counts = list.getTagCounts()
-        assertEquals(2, counts["work"])
-        assertEquals(1, counts["cloud"])
-        assertEquals(2, counts.size)
-    }
+
 
     @Test
     fun searchMatchesSelectedFieldsCaseInsensitively() {
@@ -178,7 +162,6 @@ class EntryListTest {
 
         assertEquals(listOf("github"), labels("GitH", listOf(Constants.SearchIncludes.LABEL)))
         assertEquals(listOf("github"), labels("Hub", listOf(Constants.SearchIncludes.ISSUER)))
-        assertEquals(listOf("github", "aws"), labels("work", listOf(Constants.SearchIncludes.TAGS)))
         // An empty constraint returns everything; a non-matching one nothing.
         assertEquals(4, labels("", listOf(Constants.SearchIncludes.LABEL)).size)
         assertEquals(0, labels("zzz", listOf(Constants.SearchIncludes.LABEL, Constants.SearchIncludes.ISSUER)).size)
@@ -193,7 +176,7 @@ class EntryListTest {
             // Turkish folds "I" to "ı"; a locale-sensitive match would miss these.
             Locale.setDefault(Locale.forLanguageTag("tr-TR"))
             val list = EntryList()
-            list.addEntry(entry("Instagram", "Istanbul", listOf("INVOICE")))
+            list.addEntry(entry("Instagram", "Istanbul"))
 
             fun labels(constraint: String, includes: List<Constants.SearchIncludes>): List<String> =
                 list.getFilteredEntries(constraint, includes, Constants.SortMode.UNSORTED)
@@ -201,7 +184,6 @@ class EntryListTest {
 
             assertEquals(listOf("Instagram"), labels("instagram", listOf(Constants.SearchIncludes.LABEL)))
             assertEquals(listOf("Instagram"), labels("ISTANBUL", listOf(Constants.SearchIncludes.ISSUER)))
-            assertEquals(listOf("Instagram"), labels("invoice", listOf(Constants.SearchIncludes.TAGS)))
             // The Turkish dotted/dotless pair still matches in either spelling.
             assertEquals(listOf("Instagram"), labels("ınstagram", listOf(Constants.SearchIncludes.LABEL)))
         } finally {
@@ -209,25 +191,7 @@ class EntryListTest {
         }
     }
 
-    @Test
-    fun tagFilteringSupportsOrAndAndAndTagless() {
-        val list = populatedList()
-        val unsorted = Constants.SortMode.UNSORTED
 
-        fun labels(tags: List<String>, noTags: Boolean, mode: Constants.TagFunctionality): List<String> =
-            list.getEntriesFilteredByTags(tags, noTags, mode, unsorted).map { it.getLabel() }
-
-        assertEquals(listOf("github", "aws"), labels(listOf("work"), false, Constants.TagFunctionality.OR))
-        assertEquals(listOf("aws"), labels(listOf("work", "cloud"), false, Constants.TagFunctionality.AND))
-        assertEquals(listOf("github", "aws", "forum"), labels(listOf("work", "personal"), false, Constants.TagFunctionality.OR))
-        // The AND rule also admits entries carrying more than the requested tags.
-        assertEquals(listOf("github", "aws"), labels(listOf("work"), false, Constants.TagFunctionality.AND))
-        // Tagless entries are admitted only when requested; OR still requires one of the
-        // selected tags for entries that carry tags.
-        assertEquals(listOf("bank"), labels(emptyList(), true, Constants.TagFunctionality.OR))
-        assertEquals(listOf("github", "aws", "bank"), labels(listOf("work"), true, Constants.TagFunctionality.OR))
-        assertEquals(0, labels(emptyList(), false, Constants.TagFunctionality.OR).size)
-    }
 
     @Test
     fun sortingUsesTheSelectedMode() {

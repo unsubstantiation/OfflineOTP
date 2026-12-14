@@ -46,9 +46,9 @@ class SharedUriImportTest(unittest.TestCase):
         strings = STRINGS.read_text(encoding="utf-8")
         self.assertIn('name="toast_invalid_qr_code"', strings)
 
-    def test_the_tag_picker_counts_come_from_the_live_adapter(self):
+    def test_the_retired_tag_picker_is_absent(self):
         main = MAIN
-        self.assertIn("setTagCounts(", main, "the drawer still shows live per-tag counts")
+        self.assertNotIn("setTagCounts(", main)
 
 
 if __name__ == "__main__":

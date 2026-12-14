@@ -34,6 +34,7 @@ class HardwareEnrollmentConvergenceTest(unittest.TestCase):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         route = host[host.index('case "hardwareEnrollNFC", "hardwareEnrollUSB":'):host.index('case "hardwareRemoveConfirm":')]
         for guard in ('surfaceKey == "hardwareEnroll", !hardwareBusy, surfaceEpoch == store.generation',
-                      'draft.removeValue(forKey: "hardwareFidoPIN")', 'self.store.generation == generation',
-                      'self.surfaceKey == "hardwareEnroll"', 'installHardwareUnlockEnvelope'):
+                      'draft.removeValue(forKey: "hardwareFidoPIN")', 'flow.reserve(port: authority,',
+                      'self.surfaceKey == "hardwareEnroll"', 'flow.beginCompletion(ticket: ticket, port: authority)',
+                      'flow.complete(ticket: ticket, port: authority, success: saved)', 'installHardwareUnlockEnvelope'):
             self.assertIn(guard, route)

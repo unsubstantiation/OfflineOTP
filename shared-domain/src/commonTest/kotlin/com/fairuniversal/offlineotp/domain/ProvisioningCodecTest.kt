@@ -16,10 +16,9 @@ class ProvisioningCodecTest {
         assertEquals(expected, result.error)
     }
     @Test fun metadataDecodingAndUnknownParametersRemainCompatible() {
-        success("otpauth://totp/Example:alice%40example.test?secret=$seed&issuer=Example&tags=work&tags=personal&image=ignored") {
+        success("otpauth://totp/Example:alice%40example.test?secret=$seed&issuer=Example&image=ignored") {
             assertEquals("alice@example.test", it.label)
             assertEquals("Example", it.issuer)
-            assertEquals(listOf("work", "personal"), it.tags)
             assertEquals(30, it.period)
             assertEquals(6, it.digits)
         }
@@ -52,25 +51,24 @@ class ProvisioningCodecTest {
         error("otpauth://totp/x?secret=$seed&algorithm=MD5", ProvisioningError.INVALID_ALGORITHM)
         error("otpauth://steam/x?secret=$seed&digits=6", ProvisioningError.INVALID_PARAMETERS)
         error("otpauth://totp/" + "x".repeat(16384), ProvisioningError.INPUT_TOO_LONG)
-        error("otpauth://totp/x?secret=$seed&" + (0..32).joinToString("&") { "tags=t$it" }, ProvisioningError.TOO_MANY_TAGS)
     }
     @Test fun serializerPreservesFieldOrderEscapingAndAllOtpKinds() {
-        val links = listOf("otpauth://totp/Example:alice%40example.test?secret=$seed&issuer=Example&tags=work",
+        val links = listOf("otpauth://totp/Example:alice%40example.test?secret=$seed&issuer=Example",
             "otpauth://totp/a+b?secret=$seed&issuer=Acme+Inc", "otpauth://totp/x?secret=$seed&period=60&digits=8&algorithm=SHA512",
             "otpauth://hotp/Acme:seed?secret=$seed&issuer=Acme&counter=3&digits=8&algorithm=SHA256",
             "otpauth://steam/z?secret=$seed", "otpauth://motp/w?secret=4c6f72656d697073756d")
         for (link in links) success(link) { first ->
             val bytes = first.secretBytesSnapshot()
             val encoded = try { ProvisioningCodec.encode(first.kind.name, bytes, first.period, first.digits, first.counter,
-                first.issuer, first.label, first.algorithm.name, first.tags)!! } finally { bytes.fill(0) }
+                first.issuer, first.label, first.algorithm.name)!! } finally { bytes.fill(0) }
             success(encoded) { second ->
                 assertEquals(first.kind, second.kind); assertEquals(first.issuer, second.issuer); assertEquals(first.label, second.label)
                 assertEquals(first.period, second.period); assertEquals(first.counter, second.counter); assertEquals(first.digits, second.digits)
-                assertEquals(first.algorithm, second.algorithm); assertEquals(first.tags, second.tags)
+                assertEquals(first.algorithm, second.algorithm)
             }
-            if (first.label == "alice@example.test") assertEquals("otpauth://totp/alice%40example.test?secret=$seed&issuer=Example&tags=work", encoded)
+            if (first.label == "alice@example.test") assertEquals("otpauth://totp/alice%40example.test?secret=$seed&issuer=Example", encoded)
             if (first.label == "a+b") assertEquals("otpauth://totp/a%2Bb?secret=$seed&issuer=Acme%20Inc", encoded)
         }
-        assertNull(ProvisioningCodec.encode("NOTE", byteArrayOf(1), 30, 6, 0, "", "", "SHA1", emptyList()))
+        assertNull(ProvisioningCodec.encode("NOTE", byteArrayOf(1), 30, 6, 0, "", "", "SHA1"))
     }
 }

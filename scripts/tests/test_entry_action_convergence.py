@@ -8,7 +8,7 @@ COMMON = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineot
 
 class EntryActionConvergenceTest(unittest.TestCase):
     def test_standalone_leaves_have_only_the_common_owner_as_a_caller(self):
-        leaves = ('SharedEntryPinDialog', 'EntryCounterDialog', 'TagsDialog', 'EntryDetailsDialog',
+        leaves = ('SharedEntryPinDialog', 'EntryCounterDialog', 'EntryDetailsDialog',
                   'SharedThumbnailPickerDialog', 'QrCodeDialog')
         for leaf in leaves:
             callers = []
@@ -18,7 +18,7 @@ class EntryActionConvergenceTest(unittest.TestCase):
                         callers.append(path.name)
             self.assertEqual(['EntryActionSurface.kt'], callers, leaf)
         owner = (COMMON / 'EntryActionSurface.kt').read_text()
-        for variant in ('Pin', 'Number', 'Tags', 'Artwork', 'Details', 'QrBitmap', 'QrMatrix'):
+        for variant in ('Pin', 'Number', 'Artwork', 'Details', 'QrBitmap', 'QrMatrix'):
             self.assertIn('is EntryActionSurface.' + variant + ' ->', owner)
         for forbidden in ('import android.', 'java.io.', 'DesktopEntryActions', 'VaultSession', 'EmailMaterial'):
             self.assertNotIn(forbidden, owner)
@@ -31,7 +31,6 @@ class EntryActionConvergenceTest(unittest.TestCase):
         self.assertNotIn('EntryActionSurfaceContent(', block)
         for value in ('kind = actionRequest.surface', 'detailsText = actionRequest.detailsText.takeIf { revealed }',
                       'if (revealed) actionRequest.qrMatrix?.bits.orEmpty() else ""',
-                      'submitTags(actionRequest, selectedStates, lifetime::checkActive)',
                       'submitThumbnail(actionRequest, chosen, lifetime::checkActive)',
                       'submitCounter(actionRequest, value, presenter.isRevealed(actionRequest.entryId), lifetime::checkActive)',
                       'entryActions.dismiss(actionRequest)'):
@@ -43,18 +42,15 @@ class EntryActionConvergenceTest(unittest.TestCase):
 
     def test_portable_requests_preserve_busy_errors_and_safe_qr_fallback(self):
         portable = (COMMON / 'SharedPortableSurface.kt').read_text()
-        for variant in ('Pin', 'Number', 'Tags', 'Artwork', 'Details', 'QrMatrix'):
+        for variant in ('Pin', 'Number', 'Artwork', 'Details', 'QrMatrix'):
             self.assertIn('EntryActionSurfaceContent(EntryActionSurface.' + variant + '(', portable)
         qr = portable.split('"qr", "qrFromEdit" ->', 1)[1].split('"archiveExport" ->', 1)[0]
         self.assertNotIn('PortableSurfaceDialog(', qr)
         self.assertIn('unavailableMessage =', qr)
         self.assertNotIn('matrixSize * matrixSize', qr)
-        tags = portable.split('"tagEdit" ->', 1)[1].split('"sort" ->', 1)[0]
-        self.assertIn('busy = dialog.busy', tags)
-        self.assertIn('dismissOnConfirm = false', tags)
         owner = (COMMON / 'EntryActionSurface.kt').read_text()
         for guard in ('matrixSize.toLong() * matrixSize', 'matrixSize in 1..1024',
-                      'catalogNames.distinct()', 'states.toMap()', 'tagCounts.toMap()',
+                      'catalogNames.distinct()',
                       'actions.toList()', 'active && !busy', 'EntryActionSurface(redacted)',
                       'LaunchedEffect(presentation.inputKey)'):
             self.assertIn(guard, owner)

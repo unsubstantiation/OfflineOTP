@@ -112,9 +112,9 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         submit = host.split('private func submitPreferences()', 1)[1].split('private func exportSshBossSelection()', 1)[0]
         for marker in ['controller.beginPreferences(', 'controller.completePreferences(', 'guard completion.accepted',
                        'if completion.refreshDisplay', 'if completion.clearImport', 'if completion.offerExport',
-                       'request.exportFilename', 'try store.saveCardDisplaySettings(request.values)']:
+                       'PreferencesTransferSubmission.shared.submit(controller: controller, port: port)', 'CardDisplaySubmission.shared.submit(controller: controller, port: port)']:
             self.assertIn(marker, submit)
-        self.assertLess(submit.index('guard completion.accepted'), submit.index('onExport(exported, request.exportFilename)'))
+        self.assertLess(submit.index('guard completion.accepted'), submit.index('onExport(exported, PreferencesTransferSubmission.shared.exportFilename())'))
         for retired in ['draft[', 'No changes were applied', 'settings imported.', 'Choose valid', 'The preferences could not']:
             self.assertNotIn(retired, submit)
         controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
@@ -157,21 +157,19 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
 
     def test_deletion_submission_is_shared_and_missing_identity_cannot_authorize_removal(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        submit = host.split('private func confirmSurface()', 1)[1].split('case "delete":', 1)[1].split('case "tagEdit":', 1)[0]
+        submit = host.split('private func confirmSurface()', 1)[1].split('case "delete":', 1)[1].split('case "thumbnailEdit":', 1)[0]
         for call in ['controller.beginDelete(', 'controller.completeDelete(', 'store.remove(at: Int(request.entryIndex))', 'openedFields != nil && store.entries[selectedIndex].compact() == openedFields', 'if submission.closeSurface { closeSurface() }']:
             self.assertIn(call, submit)
         for retired in ['Entry removed.', 'The entry could not be removed.', 'The entry changed.']:
             self.assertNotIn(retired, submit)
         self.assertIn('controller.deleteSurface(', host)
 
-    def test_tag_submit_is_shared_while_host_checks_entry_identity_and_executes_write(self):
+    def test_tag_submit_route_and_native_writer_are_removed(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        submit = host.split('private func confirmSurface()', 1)[1].split('case "tagEdit":', 1)[1].split('case "thumbnailEdit":', 1)[0]
-        for call in ['controller.beginTags(', 'controller.completeTags(', 'store.setTags(at: Int(request.entryIndex), tags: request.tags)', 'guard completion.accepted', 'store.entries[selectedIndex].compact() == openedFields']:
-            self.assertIn(call, submit)
-        for retired in ['tags.split', 'draft["tags"]', 'Tags updated.', 'The tags could not be saved.']:
-            self.assertNotIn(retired, submit)
-        self.assertIn('controller.tagsSurface(', host)
+        for retired in ('case "tagEdit":', 'controller.beginTags(', 'controller.completeTags(', 'controller.tagsSurface('):
+            self.assertNotIn(retired, host)
+        store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
+        self.assertNotIn('public func setTags(', store)
 
     def test_biometric_submit_is_shared_and_credential_handoff_is_single_use(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
@@ -185,7 +183,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
     def test_auto_lock_submit_is_shared_and_host_only_executes_settings_write(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         submit = host.split('private func confirmSurface()', 1)[1].split('case "autoLock":', 1)[1].split('case "passwordChange":', 1)[0]
-        for call in ['controller.beginAutoLock(', 'controller.completeAutoLock(', 'try store.saveAutoLockSettings(seconds: Int(request.seconds)', 'guard completion.accepted']:
+        for call in ['AutoLockSubmission.shared.submit(controller: controller,', 'SharedAutoLockPort(store: store', 'guard completion.accepted']:
             self.assertIn(call, submit)
         for retired in ['let seconds = Int(raw)', 'Enter a delay', 'Choose a valid', 'previous lock policy', 'Auto-lock settings updated.']:
             self.assertNotIn(retired, submit)

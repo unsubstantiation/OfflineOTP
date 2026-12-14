@@ -23,9 +23,9 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
         self.assertIn('previewRestore(result.payload!!, true)', activity)
         self.assertNotIn('restoreEncryptedWithPGP', activity)
         preview = activity.split('private fun previewRestore', 1)[1].split('/** Adds', 1)[0]
-        for marker in ['workflow.decoded(', 'CheckboxConfirmationComposeView', 'workflow.confirm(', 'workflow.beginInstall(', 'pendingRestoreDocument = null', 'decoded?.forEach { it.destroy() }']:
+        for marker in ['workflow.decoded(', 'EncryptedRestorePasswordComposeView', 'workflow.beginDocumentRead(', 'workflow.beginInstall(', 'pendingRestoreDocument = null', 'decoded?.forEach { it.destroy() }']:
             self.assertIn(marker, preview)
-        self.assertLess(preview.index('workflow.confirm('), preview.index('restoreEntries(document, finish)'))
+        self.assertLess(preview.index('workflow.beginInstall('), preview.index('restoreEntries(document, finish)'))
 
     def test_android_final_transaction_rechecks_authority_and_current_merged_size(self):
         operation = source('app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultRestoreOperation.kt')
@@ -33,20 +33,27 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
             self.assertIn(marker, operation)
         self.assertLess(operation.index('workflow.beginInstall('), operation.index('val write = persistence.save'))
         finish = source('app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/FinishIntroTask.kt')
-        self.assertIn('restore?.start(taskGeneration(), true)', finish)
-        self.assertLess(finish.index('restore.beginInstall('), finish.index('val write = DatabaseHelper.changeVaultEncryptionWithContainer'))
+        self.assertIn('FirstRunRestoreExecution().execute(', finish)
+        self.assertIn('override fun install(): Boolean', finish)
+        self.assertIn('!VaultSession.isCurrent(taskGeneration()) || !DatabaseHelper.canInitialize(settingsContext)', finish)
+        self.assertIn('override fun releaseDecoded() { entries.forEach { it.destroy() }; entries.clear() }', finish)
 
     def test_desktop_preview_and_installer_both_use_shared_decisions(self):
         base = 'desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/'
         restore = source(base + 'DesktopEncryptedRestore.kt')
-        for marker in ['request.workflow.decoded(', 'request.workflow.confirm(', 'request.workflow.beginInstall(', 'state.key === request.authorityKey', 'request.workflow.cancel()']:
+        for marker in ['request.flow.decoded(', 'request.flow.beginInstall(', 'request.flow.complete(', 'state.key === request.authorityKey', 'state.generation == request.generation', 'request.flow.close()']:
             self.assertIn(marker, restore)
         installer = source(base + 'BackupCoordinator.kt')
         # Installation is a common validated document commit after the workflow authorizes it.
         self.assertLess(installer.index('workflow.beginInstall('), installer.index('state.commitRestored(merged'))
         self.assertIn('controller.save(state.key, proposed)', installer)
         first = source('desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt')
-        self.assertIn('workflow.beginInstall(ticket, 0, restoreActive.get() && !controller.isInitialized()', first)
+        self.assertIn('FirstRunRestoreExecution().execute(', first)
+        self.assertIn('override fun destinationEmpty() = !controller.isInitialized()', first)
+        self.assertIn('check(restoreActive.get() && !controller.isInitialized())', first)
+        owner = source('ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/FirstRunRestoreExecution.kt')
+        self.assertLess(owner.index('workflow.beginInstall('), owner.index('port.install()'))
+        self.assertIn('port.releaseDecoded()', owner)
 
     def test_apple_confirmation_consumes_the_preview_without_a_second_decryption(self):
         store = source('ios/App/Sources/VaultStore.swift')
@@ -54,7 +61,7 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
         # SSHBoss `/// True when `data`` markers used to bound it before the file-import entry was deleted).
         confirmation = store.split('public func restore(encrypted', 1)[1].split('\n    /// Exports SSH keys', 1)[0]
         self.assertNotIn('EncryptedBackup.open', confirmation)
-        for marker in ['pending.source == data', 'pending.format == format', 'restoreWorkflow.confirm(', 'pendingRestore = nil', 'restoreWorkflow.beginInstall(', 'commit(plan.entries)']:
+        for marker in ['pending.source == data', 'pending.format == format', 'pending.flow.beginInstall(', 'pendingRestore = nil', 'pending.flow.complete(', 'commit(plan.entries)']:
             self.assertIn(marker, confirmation)
         self.assertIn('RestoreMergePolicy().plan(', store)
         self.assertNotIn('VaultRestoreMerge.plan(', store)

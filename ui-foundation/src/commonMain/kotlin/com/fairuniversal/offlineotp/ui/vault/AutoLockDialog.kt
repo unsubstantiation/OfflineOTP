@@ -22,7 +22,9 @@ fun AutoLockDialog(
     relockOnBackground: Boolean? = null,
     relockOnBackgroundLabel: String? = null,
     onSaveWithBackground: ((Int, Boolean) -> Unit)? = null,
-    strings: AutoLockStrings = AutoLockStrings()
+    strings: AutoLockStrings = AutoLockStrings(),
+    busy: Boolean = false,
+    error: String? = null
 ) {
     var selected by remember(inputKey) { mutableStateOf(currentSeconds) }
     var relockChecked by remember(inputKey) { mutableStateOf(relockOnBackground == true) }
@@ -31,6 +33,7 @@ fun AutoLockDialog(
         onDismiss = onDismiss,
         dismissLabel = strings.cancel,
         confirmLabel = strings.save,
+        confirmEnabled = !busy,
         onConfirm = {
             if (onSaveWithBackground != null) {
                 onSaveWithBackground(selected, relockChecked)
@@ -38,21 +41,21 @@ fun AutoLockDialog(
                 onSave(selected)
             }
         },
-        message = if (failed) strings.saveFailed else null,
+        message = error ?: if (failed) strings.saveFailed else null,
         content = {
             Text(text = strings.note)
             for (seconds in (options + currentSeconds).distinct()) {
                 val label = strings.durationLabel(seconds)
                 ForestTextAction(
                     text = if (seconds == selected) strings.selectedOption(label) else label,
-                    onClick = { selected = seconds }
+                    onClick = { if (!busy) selected = seconds }
                 )
             }
             if (relockOnBackground != null) {
                 SharedToggleRow(
                     label = relockOnBackgroundLabel ?: strings.relockOnBackground,
                     checked = relockChecked,
-                    onCheckedChange = { relockChecked = it }
+                    onCheckedChange = { if (!busy) relockChecked = it }
                 )
             }
         }

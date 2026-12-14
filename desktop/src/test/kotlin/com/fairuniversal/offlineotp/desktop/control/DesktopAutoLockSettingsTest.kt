@@ -24,7 +24,7 @@ class DesktopAutoLockSettingsTest {
     fun openingAndCancelingDoNotWriteAndSaveUpdatesTheSameLifetime() {
         val state = state(); val clock = Clock(); var locks = 0; var saved = 30; var writes = 0
         val lifetime = DesktopSessionLifetime(clock, 30) { locks++ }
-        val settings = DesktopAutoLockSettings(state, { saved }, { saved = it; writes++; true })
+        val settings = DesktopAutoLockSettings(state, { saved }, { seconds, _ -> saved = seconds; writes++; true })
         try {
             settings.open(); settings.dismiss(settings.pending!!)
             assertEquals(0, writes)
@@ -44,7 +44,7 @@ class DesktopAutoLockSettingsTest {
     fun failedSaveDoesNotDisableOrExtendTheExistingTimeout() {
         val state = state(); val clock = Clock(); var locks = 0
         val lifetime = DesktopSessionLifetime(clock, 30) { locks++ }
-        val settings = DesktopAutoLockSettings(state, { 30 }, { false })
+        val settings = DesktopAutoLockSettings(state, { 30 }, { seconds, _ -> false })
         try {
             settings.open(); val request = settings.pending!!
             clock.now = 20_000
@@ -60,7 +60,7 @@ class DesktopAutoLockSettingsTest {
     fun staleInvalidLockedAndOverdueRequestsCannotWrite() {
         val state = state(); val clock = Clock(); var writes = 0
         val lifetime = DesktopSessionLifetime(clock, 30) {}
-        val settings = DesktopAutoLockSettings(state, { 30 }, { writes++; true })
+        val settings = DesktopAutoLockSettings(state, { 30 }, { seconds, _ -> writes++; true })
         try {
             settings.open(); val stale = settings.pending!!
             settings.open(); val current = settings.pending!!
@@ -78,11 +78,28 @@ class DesktopAutoLockSettingsTest {
         } finally { settings.close(); lifetime.close(); state.lock() }
     }
 
+    @Test fun replacingKeyBeforeOrAfterLazyFlowCreationCannotChangeTimeout() {
+        for (createFlowFirst in listOf(false, true)) {
+            val state = state(); val clock = Clock(); var writes = 0
+            val lifetime = DesktopSessionLifetime(clock, 30) { state.lock() }
+            val settings = DesktopAutoLockSettings(state, { 30 }, { _, _ -> writes++; true })
+            try {
+                settings.open(); val request = settings.pending!!
+                if (createFlowFirst) settings.flow(request, lifetime)
+                state.updateKey(SecretKeySpec(ByteArray(32) { 2 }, "AES"))
+                assertFalse(settings.submit(request, 0, lifetime))
+                assertEquals(0, writes); assertFalse(request.failed)
+                clock.now = 30_000
+                assertFalse(lifetime.checkActive())
+            } finally { settings.close(); lifetime.close(); state.lock() }
+        }
+    }
+
     @Test
     fun disabledAndImportedCustomTimeoutsArePreservedAndSlowWritesCannotReviveExpiry() {
         val state = state(); val clock = Clock(); var locks = 0
         val lifetime = DesktopSessionLifetime(clock, 0) { locks++ }
-        val settings = DesktopAutoLockSettings(state, { 37 }, { clock.now += 40_000; true })
+        val settings = DesktopAutoLockSettings(state, { 37 }, { seconds, _ -> clock.now += 40_000; true })
         try {
             assertTrue(clock.pending.isEmpty())
             settings.open()

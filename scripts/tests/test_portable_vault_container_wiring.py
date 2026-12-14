@@ -101,7 +101,11 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
         self.assertIn("exporter.submitMigration", desktop)
         swift = source("ios/App/Sources/ComposeVaultHost.swift")
         self.assertIn('case "migrateVaultSnapshot":', swift)
-        self.assertIn('draft.removeValue(forKey: "migrationPassword")', swift)
+        self.assertIn('controller.beginBackupSnapshot(migrating: migrating,', swift)
+        self.assertIn('controller.completeBackupExport(request: request, generated: snapshot != nil,', swift)
+        controller = source("ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt")
+        self.assertIn('draft = draft - setOf("backupPassword", "backupConfirm", "migrationPassword")', controller)
+        self.assertIn('BackupExportMode.MIGRATE_VAULT_COPY', controller)
 
     def test_automatic_copies_have_separate_mode_without_reinterpreting_export_versions(self):
         codec = source("core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AutomaticBackupCredentialCodec.kt")

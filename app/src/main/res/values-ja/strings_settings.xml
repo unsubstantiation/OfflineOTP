@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">ダブルタップ</string>
     <string name="settings_title_thumbnail_size_ask">サムネイルのサイズ</string>
     <string name="settings_title_split_group_size">トークンの分割表示</string>
-    <string name="settings_title_tag_functionality">タグ選択の動作</string>
     <string name="settings_title_minimize_on_copy">OTP コピー後にアプリを最小化</string>
     <string name="settings_title_search_includes">検索の動作</string>
     <string name="settings_title_label_highlight_token">有効期限切れ直前のトークンを強調表示</string>
@@ -113,7 +112,6 @@
     <string-array name="settings_entries_search_includes">
         <item>ラベル</item>
         <item>発行者</item>
-        <item>タグ</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>自動</item>
@@ -146,11 +144,6 @@
         <item>分割しない</item>
         <item>2文字ごとに分割</item>
         <item>3文字ごとに分割</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>選択したタグの <b>いずれか</b> に一致するすべてのエントリを表示する (or)</item>
-        <item>選択した <b>すべて</b> のタグに一致するエントリのみを表示する (and)</item>
-        <item>タグを切り替える (一度に 1 つのタグしか選択できない)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>暗号化バックアップ</item>

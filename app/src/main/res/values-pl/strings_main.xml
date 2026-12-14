@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">Skanuj kod QR</string>
     <string name="button_save">Zapisz</string>
-    <string name="button_new_tag">Nowy znacznik</string>
-    <string name="button_all_tags">Wszystkie znaczniki</string>
-    <string name="button_no_tags">Brak znaczników</string>
     <string name="button_qr_from_image">Kod QR z obrazu</string>
     <string name="button_accept">Akceptuj</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Wystawca</string>
     <string name="label_label">Etykieta</string>
     <string name="label_algorithm">Algorytm</string>
-    <string name="label_tags">Znaczniki</string>
     <string name="label_advanced">Opcje zaawansowane</string>
     <!-- Drawer -->
-    <string name="drawer_open">Pokaż znaczniki</string>
-    <string name="drawer_close">Ukryj znaczniki</string>
     <!-- Menu -->
     <string name="menu_main_about">O aplikacji</string>
     <string name="menu_main_backup">Kopia zapasowa</string>

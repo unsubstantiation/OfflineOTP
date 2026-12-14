@@ -42,7 +42,7 @@ fun SharedPasswordEntryDialog(
     onSwitchToManual: (() -> Unit)? = null,
     onSwitchToEmail: (() -> Unit)? = null,
     onSwitchToUriImport: (() -> Unit)? = null,
-    onManageTags: (() -> Unit)? = null,
+
     onViewDetails: (() -> Unit)? = null,
     onExportArchive: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
@@ -250,17 +250,6 @@ fun SharedPasswordEntryDialog(
                             )
                         }
                     }
-                    OutlinedTextField(
-                        enabled = !busy,
-                        value = input.tags,
-                        onValueChange = { next ->
-                            if (next.length <= PortableInputBounds.MAX_TAGS * (PortableInputBounds.MAX_TAG_CHARS + 1)) {
-                                input = input.copy(tags = next)
-                            }
-                        },
-                        singleLine = false,
-                        label = { Text(text = strings.tagsField) }
-                    )
                     if (thumbnailNames.isNotEmpty() || artworkPicker != null) {
                         val artworkSummary = input.thumbnail.ifEmpty {
                             if (editing) strings.keepCurrent else strings.automaticFromIssuer
@@ -271,18 +260,7 @@ fun SharedPasswordEntryDialog(
                             onClick = { pickingThumbnail = true }
                         )
                     }
-                    if (EntryEditorActionPolicy.editActions(editing, busy) && onManageTags != null) {
-                        ForestTextAction(
-                            text = strings.manageTags,
-                            onClick = {
-                                if (EntryEditorActionPolicy.editActions(editing, busy)) {
-                                    input = PortablePasswordEditDraft()
-                                    revealPassword = false
-                                    onManageTags()
-                                }
-                            }
-                        )
-                    }
+
                     if (EntryEditorActionPolicy.passwordDetails(editing, input.archiveMode, busy) && onViewDetails != null) {
                         ForestTextAction(
                             text = strings.viewDetails,

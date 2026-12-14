@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">ضربه-دوتایی</string>
     <string name="settings_title_thumbnail_size_ask">اندازه تصاویر بند انگشتی</string>
     <string name="settings_title_split_group_size">توکن را با فاصله جدا کن</string>
-    <string name="settings_title_tag_functionality">رفتار انتخاب تگ</string>
     <string name="settings_title_minimize_on_copy">کوچک کردن برنامه بعد از روگیری رمز</string>
     <string name="settings_title_search_includes">رفتار جستجو</string>
     <string name="settings_title_label_highlight_token">برجسته سازی توکن های منقضی شده</string>
@@ -125,7 +124,6 @@
     <string-array name="settings_entries_search_includes">
         <item>برچسب</item>
         <item>صادر کننده</item>
-        <item>برچسب‌ها</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>خودکار</item>
@@ -158,11 +156,6 @@
         <item>جدا نکن</item>
         <item>بعد از دو حرف</item>
         <item>بعد از سه حرف</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>همه مواردی را که با <b>هر کدام</b> از تگ‌های انتخاب شده یکی هستند را نشان بده (یا)</item>
-        <item>فقط مواردی را نشان بده که <b>همه</b> تگ‌های انتخاب شده را دارند (وَ)</item>
-        <item>تغییر بین تگ‌ها (فقط یک تگ می‌تواند در هر بار انتخاب شود)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>پشتیبان‌های رمزگذاری شده</item>

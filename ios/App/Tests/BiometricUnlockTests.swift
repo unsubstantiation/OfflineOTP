@@ -36,7 +36,7 @@ final class BiometricUnlockTests: XCTestCase {
     private func entry(_ label: String) throws -> Entry {
         try SharedEntryDraftAdapter.create(kind: .totp, issuer: "Issuer", label: label,
                               secret: "JBSWY3DPEHPK3PXP", digits: "6", timing: "30",
-                              algorithm: .sha1, tags: [], newEntry: true)
+                              algorithm: .sha1, newEntry: true)
     }
 
     func testLateAndDuplicateBiometricCallbacksCannotUnlockAnotherAttemptOrSession() throws {

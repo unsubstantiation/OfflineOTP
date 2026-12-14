@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">Scansiona il QR Code</string>
     <string name="button_save">Salva</string>
-    <string name="button_new_tag">Nuovo tag</string>
-    <string name="button_all_tags">Tutti i tag</string>
-    <string name="button_no_tags">Nessun tag</string>
     <string name="button_qr_from_image">QR code da immagine</string>
     <string name="button_accept">Accetta</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Emittente</string>
     <string name="label_label">Etichetta</string>
     <string name="label_algorithm">Algoritmo</string>
-    <string name="label_tags">Tags</string>
     <string name="label_advanced">Opzioni avanzate</string>
     <!-- Drawer -->
-    <string name="drawer_open">Mostra i tags</string>
-    <string name="drawer_close">Nascondi tags</string>
     <!-- Menu -->
     <string name="menu_main_about">Info</string>
     <string name="menu_main_backup">Backup</string>

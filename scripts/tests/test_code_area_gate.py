@@ -52,7 +52,8 @@ class CodeAreaGateGuardTest(unittest.TestCase):
         # Last in the call, because the exported initializer declares it last and Kotlin/Native
         # matches a Swift call's labels as a sequence: named in the middle, it was "incorrect
         # argument labels in call" on the iOS runner.
-        self.assertIn("isOtp: entry.kind?.isOtp == true)", host)
+        self.assertIn("isOtp: VaultCardPolicy.shared.isOtp(kind: kind),", host)
+        self.assertIn("canEdit: entry.kind != .password", host)
 
     def test_the_rule_is_pinned_by_a_running_test(self):
         pinned = TEST.read_text(encoding="utf-8")

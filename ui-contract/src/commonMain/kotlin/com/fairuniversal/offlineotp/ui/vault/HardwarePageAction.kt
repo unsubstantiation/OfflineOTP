@@ -31,6 +31,20 @@ object HardwarePageAction {
         NEXT("next")
     }
 
+    enum class Command { IGNORE, COPY_CODE, CALCULATE, CONSENT_COUNTER, DELETE, RENAME }
+
+    /** Routing of an account tap. Native code supplies validity facts from its own clock/device. */
+    fun command(action: Account, counterBased: Boolean, codeUsable: Boolean): Command = when (action) {
+        Account.DELETE -> Command.DELETE
+        Account.RENAME -> Command.RENAME
+        Account.NEXT -> if (counterBased) Command.CONSENT_COUNTER else Command.IGNORE
+        Account.ACCOUNT -> when {
+            codeUsable -> Command.COPY_CODE
+            counterBased -> Command.CONSENT_COUNTER
+            else -> Command.CALCULATE
+        }
+    }
+
     /** One parsed account command; [revision] is the list revision it was minted for. */
     class Target(val action: Account, val revision: Int, val index: Int) {
         override fun toString(): String = "HardwarePageTarget($action, revision=$revision, index=$index)"

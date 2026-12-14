@@ -16,8 +16,6 @@ class EntryModelSnapshot internal constructor(record: EntryRecord) {
     val lastUsed = record.metadata.lastUsed
     val usedFrequency = record.metadata.usedFrequency
     val detailsVisible = record.metadata.detailsVisible
-    private val ownedTags = record.metadata.tags
-    val tags: List<String> get() = ownedTags.toList()
     val encodedPayload = record.encodedPayload
     val thumbnail = (record.field("thumbnail") as? EntryText)?.value?.takeIf { it.length <= EntryMetadata.MAX_TEXT_CHARS } ?: "Default"
     val pin = if (kind == "MOTP") (record.field("pin") as? EntryText)?.value.orEmpty() else ""
@@ -61,7 +59,7 @@ class EntryModelSnapshot internal constructor(record: EntryRecord) {
     override fun toString() = "EntryModelSnapshot(redacted)"
     companion object {
         private val ORDER = listOf("secret", "issuer", "label", "digits", "type", "algorithm", "thumbnail", "last_used",
-            "used_frequency", "period", "counter", "pin", "tags", "hidden_label", "details_visible", "ssh_host", "ssh_port", "ssh_username", "ssh_password")
+            "used_frequency", "period", "counter", "pin", "hidden_label", "details_visible", "ssh_host", "ssh_port", "ssh_username", "ssh_password")
     }
 }
 class EntryModelsResult internal constructor(models: List<EntryModelSnapshot>?, val error: EntryDocumentError?) {

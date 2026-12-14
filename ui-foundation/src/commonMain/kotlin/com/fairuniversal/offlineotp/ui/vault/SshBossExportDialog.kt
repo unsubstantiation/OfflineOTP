@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.portable.UnicodeWellFormed
+import com.fairuniversal.offlineotp.ui.portable.SshBossExportInput
 
 @Composable
 fun SshBossChoices(choices: List<String>, selected: Set<Int>, enabled: Boolean,
@@ -40,10 +41,11 @@ fun SshBossExportDialog(inputKey: Any, choices: List<String>, busy: Boolean, err
         confirmLabel = strings.exportAction,
         onConfirm = {
             val first = password; val second = confirmation; password = ""; confirmation = ""
-            onSubmit(selected, plainText, first, second)
+            if (!busy && SshBossExportInput.validationError(selected.toList(), choices.indices.toSet(),
+                    plainText, first, second) == null) onSubmit(selected, plainText, first, second)
         },
-        confirmEnabled = !busy && selected.isNotEmpty() &&
-            (plainText || (!passwordBroken && password.isNotEmpty() && password == confirmation)),
+        confirmEnabled = !busy && SshBossExportInput.validationError(selected.toList(), choices.indices.toSet(),
+            plainText, password, confirmation) == null,
         dismissLabel = strings.cancel,
         message = error ?: if (passwordBroken) strings.passwordBrokenCharacter else null,
         content = {

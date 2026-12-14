@@ -58,7 +58,7 @@ class DesktopEntryEditingTest {
             val account = seed.getEmailAccount()
             val extra = org.json.JSONObject(account.identity.toString()).put("primary", false)
                 .put("email", "alias@example.com").put("password", "alias-secret")
-            val original = Entry.email(account.account, account.identity, listOf(account.identity, extra), arrayListOf("work"))
+            val original = Entry.email(account.account, account.identity, listOf(account.identity, extra))
             seed.destroy(); assertTrue(editor.add(original))
             edits.open(original.getListId(), emailSettings = true); val canceled = edits.pending!!
             val draft = edits.initialEmailSettings(canceled)!!.copy(removedIdentities = setOf(1))

@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /** Localized resource identities; hosts supply words, never row ordering or enablement. */
 enum class SettingsOverviewWord {
-    AUTO_LOCK, AUTH, ENCRYPTION, BIOMETRIC, PANIC, SCREEN_PRIVACY, INPUT_PROTECTION, TAP_TO_REVEAL_TIMEOUT, LANG, THEME_MODE, THEME_BLACK_AUTO, THEME, CARD_LAYOUT, VAULT_BEHAVIOR, TAG_FUNCTIONALITY, TAP_SINGLE, TAP_DOUBLE, SEARCH_INCLUDES, BACKUP_BROADCASTS, BACKUP_PASSWORD, BACKUP_PASSWORD_SOURCE, AUTO_BACKUP_PASSWORD_ENC, BACKUP_FILES, AUTO_BACKUP_KEEP, BACKUP_LOCATION, STORAGE_LOCATION, PREFERENCES_EXPORT, PREFERENCES_IMPORT, LIST, COPY, ENROLL, REMOVE, SPECIAL_FEATURES, CLEAR_KEYSTORE
+    AUTO_LOCK, AUTH, ENCRYPTION, BIOMETRIC, PANIC, SCREEN_PRIVACY, INPUT_PROTECTION, TAP_TO_REVEAL_TIMEOUT, LANG, THEME_MODE, THEME_BLACK_AUTO, THEME, CARD_LAYOUT, VAULT_BEHAVIOR, TAP_SINGLE, TAP_DOUBLE, SEARCH_INCLUDES, BACKUP_BROADCASTS, BACKUP_PASSWORD, BACKUP_PASSWORD_SOURCE, AUTO_BACKUP_PASSWORD_ENC, BACKUP_FILES, AUTO_BACKUP_KEEP, BACKUP_LOCATION, STORAGE_LOCATION, PREFERENCES_EXPORT, PREFERENCES_IMPORT, LIST, COPY, ENROLL, REMOVE, SPECIAL_FEATURES, CLEAR_KEYSTORE
 }
 
 /** Nonsecret engine/capability values. No Activity, resource identifiers or effect callbacks. */
@@ -16,7 +16,8 @@ class SettingsOverviewSnapshot(
     val autoLockLabel: String,
     val revealTimeoutSeconds: Int,
     val cardLayout: String,
-    val searchFieldsLabel: String
+    val searchFieldsLabel: String,
+    val biometricEnabled: Boolean = false
 )
 
 /** Expanded settings uses the same common page catalogue/grouping as every other page variant. */
@@ -30,7 +31,7 @@ object SettingsOverviewProjection {
         )
         items["authentication"] = PortableToolItem("authentication", words(SettingsOverviewWord.AUTH))
         items["encryption"] = PortableToolItem("encryption", words(SettingsOverviewWord.ENCRYPTION))
-        items["biometricUnlock"] = PortableToolItem("biometricUnlock", words(SettingsOverviewWord.BIOMETRIC),
+        if (state.biometricEnabled) items["biometricUnlock"] = PortableToolItem("biometricUnlock", words(SettingsOverviewWord.BIOMETRIC),
             enabled = state.passwordEncryption && state.passwordAuthentication)
         items["panicActions"] = PortableToolItem("panicActions", words(SettingsOverviewWord.PANIC))
         items["screenPrivacy"] = PortableToolItem("screenPrivacy", words(SettingsOverviewWord.SCREEN_PRIVACY))
@@ -39,17 +40,14 @@ object SettingsOverviewProjection {
             value = "${state.revealTimeoutSeconds} s")
         items["language"] = PortableToolItem("language", words(SettingsOverviewWord.LANG))
         items["themeMode"] = PortableToolItem("themeMode", words(SettingsOverviewWord.THEME_MODE),
-            enabled = state.automaticThemeSupported)
+            enabled = ChoiceSettingsKind.THEME_MODE.enabled(state.automaticThemeSupported, state.themeMode))
         items["blackAuto"] = PortableToolItem("blackAuto", words(SettingsOverviewWord.THEME_BLACK_AUTO),
-            enabled = state.automaticThemeSupported &&
-                state.themeMode == "auto")
+            enabled = ChoiceSettingsKind.BLACK_AUTO.enabled(state.automaticThemeSupported, state.themeMode))
         items["theme"] = PortableToolItem("theme", words(SettingsOverviewWord.THEME),
-            enabled = !state.automaticThemeSupported ||
-                state.themeMode != "auto")
+            enabled = ChoiceSettingsKind.THEME.enabled(state.automaticThemeSupported, state.themeMode))
         items["cardLayout"] = PortableToolItem("cardLayout", words(SettingsOverviewWord.CARD_LAYOUT),
             value = state.cardLayout)
         items["vaultBehavior"] = PortableToolItem("vaultBehavior", words(SettingsOverviewWord.VAULT_BEHAVIOR))
-        items["tagBehavior"] = PortableToolItem("tagBehavior", words(SettingsOverviewWord.TAG_FUNCTIONALITY))
         items["singleTap"] = PortableToolItem("singleTap", words(SettingsOverviewWord.TAP_SINGLE))
         items["doubleTap"] = PortableToolItem("doubleTap", words(SettingsOverviewWord.TAP_DOUBLE))
         items["searchIncludes"] = PortableToolItem("searchIncludes",

@@ -69,9 +69,14 @@ class LoginBackupWiringTest(unittest.TestCase):
         self.assertNotIn("getBackupPasswordEnc()", manual)
         self.assertNotIn("copyBackupKey()", manual)
         settings = source("Activities/SettingsActivity.kt")
-        self.assertIn("settings_dialog_msg_remove_old_backup_password", settings)
-        self.assertIn("else if (login && settings!!.hasLegacyBackupPassword(this)) confirmLegacyBackupPasswordRemoval()", settings)
-        self.assertIn("applyBackupPasswordSource(this, useLogin = true, removeLegacy = true)", settings)
+        self.assertIn("AndroidBackupSourceSettings.flow(", settings)
+        adapter = source("ui/AndroidBackupSourceSettings.kt")
+        self.assertIn("settings_dialog_msg_remove_old_backup_password", adapter)
+        self.assertIn("settings.hasLegacyBackupPassword(context)", adapter)
+        self.assertIn("applyBackupPasswordSource(context, useLogin = true, removeLegacy = removeLegacy)", adapter)
+        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupSourceFlow.kt").read_text()
+        self.assertIn("stage = BackupSourceStage.REMOVE_LEGACY", common)
+        self.assertIn("persist(BackupPasswordSource.VAULT_PASSWORD, removeLegacy = true)", common)
 
     def test_pre_063_encrypted_restore_option_stays_removed(self):
         backup = source("Activities/BackupActivity.kt")

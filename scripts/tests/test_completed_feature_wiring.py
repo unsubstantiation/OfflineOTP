@@ -26,8 +26,8 @@ class CompletedFeatureWiringTest(unittest.TestCase):
         self.assertIn("currentAdapter.setSearchQuery(newText)", body(main, "fun setFilterString"))
         self.assertIn("presentation.setSearch(query, settings.getSearchValues())",
                       body(adapter, "fun setSearchQuery"))
-        self.assertIn("presentation.refreshTags(", body(adapter, "private fun entriesChanged"))
-        self.assertIn("presentation.filterByTags(", body(adapter, "fun filterByTags"))
+        self.assertIn("presentation.refresh(", body(adapter, "private fun entriesChanged"))
+        self.assertNotIn("fun filterByTags", adapter)
 
     def test_import_confirmation_is_closed_on_lock_and_destruction(self):
         main = read_main_activity()

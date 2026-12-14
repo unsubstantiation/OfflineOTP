@@ -19,7 +19,7 @@ class VaultEntrySubmissionTest {
         val request = checkNotNull(controller.beginEntry(false, -1, false, false, null, "TOTP", 51, true))
         assertTrue(request.creating)
         assertEquals("TOTP", request.kind)
-        assertEquals(listOf("a", "b", "a"), request.tags)
+
         assertEquals("custom", request.thumbnail)
         assertFalse(request.toString().contains("secret-value"))
         for (key in listOf("secret", "pin", "hiddenLabel", "privateKey", "sshPassword")) {

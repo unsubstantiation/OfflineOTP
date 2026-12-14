@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">Skanna QR-kod</string>
     <string name="button_save">Spara</string>
-    <string name="button_new_tag">Ny tagg</string>
-    <string name="button_all_tags">Alla taggar</string>
-    <string name="button_no_tags">Inga taggar</string>
     <string name="button_qr_from_image">QR-kod från bild</string>
     <string name="button_accept">Acceptera</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Utfärdare</string>
     <string name="label_label">Etikett</string>
     <string name="label_algorithm">Algoritm</string>
-    <string name="label_tags">Taggar</string>
     <string name="label_advanced">Avancerade alternativ</string>
     <!-- Drawer -->
-    <string name="drawer_open">Visa taggar</string>
-    <string name="drawer_close">Dölj taggar</string>
     <!-- Menu -->
     <string name="menu_main_about">Om</string>
     <string name="menu_main_backup">Säkerhetskopiera</string>

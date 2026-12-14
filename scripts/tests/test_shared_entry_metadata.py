@@ -43,7 +43,8 @@ class SharedEntryMetadataTest(unittest.TestCase):
         self.assertEqual(2**63 - 1, first["used_frequency"])
         self.assertEqual(-(2**63), second["last_used"])
         self.assertGreater(second["counter"], 2**53)
-        self.assertEqual(first["tags"][0], first["tags"][-1])
+        self.assertNotIn("tags", first)
+        self.assertNotIn("tags", second)
         self.assertIn("😀", first["issuer"])
         for entry in (first, second):
             self.assertIn("extension_object", entry)

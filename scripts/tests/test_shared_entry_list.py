@@ -9,7 +9,7 @@ APP = ROOT / 'ios/App/Sources'
 class SharedEntryListTest(unittest.TestCase):
     def test_live_ios_projection_and_counts_use_shared_kotlin(self):
         store = (APP / 'VaultStore.swift').read_text()
-        for operation in ('visibleIndices', 'canReorder', 'allTags', 'tags', 'tagCounts', 'count', 'category', 'reorderedIndices'):
+        for operation in ('visibleIndices', 'canReorder', 'count', 'category', 'reorderedIndices'):
             self.assertIn('SharedEntryListAdapter.' + operation + '(', store)
         for retired in ('EntryListProjection.visibleIndices(', 'EntryTagFilter.sortedNames(', 'EntryCategory.of(', 'listQuery.canReorder'):
             self.assertNotIn(retired, store)
@@ -29,7 +29,6 @@ class SharedEntryListTest(unittest.TestCase):
         self.assertIn('EntryListRow(redacted)', policy)
         self.assertIn('EntryListSelection(redacted)', policy)
         self.assertIn('b.lastUsed.compareTo(a.lastUsed)', policy)
-        self.assertIn('HashSet<String>()', policy)
         self.assertIn('if (compared != 0) compared else first.compareTo(second)', policy)
         self.assertTrue((ROOT / 'ios/App/Tests/SharedEntryListAdapterTests.swift').exists())
         self.assertTrue((ROOT / 'shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/EntryListPolicyTest.kt').exists())

@@ -8,20 +8,13 @@ import kotlin.test.*
  */
 class PortableVaultWordingTest {
 
-    @Test
-    fun theTagRuleReadsTheStoredSpelling() {
-        assertEquals("Rule: Any tag", PortableVaultWording.tagRule("OR"))
-        assertEquals("Rule: All tags", PortableVaultWording.tagRule("AND"))
-        assertEquals("Rule: One tag", PortableVaultWording.tagRule("SINGLE"))
-        // An unknown spelling reads as the default rule rather than as nothing.
-        assertEquals("Rule: Any tag", PortableVaultWording.tagRule(""))
-    }
+
 
     @Test
     fun aCountIsOnlyShownWhenThereIsOne() {
-        assertEquals("work (4)", PortableVaultWording.counted("work", 4))
-        assertEquals("work", PortableVaultWording.counted("work", 0))
-        assertEquals("work", PortableVaultWording.counted("work", -1))
+        assertEquals("OTP (4)", PortableVaultWording.counted("OTP", 4))
+        assertEquals("OTP", PortableVaultWording.counted("OTP", 0))
+        assertEquals("OTP", PortableVaultWording.counted("OTP", -1))
     }
 
     @Test
@@ -37,9 +30,5 @@ class PortableVaultWordingTest {
         assertEquals("Concealed", PortableVaultWording.concealedTitle(label = ""))
     }
 
-    @Test
-    fun theUntaggedKeyIsNotTheWordItDraws() {
-        assertEquals("", PortableVaultWording.UNTAGGED_KEY)
-        assertEquals("Untagged", PortableVaultWording.UNTAGGED)
-    }
+
 }

@@ -76,7 +76,9 @@ fun SingleChoiceSelectionDialog(
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
     message: String = "",
-    enabledIndices: Set<Int>? = null
+    enabledIndices: Set<Int>? = null,
+    busy: Boolean = false,
+    error: String? = null
 ) {
     var selected by remember(inputKey) { mutableStateOf(initialSelected) }
     fun selectable() = selected in items.indices && (enabledIndices == null || selected in enabledIndices)
@@ -84,15 +86,16 @@ fun SingleChoiceSelectionDialog(
         title = title,
         onDismiss = onDismiss,
         confirmLabel = confirmLabel,
-        onConfirm = { if (selectable()) onConfirm(selected) },
-        confirmEnabled = selectable(),
+        onConfirm = { if (!busy && selectable()) onConfirm(selected) },
+        confirmEnabled = !busy && selectable(),
+        message = error,
         dismissLabel = dismissLabel,
         content = {
             if (message.isNotEmpty()) Text(text = message)
             items.forEachIndexed { index, label ->
                 ForestTextAction(text = if (index == selected) "Selected: $label" else label,
-                    enabled = enabledIndices == null || index in enabledIndices,
-                    onClick = { selected = index })
+                    enabled = !busy && (enabledIndices == null || index in enabledIndices),
+                    onClick = { if (!busy) selected = index })
             }
         }
     )

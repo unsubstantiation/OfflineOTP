@@ -30,8 +30,10 @@ class DesktopPasswordExport(state: DesktopVaultState, worker: Executor,
     fun confirm(request: Request, active: () -> Boolean): Boolean {
         if (!current(request) || request.status != PlaintextExportStatus.CONFIRM || !active()) return false
         val file = request.file ?: return false
-        val bytes = request.groups[request.selected].takeBytes() ?: return false
-        request.plan.close() // Drop unselected secrets as soon as this export is authorized.
+        val bytes = preparePayload(request, active) {
+            try { checkNotNull(request.groups.getOrNull(request.selected)?.takeBytes()) }
+            finally { request.plan.close() } // Drop unselected secrets immediately after authorization.
+        } ?: return false
         return beginWrite(request, bytes, file, active)
     }
 }

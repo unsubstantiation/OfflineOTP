@@ -25,10 +25,13 @@ one active vault. Keep a tested backup before upgrading or migrating.
 
 - TOTP, HOTP, Steam Guard and mOTP; QR scanning/images, manual entry and `otpauth://` import.
 - Google Authenticator multipart export import with review before installation.
-- Separate OTP, Notes, SSH Keys, Passwords and Email tabs; search, tags and ordering.
+- Separate OTP, Notes, SSH Keys, Passwords and Email tabs; search and ordering.
 - Password-recoverable encrypted vaults, exact saved-vault copies, password-encrypted
   exports. Unused OpenPGP engines are removed; SSHBoss interchange does not depend on them.
 - Optional local biometric/security-key unlock and automatic backups while unlocked.
+  On Android, select **Enable Biometric Unlock** beneath the vault password (or in
+  the setup wizard), then confirm with a supported strong biometric. The password
+  remains valid; enrolled vaults offer **Disable Biometric Unlock** in Settings.
 - Bundled issuer artwork. Brand names/logos identify their owners and imply no endorsement.
 - The UI uses the Dark Forest theme, with amber one-time codes.
 

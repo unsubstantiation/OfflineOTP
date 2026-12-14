@@ -22,11 +22,10 @@ class VaultCardsTest {
 
     private val secret = "JBSWY3DPEHPK3PXP"
 
-    private fun totp(revealed: Boolean = false, tags: List<String> = emptyList()): Entry =
+    private fun totp(revealed: Boolean = false): Entry =
         Entry(
             Entry.OTPType.TOTP, secret, 30, 6, "GitHub", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList(tags)
-        ).apply {
+            TokenCalculator.HashAlgorithm.SHA1).apply {
             updateOTPAt(0L, true)
             setDetailsVisible(revealed)
         }
@@ -34,14 +33,13 @@ class VaultCardsTest {
     private fun hotp(): Entry =
         Entry(
             Entry.OTPType.HOTP, secret, 1L, 6, "Bank", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList()
-        ).apply {
+            TokenCalculator.HashAlgorithm.SHA1).apply {
             setCounter(2L)
             updateOTPAt(0L, true)
         }
 
     private fun note(revealed: Boolean = false): Entry =
-        Entry(Entry.OTPType.NOTE, "backup codes", "Notes", "Recovery", ArrayList(), "")
+        Entry(Entry.OTPType.NOTE, "backup codes", "Notes", "Recovery", "")
             .apply { setDetailsVisible(revealed) }
 
     @Test
@@ -60,7 +58,7 @@ class VaultCardsTest {
         assertNull(VaultCards.of(totp(), 0L).customPeriodSeconds)
         assertNull(VaultCards.of(hotp(), 0L).customPeriodSeconds)
         assertNull(VaultCards.of(note(), 0L).customPeriodSeconds)
-        val motp = Entry(Entry.OTPType.MOTP, "0123456789abcdef", "mOTP", "alice", ArrayList())
+        val motp = Entry(Entry.OTPType.MOTP, "0123456789abcdef", "mOTP", "alice")
         val card = VaultCards.of(motp, 0L)
         assertTrue(card.pinRequired)
         assertNull(card.remainingSeconds)
@@ -71,11 +69,12 @@ class VaultCardsTest {
     fun androidGroupingAndPreviousCodePreferenceUseTheSharedFormatter() {
         val entry = totp().apply { updateOTPAt(60L, true) }
         for (size in listOf(0, 2, 3, 4, 10)) {
-            val card = VaultCards.of(entry, 60_000L, appearance = VaultAppearance(tokenGroupSize = size))
+            val card = VaultCards.of(entry, 60_000L, revealed = true, appearance = VaultAppearance(tokenGroupSize = size))
             assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat.grouped(entry.getCurrentOTP()!!, size), card.token)
             assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat.grouped(entry.getPrevOTP()!!, size), card.previousToken)
         }
-        assertNull(VaultCards.of(entry, 60_000L, appearance = VaultAppearance(showPreviousToken = false)).previousToken)
+        assertNull(VaultCards.of(entry, 60_000L, revealed = false).previousToken)
+        assertNull(VaultCards.of(entry, 60_000L, revealed = true, appearance = VaultAppearance(showPreviousToken = false)).previousToken)
     }
 
     @Test
@@ -137,7 +136,7 @@ class VaultCardsTest {
         // A revealed note copies its body, and an SSH row copies its key material; the host used to
         // re-derive both from a live-entry map before it could draw the same command menu.
         assertTrue(VaultCards.of(note(revealed = true), 0L, revealed = true).copyable)
-        assertTrue(VaultCards.of(Entry.sshKey("public", "private", "", "Key", arrayListOf()), 0L,
+        assertTrue(VaultCards.of(Entry.sshKey("public", "private", "", "Key"), 0L,
             revealed = true).copyable)
         // The structured password editor is offered only for a revealed row the shared editor
         // understands.
@@ -153,14 +152,14 @@ class VaultCardsTest {
         val presentation = EntryListPresentation(list)
         val projection = VaultProjection(list, presentation)
         val unfiltered = projection.refresh(
-            VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS), 1_000L)
+            VaultFilter(), 1_000L)
         assertFalse(unfiltered.cards.first().canMoveUp)
         assertTrue(unfiltered.cards.first().canMoveDown)
         assertTrue(unfiltered.cards.last().canMoveUp)
         assertFalse(unfiltered.cards.last().canMoveDown)
         // A search ends the manual view, so no row claims a move affordance in that frame.
         val searched = projection.refresh(
-            VaultFilter(query = "a", combination = VaultFilterCombination.SEARCH_AND_TAGS), 1_000L)
+            VaultFilter(query = "a"), 1_000L)
         assertEquals(2, searched.cards.size)
         assertTrue(searched.cards.none { it.canMoveUp || it.canMoveDown })
     }
@@ -213,9 +212,10 @@ class VaultCardsTest {
     }
 
     @Test
-    fun tagsTravelWithTheCardSoTheRowDoesNotReachIntoTheEntry() {
-        val card = VaultCards.of(totp(tags = listOf("work", "private")), nowMillis = 0L)
-        assertEquals(listOf("work", "private"), card.tags)
+    fun cardsDoNotExposeRetiredTagMetadata() {
+        val card = VaultCards.of(totp(), nowMillis = 0L)
+        assertFalse(card.javaClass.declaredFields.any { it.name == "tags" })
+        assertFalse(card.javaClass.methods.any { it.name == "getTags" })
     }
 
     @Test

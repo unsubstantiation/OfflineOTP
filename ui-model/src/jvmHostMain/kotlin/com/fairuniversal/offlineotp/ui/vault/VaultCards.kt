@@ -2,6 +2,7 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDetail
+import com.fairuniversal.offlineotp.ui.portable.VaultCardPolicy
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
 /**
@@ -10,7 +11,7 @@ import com.fairuniversal.offlineotp.View.EntryListPresentation
  * [VaultProjection] uses this to turn a whole frame at once; a host that paints one row at a time —
  * the Swing table asks for a card as it draws each cell — asks for one card instead of re-deriving
  * the same rules from the entry. That is the part the two clients used to duplicate: which code a
- * row shows, how it is grouped, whether the step is running out, which tags belong to the row and
+ * row shows, how it is grouped, whether the step is running out, and
  * which artwork identifies it.
  *
  * The clock is an argument, so the same row shows the same second whether it was reached through a
@@ -24,7 +25,7 @@ import com.fairuniversal.offlineotp.View.EntryListPresentation
 object VaultCards {
 
     /** Whether [entry] carries a one-time code at all, as opposed to content shown on demand. */
-    fun hasCode(entry: Entry): Boolean = entry.isTimeBased() || entry.isCounterBased()
+    fun hasCode(entry: Entry): Boolean = VaultCardPolicy.isOtp(entry.getType().name)
 
     /** The shared rule for which tab an entry belongs to, and therefore how its card is drawn. */
     fun kindOf(entry: Entry): VaultEntryKind = when (EntryListPresentation.categoryOf(entry)) {
@@ -48,7 +49,8 @@ object VaultCards {
     ): VaultCardState {
         val kind = kindOf(entry)
         val hasCode = hasCode(entry)
-        val pinRequired = entry.getPin().isEmpty() && entry.getType() == Entry.OTPType.MOTP
+        val nativeKind = entry.getType().name
+        val pinRequired = VaultCardPolicy.pinRequired(nativeKind, entry.getPin().isNotEmpty())
         val rawToken = if (hasCode && !pinRequired) entry.getCurrentOTP().orEmpty() else ""
         val token = if (rawToken.isEmpty()) null else TokenDisplay.group(rawToken, appearance.groupTokens, appearance.tokenGroupSize)
         // Only a time-based code has a step to count down; an HOTP entry keeps a period field but
@@ -61,18 +63,18 @@ object VaultCards {
             issuer = if (appearance.showIssuer) entry.getIssuer() else "",
             label = entry.getLabel(),
             thumbnailName = entry.getThumbnailName(),
-            tags = entry.getTags().toList(),
+
             token = token,
-            previousToken = if (appearance.showPreviousToken && token != null && entry.isTimeBased() && entry.getType() != Entry.OTPType.MOTP) {
+            previousToken = if (token != null && VaultCardPolicy.previousAllowed(nativeKind, appearance.showPreviousToken, revealed)) {
                 entry.getPrevOTP()?.takeIf { it.isNotEmpty() }
                     ?.let { TokenDisplay.group(it, appearance.groupTokens, appearance.tokenGroupSize) }
             } else {
                 null
             },
             counter = if (entry.isCounterBased()) entry.getCounter() else null,
-            showCountdown = (appearance.showIndividualCountdowns || entry.hasNonDefaultTokenStep()) &&
-                (!appearance.hideCountdownWhenMasked || revealed),
-            customPeriodSeconds = if (entry.hasNonDefaultTokenStep()) entry.getTokenStepSeconds() else null,
+            showCountdown = VaultCardPolicy.showCountdown(nativeKind, entry.getPeriod(), appearance.showIndividualCountdowns,
+                revealed, appearance.hideCountdownWhenMasked),
+            customPeriodSeconds = if (VaultCardPolicy.customPeriod(nativeKind, entry.getPeriod())) entry.getTokenStepSeconds() else null,
             remainingSeconds = remaining,
             progress = if (remaining != null) TokenDisplay.progress(stepSeconds, nowMillis) else null,
             expiring = remaining != null && remaining <= appearance.expiringSeconds,
@@ -81,13 +83,11 @@ object VaultCards {
             pinRequired = pinRequired,
             // What a revealed row may put on the clipboard is one rule here, not a host copy:
             // a code copies its token, a note copies its body, an SSH row copies its material.
-            copyable = when (kind) {
-                VaultEntryKind.NOTES -> true
-                VaultEntryKind.SSH_KEYS -> runCatching {
+            copyable = VaultCardPolicy.copyable(nativeKind, token != null, entry.hasCopyableToken(),
+                noteAvailable = entry.isNote() && entry.getNote().isNotEmpty(),
+                sshMaterialAvailable = entry.isSshKey() && runCatching {
                     entry.getSshKeys().let { it.publicKey.isNotBlank() || it.privateKey.isNotBlank() }
-                }.getOrDefault(false)
-                else -> token != null && entry.hasCopyableToken()
-            },
+                }.getOrDefault(false)),
             // A revealed password row opens the structured editor only where the shared editor
             // understands its columns, so both hosts show the same command.
             canEditPassword = revealed &&

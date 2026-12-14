@@ -82,23 +82,41 @@ abstract class BackgroundTaskActivity<Result> : BaseActivity() {
 
     /** Hands the task to the retained fragment and switches to the running UI. */
     protected fun startBackgroundTask(task: UiBasedBackgroundTask<Result>) {
-        var fragment = findTaskFragment()
+        val fragment = findTaskFragment()
         if (fragment != null && !fragment.isCanceled()) {
             task.setOutcomeCallback(null)
             task.cancel()
             return
         }
-        if (fragment == null) {
-            fragment = TaskFragment()
-            activeFragment = fragment
-            getFragmentManager().beginTransaction().add(fragment, TAG_TASK_FRAGMENT).commit()
-        } else {
-            fragment.setOutcomeCallback(null)
-        }
+        val retained = fragment ?: TaskFragment<Result>()
+        activeFragment = retained
         activeTask = task
+        try {
+            if (fragment == null) {
+                getFragmentManager().beginTransaction().add(retained, TAG_TASK_FRAGMENT).commit()
+            } else {
+                retained.setOutcomeCallback(null)
+            }
+        } catch (_: IllegalStateException) {
+            task.setOutcomeCallback(null)
+            task.cancel()
+            if (retained.task === task) retained.task = null
+            if (activeTask === task) {
+                activeTask = null
+                if (activeFragment === retained) activeFragment = null
+                setupUiForTaskState(false)
+                onTaskFailure(TaskFailure.UNEXPECTED_EXCEPTION)
+            }
+            return
+        }
+        // Only native fragment admission is caught above. Exceptions from a result consumer
+        // must not be reclassified as scheduler rejection or delivered as a second failure.
         task.setOutcomeCallback { outcome -> handleTaskOutcome(task, outcome) }
-        fragment.startTask(task)
-        setupUiForTaskState(true)
+        retained.startTask(task)
+        // Callback binding/execution can deliver a retained outcome synchronously. Do not
+        // publish the old running state over a result or a replacement task.
+        if (activeTask === task && activeFragment === retained && retained.task === task)
+            setupUiForTaskState(true)
     }
 
     private fun handleTaskOutcome(source: UiBasedBackgroundTask<Result>, outcome: TaskOutcome<Result>) {
@@ -111,7 +129,11 @@ abstract class BackgroundTaskActivity<Result> : BaseActivity() {
         activeFragment = null
         if (fragment != null && fragment.task === source) {
             fragment.task = null
-            getFragmentManager().beginTransaction().remove(fragment).commit()
+            try { getFragmentManager().beginTransaction().remove(fragment).commit() }
+            catch (_: IllegalStateException) {
+                // State may already be saved. This empty fragment owns no task/result; do not
+                // lose the claimed outcome merely because native fragment removal was rejected.
+            }
         }
         setupUiForTaskState(false)
         if (outcome is TaskOutcome.Value) onTaskResult(outcome.value)
@@ -131,7 +153,8 @@ abstract class BackgroundTaskActivity<Result> : BaseActivity() {
         val source = fragment.task!!
         activeTask = source
         fragment.setOutcomeCallback { outcome -> handleTaskOutcome(source, outcome) }
-        setupUiForTaskState(!fragment.isCanceled())
+        if (activeTask === source && activeFragment === fragment && fragment.task === source)
+            setupUiForTaskState(!fragment.isCanceled())
     }
 
     /** Finds a retained fragment with a task, or null if none is available. */

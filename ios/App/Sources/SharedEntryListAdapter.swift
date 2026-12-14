@@ -17,15 +17,6 @@ private final class FoundationEntryText: NSObject, EntryTextPolicy {
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
         return sign(first.compare(second, options: options, range: nil, locale: Locale.current))
     }
-    func compareTag(first: String, second: String) -> Int32 {
-        let result = first.compare(second, options: [.caseInsensitive], range: nil, locale: nil)
-        if result != .orderedSame { return sign(result) }
-        return first == second ? 0 : (first < second ? -1 : 1)
-    }
-    func identity(value: String) -> String {
-        // Swift String equality is canonically equivalent. This key never replaces stored tags.
-        value.precomposedStringWithCanonicalMapping
-    }
     private func sign(_ comparison: ComparisonResult) -> Int32 {
         comparison == .orderedSame ? 0 : (comparison == .orderedAscending ? -1 : 1)
     }
@@ -37,14 +28,13 @@ enum SharedEntryListAdapter {
     private static func rows(_ entries: [Entry]) -> [EntryListRow] {
         entries.map { entry in
             EntryListRow(kind: entry.kind?.rawValue ?? "", metadata: EntryMetadata(
-                issuer: entry.issuer, label: entry.label, hiddenLabel: entry.hiddenLabel, tags: entry.tags,
+                issuer: entry.issuer, label: entry.label, hiddenLabel: entry.hiddenLabel,
                 lastUsed: entry.lastUsed, usedFrequency: entry.usedFrequency, detailsVisible: entry.detailsVisible))
         }
     }
     private static func selection(_ query: EntryListQuery) -> EntryListSelection {
         EntryListSelection(category: query.category?.rawValue, text: query.text,
-            includes: query.includes.map { $0.rawValue }, tags: query.selectedTags,
-            includeUntagged: query.includeUntagged, tagFunctionality: query.tagFunctionality.rawValue,
+            includes: query.includes.map { $0.rawValue },
             sortMode: query.sortMode.rawValue)
     }
     static func visibleIndices(_ entries: [Entry], query: EntryListQuery) -> [Int] {
@@ -58,13 +48,6 @@ enum SharedEntryListAdapter {
     static func canReorder(_ query: EntryListQuery) -> Bool { policy.canReorder(selection: selection(query)) }
     static func category(_ entry: Entry) -> EntryCategory {
         EntryCategory(rawValue: policy.category(kind: entry.kind?.rawValue ?? "")) ?? .otp
-    }
-    static func allTags(_ entries: [Entry]) -> [String] { policy.allTags(rows: rows(entries)) }
-    static func tags(_ entries: [Entry], category: EntryCategory) -> [String] {
-        policy.tags(rows: rows(entries), category: category.rawValue)
-    }
-    static func tagCounts(_ entries: [Entry], category: EntryCategory) -> [String: Int] {
-        policy.tagCounts(rows: rows(entries), category: category.rawValue).mapValues { Int($0.intValue) }
     }
     static func count(_ entries: [Entry], category: EntryCategory) -> Int {
         Int(policy.count(rows: rows(entries), category: category.rawValue))

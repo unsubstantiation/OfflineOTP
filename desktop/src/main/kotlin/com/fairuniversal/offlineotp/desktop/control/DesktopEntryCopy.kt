@@ -1,5 +1,11 @@
 package com.fairuniversal.offlineotp.desktop.control
 
+import com.fairuniversal.offlineotp.ui.portable.EntryCopyOutcome as Result
+import com.fairuniversal.offlineotp.ui.portable.CredentialCopyPresentation
+
+import com.fairuniversal.offlineotp.ui.portable.PasswordCopyPresentation
+import com.fairuniversal.offlineotp.ui.portable.PasswordCopyRoute
+
 import com.fairuniversal.offlineotp.Utilities.ExpiringClipboard
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.ui.vault.VaultCardState
@@ -12,12 +18,12 @@ class DesktopEntryCopy(
     private val clipboard: ExpiringClipboard,
     private val nowMillis: () -> Long = System::currentTimeMillis
 ) {
-    enum class Result { COPIED, UNAVAILABLE, SAVE_FAILED, CLIPBOARD_FAILED }
     class Frame internal constructor(internal val targets: IdentityHashMap<VaultCardState, Entry>)
     class Request internal constructor(
         internal val target: Entry,
         val fields: List<EntryEditor.CopyField>,
-        val passwordChoiceLabels: List<String> = emptyList()
+        val passwordChoiceLabels: List<String> = emptyList(),
+        val immediate: Boolean = false
     ) {
         val entryId: Long get() = target.getListId()
     }
@@ -59,7 +65,11 @@ class DesktopEntryCopy(
             else -> emptyList()
         }
         if (fields.isEmpty()) return null
-        return Request(target, fields).also { pending = it }
+        val route = CredentialCopyPresentation.route(target.getType().name,
+            EntryEditor.CopyField.PASSWORD in fields, EntryEditor.CopyField.PASSWORD_USERNAME in fields,
+            target.isNote() && target.getNote().isNotEmpty())
+        if (route == com.fairuniversal.offlineotp.ui.portable.CredentialCopyRoute.UNAVAILABLE) return null
+        return Request(target, fields, immediate = route.immediate).also { pending = it }
     }
 
     fun openAccount(frame: Frame, card: VaultCardState): Request? {
@@ -75,7 +85,7 @@ class DesktopEntryCopy(
         if (!live(target) || !target.hasCopyablePassword()) return null
         val choices = target.passwordChoicesToCopy()
         if (choices.isEmpty()) return null
-        return if (choices.map { it.second }.distinct().size == 1) {
+        return if (PasswordCopyPresentation.route(choices.size, choices.all { it.second == choices.first().second }) == PasswordCopyRoute.COPY_FIRST) {
             Request(target, listOf(EntryEditor.CopyField.ENTRY_PASSWORD)).also { pending = it }
         } else {
             Request(target, emptyList(), choices.map { it.first }).also { pending = it }

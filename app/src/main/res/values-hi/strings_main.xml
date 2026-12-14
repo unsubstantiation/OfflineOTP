@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">क्यूआर कोड स्कैन करें</string>
     <string name="button_save">सहेजें</string>
-    <string name="button_new_tag">नया टैग</string>
-    <string name="button_all_tags">सभी टैग</string>
-    <string name="button_no_tags">कोई टैग नहीं</string>
     <string name="button_qr_from_image">छवि से क्यूआर कोड</string>
     <string name="button_accept">स्वीकारें</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">जारीकर्ता</string>
     <string name="label_label">लेबल</string>
     <string name="label_algorithm">विधि</string>
-    <string name="label_tags">टैग</string>
     <string name="label_advanced">उन्नत विकल्प</string>
     <!-- Drawer -->
-    <string name="drawer_open">टैग दिखाएँ</string>
-    <string name="drawer_close">टैग छिपाएं</string>
     <!-- Menu -->
     <string name="menu_main_about">विवरण</string>
     <string name="menu_main_backup">बैकअप</string>

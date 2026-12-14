@@ -111,7 +111,6 @@ import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.UIHelper
-import com.fairuniversal.offlineotp.View.TagsAdapter
 import com.fairuniversal.offlineotp.Activities.BaseActivity
 import com.fairuniversal.offlineotp.Activities.PanicResponderActivity
 import com.fairuniversal.offlineotp.Activities.SecureCaptureActivity
@@ -270,8 +269,8 @@ private const val ENTRY_SEED = "GEZDGNBVGY3TQOJQ"
 private const val STORED_ENTRY_JSON =
     "{\"secret\":\"IRQXGICTPFZXIZLNEBUXG5BAONUWG2DFOI======\",\"issuer\":\"\"," +
             "\"label\":\"5 von 5 Sterne\",\"digits\":6,\"type\":\"TOTP\",\"algorithm\":\"SHA1\"," +
-            "\"thumbnail\":\"Default\",\"last_used\":0,\"used_frequency\":0,\"period\":30," +
-            "\"tags\":[\"test1\",\"test2\"]}"
+            "\"thumbnail\":\"Default\",\"last_used\":0,\"used_frequency\":0,\"period\":30" +
+            "}"
 
 private fun entryDocument(secret: String = ENTRY_SEED, label: String = "synthetic"): JSONObject =
     JSONObject().put("secret", secret).put("label", label)
@@ -921,7 +920,6 @@ private fun settingsDefaultValue(id: Int): String? = when (id) {
     R.string.settings_default_tap_double -> "nothing"
     R.string.settings_default_thumbnail_size -> "46dp"
     R.string.settings_default_split_group_size -> "3"
-    R.string.settings_default_tag_functionality -> "or"
     R.string.settings_default_auto_backup_password_enc -> "off"
     else -> null
 }
@@ -953,16 +951,14 @@ private class SettingsResources(
             R.array.settings_entries_auth -> arrayOf("None", "Password", "Device")
             R.array.settings_entries_encryption -> arrayOf("KeyStore", "Password")
             R.array.settings_values_encryption -> arrayOf("keystore", "password")
-            R.array.settings_entries_lang -> arrayOf("System", "English", "Thai")
-            R.array.settings_values_lang -> arrayOf("system", "en", "th")
+            R.array.settings_entries_lang -> arrayOf("System", "Asturianu", "Bahasa Indonesia", "Català", "Deutsch", "English", "Español", "Euskara", "Français", "Galego", "Italiano", "Magyar", "Nederlands", "Polski", "Português (Brasil)", "Slovenčina", "Slovenščina", "Svenska", "Türkçe", "Čeština", "Ελληνικά", "Русский", "Українська", "български", "српски", "עִברִית", "العربية", "فارسی", "हिन्दी", "日本語", "简体中文", "繁體中文")
+            R.array.settings_values_lang -> arrayOf("system", "ast", "in", "ca", "de", "en", "es", "eu", "fr", "gl", "it", "hu", "nl", "pl", "pt_BR", "sk", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "ja", "zh_CN", "zh_TW")
             R.array.settings_entries_panic -> arrayOf("Wipe accounts", "Reset settings")
             R.array.settings_values_panic -> arrayOf("accounts", "settings")
             R.array.settings_entries_backup_broadcasts -> arrayOf("Encrypted backups")
             R.array.settings_values_backup_broadcasts -> arrayOf("encrypted")
             R.array.settings_entries_auto_backup_password_enc -> arrayOf("Off", "New entries", "Any edits")
             R.array.settings_values_auto_backup_password_enc -> arrayOf("off", "new_entries", "all_edits")
-            R.array.settings_entries_tag_functionality -> arrayOf("Match any", "Match all", "Select one")
-            R.array.settings_values_tag_functionality -> arrayOf("or", "and", "single")
             R.array.settings_entries_auto_backup_keep -> arrayOf("Off", "Keep 5", "Keep 10", "Keep 20", "Keep 50")
             R.array.settings_values_auto_backup_keep -> arrayOf("0", "5", "10", "20", "50")
             R.array.settings_entries_black_auto -> arrayOf("Use dark theme", "Use black theme")
@@ -971,7 +967,7 @@ private class SettingsResources(
             R.array.settings_values_theme_mode -> arrayOf("auto", "manual")
             R.array.settings_entries_theme -> arrayOf("Light", "Dark", "Black")
             R.array.settings_values_theme -> arrayOf("light", "dark", "black")
-            R.array.settings_defaults_search_includes -> arrayOf("label", "issuer", "tags")
+            R.array.settings_defaults_search_includes -> arrayOf("label", "issuer")
             R.array.settings_entries_tap -> arrayOf("Nothing", "Reveal/Hide", "Copy", "Copy and go to background", "Share as keystrokes")
             else -> emptyArray()
         }
@@ -1502,7 +1498,6 @@ fun main() {
             expect(parsed.period == 30 && parsed.digits == 6 && parsed.counter == 0L, { "OTP parameters" })
             expect(parsed.algorithm == OtpHashAlgorithm.SHA1, { "algorithm" })
             expect(parsed.thumbnailName == "Default", { "thumbnail" })
-            expect(parsed.tags == listOf("test1", "test2"), { "tags" })
             expect(parsed.lastUsed == 0L && parsed.usedFrequency == 0L, { "usage metadata" })
             expect(parsed.copySecret().contentEquals("Das System ist sicher".toByteArray(StandardCharsets.UTF_8)),
                     { "seed" })
@@ -1510,10 +1505,10 @@ fun main() {
             // The stored format is the Java serializer's: same names, same order, same values.
             val written = EntryJson.serialize(parsed.kind, parsed.copySecret(), parsed.issuer, parsed.label,
                     parsed.digits, parsed.period, parsed.counter, parsed.algorithm, parsed.thumbnailName!!,
-                    parsed.lastUsed, parsed.usedFrequency, parsed.tags, "")
+                    parsed.lastUsed, parsed.usedFrequency, "")
             expect(written.toString() == STORED_ENTRY_JSON, { "stored form changed: $written" })
             expect(written.keys().asSequence().toList() == listOf("secret", "issuer", "label", "digits", "type",
-                    "algorithm", "thumbnail", "last_used", "used_frequency", "period", "tags"),
+                    "algorithm", "thumbnail", "last_used", "used_frequency", "period"),
                     { "field order changed: ${written.keys().asSequence().toList()}" })
         } finally {
             parsed.close()
@@ -1524,7 +1519,7 @@ fun main() {
         try {
             expect(legacy.kind == OtpKind.TOTP && legacy.period == 30 && legacy.digits == 6, { "legacy defaults" })
             expect(legacy.counter == 0L && legacy.algorithm == OtpHashAlgorithm.SHA1, { "legacy parameters" })
-            expect(legacy.issuer.isEmpty() && legacy.tags.isEmpty(), { "legacy text" })
+            expect(legacy.issuer.isEmpty(), { "legacy text" })
             expect(legacy.thumbnailName == null && legacy.lastUsed == 0L && legacy.usedFrequency == 0L,
                     { "legacy metadata" })
         } finally {
@@ -1547,21 +1542,21 @@ fun main() {
 
         // HOTP writes its counter and no period; TOTP writes its period and no counter.
         val hotp = EntryJson.serialize(OtpKind.HOTP, ascii("12345678901234567890"), "", "hotp", 8, 30, 42L,
-                OtpHashAlgorithm.SHA256, "GitHub", 5L, 7L, listOf("work"), "")
+                OtpHashAlgorithm.SHA256, "GitHub", 5L, 7L, "")
         expect(hotp.getString("type") == "HOTP" && hotp.getString("algorithm") == "SHA256", { "HOTP fields" })
         expect(hotp.getLong("counter") == 42L && !hotp.has("period"), { "HOTP counter/period" })
         expect(hotp.getLong("last_used") == 5L && hotp.getLong("used_frequency") == 7L, { "usage metadata" })
-        expect(hotp.getJSONArray("tags").getString(0) == "work", { "tags array" })
+        expect(!hotp.has("tags"), { "removed metadata was serialized" })
         val totp = EntryJson.serialize(OtpKind.TOTP, ascii("12345678901234567890"), "ACME", "totp", 6, 60, 0L,
-                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, emptyList(), "")
+                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, "")
         expect(totp.getInt("period") == 60 && !totp.has("counter"), { "TOTP period/counter" })
-        expect(totp.getString("issuer") == "ACME" && totp.getJSONArray("tags").length() == 0, { "TOTP fields" })
+        expect(totp.getString("issuer") == "ACME" && !totp.has("tags"), { "TOTP fields" })
     }
 
     check("the mOTP PIN is stored, round-trips and defaults to empty in older documents") {
         // An mOTP entry that has a PIN carries it, and the document survives a round trip.
         val written = EntryJson.serialize(OtpKind.MOTP, ascii("0123456789abcdef"), "ACME", "alice", 6, 30, 0L,
-                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, emptyList(), "1234")
+                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, "1234")
         expect(written.has("pin") && written.getString("pin") == "1234", { "the PIN was not written" })
         val parsed = entryValue(JSONObject(written.toString()))
         try {
@@ -1569,7 +1564,7 @@ fun main() {
                     { "the stored PIN did not survive the round trip" })
             val again = EntryJson.serialize(parsed.kind, parsed.copySecret(), parsed.issuer, parsed.label,
                     parsed.digits, parsed.period, parsed.counter, parsed.algorithm, parsed.thumbnailName!!,
-                    parsed.lastUsed, parsed.usedFrequency, parsed.tags, parsed.pin)
+                    parsed.lastUsed, parsed.usedFrequency, parsed.pin)
             expect(again.toString() == written.toString(), { "the mOTP document changed: $again" })
         } finally {
             parsed.close()
@@ -1578,10 +1573,10 @@ fun main() {
         // Only an mOTP entry that actually has a PIN writes the field, so every document the Java
         // serializer produced stays byte-identical.
         expect(!EntryJson.serialize(OtpKind.MOTP, ascii("0123456789abcdef"), "", "alice", 6, 30, 0L,
-                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, emptyList(), "").has("pin"),
+                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, "").has("pin"),
                 { "an empty mOTP PIN must not be written" })
         expect(!EntryJson.serialize(OtpKind.TOTP, ascii("12345678901234567890"), "", "totp", 6, 30, 0L,
-                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, emptyList(), "1234").has("pin"),
+                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, "1234").has("pin"),
                 { "a PIN on a non-mOTP entry must not be written" })
 
         // A document written before the field existed reads back as an empty PIN.
@@ -1594,7 +1589,7 @@ fun main() {
 
         // The PIN is bounded like the other entry text, and a non-string PIN is a rejected field.
         expect(entryError(entryDocument().put("type", "MOTP")
-                .put("pin", "5".repeat(InputPolicy.MAX_TAG_CHARS + 1))) == EntryJsonError.TEXT_TOO_LONG,
+                .put("pin", "5".repeat(InputPolicy.MAX_PIN_CHARS + 1))) == EntryJsonError.TEXT_TOO_LONG,
                 { "an oversized PIN must be rejected" })
         expect(entryError(entryDocument().put("type", "MOTP").put("pin", 5))
                 == EntryJsonError.INVALID_TEXT, { "a numeric PIN must be rejected" })
@@ -1632,7 +1627,7 @@ fun main() {
     check("entry documents reject malformed fields with a closed error set") {
         expect(EntryJsonError.values().map { it.name } == listOf("INVALID_TEXT", "TEXT_TOO_LONG",
                 "MISSING_SECRET", "INVALID_SECRET", "INVALID_NUMBER", "MISSING_COUNTER",
-                "INVALID_PARAMETERS", "UNSUPPORTED_TYPE", "INVALID_ALGORITHM", "INVALID_TAGS", "TOO_MANY_TAGS"),
+                "INVALID_PARAMETERS", "UNSUPPORTED_TYPE", "INVALID_ALGORITHM"),
                 { "the error set is no longer closed: ${EntryJsonError.values().map { it.name }}" })
 
         // Same cases the device test EntryInputSecurityTest asserts an exception for.
@@ -1690,16 +1685,12 @@ fun main() {
         expect(entryError(entryDocument(secret = "A".repeat(InputPolicy.MAX_SECRET_BYTES * 2 + 1))) ==
                 EntryJsonError.INVALID_SECRET, { "oversized seed" })
 
-        // Tags: count, element type and length are all bounded.
-        val tooManyTags = org.json.JSONArray()
-        for (index in 0..InputPolicy.MAX_TAGS) tooManyTags.put("tag")
-        expect(entryError(entryDocument().put("tags", tooManyTags)) == EntryJsonError.TOO_MANY_TAGS, { "tag count" })
-        expect(entryError(entryDocument().put("tags", org.json.JSONArray().put(42))) == EntryJsonError.INVALID_TAGS,
-                { "numeric tag" })
-        expect(entryError(entryDocument().put("tags", "not an array")) == EntryJsonError.INVALID_TAGS,
-                { "tags not an array" })
-        expect(entryError(entryDocument().put("tags", org.json.JSONArray().put("x".repeat(InputPolicy.MAX_TAG_CHARS + 1)))) ==
-                EntryJsonError.TEXT_TOO_LONG, { "oversized tag" })
+        // Removed entry metadata is ignored regardless of its former type or bounds.
+        for (payload in listOf<Any>(org.json.JSONArray().put(42), "not an array", org.json.JSONObject.NULL)) {
+            val value = Entry(entryDocument().put("tags", payload))
+            try { expect(!value.toJSON().has("tags"), { "removed metadata was retained" }) }
+            finally { value.destroy() }
+        }
 
         // Seeds are accepted in either letter case and without padding.
         val lower = entryValue(entryDocument(secret = ENTRY_SEED.lowercase()))
@@ -1853,41 +1844,9 @@ fun main() {
 
     }
 
-    check("tag lists preserve sorted names, borrowed state and copied snapshots") {
-        val states = hashMapOf<String, Boolean?>("zeta" to false, "Alpha" to true, "alpha" to false)
-        val adapter = TagsAdapter(states)
-        expect(adapter.getTags() == listOf("Alpha", "alpha", "zeta"), { "natural sort" })
-        expect(adapter.getActiveTags() == listOf("Alpha"), { "active sort" })
-        expect(adapter.getTagState("missing") == false && adapter.getTagState(null) == false, { "unknown tag" })
-        adapter.setTagState("missing", true)
-        expect(!states.containsKey("missing"), { "unknown toggle" })
-        adapter.setTagState("zeta", true)
-        expect(states["zeta"] == true, { "constructor must borrow state map" })
-        states["alpha"] = true
-        expect(adapter.allTagsActive(), { "external state changes are still visible" })
-        adapter.getTagsWithState()["alpha"] = false
-        expect(adapter.getTagState("alpha") == true, { "snapshot must be independent" })
-        // The native list is retired: the holder renders nothing, so there is no view binding to check;
-        // the Compose chips and the shared tags dialog read this state directly.
-        val replacement = hashMapOf<String, Boolean?>("two" to false, "one" to true)
-        adapter.setTags(replacement)
-        expect(adapter.getTags() == listOf("one", "two") && adapter.getTags().size == 2, { "replace, not merge" })
-        expect(adapter.getTags()[0] == "one" && adapter.getActiveTags() == listOf("one"), { "replacement data" })
-        adapter.setTagState("two", true)
-        expect(replacement["two"] == true && adapter.allTagsActive(), { "replacement map must be borrowed" })
-        adapter.setTagCounts(mapOf("one" to 7, "two" to 3))
-        expect(adapter.getTagCounts() == mapOf("one" to 7, "two" to 3), { "per-tag counts round trip" })
-    }
 
-    check("empty tags remain all-active and boxed null states are not silently unchecked") {
-        val adapter = TagsAdapter(hashMapOf())
-        expect(adapter.allTagsActive() && adapter.getActiveTags().isEmpty(), { "empty tags" })
-        adapter.setTags(hashMapOf("tag" to true))
-        adapter.setTagState("tag", null)
-        expect(adapter.getTagState("tag") == null, { "boxed null state" })
-        expectThrows(NullPointerException::class.java) { adapter.getActiveTags() }
-        expectThrows(NullPointerException::class.java) { adapter.allTagsActive() }
-    }
+
+
 
     check("common authentication autofill preserves provenance, policy, gating and clearing") {
         val submitted = mutableListOf<String>()
@@ -1937,10 +1896,19 @@ fun main() {
             { "trimmed picker search lost the matching mark" })
     }
 
+    fun numericSettingsFlow(write: (Int) -> Unit) = com.fairuniversal.offlineotp.ui.portable.NumericSettingsFlow(
+        com.fairuniversal.offlineotp.ui.portable.NumericSettingsSchema(3, 9),
+        object : com.fairuniversal.offlineotp.ui.portable.NumericSettingsPort {
+            override fun generation() = 1L
+            override fun authorized() = true
+            override fun read() = 5
+            override fun save(value: Int): Boolean { write(value); return true }
+        }, com.fairuniversal.offlineotp.ui.portable.NumericSettingsStrings("Number", "Value", "Save", "Cancel"))
+
     check("shared numeric preference accepts bounds and rejects invalid input") {
         val saved = mutableListOf<Int>()
         fun form() = com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
-            android.app.Activity(), 5, 3, 9, "Number", "Value", "Save", "Cancel", { saved.add(it) }, {})
+            android.app.Activity(), numericSettingsFlow { saved.add(it) }, {}, {})
         val invalid = form()
         for (text in listOf("", "abc", "2", "10", "2147483648")) invalid.submitValue(text)
         expect(saved.isEmpty(), { "invalid or out-of-range numeric edit persisted" })
@@ -1952,7 +1920,7 @@ fun main() {
     check("shared numeric preference cancellation never persists") {
         var writes = 0
         val form = com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
-            android.app.Activity(), 5, 3, 9, "Number", "Value", "Save", "Cancel", { writes++ }, {})
+            android.app.Activity(), numericSettingsFlow { writes++ }, {}, {})
         form.dismiss()
         form.submitValue("7")
         expect(writes == 0, { "dismissed numeric form submitted an edit" })
@@ -1961,7 +1929,7 @@ fun main() {
     check("shared numeric preference submits only once") {
         val saved = mutableListOf<Int>()
         val form = com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
-            android.app.Activity(), 5, 3, 9, "Number", "Value", "Save", "Cancel", { saved.add(it) }, {})
+            android.app.Activity(), numericSettingsFlow { saved.add(it) }, {}, {})
         form.submitValue("7"); form.submitValue("8")
         expect(saved == listOf(7), { "numeric callback replayed after successful submit" })
     }
@@ -1969,7 +1937,7 @@ fun main() {
     check("shared numeric preference opening does not write a default") {
         var writes = 0
         com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
-            android.app.Activity(), 5, 3, 9, "Number", "Value", "Save", "Cancel", { writes++ }, {})
+            android.app.Activity(), numericSettingsFlow { writes++ }, {}, {})
         expect(writes == 0, { "opening numeric preferences changed saved value" })
     }
 
@@ -2108,7 +2076,6 @@ fun main() {
         try {
             expect(entries.size == 1, { "expected one entry, got ${entries.size}" })
             expect(entries[0].getLabel() == "5 von 5 Sterne", { "label ${entries[0].getLabel()}" })
-            expect(entries[0].getTags() == listOf("test1", "test2"), { "tags ${entries[0].getTags()}" })
             // The writer reproduces the stored document byte for byte: field order and defaults.
             val rewritten = DatabaseHelper.entriesToString(entries)
             expect(rewritten == stored, { "rewritten vault differs: $rewritten" })
@@ -3082,7 +3049,7 @@ fun main() {
                 { TaskOutcome.Value("synthetic-secret").toString() })
         expect(TaskOutcome.Failure<String>(TaskFailure.NULL_RESULT).error == TaskFailure.NULL_RESULT, { "failure error" })
         val otp = ValidatedOtp.create(OtpKind.TOTP, byteArrayOf(1, 2), 30, 6, 0, "issuer", "label",
-                OtpHashAlgorithm.SHA1, emptyList())
+                OtpHashAlgorithm.SHA1)
         expect(otp.toString() == "ValidatedOtp(redacted)", { otp.toString() })
         expect(OtpParseResult.Success(otp).toString() == "OtpParseResult.Success(redacted)",
                 { OtpParseResult.Success(otp).toString() })
@@ -3396,6 +3363,29 @@ fun main() {
 
 
 
+    check("throwing task cleanup hooks cannot strand cancellation delivery or replay cleanup") {
+        var cleaned = 0; var discarded = 0; var executions = 0
+        val task = object : UiBasedBackgroundTask<String>("failed") {
+            override fun doInBackground(): String { executions++; return "unexpected" }
+            override fun onCancellation() { cleaned++; throw IllegalStateException("redacted") }
+            override fun discardResult(result: String) { discarded++; throw IllegalStateException("redacted") }
+        }
+        task.cancel()
+        val outcomes = mutableListOf<TaskOutcome<String>>()
+        task.setOutcomeCallback { outcomes.add(it) }
+        task.execute()
+        drainMainThreadDeliveries()
+        expect(cleaned == 1 && discarded == 1 && executions == 0,
+            { "cleanup failure retried a partial hook or started revoked work" })
+        expect(outcomes.size == 1 && outcomes.single() is TaskOutcome.Cancelled,
+            { "cleanup failure lost cancellation delivery" })
+        task.cancel(); task.setOutcomeCallback { outcomes.add(it) }
+        drainMainThreadDeliveries()
+        expect(cleaned == 1 && outcomes.size == 1, { "consumed cancellation replayed hooks or delivery" })
+        task.disposeOutcome(TaskOutcome.Value("orphan"))
+        expect(discarded == 2, { "orphan disposal did not call the resource hook" })
+    }
+
     check("the background runner keeps its Java-visible API shapes") {
         val runner = UiBasedBackgroundTask::class.java
         expect(!Modifier.isFinal(runner.modifiers), { "the runner must stay extendable by task subclasses" })
@@ -3705,7 +3695,6 @@ fun main() {
             "deriveVaultCredentials(Ljava/lang/String;)Lcom/fairuniversal/offlineotp/Utilities/EncryptionHelper\$PBKDF2Credentials;",
             "disableAutomaticBackups()V",
             "preferenceStore()Landroid/content/SharedPreferences;",
-            "getAllTagsToggle()Z",
             "getAndroidBackupServiceEnabled()Z",
             "getComposeAppearance()Lcom/fairuniversal/offlineotp/ui/theme/ForestAppearance;",
             "selectComposeAppearance()V",
@@ -3737,7 +3726,6 @@ fun main() {
             "getLabelDisplay()Lcom/fairuniversal/offlineotp/Utilities/Constants\$LabelDisplay;",
             "getLabelSize()I",
             "getLocale()Ljava/util/Locale;",
-            "getNoTagsToggle()Z",
             "getOldCredentials(Lcom/fairuniversal/offlineotp/Utilities/Constants\$AuthMethod;)Ljava/lang/String;",
             "getAutoBackupKeepCount()I",
             "getPanicResponse()Ljava/util/Set;",
@@ -3749,8 +3737,6 @@ fun main() {
             "getShowPrevToken()Z",
             "getSortMode()Lcom/fairuniversal/offlineotp/Utilities/Constants\$SortMode;",
             "getSpecialFeatures()Z",
-            "getTagFunctionality()Lcom/fairuniversal/offlineotp/Utilities/Constants\$TagFunctionality;",
-            "getTagToggle(Ljava/lang/String;)Z",
             "getTapDouble()Lcom/fairuniversal/offlineotp/Utilities/Constants\$TapMode;",
             "getTapSingle()Lcom/fairuniversal/offlineotp/Utilities/Constants\$TapMode;",
             "getTapToReveal()Z",
@@ -3771,7 +3757,6 @@ fun main() {
             "prepareAuthCredentials(Ljava/lang/String;)Lcom/fairuniversal/offlineotp/Utilities/Settings\$PreparedCredentials;",
             "registerPreferenceChangeListener(Landroid/content/SharedPreferences\$OnSharedPreferenceChangeListener;)V",
             "removeAuthPasswordHash()V",
-            "setAllTagsToggle(Ljava/lang/Boolean;)V",
             "setAndroidBackupServiceEnabled(Z)V",
             "setAuthCredentials(Ljava/lang/String;)[B",
             "setAuthCredentials(Ljava/lang/String;Ljava/util/function/BooleanSupplier;)[B",
@@ -3785,11 +3770,9 @@ fun main() {
             "setFirstTimeWarningShown(Z)V",
             "setIterations(I)V",
             "setLocale(Ljava/lang/String;)V",
-            "setNoTagsToggle(Ljava/lang/Boolean;)V",
             "setSalt([B)V",
             "setSortMode(Lcom/fairuniversal/offlineotp/Utilities/Constants\$SortMode;)V",
             "setSpecialFeatures(Z)V",
-            "setTagToggle(Ljava/lang/String;Ljava/lang/Boolean;)V",
             "setUsedTokensDialogShown(Z)V",
             "tryAcquireBroadcastBackupSlot()Z",
             "unregisterPreferenceChangeListener(Landroid/content/SharedPreferences\$OnSharedPreferenceChangeListener;)V",
@@ -3831,14 +3814,6 @@ fun main() {
         expect(compiled.publicMembers.all { !it.isStatic && !it.isFinal },
                 { "static or final public members: " +
                         compiled.publicMembers.filter { it.isStatic || it.isFinal }.map { it.signature } })
-
-        // The acceptance-critical shapes must not gain a primitive overload: Java's
-        // `setAllTagsToggle(false)` means "no explicit choice", which only the boxed parameter can say.
-        for (rejected in listOf("setAllTagsToggle(Z)V", "setNoTagsToggle(Z)V",
-                "setTagToggle(Ljava/lang/String;Z)V")) {
-            expect(compiled.methods.none { it.signature == rejected },
-                    { "$rejected exists: the boxed Boolean parameter is part of the Java contract" })
-        }
 
         // Two private collaborators, the two language lists and the single companion placeholder
         // Kotlin adds; nothing else may become a field.
@@ -3934,7 +3909,6 @@ fun main() {
         expect(settings.getPanicResponse().isEmpty(), { "the panic response must default to empty" })
         expect(settings.getBackupBroadcasts().isEmpty() && !settings.isEncryptedBackupBroadcastEnabled(),
                 { "no backup broadcast is enabled by default" })
-        expect(settings.getAllTagsToggle() && settings.getNoTagsToggle(), { "both tag toggles default to true" })
         expect(!settings.getAndroidBackupServiceEnabled(), { "the platform backup service stays off" })
         expect(settings.getTapToRevealTimeout() == 30, { "tap to reveal timeout default" })
         expect(settings.getLabelSize() == 18, { "label size default" })
@@ -4009,45 +3983,7 @@ fun main() {
         }
     }
 
-    check("tag toggles keep the unchecked-tag representation and the boxed setters' failure mode") {
-        val fixture = SettingsFixture()
-        val settings = fixture.settings
 
-        expect(settings.getTagToggle("unknown"), { "an unknown tag must default to checked" })
-
-        settings.setTagToggle("work", false)
-        expect(!settings.getTagToggle("work"), { "an unchecked tag must stay unchecked" })
-        expect(fixture.storedSet(R.string.settings_key_tags_toggles) == setOf("work"),
-                { "only unchecked tags are stored: ${fixture.storedSet(R.string.settings_key_tags_toggles)}" })
-
-        settings.setTagToggle("work", true)
-        expect(settings.getTagToggle("work"), { "re-checking a tag must restore the default" })
-        expect(fixture.storedSet(R.string.settings_key_tags_toggles).isEmpty(),
-                { "a checked tag must be removed, not stored: ${fixture.storedSet(R.string.settings_key_tags_toggles)}" })
-
-        settings.setTagToggle("one", false)
-        settings.setTagToggle("two", false)
-        settings.setTagToggle("one", true)
-        expect(fixture.storedSet(R.string.settings_key_tags_toggles) == setOf("two"),
-                { "the stored unchecked set is wrong: ${fixture.storedSet(R.string.settings_key_tags_toggles)}" })
-        expect(!settings.getTagToggle("two") && settings.getTagToggle("three"),
-                { "unknown tags must stay checked while stored ones are reported as unchecked" })
-
-        // A read must not alias the stored set: mutating the returned set cannot uncheck a stored tag.
-        fixture.storedSet(R.string.settings_key_tags_toggles).add("three")
-        expect(settings.getTagToggle("three"), { "the stored set was shared with the caller" })
-
-        settings.setAllTagsToggle(false)
-        expect(!settings.getAllTagsToggle(), { "setAllTagsToggle(false)" })
-        settings.setNoTagsToggle(false)
-        expect(!settings.getNoTagsToggle(), { "setNoTagsToggle(false)" })
-
-        // The boxed parameters dereference their argument, exactly like the Java unboxing did.
-        expectThrows(NullPointerException::class.java) { settings.setAllTagsToggle(null) }
-        expectThrows(NullPointerException::class.java) { settings.setNoTagsToggle(null) }
-        expectThrows(NullPointerException::class.java) { settings.setTagToggle("work", null) }
-        expect(!settings.getAllTagsToggle(), { "a null boxed argument must not write a default" })
-    }
 
     check("the broadcast-backup slot is throttled, survives a backwards clock and is cleared") {
         val fixture = SettingsFixture()
@@ -4868,7 +4804,7 @@ fun main() {
     check("import confirmations are dismissed on lock and reject a reopened session") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val activeDialogField = MainActivity::class.java.getDeclaredField("activeImportDialog").apply { isAccessible = true }
         val show = findHostMethod("showDuplicateIssuerConfirmation",
@@ -4913,7 +4849,7 @@ fun main() {
     check("Google export QR batches reject mixing and wipe confirmations on lock or cancel") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val add = findHostMethod("addQRCode", String::class.java).apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
@@ -4982,7 +4918,7 @@ fun main() {
         val fixture = SettingsFixture(object : SettingsContext() {
             override fun getFilesDir(): File = emptyFiles
         })
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         val list = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(adapter.controller) as EntryList
         val existing = Entry("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP&issuer=Example")
@@ -5019,16 +4955,15 @@ fun main() {
 
     check("the adapter keeps a live search across tag and sort refreshes") {
         val fixture = SettingsFixture()
-        val tags = TagsAdapter(hashMapOf("work" to true, "home" to false))
-        val adapter = SandboxHarness(fixture.context, tags)
+        val adapter = SandboxHarness(fixture.context)
         val field = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
         val entries = field.get(adapter.controller) as EntryList
         val first = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "", "alice-work",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf("work"))
+            TokenCalculator.HashAlgorithm.SHA1)
         val second = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "", "alice-home",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf("home"))
+            TokenCalculator.HashAlgorithm.SHA1)
         val third = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "", "bob",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf("work"))
+            TokenCalculator.HashAlgorithm.SHA1)
         entries.addEntry(first)
         entries.addEntry(second)
         entries.addEntry(third)
@@ -5037,17 +4972,17 @@ fun main() {
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
         adapter.encryptionKey = key
         try {
-            adapter.filterByTags(listOf("work"))
-            expect(adapter.getItemCount() == 2, { "the initial tag projection" })
+            adapter.controller.refreshSearch()
+            expect(adapter.getItemCount() == 3, { "the initial projection" })
             adapter.setSearchQuery("alice")
             expect(adapter.getItemCount() == 2, { "search must include both matching entries" })
-            adapter.filterByTags(listOf("home"))
-            expect(adapter.getItemCount() == 2, { "changing tags must not discard the active search" })
+            adapter.controller.refreshSearch()
+            expect(adapter.getItemCount() == 2, { "refresh must not discard the active search" })
             third.setLabel("alice-new")
             adapter.setSortMode(Constants.SortMode.LABEL)
             expect(adapter.getItemCount() == 3, { "sort/entry refresh must rerun the active search" })
             adapter.setSearchQuery("")
-            expect(adapter.getItemCount() == 1, { "clearing search must restore the selected tag" })
+            expect(adapter.getItemCount() == 3, { "clearing search must restore every entry" })
         } finally {
             adapter.lockEntries()
             VaultSession.lock()
@@ -5137,7 +5072,7 @@ fun main() {
     check("Android SSHBoss import shares selection and releases staged secrets on dismissal and lock") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context).controller
         val view = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
@@ -5184,7 +5119,7 @@ fun main() {
     check("Android SSHBoss export uses the shared form and rejects stale or invalid submissions") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         source.addEntry(Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "secret")))
@@ -5244,7 +5179,7 @@ fun main() {
                 if (id == R.id.cardList) container as T else null
         }
         activity.settings = fixture.settings
-        val renderer = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val renderer = SandboxHarness(fixture.context)
         val controller = renderer.controller
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         val publish = findHostMethod("publishComposeVault").apply { isAccessible = true }
@@ -5279,10 +5214,10 @@ fun main() {
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_tap_single, "nothing")
         fixture.seed(R.string.settings_key_tap_double, "nothing")
-        val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
-        val note = Entry(Entry.OTPType.NOTE, "full note body", "", "note", arrayListOf()).apply { setDetailsVisible(true) }
+        val note = Entry(Entry.OTPType.NOTE, "full note body", "", "note").apply { setDetailsVisible(true) }
         val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
         val unlock = VaultSession.beginUnlock()
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
@@ -5354,12 +5289,12 @@ fun main() {
     // The native Dialogs.ManualEntryDialog these assertions used to drive is gone, and its views with
     // it; ManualEntryInput is the model the shared editors read, so the rule is asserted on the model.
     check("the shared entry form seeds notes, keys and seeds without a view tree") {
-        val note = Entry(Entry.OTPType.NOTE, "full note body", "", "note", arrayListOf())
+        val note = Entry(Entry.OTPType.NOTE, "full note body", "", "note")
         val noteDraft = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(note)
         expect(noteDraft.type == Entry.OTPType.NOTE, { "NOTE edit form lost its kind" })
         expect(noteDraft.secret == "full note body", { "NOTE edit form did not seed the body" })
 
-        val keyEntry = Entry.sshKey("public-key", "private-key", "host", "Key", arrayListOf(),
+        val keyEntry = Entry.sshKey("public-key", "private-key", "host", "Key",
             SshConnection.of("edge.example", 2222, "alice", "s3cret"))
         val keyDraft = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(keyEntry)
         expect(keyDraft.type == Entry.OTPType.SSH_KEY, { "SSH edit form lost its kind" })
@@ -5374,7 +5309,7 @@ fun main() {
             com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.fromEntry(keyEntry).publicKey.isEmpty(),
             { "the creation form was seeded from a stored secret" })
 
-        val otp = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", "issuer", "label", arrayListOf())
+        val otp = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", "issuer", "label")
         val seedDraft = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(otp)
         expect(seedDraft.secret.isNotEmpty(), { "the OTP edit form did not seed the seed it already holds" })
         expect(seedDraft.build(otp).getSecretEncoded() == otp.getSecretEncoded(),
@@ -5414,11 +5349,11 @@ fun main() {
 
     check("Android Keys and Password Edit share desktop forms and stale callbacks cannot save") {
         val fixture = SettingsFixture()
-        val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         val password = Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "keep", "notes" to "preserve"))
-        val keyEntry = Entry.sshKey("public", "private", "host", "Key", arrayListOf(), SshConnection.of("host", 22, "alice", "keep"))
+        val keyEntry = Entry.sshKey("public", "private", "host", "Key", SshConnection.of("host", 22, "alice", "keep"))
         password.setDetailsVisible(true); keyEntry.setDetailsVisible(true)
         val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
         val unlock = VaultSession.beginUnlock()
@@ -5466,11 +5401,11 @@ fun main() {
         })
         fixture.seed(R.string.settings_key_tap_single, "nothing")
         fixture.seed(R.string.settings_key_tap_double, "nothing")
-        val controller = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
+        val controller = SandboxHarness(fixture.context).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         val entry = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "", "test",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf()).apply { setDetailsVisible(true); updateOTP(false) }
+            TokenCalculator.HashAlgorithm.SHA1).apply { setDetailsVisible(true); updateOTP(false) }
         val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
         val unlock = VaultSession.beginUnlock()
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
@@ -5496,13 +5431,13 @@ fun main() {
             val fixture = SettingsFixture()
             fixture.seed(R.string.settings_key_tap_single, tap)
             fixture.seed(R.string.settings_key_tap_double, "nothing")
-            val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+            val adapter = SandboxHarness(fixture.context)
             val controller = adapter.controller
             val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
                 .get(controller) as EntryList
             val hotp = Entry(Entry.OTPType.HOTP, ENTRY_SEED, 42L, 6, "", "counter",
-                TokenCalculator.HashAlgorithm.SHA1, arrayListOf()).apply { setDetailsVisible(true); setVisible(true) }
-            val note = Entry(Entry.OTPType.NOTE, "private body", "", "note", arrayListOf()).apply { setDetailsVisible(true) }
+                TokenCalculator.HashAlgorithm.SHA1).apply { setDetailsVisible(true); setVisible(true) }
+            val note = Entry(Entry.OTPType.NOTE, "private body", "", "note").apply { setDetailsVisible(true) }
             val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
             val unlock = VaultSession.beginUnlock()
             expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
@@ -5535,14 +5470,14 @@ fun main() {
 
     check("Android shared frames preserve projection and reject stale card commands") {
         val fixture = SettingsFixture()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         val controller = adapter.controller
         val field = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
         val source = field.get(controller) as EntryList
         val first = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "Bank", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         val second = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "Bank", "bob",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
         val copy = com.fairuniversal.offlineotp.View.AndroidCardCommand.COPY
         val privacy = com.fairuniversal.offlineotp.View.AndroidCardCommand.PRIVACY
@@ -5557,7 +5492,7 @@ fun main() {
             val frame = controller.composeFrame(1_000L, strings)!!
             expect(frame.state.cards.map { it.id } == listOf(first.getListId()), { "frame ignored async projection" })
             expect(frame.state.filter.query == "alice", { "frame lost search metadata" })
-            expect(frame.state.cards.single().token == null && frame.state.cards.single().tags.isEmpty(),
+            expect(frame.state.cards.single().token == null,
                 { "a concealed Android card retained protected details" })
             expect(!frame.perform(second.getListId(), privacy), { "a row absent from the frame gained authority" })
             first.setDetailsVisible(false)
@@ -5602,7 +5537,7 @@ fun main() {
             } finally { metrics.density = oldDensity }
             // Replacing with the same stable id must not transfer old-frame authority.
             val replacement = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "Bank", "new",
-                TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+                TokenCalculator.HashAlgorithm.SHA1)
             source.replaceEntry(0, replacement)
             expect(!frame.perform(first.getListId(), privacy), { "replaced entry inherited stale callback" })
             controller.lockEntries()
@@ -5653,16 +5588,16 @@ fun main() {
 
         // Two entries built from the same seed text hold distinct arrays but equal content.
         val first = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "ACME", "label",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         val second = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "ACME", "label",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         expect(first == second, { "content-equal entries must be equal" })
         expect(first.hashCode() == second.hashCode(), { "equal entries must hash alike" })
     }
 
     check("a non-default Steam period survives JSON and URI round trips; defaults stay unchanged") {
         val steam = Entry(Entry.OTPType.STEAM, ENTRY_SEED, 60, TokenCalculator.STEAM_DEFAULT_DIGITS, "ACME", "steam",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         val json = steam.toJSON()
         expect(json.getInt("period") == 60, { "the Steam period was not serialized: $json" })
         val restored = Entry(json)
@@ -5672,7 +5607,7 @@ fun main() {
         expect(uri.contains("period=60"), { "the Steam period is missing from the URI: $uri" })
 
         val defaultSteam = Entry(Entry.OTPType.STEAM, ENTRY_SEED, 30, TokenCalculator.STEAM_DEFAULT_DIGITS, "ACME", "steam",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         expect(!defaultSteam.toJSON().has("period"), { "a default Steam period must not be written" })
         expect(!defaultSteam.toUriString().contains("period="), { "a default Steam period must not be in the URI" })
     }
@@ -5680,7 +5615,7 @@ fun main() {
     check("the previous token is the one for the period before the current one; an empty mOTP PIN shows none") {
         val key = ascii("1234567890")
         val totp = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "ACME", "label",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         val before = System.currentTimeMillis() / 1000
         totp.updateOTP(true)
         val after = System.currentTimeMillis() / 1000
@@ -5693,7 +5628,7 @@ fun main() {
         expect(prev != totp.getCurrentOTP(), { "the previous token must differ from the current one" })
 
         val motp = Entry(Entry.OTPType.MOTP, ENTRY_SEED, 10, 6, "ACME", "motp",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         motp.updateOTP(true)
         expect(motp.getCurrentOTP() == "PINREQ", { "an empty PIN must show the placeholder: ${motp.getCurrentOTP()}" })
         expect(motp.getPrevOTP() == "", { "the placeholder must not be shown as a previous token: ${motp.getPrevOTP()}" })
@@ -5702,7 +5637,7 @@ fun main() {
     check("TOTP and Steam tokens refresh after the wall clock moves backwards") {
         val key = ascii("1234567890")
         val totp = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "ACME", "label",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         expect(totp.updateOTPAt(300L, false), { "the initial future-step token was not calculated" })
         val futureToken = Tools.formatTokenString(
             TokenCalculator.TOTP_RFC6238(key, 30, 300L, 6, TokenCalculator.HashAlgorithm.SHA1, 0), 6)
@@ -5717,7 +5652,7 @@ fun main() {
         expect(!totp.updateOTPAt(60L, false), { "the same time step should not recalculate repeatedly" })
 
         val steam = Entry(Entry.OTPType.STEAM, ENTRY_SEED, 30, TokenCalculator.STEAM_DEFAULT_DIGITS,
-            "ACME", "steam", TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            "ACME", "steam", TokenCalculator.HashAlgorithm.SHA1)
         steam.updateOTPAt(300L, false)
         expect(steam.updateOTPAt(60L, false), { "a backwards clock jump did not refresh the Steam token" })
         expect(steam.getCurrentOTP() == TokenCalculator.TOTP_SteamAt(key, 30, 60L,
@@ -5736,7 +5671,7 @@ fun main() {
             { "the TOTP was not recalculated with the replacement secret" })
 
         val motpSeed = ascii("motp seed")
-        val motp = Entry(Entry.OTPType.MOTP, "motp seed", "ACME", "motp", arrayListOf())
+        val motp = Entry(Entry.OTPType.MOTP, "motp seed", "ACME", "motp")
         motp.setPin("1234")
         expect(motp.updateOTPAt(60L, false), { "the initial mOTP was not calculated" })
         motp.setPin("4321")
@@ -5749,7 +5684,7 @@ fun main() {
     check("mOTP refreshes on its 10-second step even when the stored period is 30") {
         val pin = "1234"
         val motpSeed = "motp seed"
-        val motp = Entry(Entry.OTPType.MOTP, motpSeed, "ACME", "motp", arrayListOf())
+        val motp = Entry(Entry.OTPType.MOTP, motpSeed, "ACME", "motp")
         expect(motp.getPeriod() == 30, { "an mOTP entry keeps the stored period 30: ${motp.getPeriod()}" })
         expect(motp.getTokenStepSeconds() == 10, { "mOTP must step every 10 seconds" })
         motp.setPin(pin)
@@ -5767,26 +5702,7 @@ fun main() {
             { "the mOTP at 95s is wrong: ${motp.getCurrentOTP()}" })
     }
 
-    check("the tag state holder keeps one sorted order and toggles only known tags (#994)") {
-        // Deliberately unsorted input: the displayed order is the shared sorted order from construction on.
-        val adapter = TagsAdapter(hashMapOf("zeta" to true, "Alpha" to false))
-        expect(adapter.getTags() == arrayListOf("Alpha", "zeta"),
-                { "getTags() does not follow the sorted display order: ${adapter.getTags()}" })
 
-        // The Compose tags dialog renders the counts decoration itself; the holder carries the raw map.
-        adapter.setTagCounts(hashMapOf("Alpha" to 3, "zeta" to 1))
-        expect(adapter.getTagCounts() == hashMapOf("Alpha" to 3, "zeta" to 1),
-                { "the counts did not round-trip: ${adapter.getTagCounts()}" })
-
-        adapter.setTagState("Alpha", true)
-        expect(adapter.getTagState("Alpha") == true, { "a known tag did not toggle" })
-        // A tag the holder never knew stays out of the map: the new-tag flow adds it via setTags.
-        adapter.setTagState("ghost", true)
-        expect(adapter.getTags() == arrayListOf("Alpha", "zeta") && adapter.getTagState("ghost") == false,
-                { "an unknown tag entered the holder: ${adapter.getTags()}" })
-        expect(adapter.setTags(hashMapOf("b" to true, "A" to false)).let { adapter.getTags() } == arrayListOf("A", "b"),
-                { "setTags() did not replace and re-sort: ${adapter.getTags()}" })
-    }
 
     check("credential changes reject a too-short or unconfirmed password") {
         expect(!com.fairuniversal.offlineotp.Utilities.CredentialPolicy.canSaveCredentials(Constants.AuthMethod.PASSWORD,
@@ -5825,7 +5741,7 @@ fun main() {
 
     check("a rejected edit leaves the live entry unchanged") {
         val entry = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "ACME", "label",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf("work"))
+            TokenCalculator.HashAlgorithm.SHA1)
         entry.updateOTP(false)
         val previousToken = entry.getCurrentOTP()
 
@@ -5836,7 +5752,6 @@ fun main() {
                 edited.setLabel("changed")
                 edited.setDigits(12)
                 edited.setPeriod(15)
-                edited.setTags(arrayListOf("personal"))
             }
         }
         // Every applied value must be rolled back, or the card and the next vault write use them.
@@ -5844,7 +5759,6 @@ fun main() {
         expect(entry.getPeriod() == 30, { "the rejected period stayed on the entry: ${entry.getPeriod()}" })
         expect(entry.getIssuer() == "ACME", { "the rejected issuer stayed on the entry: ${entry.getIssuer()}" })
         expect(entry.getLabel() == "label", { "the rejected label stayed on the entry: ${entry.getLabel()}" })
-        expect(entry.getTags() == arrayListOf("work"), { "the rejected tags stayed on the entry: ${entry.getTags()}" })
         expect(previousToken != null && !previousToken.isNullOrEmpty(),
                 { "the fixture produced no token before the failed edit" })
         entry.updateOTP(true)
@@ -5853,23 +5767,19 @@ fun main() {
 
         // An HOTP counter of Long.MAX_VALUE is rejected by the model for the same reason.
         val hotp = Entry(Entry.OTPType.HOTP, ENTRY_SEED, 42L, 6, "ACME", "hotp",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         expectThrows(IllegalArgumentException::class.java) {
             hotp.applyEdit { edited -> edited.setCounter(Long.MAX_VALUE) }
         }
         expect(hotp.getCounter() == 42L, { "the rejected counter stayed on the entry: ${hotp.getCounter()}" })
 
-        // A valid edit is kept (and the caller's tag list is copied, not aliased).
-        val callerTags = arrayListOf("new")
+        // A valid edit is kept.
         entry.applyEdit { edited ->
             edited.setLabel("renamed")
             edited.setDigits(8)
-            edited.setTags(callerTags)
         }
-        callerTags.add("later")
         expect(entry.getLabel() == "renamed" && entry.getDigits() == 8,
                 { "a valid edit was not applied: ${entry.getLabel()}/${entry.getDigits()}" })
-        expect(entry.getTags() == arrayListOf("new"), { "the entry aliases the caller's tag list: ${entry.getTags()}" })
         entry.destroy()
         hotp.destroy()
     }
@@ -5894,10 +5804,8 @@ fun main() {
         try {
             Locale.setDefault(Locale.forLanguageTag("tr-TR"))
             val fixture = SettingsFixture()
-            // "single".uppercase(tr) is "SİNGLE", which the enum does not know.
-            fixture.seed(R.string.settings_key_tag_functionality, "single")
-            expect(fixture.settings.getTagFunctionality() == Constants.TagFunctionality.SINGLE,
-                    { "the stored tag functionality did not round trip under Turkish" })
+            // Stored machine tokens must not depend on the display locale.
+
 
             fixture.settings.setEncryption(Constants.EncryptionType.KEYSTORE)
             expect(fixture.stored(R.string.settings_key_encryption) == "keystore",
@@ -6232,7 +6140,7 @@ fun main() {
                 object : com.yubico.yubikit.core.smartcard.SmartCardConnection { override fun close() {} })!!
         }
         val entry = Entry(Entry.OTPType.HOTP, ENTRY_SEED, 12L, 6, "Example", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         try {
             expectThrows(IllegalStateException::class.java) { HardwareOathClient.copyToKey(device, null, entry, true) { false } }
             expect(fake.writes == 0 && fake.lastData?.destroyed == true, { "canceled copy wrote or retained data" })
@@ -6279,7 +6187,7 @@ fun main() {
         val entries = mutableListOf<Entry>()
         fun totp(period: Int, issuer: String, label: String): Entry =
             Entry(Entry.OTPType.TOTP, ENTRY_SEED, period, 6, issuer, label,
-                TokenCalculator.HashAlgorithm.SHA1, arrayListOf()).also(entries::add)
+                TokenCalculator.HashAlgorithm.SHA1).also(entries::add)
         fun copiedId(entry: Entry): String {
             HardwareOathClient.copyToKey(device, null, entry, false) { true }
             return String(requireNotNull(fake.lastData).id, Charsets.UTF_8)
@@ -6303,7 +6211,7 @@ fun main() {
             expect(copiedId(totp(30, "", "é".repeat(32))).toByteArray(Charsets.UTF_8).size == 64,
                 { "64-byte hardware ID was rejected" })
             val tooLargeCounter = Entry(Entry.OTPType.HOTP, ENTRY_SEED, Int.MAX_VALUE.toLong() + 1, 6,
-                "", "alice", TokenCalculator.HashAlgorithm.SHA1, arrayListOf()).also(entries::add)
+                "", "alice", TokenCalculator.HashAlgorithm.SHA1).also(entries::add)
             val unsupported = listOf(totp(30, "Issuer:Other", "alice"), totp(30, "", "issuer:alice"),
                 totp(60, "Issuer", "alice\nother"), totp(30, "", ""),
                 totp(30, "", "é".repeat(33)), totp(30, "", "a\u200fb"),
@@ -6489,7 +6397,7 @@ fun main() {
             expect(fixture.items().any { it.label.contains("123456") }, { "cached HOTP omitted" })
             fixture.select("next", "fresh".toCharArray())
             val confirmation = fixture.composeDialog ?: throw AssertionError("missing HOTP consent")
-            val confirm = confirmation.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(confirmation) as () -> Unit
+            val confirm = { (confirmation as com.fairuniversal.offlineotp.ui.host.HardwareConsentComposeView).confirm() }
             confirm()
             expect(fixture.items().none { it.label.contains("123456") }, { "old HOTP survived a new calculation" })
             val progress = fixture.dialog as? com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView ?: throw AssertionError("missing cancellable progress")
@@ -6569,7 +6477,7 @@ fun main() {
             val pin = "pending".toCharArray()
             fixture.confirmHotp("fake-device", account, revision, pin)
             val view = fixture.composeDialog ?: throw AssertionError("no consent")
-            val lateConfirm = view.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(view) as () -> Unit
+            val lateConfirm = { (view as com.fairuniversal.offlineotp.ui.host.HardwareConsentComposeView).confirm() }
             expect(pin.any { it != '\u0000' }, { "password unavailable before consent" })
             fixture.clear()
             expect(pin.all { it == '\u0000' }, { "stop retained pending password" })
@@ -6724,11 +6632,10 @@ fun main() {
     }
 
     check("manual entry drafts assemble every offerable type through one builder") {
-        val tags = arrayListOf("work")
         // Both dialogs clean the typed secret first: wrapping whitespace is a typing artefact.
         val totp = EntryDraft.create(Entry.OTPType.TOTP, "issuer", "label",
             EntryDraft.sanitizeSecret(Entry.OTPType.TOTP, "JBSW Y3DP\nEHPK 3PXP"),
-            " 8 ", " 45 ", TokenCalculator.HashAlgorithm.SHA1, tags = tags)
+            " 8 ", " 45 ", TokenCalculator.HashAlgorithm.SHA1)
         val hotp = EntryDraft.create(Entry.OTPType.HOTP, "issuer", "label",
             "JBSWY3DPEHPK3PXP", "6", "17", TokenCalculator.HashAlgorithm.SHA256)
         val note = EntryDraft.create(Entry.OTPType.NOTE, "issuer", "label",
@@ -6738,7 +6645,6 @@ fun main() {
         try {
             expect(totp.getDigits() == 8 && totp.getPeriod() == 45 && totp.getAlgorithm() == TokenCalculator.HashAlgorithm.SHA1,
                     { "TOTP draft lost its typed parameters: ${totp.getDigits()}/${totp.getPeriod()}" })
-            expect(totp.getTags() == listOf("work"), { "draft lost its tags: ${totp.getTags()}" })
             expect(hotp.getCounter() == 17L, { "HOTP draft did not read the counter: ${hotp.getCounter()}" })
             expect(note.getNote() == "two\nlines" && note.getDigits() == TokenCalculator.TOTP_DEFAULT_DIGITS,
                     { "a note kept OTP parameters it cannot use" })
@@ -6977,7 +6883,6 @@ fun main() {
             "-----BEGIN OPENSSH PRIVATE KEY-----\nZWRnZS1rZXk=\n-----END OPENSSH PRIVATE KEY-----\n",
             "",
             "Edge Node [SSHBoss SSH key]",
-            arrayListOf("infra"),
             com.fairuniversal.offlineotp.Utilities.SshConnection.of("edge.example", 2222, "root", "")
         )
         val linkedSession = Entry.passwordFields(
@@ -7289,7 +7194,7 @@ fun main() {
         // entry.
         fun totp(issuer: String, label: String): Entry =
             Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, issuer, label,
-                TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+                TokenCalculator.HashAlgorithm.SHA1)
         val labelled = totp("GitHub", "alice")
         val unlabelled = totp("GitHub", "")
         val anonymous = totp("", "")
@@ -7310,7 +7215,7 @@ fun main() {
             { "the raw label re-introduces the empty-quote prompt" })
     }
 
-    check("Android Edit dialog consolidates QR, keystrokes, tags, artwork, details, and Delete across entry types") {
+    check("Android Edit dialog consolidates QR, keystrokes, artwork, details, and Delete across entry types") {
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_tap_single, "reveal")
         val activity = object : MainActivity() {
@@ -7318,12 +7223,12 @@ fun main() {
             override fun getString(resId: Int): String = fixture.context.getString(resId)
         }
         val controller = withPoisonedTransaction {
-            SandboxHarness(activity, TagsAdapter(hashMapOf())).controller
+            SandboxHarness(activity).controller
         }
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         val hotp = Entry(Entry.OTPType.HOTP, ENTRY_SEED, 3L, 6, "GitHub", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf("work")).apply { setDetailsVisible(true) }
+            TokenCalculator.HashAlgorithm.SHA1).apply { setDetailsVisible(true) }
         val pw = com.fairuniversal.offlineotp.Utilities.PasswordImport.prepare(
             "name,url,username,password,note\nGitHub,https://github.com,alice,pw-123,ops-note\n".toByteArray(),
             "chrome.csv",
@@ -7335,7 +7240,7 @@ fun main() {
         controller.encryptionKey = key
         source.addEntry(hotp)
         source.addEntry(pw)
-        controller.updateTagsFilter()
+        controller.refreshSearch()
         controller.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.OTP)
         controller.setSearchQuery("")
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
@@ -7394,7 +7299,7 @@ fun main() {
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_tap_single, "reveal")
         fixture.seed(R.string.settings_key_tap_double, "nothing")
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         val controller = adapter.controller
         val entriesField = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
         val overridesField = AndroidVaultController::class.java.getDeclaredField("composeRevealOverrides").apply { isAccessible = true }
@@ -7415,7 +7320,7 @@ fun main() {
             target.setSearchQuery("")
         }
         val totp = Entry("otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP&issuer=GitHub").apply { setDetailsVisible(true) }
-        val note = Entry(Entry.OTPType.NOTE, "recovery body", "Ops", "note-one", arrayListOf()).apply { setDetailsVisible(true) }
+        val note = Entry(Entry.OTPType.NOTE, "recovery body", "Ops", "note-one").apply { setDetailsVisible(true) }
         source.addEntry(totp)
         source.addEntry(note)
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
@@ -7455,7 +7360,7 @@ fun main() {
                 { "Hidden Note reverted to revealed after reload" })
 
             // Fresh controller instance (app restart / activity recreate) also preserves hidden and revealed states.
-            val restarted = SandboxHarness(fixture.context, TagsAdapter(hashMapOf())).controller
+            val restarted = SandboxHarness(fixture.context).controller
             restarted.encryptionKey = key
             val restartedList = entriesField.get(restarted) as EntryList
             restartedList.updateEntries(ArrayList(source.getEntries().map { Entry(it.toJSON()) }), true)
@@ -7477,7 +7382,7 @@ fun main() {
         val fixture = SettingsFixture()
         val settings = fixture.settings
         val keys = listOf(R.string.settings_key_sort_mode, R.string.settings_key_card_layout,
-            R.string.settings_key_label_display, R.string.settings_key_tag_functionality,
+            R.string.settings_key_label_display,
             R.string.settings_key_tap_single, R.string.settings_key_tap_double,
             R.string.settings_key_split_group_size)
         val priorLocale = java.util.Locale.getDefault()
@@ -7488,17 +7393,16 @@ fun main() {
                 expect(settings.getSortMode() == Constants.SortMode.UNSORTED, { "invalid sort fallback" })
                 expect(settings.getCardLayout() == Constants.CardLayouts.DEFAULT, { "invalid layout fallback" })
                 expect(settings.getLabelDisplay() == Constants.LabelDisplay.TRUNCATE, { "invalid label fallback" })
-                expect(settings.getTagFunctionality() == Constants.TagFunctionality.OR, { "invalid tag rule fallback" })
+
                 expect(settings.getTapSingle() == Constants.TapMode.NOTHING && settings.getTapDouble() == Constants.TapMode.NOTHING,
                     { "unknown tap must not copy or reveal secrets" })
                 expect(settings.getTokenSplitGroupSize() == 3, { "invalid grouping fallback" })
                 keys.forEach { expect(fixture.store.getString(settingsKey(it), null) == unknown, { "read rewrote newer setting" }) }
             }
             fixture.seed(R.string.settings_key_card_layout, " compact ")
-            fixture.seed(R.string.settings_key_tag_functionality, "single")
             fixture.seed(R.string.settings_key_split_group_size, " 2 ")
             expect(settings.getCardLayout() == Constants.CardLayouts.COMPACT, { "known padded layout lost" })
-            expect(settings.getTagFunctionality() == Constants.TagFunctionality.SINGLE, { "Turkish locale changed tag token" })
+
             expect(settings.getTokenSplitGroupSize() == 2, { "known grouping lost" })
             fixture.store.edit().putStringSet(settingsKey(R.string.settings_key_search_includes), setOf("issuer", "future")).commit()
             expect(settings.getSearchValues() == listOf(Constants.SearchIncludes.ISSUER), { "unknown search token hid known field" })
@@ -7551,7 +7455,7 @@ fun main() {
             }
         }
         val controller = withPoisonedTransaction {
-            SandboxHarness(activity, TagsAdapter(hashMapOf())).controller
+            SandboxHarness(activity).controller
         }
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
@@ -7575,7 +7479,7 @@ fun main() {
         controller.encryptionKey = key
         source.addEntry(archive)
         source.addEntry(email)
-        controller.updateTagsFilter()
+        controller.refreshSearch()
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
         val composeView = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(
             activity, strings, com.fairuniversal.offlineotp.ui.vault.VaultActions()
@@ -7644,7 +7548,7 @@ fun main() {
     check("Android shared URI import dialog enforces duplicate-issuer opt-in and wipes migration batches on lock") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         val entries = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(adapter.controller) as EntryList
         entries.addEntry(Entry("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP&issuer=Example"))
@@ -7685,7 +7589,7 @@ fun main() {
     check("Android shared password export and archive export dialogs group dialects and dismiss on lock") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         val entries = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(adapter.controller) as EntryList
         val chromeCsv = "name,url,username,password,note\nExample,https://example.com,alice,s3cr3t,\n".toByteArray(Charsets.UTF_8)
@@ -7751,12 +7655,10 @@ fun main() {
         val hwActivity = com.fairuniversal.offlineotp.Activities.HardwareKeyActivity()
         val totp = Entry(
             Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "Example", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf()
-        )
+            TokenCalculator.HashAlgorithm.SHA1)
         val nonCopyable = Entry(
             Entry.OTPType.STEAM, ENTRY_SEED, 30, 5, "Steam", "valve",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf()
-        )
+            TokenCalculator.HashAlgorithm.SHA1)
         VaultSession.open(key)
         val generation = VaultSession.generation()
         val discovery = HardwareKeyDiscovery(hwActivity) { VaultSession.isCurrent(generation) }
@@ -7786,11 +7688,11 @@ fun main() {
             hwActivity.settings = withPoisonedTransaction { Settings(hwFixture.context) }
             val confirmEnrollment = hwPage.javaClass.getDeclaredMethod("confirmEnrollment").apply { isAccessible = true }
             confirmEnrollment.invoke(hwPage)
-            val enrollmentView = hwPage.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareEnrollmentComposeView
-                ?: throw AssertionError("expected HardwareEnrollmentComposeView on HardwareKeyActivity")
+            val enrollmentView = hwPage.composeDialog as? com.fairuniversal.offlineotp.ui.host.HardwareConsentComposeView
+                ?: throw AssertionError("expected HardwareConsentComposeView on HardwareKeyActivity")
             hwLock.invoke(hwPage)
             expect(enrollmentView.dismissals > 0 && hwPage.composeDialog == null,
-                { "locking did not dismiss HardwareEnrollmentComposeView" })
+                { "locking did not dismiss HardwareConsentComposeView" })
 
             // StorageLocationComposeView on SettingsActivity
             VaultSession.open(key)
@@ -7839,7 +7741,7 @@ fun main() {
         }
     }
 
-    check("shared vault viewport drag scroll and Android editor Manage tags / Password details hooks work end-to-end") {
+    check("shared vault viewport drag scroll and Android editor Password details hooks work end-to-end") {
         expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(10f, 0, 400) == -12f,
             { "expected upward viewport scroll near top edge" })
         expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(200f, 0, 400) == 0f,
@@ -7854,7 +7756,7 @@ fun main() {
             override fun getString(resId: Int): String = fixture.context.getString(resId)
         }
         val adapter = withPoisonedTransaction {
-            SandboxHarness(activity, TagsAdapter(hashMapOf("work" to false)))
+            SandboxHarness(activity)
         }
         val controller = adapter.controller
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
@@ -7874,7 +7776,7 @@ fun main() {
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
         controller.encryptionKey = key
         entries.addEntry(pwEntry)
-        controller.updateTagsFilter()
+        controller.refreshSearch()
         controller.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.PASSWORDS)
         controller.setSearchQuery("")
         val pwEditorField = com.fairuniversal.offlineotp.ui.vault.VaultComposeView::class.java
@@ -7899,24 +7801,9 @@ fun main() {
             expect(body.contains("https://github.com") && body.contains("prod account"),
                 { "unexpected password details body: $body" })
 
-            // Reopen password editor and invoke Manage tags -> TagsComposeView
-            val frame2 = controller.composeFrame(60_000L, strings)!!
-            expect(frame2.perform(pwEntry.getListId(), com.fairuniversal.offlineotp.View.AndroidCardCommand.EDIT),
-                { "reopen password EDIT failed" })
-            val pwEditor2 = (pwEditorField.get(composeView) as androidx.compose.runtime.MutableState<*>).value
-                ?: throw AssertionError("expected passwordEditor2")
-            @Suppress("UNCHECKED_CAST")
-            val onManageTags = pwEditor2.javaClass.getDeclaredField("onManageTags").apply { isAccessible = true }
-                .get(pwEditor2) as? (() -> Unit) ?: throw AssertionError("expected onManageTags on PasswordEditor")
-            onManageTags.invoke()
-            val tagsDialogField = AndroidVaultController::class.java.getDeclaredField("activeTagsDialog")
-                .apply { isAccessible = true }
-            val tagsDialog = tagsDialogField.get(controller) as? com.fairuniversal.offlineotp.ui.host.TagsComposeView
-                ?: throw AssertionError("expected TagsComposeView from PasswordEditor onManageTags")
             adapter.lockEntries()
-            expect(detailsDialog.dismissals > 0 && tagsDialog.dismissals > 0 &&
-                pwDialogField.get(controller) == null && tagsDialogField.get(controller) == null,
-                { "locking did not dismiss EntryDetailsComposeView and TagsComposeView" })
+            expect(detailsDialog.dismissals > 0 && pwDialogField.get(controller) == null,
+                { "locking did not dismiss EntryDetailsComposeView" })
         } finally {
             adapter.lockEntries()
             VaultSession.lock()
@@ -7927,7 +7814,7 @@ fun main() {
     check("Shared URI import camera action preserves staged migration batch until scan returns or vault locks") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val openUri = findHostMethod("openUriImportDialog").apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
@@ -7960,21 +7847,19 @@ fun main() {
                 { "onVaultLocked did not clear migrationCollector and awaitingMigrationQr" })
 
             // Verify PortableTapMode, reveal-timeout normalization, and the desktop preferences catalog parity
-            // (24 base + ui_theme + the ui_theme_black_auto sibling the appearance switch added).
-            expect(PreferencesExport.desktopCatalog.size == 26,
-                { "expected 26 desktop preferences keys (24 + ui_theme + ui_theme_black_auto), got ${PreferencesExport.desktopCatalog.size}" })
+            // The three retired tag preferences are no longer part of the portable catalog.
+            expect(PreferencesExport.desktopCatalog.size == 23,
+                { "expected 23 desktop preferences keys, got ${PreferencesExport.desktopCatalog.size}" })
             expect(PreferencesExport.setting(PreferencesExport.UI_THEME_BLACK_AUTO, PreferencesExport.PLATFORM_DESKTOP) != null,
                 { "expected the ui_theme_black_auto sibling in desktopCatalog" })
-            expect(PreferencesExport.setting(PreferencesExport.UI_MINIMIZE_ON_COPY, PreferencesExport.PLATFORM_DESKTOP) != null &&
-                PreferencesExport.setting(PreferencesExport.UI_SELECTED_TAGS, PreferencesExport.PLATFORM_DESKTOP) != null &&
-                PreferencesExport.setting(PreferencesExport.UI_UNTAGGED_SELECTED, PreferencesExport.PLATFORM_DESKTOP) != null,
-                { "expected minimize-on-copy and persisted tag selection keys in desktopCatalog" })
+            expect(PreferencesExport.setting(PreferencesExport.UI_MINIMIZE_ON_COPY, PreferencesExport.PLATFORM_DESKTOP) != null,
+                { "expected minimize-on-copy in desktopCatalog" })
             val seedMail = com.fairuniversal.offlineotp.Utilities.EmailMaterial.create(
                 "Personal", "alice@example.com",
                 "imap.example.com", 993, 0, 0, "alice", "in-pw", 1,
                 "smtp.example.com", 465, 0, "alice", "out-pw", 1
             )
-            val mailEntry = Entry.email(seedMail.account, seedMail.identity, seedMail.identities, arrayListOf("work"))
+            val mailEntry = Entry.email(seedMail.account, seedMail.identity, seedMail.identities)
             try {
                 val baseSettings = com.fairuniversal.offlineotp.Utilities.EmailSettingsInput.fromEntry(mailEntry)
                 val addedSmtp = com.fairuniversal.offlineotp.Utilities.AddedEmailIdentityInput(
@@ -8042,13 +7927,13 @@ fun main() {
             override val resources: Resources get() = fixture.context.resources
         }
         activity.settings = fixture.settings
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
-        val openCardDisplay = findHostMethod("openCardDisplayDialog", BOOLEAN_TYPE)
+        val openCardDisplay = findHostMethod("openCardDisplayDialog")
             .apply { isAccessible = true }
         val openSearchFields = findHostMethod("openSearchFieldsDialog")
             .apply { isAccessible = true }
-        val openAutoLock = findHostMethod("openAutoLockDialog", BOOLEAN_TYPE)
+        val openAutoLock = findHostMethod("openAutoLockDialog")
             .apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
         val cardDisplayField = MainActivity::class.java.getDeclaredField("cardDisplayPrompt").apply { isAccessible = true }
@@ -8067,7 +7952,7 @@ fun main() {
             expect(initialDisplay.tapSingle == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY,
                 { "expected SEND_KEYSTROKES to project as COPY in shared dialog: $initialDisplay" })
 
-            openCardDisplay.invokeFor(activity, false)
+            openCardDisplay.invokeFor(activity)
             val cardDialog = cardDisplayField.get(activity) as? com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
                 ?: throw AssertionError("expected CardDisplayComposeView")
             val updatedSelection = com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection(
@@ -8114,24 +7999,24 @@ fun main() {
             expect(!fixture.settings.setSearchValues(fixture.context, emptyList()),
                 { "empty search-field set must be rejected" })
             openSearchFields.invokeFor(activity)
-            val searchDialog = searchFieldsField.get(activity) as? com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
-                ?: throw AssertionError("expected MultiChoiceSelectionComposeView for search fields")
+            val searchDialog = searchFieldsField.get(activity) as? com.fairuniversal.offlineotp.ui.host.SearchFieldsComposeView
+                ?: throw AssertionError("expected SearchFieldsComposeView for search fields")
             expect(searchDialog.initialSelected == Constants.SearchIncludes.values().indices.toSet(),
                 { "a fresh vault must offer every search field, got ${searchDialog.initialSelected}" })
-            searchDialog.confirmSelection(setOf(0, 2))
+            searchDialog.confirmSelection(setOf(0))
             expect(searchDialog.dismissals > 0 && searchFieldsField.get(activity) == null,
-                { "confirming search fields did not close MultiChoiceSelectionComposeView" })
+                { "confirming search fields did not close SearchFieldsComposeView" })
             expect(fixture.settings.getSearchValues().toSet() ==
-                setOf(Constants.SearchIncludes.LABEL, Constants.SearchIncludes.TAGS),
+                setOf(Constants.SearchIncludes.LABEL),
                 { "unexpected stored search fields: ${fixture.settings.getSearchValues()}" })
 
             // Auto-lock dialog requires non-NONE auth, saves presets, and preserves stored delay when disabled.
             fixture.settings.setAuthMethod(Constants.AuthMethod.NONE)
-            openAutoLock.invokeFor(activity, false)
+            openAutoLock.invokeFor(activity)
             expect(autoLockField.get(activity) == null,
                 { "AutoLockComposeView must not open while AuthMethod.NONE is configured" })
             fixture.settings.setAuthMethod(Constants.AuthMethod.PASSWORD)
-            openAutoLock.invokeFor(activity, false)
+            openAutoLock.invokeFor(activity)
             val autoLockDialog = autoLockField.get(activity) as? com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
                 ?: throw AssertionError("expected AutoLockComposeView")
             autoLockDialog.saveTimeout(900, backgroundRelock = true)
@@ -8140,7 +8025,7 @@ fun main() {
                 fixture.settings.currentAutoLockSeconds() == 900 &&
                 fixture.settings.getRelockOnBackground(),
                 { "AutoLockComposeView failed to persist 900s timeout and background relock" })
-            openAutoLock.invokeFor(activity, false)
+            openAutoLock.invokeFor(activity)
             val disableDialog = autoLockField.get(activity) as? com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
                 ?: throw AssertionError("expected second AutoLockComposeView")
             disableDialog.saveTimeout(0, backgroundRelock = false)
@@ -8151,11 +8036,11 @@ fun main() {
                 { "disabling auto-lock should turn off auth_inactivity while preserving stored delay" })
 
             // Vault lock dismisses all three prompts and ignores stale session callbacks.
-            openCardDisplay.invokeFor(activity, false)
+            openCardDisplay.invokeFor(activity)
             openSearchFields.invokeFor(activity)
-            openAutoLock.invokeFor(activity, false)
+            openAutoLock.invokeFor(activity)
             val openCard = cardDisplayField.get(activity) as com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
-            val openSearch = searchFieldsField.get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val openSearch = searchFieldsField.get(activity) as com.fairuniversal.offlineotp.ui.host.SearchFieldsComposeView
             val openLock = autoLockField.get(activity) as com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
             lockUi.invoke(activity)
             expect(openCard.dismissals > 0 && openSearch.dismissals > 0 && openLock.dismissals > 0 &&
@@ -8181,7 +8066,7 @@ fun main() {
             override fun getApplicationContext(): Context = fixture.context
         }
         activity.settings = fixture.settings
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         val controller = adapter.controller
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
 
@@ -8365,12 +8250,13 @@ fun main() {
             val host = hostField.get(activity)
             expect(host is com.fairuniversal.offlineotp.ui.host.PreferencesExportComposeView,
                 { "must mount dedicated shared export disclosure" })
-            @Suppress("UNCHECKED_CAST")
-            return host.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(host) as (Boolean) -> Unit
+            return { include -> (host as com.fairuniversal.offlineotp.ui.host.PreferencesExportComposeView).confirm(include) }
         }
         val unlock = VaultSession.beginUnlock()
         VaultSession.activate(SecretKeySpec(ByteArray(32) { 19 }, "AES"), unlock.generation)
         try {
+            com.fairuniversal.offlineotp.Activities.SettingsActivity::class.java.getDeclaredField("encryptionKey").apply { isAccessible = true }.set(activity, VaultSession.getKey())
+            com.fairuniversal.offlineotp.Activities.SettingsActivity::class.java.getDeclaredField("overviewGeneration").apply { isAccessible = true }.setLong(activity, VaultSession.generation())
             activity.confirmPreferencesExport()
             val replaced = callback()
             activity.confirmPreferencesExport()
@@ -8714,13 +8600,13 @@ fun main() {
             expect(fixture.settings.currentAutoLockSeconds() == 180 && fixture.settings.getRelockOnBackground(),
                 { "shared Settings auto-lock did not persist" })
             overview.selectTool("searchIncludes")
-            val search = field("settingsConfirmationPrompt").get(activity) as? com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val search = field("settingsConfirmationPrompt").get(activity) as? com.fairuniversal.offlineotp.ui.host.SearchFieldsComposeView
                 ?: throw AssertionError("Settings must use shared search-fields form")
-            search.confirmSelection(setOf(1, 2))
-            expect(fixture.settings.getSearchValues().toSet() == setOf(Constants.SearchIncludes.ISSUER, Constants.SearchIncludes.TAGS),
+            search.confirmSelection(setOf(1))
+            expect(fixture.settings.getSearchValues().toSet() == setOf(Constants.SearchIncludes.ISSUER),
                 { "shared Settings search selection did not persist" })
             overview.selectTool("singleTap")
-            val tap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val tap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             tap.confirmSelection(-1)
             expect(fixture.settings.getTapSingle() == Constants.TapMode.NOTHING, { "invalid tap selection wrote settings" })
             tap.confirmSelection(2)
@@ -8728,12 +8614,12 @@ fun main() {
             expect(fixture.settings.getTapSingle() == Constants.TapMode.COPY, { "single-use tap selection failed" })
             for ((index, mode) in Constants.TapMode.values().withIndex()) {
                 overview.selectTool("doubleTap")
-                val doubleTap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+                val doubleTap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
                 doubleTap.confirmSelection(index)
                 expect(fixture.settings.getTapDouble() == mode, { "tap mode mapping changed for $mode" })
             }
             overview.selectTool("singleTap")
-            val dismissed = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val dismissed = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             dismissed.dismiss()
             dismissed.confirmSelection(0)
             expect(fixture.settings.getTapSingle() == Constants.TapMode.COPY, { "dismissed tap form committed" })
@@ -8743,26 +8629,27 @@ fun main() {
                 fixture.store.getBoolean(activity.getString(R.string.settings_key_theme_black_auto), false),
                 { "automatic black theme must be stored as boolean, not text" })
             overview.selectTool("language")
-            val language = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
-            language.confirmSelection(2)
-            expect(fixture.store.getString(activity.getString(R.string.settings_key_lang), "") == "th",
+            val language = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
+            language.confirmSelection(com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.LANGUAGE.values.indexOf("en"))
+            expect(fixture.store.getString(activity.getString(R.string.settings_key_lang), "") == "en",
                 { "shared language choice did not preserve resource wire value" })
+            expect(recreations == 1, { "accepted language save must close and recreate exactly once" })
             overview.selectTool("themeMode")
-            val mode = field("settingsConfirmationPrompt").get(activity) as? com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val mode = field("settingsConfirmationPrompt").get(activity) as? com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             mode?.confirmSelection(1)
             overview.selectTool("theme")
-            val theme = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val theme = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             theme.confirmSelection(2)
             expect(fixture.store.getString(activity.getString(R.string.settings_key_theme), "") == "black",
                 { "shared theme choice did not persist" })
             overview.selectTool("language")
-            val canceledLanguage = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val canceledLanguage = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             canceledLanguage.dismiss()
             canceledLanguage.confirmSelection(0)
-            expect(fixture.store.getString(activity.getString(R.string.settings_key_lang), "") == "th",
+            expect(fixture.store.getString(activity.getString(R.string.settings_key_lang), "") == "en",
                 { "dismissed language form changed locale" })
             overview.selectTool("screenPrivacy")
-            val privacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val privacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             expect(privacy.initialSelected == setOf(2), { "privacy form did not preserve secure defaults" })
             privacy.confirmSelection(setOf(9))
             expect(!fixture.settings.getScreenshotsEnabled(), { "invalid privacy index changed settings" })
@@ -8772,12 +8659,12 @@ fun main() {
             privacy.confirmSelection(emptySet())
             expect(fixture.settings.getScreenshotsEnabled(), { "consumed privacy prompt saved twice" })
             overview.selectTool("screenPrivacy")
-            val emptyPrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val emptyPrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             emptyPrivacy.confirmSelection(emptySet())
             expect(!fixture.settings.getScreenshotsEnabled() && !fixture.settings.getHideInAppSwitcher() && !fixture.settings.getRelockOnScreenOff(),
                 { "privacy form must allow all options unchecked" })
             overview.selectTool("screenPrivacy")
-            val canceledPrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val canceledPrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             canceledPrivacy.dismiss()
             canceledPrivacy.confirmSelection(setOf(0, 1, 2))
             expect(!fixture.settings.getScreenshotsEnabled(), { "dismissed privacy form wrote settings" })
@@ -8793,13 +8680,13 @@ fun main() {
             maximumReveal.submitValue("60")
             expect(fixture.settings.getTapToRevealTimeout() == 60, { "maximum reveal timeout was rejected" })
             overview.selectTool("inputProtection")
-            val protection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val protection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             expect(protection.initialSelected.isEmpty(), { "input protections must preserve existing defaults" })
             protection.confirmSelection(setOf(0, 1, 2))
             expect(fixture.settings.getBlockAccessibility() && fixture.settings.getBlockAutofill() && fixture.settings.getAutoUnlockAfterAutofill(),
                 { "input protection typed settings did not persist" })
             overview.selectTool("inputProtection")
-            val uncheckProtection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val uncheckProtection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             uncheckProtection.confirmSelection(emptySet())
             expect(!fixture.settings.getBlockAccessibility() && !fixture.settings.getBlockAutofill() && !fixture.settings.getAutoUnlockAfterAutofill(),
                 { "unchecking input protections must be supported" })
@@ -8809,7 +8696,7 @@ fun main() {
             dismissedReveal.submitValue("30")
             expect(fixture.settings.getTapToRevealTimeout() == 60, { "dismissed reveal form wrote settings" })
             overview.selectTool("backupFiles")
-            val backupFiles = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val backupFiles = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             expect(backupFiles.initialSelected == setOf(0, 1), { "manual backup defaults changed" })
             backupFiles.confirmSelection(emptySet())
             expect(!fixture.settings.getBackupAsk() && !fixture.settings.getIsAppendingDateTimeToBackups(),
@@ -8817,24 +8704,24 @@ fun main() {
             backupFiles.confirmSelection(setOf(0, 1))
             expect(!fixture.settings.getBackupAsk(), { "consumed backup form saved twice" })
             overview.selectTool("backupFiles")
-            val backupFilesRestore = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val backupFilesRestore = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             backupFilesRestore.confirmSelection(setOf(0, 1))
             expect(fixture.settings.getBackupAsk() && fixture.settings.getIsAppendingDateTimeToBackups(),
                 { "manual backup options did not restore checked choices" })
             expect(!fixture.settings.applyBackupRetention(activity, 1), { "unsupported retention choice was accepted" })
             for ((index, keep) in listOf(0, 5, 10, 20, 50).withIndex()) {
                 overview.selectTool("backupRetention")
-                val retention = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+                val retention = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
                 retention.confirmSelection(index)
                 expect(fixture.settings.getAutoBackupKeepCount() == keep, { "retention wire value mapping changed for $keep" })
             }
             overview.selectTool("backupRetention")
-            val dismissedRetention = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val dismissedRetention = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             dismissedRetention.dismiss()
             dismissedRetention.confirmSelection(0)
             expect(fixture.settings.getAutoBackupKeepCount() == 50, { "dismissed retention form changed policy" })
             overview.selectTool("vaultBehavior")
-            val behavior = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val behavior = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             expect(behavior.initialSelected.isEmpty(), { "vault behavior defaults changed" })
             behavior.confirmSelection(setOf(3))
             expect(!fixture.settings.isMinimizeAppOnCopyEnabled(), { "invalid vault behavior index wrote settings" })
@@ -8844,21 +8731,10 @@ fun main() {
             behavior.confirmSelection(emptySet())
             expect(fixture.settings.isMinimizeAppOnCopyEnabled(), { "consumed behavior form saved twice" })
             overview.selectTool("vaultBehavior")
-            val clearBehavior = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val clearBehavior = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             clearBehavior.confirmSelection(emptySet())
             expect(!fixture.settings.isMinimizeAppOnCopyEnabled() && !fixture.settings.isFocusSearchOnStartEnabled() && !fixture.settings.isHideGlobalTimeoutEnabled(),
                 { "all-unchecked vault behavior failed" })
-            for ((index, modeValue) in Constants.TagFunctionality.values().withIndex()) {
-                overview.selectTool("tagBehavior")
-                val tags = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
-                tags.confirmSelection(index)
-                expect(fixture.settings.getTagFunctionality() == modeValue, { "tag behavior mapping changed for $modeValue" })
-            }
-            overview.selectTool("tagBehavior")
-            val dismissedTags = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
-            dismissedTags.dismiss()
-            dismissedTags.confirmSelection(0)
-            expect(fixture.settings.getTagFunctionality() == Constants.TagFunctionality.SINGLE, { "dismissed tag form changed filtering" })
             val importState = android.os.Bundle().apply {
                 putLong("settings_import_feedback_generation", VaultSession.generation())
                 putInt("settings_import_feedback_applied", 3)
@@ -8880,7 +8756,7 @@ fun main() {
             expect(importNotice() == visibleImportNotice, { "stale import handoff replaced current feedback" })
             fixture.seed(R.string.settings_key_auto_backup_password_enc, "all_edits")
             overview.selectTool("autoBackupMode")
-            val autoBackupMode = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val autoBackupMode = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             autoBackupMode.confirmSelection(1)
             expect(fixture.settings.getAutoBackupEncryptedFullEnabled(), { "missing requirements allowed enabling auto backups" })
             autoBackupMode.confirmSelection(0)
@@ -8888,20 +8764,20 @@ fun main() {
             expect(!fixture.settings.applyAutoBackupMode(activity, Constants.AutoBackup.ALL_EDITS),
                 { "auto-backup persistence adapter bypassed readiness" })
             overview.selectTool("panicActions")
-            val panicActions = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val panicActions = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             expect(panicActions.initialSelected.isEmpty(), { "panic actions must remain opt-in" })
             panicActions.confirmSelection(setOf(0, 1))
             expect(fixture.settings.getPanicResponse() == setOf("accounts", "settings"), { "panic policy values were not preserved" })
-            expect(fixture.settings.getTagFunctionality() == Constants.TagFunctionality.SINGLE,
+            expect(!fixture.settings.isFocusSearchOnStartEnabled(),
                 { "configuring panic actions reset unrelated preferences immediately" })
             overview.selectTool("panicActions")
-            val clearPanic = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val clearPanic = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             clearPanic.confirmSelection(emptySet())
             expect(fixture.settings.getPanicResponse().isEmpty(), { "empty panic action set was rejected" })
             expect(!fixture.settings.applyPolicyChecklist(activity, PolicyChecklist.PANIC, setOf("invalid")),
                 { "policy adapter accepted an unknown action" })
             overview.selectTool("backupBroadcasts")
-            val broadcasts = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val broadcasts = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             broadcasts.confirmSelection(setOf(1))
             expect(fixture.settings.getBackupBroadcasts().isEmpty(), { "invalid backup broadcast index saved" })
             broadcasts.confirmSelection(setOf(0))
@@ -8909,7 +8785,7 @@ fun main() {
             broadcasts.confirmSelection(emptySet())
             expect(fixture.settings.isEncryptedBackupBroadcastEnabled(), { "consumed policy prompt saved twice" })
             overview.selectTool("backupBroadcasts")
-            val clearBroadcasts = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val clearBroadcasts = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             clearBroadcasts.confirmSelection(emptySet())
             expect(!fixture.settings.isEncryptedBackupBroadcastEnabled(), { "backup broadcast policy could not be disabled" })
             fixture.seed(R.string.settings_key_backup_password, "legacy-secret")
@@ -8917,32 +8793,32 @@ fun main() {
             fixture.seed(R.string.settings_key_auto_backup_use_login, false)
             expect(!fixture.settings.applyBackupPasswordSource(activity, true), { "legacy backup password was removed without consent" })
             overview.selectTool("backupPasswordSource")
-            val source = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val source = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BackupSourceComposeView
             source.confirmSelection(0)
-            val cancelRemoval = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
+            val cancelRemoval = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BackupSourceComposeView
             expect(fixture.settings.getBackupPassword() == "legacy-secret" && !LoginBackupPolicy.usesLoginPassword(activity),
                 { "source selection changed storage before deletion confirmation" })
             cancelRemoval.dismiss()
             expect(fixture.settings.getBackupPassword() == "legacy-secret", { "canceling legacy deletion changed password" })
             overview.selectTool("backupPasswordSource")
-            val sourceAgain = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val sourceAgain = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BackupSourceComposeView
             sourceAgain.confirmSelection(0)
-            val removal = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
-            val confirmRemoval = removal.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(removal) as () -> Unit
+            val removal = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BackupSourceComposeView
+            val confirmRemoval = { removal.confirmLegacyRemoval() }
             confirmRemoval()
             expect(fixture.settings.getBackupPassword().isEmpty() && LoginBackupPolicy.usesLoginPassword(activity),
                 { "confirmed legacy removal/source selection did not persist together" })
             expect(fixture.store.getString(activity.getString(R.string.settings_key_backup_password_enc), "") == "wrapped-secret",
                 { "source selection erased wrapped backup password" })
             overview.selectTool("backupPasswordSource")
-            val separateSource = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val separateSource = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BackupSourceComposeView
             separateSource.confirmSelection(1)
             confirmRemoval()
             expect(!LoginBackupPolicy.usesLoginPassword(activity), { "stale deletion confirmation changed newer source selection" })
-            fun credentialState(host: com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView): com.fairuniversal.offlineotp.ui.unlock.CredentialPairState =
-                host.javaClass.getDeclaredField("state").apply { isAccessible = true }.get(host) as com.fairuniversal.offlineotp.ui.unlock.CredentialPairState
+            fun credentialState(host: com.fairuniversal.offlineotp.ui.host.BackupPasswordComposeView): com.fairuniversal.offlineotp.ui.unlock.CredentialPairState =
+                (host.javaClass.getDeclaredField("form").apply { isAccessible = true }.get(host) as com.fairuniversal.offlineotp.ui.vault.BackupPasswordForm).input
             overview.selectTool("separateBackupPassword")
-            val editBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
+            val editBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BackupPasswordComposeView
             val pair = credentialState(editBackupPassword)
             expect(pair.password.isEmpty() && pair.confirmation.isEmpty() && pair.valid,
                 { "separate credential form preloaded input or disallowed blank clearing" })
@@ -8958,7 +8834,7 @@ fun main() {
                 { "blank confirmed credential did not clear without KeyStore" })
             expect(!LoginBackupPolicy.usesLoginPassword(activity), { "separate password editor changed source selection" })
             overview.selectTool("separateBackupPassword")
-            val canceledBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
+            val canceledBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BackupPasswordComposeView
             val canceledPair = credentialState(canceledBackupPassword)
             canceledPair.changePassword("typed-secret"); canceledPair.changeConfirmation("typed-secret")
             canceledBackupPassword.dismiss()
@@ -8970,65 +8846,81 @@ fun main() {
             overview.selectTool("resetKeyStore")
             expect(field("settingsConfirmationPrompt").get(activity) == null, { "KeyStore reset was available before special-feature opt-in" })
             overview.selectTool("specialFeatures")
-            val special = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val special = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             special.confirmSelection(1)
             expect(fixture.settings.getSpecialFeatures(), { "shared special-feature selection did not persist" })
             fixture.seed(R.string.settings_key_backup_password_enc, "reset-must-not-run")
             overview.selectTool("resetKeyStore")
-            val cancelReset = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
+            val cancelReset = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.KeyStoreResetComposeView
             cancelReset.dismiss()
             expect(fixture.store.getString(activity.getString(R.string.settings_key_backup_password_enc), "") == "reset-must-not-run",
                 { "canceling reset changed backup credentials" })
             overview.selectTool("resetKeyStore")
-            val revokedReset = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
+            val revokedReset = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.KeyStoreResetComposeView
             fixture.seed(R.string.settings_key_special_features, false)
-            val resetCallback = revokedReset.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(revokedReset) as () -> Unit
+            val resetCallback = { revokedReset.confirm() }
             resetCallback()
             expect(fixture.store.getString(activity.getString(R.string.settings_key_backup_password_enc), "") == "reset-must-not-run",
                 { "revoked special-feature reset confirmation erased backup credentials" })
+            revokedReset.dismiss()
             publish.invokeFor(activity)
             overview.selectTool("specialFeatures")
-            val disableSpecial = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val disableSpecial = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             disableSpecial.confirmSelection(0)
             resetCallback()
             expect(!fixture.settings.getSpecialFeatures(), { "stale reset confirmation changed newer settings" })
             fixture.seed(R.string.settings_key_encryption, "password")
-            publish.invokeFor(activity)
-            overview.selectTool("biometricUnlock")
-            val biometricSelection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
-            biometricSelection.confirmSelection(0)
+            // Enrollment moved to password screens; Settings only exposes revocation.
+            BiometricKeyStore.setEnabled(activity, true)
+            type.getDeclaredMethod("showSharedBiometricSelection").apply { isAccessible = true }.invoke(activity)
+            val biometricSelection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BiometricDisableComposeView
+            val revoke = { biometricSelection.confirm() }
+            revoke()
             expect(!BiometricKeyStore.isEnabled(activity), { "shared biometric disabling failed" })
-            val enroll = type.getDeclaredMethod("promptBiometricEnrollment",
-                com.fairuniversal.offlineotp.Activities.SettingsActivity::class.java).apply { isAccessible = true }
-            enroll.invoke(activity, activity)
-            val enrollment = activity.biometricPrompt as com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
-            val confirmEnrollment = enrollment.javaClass.getDeclaredField("onConfirm").apply { isAccessible = true }.get(enrollment) as (String) -> String?
-            activity.dismissBiometricPrompt()
-            expect(confirmEnrollment("stale-password") != null && !BiometricKeyStore.isEnabled(activity),
-                { "dismissed biometric enrollment accepted a password" })
-            val staleDismiss = enrollment.javaClass.getDeclaredField("onDismiss").apply { isAccessible = true }.get(enrollment) as () -> Unit
-            enroll.invoke(activity, activity)
-            val newerEnrollment = activity.biometricPrompt
-            staleDismiss()
-            expect(activity.biometricPrompt === newerEnrollment, { "stale biometric dismiss closed a replacement prompt" })
-            activity.dismissBiometricPrompt()
+            var permitted: (() -> Boolean)? = null
+            var deliver: ((Boolean, BiometricKeyStore.BiometricError?) -> Unit)? = null
+            var callbacks = 0
+            var accepted = false
+            val enrollment = com.fairuniversal.offlineotp.Utilities.PasswordBiometricEnrollment(activity) { _, _, owns, done ->
+                permitted = owns
+                deliver = done
+            }
+            val cancelledKey = ByteArray(32) { 7 }
+            enrollment.start(cancelledKey, VaultSession.generation()) { key -> callbacks++; accepted = key != null }
+            expect(enrollment.pending && permitted!!.invoke(), { "verified enrollment did not hold its owned key" })
+            enrollment.cancel()
+            expect(!enrollment.pending && !permitted!!.invoke() && cancelledKey.all { it == 0.toByte() } && callbacks == 1 && !accepted,
+                { "stopping enrollment did not revoke persistence and wipe key" })
+            deliver!!.invoke(true, null)
+            expect(callbacks == 1, { "late biometric result completed a cancelled unlock" })
+            val acceptedKey = ByteArray(32) { 9 }
+            enrollment.start(acceptedKey, VaultSession.generation()) { key ->
+                callbacks++
+                accepted = key?.all { it == 9.toByte() } == true
+            }
+            deliver!!.invoke(false, BiometricKeyStore.BiometricError.CANCELLED)
+            expect(callbacks == 2 && accepted && acceptedKey.all { it == 0.toByte() },
+                { "optional enrollment cancellation lost password unlock or retained key" })
+            deliver!!.invoke(true, null)
+            expect(callbacks == 2, { "duplicate enrollment callback repeated unlock" })
             var rejectedEnrollment: BiometricKeyStore.BiometricError? = null
             BiometricKeyStore.save(activity, ByteArray(32), permitted = { false }) { success, error ->
                 expect(!success, { "revoked biometric persistence succeeded" })
                 rejectedEnrollment = error
             }
             expect(rejectedEnrollment == BiometricKeyStore.BiometricError.CANCELLED, { "guarded biometric store did not reject revoked ownership" })
+            val beforeObsoleteNavigation = recreations
             overview.selectTool("advanced")
-            expect(activity.settingsConfirmationPrompt == null && recreations == 0,
+            expect(activity.settingsConfirmationPrompt == null && recreations == beforeObsoleteNavigation,
                 { "obsolete native destination must not reopen" })
             overview.selectTool("authentication")
-            val authSelection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val authSelection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.AuthenticationSelectionComposeView
             authSelection.confirmSelection(0)
             expect(fixture.settings.getAuthMethod() == Constants.AuthMethod.PASSWORD,
                 { "password encryption accepted no authentication" })
             activity.dismissSettingsPrompts()
             overview.selectTool("encryption")
-            val encSelection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val encSelection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.EncryptionSelectionComposeView
             // Cancel preserves the current encryption and never launches a destructive task.
             encSelection.dismiss()
             activity.dismissSettingsPrompts()
@@ -9045,7 +8937,7 @@ fun main() {
             field("overviewPickerPending").set(activity, false)
             publish.invokeFor(activity)
             overview.selectTool("singleTap")
-            val staleTap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+            val staleTap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             staleTap.dismiss()
             overview.selectTool("autoLock")
             val stale = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
@@ -9060,7 +8952,7 @@ fun main() {
             afterKeyChange.dismiss()
             field("settingsConfirmationPrompt").set(activity, null)
             overview.selectTool("screenPrivacy")
-            val stalePrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
+            val stalePrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             VaultSession.lock()
             afterKeyChange.saveTimeout(600, false)
             dismissedRetention.confirmSelection(0)
@@ -9110,22 +9002,25 @@ fun main() {
         expect(imports == 1 && cancellations == 1, { "externally dismissed import dispatched callbacks" })
     }
 
-    check("Settings rejects stale preference export and wipes detached export buffers") {
-        val activity = com.fairuniversal.offlineotp.Activities.SettingsActivity()
-        val type = activity.javaClass
-        val bytes = byteArrayOf(1, 2, 3)
-        val pending = com.fairuniversal.offlineotp.Utilities.PreferencesExport.Export(bytes, 1, emptyList())
-        val field = type.getDeclaredField("preferencesExportPending").apply { isAccessible = true }
-        field.set(activity, pending)
-        val save = type.getDeclaredMethod("savePreferencesExport", android.net.Uri::class.java).apply { isAccessible = true }
-        save.invoke(activity, android.net.Uri.parse("content://fixture/never-write"))
-        expect(bytes.all { it == 0.toByte() } && field.get(activity) == null,
-            { "stale export retained serialized settings" })
-        val cancelledBytes = byteArrayOf(4, 5, 6)
-        field.set(activity, com.fairuniversal.offlineotp.Utilities.PreferencesExport.Export(cancelledBytes, 1, emptyList()))
-        type.getDeclaredMethod("clearPreferencesExport").apply { isAccessible = true }.invoke(activity)
-        expect(cancelledBytes.all { it == 0.toByte() } && field.get(activity) == null,
-            { "cancelled export buffer not wiped" })
+    check("Shared settings export rejects stale writes and wipes detached buffers") {
+        var active = true
+        var bytes = byteArrayOf(1, 2, 3)
+        var writes = 0
+        val flow = com.fairuniversal.offlineotp.ui.portable.PreferencesExportFlow(object : com.fairuniversal.offlineotp.ui.portable.PreferencesExportPort {
+            override fun generation() = 1L
+            override fun authorized() = active
+            override fun prepare(includeSecrets: Boolean) = com.fairuniversal.offlineotp.ui.portable.PreferencesExportPayload(bytes, 1, false)
+            override fun write(destination: String, payload: com.fairuniversal.offlineotp.ui.portable.PreferencesExportPayload, authorized: () -> Boolean): Boolean { writes++; return true }
+        })
+        expect(flow.prepare(false), { "prepare" })
+        active = false
+        expect(flow.save("content://fixture/never-write") == null && writes == 0 && bytes.all { it == 0.toByte() },
+            { "stale export retained settings or wrote without authority" })
+        active = true; bytes = byteArrayOf(4, 5, 6)
+        expect(flow.prepare(false), { "prepare cancel" })
+        flow.clear()
+        expect(bytes.all { it == 0.toByte() } && flow.save("content://fixture/never-write") == null && writes == 0,
+            { "cancelled export buffer not wiped or late save wrote" })
     }
 
     check("fatal authentication result revokes the vault before mounting common acknowledgement") {
@@ -9186,7 +9081,7 @@ fun main() {
         }
         val type = MainActivity::class.java
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
-        val adapter = SandboxHarness(activity, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(activity)
         val page = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(app,
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
             com.fairuniversal.offlineotp.ui.vault.VaultActions())
@@ -9237,7 +9132,7 @@ fun main() {
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
         val accept = type.getDeclaredMethod("acceptBackupFeedback", android.content.Intent::class.java).apply { isAccessible = true }
         val deliver = findHostMethod("deliverBackupFeedback").apply { isAccessible = true }
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         field("adapter").set(activity, adapter.controller)
         val page = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
@@ -9295,7 +9190,7 @@ fun main() {
             override fun getString(resId: Int): String = fixture.context.getString(resId)
         }
         val type = MainActivity::class.java
-        val adapter = SandboxHarness(fixture.context, TagsAdapter(hashMapOf()))
+        val adapter = SandboxHarness(fixture.context)
         type.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
         val key = SecretKeySpec(ByteArray(32) { 52 }, "AES")
         val unlock = VaultSession.beginUnlock()
@@ -9378,12 +9273,13 @@ fun main() {
             { "the picked archive row lost its index" })
 
         // An unreadable preferences file replaces the counts with its reason.
-        summary.preferencesError = "That file is not an OfflineOTP preferences file this version can read."
+        summary.preferencesFailure = com.fairuniversal.offlineotp.ui.portable.PreferencesImportFailure.INVALID
         val refused = surfaces.preferencesImport(summary)
         val refusedRows = refused.sections.flatMap { it.rows }
         expect(refusedRows.map { it.key } == listOf("info"), { "refused import rows: ${refusedRows.map { it.key }}" })
+        expect(!refused.showConfirm, { "unreadable preferences offered Apply" })
         expect(refused.message.startsWith("That file"), { "refused import message: ${refused.message}" })
-        summary.preferencesError = ""
+        summary.preferencesFailure = null
         summary.preferencesApplied = 7
         summary.preferencesSkipped = 2
         val preview = surfaces.preferencesImport(summary).sections.flatMap { it.rows }
@@ -9544,18 +9440,17 @@ fun main() {
         summary.revealed = true
         summary.hasOtpUri = true
         summary.accountToCopy = "alice@example.org"
-        summary.tags = listOf("work")
         val sheet = surfaces.entryActions(summary)
         expect(sheet.key == "more:4", { "action sheet key: ${sheet.key}" })
         expect(!sheet.showConfirm, { "the action sheet offered a confirm button" })
         val keys = sheet.sections.flatMap { it.rows }.map { it.key }
-        expect(keys == listOf("copy:4", "copyAccount:4", "reveal:4", "edit:4", "details:4", "tags:4",
+        expect(keys == listOf("copy:4", "copyAccount:4", "reveal:4", "edit:4", "details:4",
             "thumbnail:4", "qr:4", "step:4", "counter:4", "delete:4"), { "action rows: $keys" })
         // Nothing to copy means no row: a hidden entry offers no copy and no export.
         val hidden = com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary()
         hidden.kind = "NOTE"
         val hiddenKeys = surfaces.entryActions(hidden).sections.flatMap { it.rows }.map { it.key }
-        expect(hiddenKeys == listOf("reveal:0", "tags:0", "thumbnail:0", "delete:0"),
+        expect(hiddenKeys == listOf("reveal:0", "thumbnail:0", "delete:0"),
             { "hidden note rows: $hiddenKeys" })
         // An entry the host does not have answers with the sheet's own empty shape.
         val missing = surfaces.entryActions(com.fairuniversal.offlineotp.ui.portable.PortableEntrySummary())
@@ -9572,11 +9467,10 @@ fun main() {
         summary.hiddenLabel = "secret note"
         summary.digits = 6
         summary.period = 30
-        summary.tags = listOf("work", "ops")
         val hidden = surfaces.entryDetails(summary, secretsVisible = false)
         val hiddenRows = hidden.sections.flatMap { it.rows }
         expect(hiddenRows.none { it.title == "Password" }, { "a concealed entry showed its password field" })
-        expect(hiddenRows.any { it.title == "Tags" && it.value == "work, ops" }, { "tags row missing" })
+        expect(hiddenRows.none { it.title == "Tags" }, { "removed metadata row" })
         summary.revealed = true
         val shown = surfaces.entryDetails(summary, secretsVisible = false).sections.flatMap { it.rows }
         expect(shown.any { it.title == "Password" && it.value == "secret note" }, { "revealed password missing" })
@@ -9911,9 +9805,9 @@ fun main() {
 
     check("a restore adopts its entries visible and leaves the vault's own entries alone") {
         fun totp(label: String) = Entry(Entry.OTPType.TOTP, ENTRY_SEED, 30, 6, "", label,
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         // The document format writes `details_visible` only when it is true, so an entry restored from
-        // a backup that never carried the field arrives concealed: the row would lose its code, tags,
+        // a backup that never carried the field arrives concealed: the row would lose its code,
         // timings and every copy/edit affordance and keep the Reveal button alone.
         val imported = arrayListOf(totp("restored"), totp("restored-two"))
         val hidden = totp("kept").apply { setDetailsVisible(false) }
@@ -10707,19 +10601,29 @@ fun main() {
             expect(request.title == "translated title" && request.error == "translated error" && request.toString() == "CredentialExportSelection(redacted)",
                 { "export localization or safe diagnostics changed" })
         }
+        var reentrantEffects = 0
+        lateinit var reentrant: com.fairuniversal.offlineotp.ui.vault.CredentialExportSelection
+        reentrant = com.fairuniversal.offlineotp.ui.vault.CredentialExportSelection.emailExport(
+            "fairEmailExportSelect", Unit, listOf("first"), true,
+            onConfirm = { reentrantEffects++; reentrant.confirm(setOf(0)) }, onDismiss = {})
+        reentrant.confirm(setOf(0))
+        expect(reentrantEffects == 1, { "credential selection reentered its native picker/effect callback" })
+        expect(reentrant.initialSelected == setOf(0), { "common credential default selection was lost" })
         var projections = 0
         fun selection(): com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection {
             projections++
             return com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection.Credentials(
                 com.fairuniversal.offlineotp.ui.vault.CredentialExportSelection(Unit, "title", "message", listOf("first"), "export", "cancel", {}, {}))
         }
-        val selecting = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(null, ::selection)
+        val selecting = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(
+            com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.SELECT,
+            com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.THUNDERBIRD, {}, {}, selection = ::selection)
         expect(projections == 0 && selecting.selectedForm() != null && projections == 1, { "export candidate projection was eager or lost" })
         for (phase in com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.entries) {
-            val notice = com.fairuniversal.offlineotp.ui.vault.PlaintextExportNotice(
-                com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.THUNDERBIRD, phase, {}, {})
-            val request = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(notice, ::selection)
-            expect(request.notice === notice && request.selectedForm() == null && projections == 1,
+            val request = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(
+                com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.valueOf(phase.name),
+                com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.THUNDERBIRD, {}, {}, selection = ::selection)
+            expect(request.notice?.phase == phase && request.selectedForm() == null && projections == 1,
                 { "export consent/progress/result reopened selection or rewrote native effects" })
             expect(request.toString() == "PlaintextExportPresentation(redacted)", { "export phase diagnostics exposed native values" })
         }
@@ -10735,7 +10639,9 @@ fun main() {
             com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection.Password(password),
             com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation.Selection.Credentials(credentials))
         for (selection in selections) {
-            val presentation = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(null) { projections++; selection }
+            val presentation = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(
+                com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.SELECT,
+                com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.ARCHIVE, {}, {}) { projections++; selection }
             val before = projections
             expect(presentation.selectedForm() === selection && projections == before + 1 && effects == 0,
                 { "plaintext selection owner rewrote a request, evaluated twice or issued an effect" })
@@ -10747,13 +10653,20 @@ fun main() {
             expect(selection.toString() == "PlaintextExportSelection(redacted)", { "plaintext selection diagnostics exposed labels" })
             for (kind in com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.entries)
                 for (phase in com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.entries) {
-                    val notice = com.fairuniversal.offlineotp.ui.vault.PlaintextExportNotice(kind, phase, { effects++ }, { effects++ })
-                    val request = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(notice) { throw AssertionError("result read candidate projection") }
-                    expect(request.notice === notice && request.selectedForm() == null && effects == 0,
+                    val exportEffect: () -> Unit = { effects++; Unit }
+                    val dismissEffect: () -> Unit = { effects++; Unit }
+                    val request = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(
+                        com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.valueOf(phase.name), kind,
+                        exportEffect, dismissEffect) { throw AssertionError("result read candidate projection") }
+                    expect(request.notice?.kind == kind && request.notice?.phase == phase &&
+                        request.notice?.onExport === exportEffect && request.notice?.onDismiss === dismissEffect &&
+                        request.selectedForm() == null && effects == 0,
                         { "consent/progress/result changed its metadata or issued an effect" })
                 }
         }
-        expect(com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(null) { null }.selectedForm() == null,
+        expect(com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(
+            com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.SELECT,
+            com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.ARCHIVE, {}, {}) { null }.selectedForm() == null,
             { "expired export selection invented a fallback" })
     }
 
@@ -10825,25 +10738,6 @@ fun main() {
             val before = pins.size + numbers.size
             pin.submit("1"); number.submit("7")
             expect(pins.size + numbers.size == before && dismissals == 1, { "dismissed entry editor retained an effect" })
-            val initial = linkedMapOf("old tag" to true, "legacy".repeat(30) to false)
-            val counts = linkedMapOf("old tag" to 3)
-            val submitted = mutableListOf<Map<String, Boolean>>(); val created = mutableListOf<String>()
-            val tags = com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Tags(
-                Unit, initial, { created.add(it) }, { submitted.add(it) }, {}, tagCounts = counts, busy = busy)
-            initial.clear(); counts.clear()
-            expect(tags.initialStates.size == 2 && tags.tagCounts["old tag"] == 3, { "tag request aliased native maps" })
-            for (tag in listOf("", " ", " new ", "new", "x".repeat(129))) tags.create(tag)
-            expect(created == if (busy) emptyList<String>() else listOf("new"), { "tag creation bounds changed" })
-            val selection = linkedMapOf("old tag" to true, "new" to true)
-            tags.submit(selection); selection.clear()
-            tags.submit(mapOf(" invalid " to true))
-            // A legacy stored label is not silently rewritten by presentation validation.
-            tags.submit(tags.initialStates)
-            expect(submitted.size == if (busy) 0 else 2, { "tags accepted a malformed new label or lost a legacy one" })
-            if (!busy) expect(submitted.first()["new"] == true, { "submitted tag map aliased a mutable draft" })
-            tags.dismiss(); val saved = submitted.size
-            tags.create("next"); tags.submit(mapOf("next" to true))
-            expect(submitted.size == saved, { "dismissed tags retained effects" })
             val catalog = mutableListOf("first", "first", "second"); val selected = mutableListOf<String>()
             val artwork = com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Artwork(
                 catalogNames = catalog, onSelect = { selected.add(it) }, onDismiss = {}, busy = busy)
@@ -10861,7 +10755,7 @@ fun main() {
             expect(actions == if (busy) emptyList<Int>() else listOf(0, 1), { "detail action bounds or snapshots changed" })
             details.dismiss(); details.select(0)
             expect(actions.size == if (busy) 0 else 2, { "dismissed details retained effects" })
-            expect(listOf(pin, number, tags, artwork, details).all { it.toString() == "EntryActionSurface(redacted)" },
+            expect(listOf(pin, number, artwork, details).all { it.toString() == "EntryActionSurface(redacted)" },
                 { "entry request diagnostics expose values" })
         }
         fun qr(size: Int, bits: String) = com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.QrMatrix("title", size, bits, "close", {})
@@ -10874,22 +10768,18 @@ fun main() {
     check("entry tool selection lives in common and preserves native callbacks and filtered unavailable values") {
         val kinds = com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.entries
         for (kind in kinds) {
-            var tags = 0; var artwork = 0; var counters = 0; var dismissals = 0
+            var artwork = 0; var counters = 0; var dismissals = 0
             var chosen: String? = "not-reset"
-            val states = linkedMapOf("tag" to true); val catalog = mutableListOf("brand")
+            val catalog = mutableListOf("brand")
             val presentation = com.fairuniversal.offlineotp.ui.vault.EntryActionPresentation(kind, Unit, "translated-title", { dismissals++ },
-                { tags++ }, { chosen = it; artwork++ }, { counters++ }, { it == "7" },
-                matrixSize = 1, matrixBits = "1", tagStates = states, catalogNames = catalog,
+                { chosen = it; artwork++ }, { counters++ }, { it == "7" },
+                matrixSize = 1, matrixBits = "1", catalogNames = catalog,
                 initialCounter = "7", detailsText = "private-body", closeLabel = "translated-close", saveLabel = "translated-save")
-            states.clear(); catalog.clear()
+            catalog.clear()
             val request = presentation.request() ?: throw AssertionError("supported entry kind lost its request")
             when (kind) {
                 com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.QR -> {
                     expect(request is com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.QrMatrix && request.valid, { "QR selected wrong form" })
-                }
-                com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.TAGS -> {
-                    val form = request as com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Tags
-                    expect(form.initialStates["tag"] == true, { "tool tag snapshot lost" }); form.submit(mapOf("tag" to true))
                 }
                 com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.THUMBNAIL -> {
                     val form = request as com.fairuniversal.offlineotp.ui.vault.EntryActionSurface.Artwork
@@ -10906,12 +10796,11 @@ fun main() {
                     expect(form.body == "private-body" && form.confirmLabel == "translated-close", { "detail words/body lost" })
                 }
             }
-            expect(tags == if (kind == com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.TAGS) 1 else 0, { "tool routed wrong tags effect" })
             expect(artwork == if (kind == com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.THUMBNAIL) 1 else 0, { "tool routed wrong artwork effect" })
             expect(counters == if (kind == com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.COUNTER) 1 else 0, { "tool routed wrong counter effect" })
             request.dismiss(); expect(dismissals == 1, { "tool lost native dismissal" })
             expect(presentation.toString() == "EntryActionPresentation(redacted)", { "tool diagnostics expose values" })
-            val unavailable = com.fairuniversal.offlineotp.ui.vault.EntryActionPresentation(kind, Unit, "title", {}, {}, {}, {}, { false })
+            val unavailable = com.fairuniversal.offlineotp.ui.vault.EntryActionPresentation(kind, Unit, "title", {}, {}, {}, { false })
             expect((unavailable.request() == null) == (kind in listOf(
                 com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.QR,
                 com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind.PASSWORD_DETAILS,
@@ -11183,10 +11072,10 @@ fun main() {
             expect(form.requiresUnlock, { "lock-first rekey lost unlock requirement" })
             expect(form.busy == (phase == com.fairuniversal.offlineotp.ui.vault.PasswordChangePhase.WORKING), { "rekey busy phase changed" })
             for ((current, next, confirmation) in listOf(Triple("", "new", "new"), Triple("old", "", ""),
-                Triple("old", "old", "old"), Triple("old", "new", "other"), Triple("123456789", "new", "new"),
-                Triple("old", "123456789", "123456789"))) form.submit(current, next, confirmation)
+                Triple("old", "old", "old"), Triple("old", "new", "other"), Triple("123456789", "new-pass", "new-pass"),
+                Triple("old", "123456789", "123456789"), Triple("old", "short", "short"))) form.submit(current, next, confirmation)
             expect(submissions == 0, { "invalid rekey fields reached effects" })
-            form.submit("old", "new", "new")
+            form.submit("old", "new-pass", "new-pass")
             expect(submissions == if (input) 1 else 0, { "busy/terminal rekey submitted credentials" })
             form.dismiss()
             expect(dismissals == if (form.busy) 0 else 1, { "busy rekey admitted close" })
@@ -11201,7 +11090,7 @@ fun main() {
         expect(failed.result == "failed-translated", { "rekey workflow lost translated outcome" })
         val inline = com.fairuniversal.offlineotp.ui.vault.PasswordChangeSurface.Form(Unit, false, "done", false,
             { _, _, _ -> error("terminal in-session rekey submitted") }, {}, 8, requiresUnlock = false)
-        inline.submit("old", "new", "new")
+        inline.submit("old", "new-pass", "new-pass")
         expect(!inline.requiresUnlock, { "in-session rekey silently adopted lock-first mode" })
     }
 
@@ -11428,7 +11317,7 @@ fun main() {
             com.fairuniversal.offlineotp.Utilities.EmailFieldInput("extension-$i", "value-$i", kind)
         }
         val input = com.fairuniversal.offlineotp.Utilities.EmailEditInput(
-            "issuer", "label", "hidden", "one\ntwo", "art", fields, listOf(fields.reversed(), fields))
+            "issuer", "label", "hidden", "art", fields, listOf(fields.reversed(), fields))
         expect(input.toPortable().toModel() == input, { "typed account round trip lost fields or identity order" })
         for (catalog in listOf(emptyList(), listOf("art"))) {
             val surface = com.fairuniversal.offlineotp.ui.vault.EmailEditorSurface.Account(
@@ -11489,7 +11378,7 @@ fun main() {
             name = "name", address = "address", protocol = 1, incomingHost = "in", incomingPort = "995",
             incomingEncryption = 2, incomingAuth = "PASSWORD", incomingUser = "iu", incomingPassword = "ip",
             outgoingHost = "out", outgoingPort = "465", outgoingEncryption = 1, outgoingAuth = "PASSWORD",
-            outgoingUser = "ou", outgoingPassword = "op", tags = "tag", thumbnail = "")
+            outgoingUser = "ou", outgoingPassword = "op", thumbnail = "")
         val mapped = email.toEntryInput()
         expect(mapped.name == email.name && mapped.address == email.address && mapped.protocol == email.protocol &&
             mapped.incomingHost == email.incomingHost && mapped.incomingPort == email.incomingPort &&
@@ -11498,14 +11387,14 @@ fun main() {
             mapped.outgoingHost == email.outgoingHost && mapped.outgoingPort == email.outgoingPort &&
             mapped.outgoingEncryption == email.outgoingEncryption && mapped.outgoingAuth == email.outgoingAuth &&
             mapped.outgoingUser == email.outgoingUser && mapped.outgoingPassword == email.outgoingPassword &&
-            mapped.tags == email.tags && mapped.thumbnailName == null, { "email converter dropped or changed a field" })
+            mapped.thumbnailName == null, { "email converter dropped or changed a field" })
         val password = com.fairuniversal.offlineotp.ui.portable.PortablePasswordEditDraft(
-            url = "url", username = "user", password = "pw", issuer = "issuer", label = "label", tags = "tag",
+            url = "url", username = "user", password = "pw", issuer = "issuer", label = "label",
             thumbnail = "mark", customColumnsMode = true, archiveMode = true, archiveSizeBytes = 123, note = "note",
             extraFields = listOf(com.fairuniversal.offlineotp.ui.portable.PortableEmailField("custom", "value", "SECRET")))
         val converted = password.toEntryInput()
         expect(converted.url == password.url && converted.username == password.username && converted.password == password.password &&
-            converted.issuer == password.issuer && converted.label == password.label && converted.tags == password.tags &&
+            converted.issuer == password.issuer && converted.label == password.label &&
             converted.thumbnail == password.thumbnail && converted.extraFields == password.extraFields &&
             converted.customColumnsMode == password.customColumnsMode && converted.archiveMode == password.archiveMode &&
             converted.archiveSizeBytes == password.archiveSizeBytes && converted.note == password.note,
@@ -11519,26 +11408,26 @@ fun main() {
         // countdown and app bar - and they lived in one table. Neither build ever shipped a state
         // that hid the controls, so the two per-host exceptions collapsed into the one rule: controls
         // off hides everything, on every build.
-        fun p(showControls: Boolean = true, hasTools: Boolean = true, hasTags: Boolean = true,
+        fun p(showControls: Boolean = true, hasTools: Boolean = true,
               hasSort: Boolean = true, hideGlobalTimeout: Boolean = false, hasEntries: Boolean = true,
               globalProgress: Float = 0.5f) =
-            com.fairuniversal.offlineotp.ui.vault.SharedVaultHeaderPolicy.of(showControls, hasTools, hasTags, hasSort,
+            com.fairuniversal.offlineotp.ui.vault.SharedVaultHeaderPolicy.of(showControls, hasTools, hasSort,
                 hideGlobalTimeout, hasEntries, globalProgress)
 
         val everything = p()
         expect(everything.showTopBar && everything.showTools && everything.showSearch && everything.showCategories &&
-            everything.showTags && everything.showSort && everything.showProgress, { "controls on lost a region" })
+            everything.showSort && everything.showProgress, { "controls on lost a region" })
         // Progress is about the data, not the controls: no entries or no progress means no bar.
         expect(!p(globalProgress = 0f).showProgress, { "a zero total still drew progress" })
         expect(!p(hasEntries = false).showProgress, { "an empty vault still drew progress" })
         expect(!p(hideGlobalTimeout = true).showProgress, { "a hidden global timeout still drew progress" })
         // Absent data never draws its band, even with controls on.
-        expect(!p(hasTools = false).showTools && !p(hasTags = false).showTags && !p(hasSort = false).showSort,
+        expect(!p(hasTools = false).showTools && !p(hasSort = false).showSort,
             { "a band with nothing in it was drawn" })
         // Controls off hides the whole band, app bar and countdown included, on every build.
         val closed = p(showControls = false)
         expect(!closed.showTopBar && !closed.showProgress && !closed.showTools &&
-            !closed.showSearch && !closed.showCategories && !closed.showTags &&
+            !closed.showSearch && !closed.showCategories &&
             !closed.showSort, { "the controls-hidden vault kept a region" })
     }
 

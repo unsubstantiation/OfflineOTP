@@ -26,23 +26,22 @@ class HardwareCancelWarningGuardTest(unittest.TestCase):
 
     def test_desktop_dismissal_returns_the_warning_for_a_command_in_flight(self):
         dismiss = self.oath.split("fun dismiss(request: Request): String?", 1)[1].split("fun close()", 1)[0]
-        self.assertIn("val inFlight = work", dismiss)
-        self.assertIn("return inFlight?.interruptedMessage", dismiss)
+        self.assertIn("request.flow.close(VaultSentences.hardware)", dismiss)
+        self.assertIn("return interruption", dismiss)
         self.assertIn("if (pending !== request) return null", dismiss)
 
     def test_each_irreversible_command_names_the_uncertainty(self):
         work = self.oath.split("private class Work(", 1)[1].split("fun cancel()", 1)[0]
-        self.assertIn("val interruptedMessage: String?", work)
-        for kind, phrase in (
-            ("Rename canceled.", "\"Rename canceled."),
-            ("Deletion canceled.", "\"Deletion canceled."),
-            ("Counter code canceled.", "\"Counter code canceled."),
-        ):
-            self.assertIn(phrase, self.oath, kind)
-            self.assertIn("may already have", self.oath)
-            self.assertIn("read the key", self.oath)
-        # A time-based read or code leaves nothing uncertain behind.
-        self.assertIn("else -> null", self.oath)
+        self.assertNotIn("interruptedMessage", work)
+        command = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareOathCommandFlow.kt").read_text()
+        self.assertIn("HardwareOperationPresentation.interruption(operation,", command)
+        policy = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareOperationPresentation.kt").read_text()
+        for operation, member in (("RENAME", "renameUncertain"), ("DELETE", "deleteUncertain")):
+            self.assertIn(f"HardwareOathOperation.{operation} -> words.{member}", policy)
+        self.assertIn("if (counterBased) words.hotpUncertain else null", policy)
+        catalogue = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultHardwareStrings.kt").read_text()
+        self.assertIn("may already have completed", catalogue)
+        self.assertIn("may have advanced", catalogue)
 
     def test_the_compose_host_shows_the_warning(self):
         self.assertIn("hardwareOath.dismiss(request)?.let { warning -> copyNotice = warning; revision++ }",
@@ -53,8 +52,10 @@ class HardwareCancelWarningGuardTest(unittest.TestCase):
     def test_a_canceled_seed_export_warns_like_the_android_copy_flow(self):
         copy = (DESKTOP_CONTROL / "DesktopHardwareCopy.kt").read_text()
         dismiss = copy.split("fun dismiss(request: Request): String?", 1)[1].split("fun close()", 1)[0]
-        self.assertIn("val writing = work != null", dismiss)
-        self.assertIn("return if (writing) VaultSentences.hardware.seedUncertain else null", dismiss)
+        self.assertIn("request.flow.close(VaultSentences.hardware)", dismiss)
+        self.assertIn("return warning", dismiss)
+        owner = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareSeedCopyFlow.kt").read_text()
+        self.assertIn("if (busy) words.seedUncertain else null", owner)
         # The cancel-path wording lives in the shared catalogue beside the rename/delete pair;
         # DesktopHardwareCopy reads it instead of keeping its own.
         catalogue = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultHardwareStrings.kt").read_text()

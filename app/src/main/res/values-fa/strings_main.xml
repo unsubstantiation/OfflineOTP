@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">اسکن کد QR</string>
     <string name="button_save">ذخیره</string>
-    <string name="button_new_tag">تگ جدید</string>
-    <string name="button_all_tags">همه تگ‌ها</string>
-    <string name="button_no_tags">بدون تگ</string>
     <string name="button_qr_from_image">کد QR از تصویر</string>
     <string name="button_accept">پذیرفتن</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">صادر کننده</string>
     <string name="label_label">برچسب</string>
     <string name="label_algorithm">الگوریتم</string>
-    <string name="label_tags">تگ‌ها</string>
     <string name="label_advanced">تنظیمات پیشرفته</string>
     <!-- Drawer -->
-    <string name="drawer_open">نمایش تگ‌ها</string>
-    <string name="drawer_close">پنهان‌کردن تگ‌ها</string>
     <!-- Menu -->
     <string name="menu_main_about">درباره</string>
     <string name="menu_main_backup">پشتیبان‌گیری</string>

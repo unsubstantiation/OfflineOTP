@@ -4,8 +4,8 @@ import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
-import com.fairuniversal.offlineotp.domain.RestoreWorkflow
+import com.fairuniversal.offlineotp.ui.portable.RestorePreviewFlow
+import com.fairuniversal.offlineotp.ui.portable.RestorePreviewAuthority
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.io.File
@@ -22,15 +22,13 @@ class DesktopEncryptedRestore(
     private val decode: (File, String) -> ArrayList<Entry> = ::readBackup,
     private val decodeSelected: (File, String, String) -> ArrayList<Entry> = ::readSelectedBackup
 ) {
-    class Request internal constructor(internal val source: File, internal val authorityKey: javax.crypto.SecretKey) {
-        var busy = false
-            internal set
-        var failed = false
-            internal set
+    class Request internal constructor(internal val source: File, internal val authorityKey: javax.crypto.SecretKey,
+                                       internal val generation: Long) {
+        internal val flow = RestorePreviewFlow(generation)
+        val busy: Boolean get() = flow.busy
+        val failed: Boolean get() = flow.failed
         internal var entries: ArrayList<Entry>? = null
-        internal val workflow = RestoreWorkflow()
-        internal var ticket = 0L
-        val count: Int? get() = entries?.size
+        val count: Int? get() = flow.count
     }
     /** One decryption: the shared handoff owns the password handoff and the entries it offered. */
     private class Work(password: String) {
@@ -53,12 +51,12 @@ class DesktopEncryptedRestore(
 
     fun open(source: File) {
         if (closed || state.isLocked || pending != null) return
-        restoredCount = null; pending = Request(source, state.key); changed()
+        restoredCount = null; pending = Request(source, state.key, state.generation); changed()
     }
     fun dismiss(request: Request) {
         if (pending !== request) return
         work?.cancel(); work = null
-        request.workflow.cancel()
+        request.flow.close()
         request.entries?.let(::destroy); request.entries = null
         pending = null; changed()
     }
@@ -69,7 +67,7 @@ class DesktopEncryptedRestore(
     }
     fun close() {
         closed = true; work?.cancel(); work = null
-        pending?.workflow?.cancel()
+        pending?.flow?.close()
         pending?.entries?.let(::destroy); pending?.entries = null
         pending = null; restoredCount = null
     }
@@ -77,60 +75,71 @@ class DesktopEncryptedRestore(
     fun submitSelected(request: Request, password: String, format: String, active: () -> Boolean): Boolean =
         submitInternal(request, password, format, active)
     private fun submitInternal(request: Request, password: String, format: String?, active: () -> Boolean): Boolean {
-        if (!valid(request) || request.busy || request.count != null || !active()) return false
-        if (password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS) {
-            request.failed = true; changed(); return false
+        val authority = authority(request, active)
+        val ticket = request.flow.beginRead(authority, password, format)
+        if (ticket == 0L) {
+            if (valid(request) && request.failed) changed()
+            return false
         }
-        request.ticket = request.workflow.start(0, false)
-        val ticket = request.ticket
         val task = Work(password)
-        work = task; request.busy = true; request.failed = false; changed()
+        work = task; changed()
         try {
             worker.execute {
-                if (state.isLocked) { task.cancel(); return@execute }
+                if (state.isLocked || state.generation != request.generation) { task.cancel(); return@execute }
                 val text = task.takePassword() ?: return@execute
                 val entries = try { if (format == null) decode(request.source, text) else decodeSelected(request.source, text, format) } catch (_: Exception) { null }
                 if (entries != null && !task.offer(entries)) return@execute
-                if (state.isLocked) { task.cancel(); return@execute }
+                if (state.isLocked || state.generation != request.generation) { task.cancel(); return@execute }
                 try { dispatch(Runnable {
-                    if (!valid(request) || work !== task || !active()) { task.cancel(); return@Runnable }
-                    work = null; request.busy = false
+                    if (!valid(request) || work !== task) { task.cancel(); return@Runnable }
+                    work = null
                     val decoded = task.take()
-                    if (decoded != null && request.workflow.decoded(ticket, 0, active() && !state.isLocked,
-                            decoded.size, decoded.toHashSet().size == decoded.size)) request.entries = decoded
+                    if (decoded != null && request.flow.decoded(ticket, authority, decoded.size,
+                            decoded.toHashSet().size == decoded.size)) request.entries = decoded
                     else {
                         decoded?.let(::destroy)
-                        request.workflow.readFailed(ticket, 0, active() && !state.isLocked)
+                        if (decoded == null) request.flow.readFailed(ticket, authority)
                     }
-                    request.failed = request.entries == null
                     changed()
                 }) } catch (_: Exception) { task.cancel() }
             }
         } catch (_: Exception) {
-            task.cancel(); work = null; request.busy = false; request.failed = true; changed()
+            task.cancel()
+            if (work === task) {
+                work = null
+                request.flow.readFailed(ticket, authority)
+                if (valid(request)) changed()
+            }
         }
         return true
     }
     /** The final confirmation deliberately uses the current vault, never a stale pre-decode snapshot. */
     fun confirm(request: Request, replace: Boolean, active: () -> Boolean): Boolean {
-        if (!valid(request) || !active()) {
+        if (!valid(request)) {
             if (pending === request) dismiss(request)
             return false
         }
         if (request.busy) return false
         val entries = request.entries ?: return false
-        if (!request.workflow.confirm(request.ticket, 0, active(), replace) ||
-            !request.workflow.beginInstall(request.ticket, 0, active() && !state.isLocked, entries.size)) return false
+        val authority = authority(request, active)
+        if (!request.flow.beginInstall(authority, replace, entries.size)) return false
         request.entries = null
-        try {
-            restoredCount = install(entries, request.workflow.replace); resultIdentity = Any()
-            request.workflow.installed(request.ticket, true)
-            pending = null
-        } catch (_: Exception) { request.workflow.installed(request.ticket, false); request.failed = true }
-        changed()
-        return pending == null
+        val count = try { install(entries, request.flow.replace) } catch (_: Exception) { null }
+        val accepted = request.flow.complete(authority, count != null)
+        if (accepted && count != null) {
+            restoredCount = count; resultIdentity = Any()
+            if (pending === request) pending = null
+        }
+        if (valid(request) || pending == null) changed()
+        return accepted && count != null
     }
-    private fun valid(request: Request) = !closed && !state.isLocked && pending === request && state.key === request.authorityKey
+
+    private fun authority(request: Request, active: () -> Boolean) = object : RestorePreviewAuthority {
+        override fun generation() = state.generation
+        override fun authorized() = valid(request) && active() && valid(request)
+    }
+
+    private fun valid(request: Request) = !closed && !state.isLocked && pending === request && state.generation == request.generation && state.key === request.authorityKey
 
     companion object {
         private fun destroy(entries: ArrayList<Entry>) { entries.forEach { it.destroy() }; entries.clear() }

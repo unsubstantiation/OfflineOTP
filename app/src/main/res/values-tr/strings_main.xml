@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">QR Kodu Tara</string>
     <string name="button_save">Kaydet</string>
-    <string name="button_new_tag">Yeni etiket</string>
-    <string name="button_all_tags">Tüm etiketler</string>
-    <string name="button_no_tags">Etiket yok</string>
     <string name="button_qr_from_image">Görüntüden QR kodu</string>
     <string name="button_accept">Kabul et</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Sağlayan</string>
     <string name="label_label">Etiket</string>
     <string name="label_algorithm">Algoritma</string>
-    <string name="label_tags">Etiketler</string>
     <string name="label_advanced">Gelişmiş ayarlar</string>
     <!-- Drawer -->
-    <string name="drawer_open">Etiketleri göster</string>
-    <string name="drawer_close">Etiketleri gizle</string>
     <!-- Menu -->
     <string name="menu_main_about">Hakkında</string>
     <string name="menu_main_backup">Yedek</string>

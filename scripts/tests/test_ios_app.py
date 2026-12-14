@@ -218,20 +218,24 @@ class IosAppTest(unittest.TestCase):
     def test_card_display_form_commits_once_before_publishing_on_both_native_hosts(self):
         sources = app_sources()
         action = sources["ComposeVaultHost.swift"].split("private func submitPreferences()", 1)[1].split("private func exportSshBossSelection()", 1)[0]
-        self.assertIn("try store.saveCardDisplaySettings(request.values)", action)
+        self.assertIn("CardDisplaySubmission.shared.submit(controller: controller, port: port)", action)
+        self.assertIn("try store.persistCardDisplaySettings(values)", sources["SharedCardDisplayPort.swift"])
         self.assertNotIn("store.setCardLayout", action)
         controller = contract_wording()
         self.assertIn("No changes were applied", controller)
         self.assertIn('guard completion.accepted', action)
         store = sources["VaultStore.swift"]
-        batch = store.split("public func saveCardDisplaySettings")[1].split("/// Persists the Compose vault card density")[0]
-        self.assertLess(batch.index("writeBatch(changes)"), batch.index("reloadInactivityLock()"))
+        batch = store.split("public func persistCardDisplaySettings")[1].split("/// Persists the pair")[0]
+        self.assertIn("writeBatch(changes)", batch)
+        self.assertNotIn("reloadInactivityLock()", batch)
+        card_action = action.split('if surfaceKey == "cardLayout"', 1)[1].split('guard let request', 1)[0]
+        self.assertLess(card_action.index("guard completion.accepted"), card_action.index("store.reloadInactivityLock()"))
         self.assertIn('raw == "true" || raw == "false"', batch)
         desktop = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control"
         self.assertIn("settings.putAll(mapOf(", (desktop / "VaultController.kt").read_text())
-        self.assertIn("writeSelection.invoke(selection)", (desktop / "DesktopLayoutSettings.kt").read_text())
+        self.assertIn("override fun persist(selection: PortableCardDisplaySelection) = authorized() && writeSelection(selection)", (desktop / "DesktopLayoutSettings.kt").read_text())
         # The host binds the controller once through the shared factory; the factory owns the list.
-        self.assertIn("writeSelection = controller::trySaveCardDisplaySelection",
+        self.assertIn("controller::trySaveCardDisplaySelection",
                       (desktop / "DesktopLayoutSettings.kt").read_text())
         host = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
         self.assertIn("DesktopLayoutSettings.from(vault, controller)", host.read_text())
@@ -514,16 +518,14 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("UNSORTED, ISSUER, LABEL, LAST_USED, MOST_USED", constants)
         for stored in ("UNSORTED", "ISSUER", "LABEL", "LAST_USED", "MOST_USED"):
             self.assertIn(f'= "{stored}"', projection)
-        self.assertIn("OR, AND, SINGLE", constants)
-        for functionality in ("OR", "AND", "SINGLE"):
-            self.assertIn(f'= "{functionality}"', projection)
+        self.assertNotIn("TagFunctionality", constants)
         self.assertIn("enum class SearchIncludes {", constants)
-        self.assertIn("LABEL, ISSUER, TAGS", constants)
-        for include in ("LABEL", "ISSUER", "TAGS"):
+        self.assertIn("LABEL, ISSUER", constants)
+        for include in ("LABEL", "ISSUER"):
             self.assertIn(f'= "{include}"', projection)
         # The tag rule itself: AND means every tag, otherwise any tag, plus the tagless switch.
-        self.assertIn("isSubset(of: Set(entryTags))", projection)
-        self.assertIn("includeUntagged", projection)
+        self.assertNotIn("entryTags", projection)
+        self.assertNotIn("includeUntagged", projection)
         # The sort preference is a client preference stored beside the vault, under the desktop
         # client's key, never inside `secrets.dat`.
         controller = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/"
@@ -654,7 +656,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("const val MAX_URI_CHARS = 16384", policy)
         self.assertFalse((KIT / "OtpUri.swift").exists())
         shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ProvisioningCodec.kt").read_text()
-        for bound in ("MAX_SECRET_BYTES", "MAX_TAGS", "MAX_TAG_CHARS", "MAX_TEXT_CHARS"):
+        for bound in ("MAX_SECRET_BYTES", "MAX_TEXT_CHARS"):
             self.assertIn(bound, shared)
         self.assertIn('input.replace(" ", "%20")', shared)
         self.assertIn("plusAsSpace", shared)
@@ -690,8 +692,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("ProvisioningCodec.encode(", kotlin)
         kotlin = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ProvisioningCodec.kt").read_text()
         for piece in ('linkedMapOf("secret" to secret, "issuer" to issuer)', 'query["counter"]',
-                      'query["period"]', 'query["digits"]', 'query["algorithm"]',
-                      '"&tags=" + percentEncode(it)'):
+                      'query["period"]', 'query["digits"]', 'query["algorithm"]'):
             self.assertIn(piece, kotlin)
         self.assertFalse((KIT / "OtpUri.swift").exists())
         adapter = (SOURCES / "SharedInterchangeAdapter.swift").read_text()
@@ -931,8 +932,7 @@ class IosAppTest(unittest.TestCase):
         wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreenStrings.kt").read_text()
         for expected, field in (("Add an entry", "addEntryDescription"), ("Backups and links", "backupsDescription"),
                                 ("Settings", "settings"), ("Lock the vault", "lockDescription"),
-                                ("How selected tags combine", "tagRuleDescription"),
-                                ("Clear the search and tag filters", "clearDescription")):
+                                ("Clear the search", "clearDescription")):
             self.assertIn(f'"{expected}"', wording, f"{expected} lost its label")
             self.assertIn("strings." + field, renderer, f"{field} lost its use")
             self.assertIn("contentDescription = action.description", renderer)
@@ -977,7 +977,8 @@ class IosAppTest(unittest.TestCase):
     def test_the_password_edit_sheet_matches_its_initializer(self):
         """Credential editing is one shared portable form with one guarded native save."""
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn('case "edit":', host)
+        self.assertIn('EntryModalPresentation.shared.plan(action: action,', host)
+        self.assertIn('case .edit:', host)
         self.assertIn('openEditor(index: index, kind: entry.kind ?? .totp)', host)
         self.assertIn("private func submitEntry() -> String?", host)
         self.assertIn("saved = store.update(at: Int(request.entryIndex), with: built)", host)
@@ -1034,7 +1035,7 @@ class HardwareOathDeletionTests(unittest.TestCase):
             self.assertLess(branch.index(check), branch.index("session.renameCredential"))
         self.assertEqual(1, reader.count("session.renameCredential"))
         self.assertIn("return Result(accounts: [], code: nil, expires: nil)", branch)
-        self.assertIn('draft["hardwareRenameConfirmation"] == "RENAME"', host)
+        self.assertIn('HardwareInteractionPolicy.shared.canRename(busy: hardwareBusy,', host)
         selection = host[host.index('case "hardwareRenameSelect":'):host.index('case "hardwareRenameConfirm":')]
         self.assertIn('draft.removeValue(forKey: "hardwarePassword")', selection)
         self.assertIn("clearHardwareRenameDraft()", selection)
@@ -1049,7 +1050,7 @@ class HardwareOathDeletionTests(unittest.TestCase):
         self.assertLess(branch.index("Task.checkCancellation()"), branch.index("session.deleteCredential"))
         self.assertEqual(1, reader.count("session.deleteCredential"))
         self.assertIn("return Result(accounts: [], code: nil, expires: nil)", branch)
-        self.assertIn('draft["hardwareDeleteConfirmation"] == "DELETE"', host)
+        self.assertIn('HardwareInteractionPolicy.shared.canDelete(busy: hardwareBusy,', host)
         selection = host[host.index('case "hardwareDeleteSelect":'):host.index('case "hardwareDeleteConfirm":')]
         self.assertIn('draft.removeValue(forKey: "hardwarePassword")', selection)
         self.assertIn("if deleteConfirmed { self.hardwareAccounts = [] }", host)

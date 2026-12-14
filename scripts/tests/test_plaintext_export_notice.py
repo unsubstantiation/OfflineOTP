@@ -30,4 +30,5 @@ class PlaintextExportNoticeTest(unittest.TestCase):
         for removed in ('Writing plaintext', 'Export plaintext secrets',
                         'partial plaintext file may remain'):
             self.assertNotIn(removed, host)
-        self.assertIn('PlaintextExportStatus.SELECT -> error(', host)
+        self.assertNotIn('fun PlaintextExportStatus.toNoticePhase', host)
+        self.assertIn('PlaintextExportPhase.SELECT -> return null', selection)

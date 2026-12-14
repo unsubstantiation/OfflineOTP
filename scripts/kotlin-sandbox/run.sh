@@ -40,6 +40,7 @@ fi
 
 CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ImageLimits.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordPairPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/UnicodeSurrogates.kt"
     # The code clock: `Entry.EXPIRY_TIME` and `TokenCalculator`'s step constants read it.
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpTiming.kt"
@@ -75,6 +76,7 @@ CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LegacyMotpDigest.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpEngine.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryMetadata.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpInputLimits.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryValue.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultCryptoEngine.kt"
@@ -137,10 +139,10 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/Database/EntryJson.kt"
     "$KOTLIN_CORE/Database/EntryJsonResult.kt"
     "$KOTLIN_CORE/Database/EntryList.kt"
-    "$KOTLIN_CORE/Database/EntryTagFilter.kt"
     "$KOTLIN_CORE/Database/VaultJson.kt"
     "$KOTLIN_CORE/Tasks/AuthenticationOutcome.kt"
     "$KOTLIN_CORE/Tasks/TaskContracts.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/Tasks/TaskLifecycleController.kt"
     "$KOTLIN_CORE/Utilities/Argon2id.kt"
     "$KOTLIN_CORE/Utilities/AuthenticationResultPolicy.kt"
     "$KOTLIN_CORE/Utilities/BackupScreenOffPolicy.kt"
@@ -257,6 +259,7 @@ APP_SOURCES=(
     "$KOTLIN_APP/Utilities/AutomaticBackupPruner.kt"
     "$KOTLIN_APP/Utilities/BackupHelper.kt"
     "$KOTLIN_APP/Utilities/BiometricKeyStore.kt"
+    "$KOTLIN_APP/Utilities/PasswordBiometricEnrollment.kt"
     "$KOTLIN_APP/Utilities/ClipboardLease.kt"
     "$KOTLIN_APP/Utilities/DatabaseHelper.kt"
     "$KOTLIN_APP/Utilities/DimensionConverter.kt"
@@ -319,8 +322,24 @@ APP_SOURCES=(
     "$ROOT/ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt"
     "$KOTLIN_APP/ui/AndroidVaultStrings.kt"
     "$KOTLIN_APP/ui/AndroidLocale.kt"
+    "$KOTLIN_APP/ui/AndroidSearchFields.kt"
+    "$KOTLIN_APP/ui/AndroidBooleanSettings.kt"
+    "$KOTLIN_APP/ui/AndroidChoiceSettings.kt"
+    "$KOTLIN_APP/ui/AndroidKeyStoreReset.kt"
+    "$KOTLIN_APP/ui/AndroidEncryptionSelection.kt"
+    "$KOTLIN_APP/ui/AndroidPreferencesImportFlow.kt"
+    "$KOTLIN_APP/ui/AndroidPreferencesExportDisclosure.kt"
+    "$KOTLIN_APP/ui/AndroidPreferencesExportFlow.kt"
+    "$KOTLIN_APP/ui/AndroidSecurityOperationStrings.kt"
+    "$KOTLIN_APP/ui/AndroidAuthenticationPasswordEntry.kt"
+    "$KOTLIN_APP/ui/AndroidAuthenticationSelection.kt"
+    "$KOTLIN_APP/ui/AndroidBiometricDisable.kt"
+    "$KOTLIN_APP/ui/AndroidBackupPasswordSettings.kt"
+    "$KOTLIN_APP/ui/AndroidBackupSourceSettings.kt"
+    "$KOTLIN_APP/ui/AndroidNumericSettings.kt"
     "$KOTLIN_APP/ui/AndroidEmailDialogStrings.kt"
     "$KOTLIN_APP/ui/AndroidEmailImportStrings.kt"
+    "$KOTLIN_APP/ui/AndroidCredentialExportStrings.kt"
     "$KOTLIN_APP/ui/AndroidThunderbirdImportStrings.kt"
     "$KOTLIN_APP/ui/AndroidPreferencesImportStrings.kt"
     "$KOTLIN_APP/ui/AndroidSharedPasswordImportStrings.kt"
@@ -331,6 +350,9 @@ APP_SOURCES=(
     "$KOTLIN_APP/ui/AndroidPasswordExportStrings.kt"
     "$KOTLIN_APP/ui/AndroidEmailDetailsStrings.kt"
     "$KOTLIN_APP/ui/AndroidAutoLockStrings.kt"
+    "$KOTLIN_APP/ui/AndroidAutoLockSettings.kt"
+    "$KOTLIN_APP/ui/AndroidCardDisplaySettings.kt"
+    "$KOTLIN_APP/ui/AndroidHardwareConsent.kt"
     "$KOTLIN_APP/ui/AndroidHardwareCopyStrings.kt"
     "$KOTLIN_APP/ui/AndroidStorageLocationStrings.kt"
     "$KOTLIN_APP/ui/AndroidHardwareUnlockStrings.kt"
@@ -341,6 +363,7 @@ APP_SOURCES=(
     "$KOTLIN_APP/ui/AndroidSetupWizardStrings.kt"
     "$KOTLIN_APP/ui/AndroidPreferencesExportStrings.kt"
     "$KOTLIN_APP/ui/AndroidBackupDialogStrings.kt"
+    "$KOTLIN_APP/ui/AndroidBackupFeedback.kt"
     "$KOTLIN_APP/ui/AndroidHardwareOathDialogStrings.kt"
     "$KOTLIN_APP/ui/AndroidSshBossExportStrings.kt"
     "$KOTLIN_APP/ui/AndroidSshBossImportStrings.kt"
@@ -363,6 +386,7 @@ APP_SOURCES=(
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/HardwareTransportStrings.kt"
     "$ROOT/ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedUnlockScreen.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/BiometricEnrollmentOption.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/StartupSurface.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedCredentialField.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedCredentialInput.kt"
@@ -378,7 +402,6 @@ APP_SOURCES=(
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEntryPinDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultEntryDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultEntryStrings.kt"
-    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TagsDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/DialogComponents.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/MultiChoiceSelectionDialog.kt"
@@ -393,6 +416,7 @@ APP_SOURCES=(
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PreferencesExportDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ConfirmedSecretPreferenceDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EncryptedExportDialog.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EncryptedExportDispatchContent.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EncryptedRestoreDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportDialog.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportStrings.kt"
@@ -487,6 +511,23 @@ APP_SOURCES=(
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenRoot.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenContent.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPortableSurface.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedSearchFieldsDialog.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedChoiceSettingsFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedKeyStoreResetFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEncryptionSelectionFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPreferencesImportFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPreferencesExportDisclosure.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedHardwareConsentFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedSecurityTaskProgress.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedAuthenticationPasswordEntry.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedAuthenticationSelectionFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedBiometricDisableFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedBackupPasswordFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedBackupSourceFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedNumericSettingsFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedAutoLockFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedAppearanceFlow.kt"
+    "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedCardDisplayFlow.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableSurfaceStack.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutomaticBackupSurface.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EntryActionSurface.kt"
@@ -514,7 +555,6 @@ APP_SOURCES=(
     "$KOTLIN_APP/View/AndroidVaultController.kt"
     "$KOTLIN_APP/View/EntryCardEvents.kt"
     "$KOTLIN_APP/View/EntryActionDialogs.kt"
-    "$KOTLIN_APP/View/TagsAdapter.kt"
     "$ROOT/app/src/fdroid/kotlin/com/fairuniversal/offlineotp/Utilities/AboutFlavorLinks.kt"
 )
 
@@ -552,6 +592,7 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
     "$SANDBOX/stubs-compose/android/androidx/compose/ui/viewinterop/AndroidView.kt"
     "$SANDBOX/stubs-compose/android/androidx/compose/ui/platform/ComposeView.kt"
     "$SANDBOX/stubs-compose/androidx/compose/foundation/Foundation.kt"
+    "$SANDBOX/stubs-compose/androidx/compose/foundation/selection/Toggleable.kt"
     "$SANDBOX/stubs-compose/androidx/compose/foundation/text/Keyboard.kt"
     "$SANDBOX/stubs-compose/androidx/compose/foundation/text/selection/Selection.kt"
     "$SANDBOX/stubs-compose/androidx/compose/foundation/gestures/Drag.kt"
@@ -644,17 +685,20 @@ echo "output:  $OUT"
 # compiled here inline — the previous single-file classpath silently broke the moment the contract
 # referenced a second domain symbol.
 CONTRACT_COMMON_TEST="$ROOT/ui-contract/src/commonTest"
+# Keep the portable task lifecycle specs in this lane as well; other domain tests retain
+# their existing Gradle lanes (some require the full kotlin.test/runtime dependencies).
+DOMAIN_TASK_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/Tasks"
 CONTRACT_TEST_CLASSES=()
 while IFS= read -r file; do
     package="$(grep -m1 '^package ' "$file" | sed 's/^package //')"
     CONTRACT_TEST_CLASSES+=("$package.$(basename "$file" .kt)")
-done < <(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort)
+done < <(find "$CONTRACT_COMMON_TEST" "$DOMAIN_TASK_TEST" -name '*.kt' | sort)
 
 mkdir -p "$OUT/contract"
 "$KOTLINC" -jvm-target 11 -nowarn -Xallow-kotlin-package \
     $(find "$ROOT/ui-contract/src/commonMain" -name '*.kt' | sort) \
     $(find "$ROOT/shared-domain/src/commonMain" -name '*.kt' | sort) \
-    $(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort) \
+    $(find "$CONTRACT_COMMON_TEST" "$DOMAIN_TASK_TEST" -name '*.kt' | sort) \
     "$SANDBOX/contract-tests/kotlin/test/SandboxTest.kt" \
     "$SANDBOX/contract-tests/Runner.kt" -d "$OUT/contract"
 "$JAVA_BIN" -cp "$OUT/contract:$STDLIB" RunnerKt "${CONTRACT_TEST_CLASSES[@]}"

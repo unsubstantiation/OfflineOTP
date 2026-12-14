@@ -31,6 +31,7 @@ class DesktopHardwareOathTest {
                 owner.submit(request, charArrayOf(), null) { true }; worker.run(); ui.run()
                 val pin = "again".toCharArray()
                 assertTrue(owner.submit(request, pin, 0, true) { true })
+                assertTrue(owner.rows(request, 0).isEmpty()) // Retired before transport, not just completion.
                 worker.run(); ui.run()
                 assertTrue(pin.all { it == ' ' }); assertEquals(1, deletes)
                 assertTrue(owner.rows(request, 0).isEmpty()); assertFalse(request.busy)
@@ -92,6 +93,7 @@ class DesktopHardwareOathTest {
                 val pin = "fresh".toCharArray()
                 assertTrue(owner.rename(request, pin, 0, "issuer", "new") { true })
                 assertEquals(0, renames); assertTrue(request.busy)
+                assertTrue(owner.rows(request, 0).isEmpty())
                 worker.run(); ui.run()
                 assertTrue(pin.all { it == ' ' }); assertEquals(1, renames); assertFalse(request.busy)
                 assertTrue(owner.rows(request, 0).isEmpty()); assertTrue(request.message!!.contains("Vault unchanged"))

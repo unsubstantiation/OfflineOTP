@@ -11,8 +11,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The desktop used to read four display settings with `Enum.valueOf`, which accepts only the exact
- * stored spelling. Android stores `default`, `truncate`, `or` and `unsorted` — its list preferences
+ * The desktop used to read display settings with `Enum.valueOf`, which accepts only the exact
+ * stored spelling. Android stores `default`, `truncate` and `unsorted` — its list preferences
  * and its first-run defaults are lower case — so a preferences document exported from the phone was
  * applied here and then read as the fallback: the user's choice silently did not move.
  */
@@ -29,11 +29,9 @@ class DesktopPreferenceTokenTest {
         withController { controller, vault ->
             vault.preferences.putString(PreferencesExport.UI_CARD_LAYOUT, "full")
             vault.preferences.putString(PreferencesExport.UI_LABEL_DISPLAY, "multiline")
-            vault.preferences.putString(PreferencesExport.UI_TAG_FUNCTIONALITY, "and")
             vault.preferences.putString(PreferencesExport.UI_SORT_MODE, "issuer")
             assertEquals(Constants.CardLayouts.FULL, controller.savedCardLayout())
             assertEquals(Constants.LabelDisplay.MULTILINE, controller.savedLabelDisplay())
-            assertEquals(Constants.TagFunctionality.AND, controller.savedTagFunctionality())
             assertEquals(Constants.SortMode.ISSUER, controller.savedSortMode())
         }
     }
@@ -42,23 +40,20 @@ class DesktopPreferenceTokenTest {
         withController { controller, vault ->
             vault.preferences.putString(PreferencesExport.UI_CARD_LAYOUT, "  compact \n")
             vault.preferences.putString(PreferencesExport.UI_LABEL_DISPLAY, "future-mode")
-            vault.preferences.putString(PreferencesExport.UI_TAG_FUNCTIONALITY, "")
             vault.preferences.putString(PreferencesExport.UI_SORT_MODE, "2147483648")
             assertEquals(Constants.CardLayouts.COMPACT, controller.savedCardLayout())
             assertEquals(Constants.LabelDisplay.TRUNCATE, controller.savedLabelDisplay())
-            assertEquals(Constants.TagFunctionality.OR, controller.savedTagFunctionality())
             assertEquals(Constants.SortMode.UNSORTED, controller.savedSortMode())
         }
     }
 
     @Test fun theSharedParseDoesNotDependOnTheDefaultLocale() {
-        // `single`.uppercase() is "SİNGLE" in Turkish, which is the crash the Android comment records
-        // for a valueOf-after-uppercase read; the shared parse compares letters without a locale.
+        // Locale-sensitive uppercasing changes the i in issuer; parsing must remain locale-independent.
         val prior = Locale.getDefault()
         try {
             Locale.setDefault(Locale("tr", "TR"))
-            assertEquals(Constants.TagFunctionality.SINGLE,
-                PreferenceTokens.parse(Constants.TagFunctionality.values(), "single", Constants.TagFunctionality.OR))
+            assertEquals(Constants.SortMode.ISSUER,
+                PreferenceTokens.parse(Constants.SortMode.values(), "issuer", Constants.SortMode.UNSORTED))
             assertEquals(Constants.SortMode.MOST_USED,
                 PreferenceTokens.parse(Constants.SortMode.values(), "most_used", Constants.SortMode.UNSORTED))
         } finally { Locale.setDefault(prior) }
@@ -68,7 +63,7 @@ class DesktopPreferenceTokenTest {
         assertEquals(Constants.CardLayouts.DEFAULT,
             PreferenceTokens.parse(Constants.CardLayouts.values(), null, Constants.CardLayouts.DEFAULT))
         assertEquals(null, PreferenceTokens.parseOrNull(Constants.SearchIncludes.values(), "future"))
-        assertEquals(Constants.SearchIncludes.TAGS,
-            PreferenceTokens.parseOrNull(Constants.SearchIncludes.values(), " Tags "))
+        assertEquals(Constants.SearchIncludes.LABEL,
+            PreferenceTokens.parseOrNull(Constants.SearchIncludes.values(), " Label "))
     }
 }

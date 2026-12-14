@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Διπλό πάτημα</string>
     <string name="settings_title_thumbnail_size_ask">Μέγεθος μικρογραφίας</string>
     <string name="settings_title_split_group_size">Διαχωρισμός τεκμηρίων με διάστημα</string>
-    <string name="settings_title_tag_functionality">Επιλογή συμπεριφοράς ετικετών</string>
     <string name="settings_title_minimize_on_copy">Ελαχιστοποίηση εφαρμογής μετά την αντιγραφή του OTP</string>
     <string name="settings_title_search_includes">Συμπεριφορά αναζήτησης</string>
     <string name="settings_title_label_highlight_token">Επισήμανση τεκμηρίων που λήγουν</string>
@@ -135,7 +134,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Ετικέτα</item>
         <item>Εκδότης</item>
-        <item>Ετικέτες</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Αυτόματο</item>
@@ -168,11 +166,6 @@
         <item>Χωρίς διαχωρισμό</item>
         <item>Μετά από δύο χαρακτήρες</item>
         <item>Μετά από τρεις χαρακτήρες</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Προβολή όλων των καταχωρήσεων που αντιστοιχούν με <b>Οποιεσδήποτε</b> των επιλεγμένων ετικετών (ή)</item>
-        <item>Προβολή μόνο καταχωρήσεων που αντιστοιχούν με <b>Όλες</b> των επιλεγμένων ετικετών (και)</item>
-        <item>Εναλλαγή μεταξύ ετικετών (επιτρέπεται μόνο μια ετικέτα να επιλέγεται ταυτόχρονα)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Κρυπτογραφημένα αντίγραφα</item>

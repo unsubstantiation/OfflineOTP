@@ -49,7 +49,6 @@ class PreferenceTokenGuardTest(unittest.TestCase):
     def test_android_reads_every_display_token_through_the_shared_rule(self):
         for getter, token in (("getSortMode", "Constants.SortMode.values()"),
                               ("getCardLayout", "Constants.CardLayouts.values()"),
-                              ("getTagFunctionality", "Constants.TagFunctionality.values()"),
                               ("getLabelDisplay", "Constants.LabelDisplay.values()"),
                               ("getTapSingle", "Constants.TapMode.values()"),
                               ("getTapDouble", "Constants.TapMode.values()")):
@@ -68,7 +67,6 @@ class PreferenceTokenGuardTest(unittest.TestCase):
                          "the desktop parses a stored token itself again")
         for reader, token in (("savedSortMode", "Constants.SortMode.values()"),
                               ("savedCardLayout", "Constants.CardLayouts.values()"),
-                              ("savedTagFunctionality", "Constants.TagFunctionality.values()"),
                               ("savedLabelDisplay", "Constants.LabelDisplay.values()")):
             block = " ".join(self.controller.split("fun %s(" % reader, 1)[1]
                              .split("fun ", 1)[0].split())

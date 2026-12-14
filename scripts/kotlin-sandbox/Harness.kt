@@ -6,7 +6,6 @@ import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.AndroidVaultController
 import com.fairuniversal.offlineotp.View.EntryEditorHost
 import com.fairuniversal.offlineotp.View.EntryListPresentation
-import com.fairuniversal.offlineotp.View.TagsAdapter
 import javax.crypto.SecretKey
 
 /**
@@ -22,8 +21,8 @@ import javax.crypto.SecretKey
  * callback below is inert because no view is listening, and every member is `open` so a check can wrap a
  * call the way a host's subclass would.
  */
-open class SandboxHarness(context: Context, tags: TagsAdapter) : EntryEditorHost {
-    val controller = AndroidVaultController(context, tags, object : AndroidVaultController.Changes {
+open class SandboxHarness(context: Context) : EntryEditorHost {
+    val controller = AndroidVaultController(context,  object : AndroidVaultController.Changes {
         override fun changed() = Unit
         override fun itemChanged(position: Int) = Unit
         override fun itemMoved(from: Int, to: Int) = Unit
@@ -37,8 +36,6 @@ open class SandboxHarness(context: Context, tags: TagsAdapter) : EntryEditorHost
     override fun addEntry(e: Entry) = controller.addEntry(e)
     override fun replaceEntry(existing: Entry, replacement: Entry): Boolean =
         controller.replaceEntry(existing, replacement)
-    override fun getTags() = controller.getTags()
-    override fun getTagCounts() = controller.getTagCounts()
     fun getItemCount() = controller.getItemCount()
     fun getItemId(position: Int) = controller.getItemId(position)
     fun getFilter() = controller.getFilter()
@@ -47,12 +44,10 @@ open class SandboxHarness(context: Context, tags: TagsAdapter) : EntryEditorHost
     fun hasIssuer(issuer: String?) = controller.hasIssuer(issuer)
     open fun saveAndRefresh(auto_backup: Boolean) = controller.saveAndRefresh(auto_backup)
     open fun saveAndRefresh(auto_backup: Boolean, itemPos: Int) = controller.saveAndRefresh(auto_backup, itemPos)
-    open fun updateTagsFilter() = controller.updateTagsFilter()
     open fun saveEntries(auto_backup: Boolean) = controller.saveEntries(auto_backup)
     fun retryPendingAutomaticBackup() = controller.retryPendingAutomaticBackup()
     open fun lockEntries() = controller.lockEntries()
     open fun loadEntries() = controller.loadEntries()
-    open fun filterByTags(tags: List<String>) = controller.filterByTags(tags)
     fun setCategory(category: EntryListPresentation.Category) = controller.setCategory(category)
     fun canExportPasswordArchive(entry: Entry, generation: Long) = controller.canExportPasswordArchive(entry, generation)
     fun passwordArchiveDigest(entry: Entry, generation: Long) = controller.passwordArchiveDigest(entry, generation)

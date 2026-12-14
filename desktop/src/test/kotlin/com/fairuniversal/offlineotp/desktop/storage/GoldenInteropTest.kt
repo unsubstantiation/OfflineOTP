@@ -186,7 +186,7 @@ class GoldenInteropTest {
         assertEquals(Entry.OTPType.HOTP, entries[1].getType())
         assertEquals(Entry.OTPType.NOTE, entries[2].getType())
         assertEquals("recovery key\nspaces 🔐", entries[2].getNote())
-        assertEquals(listOf("private"), entries[2].getTags())
+        assertEquals(false,entries[2].toJSON().has("tags"))
     }
 
     @Test
@@ -202,9 +202,9 @@ class GoldenInteropTest {
         for (changed in listOf(
             expected.replace("Golden Issuer", "Different Issuer"),
             expected.replace("\"counter\":9", "\"counter\":10"),
-            expected.replace("\"tags\":[]", "\"tags\":[\"changed\"]"),
+            expected.replace("\"digits\":6", "\"digits\":8"),
             expected.replace("\"issuer\":\"Golden Issuer\",", ""),
-            expected.replace("\"tags\":[]", "\"tags\":[],\"future\":true")
+            expected.replace("\"period\":30", "\"period\":30,\"future\":true")
         )) {
             org.junit.Assert.assertThrows(AssertionError::class.java) { assertDocumentEquals(expected, changed) }
         }

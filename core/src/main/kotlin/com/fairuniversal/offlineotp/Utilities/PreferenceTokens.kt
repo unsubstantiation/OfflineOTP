@@ -8,7 +8,7 @@ package com.fairuniversal.offlineotp.Utilities
  * spelling, while Android trimmed the value and ignored case. An exported Android document stores
  * `default`, `truncate`, `or` and `unsorted` — the lower-case values its list preferences and its
  * first-run defaults use — so an import into the desktop reported those keys as applied and then read
- * the fallback: the user's card layout, label display, tag rule and sort order silently did not move.
+ * the fallback: the user's card layout, label display and sort order silently did not move.
  *
  * Android has parsed these tokens this way for longer, with a comment recording the Turkish-locale
  * crash that came from uppercasing "single" before `valueOf`. [parse] is that rule in one place, so a

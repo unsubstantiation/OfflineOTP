@@ -57,7 +57,7 @@ fun SharedEntryEditorDialog(
     submitNotice: String? = null,
     onShowQrCode: (() -> Unit)? = null,
     onShareKeystrokes: (() -> Unit)? = null,
-    onManageTags: (() -> Unit)? = null,
+
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
 ) {
@@ -125,7 +125,7 @@ fun SharedEntryEditorDialog(
         onSwitchToUriImport = onSwitchToUriImport,
         onShowQrCode = onShowQrCode,
         onShareKeystrokes = onShareKeystrokes,
-        onManageTags = onManageTags,
+
         onViewDetails = onViewDetails,
         onDelete = onDelete,
         onSubmit = onSubmit,

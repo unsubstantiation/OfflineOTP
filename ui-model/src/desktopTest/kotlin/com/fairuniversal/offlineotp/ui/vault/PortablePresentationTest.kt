@@ -48,9 +48,7 @@ class PortablePresentationTest {
         revealed = revealed,
         canStep = false,
         hasCode = true,
-        mark = "Issuer",
-        tags = listOf("work")
-    )
+        mark = "Issuer")
 
     @Test
     fun aConcealedCardCarriesNoDisplayableCode() {
@@ -76,8 +74,8 @@ class PortablePresentationTest {
         assertTrue(motpNoPin.pinRequired)
         assertEquals(InputPolicy.MAX_TEXT_CHARS, PortableInputBounds.MAX_TEXT_CHARS)
         assertEquals(InputPolicy.MAX_URI_CHARS, PortableInputBounds.MAX_URI_CHARS)
-        assertEquals(InputPolicy.MAX_TAG_CHARS, PortableInputBounds.MAX_TAG_CHARS)
-        assertEquals(InputPolicy.MAX_TAGS, PortableInputBounds.MAX_TAGS)
+        assertEquals(InputPolicy.MAX_SHORT_TEXT_CHARS, PortableInputBounds.MAX_SHORT_TEXT_CHARS)
+
         assertEquals(InputPolicy.MAX_NOTE_CHARACTERS, PortableInputBounds.MAX_NOTE_CHARACTERS)
         assertEquals(BrowserPasswordCsv.MAX_FIELD_CHARS, PortableInputBounds.MAX_PASSWORD_FIELD_CHARS)
         assertEquals(EmailMaterial.MAX_CREDENTIAL_CHARS, PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS)
@@ -150,8 +148,7 @@ class PortablePresentationTest {
         val otp = PortableCard(
             index = 0, title = "GitHub", subtitle = "alice", concealedTitle = "alice",
             code = "123 456", previousCode = "", metadata = "TOTP · 20s", secondsLeft = 20,
-            revealed = false, canStep = false, hasCode = true, mark = "GitHub", tags = emptyList()
-        )
+            revealed = false, canStep = false, hasCode = true, mark = "GitHub")
         assertTrue(otp.canCopy)
         val note = otp.copy(hasCode = false, code = "", canCopy = true)
         assertFalse(note.hasCode)
@@ -236,13 +233,10 @@ class PortablePresentationTest {
     }
 
     @Test
-    fun portableVaultStateSupportsLegacyTenArgAndSortOptionsProjection() {
+    fun portableVaultStateDefaultsAndSortOptionsProjection() {
         val tenArg = PortableVaultState(
             listOf(PortableChip("All", 2, true)),
             "secret-query",
-            listOf(PortableChip("work", 1, false)),
-            false,
-            "Any",
             listOf(card(revealed = false)),
             "Order",
             "",
@@ -266,7 +260,7 @@ class PortablePresentationTest {
     fun portableCardSupportsCustomPeriodCountdownCounterEmailAnd21ArgCompatibility() {
         val legacy21 = PortableCard(
             0, "Example", "alice", "alice", "654 321", "", "TOTP",
-            15, true, false, true, "Example", emptyList(), false,
+            15, true, false, true, "Example", false,
             true, true, false, "", "", false, false
         )
         assertEquals(30, legacy21.periodSeconds)
@@ -292,9 +286,6 @@ class PortablePresentationTest {
         val elevenArg = PortableVaultState(
             listOf(PortableChip("All", 1, true)),
             "",
-            emptyList(),
-            false,
-            "Any",
             listOf(legacy21),
             "Order",
             "",
@@ -316,7 +307,7 @@ class PortablePresentationTest {
 
         val legacy25 = PortableCard(
             0, "Example", "alice", "alice", "654 321", "", "TOTP",
-            15, true, false, true, "Example", emptyList(), false,
+            15, true, false, true, "Example", false,
             true, true, false, "", "", false, false,
             60, true, "", false
         )
@@ -326,9 +317,6 @@ class PortablePresentationTest {
         val thirteenArg = PortableVaultState(
             listOf(PortableChip("All", 1, true)),
             "",
-            emptyList(),
-            false,
-            "Any",
             listOf(legacy25),
             "Order",
             "",
@@ -381,7 +369,7 @@ class PortablePresentationTest {
         // The state a host renders reads the same token the same way, on both gestures.
         val state = PortableVaultState(
             listOf(PortableChip("All", -1, true)),
-            "", emptyList(), true, "", emptyList(), "", "",
+            "", emptyList(), "", "",
             tapSingleName = "copy_background", tapDoubleName = "send_keystrokes")
         assertEquals(PortableTapMode.COPY, state.tapSingle)
         assertEquals(PortableTapMode.COPY, state.tapDouble)
@@ -479,9 +467,6 @@ class PortablePresentationTest {
         val state22 = PortableVaultState(
             listOf(PortableChip("OTP", 1, true)),
             "",
-            emptyList(),
-            false,
-            "Any tag",
             listOf(card(revealed = false)),
             "Order",
             "",

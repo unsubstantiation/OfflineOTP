@@ -1,5 +1,21 @@
 package com.fairuniversal.offlineotp.Activities
 
+import com.fairuniversal.offlineotp.ui.portable.HardwareAccountMutationFlow
+import com.fairuniversal.offlineotp.ui.portable.HardwareAccountMutationPort
+import com.fairuniversal.offlineotp.ui.portable.HardwareMutationAdmission
+import com.fairuniversal.offlineotp.ui.portable.HardwareOathOperation
+import com.fairuniversal.offlineotp.ui.portable.HardwareSeedCopyFlow
+import com.fairuniversal.offlineotp.ui.portable.HardwareSeedCopyOutcome
+import com.fairuniversal.offlineotp.ui.portable.HardwareOathCommandFlow
+import com.fairuniversal.offlineotp.ui.portable.HardwareOperationOutcome
+import com.fairuniversal.offlineotp.ui.portable.VaultSentences
+import com.fairuniversal.offlineotp.ui.portable.HardwareEnrollmentFlow
+import com.fairuniversal.offlineotp.ui.portable.HardwareCommandAuthority
+import com.fairuniversal.offlineotp.ui.portable.HardwareRemovalFlow
+import com.fairuniversal.offlineotp.ui.portable.HardwareConsentKind
+import com.fairuniversal.offlineotp.ui.portable.HardwareConsentText
+import com.fairuniversal.offlineotp.ui.AndroidHardwareConsent
+import com.fairuniversal.offlineotp.ui.host.HardwareConsentComposeView
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAccount
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageStrings
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageProjection
@@ -31,10 +47,8 @@ import com.fairuniversal.offlineotp.domain.OperationHandoff
 import com.fairuniversal.offlineotp.ui.AndroidHardwareOathDialogStrings
 import com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
-import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.host.HardwareCopyComposeView
 import com.fairuniversal.offlineotp.ui.AndroidHardwareCopyStrings
-import com.fairuniversal.offlineotp.ui.host.HardwareEnrollmentComposeView
 import com.fairuniversal.offlineotp.ui.host.HardwareKeysComposeView
 import com.fairuniversal.offlineotp.ui.host.HardwareOathDeleteComposeView
 import com.fairuniversal.offlineotp.ui.host.HardwareOathRenameComposeView
@@ -154,6 +168,9 @@ class HardwarePageController(
 
     private var hardwarePage: HardwareKeysComposeView? = null
     private var deviceBusy = false
+    private var enrollmentFlow: HardwareEnrollmentFlow? = null
+    private var oathCommand: HardwareOathCommandFlow? = null
+    private var seedCopyFlow: HardwareSeedCopyFlow? = null
     private lateinit var discovery: HardwareKeyDiscovery
     private var hardwareStatus = ""
     private val expiredAccounts = mutableSetOf<Int>()
@@ -212,21 +229,21 @@ class HardwarePageController(
                     val index = target.index
                     val accounts = listed ?: return
                     val account = accounts.items.getOrNull(index) ?: return
-                    when (target.action) {
-                        HardwarePageAction.Account.DELETE -> confirmAccountDeletion(accounts.deviceId, account, listRevision)
-                        HardwarePageAction.Account.RENAME -> confirmAccountRename(accounts.deviceId, account, listRevision)
-                        HardwarePageAction.Account.NEXT -> if (account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
-                            confirmHotp(accounts.deviceId, account, listRevision, typedPassword.copyOf())
-                        HardwarePageAction.Account.ACCOUNT -> {
-                            val code = account.code?.takeIf { index !in expiredAccounts && account.usableAt(clock()) }
+                    val code = account.code?.takeIf { index !in expiredAccounts && account.usableAt(clock()) }
+                    val command = HardwarePageAction.command(target.action,
+                        account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP, code != null)
+                    when (command) {
+                        HardwarePageAction.Command.DELETE -> confirmAccountDeletion(accounts.deviceId, account, listRevision)
+                        HardwarePageAction.Command.RENAME -> confirmAccountRename(accounts.deviceId, account, listRevision)
+                        HardwarePageAction.Command.CONSENT_COUNTER -> confirmHotp(accounts.deviceId, account, listRevision, typedPassword.copyOf())
+                        HardwarePageAction.Command.CALCULATE -> calculate(accounts.deviceId, account, typedPassword.copyOf())
+                        HardwarePageAction.Command.COPY_CODE -> {
                             if (code != null) {
                                 Tools.copyToClipboard(activity, code)
                                 showHardwareStatus(R.string.toast_copied_to_clipboard)
                             }
-                            else if (account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP)
-                                confirmHotp(accounts.deviceId, account, listRevision, typedPassword.copyOf())
-                            else calculate(accounts.deviceId, account, typedPassword.copyOf())
                         }
+                        HardwarePageAction.Command.IGNORE -> Unit
                     }
                 }
             }
@@ -236,6 +253,9 @@ class HardwarePageController(
     private fun sessionReady(): Boolean = VaultSession.isCurrent(generation) && VaultSession.getKey() != null
 
     private fun clearSensitiveUi() {
+        enrollmentFlow?.close(); enrollmentFlow = null
+        seedCopyFlow?.close(VaultSentences.hardware); seedCopyFlow = null
+        oathCommand?.close(VaultSentences.hardware); oathCommand = null
         hardwarePage?.clear()
         deviceBusy = false
         if (::discovery.isInitialized) discovery.cancel()
@@ -261,12 +281,30 @@ class HardwarePageController(
                                  explicitPin: CharArray? = null,
                                  work: (YubiKeyDevice, CharArray?, () -> Boolean) -> T,
                                  discard: (T) -> Unit = {}, cancelWork: () -> Unit = {},
-                                 interruptedMessage: Int? = null, finished: (T?, Boolean) -> Unit) {
+                                 interruptedMessage: Int? = null, onCanceled: () -> Unit = {},
+                                 oathOperation: HardwareOathOperation? = HardwareOathOperation.READ,
+                                 counterBased: Boolean = false, counterConsent: Boolean = false,
+                                 finished: (T?, Boolean) -> Unit) {
         // The shared handoff owns the release: the worker takes the command's input once, and a
         // device that never reaches the worker has its PIN wiped and its entry destroyed here.
         val input = OperationHandoff<CommandInput, Unit>(CommandInput(explicitPin, entry), JvmOperationLock(),
             wipe = { it.release() })
-        if (!sessionReady()) { input.cancel(); return }
+        if (!sessionReady()) { input.cancel(); onCanceled(); return }
+        val command = if (protocol == HardwareKeyDiscovery.Protocol.OATH && oathOperation != null)
+            (oathCommand ?: HardwareOathCommandFlow(generation).also { oathCommand = it }) else null
+        val authority = object : HardwareCommandAuthority {
+            override fun generation() = VaultSession.generation()
+            override fun authorized() = sessionReady() && (command == null || oathCommand === command)
+        }
+        val ticket = command?.begin(authority, oathOperation ?: HardwareOathOperation.READ, counterBased, counterConsent, explicitPin?.size ?: 0)
+        if (command != null && ticket == 0L) { input.cancel(); return }
+        if (command?.retireAccounts == true) retireHardwareAccounts()
+        fun cancelPresentation() {
+            command?.close(VaultSentences.hardware)
+            if (command != null) retireHardwareAccounts()
+            if (command != null && oathCommand === command) oathCommand = null
+            onCanceled()
+        }
         dismissComposeDialog()
         val progress = BusyProgressComposeView(
             activity = activity,
@@ -281,6 +319,7 @@ class HardwarePageController(
             if (dialog === progress) {
                 dialog = null
                 discovery.cancel()
+                cancelPresentation()
                 // A canceled hardware command may already have mutated the key.
                 if (interruptedMessage != null && sessionReady()) showHardwareStatus(interruptedMessage)
                 deviceBusy = false
@@ -289,19 +328,47 @@ class HardwarePageController(
         }
         deviceBusy = true
         publishHardwarePage()
-        progress.show()
-        discovery.start(protocol, { device, permitted ->
-            val taken = input.take()
-            if (taken == null) throw IllegalStateException("Canceled")
-            try { work(device, taken.pin?.takeIf { it.isNotEmpty() }, permitted) } finally { taken.release() }
-        }, discard, { input.cancel() }, cancelWork) { result, success ->
+        var completionEntered = false
+        try {
+            progress.show()
+            discovery.start(protocol, { device, permitted ->
+                val taken = input.take()
+                if (taken == null) throw IllegalStateException("Canceled")
+                try { work(device, taken.pin?.takeIf { it.isNotEmpty() }, permitted) } finally { taken.release() }
+            }, discard, { input.cancel() }, cancelWork) { result, success ->
+                completionEntered = true
+                if (dialog === progress) dialog = null
+                progress.dismiss()
+                deviceBusy = false
+                val completion = command?.complete(ticket!!, authority,
+                    if (success) HardwareOperationOutcome.SUCCESS else HardwareOperationOutcome.FAILED,
+                    (result as? HardwareOathClient.Accounts)?.items?.isEmpty() == true, null, VaultSentences.hardware)
+                if (completion?.clearAccounts == true) retireHardwareAccounts()
+                if (sessionReady() && (completion == null || completion.accepted)) {
+                    finished(result, success)
+                    publishHardwarePage()
+                } else {
+                    cancelPresentation()
+                    if (success && result != null) discard(result)
+                }
+            }
+        } catch (error: Exception) {
+            // A synchronous completion consumer can throw through discovery.start(). It has
+            // already consumed the outcome; never call finished() again as a startup failure.
+            if (completionEntered) throw error
+            // Discovery/window startup may fail before either asynchronous cleanup callback exists.
+            input.cancel()
             if (dialog === progress) dialog = null
+            discovery.cancel()
             progress.dismiss()
             deviceBusy = false
-            if (sessionReady()) {
-                finished(result, success)
+            val completion = command?.complete(ticket!!, authority, HardwareOperationOutcome.START_FAILED,
+                false, null, VaultSentences.hardware)
+            if (completion?.clearAccounts == true) retireHardwareAccounts()
+            if (sessionReady() && (completion == null || completion.accepted)) {
+                finished(null, false)
                 publishHardwarePage()
-            } else if (success && result != null) discard(result)
+            }
         }
     }
 
@@ -310,6 +377,13 @@ class HardwarePageController(
             work = { device, pin, permitted -> HardwareOathClient.list(device, pin, permitted) }) { result, success ->
             if (!success || result == null) showFailure() else renderAccounts(result)
         }
+    }
+
+    private fun retireHardwareAccounts() {
+        listed = null
+        listRevision++
+        expiredAccounts.clear()
+        handler.removeCallbacksAndMessages(null)
     }
 
     private fun renderAccounts(result: HardwareOathClient.Accounts) {
@@ -339,73 +413,81 @@ class HardwarePageController(
         publishHardwarePage()
     }
 
+    private fun accountMutation(operation: HardwareOathOperation, deviceId: String,
+                                account: HardwareOathClient.Account, ownsPrompt: () -> Boolean,
+                                dismiss: () -> Unit) = HardwareAccountMutationFlow(operation,
+        account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP,
+        account.credential.period.toLong(), object : HardwareAccountMutationPort {
+            override fun generation() = VaultSession.generation()
+            override fun accountRevision() = listRevision.toLong()
+            override fun authorized() = ownsPrompt() && sessionReady() && !deviceBusy
+            override fun dismissConsent() = dismiss()
+            override fun retireAccounts() = renderAccounts(HardwareOathClient.Accounts(deviceId, emptyList()))
+        })
+
     private fun confirmAccountRename(deviceId: String, account: HardwareOathClient.Account, revision: Int) {
         if (revision != listRevision || !sessionReady() || deviceBusy) return
         lateinit var view: HardwareOathRenameComposeView
+        val flow = accountMutation(HardwareOathOperation.RENAME, deviceId, account,
+            ownsPrompt = { composeDialog === view }, dismiss = { dismissComposeDialog(view) })
         view = HardwareOathRenameComposeView(activity,
             displayName(account.credential.issuer.orEmpty(), account.credential.accountName),
             onConfirm = { pin, issuer, name ->
-                val ownsPrompt = composeDialog === view
-                dismissComposeDialog(view)
-                if (!ownsPrompt || revision != listRevision || !sessionReady()) pin.fill('\u0000')
-                else if (com.fairuniversal.offlineotp.domain.OathRenamePolicy().names(
-                        account.credential.oathType == com.yubico.yubikit.oath.OathType.HOTP,
-                        account.credential.period.toLong(), issuer, name) == null) {
-                    pin.fill('\u0000'); showHardwareStatus(R.string.hardware_rename_invalid)
-                } else {
-                    renderAccounts(HardwareOathClient.Accounts(deviceId, emptyList()))
+                val admission = flow.submit(issuer, name) {
                     runOperation(HardwareKeyDiscovery.Protocol.OATH, explicitPin = pin,
                         work = { device, password, permitted ->
                             HardwareOathClient.renameOnKey(device, password, deviceId, account.credential, issuer, name, true, permitted)
                             true
-                        }, interruptedMessage = R.string.hardware_rename_uncertain) { _, success ->
-                        showHardwareStatus(if (success) R.string.hardware_rename_done else R.string.hardware_rename_uncertain)
+                        }, interruptedMessage = R.string.hardware_rename_uncertain, oathOperation = HardwareOathOperation.RENAME) { _, success ->
+                        hardwareStatus = flow.completionMessage(success, activity.getString(R.string.hardware_rename_done),
+                            activity.getString(R.string.hardware_rename_uncertain))
+                        publishHardwarePage()
                     }
                 }
+                if (admission != HardwareMutationAdmission.ACCEPTED) pin.fill('\u0000')
+                if (admission == HardwareMutationAdmission.INVALID_NAME) showHardwareStatus(R.string.hardware_rename_invalid)
             }, onDismiss = { dismissComposeDialog(view) },
             strings = AndroidHardwareOathDialogStrings.of(activity))
-        showComposeDialog(view)
+        showComposeDialog(view, flow::close)
     }
 
     private fun confirmAccountDeletion(deviceId: String, account: HardwareOathClient.Account, revision: Int) {
         if (revision != listRevision || !sessionReady() || deviceBusy) return
         lateinit var view: HardwareOathDeleteComposeView
+        val flow = accountMutation(HardwareOathOperation.DELETE, deviceId, account,
+            ownsPrompt = { composeDialog === view }, dismiss = { dismissComposeDialog(view) })
         view = HardwareOathDeleteComposeView(activity,
             displayName(account.credential.issuer.orEmpty(), account.credential.accountName),
             onConfirm = { pin ->
-                val ownsPrompt = composeDialog === view
-                dismissComposeDialog(view)
-                if (!ownsPrompt || revision != listRevision || !sessionReady()) pin.fill('\u0000')
-                else {
-                    // Retire stale codes/account selection even when completion is uncertain or cancelled.
-                    renderAccounts(HardwareOathClient.Accounts(deviceId, emptyList()))
+                val admission = flow.submit {
                     runOperation(HardwareKeyDiscovery.Protocol.OATH, explicitPin = pin,
                         work = { device, password, permitted ->
                             HardwareOathClient.deleteFromKey(device, password, deviceId, account.credential, true, permitted)
                             true
-                        }, interruptedMessage = R.string.hardware_delete_uncertain) { _, success ->
-                        showHardwareStatus(if (success) R.string.hardware_delete_done else R.string.hardware_delete_uncertain)
+                        }, interruptedMessage = R.string.hardware_delete_uncertain, oathOperation = HardwareOathOperation.DELETE) { _, success ->
+                        hardwareStatus = flow.completionMessage(success, activity.getString(R.string.hardware_delete_done),
+                            activity.getString(R.string.hardware_delete_uncertain))
+                        publishHardwarePage()
                     }
                 }
+                if (admission != HardwareMutationAdmission.ACCEPTED) pin.fill('\u0000')
             }, onDismiss = { dismissComposeDialog(view) },
             strings = AndroidHardwareOathDialogStrings.of(activity))
-        showComposeDialog(view)
+        showComposeDialog(view, flow::close)
     }
 
     private fun confirmHotp(deviceId: String, account: HardwareOathClient.Account, revision: Int, pin: CharArray) {
         if (revision != listRevision || !sessionReady()) { pin.fill('\u0000'); return }
         var owned: CharArray? = pin
-        lateinit var view: DeleteConfirmationComposeView
-        view = DeleteConfirmationComposeView(
-            activity = activity, title = activity.getString(R.string.hardware_title), message = activity.getString(R.string.hardware_calculate_hotp),
-            confirmLabel = activity.getString(R.string.button_ok), dismissLabel = activity.getString(R.string.button_cancel),
-            onConfirm = {
+        lateinit var view: HardwareConsentComposeView
+        val flow = AndroidHardwareConsent.flow(activity, HardwareConsentKind.ADVANCE_COUNTER, settingsProvider,
+            revision = { listRevision }, isAuthorized = { composeDialog === view && sessionReady() && !deviceBusy })
+        view = HardwareConsentComposeView(activity, flow,
+            onConfirmed = { unused ->
+                unused.fill('\u0000')
                 val password = owned; owned = null
                 dismissComposeDialog(view)
-                if (password != null) {
-                    if (revision == listRevision && sessionReady()) calculate(deviceId, account, password)
-                    else password.fill('\u0000')
-                }
+                if (password != null) calculate(deviceId, account, password)
             }, onDismiss = { dismissComposeDialog(view) })
         showComposeDialog(view) { owned?.fill('\u0000'); owned = null }
     }
@@ -426,7 +508,8 @@ class HardwarePageController(
             work = { device, pin, permitted ->
                 HardwareOathClient.calculate(device, pin, deviceId, account.credential, hotp, permitted)
             },
-            interruptedMessage = if (hotp) R.string.hardware_hotp_uncertain else null) { result, success ->
+            interruptedMessage = if (hotp) R.string.hardware_hotp_uncertain else null,
+            counterBased = hotp, counterConsent = hotp) { result, success ->
             if (!success || result == null) {
                 if (hotp) showUncertain(R.string.hardware_hotp_uncertain) else showFailure()
             } else {
@@ -460,6 +543,13 @@ class HardwarePageController(
             AccountName.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(),
                 activity.getString(R.string.hardware_unnamed))
         }
+        val flow = HardwareSeedCopyFlow(generation, candidates.size)
+        seedCopyFlow?.close(VaultSentences.hardware); seedCopyFlow = flow
+        val authority = object : HardwareCommandAuthority {
+            override fun generation() = VaultSession.generation()
+            override fun authorized() = sessionReady() && seedCopyFlow === flow && !deviceBusy
+        }
+        var transferred = false
         lateinit var copyView: HardwareCopyComposeView
         copyView = HardwareCopyComposeView(
             activity = activity,
@@ -470,13 +560,17 @@ class HardwarePageController(
             dismissLabel = activity.getString(R.string.button_cancel),
             strings = AndroidHardwareCopyStrings.of(activity),
             onConfirm = { index, typedPin, requireTouch ->
+                if (!flow.select(authority, index) || !flow.beginWrite(authority, typedPin.size, true) || !flow.start(authority)) {
+                    typedPin.fill('\u0000'); return@HardwareCopyComposeView
+                }
+                transferred = true
                 val selected = candidates.getOrNull(index)
                 if (selected != null) candidates.removeAt(index)
                 candidates.forEach { it.destroy() }
                 candidates.clear()
                 dismissComposeDialog(copyView)
                 if (selected != null) {
-                    confirmCopy(selected, typedPin, requireTouch)
+                    confirmCopy(selected, typedPin, requireTouch, flow, authority)
                 } else {
                     typedPin.fill('\u0000')
                 }
@@ -484,45 +578,53 @@ class HardwarePageController(
             onDismiss = { dismissComposeDialog(copyView) }
         )
         showComposeDialog(copyView) {
+            if (!transferred) flow.close(VaultSentences.hardware)
             candidates.forEach { it.destroy() }
             candidates.clear()
         }
     }
 
-    private fun confirmCopy(entry: Entry, typedPin: CharArray? = null, requireTouch: Boolean = false) {
-        runOperation(HardwareKeyDiscovery.Protocol.OATH, entry, explicitPin = typedPin,
+    private fun confirmCopy(entry: Entry, typedPin: CharArray?, requireTouch: Boolean,
+                            flow: HardwareSeedCopyFlow, authority: HardwareCommandAuthority) {
+        runOperation(HardwareKeyDiscovery.Protocol.OATH, entry, explicitPin = typedPin, oathOperation = null,
+            onCanceled = { flow.close(VaultSentences.hardware) },
             work = { device, pin, permitted -> HardwareOathClient.copyToKey(device, pin, entry, requireTouch, permitted); true },
             interruptedMessage = R.string.hardware_copy_uncertain) { _, success ->
-            if (success) showHardwareStatus(R.string.hardware_copy_done)
-            else showUncertain(R.string.hardware_copy_uncertain)
+            if (!flow.complete(authority, if (success) HardwareSeedCopyOutcome.COPIED else HardwareSeedCopyOutcome.UNCERTAIN)) return@runOperation
+            hardwareStatus = com.fairuniversal.offlineotp.ui.portable.HardwareSeedCopyPresentation.message(
+                flow.phase, null, activity.getString(R.string.hardware_copy_done),
+                activity.getString(R.string.hardware_copy_uncertain), activity.getString(R.string.hardware_failed)).orEmpty()
+            publishHardwarePage()
         }
     }
 
     private fun confirmEnrollment() {
-        if (settingsProvider()?.getAuthMethod() != Constants.AuthMethod.PASSWORD ||
-            settingsProvider()?.getEncryption() != Constants.EncryptionType.PASSWORD) {
-            showHardwareStatus(R.string.hardware_enroll_password_only)
+        lateinit var view: HardwareConsentComposeView
+        val flow = AndroidHardwareConsent.flow(activity, HardwareConsentKind.ENROLL_UNLOCK, settingsProvider,
+            revision = { listRevision }, isAuthorized = { composeDialog === view && sessionReady() && !deviceBusy })
+        if (!flow.available) {
+            hardwareStatus = flow.text(HardwareConsentText.PASSWORD_REQUIRED)
+            publishHardwarePage()
             return
         }
-        lateinit var view: HardwareEnrollmentComposeView
-        view = HardwareEnrollmentComposeView(
-            activity = activity,
-            title = activity.getString(R.string.hardware_enroll),
-            warningMessage = activity.getString(R.string.hardware_enroll_warning),
-            pinLabel = activity.getString(R.string.hardware_password_hint),
-            confirmLabel = activity.getString(R.string.button_ok),
-            dismissLabel = activity.getString(R.string.button_cancel),
-            onConfirm = { typedPin ->
-                dismissComposeDialog(view)
-                enroll(typedPin)
-            },
-            onDismiss = { dismissComposeDialog(view) }
-        )
+        view = HardwareConsentComposeView(activity, flow,
+            onConfirmed = { typedPin -> dismissComposeDialog(view); enroll(typedPin) },
+            onDismiss = { dismissComposeDialog(view) })
         showComposeDialog(view)
     }
 
     private fun enroll(typedPin: CharArray? = null) {
-        val key = VaultSession.getKey() ?: run { typedPin?.fill('\u0000'); return }
+        if (deviceBusy || enrollmentFlow?.busy == true) { typedPin?.fill('\u0000'); return }
+        val flow = HardwareEnrollmentFlow(generation)
+        enrollmentFlow?.close(); enrollmentFlow = flow
+        val authority = object : HardwareCommandAuthority {
+            override fun generation() = VaultSession.generation()
+            override fun authorized() = sessionReady() && enrollmentFlow === flow
+        }
+        val ticket = flow.reserve(authority, typedPin?.size ?: 0)
+        if (ticket == 0L) { typedPin?.fill('\u0000'); return }
+        val key = VaultSession.getKey() ?: run { typedPin?.fill('\u0000'); flow.fail(ticket); return }
+        if (!flow.start(ticket, VaultSession.generation(), sessionReady())) { typedPin?.fill('\u0000'); return }
         val state = CommandState()
         runOperation(HardwareKeyDiscovery.Protocol.FIDO, explicitPin = typedPin,
             work = { device, pin, permitted ->
@@ -535,33 +637,39 @@ class HardwarePageController(
                         EnrollmentMaterial(envelope, enrollment.prf.clone())
                     } finally { raw.fill(0) }
                 }
-            }, discard = { it.close() }, cancelWork = { state.cancel() }) { result, success ->
-            // Completion and cancellation are serialized on the main thread. Never persist a
-            // worker result after its prompt was canceled; the store rechecks the live vault.
-            val saved = result?.use {
+            }, discard = { it.close() }, cancelWork = { state.cancel() }, onCanceled = { flow.close() }) { result, success ->
+            // Common completion admission precedes envelope persistence, including native callbacks.
+            if (!flow.beginCompletion(ticket, authority)) { result?.close(); return@runOperation }
+            val saved = try { result?.use {
                 success && HardwareUnlockStore.save(activity, generation, key, it.envelope, it.prf) { sessionReady() }
-            } == true
+            } == true } catch (_: Exception) { false }
+            if (!sessionReady()) { flow.close(); return@runOperation }
+            if (!flow.complete(ticket, authority, saved)) return@runOperation
             if (!saved) showFailure()
             else showHardwareStatus(R.string.hardware_enroll_done)
         }
     }
 
     private fun confirmRemoval() {
-        lateinit var view: DeleteConfirmationComposeView
-        view = DeleteConfirmationComposeView(
-            activity = activity,
-            title = activity.getString(R.string.hardware_remove),
-            message = activity.getString(R.string.hardware_remove_confirm),
-            confirmLabel = activity.getString(R.string.button_ok),
-            dismissLabel = activity.getString(R.string.button_cancel),
-            onConfirm = {
-                dismissComposeDialog(view)
-                val key = VaultSession.getKey()
-                val removed = key != null && HardwareUnlockStore.remove(activity, generation, key)
-                showHardwareStatus(if (removed) R.string.hardware_remove_done else R.string.hardware_failed)
-            },
-            onDismiss = { dismissComposeDialog(view) }
-        )
+        val removal = HardwareRemovalFlow(generation)
+        lateinit var view: HardwareConsentComposeView
+        val flow = AndroidHardwareConsent.flow(activity, HardwareConsentKind.REMOVE_UNLOCK, settingsProvider,
+            revision = { listRevision }, isAuthorized = { composeDialog === view && sessionReady() && !deviceBusy })
+        view = HardwareConsentComposeView(activity, flow,
+            onConfirmed = { unused ->
+                unused.fill('\u0000')
+                if (removal.beginSnapshot(VaultSession.generation(), sessionReady())) {
+                    dismissComposeDialog(view)
+                    val key = VaultSession.getKey()
+                    val removed = try { key != null && HardwareUnlockStore.remove(activity, generation, key) }
+                        catch (_: Exception) { false }
+                    if (removal.complete(removed, VaultSession.generation(), sessionReady())) {
+                        hardwareStatus = removal.message(activity.getString(R.string.hardware_remove_done),
+                            activity.getString(R.string.hardware_failed))
+                        publishHardwarePage()
+                    }
+                }
+            }, onDismiss = { dismissComposeDialog(view) })
         showComposeDialog(view)
     }
 

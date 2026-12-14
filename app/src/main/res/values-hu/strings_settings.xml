@@ -25,7 +25,6 @@
     <string name="settings_title_label_display">Címkemegjelenítés</string>
     <string name="settings_title_thumbnail_size_ask">Bélyegképek mérete</string>
     <string name="settings_title_split_group_size">Token elválasztása szóközzel</string>
-    <string name="settings_title_tag_functionality">Címkekiválasztás viselkedése</string>
     <string name="settings_title_minimize_on_copy">Alkalmazás minimalizálása az OTP másolása után</string>
     <string name="settings_title_search_includes">Keresés viselkedése</string>
     <string name="settings_title_label_highlight_token">Lejáró tokenek kiemelése</string>
@@ -133,7 +132,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Cím</item>
         <item>Kibocsátó</item>
-        <item>Címkék</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Automatikus</item>
@@ -166,11 +164,6 @@
         <item>Ne válassza szét</item>
         <item>Két karakter után</item>
         <item>Három karakter után</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>A kiválasztott címkék <b>bármelyikének</b> megfelelő bejegyzések megjelenítése (vagy)</item>
-        <item>Csak a kiválasztott címkék <b>mindegyikének</b> megfelelő bejegyzések megjelenítése (és)</item>
-        <item>Váltás a címkék között (egyszerre csak egy címkét lehet kiválasztani)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Titkosított biztonsági mentések</item>

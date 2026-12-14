@@ -29,22 +29,32 @@ class CardDisplayConvergenceTest(unittest.TestCase):
         portable = (FOUNDATION / 'SharedPortableSurface.kt').read_text()
         android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         for source in (desktop, portable, android):
-            self.assertIn('SettingsSurface.CardDisplay(', source)
             for fallback in ('onSaveAppearance =', 'onSaveDisplay =', 'onSaveCardDisplay =',
                              'onSaveFullDisplay =', 'onSaveCompleteDisplay ='):
                 self.assertNotIn(fallback, source)
-        self.assertIn('current = layoutRequest.displaySelection', desktop)
-        self.assertIn('presenter::setDisplaySelection', desktop)
+        self.assertIn('CardDisplayFlowContent(displayFlow,', desktop)
+        self.assertIn('presenter.setDisplaySelection(displayFlow.selection)', desktop)
+        self.assertIn('SettingsSurface.CardDisplay(', portable)
         self.assertIn('allowDefaultGrouping = false', portable)
-        self.assertIn('allowDefaultGrouping = false', android)
-        self.assertIn('surface.save(selection)', android)
+        self.assertIn('CardDisplayFlowContent(flow, onSaved, onDismiss, strings)', android)
+        self.assertIn('flow.submit(selection)', android)
         self.assertFalse((ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/CardLayoutDialog.kt').exists())
 
     def test_portable_stages_every_complete_field_before_native_confirm(self):
         source = (FOUNDATION / 'SharedPortableSurface.kt').read_text().split('"cardLayout" ->', 1)[1].split('"usedTokensNotice" ->', 1)[0]
+        self.assertIn('CardDisplayFields.values(selection).forEach', source)
+        self.assertLess(source.index('surfaceActions.change(key, value)'), source.index('confirm()'))
+        fields = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/CardDisplayFlow.kt').read_text()
         for field in ('layout', 'hideIssuer', 'showPreviousToken', 'tokenGroupSize', 'showIndividualTimeouts',
                       'labelDisplay', 'showThumbnails', 'labelSizeSp', 'highlightToken', 'tapSingle', 'tapDouble',
                       'hideGlobalTimeout', 'tapToRevealTimeoutSeconds', 'thumbnailSizeDp', 'focusSearchOnStart'):
-            self.assertIn('surfaceActions.change("' + field + '"', source)
-        self.assertLess(source.index('surfaceActions.change("focusSearchOnStart"'), source.index('confirm()'))
-        self.assertNotIn('surfaceActions.change("minimizeOnCopy"', source)
+            self.assertIn('"' + field + '" to ', fields)
+        self.assertNotIn('"minimizeOnCopy" to ', fields)
+
+    def test_leaf_has_one_complete_selection_save_path(self):
+        leaf = (FOUNDATION / 'SharedCardLayoutDialog.kt').read_text()
+        self.assertIn('onSaveSelection: (PortableCardDisplaySelection) -> Unit', leaf)
+        self.assertIn('onSaveSelection(PortableCardDisplaySelection(', leaf)
+        for retired in ('onSaveCompleteDisplay', 'onSaveFullDisplay', 'onSaveCardDisplay',
+                        'onSaveDisplay', 'onSaveAppearance', 'onSave: (PortableCardLayout)'):
+            self.assertNotIn(retired, leaf)

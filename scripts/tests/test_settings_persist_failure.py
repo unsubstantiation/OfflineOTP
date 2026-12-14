@@ -28,7 +28,7 @@ ANDROID_RES = ROOT / "app/src/main/res/values/strings_settings.xml"
 SETTERS = (
     "setCardLayout", "setBackupAppendDateTime", "setHideIssuer", "setShowPreviousToken",
     "setShowIndividualTimeouts", "setUsedTokensDialogShown", "setTokenGroupSize",
-    "setSearchIncludes", "setInactivityLockSeconds", "setSortMode", "setTagFunctionality",
+    "setSearchIncludes", "setInactivityLockSeconds", "setSortMode",
 )
 
 SETTER_SIGNATURES = {
@@ -42,7 +42,6 @@ SETTER_SIGNATURES = {
     "setSearchIncludes": r"public func setSearchIncludes\(_ includes: Set<SearchInclude>\) -> Bool",
     "setInactivityLockSeconds": r"public func setInactivityLockSeconds\(_ seconds: Int\) -> Bool",
     "setSortMode": r"public func setSortMode\(_ mode: SortMode\) -> Bool",
-    "setTagFunctionality": r"public func setTagFunctionality\(_ functionality: TagFunctionality\) -> Bool",
 }
 
 

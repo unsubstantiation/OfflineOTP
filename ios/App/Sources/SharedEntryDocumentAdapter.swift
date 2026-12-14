@@ -15,7 +15,6 @@ private struct SharedEntryModelView: EntryModelView {
     var hiddenLabel: String { snapshot.hiddenLabel }
     var thumbnail: String { snapshot.thumbnail }
     var pin: String { snapshot.pin }
-    var tags: [String] { snapshot.tags }
     var lastUsed: Int64 { snapshot.lastUsed }
     var usedFrequency: Int64 { snapshot.usedFrequency }
     var detailsVisible: Bool { snapshot.detailsVisible }

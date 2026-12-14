@@ -138,7 +138,6 @@ object EntryJson {
                 else if (kind == OtpKind.STEAM) TokenCalculator.STEAM_DEFAULT_DIGITS
                 else TokenCalculator.TOTP_DEFAULT_DIGITS
             val algorithm = if (json.has(JSON_ALGORITHM)) algorithm(json) else OtpHashAlgorithm.SHA1
-            val tags = tags(json)
             val thumbnailName = thumbnailName(json)
             val lastUsed = usage(json, JSON_LAST_USED)
             val usedFrequency = usage(json, JSON_USED_FREQUENCY)
@@ -160,16 +159,15 @@ object EntryJson {
             }
             if (kind == OtpKind.STEAM && digits != TokenCalculator.STEAM_DEFAULT_DIGITS)
                 reject(EntryJsonError.INVALID_PARAMETERS)
-            val metadata = EntryMetadata(issuer, label, hiddenLabel, tags, lastUsed, usedFrequency, detailsVisible)
+            val metadata = EntryMetadata(issuer, label, hiddenLabel, lastUsed, usedFrequency, detailsVisible)
             when (metadata.validationError()) {
                 EntryMetadataError.TEXT_TOO_LONG -> reject(EntryJsonError.TEXT_TOO_LONG)
-                EntryMetadataError.TOO_MANY_TAGS -> reject(EntryJsonError.TOO_MANY_TAGS)
                 null -> Unit
             }
-            bounded(pin, InputPolicy.MAX_TAG_CHARS)
+            bounded(pin, InputPolicy.MAX_PIN_CHARS)
 
             return ValidatedEntry.create(kind, seed, period, digits, counter, issuer, label, hiddenLabel, algorithm,
-                thumbnailName, lastUsed, usedFrequency, tags, pin, detailsVisible, sshConnection)
+                thumbnailName, lastUsed, usedFrequency, pin, detailsVisible, sshConnection)
         } catch (invalid: Rejected) {
             seed.fill(0)
             throw invalid
@@ -189,11 +187,11 @@ object EntryJson {
     @Throws(JSONException::class)
     fun serialize(kind: OtpKind, secret: ByteArray, issuer: String, label: String, digits: Int,
                   period: Int, counter: Long, algorithm: OtpHashAlgorithm, thumbnailName: String,
-                  lastUsed: Long, usedFrequency: Long, tags: List<String>, pin: String,
+                  lastUsed: Long, usedFrequency: Long, pin: String,
                   hiddenLabel: String = "",
                   detailsVisible: Boolean = false,
                   sshConnection: SshConnection.Details? = null): JSONObject {
-        val metadata = JSONObject(EntryMetadata(issuer, label, hiddenLabel, tags, lastUsed, usedFrequency, detailsVisible).toJson())
+        val metadata = JSONObject(EntryMetadata(issuer, label, hiddenLabel, lastUsed, usedFrequency, detailsVisible).toJson())
         val jsonObj = JSONObject()
         jsonObj.put(JSON_SECRET, String(Base32().encode(secret)))
         jsonObj.put(JSON_ISSUER, metadata.get(JSON_ISSUER))
@@ -217,7 +215,6 @@ object EntryJson {
         if (kind == OtpKind.MOTP && pin.isNotEmpty())
             jsonObj.put(JSON_PIN, pin)
 
-        jsonObj.put(JSON_TAGS, metadata.getJSONArray(JSON_TAGS))
         if (hiddenLabel.isNotEmpty()) jsonObj.put(JSON_HIDDEN_LABEL, hiddenLabel)
         // Preserve legacy bytes for the default (concealed) state.
         if (detailsVisible) jsonObj.put(JSON_DETAILS_VISIBLE, true)
@@ -300,27 +297,6 @@ object EntryJson {
     private fun algorithm(json: JSONObject): OtpHashAlgorithm {
         val name = text(json, JSON_ALGORITHM)
         return OtpHashAlgorithm.entries.firstOrNull { it.name == name } ?: reject(EntryJsonError.INVALID_ALGORITHM)
-    }
-
-    private fun tags(json: JSONObject): List<String> {
-        if (!json.has(JSON_TAGS)) return emptyList()
-        val array = try {
-            json.getJSONArray(JSON_TAGS)
-        } catch (invalid: JSONException) {
-            reject(EntryJsonError.INVALID_TAGS)
-        }
-        if (array.length() > InputPolicy.MAX_TAGS) reject(EntryJsonError.TOO_MANY_TAGS)
-        val tags = ArrayList<String>(array.length())
-        for (index in 0 until array.length()) {
-            val tag = try {
-                array.get(index)
-            } catch (invalid: JSONException) {
-                reject(EntryJsonError.INVALID_TAGS)
-            }
-            if (tag !is String) reject(EntryJsonError.INVALID_TAGS)
-            tags.add(tag)
-        }
-        return tags
     }
 
     /**

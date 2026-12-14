@@ -21,7 +21,7 @@ fun PasswordEntryDialog(
     onSwitchToManual: (() -> Unit)? = null,
     onSwitchToEmail: (() -> Unit)? = null,
     onSwitchToUriImport: (() -> Unit)? = null,
-    onManageTags: (() -> Unit)? = null,
+
     onViewDetails: (() -> Unit)? = null,
     onExportArchive: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
@@ -40,7 +40,7 @@ fun PasswordEntryDialog(
         onSwitchToManual = onSwitchToManual,
         onSwitchToEmail = onSwitchToEmail,
         onSwitchToUriImport = onSwitchToUriImport,
-        onManageTags = onManageTags,
+
         onViewDetails = onViewDetails,
         onExportArchive = onExportArchive,
         onDelete = onDelete
@@ -54,7 +54,7 @@ internal fun PortablePasswordEditDraft.toEntryInput(): PasswordEntryInput = Pass
     password = password,
     issuer = issuer,
     label = label,
-    tags = tags,
+
     thumbnail = thumbnail.ifEmpty { null },
     extraFields = extraFields,
     customColumnsMode = customColumnsMode,
@@ -78,7 +78,7 @@ fun passwordEntryPresentation(
     onSwitchToManual: (() -> Unit)? = null,
     onSwitchToEmail: (() -> Unit)? = null,
     onSwitchToUriImport: (() -> Unit)? = null,
-    onManageTags: (() -> Unit)? = null,
+
     onViewDetails: (() -> Unit)? = null,
     onExportArchive: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
@@ -91,7 +91,6 @@ fun passwordEntryPresentation(
             password = initial.password,
             issuer = initial.issuer,
             label = initial.label,
-            tags = initial.tags.orEmpty(),
             thumbnail = initial.thumbnail.orEmpty(),
             extraFields = initial.extraFields.orEmpty(),
             customColumnsMode = initial.customColumnsMode,
@@ -109,7 +108,7 @@ fun passwordEntryPresentation(
         onSwitchToManual = onSwitchToManual,
         onSwitchToEmail = onSwitchToEmail,
         onSwitchToUriImport = onSwitchToUriImport,
-        onManageTags = onManageTags,
+
         onViewDetails = onViewDetails,
         onExportArchive = onExportArchive,
         onDelete = onDelete,

@@ -86,7 +86,10 @@ class CopyNotSavedWordingTest(unittest.TestCase):
 
     def test_the_desktop_surface_reads_the_catalogue(self):
         source = COMPOSE.read_text(encoding="utf-8")
-        self.assertIn("DesktopEntryCopy.Result.SAVE_FAILED -> VaultSentences.controller.copyNotSaved", source)
+        self.assertIn("EntryCopyPresentation.complete(result,", source)
+        shared = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/EntryCopyPresentation.kt").read_text()
+        self.assertIn("EntryCopyOutcome.SAVE_FAILED -> controller.copyNotSaved", shared)
+        self.assertIn("DesktopStrings.controller", source)
         self.assertNotIn('"Nothing was copied: the vault could not be saved."', source)
         # The used-tokens notice reads the catalogue for its title and message.
         self.assertIn("VaultSentences.preferences.tokenUsageTitle", source)

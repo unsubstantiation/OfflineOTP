@@ -7,16 +7,14 @@ import OfflineOTPPresentation
 /// the legacy Swift builder when the shared engine refuses an operation.
 enum SharedEntryDraftAdapter {
     static var offerableKinds: [EntryKind] { EntryDraftCodec().offerableKinds().compactMap(EntryKind.init(rawValue:)) }
-    static func cleanedTags(_ tags: [String]) -> [String] { EntryDraftCodec().cleanedTags(tags: tags) }
 
-    static func email(account: EmailMaterial.Account, tags: [String] = [],
+    static func email(account: EmailMaterial.Account,
                       now: Int64 = EntryUsage.nowMillis()) throws -> Entry {
         try entry(EntryDraftCodec().email(accountJson: JSONValue.object(account.account).compact(),
-            identitiesJson: JSONValue.array(account.identities.map { .object($0) }).compact(),
-            tags: tags, thumbnail: ThumbnailCatalog.resolveName(account.address), now: now))
+            identitiesJson: JSONValue.array(account.identities.map { .object($0) }).compact(), thumbnail: ThumbnailCatalog.resolveName(account.address), now: now))
     }
 
-    static func submit(existing: Entry?, kind: String, fields: [String: String], tags: [String], thumbnail: String,
+    static func submit(existing: Entry?, kind: String, fields: [String: String], thumbnail: String,
                        now: Int64 = EntryUsage.nowMillis()) throws -> Entry {
         let resolved: String
         if kind == "SSH_KEY" {
@@ -25,7 +23,7 @@ enum SharedEntryDraftAdapter {
             resolved = ThumbnailCatalog.names.contains(thumbnail) ? thumbnail : ThumbnailCatalog.resolveName(fields["issuer"] ?? "")
         }
         return try entry(EntryDraftCodec().submit(existingDocument: existing.map { try SharedEntryDocumentAdapter().encode([$0]) },
-            kind: kind, fields: fields, tags: tags, thumbnail: resolved,
+            kind: kind, fields: fields, thumbnail: resolved,
             existingDefaultThumbnail: existing.map { ThumbnailCatalog.resolveName($0.issuer) } ?? "",
             validThumbnailOverride: ThumbnailCatalog.names.contains(thumbnail) ? thumbnail : nil,
             preserveCustomThumbnail: existing.map { ThumbnailCatalog.names.contains($0.thumbnail) } ?? false, now: now))
@@ -33,7 +31,7 @@ enum SharedEntryDraftAdapter {
 
     static func create(kind: EntryKind, issuer: String, label: String, hiddenLabel: String = "", secret: String = "",
                        digits: String = "6", timing: String = "30", algorithm: OtpHashAlgorithm = .sha1,
-                       pin: String = "", tags: [String] = [], publicKey: String = "", privateKey: String = "",
+                       pin: String = "", publicKey: String = "", privateKey: String = "",
                        sshHost: String = "", sshPortText: String = "", sshUsername: String = "", sshPassword: String = "",
                        thumbnailName: String? = nil, newEntry: Bool = false,
                        now: Int64 = EntryUsage.nowMillis()) throws -> Entry {
@@ -50,7 +48,7 @@ enum SharedEntryDraftAdapter {
             "digits": digits, "timing": timing, "algorithm": algorithm.rawValue, "pin": pin,
             "publicKey": publicKey, "privateKey": privateKey, "sshHost": sshHost, "sshPort": sshPortText,
             "sshUsername": sshUsername, "sshPassword": sshPassword
-        ], tags: tags, thumbnail: thumbnail, newEntry: newEntry, now: now)
+        ], thumbnail: thumbnail, newEntry: newEntry, now: now)
         return try entry(result)
     }
 

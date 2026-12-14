@@ -188,7 +188,7 @@ object MigrationInterchangeCodec {
                 name = name.substring(issuer.length + 1).trim()
             }
             return PortableOtp.create(kind, seed, 30, digitCount,
-                if (kind == EntryRecordKind.HOTP) counter else 0, issuer, name, hash, emptyList())
+                if (kind == EntryRecordKind.HOTP) counter else 0, issuer, name, hash)
         } finally {
             secret?.fill(0)
         }

@@ -34,13 +34,13 @@ class VaultPresenterTest {
     }
 
     @Test
-    fun thunderbirdImportExportAndTagRuleCyclingRespectSessionAndSelectionBounds() {
-        val first = totp("GitHub", "alice").apply { setTags(arrayListOf("work", "dev")) }
-        val second = totp("GitLab", "bob").apply { setTags(arrayListOf("work")) }
+    fun thunderbirdImportExportRespectSessionBounds() {
+        val first = totp("GitHub", "alice")
+        val second = totp("GitLab", "bob")
         val list = EntryList().apply { addEntry(first); addEntry(second) }
         val presenter = VaultPresenter(
             VaultProjection(list, EntryListPresentation(list)),
-            VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS)
+            VaultFilter()
         )
         assertNull(presenter.actions().onImportThunderbird)
         assertNull(presenter.actions().onExportThunderbird)
@@ -50,22 +50,6 @@ class VaultPresenterTest {
             importThunderbird = { imports++ },
             exportThunderbird = { exports++ }
         )
-        actions.onToggleTag("work")
-        actions.onToggleTag("dev")
-        assertEquals(listOf("work", "dev"), presenter.filter.selectedTags)
-        assertEquals(2, presenter.frame(0L).cards.size)
-
-        actions.onCycleTagRule?.invoke()
-        assertEquals(Constants.TagFunctionality.AND, presenter.filter.tagFunctionality)
-        assertEquals(1, presenter.frame(0L).cards.size)
-
-        actions.onCycleTagRule?.invoke()
-        assertEquals(Constants.TagFunctionality.SINGLE, presenter.filter.tagFunctionality)
-        assertEquals(listOf("work"), presenter.filter.selectedTags)
-
-        actions.onCycleTagRule?.invoke()
-        assertEquals(Constants.TagFunctionality.OR, presenter.filter.tagFunctionality)
-
         actions.onImportThunderbird?.invoke()
         actions.onExportThunderbird?.invoke()
         assertEquals(1, imports)
@@ -74,7 +58,6 @@ class VaultPresenterTest {
         presenter.lock()
         actions.onImportThunderbird?.invoke()
         actions.onExportThunderbird?.invoke()
-        actions.onCycleTagRule?.invoke()
         assertEquals(1, imports)
         assertEquals(1, exports)
         first.destroy()
@@ -129,7 +112,7 @@ class VaultPresenterTest {
         val entry = totp("Example", "alice")
         val list = EntryList().apply { addEntry(entry) }
         val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)),
-            VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS))
+            VaultFilter())
         val card = presenter.frame(0L).cards.single()
         presenter.toggleReveal(card.id)
         val filter = presenter.filter
@@ -153,7 +136,7 @@ class VaultPresenterTest {
     fun emailDetailsRequiresLiveRevealAndIsTerminalAfterLock() {
         val entry = totp("Example", "alice")
         val list = EntryList().apply { addEntry(entry) }
-        val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)), VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS))
+        val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)), VaultFilter())
         assertNull(presenter.actions().onViewEmailDetails)
         var calls = 0
         val actions = presenter.actions(viewEmailDetails = { calls++ })
@@ -265,7 +248,7 @@ class VaultPresenterTest {
         var rawCopies = 0
         var boundCopies = 0
         val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)),
-            VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS), copyCode = { rawCopies++ })
+            VaultFilter(), copyCode = { rawCopies++ })
         val card = presenter.frame(0L).cards.single()
         val actions = presenter.actions(copyEntry = { assertTrue(it === card); boundCopies++ })
         actions.onCopyToken(card)
@@ -282,7 +265,7 @@ class VaultPresenterTest {
         val entry = totp("Example", "alice")
         val list = EntryList().apply { addEntry(entry) }
         var edits = 0
-        val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)), VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS),
+        val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)), VaultFilter(),
             editEntry = { edits++ })
         val actions = presenter.actions()
         val card = presenter.frame(0L).cards.single()
@@ -307,7 +290,7 @@ class VaultPresenterTest {
     fun anInvalidatedFrameRebuildsRowsWithTheSelectionThePresenterApplied() {
         val list = EntryList().apply { addEntry(totp("GitHub", "alice")); addEntry(totp("GitLab", "bob")) }
         val projection = VaultProjection(list, EntryListPresentation(list))
-        val presenter = VaultPresenter(projection, VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS))
+        val presenter = VaultPresenter(projection, VaultFilter())
         presenter.applyFilter(presenter.filter.withQuery("alice"))
         assertEquals(1, presenter.frame(1_000L).cards.size)
         // A vault mutation invalidates the rows; the next frame rebuilds them, including a matching
@@ -325,18 +308,17 @@ class VaultPresenterTest {
 
     // `details_visible` defaults to false and the shared frame now conceals such a row, so the
     // fixtures behind the reveal/copy/rollover tests start visible, the state those tests describe.
-    private fun totp(issuer: String, label: String, tags: List<String> = emptyList()) =
+    private fun totp(issuer: String, label: String) =
         Entry(
             Entry.OTPType.TOTP, secret, 30, 6, issuer, label,
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList(tags)
-        ).apply { setDetailsVisible(true) }
+            TokenCalculator.HashAlgorithm.SHA1).apply { setDetailsVisible(true) }
 
     private fun note(label: String = "Recovery", body: String = "backup codes") =
-        Entry(Entry.OTPType.NOTE, body, "Notes", label, ArrayList(), "").apply { setDetailsVisible(true) }
+        Entry(Entry.OTPType.NOTE, body, "Notes", label, "").apply { setDetailsVisible(true) }
 
     private class Harness(
         list: EntryList,
-        initialFilter: VaultFilter = VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS),
+        initialFilter: VaultFilter = VaultFilter(),
         copy: ((String) -> Unit)? = null,
         advance: ((VaultCardState) -> Unit)? = null,
         sort: ((Constants.SortMode) -> Unit)? = null,
@@ -360,7 +342,7 @@ class VaultPresenterTest {
         val actions: VaultActions get() = presenter.actions()
     }
 
-    private fun harnessOf(vararg entries: Entry, initialFilter: VaultFilter = VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS)): Harness {
+    private fun harnessOf(vararg entries: Entry, initialFilter: VaultFilter = VaultFilter()): Harness {
         val list = EntryList()
         for (entry in entries) list.addEntry(entry, false)
         return Harness(list, initialFilter)
@@ -378,7 +360,7 @@ class VaultPresenterTest {
         val writes = ArrayList<Pair<Long, Boolean>>()
         val presenter = VaultPresenter(
             projection = VaultProjection(list, EntryListPresentation(list)),
-            initialFilter = VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS),
+            initialFilter = VaultFilter(),
             copyCode = { },
             sortSelected = { },
             lockVault = { },
@@ -422,7 +404,7 @@ class VaultPresenterTest {
         var changes = 0
         val presenter = VaultPresenter(
             VaultProjection(list, EntryListPresentation(list)),
-            VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS),
+            VaultFilter(),
             copyCode = { calls++ }, advanceCounter = { calls++ },
             entryActions = { calls++ }, enterPin = { calls++ }, deleteEntry = { calls++ },
             sortSelected = { calls++ }, lockVault = { locks++ }, onChange = { changes++ }
@@ -443,8 +425,6 @@ class VaultPresenterTest {
             actions.onDelete!!.invoke(card)
             actions.onQueryChange("bank")
             actions.onSelectCategory(EntryListPresentation.Category.OTP)
-            actions.onToggleTag("work")
-            actions.onToggleUntagged()
             actions.onClearFilters()
             actions.onSelectSort(Constants.SortMode.ISSUER)
             actions.onLock()
@@ -466,7 +446,7 @@ class VaultPresenterTest {
         var copies = 0
         val presenter = VaultPresenter(
             VaultProjection(list, EntryListPresentation(list)),
-            VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS),
+            VaultFilter(),
             copyCode = { copies++ }, lockVault = { throw IllegalStateException("cleanup failed") },
             onChange = { changes++ }
         )
@@ -484,7 +464,7 @@ class VaultPresenterTest {
     fun deletionIsOptionalAndRefreshKeepsSelectionButForgetsReveal() {
         val list = EntryList().apply { addEntry(note(), false) }
         val projection = VaultProjection(list, EntryListPresentation(list))
-        val filter = VaultFilter(query = "Recovery", combination = VaultFilterCombination.SEARCH_AND_TAGS)
+        val filter = VaultFilter(query = "Recovery")
         assertNull(VaultPresenter(projection, filter).actions().onDelete)
         var requested: Long? = null
         val presenter = VaultPresenter(projection, filter, deleteEntry = { requested = it.id })
@@ -505,7 +485,7 @@ class VaultPresenterTest {
     fun pinEntryIsOptionalAndForwardsTheStableCardId() {
         val list = EntryList().apply { addEntry(totp("Router", "admin"), false) }
         val projection = VaultProjection(list, EntryListPresentation(list))
-        val filter = VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS)
+        val filter = VaultFilter()
         assertNull(VaultPresenter(projection, filter).actions().onEnterPin)
         var requested: Long? = null
         val presenter = VaultPresenter(projection, filter, enterPin = { requested = it.id })
@@ -560,7 +540,7 @@ class VaultPresenterTest {
         assertTrue(harness.copied.isEmpty())
         // An mOTP entry with no PIN is the other case: it has a token slot but nothing copyable.
         val motp = Entry(Entry.OTPType.MOTP, secret, 30, 6, "mOTP", "pinned",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList()).apply { updateOTPAt(0L, true); setDetailsVisible(true) }
+            TokenCalculator.HashAlgorithm.SHA1).apply { updateOTPAt(0L, true); setDetailsVisible(true) }
         val pinned = harnessOf(motp)
         val card = pinned.presenter.frame(0L).cards.single()
         assertTrue(card.pinRequired)
@@ -584,17 +564,7 @@ class VaultPresenterTest {
             harness.presenter.filter.category)
     }
 
-    @Test
-    fun tagsToggleThroughThePresenterAndTheHostHearsAboutEachChange() {
-        val harness = harnessOf(totp("Service", "alice", listOf("work")), totp("Service", "bob", listOf("home")))
-        harness.actions.onToggleTag("work")
-        assertEquals(listOf("alice"), harness.presenter.frame(0L).cards.map { it.label })
-        harness.actions.onToggleTag("work")
-        assertEquals(2, harness.presenter.frame(0L).cards.size)
-        harness.actions.onToggleUntagged()
-        assertTrue(harness.presenter.filter.untaggedSelected)
-        assertEquals("every change re-renders the host", 3, harness.changes)
-    }
+
 
     @Test
     fun choosingAnOrderAlsoTellsTheHostWhatToRemember() {
@@ -634,7 +604,7 @@ class VaultPresenterTest {
         lateinit var presenter: VaultPresenter
         presenter = VaultPresenter(
             VaultProjection(list, EntryListPresentation(list)),
-            VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS),
+            VaultFilter(),
             lockVault = { assertTrue(presenter.frame(0L).cards.isEmpty()) }
         )
         presenter.toggleReveal(presenter.frame(0L).cards.single().id)
@@ -709,7 +679,7 @@ class VaultPresenterTest {
         var allowSaves = true
         val presenter = VaultPresenter(
             projection = VaultProjection(list, EntryListPresentation(list)),
-            initialFilter = VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS),
+            initialFilter = VaultFilter(),
             initialRevealedIds = setOf(first.getListId()),
             revealChanged = { id, visible ->
                 if (!allowSaves && visible) false
@@ -817,7 +787,7 @@ class VaultPresenterTest {
         val emptyList = EntryList()
         val emptyPresenter = VaultPresenter(
             VaultProjection(emptyList, EntryListPresentation(emptyList)),
-            VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS)
+            VaultFilter()
         )
         val emptyFrame = emptyPresenter.frame(10_000L)
         assertEquals(0f, emptyFrame.globalProgress)
@@ -826,12 +796,12 @@ class VaultPresenterTest {
         val persisted = HashMap<Long, Boolean>()
         val totpEntry = totp("GitHub", "alice@example.com").apply {
             setHiddenLabel("super-secret-hidden-pw")
-            setTags(mutableListOf("work", "2fa"))
+
         }
         val list = EntryList().apply { addEntry(totpEntry) }
         val presenter = VaultPresenter(
             VaultProjection(list, EntryListPresentation(list)),
-            VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS),
+            VaultFilter(),
             revealChanged = { id, visible -> persisted[id] = visible; true }
         )
 
@@ -874,7 +844,7 @@ class VaultPresenterTest {
         assertTrue(otpDetails.contains("Algorithm: SHA1"))
         assertTrue(otpDetails.contains("Digits: 6"))
         assertTrue(otpDetails.contains("Period: 30s"))
-        assertTrue(otpDetails.contains("Tags: work, 2fa"))
+        assertFalse(otpDetails.contains("Tags:"))
         assertFalse(otpDetails.contains("super-secret-hidden-pw"))
 
         val sshEntry = com.fairuniversal.offlineotp.Database.Entry.sshKey(
@@ -882,7 +852,6 @@ class VaultPresenterTest {
             "-----BEGIN OPENSSH PRIVATE KEY-----\nSECRET_PRIVATE_MATERIAL",
             "Prod Bastion",
             "deploy",
-            mutableListOf(),
             com.fairuniversal.offlineotp.Utilities.SshConnection.of("bastion.example.com", 2222, "ubuntu", "top-secret-ssh-pass")
         )
         val sshDetails = com.fairuniversal.offlineotp.Utilities.EntryMetadataDetails.format(sshEntry)!!

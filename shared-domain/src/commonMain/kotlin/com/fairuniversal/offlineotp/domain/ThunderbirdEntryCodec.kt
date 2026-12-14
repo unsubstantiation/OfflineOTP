@@ -57,7 +57,7 @@ class ThunderbirdEntryCodec {
                     EntryObject(fields)
                 }
             }
-            EntryDraftCodec().email(account.json(), EntryArray(identities).json(), emptyList(), "Default", now).json
+            EntryDraftCodec().email(account.json(), EntryArray(identities).json(), "Default", now).json
                 ?.removePrefix("[")?.removeSuffix("]") ?: throw IllegalArgumentException()
         }
         val document = records.joinToString(",", "[", "]")

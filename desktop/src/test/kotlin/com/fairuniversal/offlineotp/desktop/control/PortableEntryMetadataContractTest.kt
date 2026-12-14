@@ -20,11 +20,12 @@ class PortableEntryMetadataContractTest {
                 val reopened = VaultJson.stringToEntries(encoded)
                 try {
                     val actual = JSONArray(VaultJson.entriesToString(reopened)).getJSONObject(0)
-                    for (name in listOf("issuer", "label", "tags", "last_used", "used_frequency", "extension_object", "extension_list", "extension_null")) {
+                    for (name in listOf("issuer", "label", "last_used", "used_frequency", "extension_object", "extension_list", "extension_null")) {
                         assertEquals(name, expected.get(name).toString(), actual.get(name).toString())
                     }
+                    org.junit.Assert.assertFalse(actual.has("tags"))
                     if (expected.has("counter")) assertEquals(expected.getLong("counter"), actual.getLong("counter"))
-                    val model = EntryMetadata(entries[0].getIssuer(), entries[0].getLabel(), "", entries[0].getTags(),
+                    val model = EntryMetadata(entries[0].getIssuer(), entries[0].getLabel(), "",
                         entries[0].getLastUsed(), entries[0].getUsedFrequency(), false)
                     val patch = JSONObject(model.toJson())
                     assertEquals(expected.getLong("last_used"), patch.getLong("last_used"))

@@ -18,15 +18,14 @@ public final class VaultStore: ObservableObject {
     private let entryDocuments: EntryDocumentAdapter
     private let interchange: InterchangeAdapter = SharedInterchangeAdapter()
     private let protocolPolicy: VaultProtocolAdapter
-    private let restoreWorkflow = RestoreWorkflow()
     private struct PendingRestore {
         let source: Data
         let format: String?
-        let ticket: Int64
+        let flow: RestorePreviewFlow
         let entries: [Entry]
     }
     private var pendingRestore: PendingRestore?
-    public func cancelPendingRestore() { restoreWorkflow.cancel(); pendingRestore = nil }
+    public func cancelPendingRestore() { pendingRestore?.flow.close(); pendingRestore = nil }
 
     public static func defaultDirectory(fileManager: FileManager = .default) -> URL {
         let base = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first
@@ -65,12 +64,9 @@ public final class VaultStore: ObservableObject {
     @Published public var category: EntryCategory = .otp
     /// The live search. It survives a tab, tag or sort change, as it does on both other clients.
     @Published public var query: String = ""
-    @Published public var selectedTags: [String] = []
-    @Published public var includeUntagged = false
-    @Published public var tagFunctionality: TagFunctionality = .or
     @Published public private(set) var sortMode: SortMode = .unsorted
 
-    /// The fields the search covers (`LABEL`, `ISSUER`, `TAGS`), persisted under `ui_search_includes`.
+    /// The fields the search covers (`LABEL`, `ISSUER`), persisted under `ui_search_includes`.
     @Published public private(set) var searchIncludes: Set<SearchInclude> = Set(SearchInclude.allCases)
 
     /// Whether this device can offer the quick unlock, and which sensor it would use. It changes when
@@ -164,7 +160,6 @@ public final class VaultStore: ObservableObject {
     public static let cardLayoutSettingKey = "ui_card_layout"
     public static let labelDisplaySettingKey = "ui_label_display"
     public static let labelSizeSpSettingKey = "ui_label_size_sp"
-    public static let tagFunctionalitySettingKey = "ui_tag_functionality"
     public static let hideIssuerSettingKey = "ui_hide_issuer"
     public static let showPrevTokenSettingKey = "ui_show_prev_token"
     public static let showIndividualTimeoutsSettingKey = "ui_show_individual_timeouts"
@@ -180,8 +175,6 @@ public final class VaultStore: ObservableObject {
     public static let backupAppendDateTimeSettingKey = "ui_backup_append_date_time"
     public static let splitGroupSizeSettingKey = "ui_split_group_size"
     public static let searchIncludesSettingKey = "ui_search_includes"
-    public static let selectedTagsSettingKey = "ui_selected_tags"
-    public static let untaggedSelectedSettingKey = "ui_untagged_selected"
     public static let usedTokensShownSettingKey = "ui_used_tokens_shown"
     public static let themeSettingKey = "ui_theme"
     /// "Black when the system is dark", paired with `ui_theme = system` — the sibling the desktop and
@@ -289,8 +282,6 @@ public final class VaultStore: ObservableObject {
         self.cardLayout = VaultStore.storedCardLayout(settings.string(VaultStore.cardLayoutSettingKey))
         self.labelDisplay = VaultStore.storedLabelDisplay(settings.string(VaultStore.labelDisplaySettingKey))
         self.labelSizeSp = VaultStore.storedLabelSizeSp(settings.integer(VaultStore.labelSizeSpSettingKey))
-        self.tagFunctionality = VaultStore.storedTagFunctionality(
-            settings.string(VaultStore.tagFunctionalitySettingKey))
         self.hideIssuer = settings.string(VaultStore.hideIssuerSettingKey) == "true"
         self.showPreviousToken = VaultStore.storedShowPreviousToken(
             settings.string(VaultStore.showPrevTokenSettingKey))
@@ -317,7 +308,6 @@ public final class VaultStore: ObservableObject {
             settings.integer(VaultStore.splitGroupSizeSettingKey))
         self.searchIncludes = VaultStore.storedSearchIncludes(
             settings.string(VaultStore.searchIncludesSettingKey))
-        self.includeUntagged = settings.string(VaultStore.untaggedSelectedSettingKey) == "true"
         self.usedTokensDialogShown = settings.string(VaultStore.usedTokensShownSettingKey) == "true"
         // Both are read before the first unlock: the lock screen has to know whether to offer the
         // quick unlock.
@@ -367,32 +357,46 @@ public final class VaultStore: ObservableObject {
             message = error; return false
         }
         let expected = beginUnlockAuthority()
-        let workflow = RestoreWorkflow()
-        let ticket = workflow.start(authority: expected, firstRun: true)
-        defer { workflow.cancel() }
-        do {
-            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, format: $0, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument) }
-                ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: backupPassword, data: data, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument)
-            let restored = adoptVisible(try entryDocuments.decode(document))
-            guard workflow.decoded(ticket: ticket, authority: Int64(generation), permitted: !hasVault && !isUnlocked,
-                    count: Int32(restored.count), unique: Set(restored).count == restored.count),
-                  workflow.confirm(ticket: ticket, authority: Int64(generation), permitted: !hasVault && !isUnlocked, replace: true),
-                  workflow.beginInstall(ticket: ticket, authority: Int64(generation), permitted: !hasVault && !isUnlocked,
-                    resultCount: Int32(restored.count)) else { throw VaultDocumentError.invalidEntry }
-            try vault.create(password: newPassword, entries: restored)
-            _ = workflow.installed(ticket: ticket, success: true)
-            let unlocked = try vault.open(password: newPassword)
-            guard adoptUnlocked(unlocked, expected: expected) else {
-                hasVault = vault.isInitialized
-                message = PortableNewVaultRestoreInput.shared.recoveryMessage(); return false
+        var restored: [Entry] = []
+        var nativeError: Error?
+        let port = SharedFirstRunRestorePort(generation: { Int64(self.generation) },
+            permitted: { !self.hasVault && !self.isUnlocked },
+            destinationEmpty: { !self.vault.isInitialized },
+            decode: {
+                do {
+                    let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: self.entryDocuments, password: backupPassword, data: data, format: $0, protocolPolicy: self.protocolPolicy, interchange: self.interchange, sshBossOpen: SharedSshBoss.openDocument) }
+                        ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: self.entryDocuments, password: backupPassword, data: data, protocolPolicy: self.protocolPolicy, interchange: self.interchange, sshBossOpen: SharedSshBoss.openDocument)
+                    restored = self.adoptVisible(try self.entryDocuments.decode(document))
+                    return FirstRunRestoreDecoded(count: Int32(restored.count), unique: Set(restored).count == restored.count)
+                } catch { nativeError = error; return nil }
+            }, install: {
+                do {
+                    guard Int64(self.generation) == expected, !self.hasVault, !self.isUnlocked,
+                          !self.vault.isInitialized else { return false }
+                    try self.vault.create(password: newPassword, entries: restored)
+                    return true
+                } catch { nativeError = error; return false }
+            }, release: { restored = [] })
+        let execution = FirstRunRestoreExecution().execute(port: port)
+        if execution.installed {
+            do {
+                let unlocked = try vault.open(password: newPassword)
+                guard adoptUnlocked(unlocked, expected: expected) else {
+                    hasVault = vault.isInitialized
+                    message = PortableNewVaultRestoreInput.shared.recoveryMessage(); return false
+                }
+                hasVault = true
+                return true
+            } catch { nativeError = error }
+        }
+        if let error = nativeError {
+            switch error {
+            case VaultCryptoError.authenticationFailed, EncryptedBackupError.invalidPassword:
+                message = BackupWording.wrongPassword
+            default:
+                message = BackupWording.unreadableBackup
             }
-            hasVault = true
-            return true
-        } catch VaultCryptoError.authenticationFailed {
-            message = BackupWording.wrongPassword
-        } catch EncryptedBackupError.invalidPassword {
-            message = BackupWording.wrongPassword
-        } catch {
+        } else {
             message = BackupWording.unreadableBackup
         }
         // Existing/pending bytes forbid retrying first-run creation after uncertain persistence.
@@ -402,26 +406,9 @@ public final class VaultStore: ObservableObject {
     }
 
     private func create(password: String, confirmation: String, expected: Int64) {
-        // The same rules the other two clients apply when a vault is created: a minimum length and a
-        // matching confirmation. Enforcing them here means the failure is explained, not a silent
-        // refusal by the engine.
-        guard password.count >= InputPolicy.minVaultPasswordChars else {
-            message = "Use at least \(InputPolicy.minVaultPasswordChars) characters."
-            return
-        }
-        guard password.count <= InputPolicy.maxVaultPasswordChars else {
-            message = "Use at most \(InputPolicy.maxVaultPasswordChars) characters."
-            return
-        }
-        guard password == confirmation else {
-            message = VaultSentences.shared.controllerStrings().rekeyPasswordsDiffer
-            return
-        }
-        // The same broken-character refusal every other credential-typing prompt applies: the KDF
-        // encodes the password as UTF-8 and an unpaired surrogate collapses to U+FFFD. The check is the
-        // shared one, not a Swift re-implementation of it.
-        guard !UnicodeWellFormed.shared.hasUnpairedSurrogates(value: password) else {
-            message = VaultSentences.shared.controllerStrings().passwordBrokenCharacter
+        if let error = SetupCredentialPolicy.shared.validationError(password: password, confirmation: confirmation,
+                strings: VaultSentences.shared.controllerStrings()) {
+            message = error
             return
         }
         do {
@@ -431,7 +418,7 @@ public final class VaultStore: ObservableObject {
             hasVault = true
         } catch VaultWriteError.alreadyExists {
             hasVault = true
-            message = "A vault already exists in this folder."
+            message = VaultSentences.shared.controllerStrings().vaultAlreadyExists
         } catch {
             message = "The vault could not be created."
         }
@@ -598,40 +585,7 @@ public final class VaultStore: ObservableObject {
         biometricAttempt.cancel(); biometricTicket = nil
         generation = Int(sessionAuthority.generation)
         cancelMigrationImport()
-        reconcileStoredTagSelection()
         armInactivity()
-    }
-
-    private func reconcileStoredTagSelection() {
-        if let rawTags = settings.string(VaultStore.selectedTagsSettingKey) {
-            let available = Set(entries.flatMap(\.tags))
-            var parsed: [String] = []
-            for item in rawTags.split(separator: "\n") {
-                let tag = item.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !tag.isEmpty && available.contains(tag) && !parsed.contains(tag) {
-                    parsed.append(tag)
-                }
-            }
-            if tagFunctionality == .single && parsed.count > 1 {
-                parsed = Array(parsed.prefix(1))
-            }
-            selectedTags = parsed
-        } else if !selectedTags.isEmpty {
-            let available = Set(entries.flatMap(\.tags))
-            var filtered = selectedTags.filter { available.contains($0) }
-            if tagFunctionality == .single && filtered.count > 1 {
-                filtered = Array(filtered.prefix(1))
-            }
-            selectedTags = filtered
-        }
-        if let rawUntagged = settings.string(VaultStore.untaggedSelectedSettingKey) {
-            includeUntagged = rawUntagged == "true"
-        }
-    }
-
-    private func persistTagSelection() {
-        settings.setString(VaultStore.selectedTagsSettingKey, selectedTags.joined(separator: "\n"))
-        settings.setString(VaultStore.untaggedSelectedSettingKey, includeUntagged ? "true" : "false")
     }
 
     /// Re-reads the delay, sort mode and display preferences from the store, for a setting a
@@ -643,11 +597,6 @@ public final class VaultStore: ObservableObject {
         cardLayout = VaultStore.storedCardLayout(settings.string(VaultStore.cardLayoutSettingKey))
         labelDisplay = VaultStore.storedLabelDisplay(settings.string(VaultStore.labelDisplaySettingKey))
         labelSizeSp = VaultStore.storedLabelSizeSp(settings.integer(VaultStore.labelSizeSpSettingKey))
-        tagFunctionality = VaultStore.storedTagFunctionality(
-            settings.string(VaultStore.tagFunctionalitySettingKey))
-        if tagFunctionality == .single, selectedTags.count > 1 {
-            selectedTags = Array(selectedTags.prefix(1))
-        }
         hideIssuer = settings.string(VaultStore.hideIssuerSettingKey) == "true"
         showPreviousToken = VaultStore.storedShowPreviousToken(
             settings.string(VaultStore.showPrevTokenSettingKey))
@@ -674,7 +623,6 @@ public final class VaultStore: ObservableObject {
             settings.integer(VaultStore.splitGroupSizeSettingKey))
         searchIncludes = VaultStore.storedSearchIncludes(
             settings.string(VaultStore.searchIncludesSettingKey))
-        reconcileStoredTagSelection()
         usedTokensDialogShown = settings.string(VaultStore.usedTokensShownSettingKey) == "true"
         // A preferences import may have replaced `ui_theme` underneath us; re-apply it.
         theme = VaultStore.storedTheme(settings.string(VaultStore.themeSettingKey))
@@ -729,13 +677,7 @@ public final class VaultStore: ObservableObject {
         return candidate
     }
 
-    private static func storedTagFunctionality(_ raw: String?) -> TagFunctionality {
-        guard let candidate = raw?.uppercased(),
-              let resolved = TagFunctionality(rawValue: candidate) else {
-            return .or
-        }
-        return resolved
-    }
+
 
     private static func storedShowPreviousToken(_ raw: String?) -> Bool {
         guard let raw else { return true }
@@ -819,17 +761,22 @@ public final class VaultStore: ObservableObject {
         return parsed.isEmpty ? Set(SearchInclude.allCases) : parsed
     }
 
-    public func saveAutoLockSettings(seconds: Int, relockOnBackground: Bool) throws {
+    public func persistAutoLockSettings(seconds: Int, relockOnBackground: Bool) throws {
         guard isUnlocked, seconds >= 0, Int32(exactly: seconds) != nil else { throw VaultCryptoError.invalidParameters }
         try PreferencesPort(settings: settings).writeBatch([
             PreferencesExport.inactivityLockKey: .integer(seconds),
             PreferencesExport.relockBackgroundKey: .boolean(relockOnBackground)
         ])
+    }
+
+    /// Timer publication is a separate capability so common execution can recheck the old deadline.
+    public func activateAutoLockSettings() throws {
+        guard isUnlocked else { throw VaultCryptoError.invalidParameters }
         reloadInactivityLock()
     }
 
     /// Validate the complete submitted form before committing once; never half-apply display edits.
-    public func saveCardDisplaySettings(_ draft: [String: String]) throws {
+    public func persistCardDisplaySettings(_ draft: [String: String]) throws {
         guard isUnlocked else { throw VaultCryptoError.invalidParameters }
         var changes: [String: PreferencesExport.Value] = [:]
         let enums: [(String, String, [String])] = [
@@ -887,24 +834,31 @@ public final class VaultStore: ObservableObject {
             changes[PreferencesExport.splitGroupSizeKey] = .integer(number)
         }
         try PreferencesPort(settings: settings).writeBatch(changes)
-        reloadInactivityLock()
     }
 
     /// Persists the pair the appearance dialog edited (validated shared-side before this is
     /// called) through the portable preferences port — one atomic plist merge, the same two keys
-    /// the desktop writes from its appearance dialog — then applies them to the shared Compose
-    /// theme. The flag is stored only for the system-following option, matching the wire meaning.
-    public func saveAppearance(values: [String: String]) throws {
+    /// the desktop writes from its appearance dialog. Publication follows accepted shared completion;
+    /// the flag is stored only for the system-following option, matching the wire meaning.
+    public func persistAppearance(values: [String: String]) throws {
         guard isUnlocked else { throw VaultCryptoError.invalidParameters }
-        let resolved = VaultStore.storedTheme(values["theme"])
-        let resolvedAuto = resolved == "system" && values["blackInAuto"] == "true"
+        guard let resolved = values["theme"], ["system", "light", "dark", "black"].contains(resolved),
+              let rawAuto = values["blackInAuto"], ["true", "false"].contains(rawAuto) else {
+            throw VaultCryptoError.invalidParameters
+        }
+        let resolvedAuto = resolved == "system" && rawAuto == "true"
         try PreferencesPort(settings: settings).writeBatch([
             VaultStore.themeSettingKey: .text(resolved),
             VaultStore.themeBlackAutoSettingKey: .boolean(resolvedAuto)
         ])
-        self.theme = resolved
-        self.themeBlackAuto = resolvedAuto
-        VaultStore.applySharedAppearance(resolved, blackAuto: resolvedAuto)
+    }
+
+    /// Publish only after the shared operation accepts the disk result; do not reset the idle clock.
+    public func publishAppearance() {
+        guard isUnlocked else { return }
+        theme = VaultStore.storedTheme(settings.string(VaultStore.themeSettingKey))
+        themeBlackAuto = VaultStore.storedThemeBlackAuto(settings.string(VaultStore.themeBlackAutoSettingKey))
+        VaultStore.applySharedAppearance(theme, blackAuto: themeBlackAuto)
     }
 
     /// Persists the Compose vault card density (`DEFAULT`, `COMPACT`, or `FULL`).
@@ -972,7 +926,7 @@ public final class VaultStore: ObservableObject {
         return !settings.consumePersistFailure()
     }
 
-    /// Persists which fields (`LABEL`, `ISSUER`, `TAGS`) search matches (`ui_search_includes`).
+    /// Persists which fields (`LABEL`, `ISSUER`) search matches (`ui_search_includes`).
     @discardableResult
     public func setSearchIncludes(_ includes: Set<SearchInclude>) -> Bool {
         _ = settings.consumePersistFailure()
@@ -1067,8 +1021,7 @@ public final class VaultStore: ObservableObject {
     /// The query the current tab, search, tag filter and order make up.
     public var listQuery: EntryListQuery {
         EntryListQuery(category: category, text: query, includes: searchIncludes,
-                       selectedTags: selectedTags, includeUntagged: includeUntagged,
-                       tagFunctionality: tagFunctionality, sortMode: sortMode)
+                       sortMode: sortMode)
     }
 
     /// Source-list indices of the entries on screen, in display order. Indices, not copies, because a
@@ -1077,27 +1030,12 @@ public final class VaultStore: ObservableObject {
         SharedEntryListAdapter.visibleIndices(entries, query: listQuery)
     }
 
-    /// True when manual reordering is allowed (`UNSORTED`, no active search or tag filter).
+    /// True when manual reordering is allowed (`UNSORTED`, no active search).
     public var canReorder: Bool {
         SharedEntryListAdapter.canReorder(listQuery)
     }
 
-    /// Every tag in use, in the order both other clients list them.
-    public var allTags: [String] {
-        SharedEntryListAdapter.allTags(entries)
-    }
-
-    /// How many entries on the current tab carry each tag; the chip shows this.
-    public func tagCounts(for category: EntryCategory) -> [String: Int] {
-        SharedEntryListAdapter.tagCounts(entries, category: category)
-    }
-
-    /// Tags offered on the current tab, so a chip can never filter to an empty list by accident.
-    public func tags(for category: EntryCategory) -> [String] {
-        SharedEntryListAdapter.tags(entries, category: category)
-    }
-
-    /// How many entries the current tab holds in total, before search and tag filtering.
+    /// How many entries the current tab holds in total, before search filtering.
     public func entryCount(for category: EntryCategory) -> Int {
         SharedEntryListAdapter.count(entries, category: category)
     }
@@ -1111,47 +1049,9 @@ public final class VaultStore: ObservableObject {
         return !settings.consumePersistFailure()
     }
 
-    /// Selects a tag, keeping a live search and the chosen order — Android's drawer and the desktop
-    /// dropdown both keep them.
-    public func toggleTag(_ tag: String) {
-        switch tagFunctionality {
-        case .single:
-            selectedTags = selectedTags == [tag] ? [] : [tag]
-        case .or, .and:
-            if let position = selectedTags.firstIndex(of: tag) {
-                selectedTags.remove(at: position)
-            } else {
-                selectedTags.append(tag)
-            }
-        }
-        persistTagSelection()
-    }
-
-    public func toggleUntagged() {
-        includeUntagged.toggle()
-        persistTagSelection()
-    }
-
-    /// Switches how tags combine. `single` collapses the selection to one tag, as Android's
-    /// single-tag mode does.
-    @discardableResult
-    public func setTagFunctionality(_ functionality: TagFunctionality) -> Bool {
-        _ = settings.consumePersistFailure()
-        tagFunctionality = functionality
-        if functionality == .single, selectedTags.count > 1 {
-            selectedTags = Array(selectedTags.prefix(1))
-            persistTagSelection()
-        }
-        settings.setString(VaultStore.tagFunctionalitySettingKey, functionality.rawValue)
-        return !settings.consumePersistFailure()
-    }
-
-    /// Drops the search and the tag filter, leaving the tab and the order alone.
+    /// Clears the search while preserving the selected category and order.
     public func clearFilters() {
         query = ""
-        selectedTags = []
-        includeUntagged = false
-        persistTagSelection()
     }
 
     // MARK: - Codes
@@ -1298,31 +1198,6 @@ public final class VaultStore: ObservableObject {
         return commit(proposed)
     }
 
-    /// Updates the tags on any entry kind (including `PASSWORD`, `PASSWORD_ARCHIVE`, and `EMAIL`).
-    @discardableResult
-    public func setTags(at index: Int, tags: [String]) -> Bool {
-        guard entries.indices.contains(index) else { return false }
-        let cleaned = SharedEntryDraftAdapter.cleanedTags(tags)
-        guard cleaned.count <= InputPolicy.maxTags else {
-            message = "Use at most \(InputPolicy.maxTags) tags."
-            return false
-        }
-        for tag in cleaned {
-            do {
-                try InputPolicy.validateText(tag, limit: InputPolicy.maxTagChars)
-            } catch {
-                message = "Tags may contain at most \(InputPolicy.maxTagChars) characters."
-                return false
-            }
-        }
-        var proposed = entries
-        guard let candidate = try? SharedEntryMutationAdapter.setTags(proposed[index], tags: cleaned) else {
-            message = "The entry tags could not be updated."; return false
-        }
-        proposed[index] = candidate
-        return commit(proposed)
-    }
-
     /// Updates or resets (`""`) the brand-logo thumbnail name on an entry.
     @discardableResult
     public func setThumbnail(at index: Int, name: String) -> Bool {
@@ -1423,12 +1298,9 @@ public final class VaultStore: ObservableObject {
     /// separately, and reusing one would let a leaked backup open the vault.
     public func exportBackup(password: String, now: Date = Date()) -> ExportedBackup? {
         guard isUnlocked else { return nil }
-        guard !password.isEmpty, password.count <= InputPolicy.maxVaultPasswordChars else {
-            message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
-            return nil
-        }
-        guard !UnicodeWellFormed.shared.hasUnpairedSurrogates(value: password) else {
-            message = VaultSentences.shared.controllerStrings().passwordBrokenCharacter
+        if let error = EncryptedExportInput.shared.validationError(password: password, confirmation: password,
+                words: VaultSentences.shared.controllerStrings()) {
+            message = error
             return nil
         }
         do {
@@ -1467,22 +1339,28 @@ public final class VaultStore: ObservableObject {
         }
     }
 
+    private func restorePreviewAuthority() -> SharedRestorePreviewAuthority {
+        SharedRestorePreviewAuthority(generation: { Int64(self.generation) }, authorized: { self.isUnlocked })
+    }
+
     /// Previews the entry count of a password-encrypted backup without mutating the vault.
     public func previewEncryptedBackupCount(encrypted data: Data, password: String, format: String? = nil) -> Int? {
         cancelPendingRestore()
         guard isUnlocked else { return nil }
-        let ticket = restoreWorkflow.start(authority: Int64(generation), firstRun: false)
-        defer { if pendingRestore == nil { restoreWorkflow.cancel() } }
+        let flow = RestorePreviewFlow(generation: Int64(generation))
+        let authority = restorePreviewAuthority()
+        let ticket = flow.beginRead(port: authority, password: password, format: format)
+        guard ticket != 0 else { message = BackupWording.unreadableBackup; return nil }
+        defer { if pendingRestore == nil { flow.close() } }
         do {
             let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, format: $0, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument) }
                 ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument)
             let decoded = try entryDocuments.decode(document)
-            guard restoreWorkflow.decoded(ticket: ticket, authority: Int64(generation), permitted: isUnlocked,
-                    count: Int32(decoded.count), unique: Set(decoded).count == decoded.count) else {
+            guard flow.decoded(readTicket: ticket, port: authority, count: Int32(decoded.count), unique: Set(decoded).count == decoded.count) else {
                 message = decoded.isEmpty ? BackupWording.emptyBackup : BackupWording.duplicateBackup
                 return nil
             }
-            pendingRestore = PendingRestore(source: data, format: format, ticket: ticket, entries: decoded)
+            pendingRestore = PendingRestore(source: data, format: format, flow: flow, entries: decoded)
             return decoded.count
         } catch VaultCryptoError.authenticationFailed {
             message = BackupWording.wrongPassword
@@ -1505,18 +1383,19 @@ public final class VaultStore: ObservableObject {
     /// sentence in `message`. Requires the matching validated preview; confirmation never decrypts
     /// or retains a password.
     public func restore(encrypted data: Data, replace: Bool, format: String? = nil) -> RestorePlan? {
-        guard let pending = pendingRestore, pending.source == data, pending.format == format,
-              restoreWorkflow.confirm(ticket: pending.ticket, authority: Int64(generation), permitted: isUnlocked, replace: replace) else {
+        guard let pending = pendingRestore, pending.source == data, pending.format == format else {
             cancelPendingRestore(); message = VaultSentences.shared.controllerStrings().restoreRepreview; return nil
         }
         pendingRestore = nil // Single-use ownership transfer; never decrypt another file at confirmation.
-        defer { restoreWorkflow.cancel() }
+        defer { pending.flow.close() }
         do {
-            let plan = try portableRestorePlan(imported: adoptVisible(pending.entries), replace: restoreWorkflow.replace)
-            guard restoreWorkflow.beginInstall(ticket: pending.ticket, authority: Int64(generation), permitted: isUnlocked,
-                    resultCount: Int32(plan.entries.count)) else { message = BackupWording.unreadableBackup; return nil }
-            guard commit(plan.entries) else { _ = restoreWorkflow.installed(ticket: pending.ticket, success: false); return nil }
-            _ = restoreWorkflow.installed(ticket: pending.ticket, success: true)
+            let plan = try portableRestorePlan(imported: adoptVisible(pending.entries), replace: replace)
+            let authority = restorePreviewAuthority()
+            guard pending.flow.beginInstall(port: authority, replace: replace, resultCount: Int32(plan.entries.count)) else {
+                message = VaultSentences.shared.controllerStrings().restoreRepreview; return nil
+            }
+            let saved = commit(plan.entries)
+            guard pending.flow.complete(port: authority, success: saved), saved else { return nil }
             return plan
         } catch VaultWriteError.invalidInput {
             message = "The backup would grow this vault past \(InputPolicy.maxEntries) entries."
@@ -1712,7 +1591,6 @@ public final class VaultStore: ObservableObject {
         username: String = "",
         password: String,
         note: String = "",
-        tags: [String] = [],
         thumbnail: String = "",
         now: Date = Date()
     ) -> Bool {
@@ -1723,7 +1601,6 @@ public final class VaultStore: ObservableObject {
                 username: username,
                 password: password,
                 note: note,
-                tags: tags,
                 thumbnail: thumbnail,
                 now: EntryUsage.nowMillis(now)
             )
@@ -1738,12 +1615,11 @@ public final class VaultStore: ObservableObject {
     @discardableResult
     public func addEmailAccount(
         _ account: EmailMaterial.Account,
-        tags: [String] = [],
         thumbnail: String = "",
         now: Date = Date()
     ) -> Bool {
         do {
-            var entry = try SharedEntryDraftAdapter.email(account: account, tags: tags, now: EntryUsage.nowMillis(now))
+            var entry = try SharedEntryDraftAdapter.email(account: account, now: EntryUsage.nowMillis(now))
             if !thumbnail.isEmpty {
                 guard ThumbnailCatalog.names.contains(thumbnail) else {
                     message = "The email account settings are incomplete or invalid."

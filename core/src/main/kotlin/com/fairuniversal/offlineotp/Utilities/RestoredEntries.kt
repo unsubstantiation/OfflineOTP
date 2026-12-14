@@ -8,7 +8,7 @@ import com.fairuniversal.offlineotp.Database.Entry
  * [Entry.areDetailsVisible] is the legacy privacy button's state, persisted as `details_visible`.
  * A document without the field means *concealed*, and that stays true — the format is unchanged and
  * every reader keeps reading it the same way. But a concealed row loses everything except the
- * Reveal button: `VaultProjection` drops the code, the tags, the counter, the timings and every copy,
+ * Reveal button: `VaultProjection` drops the code, the counter, the timings and every copy,
  * edit and account affordance before the card is built, and the frame's own command gate refuses
  * those actions for an entry that is not visible. So a vault whose entries were written by a version
  * that never emitted the field — an older backup, a plain export, an andOTP or FairEmail migration —

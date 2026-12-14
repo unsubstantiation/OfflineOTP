@@ -51,9 +51,8 @@ sealed interface PasswordChangeSurface {
 object PasswordChangeAdmission {
     fun canSubmit(busy: Boolean, result: String?, current: String, next: String,
                   confirmation: String, maxFieldChars: Int): Boolean =
-        !busy && result == null && current.isNotEmpty() && next.isNotEmpty() &&
-            next != current && next == confirmation && current.length <= maxFieldChars &&
-            next.length <= maxFieldChars
+        !busy && result == null && current.length <= maxFieldChars && next.length <= maxFieldChars &&
+            com.fairuniversal.offlineotp.ui.portable.PortableRekeyInput.validationError(current, next, confirmation) == null
 }
 
 @Composable

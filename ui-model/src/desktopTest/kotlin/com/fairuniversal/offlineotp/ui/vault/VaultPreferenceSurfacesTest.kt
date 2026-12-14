@@ -43,7 +43,7 @@ class VaultPreferenceSurfacesTest {
     private fun snapshot(available: Boolean = true, enabled: Boolean = false,
                          seconds: Long = 60, hidden: Boolean = false, hardware: Boolean = false) =
         com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot(
-            available, enabled, "Face ID", seconds, "COMPACT", listOf("TAGS", "LABEL"),
+            available, enabled, "Face ID", seconds, "COMPACT", listOf("LABEL"),
             hidden, 7, "/vault", hardware, "Saved")
 
     @Test fun settingsCapabilityProjectionDoesNotInventUnavailableActions() {
@@ -52,7 +52,7 @@ class VaultPreferenceSurfacesTest {
         val rows = menus.settings(snapshot(enabled = true, hidden = true, hardware = true))
             .sections.flatMap { it.rows }.associateBy { it.key }
         assertEquals("Disable quick unlock", rows.getValue("biometric").title)
-        assertEquals("Account, Tags", rows.getValue("searchIncludes").detail)
+        assertEquals("Account", rows.getValue("searchIncludes").detail)
         assertEquals("Currently Compact", rows.getValue("cardLayout").detail)
         assertEquals("Show issuer while concealed", rows.getValue("hideIssuer").title)
         assertTrue(rows.getValue("hardwareRemove").enabled)
@@ -119,16 +119,16 @@ class VaultPreferenceSurfacesTest {
 
     @Test fun searchFieldsUsesCanonicalIdentifiersAndOnlyMarksKnownSelections() {
         val state = screens.searchFields(listOf("ISSUER", "TAGS", "unknown"))
-        assertEquals(listOf("choice:LABEL", "choice:ISSUER", "choice:TAGS"), state.interactiveRows.map { it.key })
-        assertEquals(listOf(false, true, true), state.interactiveRows.map { it.checked })
+        assertEquals(listOf("choice:LABEL", "choice:ISSUER"), state.interactiveRows.map { it.key })
+        assertEquals(listOf(false, true), state.interactiveRows.map { it.checked })
         assertTrue(state.showConfirm)
     }
 
     @Test fun searchSubmissionNormalizesDeduplicatesAndRefusesAnEmptyEffectiveSelection() {
-        assertEquals(listOf("ISSUER", "LABEL", "TAGS"), screens.searchSelection(" issuer,Label,ISSUER,unknown,tags "))
+        assertEquals(listOf("ISSUER", "LABEL"), screens.searchSelection(" issuer,Label,ISSUER,unknown,tags "))
         for (raw in listOf("", " , ", "unknown", "LABELS")) assertTrue(screens.searchSelection(raw).isEmpty())
         assertEquals("Select at least one search field.", screens.searchSelectionError)
-        assertTrue(screens.searchSelection("tags").isNotEmpty())
+        assertTrue(screens.searchSelection("tags").isEmpty())
     }
 
     @Test fun sortingOffersEveryModeInStableOrderAndMarksOnlyTheCurrentMode() {

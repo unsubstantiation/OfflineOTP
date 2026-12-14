@@ -6,8 +6,8 @@ object InputPolicy {
     const val MAX_ENTRIES = 2000
     const val MAX_JSON_DEPTH = 32
     const val MAX_TEXT_CHARS = com.fairuniversal.offlineotp.domain.EntryMetadata.MAX_TEXT_CHARS
-    const val MAX_TAGS = com.fairuniversal.offlineotp.domain.EntryMetadata.MAX_TAGS
-    const val MAX_TAG_CHARS = com.fairuniversal.offlineotp.domain.EntryMetadata.MAX_TAG_CHARS
+    const val MAX_PIN_CHARS = com.fairuniversal.offlineotp.domain.OtpInputLimits.MAX_PIN_CHARS
+    const val MAX_SHORT_TEXT_CHARS = 128
     const val MAX_SECRET_BYTES = 2048
     const val MAX_NOTE_CHARACTERS = 200
 

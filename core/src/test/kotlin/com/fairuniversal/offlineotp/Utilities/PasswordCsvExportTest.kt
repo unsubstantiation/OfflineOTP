@@ -104,8 +104,8 @@ class PasswordCsvExportTest {
             assertEquals("carol", edited.getLabel())
             assertEquals("Site", edited.getIssuer())
             assertEquals(entry.getThumbnailName(), edited.getThumbnailName())
-            assertEquals(entry.getTags().toList(), edited.getTags().toList())
-            assertTrue(entry.getTags().isEmpty() || edited.getTags() !== entry.getTags())
+            assertEquals(false,entry.toJSON().has("tags"))
+
         } finally { entry.destroy(); edited.destroy() }
     }
 

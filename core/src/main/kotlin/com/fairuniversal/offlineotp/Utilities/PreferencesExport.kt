@@ -154,7 +154,6 @@ object PreferencesExport {
         Setting("pref_minimize_on_copy", Kind.BOOLEAN),
         Setting("pref_thumbnail_size", Kind.STRING),
         Setting("pref_split_group_size", Kind.STRING),
-        Setting("pref_tag_functionality", Kind.STRING),
         Setting("pref_search_includes", Kind.STRING_SET),
         Setting("pref_label_highlight_token", Kind.BOOLEAN),
         Setting("pref_hide_global_timeout", Kind.BOOLEAN),
@@ -163,9 +162,6 @@ object PreferencesExport {
         Setting("pref_hide_issuer", Kind.BOOLEAN),
         Setting("pref_sort_mode", Kind.STRING),
         Setting("pref_special_features", Kind.BOOLEAN),
-        Setting("pref_all_tags_toggle", Kind.BOOLEAN),
-        Setting("pref_no_tags_toggle", Kind.BOOLEAN),
-        Setting("pref_tags_toggles", Kind.STRING_SET),
 
         // Backups
         Setting("pref_backup_ask", Kind.BOOLEAN),
@@ -204,7 +200,6 @@ object PreferencesExport {
         Setting(UI_CARD_LAYOUT, Kind.STRING),
         Setting(UI_LABEL_DISPLAY, Kind.STRING),
         Setting(UI_LABEL_SIZE_SP, Kind.INTEGER),
-        Setting(UI_TAG_FUNCTIONALITY, Kind.STRING),
         Setting(UI_HIDE_ISSUER, Kind.BOOLEAN),
         Setting(UI_SHOW_PREV_TOKEN, Kind.BOOLEAN),
         Setting(UI_SHOW_INDIVIDUAL_TIMEOUTS, Kind.BOOLEAN),
@@ -220,9 +215,7 @@ object PreferencesExport {
         Setting(UI_RELOCK_BACKGROUND, Kind.BOOLEAN),
         Setting(UI_BACKUP_APPEND_DATE_TIME, Kind.BOOLEAN),
         Setting(UI_SPLIT_GROUP_SIZE, Kind.INTEGER),
-        Setting(UI_SEARCH_INCLUDES, Kind.STRING_SET),
-        Setting(UI_SELECTED_TAGS, Kind.STRING_SET),
-        Setting(UI_UNTAGGED_SELECTED, Kind.BOOLEAN)
+        Setting(UI_SEARCH_INCLUDES, Kind.STRING_SET)
     )
 
     /** Desktop key for the Compose card layout; ignored by the shipping Swing renderer. */
@@ -231,8 +224,6 @@ object PreferencesExport {
     const val UI_LABEL_DISPLAY = "ui_label_display"
     /** Desktop key for explicit card label font size in SP (`0` = default, `12..24`). */
     const val UI_LABEL_SIZE_SP = "ui_label_size_sp"
-    /** Desktop key for the tag-matching rule (`OR`, `AND`, `SINGLE`). */
-    const val UI_TAG_FUNCTIONALITY = "ui_tag_functionality"
     /** Desktop key for hiding issuer prefixes on cards until revealed. */
     const val UI_HIDE_ISSUER = "ui_hide_issuer"
     /** Desktop key for showing the previous rolling OTP code on revealed cards. */
@@ -265,12 +256,8 @@ object PreferencesExport {
     const val UI_USED_TOKENS_SHOWN = "ui_used_tokens_shown"
     /** Desktop key for explicit OTP digit grouping (`0` ungrouped, `2` pairs, `3` triplets). */
     const val UI_SPLIT_GROUP_SIZE = "ui_split_group_size"
-    /** Desktop key for which fields (`LABEL`, `ISSUER`, `TAGS`) search matches. */
+    /** Desktop key for which fields (`LABEL`, `ISSUER`) search matches. */
     const val UI_SEARCH_INCLUDES = "ui_search_includes"
-    /** Desktop & iOS key for remembered tag filter chip selections. */
-    const val UI_SELECTED_TAGS = "ui_selected_tags"
-    /** Desktop & iOS key for remembered `Untagged` filter chip selection. */
-    const val UI_UNTAGGED_SELECTED = "ui_untagged_selected"
     /** Desktop & iOS key for the shared Compose theme's appearance (`system`, `light`, `dark`, `black`). */
     const val UI_THEME = "ui_theme"
     /** Desktop & iOS key for "black when the system is dark", paired with [UI_THEME] = `system`. */

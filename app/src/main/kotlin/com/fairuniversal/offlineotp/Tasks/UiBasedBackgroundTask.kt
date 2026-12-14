@@ -59,7 +59,10 @@ abstract class UiBasedBackgroundTask<Result>(private val failedResult: Result) {
         // Called under callbackLock. The queue captures this task, not a result or Activity.
         if (pending != null && callback != null && !deliveryPosted) {
             deliveryPosted = true
-            mainThreadHandler.post { deliverPending() }
+            val posted = try { mainThreadHandler.post { deliverPending() } } catch (_: RuntimeException) { false }
+            // Retain the outcome for callback rebind/resume. A rejected Handler post must not
+            // permanently mark it queued, nor move UI callbacks onto the producer thread.
+            if (!posted) deliveryPosted = false
         }
     }
 
@@ -76,8 +79,8 @@ abstract class UiBasedBackgroundTask<Result>(private val failedResult: Result) {
                 deliveryPosted = false
                 val current = pending
                 if (isCanceled() && current != null && current !is TaskOutcome.Cancelled) {
-                    disposeOutcome(current)
                     pending = cancellation()
+                    disposeOutcome(current)
                 }
                 val deliverable = pending
                 val bound = callback
@@ -104,15 +107,25 @@ abstract class UiBasedBackgroundTask<Result>(private val failedResult: Result) {
                 TaskStart.CANCELED -> {
                     executor.shutdownNow()
                     cleanupCancellation()
-                    discardResult(failedResult)
-                    pending = cancellation()
+                    discardSafely(failedResult)
+                    pending = if (controller.deliveryConsumed()) null else cancellation()
                     scheduleDelivery()
                     return
                 }
                 TaskStart.STARTED -> {}
             }
             VaultSession.addChangeListener(sessionChanged)
-            future = executor.submit { runTask() }
+            try { future = executor.submit { runTask() } }
+            catch (_: RuntimeException) {
+                // Nothing owns the inputs on a worker if submission was rejected.
+                executor.shutdownNow()
+                VaultSession.removeChangeListener(sessionChanged)
+                try { cleanupCancellation() } finally {
+                    pending = if (controller.complete(TaskCompletion.FAILURE)) TaskOutcome.Failure(TaskFailure.UNEXPECTED_EXCEPTION)
+                        else if (!controller.deliveryConsumed()) cancellation() else null
+                    scheduleDelivery()
+                }
+            }
         }
     }
 
@@ -160,8 +173,15 @@ abstract class UiBasedBackgroundTask<Result>(private val failedResult: Result) {
     private fun cleanupCancellation() {
         if (!cancellationCleaned) {
             cancellationCleaned = true
-            onCancellation()
+            // Cleanup belongs to the native resource adapter, but a faulty hook must not
+            // strand cancellation, pending-outcome disposal or retained delivery. Never retry a
+            // partially performed cleanup, and do not retain/log exceptions containing secrets.
+            try { onCancellation() } catch (_: RuntimeException) { }
         }
+    }
+
+    private fun discardSafely(result: Result) {
+        try { discardResult(result) } catch (_: RuntimeException) { }
     }
 
     protected open fun discardResult(result: Result) {
@@ -170,7 +190,7 @@ abstract class UiBasedBackgroundTask<Result>(private val failedResult: Result) {
     fun disposeOutcome(outcome: TaskOutcome<Result>) {
         if (outcome is TaskOutcome.Value<*>) {
             @Suppress("UNCHECKED_CAST")
-            discardResult(outcome.value as Result)
+            discardSafely(outcome.value as Result)
         }
     }
 
@@ -197,8 +217,9 @@ abstract class UiBasedBackgroundTask<Result>(private val failedResult: Result) {
             future?.cancel(true)
             executor.shutdownNow()
             cleanupCancellation()
-            pending?.let { disposeOutcome(it) }
-            pending = cancellation()
+            val discarded = pending
+            pending = if (controller.deliveryConsumed()) null else cancellation()
+            discarded?.let { disposeOutcome(it) }
             scheduleDelivery()
         }
     }

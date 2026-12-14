@@ -14,9 +14,7 @@ import platform.UIKit.UIViewController
 interface PortableVaultActions {
     fun selectTab(position: Int)
     fun search(text: String)
-    fun toggleTag(tag: String)
-    fun clearTags()
-    fun toggleTagRule()
+    fun clearFilters()
     fun tool(action: String)
     fun card(index: Int, action: String)
 }
@@ -112,8 +110,8 @@ class PortableVaultPresentation {
                     state = vault,
                     onTab = { position -> if (current()) vaultActions.selectTab(position) },
                     onQuery = { text -> if (current()) vaultActions.search(text) },
-                    onTag = { tag -> if (current()) vaultActions.toggleTag(tag) },
-                    onClearTags = { if (current()) vaultActions.clearTags() },
+
+                    onClearFilters = { if (current()) vaultActions.clearFilters() },
                     onTool = { action -> if (current()) vaultActions.tool(action) },
                     onCard = { index, action -> if (current()) vaultActions.card(index, action) },
                     onDismissToast = { if (current()) vaultActions.tool("dismissToast") },

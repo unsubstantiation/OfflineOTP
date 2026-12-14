@@ -21,12 +21,12 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 @RunWith(AndroidJUnit4::class)
 class EntryDocumentDeviceTest {
     private fun totp(): Entry = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Example",
-        "alice", TokenCalculator.HashAlgorithm.SHA1, ArrayList(listOf("work")))
+        "alice", TokenCalculator.HashAlgorithm.SHA1)
 
     @Test
     fun sshKeyPairRoundTripsThroughAndroidJson() {
         val privateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\n" + "x".repeat(5000) + "\n-----END OPENSSH PRIVATE KEY-----\n"
-        val original = Entry.sshKey("ssh-ed25519 public\n", privateKey, "", "Server", arrayListOf())
+        val original = Entry.sshKey("ssh-ed25519 public\n", privateKey, "", "Server")
         val restored = Entry(original.toJSON())
         assertEquals(Entry.OTPType.SSH_KEY, restored.getType())
         assertEquals("ssh-ed25519 public\n", restored.getSshKeys().publicKey)
@@ -36,7 +36,7 @@ class EntryDocumentDeviceTest {
 
     @Test
     fun secureNoteRoundTripsThroughAndroidJson() {
-        val original = Entry(Entry.OTPType.NOTE, "private key\nwith spaces 🔐", "", "Recovery", arrayListOf())
+        val original = Entry(Entry.OTPType.NOTE, "private key\nwith spaces 🔐", "", "Recovery")
         val restored = Entry(original.toJSON())
         assertEquals(Entry.OTPType.NOTE, restored.getType())
         assertEquals("private key\nwith spaces 🔐", restored.getNote())
@@ -55,27 +55,27 @@ class EntryDocumentDeviceTest {
     }
 
     @Test
-    fun uriCarriesNonDefaultParametersAndTags() {
+    fun uriCarriesNonDefaultParametersWithoutTags() {
         val original = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 60, 8, "Example",
-            "alice", TokenCalculator.HashAlgorithm.SHA256, ArrayList(listOf("work", "cloud")))
+            "alice", TokenCalculator.HashAlgorithm.SHA256)
         val restored = Entry(original.toUriString())
         assertEquals(original, restored)
         assertEquals(60, restored.getPeriod())
         assertEquals(8, restored.getDigits())
         assertEquals(TokenCalculator.HashAlgorithm.SHA256, restored.getAlgorithm())
-        assertEquals(listOf("work", "cloud"), restored.getTags())
+        assertEquals(false,restored.toJSON().has("tags"))
     }
 
     @Test
     fun hotpAndSteamEntriesRoundTrip() {
         val hotp = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 7L, 6, "Example", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
         val restoredHotp = Entry(hotp.toUriString())
         assertEquals(hotp, restoredHotp)
         assertEquals(7L, restoredHotp.getCounter())
 
         val steam = Entry(Entry.OTPType.STEAM, "JBSWY3DPEHPK3PXP", 30, 5, "Steam", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
         val restoredSteam = Entry(steam.toUriString())
         assertEquals(steam, restoredSteam)
         assertEquals(5, restoredSteam.getDigits())
@@ -84,7 +84,7 @@ class EntryDocumentDeviceTest {
     @Test
     fun motpUriRoundTripKeepsTheSeedButNotThePin() {
         val motp = Entry(Entry.OTPType.MOTP, "000102030405060708090a0b0c0d0e0f", "Example",
-            "alice", ArrayList())
+            "alice")
         motp.setPin("1234")
         val restored = Entry(motp.toUriString())
         // The URI format has no PIN parameter: the seed survives, the PIN does not.
@@ -95,7 +95,7 @@ class EntryDocumentDeviceTest {
     @Test
     fun labelsWithSpacesAndColonsSurviveTheRoundTrip() {
         val original = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "ACME Co",
-            "alice@example.com", TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            "alice@example.com", TokenCalculator.HashAlgorithm.SHA1)
         val restored = Entry(original.toUriString())
         assertEquals(original, restored)
         assertEquals("alice@example.com", restored.getLabel())

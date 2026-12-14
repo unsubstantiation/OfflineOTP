@@ -29,8 +29,8 @@ class HardwareOverviewConvergenceTest(unittest.TestCase):
         dispatch = host.split('fun dispatch(key: String, typedPassword: CharArray)', 1)[1].split('private fun', 1)[0]
         for retained in ('!sessionReady() || deviceBusy || composeDialog != null || dialog != null',
                          'HardwarePageAction.parseAccountKey(key, listRevision)', 'typedPassword.fill',
-                         'HardwarePageAction.Account.DELETE', 'HardwarePageAction.Account.RENAME',
-                         'HardwarePageAction.Account.NEXT', 'HardwarePageAction.Account.ACCOUNT'):
+                         'HardwarePageAction.Command.DELETE', 'HardwarePageAction.Command.RENAME',
+                         'HardwarePageAction.Command.CONSENT_COUNTER', 'HardwarePageAction.command(target.action,'):
             self.assertIn(retained, dispatch)
 
     def test_common_test_matrix_is_executed_by_sandbox_discovery(self):

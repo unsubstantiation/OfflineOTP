@@ -67,7 +67,6 @@ public struct EmailEditInput: Equatable, CustomStringConvertible {
     public var issuer: String
     public var label: String
     public var hiddenLabel: String
-    public var tags: String
     public var thumbnail: String
     public var account: [EmailFieldInput]
     public var identities: [[EmailFieldInput]]
@@ -76,7 +75,6 @@ public struct EmailEditInput: Equatable, CustomStringConvertible {
         issuer: String,
         label: String,
         hiddenLabel: String,
-        tags: String,
         thumbnail: String,
         account: [EmailFieldInput],
         identities: [[EmailFieldInput]]
@@ -84,7 +82,6 @@ public struct EmailEditInput: Equatable, CustomStringConvertible {
         self.issuer = issuer
         self.label = label
         self.hiddenLabel = hiddenLabel
-        self.tags = tags
         self.thumbnail = thumbnail
         self.account = account
         self.identities = identities

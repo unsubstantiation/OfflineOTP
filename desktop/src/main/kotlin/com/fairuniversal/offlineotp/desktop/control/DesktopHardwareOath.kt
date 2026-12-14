@@ -1,11 +1,14 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.yubico.yubikit.oath.OathType
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.domain.OperationHandoff
 import com.fairuniversal.offlineotp.domain.AccountName
+import com.fairuniversal.offlineotp.ui.portable.HardwareOathOperationPolicy
+import com.fairuniversal.offlineotp.ui.portable.HardwareOathCommandFlow
+import com.fairuniversal.offlineotp.ui.portable.HardwareCommandAuthority
+import com.fairuniversal.offlineotp.ui.portable.HardwareOperationOutcome
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 import java.util.concurrent.Executor
 
@@ -22,18 +25,17 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
         /** Host copy for a key that lists neither an issuer nor a usable account name. */
         const val UNNAMED = "Unnamed account"
     }
-    class Request internal constructor() {
-        var busy = false
-            internal set
-        var message: String? = null
-            internal set
+    class Request internal constructor(internal val generation: Long) {
+        internal val flow = HardwareOathCommandFlow(generation)
+        val busy: Boolean get() = flow.busy
+        val message: String? get() = flow.message
         internal var accounts: HardwareOathClient.Accounts? = null
     }
     data class Row(val label: String, val counter: Boolean, val code: String?) {
         override fun toString() = "HardwareOathRow(redacted)"
     }
     /** One OATH command: the native cancel token plus the shared one-shot PIN/result handoff. */
-    private class Work(pin: CharArray, val interruptedMessage: String?) {
+    private class Work(pin: CharArray) {
         val token = HardwareKeyManager.CancelToken()
         val handoff = OperationHandoff<CharArray, HardwareKeyManager.Result<*>>(
             pin, JvmOperationLock(), wipe = { it.fill(' ') })
@@ -43,8 +45,8 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
         private set
     private var work: Work? = null
     private var closed = false
-    private fun current(request: Request) = !closed && !state.isLocked && pending === request
-    fun open() { if (!closed && !state.isLocked && pending == null) { pending = Request(); changed() } }
+    private fun current(request: Request) = !closed && !state.isLocked && pending === request && state.generation == request.generation
+    fun open() { if (!closed && !state.isLocked && pending == null) { pending = Request(state.generation); changed() } }
     /**
      * Every listed account shows its code for exactly as long as the key says that code is usable.
      * The list command has already made the key calculate them (`HardwareOathClient.list`), and the
@@ -69,9 +71,9 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
      */
     fun dismiss(request: Request): String? {
         if (pending !== request) return null
-        val inFlight = work
         work?.cancel(); work = null; request.accounts = null; pending = null; changed()
-        return inFlight?.interruptedMessage
+        val interruption = request.flow.close(VaultSentences.hardware)
+        return interruption
     }
     fun close() { closed = true; pending?.let(::dismiss) }
     /** Null index lists accounts; nonnull calculates only after explicit device-counter consent. */
@@ -88,7 +90,7 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
                 account.credential.oathType == OathType.HOTP, account.credential.period.toLong(),
                 issuer, name) == null) {
             pin.fill(' ')
-            if (current(request) && !request.busy) { request.message = "Cannot rename: read the key again and use an unambiguous account/issuer fitting the 64-byte hardware ID limit, including its period prefix."; changed() }
+            if (current(request) && request.flow.refuse(VaultSentences.hardware.renameRefused)) changed()
             return false
         }
         return execute(request, pin, index, false, issuer to name, active)
@@ -96,28 +98,27 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
 
     private fun execute(request: Request, pin: CharArray, index: Int?, deleteConfirmed: Boolean,
                         renameTo: Pair<String, String>?, active: () -> Boolean): Boolean {
-        val mutation = deleteConfirmed || renameTo != null
-        if (!current(request) || request.busy || pin.size > InputPolicy.MAX_TEXT_CHARS || !active() || !current(request)) {
+        val operation = HardwareOathOperationPolicy.operation(renameTo != null, deleteConfirmed)
+        if (!current(request) || request.busy) {
             pin.fill(' '); return false
         }
         if (deleteConfirmed && (index == null || delete == null)) { pin.fill(' '); return false }
         val prior = request.accounts
         val account = index?.let { prior?.items?.getOrNull(it) }
         if (index != null && account == null) { pin.fill(' '); return false }
-        // A canceled command may already have reached the key; the wording says so rather than
-        // letting the form close without a trace.
-        val interrupted = when {
-            renameTo != null -> "Rename canceled. It may already have completed; read the key before retrying. No automatic retry was made. Vault unchanged."
-            deleteConfirmed -> "Deletion canceled. It may already have completed; read the key before retrying. No automatic retry was made. Vault unchanged."
-            account != null && account.credential.oathType == OathType.HOTP ->
-                "Counter code canceled. The counter on the key may already have advanced; read the key before relying on it. Vault unchanged."
-            else -> null
+        val authority = object : HardwareCommandAuthority {
+            override fun generation() = state.generation
+            override fun authorized() = current(request) && active() && current(request)
         }
-        val task = Work(pin, interrupted); work = task; request.busy = true; request.message = null; changed()
+        val ticket = request.flow.begin(authority, operation,
+            account?.credential?.oathType == OathType.HOTP, index != null, pin.size)
+        if (ticket == 0L) { pin.fill(' '); return false }
+        if (request.flow.retireAccounts) request.accounts = null
+        val task = Work(pin); work = task; changed()
         try {
             worker.execute {
                 val password = task.handoff.take()
-                if (task.token.isCanceled() || state.isLocked) { password?.fill(' '); return@execute }
+                if (task.token.isCanceled() || state.isLocked || state.generation != request.generation) { password?.fill(' '); return@execute }
                 val result = try {
                     if (account == null) list(password, task.token)
                     else if (renameTo != null) when (val renamed = rename!!.invoke(password, prior!!.deviceId, account,
@@ -138,37 +139,31 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
                 finally { password?.fill(' ') }
                 if (!task.handoff.offer(result)) return@execute
                 try { dispatch(Runnable {
-                    if (current(request) && work === task && active() && current(request)) {
-                        val delivered = task.handoff.takeResult() ?: return@Runnable
-                        work = null; request.busy = false
-                        when (delivered) {
-                            is HardwareKeyManager.Result.Ok<*> -> {
-                                request.accounts = delivered.value as HardwareOathClient.Accounts
-                                request.message = if (renameTo != null) VaultSentences.hardware.renameDone else if (deleteConfirmed) VaultSentences.hardware.deleteDone else if (request.accounts!!.items.isEmpty()) VaultSentences.hardware.oathEmpty else null
-                            }
-                            else -> {
-                                request.accounts = null
-                                request.message = when (delivered) {
-                                    HardwareKeyManager.Result.NoKey -> VaultSentences.hardware.noKeyFound
-                                    HardwareKeyManager.Result.Canceled -> if (mutation)
-                                        if (renameTo != null) VaultSentences.hardware.renameUncertain else VaultSentences.hardware.deleteUncertain
-                                        else "Hardware operation canceled."
-                                    else -> if (renameTo != null) VaultSentences.hardware.renameUncertain else if (deleteConfirmed) VaultSentences.hardware.deleteUncertain
-                                        else VaultSentences.hardware.oathOperationFailed
-                                }
-                            }
-                        }
-                        changed()
-                    } else {
-                        task.cancel()
-                        if (work === task) {
-                            work = null; request.busy = false; request.accounts = null
-                            if (current(request)) { request.message = "Hardware result discarded because the session is inactive. Read the key again before another operation."; changed() }
-                        }
+                    if (!current(request) || work !== task) { task.cancel(); return@Runnable }
+                    val delivered = task.handoff.takeResult() ?: return@Runnable
+                    work = null
+                    val outcome = when (delivered) {
+                        is HardwareKeyManager.Result.Ok<*> -> HardwareOperationOutcome.SUCCESS
+                        HardwareKeyManager.Result.NoKey -> HardwareOperationOutcome.NO_KEY
+                        HardwareKeyManager.Result.Canceled -> HardwareOperationOutcome.CANCELED
+                        else -> HardwareOperationOutcome.FAILED
                     }
+                    val accounts = (delivered as? HardwareKeyManager.Result.Ok<*>)?.value as? HardwareOathClient.Accounts
+                    val completion = request.flow.complete(ticket, authority, outcome,
+                        accounts?.items?.isEmpty() == true, null, VaultSentences.hardware)
+                    request.accounts = if (completion.accepted && !completion.clearAccounts) accounts else null
+                    if (current(request)) changed()
+
                 }) } catch (_: Exception) { task.cancel() }
             }
-        } catch (_: Exception) { task.cancel(); work = null; request.busy = false; request.message = "Could not start hardware operation."; changed() }
+        } catch (_: Exception) {
+            task.cancel()
+            if (work === task) {
+                work = null
+                request.flow.complete(ticket, authority, HardwareOperationOutcome.START_FAILED, true, null, VaultSentences.hardware)
+                if (current(request)) changed()
+            }
+        }
         return true
     }
 }

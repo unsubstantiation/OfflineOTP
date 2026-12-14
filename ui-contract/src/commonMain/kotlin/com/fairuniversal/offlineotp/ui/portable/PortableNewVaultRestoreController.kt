@@ -12,6 +12,17 @@ interface PortableNewVaultRestorePort {
 class PortableNewVaultRestoreResult(val saved: Boolean, val recoveryRequired: Boolean, val safeError: String?)
 
 object PortableNewVaultRestoreInput {
+    /** Shared admission for synchronous and asynchronous native restore executors. */
+    fun admissionError(context: PortableNewVaultRestoreContext, backupPassword: String,
+                       newPassword: String, confirmation: String, format: String,
+                       strings: VaultControllerStrings = VaultControllerStrings()): String? {
+        if (!context.permitted || context.hasVault || context.unlocked || !context.hasFile ||
+            context.generation > Long.MAX_VALUE - 2) {
+            return if (context.hasVault || context.unlocked) strings.vaultAlreadyExists else strings.newVaultReselect
+        }
+        return validationError(backupPassword, newPassword, confirmation, format, strings)
+    }
+
     /** English defaults, for a caller that has no host value to hand in (the Swift bridge among them). */
     fun validationError(backupPassword: String, newPassword: String, confirmation: String, format: String): String? =
         validationError(backupPassword, newPassword, confirmation, format, VaultControllerStrings())
@@ -21,13 +32,7 @@ object PortableNewVaultRestoreInput {
         format !in setOf("auto", "vault-copy", "andotp") -> strings.backupFormatUnsupported
         backupPassword.length > PortableInputBounds.MAX_TEXT_CHARS || backupPassword.isEmpty() ->
             strings.backupPasswordInvalid
-        com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(newPassword) ->
-            strings.passwordBrokenCharacter
-        newPassword.length !in PortableRekeyInput.MIN_PASSWORD_CHARS..PortableRekeyInput.MAX_PASSWORD_CHARS ->
-            strings.newVaultPasswordRange(PortableRekeyInput.MIN_PASSWORD_CHARS.toLong(),
-                PortableRekeyInput.MAX_PASSWORD_CHARS.toLong())
-        newPassword != confirmation -> strings.newVaultPasswordsDiffer
-        else -> null
+        else -> SetupCredentialPolicy.validationError(newPassword, confirmation, strings)
     }
 
     fun recoveryMessage(): String = recoveryMessage(VaultControllerStrings())
@@ -58,6 +63,7 @@ class PortableNewVaultRestoreController {
     var strings: VaultControllerStrings = VaultControllerStrings()
 
     private var pending: PortableNewVaultRestoreRequest? = null
+    private var executing = false
     var active = true
         private set
     val busy: Boolean get() = pending != null
@@ -68,11 +74,7 @@ class PortableNewVaultRestoreController {
               format: String): PortableNewVaultRestoreRequest? {
         if (!active || busy) return null
         error = null
-        if (!context.permitted || context.hasVault || context.unlocked || !context.hasFile || context.generation > Long.MAX_VALUE - 2) {
-            error = if (context.hasVault || context.unlocked) strings.vaultAlreadyExists else strings.newVaultReselect
-            return null
-        }
-        PortableNewVaultRestoreInput.validationError(backupPassword, newPassword, confirmation, format, strings)?.let {
+        PortableNewVaultRestoreInput.admissionError(context, backupPassword, newPassword, confirmation, format, strings)?.let {
             error = it; return null
         }
         return PortableNewVaultRestoreRequest(context.generation, format, backupPassword, newPassword).also { pending = it }
@@ -100,26 +102,40 @@ class PortableNewVaultRestoreController {
 
     fun submit(port: PortableNewVaultRestorePort, backupPassword: String, newPassword: String, confirmation: String,
                format: String): PortableSubmitCompletion {
-        if (!active || busy) return PortableSubmitCompletion(false, false, error.orEmpty())
-        val context = try { port.context() } catch (_: Exception) {
-            error = strings.newVaultReselect
-            return PortableSubmitCompletion(false, false, error.orEmpty())
-        }
-        val request = begin(context, backupPassword, newPassword, confirmation, format)
-            ?: return PortableSubmitCompletion(false, false, error.orEmpty())
-        val result = try { port.execute(request) } catch (_: Exception) {
-            PortableNewVaultRestoreResult(false, false, null)
-        }
-        if (!active || pending !== request) { request.discard(); return PortableSubmitCompletion(false, false, "") }
-        return try {
-            val after = try { port.context() } catch (_: Exception) {
-                val consumed = request.consumed
-                close()
-                return PortableSubmitCompletion(true, true, if (consumed) strings.newVaultRecovery
-                    else strings.newVaultReopen)
+        if (!active || busy || executing) return PortableSubmitCompletion(false, false, error.orEmpty())
+        executing = true
+        try {
+            val context = try { port.context() } catch (_: Exception) {
+                error = strings.newVaultReselect
+                return PortableSubmitCompletion(false, false, error.orEmpty())
             }
-            complete(request, result, after)
-        } finally { request.discard() }
+            val request = begin(context, backupPassword, newPassword, confirmation, format)
+                ?: return PortableSubmitCompletion(false, false, error.orEmpty())
+            val admitted = try {
+                val fresh = port.context()
+                active && pending === request && fresh.generation == request.generation && fresh.permitted &&
+                    !fresh.hasVault && !fresh.unlocked && fresh.hasFile
+            } catch (_: Exception) { false }
+            if (!admitted) {
+                request.discard()
+                if (pending === request) pending = null
+                if (active) error = strings.newVaultReselect
+                return PortableSubmitCompletion(false, false, error.orEmpty())
+            }
+            val result = try { port.execute(request) } catch (_: Exception) {
+                PortableNewVaultRestoreResult(false, false, null)
+            }
+            if (!active || pending !== request) { request.discard(); return PortableSubmitCompletion(false, false, "") }
+            return try {
+                val after = try { port.context() } catch (_: Exception) {
+                    val consumed = request.consumed
+                    close()
+                    return PortableSubmitCompletion(true, true, if (consumed) strings.newVaultRecovery
+                        else strings.newVaultReopen)
+                }
+                complete(request, result, after)
+            } finally { request.discard() }
+        } finally { executing = false }
     }
 
     fun close() { pending?.discard(); pending = null; active = false; error = null }

@@ -125,7 +125,6 @@ object VaultSurfaceCatalogue {
         row("inputProtection", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
         row("revealTimeout", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
         row("vaultBehavior", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
-        row("tagBehavior", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("singleTap", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("doubleTap", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
         row("backupBroadcasts", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),

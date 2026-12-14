@@ -12,5 +12,5 @@ object OtpUriParser {
 internal fun adoptPortableOtp(value: com.fairuniversal.offlineotp.domain.PortableOtp): ValidatedOtp {
     val seed = value.copySecret()
     return try { ValidatedOtp.create(value.kind, seed, value.period, value.digits, value.counter,
-        value.issuer, value.label, value.algorithm, value.tags) } finally { seed.fill(0) }
+        value.issuer, value.label, value.algorithm) } finally { seed.fill(0) }
 }

@@ -34,7 +34,7 @@ sealed interface EntryEditorSurface {
         override val artwork: VaultArtwork? = null,
         val onShowQrCode: (() -> Unit)? = null,
         val onShareKeystrokes: (() -> Unit)? = null,
-        val onManageTags: (() -> Unit)? = null,
+
         val onViewDetails: (() -> Unit)? = null,
         val onDelete: (() -> Unit)? = null,
         override val busy: Boolean = false,
@@ -57,7 +57,7 @@ sealed interface EntryEditorSurface {
         val onSwitchToManual: (() -> Unit)? = null,
         val onSwitchToEmail: (() -> Unit)? = null,
         val onSwitchToUriImport: (() -> Unit)? = null,
-        val onManageTags: (() -> Unit)? = null,
+
         val onViewDetails: (() -> Unit)? = null,
         val onExportArchive: (() -> Unit)? = null,
         val onDelete: (() -> Unit)? = null,
@@ -107,7 +107,7 @@ fun EntryEditorSurfaceContent(surface: EntryEditorSurface) {
             artwork = surface.artwork,
             onShowQrCode = if (surface.editActionsEnabled) surface.onShowQrCode else null,
             onShareKeystrokes = if (surface.editActionsEnabled) surface.onShareKeystrokes else null,
-            onManageTags = if (surface.editActionsEnabled) surface.onManageTags else null,
+
             onViewDetails = if (EntryEditorActionPolicy.manualDetails(surface.editing, surface.initial.kind, surface.busy))
                 surface.onViewDetails else null,
             onDelete = if (surface.editActionsEnabled) surface.onDelete else null,
@@ -132,7 +132,7 @@ fun EntryEditorSurfaceContent(surface: EntryEditorSurface) {
             onSwitchToManual = if (surface.switchesEnabled) surface.onSwitchToManual else null,
             onSwitchToEmail = if (surface.switchesEnabled) surface.onSwitchToEmail else null,
             onSwitchToUriImport = if (surface.switchesEnabled) surface.onSwitchToUriImport else null,
-            onManageTags = if (surface.editActionsEnabled) surface.onManageTags else null,
+
             onViewDetails = if (EntryEditorActionPolicy.passwordDetails(surface.editing, surface.initial.archiveMode, surface.busy))
                 surface.onViewDetails else null,
             onExportArchive = if (EntryEditorActionPolicy.archiveExport(surface.editing, surface.initial.archiveMode, surface.busy))

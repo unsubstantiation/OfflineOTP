@@ -47,7 +47,8 @@ fun SharedUnlockScreen(
     credentialInput: (@Composable () -> Unit)? = null,
     hostCanSubmit: Boolean = true,
     onBiometric: (() -> Unit)? = null,
-    biometricLabel: String? = null
+    biometricLabel: String? = null,
+    credentialOptions: (@Composable () -> Unit)? = null
 ) {
     var password by remember { mutableStateOf("") }
     val hostField = credentialInput
@@ -86,6 +87,7 @@ fun SharedUnlockScreen(
                 label = strings.passwordLabel,
                 onSubmit = submitPassword
             )
+            credentialOptions?.invoke()
             if (error != null) {
                 com.fairuniversal.offlineotp.ui.vault.SharedStatusMessage(error)
             }

@@ -47,7 +47,7 @@ data class EmailFieldInput(val name: String, val value: String, val kind: Kind) 
     }
 }
 
-data class EmailEditInput(val issuer: String, val label: String, val hiddenLabel: String, val tags: String,
+data class EmailEditInput(val issuer: String, val label: String, val hiddenLabel: String,
                           val thumbnail: String, val account: List<EmailFieldInput>, val identities: List<List<EmailFieldInput>>) {
     fun build(existing: Entry): Entry {
         require(existing.isEmail())
@@ -58,7 +58,6 @@ data class EmailEditInput(val issuer: String, val label: String, val hiddenLabel
             try {
                 result.setSecret(bytes)
                 result.setIssuer(issuer, false); result.setLabel(label); result.setHiddenLabel(hiddenLabel)
-                result.setTags(ArrayList(tags.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()))
                 result.setThumbnailName(thumbnail)
                 result.validate()
                 return result
@@ -70,7 +69,7 @@ data class EmailEditInput(val issuer: String, val label: String, val hiddenLabel
         fun fromEntry(entry: Entry): EmailEditInput {
             require(entry.isEmail())
             val email = entry.getEmailAccount()
-            return EmailEditInput(entry.getIssuer(), entry.getLabel(), entry.getHiddenLabel(), entry.getTags().joinToString("\n"),
+            return EmailEditInput(entry.getIssuer(), entry.getLabel(), entry.getHiddenLabel(),
                 entry.getThumbnailName(), EmailFieldInput.fields(email.account), email.identities.map { EmailFieldInput.fields(it) })
         }
     }

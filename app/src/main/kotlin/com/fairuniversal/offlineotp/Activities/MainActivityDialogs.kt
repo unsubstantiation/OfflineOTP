@@ -12,7 +12,6 @@ import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.EntryDetailsComposeView
-import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
 import com.fairuniversal.offlineotp.ui.host.PasswordChangeComposeView
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Tasks.AuthenticationOutcome
@@ -20,16 +19,10 @@ import com.fairuniversal.offlineotp.Tasks.AuthenticationTask
 import com.fairuniversal.offlineotp.Tasks.ChangeCredentialsTask
 import com.fairuniversal.offlineotp.Tasks.TaskOutcome
 import com.fairuniversal.offlineotp.Utilities.Constants
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
 import com.fairuniversal.offlineotp.Utilities.Constants.EncryptionType
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
-import com.fairuniversal.offlineotp.Utilities.applyAutoLockSettings
-import com.fairuniversal.offlineotp.Utilities.applyCardDisplaySelection
-import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
-import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
-import com.fairuniversal.offlineotp.Utilities.setSearchValues
 
     /**
      * The tracked-prompt scaffold MainActivity repeats per slot: dismisses the slot's previous host,
@@ -107,39 +100,25 @@ import com.fairuniversal.offlineotp.Utilities.setSearchValues
     }
 
 
-    internal fun MainActivity.openCardDisplayDialog(failed: Boolean = false) {
+    internal fun MainActivity.openCardDisplayDialog() {
         if (VaultSession.getKey() == null || isFinishing()) return
-        val generation = VaultSession.generation()
-        showTrackedPrompt({ cardDisplayPrompt }, { cardDisplayPrompt = it }) { closeHost, _ ->
-            CardDisplayComposeView(
-            activity = this,
-            current = settings!!.currentCardDisplaySelection(this),
-            failed = failed,
-            onSave = { selection ->
-                if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null || isFinishing()) {
-                    closeHost()
-                } else if (!settings!!.applyCardDisplaySelection(this, selection)) {
-                    closeHost()
-                    openCardDisplayDialog(failed = true)
-                } else {
+        showTrackedPrompt({ cardDisplayPrompt }, { cardDisplayPrompt = it }) { closeHost, isOwned ->
+            CardDisplayComposeView(this,
+                flow = com.fairuniversal.offlineotp.ui.AndroidCardDisplaySettings.flow(this, settings!!,
+                    isAuthorized = {
+                        if (inactivityRelockExpired()) VaultSession.lock()
+                        isOwned() && !isFinishing()
+                    }),
+                onSaved = {
                     recreateActivity = false
                     closeHost()
                     renderTokenTick()
                     adapter?.notifyDataSetChanged()
-                }
-            },
-            onDismiss = closeHost,
-            strings = AndroidSharedCardLayoutStrings.of(this)
-            )
+                }, onDismiss = closeHost, strings = AndroidSharedCardLayoutStrings.of(this))
         }
     }
 
 
-    /**
-     * Flip the stored "hide issuer" preference from the tools row that names it, the same key the
-     * settings page's switch writes and the same one this activity already listens to. The cards are
-     * republished so the new value is visible immediately, as the card-layout dialog does.
-     */
     internal fun MainActivity.toggleHideIssuer() {
         val store = settings ?: return
         if (isFinishing() || VaultSession.getKey() == null) return
@@ -150,73 +129,33 @@ import com.fairuniversal.offlineotp.Utilities.setSearchValues
 
     internal fun MainActivity.openSearchFieldsDialog() {
         if (VaultSession.getKey() == null || isFinishing()) return
-        val generation = VaultSession.generation()
-        val options = Constants.SearchIncludes.values().toList()
-        val arrayLabels = resources.getStringArray(R.array.settings_entries_search_includes)
-        val labels = if (arrayLabels.size >= options.size) {
-            options.indices.map { arrayLabels[it] }
-        } else {
-            listOf(
-                getString(R.string.label_label),
-                getString(R.string.label_issuer),
-                getString(R.string.label_tags)
-            )
-        }
-        val active = settings!!.getSearchValues().toSet()
-        val initialSelected = options.indices.filter { options[it] in active }.toSet()
-            .ifEmpty { setOf(0) }
-        showTrackedPrompt({ searchFieldsPrompt }, { searchFieldsPrompt = it }) { closeHost, _ ->
-            MultiChoiceSelectionComposeView(
-            activity = this,
-            title = getString(R.string.menu_main_search_fields),
-            message = getString(R.string.settings_desc_search_includes),
-            items = labels,
-            confirmLabel = getString(R.string.button_ok),
-            dismissLabel = getString(R.string.button_cancel),
-            initialSelected = initialSelected,
-            onConfirm = { indices ->
-                if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null || isFinishing()) {
+        showTrackedPrompt({ searchFieldsPrompt }, { searchFieldsPrompt = it }) { closeHost, isOwned ->
+            com.fairuniversal.offlineotp.ui.host.SearchFieldsComposeView(this,
+                flow = com.fairuniversal.offlineotp.ui.AndroidSearchFields.flow(this, settings!!) {
+                    isOwned() && !isFinishing()
+                },
+                onSaved = {
                     closeHost()
-                } else {
-                    val chosen = indices.sorted().mapNotNull { options.getOrNull(it) }
-                    if (chosen.isNotEmpty() && settings!!.setSearchValues(this, chosen)) {
-                        closeHost()
-                        adapter?.clearFilter()
-                        setFilterString(currentFilterText())
-                    }
-                }
-            },
-            onDismiss = closeHost,
-            strings = AndroidSharedProgressStrings.of(this)
-            )
+                    adapter?.clearFilter()
+                    setFilterString(currentFilterText())
+                },
+                onDismiss = closeHost)
         }
     }
 
 
-    internal fun MainActivity.openAutoLockDialog(failed: Boolean = false) {
-        if (VaultSession.getKey() == null || isFinishing()) return
-        if (settings!!.getAuthMethod() == AuthMethod.NONE) return
-        val generation = VaultSession.generation()
-        showTrackedPrompt({ autoLockPrompt }, { autoLockPrompt = it }) { closeHost, _ ->
-            AutoLockComposeView(
-            activity = this,
-            currentSeconds = settings!!.currentAutoLockSeconds(),
-            relockOnBackground = settings!!.getRelockOnBackground(),
-            failed = failed,
-            strings = AndroidAutoLockStrings.of(this),
-            onSave = { seconds, relockOnBackground ->
-                if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null || isFinishing()) {
-                    closeHost()
-                } else if (!settings!!.applyAutoLockSettings(this, seconds, relockOnBackground)) {
-                    closeHost()
-                    openAutoLockDialog(failed = true)
-                } else {
-                    closeHost()
-                    restartInactivityTimer()
-                }
-            },
-            onDismiss = closeHost
-            )
+    internal fun MainActivity.openAutoLockDialog() {
+        if (VaultSession.getKey() == null || isFinishing() || settings!!.getAuthMethod() == AuthMethod.NONE) return
+        showTrackedPrompt({ autoLockPrompt }, { autoLockPrompt = it }) { closeHost, isOwned ->
+            AutoLockComposeView(this,
+                flow = com.fairuniversal.offlineotp.ui.AndroidAutoLockSettings.flow(this, settings!!,
+                    isAuthorized = {
+                        if (inactivityRelockExpired()) VaultSession.lock()
+                        isOwned() && !isFinishing()
+                    },
+                    activateTimer = { restartInactivityTimer(); true }),
+                onSaved = closeHost, onDismiss = closeHost,
+                strings = AndroidAutoLockStrings.of(this))
         }
     }
 
@@ -251,7 +190,7 @@ import com.fairuniversal.offlineotp.Utilities.setSearchValues
         }
         host = PasswordChangeComposeView(
             activity = this,
-            maxFieldChars = InputPolicy.MAX_TEXT_CHARS,
+            maxFieldChars = com.fairuniversal.offlineotp.ui.portable.PortableRekeyInput.MAX_PASSWORD_CHARS,
             requiresUnlock = false,
             strings = AndroidPasswordChangeStrings.of(this),
             onSubmit = { current, next, confirmation ->
@@ -262,10 +201,8 @@ import com.fairuniversal.offlineotp.Utilities.setSearchValues
                     currentSettings.getEncryption() != EncryptionType.PASSWORD ||
                     currentSettings.getAuthMethod() != AuthMethod.PASSWORD) {
                     closeHost()
-                } else if (current.isEmpty() || next.isEmpty() || next == current || next != confirmation ||
-                    current.length > InputPolicy.MAX_TEXT_CHARS || next.length > InputPolicy.MAX_TEXT_CHARS ||
-                    com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(current) ||
-                    com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(next)) {
+                } else if (com.fairuniversal.offlineotp.ui.portable.PortableRekeyInput.validationError(
+                        current, next, confirmation) != null) {
                     dialog.updateState(busy = false, invalid = true, errorText = null, resetFields = true)
                 } else {
                     var existingAuth = currentSettings.getAuthCredentials()

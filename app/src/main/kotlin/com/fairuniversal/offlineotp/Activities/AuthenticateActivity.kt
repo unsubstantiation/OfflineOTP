@@ -27,10 +27,11 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     private var sharedAuthentication: AuthenticationComposeView? = null
     private var terminalFailureMessage = 0
     private var authForeground = false
+    private val passwordEnrollment = com.fairuniversal.offlineotp.Utilities.PasswordBiometricEnrollment(this)
     private var authTaskRunning = false
 
     private fun publishAuthentication() {
-        sharedAuthentication?.render(authTaskRunning || hardwarePending || biometricPending,
+        sharedAuthentication?.render(authTaskRunning || hardwarePending || biometricPending || passwordEnrollment.pending,
             hardwareAllowed, biometricAllowed, authForeground, settings?.getAutoUnlockAfterAutofill() == true)
     }
 
@@ -110,6 +111,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
             passwordLabel = getString(R.string.auth_hint_password),
             showLabel = getString(R.string.compose_email_show_password), hideLabel = getString(R.string.compose_email_hide_password),
             blockAccessibility = settings!!.getBlockAccessibility(), blockAutofill = settings!!.getBlockAutofill(),
+            enrollmentLabel = getString(R.string.biometric_enable_checkbox), canEnroll = canEnrollBiometrics(),
             onUnlock = ::startAuthTask, onAction = { key ->
                 if (authForeground && !isFinishing()) {
                     when (key) {
@@ -142,6 +144,11 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
             startActivityForResult(Intent(this, HardwareUnlockActivity::class.java), Constants.INTENT_AUTH_HARDWARE)
         }
     }
+
+    private fun canEnrollBiometrics(): Boolean = newEncryption.isNullOrEmpty() &&
+        authMethod == AuthMethod.PASSWORD && settings?.getEncryption() == Constants.EncryptionType.PASSWORD &&
+        !(BiometricKeyStore.isEnabled(this) && BiometricKeyStore.hasStoredKey(this)) &&
+        BiometricKeyStore.availability(this).isAvailable
 
     private fun shouldOfferBiometric(): Boolean {
         if (!newEncryption.isNullOrEmpty()) return false
@@ -233,7 +240,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     }
 
     private fun startAuthTask(plainPassword: String) {
-        if (terminalFailureMessage != 0 || !authForeground || authTaskRunning || biometricPending || hardwarePending || isFinishing()) return
+        if (terminalFailureMessage != 0 || !authForeground || authTaskRunning || biometricPending || hardwarePending || passwordEnrollment.pending || isFinishing()) return
         sharedAuthentication?.clearFeedback()
         val task = AuthenticationTask(this, isAuthUpgrade, existingAuthCredentials, plainPassword)
         try {
@@ -262,7 +269,13 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         val verified = result as AuthenticationOutcome.Verified
         try {
             if (!VaultSession.isCurrent(verified.generation)) finishWithResult(false, null)
-            else finishWithResult(true, verified.key.takeBytes(), verified.generation)
+            else if (authForeground && sharedAuthentication?.enableBiometrics == true && canEnrollBiometrics()) {
+                val generation = verified.generation
+                passwordEnrollment.start(verified.key.takeBytes(), generation) { key ->
+                    finishWithResult(key != null, key, generation)
+                }
+                publishAuthentication()
+            } else finishWithResult(true, verified.key.takeBytes(), verified.generation)
         } finally {
             verified.close()
         }
@@ -293,6 +306,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     private fun finishWithResult(success: Boolean, encryptionKey: ByteArray?, expected: Long) {
         clearPasswordInput()
         val data = Intent()
+        if (success) passwordEnrollment.appendNotice(data)
         val requested = newEncryption
         if (requested != null && requested.isNotEmpty())
             data.putExtra(Constants.EXTRA_AUTH_NEW_ENCRYPTION, requested)
@@ -308,6 +322,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
+        passwordEnrollment.cancel()
         finishWithResult(false, null)
         super.onBackPressed()
     }
@@ -321,12 +336,14 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
 
     override fun onStop() {
         authForeground = false
+        passwordEnrollment.cancel()
         biometricAttempt.cancel(); biometricPending = false
         publishAuthentication()
         super.onStop()
     }
 
     override fun onDestroy() {
+        passwordEnrollment.cancel()
         biometricAttempt.close(); hardwareAttempt.close()
         clearPasswordInput()
         sharedAuthentication?.close(); sharedAuthentication = null
@@ -334,6 +351,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     }
 
     override fun onVaultLocked() {
+        passwordEnrollment.cancel()
         biometricAttempt.cancel(); hardwareAttempt.cancel()
         sharedAuthentication?.close()
         hardwarePending = false

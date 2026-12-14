@@ -26,20 +26,15 @@ class DesktopArchiveExport(state: DesktopVaultState, worker: Executor,
         val entry = state.entries().firstOrNull { it.getListId() == entryId && it.isPasswordArchive() } ?: return false
         if (!canOpen() || !active()) return false
         val request = Request(listOf(entry))
-        request.selected = 0
-        request.file = file
-        request.status = PlaintextExportStatus.CONFIRM
         openPending(request)
-        return true
+        return choose(request, 0, file, active)
     }
     fun confirm(request: Request, active: () -> Boolean): Boolean {
         if (!current(request) || request.status != PlaintextExportStatus.CONFIRM || !active()) return false
         val file = request.file ?: return false
         val entry = request.entries.getOrNull(request.selected) ?: return false
         if (!state.containsEntry(entry)) { dismiss(request); return false }
-        val bytes = try { entry.exportPasswordArchive() } catch (_: Exception) {
-            return preparationFailed(request)
-        }
+        val bytes = preparePayload(request, active) { entry.exportPasswordArchive() } ?: return false
         return beginWrite(request, bytes, file, active)
     }
 }

@@ -10,16 +10,13 @@ import OfflineOTPKit
 // audit: a second engine inside the shipped library is a second answer waiting for a caller, and one
 // appeared in the test that claimed to check it away.
 
-/// The list projection: category, live search, tag filter and the five orders.
+/// The list projection: category, live search and the five orders.
 ///
 /// A pure function over the vault's entries, returning **source indices** rather than copies. That
 /// keeps the vault's own order addressable (an edit or a delete needs it) and keeps the projection
 /// from owning entries, which is the rule `EntryListPresentation` states on the JVM side: clearing a
 /// projection must never destroy vault data.
 ///
-/// Search replaces the tag filter while it has text, exactly as `EntryListPresentation.refreshTags`
-/// does, and it covers the whole vault before the tab is applied — the sandbox check
-/// *"the adapter keeps a live search across tag and sort refreshes"* pins that rule for both clients.
 public enum EntryListProjection {
     /// Source indices of the entries to show, in display order.
     public static func visibleIndices(_ entries: [Entry], query: EntryListQuery) -> [Int] {
@@ -29,14 +26,6 @@ public enum EntryListProjection {
             let includes = query.includes
             candidates = entries.indices.filter {
                 matchesSearch(entries[$0], text: text, includes: includes)
-            }
-        } else if !query.selectedTags.isEmpty || query.includeUntagged {
-            let tags = query.selectedTags
-            let untagged = query.includeUntagged
-            let functionality = query.tagFunctionality
-            candidates = entries.indices.filter {
-                EntryTagFilter.matches(entries[$0], tags: tags, includeUntagged: untagged,
-                                       functionality: functionality)
             }
         } else {
             candidates = Array(entries.indices)
@@ -59,7 +48,6 @@ public enum EntryListProjection {
             if contains(entry.hiddenLabel, text) { return true }
         }
         if includes.contains(.issuer), contains(entry.issuer, text) { return true }
-        if includes.contains(.tags), entry.tags.contains(where: { contains($0, text) }) { return true }
         return false
     }
 

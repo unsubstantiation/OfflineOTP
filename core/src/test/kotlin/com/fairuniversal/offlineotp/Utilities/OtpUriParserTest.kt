@@ -50,11 +50,10 @@ class OtpUriParserTest {
     @Test
     fun parsesExplicitParameters() {
         success("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP&period=60&digits=8&algorithm=SHA256"
-            + "&issuer=Example&tags=a&tags=b") { value ->
+            + "&issuer=Example") { value ->
             assertEquals(60, value.period)
             assertEquals(8, value.digits)
             assertEquals(OtpHashAlgorithm.SHA256, value.algorithm)
-            assertEquals(listOf("a", "b"), value.tags)
         }
     }
 
@@ -154,16 +153,7 @@ class OtpUriParserTest {
         assertEquals(OtpParseError.TEXT_TOO_LONG, failure("otpauth://totp/$longText?secret=JBSWY3DPEHPK3PXP"))
     }
 
-    @Test
-    fun tagCountIsBounded() {
-        val builder = StringBuilder("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP")
-        repeat(InputPolicy.MAX_TAGS) { builder.append("&tags=t").append(it) }
-        success(builder.toString()) { value ->
-            assertEquals(InputPolicy.MAX_TAGS, value.tags.size)
-        }
-        builder.append("&tags=one-too-many")
-        assertEquals(OtpParseError.TOO_MANY_TAGS, failure(builder.toString()))
-    }
+
 
     @Test
     fun failureNamesAreStable() {

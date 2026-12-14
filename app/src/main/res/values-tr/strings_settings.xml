@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Çift dokunma</string>
     <string name="settings_title_thumbnail_size_ask">Küçük resim boyutu</string>
     <string name="settings_title_split_group_size">Token\'ı boşluk karakteri ile böl</string>
-    <string name="settings_title_tag_functionality">Etiket seçimi davranışı</string>
     <string name="settings_title_minimize_on_copy">OTP\'yi kopyaladıktan sonra uygulamayı minimize et</string>
     <string name="settings_title_search_includes">Arama davranışı</string>
     <string name="settings_title_label_highlight_token">Süresi dolan tokenleri vurgula</string>
@@ -132,7 +131,6 @@ beklenmedik durumlar karşısında her zaman bir yedek barındırmak iyi bir al�
     <string-array name="settings_entries_search_includes">
         <item>Etiket</item>
         <item>Sağlayan</item>
-        <item>Etiketler</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Otomatik</item>
@@ -165,11 +163,6 @@ beklenmedik durumlar karşısında her zaman bir yedek barındırmak iyi bir al�
         <item>Bölünmesin</item>
         <item>İki karakterden sonra</item>
         <item>Üç karakterden sonra</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Seçili etkiketlerin <b>herhangi biri</b> ile eşleşen tüm girdileri göster (veya)</item>
-        <item>Seçili etkiketlerin <b>tümü</b> ile eşleşen girdileri göster (ve)</item>
-        <item>Etiketler arası geçiş (tek seferde sadece bir etiket seçilebilir)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Şifrelenmiş yedekler</item>

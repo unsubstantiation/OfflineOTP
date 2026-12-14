@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Double-tap</string>
     <string name="settings_title_thumbnail_size_ask">Nastavi velikost sličic</string>
     <string name="settings_title_split_group_size">Razdeli žeton s prostorom</string>
-    <string name="settings_title_tag_functionality">Označi izbor obnašanja</string>
     <string name="settings_title_minimize_on_copy">Minimize app after copying OTP</string>
     <string name="settings_title_search_includes">Search behavior</string>
     <string name="settings_title_label_highlight_token">Highlight expiring tokens</string>
@@ -135,7 +134,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Label</item>
         <item>Issuer</item>
-        <item>Tags</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Auto</item>
@@ -168,11 +166,6 @@
         <item>Ne razdeli</item>
         <item>Po dveh vnešenih znakih</item>
         <item>Po treh vnešenih znakih</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Prikaži vse račune, ki ustrezajo <b>katerikoli</b> od izbranih oznak (ali)</item>
-        <item>Prikaži samo račune, ki ustrezajo <b>vsem</b> od izbranih oznak (in)</item>
-        <item>Preklopi med oznakami (dovoli samo eno izbrano oznako naenkrat)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Kodirane varnostne kopije</item>

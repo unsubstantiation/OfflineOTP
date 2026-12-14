@@ -52,7 +52,7 @@ final class GoldenBackupTests: XCTestCase {
             return XCTFail("the note export lost its note")
         }
         XCTAssertEqual(note.label, "Recovery")
-        XCTAssertEqual(note.tags, ["private"])
+        XCTAssertEqual(note.fields["tags"], nil)
         guard let bytes = note.secretBytes, let text = String(bytes: bytes, encoding: .utf8) else {
             return XCTFail("the note text is not readable UTF-8")
         }

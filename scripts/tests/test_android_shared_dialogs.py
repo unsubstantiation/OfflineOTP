@@ -36,7 +36,6 @@ class AndroidSharedDialogTest(unittest.TestCase):
             "EntryActionSurfaceContent(EntryActionSurface.Pin(",
             "EntryActionSurfaceContent(EntryActionSurface.Number(",
             "ThumbnailPickerDialog(",
-            "EntryActionSurfaceContent(EntryActionSurface.Tags(",
             "ConfirmationSurfaceContent(ConfirmationSurface.Hideable(",
             "ActionChooserSurfaceContent(ActionChooserSurface(",
             "EmailDetailsDialog(",
@@ -64,17 +63,17 @@ class AndroidSharedDialogTest(unittest.TestCase):
         self.assertNotIn("rememberSaveable", form)
         self.assertIn("password = \"\"", form)
 
-    def test_biometric_enrollment_keeps_native_verification_and_keychain(self):
-        settings = SETTINGS.read_text(encoding="utf-8")
-        body = function_body(settings, "private fun promptBiometricEnrollment(", "\n        }")
-        self.assertIn("BiometricEnableComposeView(", body)
-        self.assertIn("verifyVaultPassword(typed)", body)
-        self.assertIn("BiometricKeyStore.save(fragmentActivity, vaultKey, permitted = { owned() })", body)
-        self.assertIn("dismissBiometricPrompt()", body)
-        self.assertIn("view.show()", body)
-        self.assertNotIn("AlertDialog.Builder", body)
-        self.assertNotIn("android.widget.EditText", body)
-        self.assertNotIn("passwordInput", body)
+    def test_biometric_enrollment_follows_verified_password_and_uses_native_keychain(self):
+        auth = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AuthenticateActivity.kt").read_text()
+        body = auth.split("override fun onTaskResult", 1)[1].split("private fun showTerminalFailure", 1)[0]
+        self.assertLess(body.index("AuthenticationOutcome.Rejected"), body.index("passwordEnrollment.start("))
+        self.assertIn("VaultSession.isCurrent(verified.generation)", body)
+        self.assertIn("verified.key.takeBytes()", body)
+        self.assertIn("verified.close()", body)
+        enrollment = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordBiometricEnrollment.kt").read_text()
+        self.assertIn("BiometricKeyStore.save(host, bytes, permitted, result)", enrollment)
+        self.assertIn("owned.fill(0)", enrollment)
+        self.assertNotIn("plainPassword", enrollment)
 
     def test_delete_confirmation_is_the_shared_compose_form(self):
         actions = ACTIONS.read_text(encoding="utf-8")
@@ -103,11 +102,10 @@ class AndroidSharedDialogTest(unittest.TestCase):
             "EntryCopyComposeView(",
             "EmailDetailsComposeView(",
             "EntryDetailsComposeView(",
-            "TagsComposeView(",
             "QrCodeComposeView(",
         ):
             self.assertIn(view_cls, controller)
-        self.assertIn("activeTagsDialog?.dismiss()", controller)
+        self.assertNotIn("activeTagsDialog", controller)
         self.assertIn("activeQrDialog?.dismiss()", controller)
         self.assertNotIn("AlertDialog.Builder", controller)
         self.assertNotIn("ManualEntryDialog.show(", controller)
@@ -171,7 +169,7 @@ class AndroidSharedDialogTest(unittest.TestCase):
         self.assertIn("class StorageLocationComposeView(", views)
         self.assertIn("class PreferencesImportComposeView(", views)
         self.assertIn("class BusyProgressComposeView(", views)
-        self.assertIn("class HardwareEnrollmentComposeView(", views)
+        self.assertIn("class HardwareConsentComposeView(", views)
         self.assertIn("class CardDisplayComposeView(", views)
         self.assertIn("class AutoLockComposeView(", views)
         self.assertIn("fun setOnDismissListener(", views)
@@ -191,8 +189,10 @@ class AndroidSharedDialogTest(unittest.TestCase):
 
         hardware = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareKeyActivity.kt").read_text(encoding="utf-8")
         self.assertIn("HardwareCopyComposeView(", hardware)
-        self.assertIn("HardwareEnrollmentComposeView(", hardware)
-        self.assertIn("DeleteConfirmationComposeView(", hardware)
+        self.assertIn("HardwareConsentComposeView(", hardware)
+        self.assertIn("HardwareConsentKind.ADVANCE_COUNTER", hardware)
+        self.assertIn("HardwareConsentKind.ENROLL_UNLOCK", hardware)
+        self.assertIn("HardwareConsentKind.REMOVE_UNLOCK", hardware)
         self.assertIn("BusyProgressComposeView(", hardware)
         self.assertIn("dismissComposeDialog()", hardware)
         self.assertNotIn("AlertDialog", hardware)

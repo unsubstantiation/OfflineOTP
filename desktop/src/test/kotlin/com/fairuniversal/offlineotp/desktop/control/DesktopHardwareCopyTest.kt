@@ -2,6 +2,7 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
+import com.fairuniversal.offlineotp.ui.portable.HardwareSeedCopyStage
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 import javax.crypto.spec.SecretKeySpec
@@ -80,7 +81,7 @@ class DesktopHardwareCopyTest {
             assertFalse(owner.submit(request, charArrayOf()) { true })
             source.setLabel("changed after snapshot"); worker.run()
             assertEquals(0, detached!!.getSecretSize()); assertTrue(pin.all { it == ' ' })
-            assertTrue(source.getSecretSize() > 0); ui.run(); assertEquals(DesktopHardwareCopy.Status.COPIED, request.status)
+            assertTrue(source.getSecretSize() > 0); ui.run(); assertEquals(HardwareSeedCopyStage.COPIED, request.status)
         } finally { owner.close(); state.lock() }
     }
     @Test fun replacedDismissedAndExpiredRequestsCannotExportSeeds() {
@@ -117,7 +118,7 @@ class DesktopHardwareCopyTest {
             owner.open(); val request = owner.pending!!; owner.select(request, 0) { true }
             owner.submit(request, charArrayOf('x')) { true }; worker.run(); ui.run()
             assertTrue(owner.pending == null); assertEquals(0, copied!!.getSecretSize())
-            assertEquals(DesktopHardwareCopy.Status.WRITING, request.status)
+            assertEquals(HardwareSeedCopyStage.WRITING, request.status)
         } finally { owner.close(); state.lock() }
     }
     @Test fun exceptionsAndRejectedExecutionWipePinsWithoutLeakingMessages() {
@@ -129,7 +130,7 @@ class DesktopHardwareCopyTest {
                 owner.open(); val request = owner.pending!!; owner.select(request, 0) { true }
                 val pin = charArrayOf('x'); owner.submit(request, pin) { true }
                 if (!reject) { worker.run(); ui.run(); assertEquals(0, copied!!.getSecretSize()) }
-                assertTrue(pin.all { it == ' ' }); assertEquals(DesktopHardwareCopy.Status.FAILED, request.status)
+                assertTrue(pin.all { it == ' ' }); assertEquals(HardwareSeedCopyStage.FAILED, request.status)
             } finally { owner.close(); state.lock() }
         }
     }

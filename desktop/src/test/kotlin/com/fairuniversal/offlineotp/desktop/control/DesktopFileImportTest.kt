@@ -50,7 +50,8 @@ class DesktopFileImportTest {
         val importer = DesktopFileImport<Unit>(state, worker, { ui.execute(it) }, {}, { 0 }, { _, _ -> decodes++; arrayListOf() })
         try {
             importer.open(File("old")); val request = importer.pending!!
-            assertFalse(importer.submit(request, Unit) { assertTrue(importer.submit(request, Unit) { true }); true })
+            // The common owner reserves the outer attempt before invoking native authority.
+            assertTrue(importer.submit(request, Unit) { assertFalse(importer.submit(request, Unit) { true }); true })
             assertEquals(1, worker.tasks.size); worker.run(); ui.run()
             assertEquals(1, decodes); assertEquals(0, request.count); assertFalse(request.failed)
         } finally { importer.close(); state.lock() }
@@ -110,6 +111,26 @@ class DesktopFileImportTest {
             if (success) { assertEquals(1, importer.importedCount); assertTrue(importer.pending == null) }
             else { assertTrue(importer.pending === request); assertTrue(request.failed); assertTrue(request.count == null) }
         }
+    }
+
+    @Test fun installerReentryCannotConsumeTheSamePreviewTwice() {
+        lateinit var importer: DesktopFileImport<Unit>
+        lateinit var request: DesktopFileImport.Request
+        var commits = 0
+        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
+        importer = DesktopFileImport(state, Executor { it.run() }, { it.run() }, {}, { entries ->
+            commits++
+            assertFalse(importer.confirm(request) { true })
+            assertFalse(importer.confirmSelected(request, setOf(0)) { true })
+            entries.forEach { it.destroy() }
+            1
+        }, { _, _ -> arrayListOf(ManualEntryInput(label = "alice", secret = "JBSWY3DPEHPK3PXP").build()) })
+        try {
+            request = ready(importer)
+            assertTrue(importer.confirmSelected(request, setOf(0)) { true })
+            assertEquals(1, commits)
+            assertEquals(1, importer.importedCount)
+        } finally { importer.close(); state.lock() }
     }
 
     @Test fun resultAcknowledgementsAreBoundToIdentityNotEqualCounts() {

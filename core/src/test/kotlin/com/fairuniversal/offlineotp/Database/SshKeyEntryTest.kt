@@ -16,7 +16,7 @@ class SshKeyEntryTest {
     private val privateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\n" + "X".repeat(4096) +
         "\n-----END OPENSSH PRIVATE KEY-----\n"
     private fun entry(pub: String = publicKey, priv: String = privateKey) =
-        Entry.sshKey(pub, priv, "", "server", arrayListOf("work"))
+        Entry.sshKey(pub, priv, "", "server")
 
     private fun connection() = SshConnection.of("example.com", 2222, "alice", "correct horse")!!
 
@@ -29,7 +29,7 @@ class SshKeyEntryTest {
             assertEquals(Entry.OTPType.SSH_KEY, restored.getType())
             assertEquals(pub, restored.getSshKeys().publicKey)
             assertEquals(priv, restored.getSshKeys().privateKey)
-            assertEquals(listOf("work"), restored.getTags())
+            assertEquals(false,restored.toJSON().has("tags"))
             assertFalse(restored.updateOTP(false))
             assertFalse(restored.isTimeBased())
             assertFalse(restored.hasCopyableToken())
@@ -73,7 +73,7 @@ class SshKeyEntryTest {
     }
 
     @Test fun connectionFieldsSurviveTheEncryptedVaultAndBackup() {
-        val original = Entry.sshKey(publicKey, privateKey, "work", "server", arrayListOf("ops"), connection())
+        val original = Entry.sshKey(publicKey, privateKey, "work", "server", connection())
         val json = VaultJson.entriesToString(listOf(original))
         val backup = EncryptedBackupCodec.seal("test-password", json)
         val restored = VaultJson.stringToEntries(EncryptedBackupCodec.open("test-password", backup)).single()
@@ -88,7 +88,7 @@ class SshKeyEntryTest {
         // The previously existing fields are untouched by the new ones.
         assertEquals(publicKey, restored.getSshKeys().publicKey)
         assertEquals(privateKey, restored.getSshKeys().privateKey)
-        assertEquals(listOf("ops"), restored.getTags())
+        assertEquals(false,restored.toJSON().has("tags"))
     }
 
     @Test fun connectionFieldsAreOptionalAndLeaveOlderDocumentsByteIdentical() {
@@ -119,12 +119,12 @@ class SshKeyEntryTest {
 
     @Test fun onlySshKeyEntriesCarryConnectionMetadata() {
         val totp = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Issuer", "OTP",
-            com.fairuniversal.offlineotp.Utilities.TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            com.fairuniversal.offlineotp.Utilities.TokenCalculator.HashAlgorithm.SHA1)
         try { totp.setSshConnection(connection()); throw AssertionError("TOTP accepted SSH metadata") }
         catch (_: IllegalArgumentException) { }
 
         // Changing the type away from SSH_KEY drops the metadata instead of storing it on a TOTP.
-        val key = Entry.sshKey(publicKey, privateKey, "", "server", arrayListOf(), connection())
+        val key = Entry.sshKey(publicKey, privateKey, "", "server", connection())
         key.setType(Entry.OTPType.TOTP)
         assertNull(key.getSshConnection())
         assertFalse(key.hasSshConnection())
@@ -160,11 +160,11 @@ class SshKeyEntryTest {
     }
 
     @Test fun entriesDifferingOnlyByConnectionTargetAreNotDuplicates() {
-        val one = Entry.sshKey(publicKey, privateKey, "", "server", arrayListOf(),
+        val one = Entry.sshKey(publicKey, privateKey, "", "server",
             SshConnection.of("one.example.com", 22, "alice", ""))
-        val two = Entry.sshKey(publicKey, privateKey, "", "server", arrayListOf(),
+        val two = Entry.sshKey(publicKey, privateKey, "", "server",
             SshConnection.of("two.example.com", 22, "alice", ""))
-        val sameTargetDifferentPassword = Entry.sshKey(publicKey, privateKey, "", "server", arrayListOf(),
+        val sameTargetDifferentPassword = Entry.sshKey(publicKey, privateKey, "", "server",
             SshConnection.of("one.example.com", 22, "alice", "other"))
         assertFalse(one == two)
         assertFalse(one.hashCode() == two.hashCode())
@@ -174,7 +174,7 @@ class SshKeyEntryTest {
     }
 
     @Test fun failedEditRestoresTheConnectionMetadata() {
-        val original = Entry.sshKey(publicKey, privateKey, "", "server", arrayListOf(), connection())
+        val original = Entry.sshKey(publicKey, privateKey, "", "server", connection())
         try {
             original.applyEdit {
                 it.setSshConnection(SshConnection.of("rejected.example.com", 22, "bob", ""))

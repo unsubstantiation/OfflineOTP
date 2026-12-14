@@ -38,7 +38,6 @@ object VaultSurfaceKeys {
     const val DELETE = "delete"
     const val PIN_EDIT = "pinEdit"
     const val COUNTER_EDIT = "counterEdit"
-    const val TAG_EDIT = "tagEdit"
     const val THUMBNAIL_EDIT = "thumbnailEdit"
     const val QR = "qr"
     /** The same QR surface, opened while the editor stays behind it. */
@@ -50,6 +49,7 @@ object VaultSurfaceKeys {
     const val PASSWORD_EXPORT = "passwordExport"
     const val PASSWORD_IMPORT_CHOICE = "passwordImportChoice"
     const val ARCHIVE_EXPORT = "archiveExport"
+    const val PLAINTEXT_EXPORT_CONFIRM = "plaintextExportConfirm"
     const val BIOMETRIC_ENABLE = "biometricEnable"
 
     // Mail accounts.
@@ -81,8 +81,8 @@ object VaultSurfaceKeys {
     val ALL: Set<String> = setOf(
         CARD_LAYOUT, SORT, SEARCH_INCLUDES, USED_TOKENS_NOTICE, AUTO_LOCK,
         SETTINGS, APPEARANCE, BACKUPS, BACKUP_EXPORT_DIALOG, AUTOMATIC_BACKUP, STORAGE_LOCATION,
-        EDITOR, DELETE, PIN_EDIT, COUNTER_EDIT, TAG_EDIT, THUMBNAIL_EDIT, QR, QR_FROM_EDIT,
-        PASSWORD_CHANGE, PASSWORD_CREATE, PASSWORD_EXPORT, PASSWORD_IMPORT_CHOICE, ARCHIVE_EXPORT,
+        EDITOR, DELETE, PIN_EDIT, COUNTER_EDIT, THUMBNAIL_EDIT, QR, QR_FROM_EDIT,
+        PASSWORD_CHANGE, PASSWORD_CREATE, PASSWORD_EXPORT, PASSWORD_IMPORT_CHOICE, ARCHIVE_EXPORT, PLAINTEXT_EXPORT_CONFIRM,
         BIOMETRIC_ENABLE,
         EMAIL_EDIT, EMAIL_PASSWORD_EDIT, EMAIL_SETTINGS_EDIT, EMAIL_EDITOR,
         FAIR_EMAIL_IMPORT, FAIR_EMAIL_EXPORT_SELECT, THUNDERBIRD_CONFIRM, THUNDERBIRD_EXPORT_SELECT,

@@ -26,7 +26,7 @@ class EntryEditorModePolicyTest(unittest.TestCase):
         owner = (COMMON / 'EntryEditorSurface.kt').read_text()
         self.assertIn('EntryEditorActionPolicy.creationNavigation(editing, busy)', owner)
         self.assertIn('EntryEditorActionPolicy.editActions(editing, busy)', owner)
-        for action in ('onShowQrCode', 'onShareKeystrokes', 'onManageTags', 'onDelete'):
+        for action in ('onShowQrCode', 'onShareKeystrokes', 'onDelete'):
             self.assertIn(action + ' = if (surface.editActionsEnabled) surface.' + action + ' else null', owner)
         for name in ('SharedManualEntryDialog.kt', 'SharedPasswordEntryDialog.kt', 'SharedEmailAccountDialog.kt'):
             leaf = (COMMON / name).read_text()

@@ -86,11 +86,10 @@ class DesktopCardDisplayAtomicTest {
         } finally { dir.deleteRecursively() }
     }
 
-    @Test fun atomicCallbackNeverFallsBackToIndividualWritesAndChecksLifetimeAfterCommit() {
+    @Test fun atomicCallbackUsesOneBatchAndChecksLifetimeAfterCommit() {
         val state = DesktopVaultState(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES"))
         var fail = true; var batches = 0; var applied = 0
-        val editor = DesktopLayoutSettings(state, { com.fairuniversal.offlineotp.Utilities.Constants.CardLayouts.DEFAULT },
-            { error("individual write") }, writeSelection = { batches++; !fail })
+        val editor = DesktopLayoutSettings(state, { selection() }, writeSelection = { batches++; !fail })
         try {
             editor.open(); val request = editor.pending!!
             assertFalse(editor.submit(request, selection(), { true }) { applied++ })

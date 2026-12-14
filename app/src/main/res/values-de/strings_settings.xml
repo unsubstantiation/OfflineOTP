@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Doppeltes Tippen</string>
     <string name="settings_title_thumbnail_size_ask">Größe der Miniaturansichten</string>
     <string name="settings_title_split_group_size">Token mit Leerzeichen unterteilen</string>
-    <string name="settings_title_tag_functionality">Label-Auswahlverhalten</string>
     <string name="settings_title_minimize_on_copy">App nach dem Kopieren von OTP minimieren</string>
     <string name="settings_title_search_includes">Suchverhalten</string>
     <string name="settings_title_label_highlight_token">Ablaufende Tokens hervorheben</string>
@@ -119,7 +118,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Beschriftung</item>
         <item>Aussteller</item>
-        <item>Labels</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Automatisch</item>
@@ -152,11 +150,6 @@
         <item>Nicht unterteilen</item>
         <item>Nach zwei Zeichen</item>
         <item>Nach drei Zeichen</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Alle Einträge anzeigen, die mit <b>irgendeinem</b> der ausgewählten Labels übereinstimmen (ODER)</item>
-        <item>Nur Einträge anzeigen, die mit <b>allen</b> der ausgewählten Labels übereinstimmen (UND)</item>
-        <item>Zwischen Labels umschalten (es kann jeweils nur ein Label ausgewählt werden)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Verschlüsselte Datensicherung</item>

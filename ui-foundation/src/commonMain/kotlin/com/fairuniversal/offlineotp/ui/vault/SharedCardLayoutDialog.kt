@@ -21,42 +21,24 @@ fun SharedCardLayoutDialog(
     inputKey: Any,
     current: PortableCardLayout,
     failed: Boolean,
-    onSave: (PortableCardLayout) -> Unit,
     onDismiss: () -> Unit,
     hideIssuer: Boolean? = null,
-    onSaveAppearance: ((PortableCardLayout, Boolean) -> Unit)? = null,
     showPreviousToken: Boolean? = null,
     tokenGroupSize: Int? = null,
     allowDefaultGrouping: Boolean = true,
-    onSaveDisplay: ((PortableCardLayout, Boolean, Boolean, Int?) -> Unit)? = null,
     showIndividualCountdowns: Boolean? = null,
-    onSaveCardDisplay: ((PortableCardLayout, Boolean, Boolean, Int?, Boolean) -> Unit)? = null,
     labelDisplay: PortableLabelDisplay? = null,
     showThumbnails: Boolean? = null,
-    onSaveFullDisplay: ((PortableCardLayout, Boolean, Boolean, Int?, Boolean, PortableLabelDisplay, Boolean) -> Unit)? = null,
     labelSizeSp: Int? = null,
     highlightExpiringTokens: Boolean? = null,
     tapSingle: PortableTapMode? = null,
     tapDouble: PortableTapMode? = null,
-    onSaveCompleteDisplay: ((
-        PortableCardLayout,
-        Boolean,
-        Boolean,
-        Int?,
-        Boolean,
-        PortableLabelDisplay,
-        Boolean,
-        Int,
-        Boolean,
-        PortableTapMode,
-        PortableTapMode
-    ) -> Unit)? = null,
     hideGlobalTimeout: Boolean? = null,
     tapToRevealTimeoutSeconds: Int? = null,
     thumbnailSizeDp: Int? = null,
     focusSearchOnStart: Boolean? = null,
     minimizeOnCopy: Boolean? = null,
-    onSaveSelection: ((PortableCardDisplaySelection) -> Unit)? = null,
+    onSaveSelection: (PortableCardDisplaySelection) -> Unit,
     busy: Boolean = false,
     error: String? = null,
     strings: SharedCardLayoutStrings = SharedCardLayoutStrings()
@@ -84,60 +66,17 @@ fun SharedCardLayoutDialog(
     var focusSearchChecked by remember(inputKey) { mutableStateOf(focusSearchOnStart == true) }
     var minimizeOnCopyChecked by remember(inputKey) { mutableStateOf(minimizeOnCopy == true) }
     fun save() {
-        when {
-            onSaveSelection != null -> onSaveSelection(
-                PortableCardDisplaySelection(
-                    layout = selected,
-                    hideIssuer = hideIssuerChecked,
-                    showPreviousToken = showPreviousChecked,
-                    tokenGroupSize = selectedGroupSize,
-                    showIndividualCountdowns = showIndividualChecked,
-                    labelDisplay = selectedLabelDisplay,
-                    showThumbnails = showThumbnailsChecked,
-                    labelSizeSp = selectedLabelSizeSp,
-                    highlightExpiringTokens = highlightExpiringChecked,
-                    tapSingle = selectedTapSingle,
-                    tapDouble = selectedTapDouble,
-                    hideGlobalTimeout = hideGlobalTimeoutChecked,
-                    tapToRevealTimeoutSeconds = selectedRevealTimeoutSeconds,
-                    thumbnailSizeDp = selectedThumbnailSizeDp,
-                    focusSearchOnStart = focusSearchChecked,
-                    minimizeOnCopy = minimizeOnCopyChecked
-                )
-            )
-            onSaveCompleteDisplay != null -> onSaveCompleteDisplay(
-                selected,
-                hideIssuerChecked,
-                showPreviousChecked,
-                selectedGroupSize,
-                showIndividualChecked,
-                selectedLabelDisplay,
-                showThumbnailsChecked,
-                selectedLabelSizeSp,
-                highlightExpiringChecked,
-                selectedTapSingle,
-                selectedTapDouble
-            )
-            onSaveFullDisplay != null -> onSaveFullDisplay(
-                selected,
-                hideIssuerChecked,
-                showPreviousChecked,
-                selectedGroupSize,
-                showIndividualChecked,
-                selectedLabelDisplay,
-                showThumbnailsChecked
-            )
-            onSaveCardDisplay != null -> onSaveCardDisplay(
-                selected,
-                hideIssuerChecked,
-                showPreviousChecked,
-                selectedGroupSize,
-                showIndividualChecked
-            )
-            onSaveDisplay != null -> onSaveDisplay(selected, hideIssuerChecked, showPreviousChecked, selectedGroupSize)
-            onSaveAppearance != null && hideIssuer != null -> onSaveAppearance(selected, hideIssuerChecked)
-            else -> onSave(selected)
-        }
+        if (busy) return
+        onSaveSelection(PortableCardDisplaySelection(
+            layout = selected, hideIssuer = hideIssuerChecked, showPreviousToken = showPreviousChecked,
+            tokenGroupSize = selectedGroupSize, showIndividualCountdowns = showIndividualChecked,
+            labelDisplay = selectedLabelDisplay, showThumbnails = showThumbnailsChecked,
+            labelSizeSp = selectedLabelSizeSp, highlightExpiringTokens = highlightExpiringChecked,
+            tapSingle = selectedTapSingle, tapDouble = selectedTapDouble,
+            hideGlobalTimeout = hideGlobalTimeoutChecked, tapToRevealTimeoutSeconds = selectedRevealTimeoutSeconds,
+            thumbnailSizeDp = selectedThumbnailSizeDp, focusSearchOnStart = focusSearchChecked,
+            minimizeOnCopy = minimizeOnCopyChecked
+        ))
     }
 
     SharedDialogFrame(
@@ -197,23 +136,21 @@ fun SharedCardLayoutDialog(
                     )
                 }
             }
-            if (onSaveDisplay != null || onSaveCardDisplay != null || onSaveFullDisplay != null || onSaveCompleteDisplay != null || onSaveSelection != null) {
-                Text(
-                    text = strings.tokenGrouping,
-                    modifier = Modifier.padding(top = 8.dp)
+            Text(
+                text = strings.tokenGrouping,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            val groupOptions = buildList<Pair<Int?, String>> {
+                if (allowDefaultGrouping) add(null to strings.defaultOption)
+                add(0 to strings.dontSplit)
+                add(2 to strings.afterTwo)
+                add(3 to strings.afterThree)
+            }
+            for ((size, label) in groupOptions) {
+                ForestTextAction(
+                    text = if (selectedGroupSize == size) strings.selected(label) else label,
+                    onClick = { selectedGroupSize = size }
                 )
-                val groupOptions = buildList<Pair<Int?, String>> {
-                    if (allowDefaultGrouping) add(null to strings.defaultOption)
-                    add(0 to strings.dontSplit)
-                    add(2 to strings.afterTwo)
-                    add(3 to strings.afterThree)
-                }
-                for ((size, label) in groupOptions) {
-                    ForestTextAction(
-                        text = if (selectedGroupSize == size) strings.selected(label) else label,
-                        onClick = { selectedGroupSize = size }
-                    )
-                }
             }
             if (tapSingle != null) {
                 Text(

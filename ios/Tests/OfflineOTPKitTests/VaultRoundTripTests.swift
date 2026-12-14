@@ -85,7 +85,7 @@ final class VaultRoundTripTests: XCTestCase {
         let reopened = try vault.open(password: "correct horse battery")
         XCTAssertEqual(reopened.entries, entries)
         XCTAssertEqual(reopened.entries.first?.issuer, "Issuer")
-        XCTAssertEqual(reopened.entries.first?.tags, ["work"])
+        XCTAssertEqual(reopened.entries.first?.fields["tags"], nil)
     }
 
     func testAnAlreadyDerivedKeyOpensTheVaultWithoutThePassword() throws {

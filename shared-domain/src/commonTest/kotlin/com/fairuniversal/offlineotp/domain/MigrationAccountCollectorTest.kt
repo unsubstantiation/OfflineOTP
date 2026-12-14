@@ -4,7 +4,7 @@ import kotlin.test.*
 
 class MigrationAccountCollectorTest {
     private fun account(label: String) = PortableOtp(EntryRecordKind.HOTP, byteArrayOf(1, 2, 3), 30, 8, 42,
-        "Example", label, EntryRecordAlgorithm.SHA256, emptyList())
+        "Example", label, EntryRecordAlgorithm.SHA256)
     private fun payload(index: Int, account: PortableOtp, id: Int = 42, size: Int = 2) = PortableMigrationPayload(1, size, index, id, listOf(account))
     private fun destroyed(account: PortableOtp) { assertFailsWith<IllegalStateException> { account.secretBytesSnapshot() } }
     @Test fun ownsOrdersTransfersExactlyOnceAndDestroysRetainedSeeds() {

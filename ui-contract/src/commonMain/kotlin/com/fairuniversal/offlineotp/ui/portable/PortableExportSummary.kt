@@ -20,8 +20,10 @@ class PortableExportSummary {
     /** How many settings the file would apply, and how many it would skip, once inspected. */
     var preferencesApplied: Int = 0
     var preferencesSkipped: Int = 0
-    /** Why the file cannot be read at all; empty when the preview succeeded. */
-    var preferencesError: String = ""
+    /** Native decoding supplies failure metadata; common surfaces own the recovery wording. */
+    var preferencesFailure: PreferencesImportFailure? = null
+    var preferencesSourcePlatform: String = ""
+    var preferencesTargetPlatform: String = ""
 }
 
 /** One browser dialect's worth of plaintext records. */

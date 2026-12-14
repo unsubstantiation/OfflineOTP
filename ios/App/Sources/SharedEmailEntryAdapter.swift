@@ -63,8 +63,7 @@ enum SharedEmailEntryAdapter {
         func fields(_ values: [EmailFieldInput]) -> [PortableEmailField] {
             values.map { PortableEmailField(name: $0.name, value: $0.value, kind: $0.kind.rawValue) }
         }
-        return PortableEmailEditDraft(issuer: input.issuer, label: input.label, hiddenLabel: input.hiddenLabel,
-            tags: input.tags, thumbnail: input.thumbnail, account: fields(input.account),
+        return PortableEmailEditDraft(issuer: input.issuer, label: input.label, hiddenLabel: input.hiddenLabel, thumbnail: input.thumbnail, account: fields(input.account),
             identities: input.identities.map { fields($0) })
     }
     static func edit(_ source: Entry, portable: PortableEmailEditDraft) throws -> Entry {
@@ -74,8 +73,7 @@ enum SharedEmailEntryAdapter {
         return try entry(EmailEntryCodec().editFields(document: SharedEntryDocumentAdapter().encode([source]),
             account: fields(portable.account),
             identities: portable.identities.map { EmailIdentityDraft(fields: fields($0)) },
-            issuer: portable.issuer, label: portable.label, hiddenLabel: portable.hiddenLabel,
-            tags: portable.tagValues(), thumbnail: portable.thumbnail))
+            issuer: portable.issuer, label: portable.label, hiddenLabel: portable.hiddenLabel, thumbnail: portable.thumbnail))
     }
     static func passwords(_ source: Entry, input: EmailPasswordInput) throws -> Entry {
         try entry(EmailEntryCodec().passwords(document: SharedEntryDocumentAdapter().encode([source]),
@@ -135,8 +133,7 @@ extension SharedEmailEntryAdapter {
     }
     static func editInput(_ entry: Entry) throws -> EmailEditInput {
         let value = try view(entry)
-        return EmailEditInput(issuer: entry.issuer, label: entry.label, hiddenLabel: entry.hiddenLabel,
-            tags: entry.tags.joined(separator: "\n"), thumbnail: entry.thumbnail,
+        return EmailEditInput(issuer: entry.issuer, label: entry.label, hiddenLabel: entry.hiddenLabel, thumbnail: entry.thumbnail,
             account: fields(value.accountFields), identities: value.identityFields.map { fields($0.fields) })
     }
     static func passwordInput(_ entry: Entry) throws -> EmailPasswordInput {

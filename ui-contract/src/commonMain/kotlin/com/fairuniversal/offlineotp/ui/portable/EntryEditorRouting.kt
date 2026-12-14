@@ -6,6 +6,14 @@ import com.fairuniversal.offlineotp.ui.vault.EntryCreationMode
 enum class EntryEditKind { MANUAL, PASSWORD, EMAIL_ACCOUNT, EMAIL_CONNECTIONS, EMAIL_CREDENTIALS }
 
 object EntryEditorRouting {
+    /** Mode-switch action rows use the same defaults as the global add action. */
+    fun creationAction(action: String): EntryCreationDefaults? = when (action) {
+        "switchToManualEditor" -> creation("OTP")
+        "switchToPasswordEditor" -> creation("PASSWORDS")
+        "switchToEmailEditor" -> creation("EMAILS")
+        else -> null
+    }
+
     /** Email subtype wins before generic password capability, matching imported account semantics.
      * Connections wins if a malformed legacy caller supplies both email sub-operation flags.
      */

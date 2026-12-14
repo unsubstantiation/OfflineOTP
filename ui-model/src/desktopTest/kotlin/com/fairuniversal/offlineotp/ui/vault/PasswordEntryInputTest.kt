@@ -13,7 +13,7 @@ class PasswordEntryInputTest {
     }
     @Test fun editsPreserveExtraColumnsMetadataAndBlankPasswords() {
         val original = Entry.passwordFields("alice", "site", listOf("url" to "https://old", "username" to "alice",
-            "password" to "private", "notes" to "keep notes", "guid" to "keep guid"), arrayListOf("work"))
+            "password" to "private", "notes" to "keep notes", "guid" to "keep guid"))
         original.setHiddenLabel("preserved hidden label"); original.setColor(123); original.setUsedFrequency(4); original.setLastUsed(123); original.setDetailsVisible(true)
         try {
             val initial = PasswordEntryInput.fromEntry(original)
@@ -29,7 +29,7 @@ class PasswordEntryInputTest {
                     assertEquals(if (password.isEmpty()) "private" else password, fields.value("password"))
                     assertEquals("keep notes", fields.value("notes"))
                     assertEquals("keep guid", fields.value("guid"))
-                    assertEquals(listOf("work"), edited.getTags())
+                    assertEquals(false,edited.toJSON().has("tags"))
                     assertEquals("preserved hidden label", edited.getHiddenLabel())
                     assertEquals(123, edited.getColor())
                     assertEquals(4L, edited.getUsedFrequency()); assertEquals(123L, edited.getLastUsed())
@@ -76,30 +76,30 @@ class PasswordEntryInputTest {
             val extraFields = requireNotNull(foreignInit.extraFields)
             assertEquals("", extraFields.single { it.name == "password" }.value)
             assertEquals("", extraFields.single { it.name == "passphrase" }.value)
-            val foreignSaved = foreignInit.copy(tags = "ssh\nops", thumbnail = "GitHub").build(foreignPw)
+            val foreignSaved = foreignInit.copy( thumbnail = "GitHub").build(foreignPw)
             try {
                 assertEquals("pw-secret", foreignSaved.getPasswordFields().value("password"))
                 assertEquals("keep-phrase", foreignSaved.getPasswordFields().value("passphrase"))
-                assertEquals(listOf("ssh", "ops"), foreignSaved.getTags())
+                assertEquals(false,foreignSaved.toJSON().has("tags"))
                 assertEquals("GitHub", foreignSaved.getThumbnailName())
             } finally { foreignSaved.destroy() }
 
             val customInit = PasswordEntryInput.fromAnyEntry(sshBossPw)
             assertFalse(customInit.customColumnsMode)
-            val customSaved = customInit.copy(tags = "internal", thumbnail = "GitHub").build(sshBossPw)
+            val customSaved = customInit.copy( thumbnail = "GitHub").build(sshBossPw)
             try {
                 assertEquals("tok-1", customSaved.getPasswordFields().value("password"))
                 assertEquals("{\"port\":22}", customSaved.getPasswordFields().value("sshboss_session_json"))
-                assertEquals(listOf("internal"), customSaved.getTags())
+                assertEquals(false,customSaved.toJSON().has("tags"))
             } finally { customSaved.destroy() }
 
             val archInit = PasswordEntryInput.fromAnyEntry(archive)
             assertTrue(archInit.archiveMode)
             assertEquals(9, archInit.archiveSizeBytes)
-            val archSaved = archInit.copy(issuer = "Backup Archive", tags = "archive").build(archive)
+            val archSaved = archInit.copy(issuer = "Backup Archive").build(archive)
             try {
                 assertEquals("Backup Archive", archSaved.getIssuer())
-                assertEquals(listOf("archive"), archSaved.getTags())
+                assertEquals(false,archSaved.toJSON().has("tags"))
                 assertEquals("raw-bytes", String(archSaved.exportPasswordArchive()))
             } finally { archSaved.destroy() }
         } finally {
@@ -116,7 +116,6 @@ class PasswordEntryInputTest {
             username = "octocat",
             password = "super-secret-password",
             note = "primary account",
-            tags = "work\ndev",
             thumbnail = "GitHub"
         ).buildNew()
         try {
@@ -131,7 +130,7 @@ class PasswordEntryInputTest {
             assertEquals("GitHub", created.getIssuer())
             assertEquals("octocat", created.getLabel())
             assertEquals("GitHub", created.getThumbnailName())
-            assertEquals(listOf("work", "dev"), created.getTags())
+            assertEquals(false,created.toJSON().has("tags"))
             val fields = created.getPasswordFields()
             assertEquals("GitHub", fields.value("name"))
             assertEquals("https://github.com/login", fields.value("url"))

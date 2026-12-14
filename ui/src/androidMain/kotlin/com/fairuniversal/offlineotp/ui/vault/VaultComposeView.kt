@@ -115,7 +115,7 @@ class VaultComposeView(
 
     private class EmailEditor(
         val initial: EmailEditInput,
-        val onManageTags: (() -> Unit)?,
+
         val onViewDetails: (() -> Unit)?,
         val onDelete: (() -> Unit)?,
         val submit: (EmailEditInput) -> String?
@@ -123,20 +123,20 @@ class VaultComposeView(
     private var emailEditor by mutableStateOf<EmailEditor?>(null)
     fun showEmailEditor(
         initial: EmailEditInput,
-        onManageTags: (() -> Unit)? = null,
+
         onViewDetails: (() -> Unit)? = null,
         onDelete: (() -> Unit)? = null,
         submit: (EmailEditInput) -> String?
     ) {
         if (ended) return
         clearEntryEditor()
-        emailEditor = EmailEditor(initial, onManageTags, onViewDetails, onDelete, submit)
+        emailEditor = EmailEditor(initial, onViewDetails, onDelete, submit)
     }
     fun ownsEmailEditor(initial: EmailEditInput) = !ended && emailEditor?.initial === initial
 
     private class PasswordEditor(
         val initial: PasswordEntryInput,
-        val onManageTags: (() -> Unit)?,
+
         val onViewDetails: (() -> Unit)?,
         val onExportArchive: (() -> Unit)?,
         val onDelete: (() -> Unit)?,
@@ -145,7 +145,7 @@ class VaultComposeView(
     private var passwordEditor by mutableStateOf<PasswordEditor?>(null)
     fun showPasswordEditor(
         initial: PasswordEntryInput,
-        onManageTags: (() -> Unit)? = null,
+
         onViewDetails: (() -> Unit)? = null,
         onExportArchive: (() -> Unit)? = null,
         onDelete: (() -> Unit)? = null,
@@ -153,7 +153,7 @@ class VaultComposeView(
     ) {
         if (ended) return
         clearEntryEditor()
-        passwordEditor = PasswordEditor(initial, onManageTags, onViewDetails, onExportArchive, onDelete, submit)
+        passwordEditor = PasswordEditor(initial, onViewDetails, onExportArchive, onDelete, submit)
     }
     fun ownsPasswordEditor(initial: PasswordEntryInput) = !ended && passwordEditor?.initial === initial
 
@@ -206,7 +206,7 @@ class VaultComposeView(
         val editing: Boolean,
         val onShowQrCode: (() -> Unit)?,
         val onShareKeystrokes: (() -> Unit)?,
-        val onManageTags: (() -> Unit)?,
+
         val onViewDetails: (() -> Unit)?,
         val onDelete: (() -> Unit)?,
         var onPasswordSubmit: ((PasswordEntryInput) -> String?)?,
@@ -222,7 +222,7 @@ class VaultComposeView(
         editing: Boolean = true,
         onShowQrCode: (() -> Unit)? = null,
         onShareKeystrokes: (() -> Unit)? = null,
-        onManageTags: (() -> Unit)? = null,
+
         onViewDetails: (() -> Unit)? = null,
         onDelete: (() -> Unit)? = null,
         onPasswordSubmit: ((PasswordEntryInput) -> String?)? = null,
@@ -231,7 +231,7 @@ class VaultComposeView(
     ) {
         if (ended) return
         clearEntryEditor()
-        editor = Editor(initial, editing, onShowQrCode, onShareKeystrokes, onManageTags, onViewDetails, onDelete, onPasswordSubmit, onEmailSubmit, submit)
+        editor = Editor(initial, editing, onShowQrCode, onShareKeystrokes, onViewDetails, onDelete, onPasswordSubmit, onEmailSubmit, submit)
     }
 
     /** Attaches password and email creation switchers to the currently owned [initial] creation form. */
@@ -410,7 +410,7 @@ class VaultComposeView(
                         if (failure == null) clearEntryEditor() else editError = failure
                     }
                 }
-            }, onDismiss = { clearEntryEditor() }, artwork = artwork, onManageTags = email.onManageTags, onViewDetails = email.onViewDetails, onDelete = email.onDelete, strings = emailStrings)
+            }, onDismiss = { clearEntryEditor() }, artwork = artwork,  onViewDetails = email.onViewDetails, onDelete = email.onDelete, strings = emailStrings)
         }
         val password = passwordEditor
         if (password != null) ForestTheme {
@@ -421,7 +421,7 @@ class VaultComposeView(
                         if (failure == null) clearEntryEditor() else editError = failure
                     }
                 }
-            }, onDismiss = { clearEntryEditor() }, errorText = editError, artwork = artwork, pickerStrings = pickerStrings, onManageTags = password.onManageTags, onViewDetails = password.onViewDetails, onExportArchive = password.onExportArchive, onDelete = password.onDelete)
+            }, onDismiss = { clearEntryEditor() }, errorText = editError, artwork = artwork, pickerStrings = pickerStrings,  onViewDetails = password.onViewDetails, onExportArchive = password.onExportArchive, onDelete = password.onDelete)
         }
         val request = editor
         if (request != null) ForestTheme {
@@ -431,7 +431,7 @@ class VaultComposeView(
                 onModeChanged = { editError = null },
                 onShowQrCode = request.onShowQrCode,
                 onShareKeystrokes = request.onShareKeystrokes,
-                onManageTags = request.onManageTags,
+
                 onViewDetails = request.onViewDetails,
                 onDelete = request.onDelete,
                 onSwitchToUriImport = onOpenUriImport?.let { open ->

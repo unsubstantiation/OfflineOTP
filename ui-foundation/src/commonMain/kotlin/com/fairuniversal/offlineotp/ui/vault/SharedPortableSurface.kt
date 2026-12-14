@@ -351,7 +351,7 @@ fun RenderSharedSurface(
                 confirm()
             },
             onDismiss = onDismiss,
-            error = dialog.message.ifEmpty { null }
+            error = dialog.message.ifEmpty { null }, busy = dialog.busy
         ))
         "about" -> SettingsSurfaceContent(SettingsSurface.About(
             version = rowValue("build").ifEmpty { rowValue("info") },
@@ -359,28 +359,19 @@ fun RenderSharedSurface(
             libraries = libraries,
             onOpenLink = { url -> onAction("link:$url") == null }
         ))
-        "autoLock" -> SettingsSurfaceContent(SettingsSurface.AutoLock(
-            inputKey = dialogKey,
-            currentSeconds = rowValue("seconds").toIntOrNull() ?: 0,
-            failed = dialog.message.isNotEmpty(),
-            onSave = { seconds, relockBackground ->
+        "autoLock" -> AutoLockSurfaceContent(dialog, dialogKey,
+            onSave = { seconds, background ->
                 surfaceActions.change("seconds", seconds.toString())
-                if (row("relockOnBackground") != null) {
-                    surfaceActions.change("relockOnBackground", if (relockBackground) "true" else "false")
-                }
+                surfaceActions.change("relockOnBackground", background.toString())
                 confirm()
-            },
-            onDismiss = onDismiss,
-            relockOnBackground = row("relockOnBackground")?.let { it.value == "true" || it.checked },
-            relockOnBackgroundLabel = strings.relockOnBackground,
-            strings = autoLockStrings
-        ))
+            }, onDismiss = onDismiss, strings = autoLockStrings,
+            relockOnBackgroundLabel = strings.relockOnBackground)
         "passwordChange" -> PasswordChangeSurfaceContent(PasswordChangeSurface.Form(
             inputKey = dialogKey,
             busy = dialog.busy,
             result = null,
             invalid = dialog.message.isNotEmpty(),
-            maxFieldChars = PortableInputBounds.MAX_TEXT_CHARS,
+            maxFieldChars = com.fairuniversal.offlineotp.ui.portable.PortableRekeyInput.MAX_PASSWORD_CHARS,
             requiresUnlock = false,
             errorText = dialog.message.ifEmpty { null },
             onSubmit = { current, next, confirmation ->
@@ -459,7 +450,7 @@ fun RenderSharedSurface(
             inputLabel = row("pin")?.title ?: "PIN",
             confirmLabel = dialog.confirmLabel,
             dismissLabel = dialog.dismissLabel,
-            maxLength = PortableInputBounds.MAX_TAG_CHARS,
+            maxLength = PortableInputBounds.MAX_SHORT_TEXT_CHARS,
             busy = dialog.busy,
             initialValue = "",
             error = dialog.message.ifEmpty { null },
@@ -486,39 +477,7 @@ fun RenderSharedSurface(
             },
             onDismiss = onDismiss
         ))
-        "tagEdit" -> {
-            val tagRows = rows.filter { it.key.startsWith("tag:") }
-            val currentCsv = rowValue("tags")
-            val currentSet = currentCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-            val states = LinkedHashMap<String, Boolean>()
-            val counts = LinkedHashMap<String, Int>()
-            for (tagRow in tagRows) {
-                val tag = tagRow.title
-                states[tag] = tagRow.checked || tag in currentSet
-                tagRow.value.toIntOrNull()?.let { counts[tag] = it }
-            }
-            for (tag in currentSet) {
-                if (tag !in states) states[tag] = true
-            }
-            EntryActionSurfaceContent(EntryActionSurface.Tags(
-                inputKey = dialogKey,
-                initialStates = states, busy = dialog.busy,
-                title = dialog.title,
-                confirmLabel = dialog.confirmLabel,
-                dismissLabel = dialog.dismissLabel,
-                maxTagChars = PortableInputBounds.MAX_TAG_CHARS,
-                tagCounts = counts,
-                errorText = dialog.message.ifEmpty { null },
-                dismissOnConfirm = false,
-                onTagCreated = {},
-                onSelectionConfirmed = { selectedStates ->
-                    val chosen = selectedStates.filterValues { it }.keys.joinToString(", ")
-                    surfaceActions.change("tags", chosen)
-                    confirm()
-                },
-                onDismiss = onDismiss
-            ))
-        }
+
         "sort" -> {
             val sortRows = rows.filter { it.key.startsWith("sort:") }
             ActionChooserSurfaceContent(ActionChooserSurface(
@@ -558,21 +517,9 @@ fun RenderSharedSurface(
                 error = dialog.message.ifEmpty { null }, allowDefaultGrouping = false,
                 onDismiss = onDismiss,
                 onSave = { selection ->
-                    surfaceActions.change("layout", selection.layout.name)
-                    surfaceActions.change("hideIssuer", if (selection.hideIssuer) "true" else "false")
-                    surfaceActions.change("showPreviousToken", if (selection.showPreviousToken) "true" else "false")
-                    surfaceActions.change("tokenGroupSize", (selection.tokenGroupSize ?: 3).toString())
-                    surfaceActions.change("showIndividualTimeouts", if (selection.showIndividualCountdowns) "true" else "false")
-                    surfaceActions.change("labelDisplay", selection.labelDisplay.name)
-                    surfaceActions.change("showThumbnails", if (selection.showThumbnails) "true" else "false")
-                    surfaceActions.change("labelSizeSp", selection.labelSizeSp.toString())
-                    surfaceActions.change("highlightToken", if (selection.highlightExpiringTokens) "true" else "false")
-                    surfaceActions.change("tapSingle", selection.tapSingle.name)
-                    surfaceActions.change("tapDouble", selection.tapDouble.name)
-                    surfaceActions.change("hideGlobalTimeout", if (selection.hideGlobalTimeout) "true" else "false")
-                    surfaceActions.change("tapToRevealTimeoutSeconds", selection.tapToRevealTimeoutSeconds.toString())
-                    surfaceActions.change("thumbnailSizeDp", selection.thumbnailSizeDp.toString())
-                    surfaceActions.change("focusSearchOnStart", if (selection.focusSearchOnStart) "true" else "false")
+                    com.fairuniversal.offlineotp.ui.portable.CardDisplayFields.values(selection).forEach { (key, value) ->
+                        surfaceActions.change(key, value)
+                    }
                     confirm()
                 }
             ))
@@ -631,29 +578,10 @@ fun RenderSharedSurface(
                 onDismiss = onDismiss
             ))
         }
-        "searchIncludes" -> {
-            val choiceRows = rows.filter { it.key.startsWith("choice:") }
-            val initialSelected = choiceRows.indices.filter { choiceRows[it].checked }.toSet()
-            ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(
-                inputKey = dialogKey,
-                title = dialog.title,
-                message = dialog.sections.firstOrNull()?.title.orEmpty(),
-                items = choiceRows.map { it.title },
-                confirmLabel = dialog.confirmLabel,
-                dismissLabel = dialog.dismissLabel,
-                initialSelected = initialSelected,
-                busy = dialog.busy,
-                error = dialog.message.ifEmpty { null },
-                onConfirm = { selected ->
-                    val mapped = selected.sorted().mapNotNull { idx ->
-                        choiceRows.getOrNull(idx)?.key?.removePrefix("choice:")
-                    }.joinToString(",")
-                    surfaceActions.change("selectedIndices", mapped)
-                    confirm()
-                },
-                onDismiss = onDismiss
-            ))
-        }
+        "searchIncludes" -> PreferenceChecklistSurfaceContent(dialog, dialogKey, onSelection = { selected ->
+            surfaceActions.change("selectedIndices", selected)
+            confirm()
+        }, onDismiss = onDismiss)
         "backupExportDialog" -> TransferSurfaceContent(TransferSurface.BackupExport(
             inputKey = dialogKey,
             busy = dialog.busy,
@@ -727,7 +655,7 @@ fun RenderSharedSurface(
         "sshBossImport" -> {
             val choiceRows = rows.filter { it.key.startsWith("sshBossSelect:") }
             val count = choiceRows.size.takeIf { it > 0 }
-            val keySelected = rowDetail("sshBossKey") == "Key selected"
+            val keySelected = rows.firstOrNull { it.key == "sshBossKey" }?.checked == true
             ImportSurfaceContent(ImportSurface.SshBoss(
                 inputKey = dialogKey,
                 busy = dialog.busy,
@@ -863,7 +791,6 @@ fun RenderSharedSurface(
                     issuer = rowValue("issuer"),
                     label = rowValue("label"),
                     hiddenLabel = rowValue("hiddenLabel"),
-                    tags = rowValue("tags"),
                     thumbnail = rowValue("thumbnail"),
                     account = accountFields,
                     identities = orderedIdentities
@@ -875,7 +802,6 @@ fun RenderSharedSurface(
                     surfaceActions.change("issuer", draft.issuer)
                     surfaceActions.change("label", draft.label)
                     surfaceActions.change("hiddenLabel", draft.hiddenLabel)
-                    surfaceActions.change("tags", draft.tags)
                     surfaceActions.change("thumbnail", draft.thumbnail)
                     draft.account.forEachIndexed { fIdx, field ->
                         surfaceActions.change("acctVal:$fIdx", field.value)
@@ -888,7 +814,7 @@ fun RenderSharedSurface(
                     confirm()
                 },
                 onDismiss = onDismiss,
-                onManageTags = { onAction("tags") },
+
                 onViewDetails = { onAction("details") },
                 onDelete = { onAction("delete") }
             ))
@@ -1031,7 +957,6 @@ fun RenderSharedSurface(
                 outgoingAuth = rowValue("outAuth").ifEmpty { "1" },
                 outgoingUser = rowValue("outUser"),
                 outgoingPassword = "",
-                tags = rowValue("tags"),
                 thumbnail = rowValue("thumbnail")
             ),
             editing = rowValue(VaultOperationSurfaces.editingKey) == "true",
@@ -1057,7 +982,6 @@ fun RenderSharedSurface(
                 surfaceActions.change("outAuth", draft.outgoingAuth)
                 surfaceActions.change("outUser", draft.outgoingUser)
                 surfaceActions.change("outPass", draft.outgoingPassword)
-                surfaceActions.change("tags", draft.tags)
                 surfaceActions.change("thumbnail", draft.thumbnail)
                 confirm()
             },
@@ -1070,7 +994,6 @@ fun RenderSharedSurface(
                 username = rowValue("username"),
                 password = "",
                 issuer = rowValue("issuer"),
-                tags = rowValue("tags"),
                 thumbnail = rowValue("thumbnail"),
                 note = rowValue("note")
             ),
@@ -1089,7 +1012,6 @@ fun RenderSharedSurface(
                 surfaceActions.change("username", draft.username)
                 surfaceActions.change("password", draft.password)
                 surfaceActions.change("note", draft.note)
-                surfaceActions.change("tags", draft.tags)
                 surfaceActions.change("thumbnail", draft.thumbnail)
                 confirm()
             },
@@ -1118,7 +1040,6 @@ fun RenderSharedSurface(
                     sshPort = rowValue("sshPort"),
                     sshUsername = rowValue("sshUsername"),
                     sshPassword = rowValue("sshPassword"),
-                    tags = rowValue("tags"),
                     thumbnail = rowValue("thumbnail")
                 ),
                 editing = editingEntry,
@@ -1133,7 +1054,7 @@ fun RenderSharedSurface(
                 } else {
                     null
                 },
-                onManageTags = { onAction("tags") },
+
                 onViewDetails = { onAction("details") },
                 onDelete = { onAction("delete") },
                 onSubmit = { draft ->
@@ -1153,7 +1074,6 @@ fun RenderSharedSurface(
                     surfaceActions.change("sshPort", draft.sshPort)
                     surfaceActions.change("sshUsername", draft.sshUsername)
                     surfaceActions.change("sshPassword", draft.sshPassword)
-                    surfaceActions.change("tags", draft.tags)
                     surfaceActions.change("thumbnail", draft.thumbnail)
                     surfaceActions.change("clearHiddenLabel", if (draft.clearHiddenLabel) "true" else "false")
                     surfaceActions.change("clearPin", if (draft.clearPin) "true" else "false")
@@ -1188,7 +1108,6 @@ fun RenderSharedSurface(
                         password = "",
                         issuer = rowValue("issuer"),
                         label = rowValue("label"),
-                        tags = rowValue("tags"),
                         thumbnail = rowValue("thumbnail"),
                         extraFields = extraFields,
                         customColumnsMode = rowValue("customColumnsMode") == "true",
@@ -1200,7 +1119,7 @@ fun RenderSharedSurface(
                     errorText = dialog.message.ifEmpty { null },
                     thumbnailNames = rowValue("thumbnailCatalog").split(",").filter { it.isNotEmpty() },
                     artwork = artwork,
-                    onManageTags = { onAction("tags") },
+
                     onViewDetails = { onAction("details") },
                     onExportArchive = { onAction("exportArchive") },
                     onDelete = { onAction("delete") },
@@ -1210,7 +1129,6 @@ fun RenderSharedSurface(
                         surfaceActions.change("password", draft.password)
                         surfaceActions.change("issuer", draft.issuer)
                         surfaceActions.change("label", draft.label)
-                        surfaceActions.change("tags", draft.tags)
                         surfaceActions.change("thumbnail", draft.thumbnail)
                         draft.extraFields.forEachIndexed { idx, field ->
                             surfaceActions.change("pwColVal:$idx", field.value)
@@ -1222,8 +1140,6 @@ fun RenderSharedSurface(
             }
             dialog.key.startsWith("details:") && rows.any { it.key.startsWith("emailDetail:") || it.key.startsWith("toggleEmailSecrets:") } -> {
                 val entryIdx = dialog.key.removePrefix("details:")
-                // The rows the email surface supplies are the whole list: no build shows a tags row here, and
-                // the "info:Tags" key this used to look for is emitted by nothing.
                 val detailRows = rows.filter { it.key.startsWith("emailDetail:") }
                     .map { detail -> PortableDetailRow(label = detail.title, value = detail.value) }
                 val toggleRow = rows.firstOrNull { it.key.startsWith("toggleEmailSecrets:") }

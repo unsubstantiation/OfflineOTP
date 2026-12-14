@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Dubbeltryck</string>
     <string name="settings_title_thumbnail_size_ask">Miniatyrbilds storlek</string>
     <string name="settings_title_split_group_size">Dela upp token med mellanrum</string>
-    <string name="settings_title_tag_functionality">Taggurvalsbeteende</string>
     <string name="settings_title_minimize_on_copy">Minimera appen efter kopiering av OTP</string>
     <string name="settings_title_search_includes">Sökbeteende</string>
     <string name="settings_title_label_highlight_token">Markera förfallande tokens</string>
@@ -134,7 +133,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Etikett</item>
         <item>Utfärdare</item>
-        <item>Taggar</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Automatiskt</item>
@@ -167,11 +165,6 @@
         <item>Dela inte upp</item>
         <item>Efter två tecken</item>
         <item>Efter tre tecken</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Visa alla poster som matchar <b>alla</b> av de markerade taggarna (eller)</item>
-        <item>Visa endast poster som matchar <b>alla</b> av de markerade taggarna (och)</item>
-        <item>Växla mellan taggar (låt bara en tagg väljas åt gången)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Krypterade säkerhetskopior</item>

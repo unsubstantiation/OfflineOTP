@@ -27,7 +27,7 @@ class VaultActions(
      */
     val onNextCounter: ((VaultCardState) -> Unit)? = null,
     /**
-     * Open the host's per-entry actions (edit, tags, thumbnail, delete, export). Null hides the
+     * Open the host's per-entry actions (edit, thumbnail, delete, export). Null hides the
      * action, which is how a partially migrated host avoids advertising what it cannot do.
      */
     val onEntryActions: ((VaultCardState) -> Unit)? = null,
@@ -43,9 +43,6 @@ class VaultActions(
     val onMoveDown: ((VaultCardState) -> Unit)? = null,
     val onQueryChange: (String) -> Unit = {},
     val onSelectCategory: (EntryListPresentation.Category) -> Unit = {},
-    val onToggleTag: (String) -> Unit = {},
-    val onToggleUntagged: () -> Unit = {},
-    val onCycleTagRule: (() -> Unit)? = null,
     val onClearFilters: () -> Unit = {},
     val onSelectSort: (Constants.SortMode) -> Unit = {},
     val onLock: () -> Unit = {},
@@ -143,9 +140,6 @@ class VaultActions(
         onMoveDown = onMoveDown?.let { action -> { if (isActive()) action(it) } },
         onQueryChange = { if (isActive()) onQueryChange(it) },
         onSelectCategory = { if (isActive()) onSelectCategory(it) },
-        onToggleTag = { if (isActive()) onToggleTag(it) },
-        onToggleUntagged = { if (isActive()) onToggleUntagged() },
-        onCycleTagRule = onCycleTagRule?.let { action -> { if (isActive()) action() } },
         onClearFilters = { if (isActive()) onClearFilters() },
         onSelectSort = { if (isActive()) onSelectSort(it) },
         onLock = { if (isActive()) onLock() }

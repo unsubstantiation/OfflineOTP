@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">दोहरा स्पर्श</string>
     <string name="settings_title_thumbnail_size_ask">थंबनेल का आकार</string>
     <string name="settings_title_split_group_size">स्पेस के साथ टोकन विभाजन</string>
-    <string name="settings_title_tag_functionality">टैग चयन व्यवहार</string>
     <string name="settings_title_minimize_on_copy">ओटीपी कॉपी करने के बाद ऐप को छोटा करें</string>
     <string name="settings_title_search_includes">व्यवहार खोज</string>
     <string name="settings_title_label_highlight_token">समाप्त होने वाले टोकन पर प्रकाश डालें</string>
@@ -116,7 +115,6 @@
     <string-array name="settings_entries_search_includes">
         <item>लेबल</item>
         <item>जारीकर्ता</item>
-        <item>टैग</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>स्वतः</item>
@@ -149,11 +147,6 @@
         <item>विभाजित मत करो</item>
         <item>दो वर्णों के बाद</item>
         <item>तीन वर्णों के बाद</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>चयनित टैग के <b>किसी भी</b> मिलान वाली सभी प्रविष्टियाँ दिखाएँ (या)</item>
-        <item>चयनित टैग के केवल <b>सभी</b> मिलान दर्ज करें (और)</item>
-        <item>टैग के बीच चयन करें (केवल एक टैग को एक बार में चुनने की अनुमति दें)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>कुटलिखित बैकअप</item>

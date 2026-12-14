@@ -29,7 +29,7 @@ Details worth knowing:
   next to the vault, never into `secrets.dat`, so sorting does not change the vault's bytes and an
   older desktop build still opens it. An unreadable or unknown stored value falls back to
   **Unsorted** instead of failing the unlock.
-- Sorting composes with the existing filters: search and the tag dropdown keep working inside the
+- Sorting composes with the existing filters: search keep working inside the
   chosen order, and switching back to **Unsorted** restores the vault order rather than freezing the
   previous sort.
 - The import ceiling matches the vault writer: `VaultJson.entriesToString` already rejects more than
@@ -61,33 +61,19 @@ vault that is already open.
 | Plain-text restore | **Restore plain-text backup…** imported a legacy unencrypted JSON file through `PlainTextBackupDecoder` | No plain-text path at all | Removed on all clients — only **Full Encrypted Backup** and **OpenPGP** remain; the decoder, task, and warning strings are deleted |
 
 Merging follows Android's branch exactly: an entry the vault already holds is not duplicated and
-keeps its counters, usage metadata and tags, the imported entries come first, and a backup whose
+keeps its counters, usage metadata, the imported entries come first, and a backup whose
 entries collide with the current ones is rejected rather than silently collapsing two accounts. In a
 replace the entries the backup drops are zeroized, as a fresh unlock would do.
 
 ### One suspected difference that turned out not to exist
 
-`EntriesCardAdapter.setCategory`/`filterByTags` call `clearFilter()`, which reads like "a tab or tag
-change drops the search". It does not: `clearFilter()` only discards the in-flight `Filter` object,
-while the query stays in `EntryListPresentation` and `refreshTags()` re-runs it against the new
-category and tag set. The sandbox check *the adapter keeps a live search across tag and sort
-refreshes* asserts exactly that. An early attempt to make the desktop drop the search on a tab or tag
-change was reverted, and both clients now keep a live search across tab, tag and sort changes; the
-desktop test `aLiveSearchSurvivesTabAndTagChangesLikeAndroid` pins the shared rule.
+Search remains active across category and sort changes. Entry tags and their filters
+have been removed from all clients; they are no longer part of the parity contract.
 
 ## Deliberately left alone
 
-- **Tag drawer versus tag dialog.** Android offers AND/OR combination of several tags, a "no tags"
-  filter and the search-includes-tag preference. The desktop client now has the same multi-tag
-  filter: `TagDialog.promptFilter` is a multi-select panel with `OR`/`AND`/`SINGLE` modes plus the
-  untagged choice, wired through `MainWindow` to `DesktopVaultState.applyTagFilter` over the shared
-  `EntryTagFilter`. (An earlier version of this document claimed multi-tag combination had no
-  desktop equivalent; that was stale.) What remains Android-only is the *search-includes-tag*
-  preference — see the next item.
-- **Search fields.** Android lets you choose whether search covers labels, issuers and tags; the
-  desktop client always searches all three. The preference lives in Android's settings, which the
-  desktop client deliberately does not read or edit. (The live search itself, and its survival
-  across tab, tag and sort changes, is identical — see above.)
+- **Search fields.** Search covers the selected label and issuer fields. There is no
+  tag field or tag-selection preference.
 - **OpenSSH-key keystroke output.** Android's SSH popup can type the key through NFC or a YubiKey in
   OTP mode via `menu_send_keystrokes`. The desktop client has no hardware keystroke path (it
   supports PC/SC OATH only), which the README lists as out of scope.
@@ -113,7 +99,6 @@ rules both clients need now live in `:core` and both shells call them:
 | Shared helper (`:core`) | What it owns | Used by |
 | --- | --- | --- |
 | `Utilities/EntryUsage` | the last-used/frequency stamp of one use (`recordUse`), the stamp a new or imported entry gets (`markImported`), and the one-step HOTP advance with its ceiling (`advanceHotp`) | Android `EntriesCardAdapter`, `ManualEntryDialog`, `MainActivity`; desktop `EntryEditor` |
-| `Database/EntryTagFilter` | the tag selection rule (AND/OR, tagless switch) and the tag-name ordering both clients list | Android `TagsAdapter`; desktop `DesktopVaultState`, `MainWindow`, `TagDialog`; `EntryList` itself |
 | `Utilities/VaultRestoreMerge` | the merge-or-replace plan a restore applies: imports first, entries the vault already holds kept as they are, duplicates destroyed rather than duplicated | Android `VaultRestoreOperation`; desktop `BackupCoordinator` |
 | `EntryListPresentation.categoryOf` | the entry kind → tab mapping (the projection's `matches` now uses it too) | Android `showEntryCategory`; desktop `MainWindow.addEntry` |
 | `Entry.hasOtpUri()` | whether an entry has an `otpauth://` form at all | Android QR popup visibility and `showQRCode`; desktop `QrCodeImage` |
@@ -123,7 +108,7 @@ The shells keep what is genuinely platform-specific — dialog rendering, file c
 `Filter` plumbing, the desktop's synchronous projection, the desktop-only mOTP PIN field — and
 nothing else repeats a shared rule.
 `scripts/tests/test_shared_client_logic.py` fails the build if a shell re-implements any of these
-(tag `containsAll` predicates, `getUsedFrequency() + 1` counting, the HOTP ceiling literal, a
+(`getUsedFrequency() + 1` counting, the HOTP ceiling literal, a
 hand-built merge list, a per-type `Entry(...)` construction in a dialog) or stops calling the shared
 helper.
 
@@ -172,8 +157,7 @@ reinterpretation:
 | Rule | Shared source | iOS port | Pinned by |
 | --- | --- | --- | --- |
 | Entry kind → tab, and the tab order and titles | `EntryListPresentation.Category`/`categoryOf`, Android's `tab_*` strings, desktop's `categoryTitle` | `EntryCategory` | `EntryListProjectionTests`, `test_ios_app.py` |
-| Search over labels, issuers and tags; a live search survives tab, tag and sort changes | `EntryList.getFilteredEntries`, `EntryListPresentation.refreshTags` | `EntryListProjection.matchesSearch`, `visibleIndices` | `EntryListProjectionTests` |
-| Tag selection (any/all/one) and tag-name order | `EntryTagFilter.matches`/`sortedNames` | `EntryTagFilter` | `EntryListProjectionTests`, `test_ios_app.py` |
+| Search over labels and issuers; a live search survives category and sort changes | `EntryList.getFilteredEntries`, `EntryListPresentation` | `EntryListProjection.matchesSearch`, `visibleIndices` | `EntryListProjectionTests` |
 | The five orders, stable ties, `unsorted` restoring the vault order | `EntryList.sortEntries` and its comparators | `EntryListProjection.ordered` | `EntryListProjectionTests` |
 | The sort preference is a client preference, stored as `ui_sort_mode` | `VaultController.SORT_MODE_KEY` | `SortMode.settingsKey` in `vault.properties.plist` | `VaultStoreTests`, `test_ios_app.py` |
 | A use stamps `last_used` and adds one to `used_frequency`; an import stamps only; a step is one counter below `MAX_COUNTER` | `EntryUsage` | `EntryUsage` | `EntryUsageTests`, `test_ios_app.py` |
@@ -181,7 +165,7 @@ reinterpretation:
 | A concealed entry shows no code and offers no copy; a reveal is vault data | Android `privacyButton`/`EntriesCardAdapter`, desktop `EntryEditor.setDetailsVisible` | `VaultStore.code(for:)`, `setDetailsVisible` | `VaultStoreTests` |
 | A removal asks by name | `dialog_msg_confirm_delete`, desktop `MainWindow` | `EntryListView` alert | `EntryListView` |
 | `otpauth://` parsing, in both directions, with the same refusals | `OtpUriParser`, `ValidatedOtp.create`, `OtpParseError` | `OtpUri` | `OtpUriTests`, `test_ios_app.py` |
-| An entry's QR payload and its field order (`secret`, `issuer`, `counter`, `period` when not 30, `digits` when not 6, `algorithm` when not SHA1, then `tags`), `%20` never `+` | `Entry.toUriString` | `OtpUri.uri(for:)` | `OtpUriTests`, `test_ios_app.py` |
+| An entry's QR payload and its field order (`secret`, `issuer`, `counter`, `period` when not 30, `digits` when not 6, `algorithm` when not SHA1), `%20` never `+` | `Entry.toUriString` | `OtpUri.uri(for:)` | `OtpUriTests`, `test_ios_app.py` |
 | The logo name an entry stores is resolved from its issuer (exact, alias, whole word, default), so the other clients show the same mark | `ThumbnailCatalog.resolveName`, `Entry.initialize`, `Entry.setThumbnailFromIssuer` | `ThumbnailCatalog`, used by `EntryDraft` and `OtpUri.entry` | `ThumbnailCatalogTests`, `test_ios_app.py` |
 | A QR payload is classified before it is parsed; a migration export is named, not guessed at | `QrImport.classify` | `QrPayload.classify` | `OtpUriTests` |
 | A backup is dated (`otp_accounts_<yyyy-MM-dd_HH-mm-ss>.json.aes`) with ASCII digits | `BackupFileNames` | `BackupFileNames` | `BackupRestoreTests`, `test_ios_app.py` |
@@ -190,7 +174,7 @@ reinterpretation:
 | A second account from a known issuer asks **Issuer already exists** / **Add anyway** before it is added | Android `showDuplicateIssuerConfirmation`, `dialog_msg_duplicate_issuer`, desktop `DuplicateIssuerPolicy` | `VaultStore.importUri`/`importPayload` and `ImportOutcome` | `VaultStoreTests`, `test_ios_app.py` |
 | The vault key is released by the platform after a biometric check, never derived from anything stored on the device: the file, the KDF and the password are unchanged | iOS `KeychainBiometricKeyStore`, Android `BiometricKeyStore` | `VaultStore.unlockWithBiometrics` (iOS), `AuthenticateActivity` + `BiometricKeyStore` (Android) | `BiometricUnlockTests` / `test_ios_app.py` (iOS), `test_manifest_source_policy.py` + manual enrollment + `BiometricKeyStore` instrumentation (Android) |
 | mOTP is `MD5(step + seed + PIN)` in a 10-second step (`step = epoch/10 + offset`, first 6 hex digits) | `TokenCalculator.MOTP` (MD5) | `TokenCalculator.motp` (`Insecure.MD5`, with CodeQL `weak-sensitive-data-hashing` suppression — MD5 is required by the mOTP spec, not a password hash) | `TokenVectorTests.testMOTPVectors` (`693ae2`/`0ebf99`/`20bba6`), `EntryDraftTests.testAnMOTPEntryStoresTheHexSeedAsTextAndOnlyWritesANonEmptyPin`, `token-vectors.json` |
-| Two entries are the same account when their kind, token parameters, seed, name, issuer and SSH target match — the usage stamp, counters of use, tags and reveal state are metadata | `Entry.equals`/`hashCode` | `Entry.==`/`hash(into:)` | `VaultStoreTests`, `test_ios_app.py` |
+| Two entries are the same account when their kind, token parameters, seed, name, issuer and SSH target match — the usage stamp, counters of use and reveal state are metadata | `Entry.equals`/`hashCode` | `Entry.==`/`hash(into:)` | `VaultStoreTests`, `test_ios_app.py` |
 | A Google Authenticator export is read code by code and written only when every code of it has arrived; a repeated or foreign code is refused without ending it, and an identical account is skipped | `GoogleAuthenticatorMigration`, `MigrationBatchCollector`, Android's `google_import_*` strings, `EntriesCardAdapter.importEntries` | `MigrationPayload`, `MigrationBatchCollector`, `MigrationWording`, `VaultStore.addMigrationImportCode`/`confirmMigrationImport` | `MigrationImportTests`, `VaultStoreTests`, `test_ios_app.py` |
 
 One difference was removed rather than documented: Android could unlock the vault with a four-digit
@@ -223,7 +207,7 @@ verification limits, not a design gap: native builds/interop run in CI, and expo
 
 ### Fixed: entry edits now reliably autosave
 
-All three clients autosave on entry edits (issuer, label, secret parameters, tags, SSH
+All three clients autosave on entry edits (issuer, label, secret parameters, SSH
 connection) — the vault file is written before the in-memory list is published, so a failed
 write leaves the previous entry unchanged. On Android the edit path previously mutated the live
 entry outside the vault lock and relied on a two-step callback; if the session changed between
@@ -242,13 +226,13 @@ Both mobile clients now have an optional **biometric** quick unlock — **Face I
 
 The desktop OTP card showed the **Type** (`TOTP` etc) alongside the token, even though the kind is already implied by the tab and is editable only in the edit dialog — Android never showed it on the card. The desktop `EntryCards` detail row now omits the OTP type (non-OTP kinds still label the card as `Secure note`/`SSH key` etc), matching Android's `component_card_*` which has no type row.
 
-Both clients also gain an editable **Hidden label** (`hidden_label` in the vault JSON, after `tags`): it behaves exactly like **Label** — up to 1024 characters, included in **Label** search, persisted through save/restore/QR and in `Entry.equals`/`hashCode` — but is only shown when the OTP entry is revealed (`areDetailsVisible`/`details_visible`). On Android it is a second row in `dialog_manual_entry` (`manual_hidden_label`, `label_hidden_label`) and an italic `textViewHiddenLabel` in the three card layouts (`component_card_default/compact/full`), hidden otherwise; on desktop it is a row in `EntryDialog` and appended to the title (`Issuer – Label – Hidden label`) when revealed; on iOS it is `Entry.hiddenLabel` in `canonicalFieldOrder` after `tags`, offered in `EntryDraft` and in `EntryListProjection` search. For `NOTE`/`SSH_KEY` the field is hidden and forced empty, as those kinds have no OTP visibility.
+Both clients also gain an editable **Hidden label** (`hidden_label` in the vault JSON): it behaves exactly like **Label** — up to 1024 characters, included in **Label** search, persisted through save/restore/QR and in `Entry.equals`/`hashCode` — but is only shown when the OTP entry is revealed (`areDetailsVisible`/`details_visible`). On Android it is a second row in `dialog_manual_entry` (`manual_hidden_label`, `label_hidden_label`) and an italic `textViewHiddenLabel` in the three card layouts (`component_card_default/compact/full`), hidden otherwise; on desktop it is a row in `EntryDialog` and appended to the title (`Issuer – Label – Hidden label`) when revealed; on iOS it is `Entry.hiddenLabel` in `canonicalFieldOrder`, offered in `EntryDraft` and in `EntryListProjection` search. For `NOTE`/`SSH_KEY` the field is hidden and forced empty, as those kinds have no OTP visibility.
 
 ### 2026-11-06 pass: full cross-app feature parity across Android, Desktop, and iOS
 
 Every remaining cross-client capability gap that did not depend on OS-exclusive hardware APIs was closed across `:core`, `:desktop`, `OfflineOTPKit`, and `ios/App`:
 
 - **Vault security everywhere**: `PasswordVault.changePassword` (in both `:core` and `OfflineOTPKit`) re-keys `secrets.dat` under fresh Argon2id + AES-256-GCM parameters with `.bck` + settings rollback on failure. Desktop (`MainWindow`) gained **Lock vault** (`Ctrl+L`), **Unlock vault…**, **Change vault password…**, **Auto-lock timeout…** (`ui_inactivity_lock_seconds` via `ScreenTimerController`), and **30-second clipboard auto-clear**; iOS (`SettingsView` + `OfflineOTPApp`) gained **Change vault password** (updating Keychain biometric unlock when enabled) and **Auto-lock after inactivity**.
-- **Desktop URI import & multi-tag filtering**: `BackupCoordinator.importQrPayload` + `BackupDialogs.importOtpUri` add pasted `otpauth://` and multi-part `otpauth-migration://` text link imports, and `MultiTagFilterPanel` (`Filter by tags…` / `Multiple tags…`) adds `OR` / `AND` / `SINGLE` + `Untagged` multi-tag filtering.
-- **Full 9-kind credential & backup parity on iOS**: `OfflineOTPKit` gained `SshMaterial.swift`, `PasswordCredentials.swift`, and `EmailCredentials.swift`, and `ios/App` gained full SSH key creation/editing/copying, visible wrapped secure notes, `PASSWORD` & `EMAIL` detail sheets, `PASSWORD_ARCHIVE` export, manual FairEmail-compatible email account creation, `TagEditorSheet` (`Tags…` on all 9 kinds), manual reordering (`Move up` / `Move down` / `.onMove`), OpenPGP `.json.gpg` backup & restore UI, Browser Password CSV import, FairEmail `.json`/gzip/`.efb` import & export, Thunderbird CSV import & export, and offline About metadata.
+- **Desktop URI import**: `BackupCoordinator.importQrPayload` + `BackupDialogs.importOtpUri` add pasted `otpauth://` and multi-part `otpauth-migration://` text link imports.
+- **Full 9-kind credential & backup parity on iOS**: `OfflineOTPKit` gained `SshMaterial.swift`, `PasswordCredentials.swift`, and `EmailCredentials.swift`, and `ios/App` gained full SSH key creation/editing/copying, visible wrapped secure notes, `PASSWORD` & `EMAIL` detail sheets, `PASSWORD_ARCHIVE` export, manual FairEmail-compatible email account creation, manual reordering (`Move up` / `Move down` / `.onMove`), OpenPGP `.json.gpg` backup & restore UI, Browser Password CSV import, FairEmail `.json`/gzip/`.efb` import & export, Thunderbird CSV import & export, and offline About metadata.
 

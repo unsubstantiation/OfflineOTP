@@ -19,6 +19,10 @@ data class VaultPreferenceStrings(
     val labelDisplay: String = "Label display",
     val labelSize: String = "Label size",
     val hideIssuer: String = "Hide issuer",
+    val issuerHidden: String = "Issuer titles hidden while concealed.",
+    val issuerShown: String = "Issuer titles shown while concealed.",
+    val backupTimestampIncluded: String = "Backup filenames will include timestamps.",
+    val backupTimestampOmitted: String = "Backup filenames will omit timestamps.",
     val showPreviousToken: String = "Show previous code",
     val showIndividualTimeouts: String = "Show individual countdown timers",
     val showThumbnails: String = "Show entry thumbnails",
@@ -62,7 +66,6 @@ data class VaultPreferenceStrings(
     val searchIntro: String = "Choose which entry fields match when searching the vault.",
     val searchAccount: String = "Account",
     val searchIssuer: String = "Issuer",
-    val searchTags: String = "Tags",
     val searchSelectionError: String = "Select at least one search field.",
     val searchSavedMessage: String = "Search fields updated.",
     /** The one failure sentence every preference write shows when the setting could not be persisted. */
@@ -76,6 +79,7 @@ data class VaultPreferenceStrings(
     val sortLastUsed: String = "Last used",
     val sortMostUsed: String = "Most used",
     val sortSelected: (String) -> String = { title -> "✓ $title" },
+    val sortSaved: (String) -> String = { title -> "Sorted by ${title.lowercase()}" },
 
     val done: String = "Done",
     val close: String = "Close",

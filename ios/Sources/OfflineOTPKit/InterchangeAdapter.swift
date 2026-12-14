@@ -33,7 +33,6 @@ public enum OtpParseError: String, Error, Equatable {
     case invalidParameters = "INVALID_PARAMETERS"
     case invalidAlgorithm = "INVALID_ALGORITHM"
     case textTooLong = "TEXT_TOO_LONG"
-    case tooManyTags = "TOO_MANY_TAGS"
 
     /// A sentence for the form. It never repeats the user's input back, so a wrong link cannot put a
     /// secret on screen next to an error.
@@ -53,8 +52,8 @@ public enum OtpParseError: String, Error, Equatable {
             return "That link has an invalid period, digit count or counter."
         case .invalidAlgorithm:
             return "That link uses an unsupported hash algorithm."
-        case .textTooLong, .tooManyTags:
-            return "That link carries too much text or too many tags."
+        case .textTooLong:
+            return "That link carries too much text."
         }
     }
 }
@@ -63,9 +62,9 @@ public enum OtpParseError: String, Error, Equatable {
 /// Transitional parsed-value DTO. No native URI parser or serializer.
 public struct OtpUri: Equatable {
     public init(kind: EntryKind, secret: [UInt8], period: Int, digits: Int, counter: Int64,
-                issuer: String, label: String, algorithm: OtpHashAlgorithm, tags: [String]) {
+                issuer: String, label: String, algorithm: OtpHashAlgorithm) {
         self.kind = kind; self.secret = secret; self.period = period; self.digits = digits
-        self.counter = counter; self.issuer = issuer; self.label = label; self.algorithm = algorithm; self.tags = tags
+        self.counter = counter; self.issuer = issuer; self.label = label; self.algorithm = algorithm
     }
 
     public let kind: EntryKind
@@ -77,7 +76,6 @@ public struct OtpUri: Equatable {
     public let issuer: String
     public let label: String
     public let algorithm: OtpHashAlgorithm
-    public let tags: [String]
 
 }
 

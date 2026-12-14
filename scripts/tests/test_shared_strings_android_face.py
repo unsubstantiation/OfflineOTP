@@ -85,7 +85,7 @@ ANDROID_FACE = {
         "the first-run wizard, mapped under a shorter name"),
     "HardwareEnrollmentStrings": (
         CONCRETE,
-        "HardwareEnrollmentComposeView passes the title, the warning, the PIN label and the confirm "
+        "HardwareConsentFlowContent passes translated title, warning, PIN label and confirm "
         "label, and every host call passes busy = false, result = null, so no defaulted word is drawn"),
     "EntryCopyStrings": (
         CONCRETE,

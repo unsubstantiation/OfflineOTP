@@ -38,20 +38,20 @@ class PortableInterchangeCodecTest {
         assertEquals("UNSUPPORTED_FORMAT", codec.csv(data, false).error)
     }
     @Test fun provisioningDecodesExactlyOnceAndOwnsItsSeed() {
-        val reply = codec.otp("otpauth://hotp/Acme:alice%2Bwork?secret=$seed&counter=42&issuer=Acme&tags=work&tags=mail")
+        val reply = codec.otp("otpauth://hotp/Acme:alice%2Bwork?secret=$seed&counter=42&issuer=Acme")
         val account = reply.value!!
         assertEquals(EntryRecordKind.HOTP, account.kind); assertEquals(42L, account.counter)
-        assertEquals("alice+work", account.label); assertEquals(listOf("work", "mail"), account.tags)
+        assertEquals("alice+work", account.label)
         val copy = account.copySecret(); account.destroy(); assertTrue(copy.any { it != 0.toByte() }); copy.fill(0)
         assertFalse(reply.toString().contains(seed)); assertFalse(account.toString().contains("alice"))
     }
     @Test fun sharedProvisioningExportPreservesFieldOrderAndPercentEncoding() {
-        val parsed = codec.otp("otpauth://hotp/alice%2Bwork?secret=$seed&counter=42&issuer=Acme%20Inc&digits=8&algorithm=SHA256&tags=a%26b").value!!
+        val parsed = codec.otp("otpauth://hotp/alice%2Bwork?secret=$seed&counter=42&issuer=Acme%20Inc&digits=8&algorithm=SHA256").value!!
         val bytes = parsed.copySecret()
         try {
             val exported = ProvisioningCodec.encode(parsed.kind.name, bytes, parsed.period, parsed.digits, parsed.counter,
-                parsed.issuer, parsed.label, parsed.algorithm.name, parsed.tags)!!
-            assertTrue(exported.startsWith("otpauth://hotp/alice%2Bwork?secret=$seed&issuer=Acme%20Inc&counter=42&digits=8&algorithm=SHA256&tags=a%26b"))
+                parsed.issuer, parsed.label, parsed.algorithm.name)!!
+            assertTrue(exported.startsWith("otpauth://hotp/alice%2Bwork?secret=$seed&issuer=Acme%20Inc&counter=42&digits=8&algorithm=SHA256"))
             val reopened = codec.otp(exported).value!!
             assertEquals(parsed.label, reopened.label); assertEquals(parsed.counter, reopened.counter); reopened.destroy()
         } finally { bytes.fill(0); parsed.destroy() }

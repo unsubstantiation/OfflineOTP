@@ -31,7 +31,8 @@ fun AppearanceDialog(
     onSave: (theme: String, blackInAuto: Boolean) -> Unit,
     onDismiss: () -> Unit,
     strings: AppearanceStrings = AppearanceStrings(),
-    error: String? = null
+    error: String? = null,
+    busy: Boolean = false
 ) {
     val normalized = remember(inputKey) {
         when (current.trim().lowercase()) {
@@ -48,7 +49,8 @@ fun AppearanceDialog(
         onDismiss = onDismiss,
         dismissLabel = strings.cancel,
         confirmLabel = strings.save,
-        onConfirm = { onSave(selected, selected == "system" && blackAuto) },
+        onConfirm = { if (!busy) onSave(selected, selected == "system" && blackAuto) },
+        confirmEnabled = !busy,
         message = error,
         content = {
             val options = listOf(
@@ -60,14 +62,16 @@ fun AppearanceDialog(
             for ((value, label) in options) {
                 ForestTextAction(
                     text = if (value == selected) strings.selected(label) else label,
-                    onClick = { selected = value }
+                    enabled = !busy,
+                    onClick = { if (!busy) selected = value }
                 )
             }
             if (selected == "system") {
                 SharedToggleRow(
                     label = strings.blackInSystemDark,
                     checked = blackAuto,
-                    onCheckedChange = { blackAuto = it }
+                    enabled = !busy,
+                    onCheckedChange = { if (!busy) blackAuto = it }
                 )
             }
         }

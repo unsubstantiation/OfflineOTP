@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">مسح رمز الكيو آر</string>
     <string name="button_save">حفظ</string>
-    <string name="button_new_tag">علامة جديدة</string>
-    <string name="button_all_tags">كافة العلامات</string>
-    <string name="button_no_tags">بدون علامات</string>
     <string name="button_qr_from_image">رمز كيو آر مِن صورة</string>
     <string name="button_accept">Accept</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">المصدر</string>
     <string name="label_label">تسمية</string>
     <string name="label_algorithm">‮خوارزمية</string>
-    <string name="label_tags">علامات</string>
     <string name="label_advanced">خيارات المتقدمة</string>
     <!-- Drawer -->
-    <string name="drawer_open">عرض العلامات</string>
-    <string name="drawer_close">إخفاء العلامات</string>
     <!-- Menu -->
     <string name="menu_main_about">عن التطبيق</string>
     <string name="menu_main_backup">النسخ الإحتياطي</string>

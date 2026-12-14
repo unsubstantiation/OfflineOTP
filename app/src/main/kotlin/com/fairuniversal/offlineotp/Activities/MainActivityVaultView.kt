@@ -4,7 +4,6 @@ import android.widget.FrameLayout
 import android.view.ViewGroup
 import com.fairuniversal.offlineotp.View.AndroidIssuerArtwork
 import com.fairuniversal.offlineotp.View.AndroidCardCommand
-import com.fairuniversal.offlineotp.Utilities.applyTagBehavior
 import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
@@ -19,7 +18,6 @@ import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
-import com.fairuniversal.offlineotp.Utilities.Constants.SortMode
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 
@@ -112,15 +110,11 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             onSelectCategory = { category -> controller.setCategory(category) },
             onSelectSort = {
                 saveSortMode(it); controller.setSortMode(it)
-                if ((it == SortMode.LAST_USED || it == SortMode.MOST_USED) && !settings!!.getUsedTokensDialogShown()) showUsedTokensDialog()
+                if (com.fairuniversal.offlineotp.ui.portable.SortPresentation.needsUsageNotice(it.name, settings!!.getUsedTokensDialogShown())) showUsedTokensDialog()
             },
-            onToggleTag = { tag -> toggleSharedTag(tag) },
-            onToggleUntagged = { toggleSharedTag(null) },
-            onCycleTagRule = {
-                val rules = Constants.TagFunctionality.values()
-                settings!!.applyTagBehavior(this, rules[(settings!!.getTagFunctionality().ordinal + 1) % rules.size])
-                controller.filterByTags(tagsDrawerAdapter?.getActiveTags().orEmpty())
-            },
+
+
+
             onClearFilters = { clearSharedFilters() },
             onAddEntry = { controller.openCreationForCategory() },
             onCopyToken = { published.perform(it.id, AndroidCardCommand.COPY) },
@@ -141,30 +135,9 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
     }
 
 
-    /** Tag semantics match the former drawer; the shared chips own all visible controls. */
-    internal fun MainActivity.toggleSharedTag(tag: String?) {
-        val tags = tagsDrawerAdapter ?: return
-        if (tag != null && tag !in tags.getTags()) return
-        val single = settings!!.getTagFunctionality() == Constants.TagFunctionality.SINGLE
-        val selected = if (tag == null) settings!!.getNoTagsToggle() else tags.getActiveTags().contains(tag)
-        if (single) {
-            tags.getTags().forEach { settings!!.setTagToggle(it, false); tags.setTagState(it, false) }
-            settings!!.setNoTagsToggle(false)
-        }
-        settings!!.setAllTagsToggle(false)
-        if (tag == null) settings!!.setNoTagsToggle(single || !selected)
-        else { settings!!.setTagToggle(tag, single || !selected); tags.setTagState(tag, single || !selected) }
-        adapter?.filterByTags(tags.getActiveTags())
-    }
-
-
     internal fun MainActivity.clearSharedFilters() {
-        val tags = tagsDrawerAdapter ?: return
-        settings!!.setAllTagsToggle(true)
-        settings!!.setNoTagsToggle(true)
-        tags.getTags().forEach { settings!!.setTagToggle(it, true); tags.setTagState(it, true) }
         setFilterString("")
-        adapter?.filterByTags(tags.getActiveTags())
+        adapter?.refreshSearch()
     }
 
 

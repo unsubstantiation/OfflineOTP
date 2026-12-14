@@ -13,7 +13,7 @@ data class ManualEntryInput(
     val digits: String = "6", val timing: String = "30",
     val algorithm: TokenCalculator.HashAlgorithm = TokenCalculator.HashAlgorithm.SHA1,
     val pin: String = "", val publicKey: String = "", val hiddenLabel: String = "",
-    val tags: String = "", val sshHost: String = "", val sshPort: String = "",
+    val sshHost: String = "", val sshPort: String = "",
     val sshUser: String = "", val sshPassword: String = "",
     /** Null means automatic on creation, preserve current artwork on edit. Default means letter tile. */
     val thumbnailName: String? = null,
@@ -50,7 +50,6 @@ data class ManualEntryInput(
             sshConnection = if (type == Entry.OTPType.SSH_KEY)
                 SshConnection.of(sshHost, SshConnection.port(sshPort), sshUser,
                     if (clearSshPassword) "" else sshPassword.ifEmpty { existing?.getSshConnection()?.password.orEmpty() }) else null,
-            tags = ArrayList(tags.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()),
             hiddenLabel = if (clearHiddenLabel) "" else hiddenLabel.ifEmpty { existing?.getHiddenLabel().orEmpty() }, newEntry = existing == null
         ).also { replacement ->
             if (existing != null) {
@@ -88,7 +87,7 @@ data class ManualEntryInput(
             return ManualEntryInput(type = entry.getType(), issuer = entry.getIssuer(), label = entry.getLabel(),
                 digits = entry.getDigits().toString(),
                 timing = if (entry.isCounterBased()) entry.getCounter().toString() else entry.getPeriod().toString(),
-                algorithm = entry.getAlgorithm(), tags = entry.getTags().joinToString("\n"),
+                algorithm = entry.getAlgorithm(),
                 thumbnailName = entry.getThumbnailName(),
                 sshHost = connection?.host.orEmpty(), sshUser = connection?.username.orEmpty(),
                 sshPort = connection?.port?.takeIf { it != 0 }?.toString().orEmpty())

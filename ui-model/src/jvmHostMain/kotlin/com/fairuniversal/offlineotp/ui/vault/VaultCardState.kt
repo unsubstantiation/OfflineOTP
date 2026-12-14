@@ -21,7 +21,6 @@ data class VaultCardState(
     val issuer: String,
     val label: String,
     val thumbnailName: String,
-    val tags: List<String> = emptyList(),
     /** Grouped for display; null when the entry has no code or the PIN is still missing. */
     val token: String? = null,
     /** Previous step's code, dimmed under the current one when the layout shows it. */

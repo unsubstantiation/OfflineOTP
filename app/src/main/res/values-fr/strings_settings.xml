@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Appui double</string>
     <string name="settings_title_thumbnail_size_ask">Taille des miniatures</string>
     <string name="settings_title_split_group_size">Séparer le jeton avec des espaces</string>
-    <string name="settings_title_tag_functionality">Comportement de la sélection par étiquette</string>
     <string name="settings_title_minimize_on_copy">Minimiser l\'appli après la copie du jeton OTP</string>
     <string name="settings_title_search_includes">Comportement de la recherche</string>
     <string name="settings_title_label_highlight_token">Surligner les jetons qui vont expirer</string>
@@ -122,7 +121,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Étiquette</item>
         <item>Émetteur</item>
-        <item>Étiquettes</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Auto</item>
@@ -155,11 +153,6 @@
         <item>Ne pas séparer</item>
         <item>Après deux caractères</item>
         <item>Après trois caractères</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Afficher les entrées correspondant à <b>au moins une</b> des étiquettes sélectionnées (ou)</item>
-        <item>Afficher les entrées correspondant à <b>toutes</b> les étiquettes sélectionnées (et)</item>
-        <item>Basculer entre les étiquettes (autorise seulement une étiquette à être sélectionnée à la fois)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Sauvegardes chiffrées</item>

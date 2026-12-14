@@ -46,20 +46,16 @@ fun VaultScreen(
         focusSearchOnStart = appearance.focusSearchOnStart, onQuery = actions.onQueryChange,
         tabs = state.categories.map { strings.categoryCount(it.category, it.count) to it.selected },
         onTab = { index -> state.categories.getOrNull(index)?.let { actions.onSelectCategory(it.category) } },
-        tags = state.tags.map { strings.tagCount(it.name, it.count) to it.selected },
-        onTag = { index -> state.tags.getOrNull(index)?.let {
-            if (it.isUntagged) actions.onToggleUntagged() else actions.onToggleTag(it.name)
-        } },
-        tagRule = actions.onCycleTagRule?.let {
-            VaultScreenAction(strings.tagRuleTitle(state.filter.tagFunctionality), strings.tagRuleDescription, it)
-        },
-        clearFilters = if (state.filter.hasTagFilter || state.filter.hasQuery)
+
+
+
+        clearFilters = if (state.filter.hasQuery)
             VaultScreenAction(strings.clearFilters, strings.clearFiltersDescription, actions.onClearFilters) else null,
         sortLabel = strings.sortAction,
         sortOptions = state.sortOptions.map { strings.sortTitle(it.mode) to it.selected },
         onSort = { index -> state.sortOptions.getOrNull(index)?.let { actions.onSelectSort(it.mode) } },
         emptyTitle = state.emptyTitle, emptyMessage = state.emptyDescription,
-        emptyAction = if (!state.filter.hasQuery && !state.filter.hasTagFilter)
+        emptyAction = if (!state.filter.hasQuery)
             actions.onAddEntry?.let { VaultScreenAction(addLabel, invoke = it) } else null,
         modifier = modifier, toast = toast, onDismissToast = onDismissToast, artwork = artwork,
         codeStrings = vaultCodeAreaStrings(strings)

@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Birritan sakatu</string>
     <string name="settings_title_thumbnail_size_ask">Irudi txikiaren tamaina</string>
     <string name="settings_title_split_group_size">Tokena espazioarekin banatu</string>
-    <string name="settings_title_tag_functionality">Etiketa aukeratzearen portaera</string>
     <string name="settings_title_minimize_on_copy">Aplikazioa txikitu OTPa kopiatutakoan</string>
     <string name="settings_title_search_includes">Bilaketaren portaera</string>
     <string name="settings_title_label_highlight_token">Iraungitzera doazen tokenak markatu</string>
@@ -134,7 +133,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Etiketa</item>
         <item>Jaulkitzailea</item>
-        <item>Etiketak</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Auto</item>
@@ -167,11 +165,6 @@
         <item>Ez banatu</item>
         <item>Bi karaktereren ostean</item>
         <item>Hiru karaktereren ostean</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Aukeratutako <b>edozein</b> etiketa duten sarrera guztiak erakutsi (edo)</item>
-        <item>Aukeratutako etiketa <b>guztiak</b> dituzten sarrerak bakarrik erakutsi (eta)</item>
-        <item>Etiketetan zehar aldatu (etiketa bat bakarra aukeratzea baimendu)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Zifratutako segurtasun-kopiak</item>

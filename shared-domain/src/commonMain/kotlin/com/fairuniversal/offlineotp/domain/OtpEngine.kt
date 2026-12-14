@@ -33,7 +33,7 @@ class OtpEngine(private val crypto: OtpCrypto) {
     }
 
     fun motp(pin: String, secret: String, unixTime: Long, offset: Int = 0): String {
-        require(pin.length <= EntryMetadata.MAX_TAG_CHARS && secret.length <= 2048)
+        require(pin.length <= OtpInputLimits.MAX_PIN_CHARS && secret.length <= 2048)
         val message = (step(unixTime, 10, offset).toString() + secret + pin).encodeToByteArray()
         val digest = try { LegacyMotpDigest.digest(message) } finally { message.fill(0) }
         return try {

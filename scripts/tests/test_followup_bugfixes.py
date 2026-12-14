@@ -71,15 +71,10 @@ class LifecycleAndVaultSessionGuardTest(unittest.TestCase):
         ):
             self.assertIn(token, text, f"MainActivity must persist {token} across recreation")
 
-    def test_shared_tag_chips_keep_all_tags_and_no_tags_consistent(self):
+    def test_retired_tag_chips_have_no_host_state(self):
         text = read_main_activity()
-        # The drawer is gone; the shared chip bar applies the same single-tag rule through
-        # `toggleSharedTag`, which is the only visible tag control left.
-        self.assertNotIn("setupDrawer", text)
-        self.assertIn("fun MainActivity.toggleSharedTag(tag: String?)", text)
-        self.assertIn("val single = settings!!.getTagFunctionality() == Constants.TagFunctionality.SINGLE", text)
-        self.assertIn("setNoTagsToggle(single || !selected)", text)
-        self.assertIn("setTagToggle(tag, single || !selected)", text)
+        for retired in ("toggleSharedTag", "setNoTagsToggle", "setTagToggle"):
+            self.assertNotIn(retired, text)
 
     def test_settings_clear_keystore_guards_on_vault_locked_and_clears_orphaned_backup_password(self):
         text = read_text(

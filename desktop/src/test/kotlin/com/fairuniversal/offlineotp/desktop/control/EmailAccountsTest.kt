@@ -21,8 +21,7 @@ class EmailAccountsTest {
         incomingHost = "imap.example.org", incomingPort = 993, incomingEncryption = 0,
         incomingAuth = 1, incomingUser = "person@example.org", incomingPassword = "incoming secret",
         outgoingHost = "smtp.example.org", outgoingPort = 465, outgoingEncryption = 0,
-        outgoingAuth = 1, outgoingUser = "person@example.org", outgoingPassword = "outgoing secret",
-        tags = listOf("team")
+        outgoingAuth = 1, outgoingUser = "person@example.org", outgoingPassword = "outgoing secret"
     )
 
     @Test
@@ -34,7 +33,7 @@ class EmailAccountsTest {
             // Android parity: the address is the issuer, the account name the label.
             assertEquals("person@example.org", entry.getIssuer())
             assertEquals("Work", entry.getLabel())
-            assertEquals(listOf("team"), entry.getTags())
+            assertEquals(false,entry.toJSON().has("tags"))
         } finally { entry.destroy() }
     }
 
@@ -88,7 +87,7 @@ class EmailAccountsTest {
 
     @Test
     fun aNonEmailEntryHasNoEmailDetails() {
-        val note = Entry(Entry.OTPType.NOTE, "private note", "Notes", "Recovery", arrayListOf())
+        val note = Entry(Entry.OTPType.NOTE, "private note", "Notes", "Recovery")
         try {
             assertNull(EmailAccounts.details(note, false))
             assertNull(EmailAccounts.details(note, true))
@@ -152,7 +151,7 @@ class EmailAccountsTest {
     @Test
     fun exportRefusesAnEmptyOrMixedSelection() {
         val source = sample()
-        val note = Entry(Entry.OTPType.NOTE, "private note", "Notes", "Recovery", arrayListOf())
+        val note = Entry(Entry.OTPType.NOTE, "private note", "Notes", "Recovery")
         try {
             assertThrows(IllegalArgumentException::class.java) { EmailAccounts.exportBackup(emptyList()) }
             assertThrows(IllegalArgumentException::class.java) {
@@ -172,7 +171,7 @@ class EmailAccountsTest {
     @Test
     fun onlyEmailEntriesAreListedForExport() {
         val source = sample()
-        val note = Entry(Entry.OTPType.NOTE, "private note", "Notes", "Recovery", arrayListOf())
+        val note = Entry(Entry.OTPType.NOTE, "private note", "Notes", "Recovery")
         try {
             val listed = EmailAccounts.entries(listOf(note, source))
             assertEquals(1, listed.size)

@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">Načíst QR kód</string>
     <string name="button_save">Uložit</string>
-    <string name="button_new_tag">Nový štítek</string>
-    <string name="button_all_tags">Všechny štítky</string>
-    <string name="button_no_tags">Bez štítku</string>
     <string name="button_qr_from_image">QR kód z obrázku</string>
     <string name="button_accept">Accept</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Vydavatel</string>
     <string name="label_label">Popis</string>
     <string name="label_algorithm">Algoritmus</string>
-    <string name="label_tags">Štítky</string>
     <string name="label_advanced">Pokročilé volby</string>
     <!-- Drawer -->
-    <string name="drawer_open">Zobrazit štítky</string>
-    <string name="drawer_close">Skrýt štítky</string>
     <!-- Menu -->
     <string name="menu_main_about">O aplikaci</string>
     <string name="menu_main_backup">Zálohování</string>

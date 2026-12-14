@@ -16,16 +16,15 @@ import java.util.ArrayList
 class EntryListPresentationCategoryTest {
 
     private fun entry(type: Entry.OTPType): Entry = when (type) {
-        Entry.OTPType.NOTE -> Entry(Entry.OTPType.NOTE, "body", "Issuer", "label", ArrayList())
-        Entry.OTPType.SSH_KEY -> Entry.sshKey("ssh-rsa AAAA", "-----BEGIN KEY-----", "Issuer", "label",
-            ArrayList())
+        Entry.OTPType.NOTE -> Entry(Entry.OTPType.NOTE, "body", "Issuer", "label")
+        Entry.OTPType.SSH_KEY -> Entry.sshKey("ssh-rsa AAAA", "-----BEGIN KEY-----", "Issuer", "label")
         // mOTP seeds are raw strings rather than Base32 and carry no digits/period parameters.
-        Entry.OTPType.MOTP -> Entry(type, "seed", "Issuer", "label", ArrayList())
+        Entry.OTPType.MOTP -> Entry(type, "seed", "Issuer", "label")
         // Steam locks its five-digit contract.
         Entry.OTPType.STEAM -> Entry(type, "JBSWY3DPEHPK3PXP", 30, 5, "Issuer", "label",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
         else -> Entry(type, "JBSWY3DPEHPK3PXP", 30, 6, "Issuer", "label",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
     }
 
     @Test

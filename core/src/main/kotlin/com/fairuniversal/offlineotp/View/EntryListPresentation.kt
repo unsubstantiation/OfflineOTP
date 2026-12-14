@@ -5,12 +5,11 @@ import com.fairuniversal.offlineotp.Database.EntryList
 import com.fairuniversal.offlineotp.Utilities.Constants
 
 import java.util.ArrayList
-import java.util.HashMap
 
 /**
  * Display-only projection over a borrowed EntryList. No Context, views, session authority or I/O.
  * Entries are borrowed, not copied/owned: clearing this projection must never destroy them.
- * Search covers the selected category (or the whole vault without a category); when empty, tags apply.
+ * Search covers the selected category (or the whole vault without a category).
  */
 class EntryListPresentation(private val source: EntryList) {
     enum class Category { OTP, NOTES, SSH_KEYS, PASSWORDS, EMAILS }
@@ -40,18 +39,16 @@ class EntryListPresentation(private val source: EntryList) {
         val category: Category?,
         val sortMode: Constants.SortMode,
         val query: String,
-        val includes: List<Constants.SearchIncludes>,
-        val tags: List<String>
+        val includes: List<Constants.SearchIncludes>
     )
 
     @Synchronized fun selection(): Selection =
-        Selection(category, sortMode, searchQuery, ArrayList(searchIncludes), ArrayList(tags))
+        Selection(category, sortMode, searchQuery, ArrayList(searchIncludes))
 
-    /** Invalidates in-flight searches; caller then refreshes its current tag/search projection. */
+    /** Invalidates in-flight searches; caller then refreshes its current search/category projection. */
     @Synchronized fun setCategory(value: Category?) { category = value; revision++ }
 
     private var displayed: ArrayList<Entry> = ArrayList()
-    private var tags: MutableList<String> = ArrayList()
     private var sortMode: Constants.SortMode = Constants.SortMode.UNSORTED
     private var searchQuery: String = ""
     private var searchIncludes: List<Constants.SearchIncludes> = emptyList()
@@ -68,27 +65,6 @@ class EntryListPresentation(private val source: EntryList) {
         revision++
     }
 
-    /** Preserve existing selections, remove unused tags, and select newly introduced tags. */
-    fun reconcileTags(known: List<String>, active: List<String>): HashMap<String, Boolean> {
-        val inUse = source.getAllTags()
-        val selection = HashMap<String, Boolean>()
-        for (tag in known) if (inUse.contains(tag)) selection[tag] = false
-        for (tag in active) if (inUse.contains(tag)) selection[tag] = true
-        for (tag in inUse) if (!selection.containsKey(tag)) selection[tag] = true
-        return selection
-    }
-
-    @Synchronized fun selectTags(selected: List<String>) {
-        tags = ArrayList(selected)
-        revision++
-    }
-
-    @Synchronized fun filterByTags(selected: List<String>, noTags: Boolean,
-                                  functionality: Constants.TagFunctionality) {
-        selectTags(selected)
-        refreshTags(noTags, functionality)
-    }
-
     /** Invalidates in-flight results before a new asynchronous search is scheduled. */
     @Synchronized fun setSearch(query: String, includes: List<Constants.SearchIncludes>) {
         searchQuery = query
@@ -96,13 +72,10 @@ class EntryListPresentation(private val source: EntryList) {
         revision++
     }
 
-    /** Rebuilds the active projection after entry, tag, or sort changes. */
-    @Synchronized fun refreshTags(noTags: Boolean, functionality: Constants.TagFunctionality) {
-        val candidates = if (searchQuery.isEmpty())
-            source.getEntriesFilteredByTags(tags, noTags, functionality, sortMode)
-        else
-            source.getFilteredEntries(searchQuery, searchIncludes, sortMode)
-        displayed = ArrayList(candidates.filter { matches(it, category) })
+    /** Rebuild the search/category projection without any other filtering state. */
+    @Synchronized fun refresh() {
+        displayed = ArrayList(source.getFilteredEntries(searchQuery, searchIncludes, sortMode)
+            .filter { matches(it, category) })
         revision++
     }
 
@@ -134,7 +107,6 @@ class EntryListPresentation(private val source: EntryList) {
 
     @Synchronized fun clear() {
         displayed.clear()
-        tags.clear()
         searchQuery = ""
         searchIncludes = emptyList()
         revision++

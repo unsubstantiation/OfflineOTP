@@ -134,17 +134,15 @@ class EntryCommitAdmissionTest {
         assertEquals(EntryPersistenceDecision.SAVED, executor.setCounter(source, 0, 9007199254740993, port))
         assertTrue(proposal.contains("9007199254740993"))
         assertTrue(proposal.contains("9007199254740997"))
-        assertEquals(EntryPersistenceDecision.SAVED, executor.setTags(source, 0, listOf(" work ", "work", ""), port))
-        assertEquals(listOf("work"), EntryModelCodec().decode(proposal).models!!.single().tags)
         assertEquals(EntryPersistenceDecision.SAVED, executor.setThumbnail(source, 0, "Amazon", port))
         val before = writes
         assertEquals(EntryPersistenceDecision.FAILED, executor.setCounter(source, 0, -1, port))
         assertEquals(EntryPersistenceDecision.FAILED, executor.setCounter(source, 0, Long.MAX_VALUE, port))
         assertEquals(EntryPersistenceDecision.FAILED, executor.setCounter(source.replace("HOTP", "TOTP"), 0, 3, port))
-        assertEquals(EntryPersistenceDecision.FAILED, executor.setTags(source, 0, listOf("x".repeat(129)), port))
+        assertEquals(EntryPersistenceDecision.FAILED, executor.setThumbnail(source, 0, "x".repeat(1025), port))
         assertEquals(before, writes)
         invalidate = true
-        assertEquals(EntryPersistenceDecision.STALE, executor.setTags(source, 0, listOf("other"), port))
+        assertEquals(EntryPersistenceDecision.STALE, executor.setThumbnail(source, 0, "Other", port))
     }
 
     @Test fun pinAndCounterEditsAreKindScopedAndDetached() {

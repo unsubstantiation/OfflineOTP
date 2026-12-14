@@ -32,9 +32,10 @@ class PortableEntryDocumentContractTest {
                     assertEquals(row.getString("kind"), restored.single().getType().name)
                     assertEquals(entries.single().getLabel(), restored.single().getLabel())
                     val result = JSONArray(VaultJson.entriesToString(restored)).getJSONObject(0)
-                    for (name in listOf("secret", "extension_object", "extension_null", "last_used", "used_frequency", "tags", "hidden_label", "details_visible")) {
+                    for (name in listOf("secret", "extension_object", "extension_null", "last_used", "used_frequency", "hidden_label", "details_visible")) {
                         assertEquals(row.getString("kind") + ":" + name, original.get(name).toString(), result.get(name).toString())
                     }
+                    assertTrue(!result.has("tags"))
                     if (original.has("counter")) assertEquals(original.getLong("counter"), result.getLong("counter"))
                     if (original.has("pin")) assertEquals(original.getString("pin"), result.getString("pin"))
                     if (original.has("ssh_password")) assertEquals(original.getString("ssh_password"), result.getString("ssh_password"))

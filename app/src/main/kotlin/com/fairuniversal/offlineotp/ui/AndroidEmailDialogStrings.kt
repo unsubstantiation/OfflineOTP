@@ -41,14 +41,14 @@ object AndroidEmailDialogStrings {
             issuer = res.getString(R.string.label_issuer),
             account = res.getString(R.string.label_label),
             passwordField = res.getString(R.string.compose_email_password_field),
-            tagsField = res.getString(R.string.compose_email_tags_field),
+
             artworkLabel = { current -> res.getString(R.string.compose_email_artwork, current) },
             keepCurrent = res.getString(R.string.compose_email_keep_current),
             keepCurrentArtwork = res.getString(R.string.compose_email_keep_current_artwork),
             chooseArtwork = res.getString(R.string.compose_email_choose_artwork),
             incomingAccount = res.getString(R.string.compose_email_incoming_account),
             identityTitle = { number -> res.getString(R.string.compose_email_identity_title, number) },
-            manageTags = res.getString(R.string.compose_email_manage_tags),
+
             viewDetails = res.getString(R.string.compose_email_view_details),
             deleteAction = res.getString(R.string.compose_email_delete_action),
             passwordToken = res.getString(R.string.compose_email_password_token),

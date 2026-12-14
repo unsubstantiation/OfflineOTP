@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Doppio tocco</string>
     <string name="settings_title_thumbnail_size_ask">Dimensioni dell\'anteprima</string>
     <string name="settings_title_split_group_size">Dividi i Token con uno spazio</string>
-    <string name="settings_title_tag_functionality">Comportamento selezione tag</string>
     <string name="settings_title_minimize_on_copy">Minimizza l\'app dopo aver copiato un codice OTP</string>
     <string name="settings_title_search_includes">Comportamento della ricerca</string>
     <string name="settings_title_label_highlight_token">Evidenzia token in scadenza</string>
@@ -135,7 +134,6 @@ voci o editate, se le condizioni delle impostazioni sono configurate</string>
     <string-array name="settings_entries_search_includes">
         <item>Etichetta</item>
         <item>Emittente</item>
-        <item>Tags</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Automatico</item>
@@ -168,11 +166,6 @@ voci o editate, se le condizioni delle impostazioni sono configurate</string>
         <item>Non dividere</item>
         <item>Dopo due caratteri</item>
         <item>Dopo tre caratteri</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Mostra tutte le voci corrispondenti a <b>qualsiasi</b> tag selezionato (or)</item>
-        <item>Mostra solo le voci corrispondenti a <b>tutti</b> i tag selezionati (and)</item>
-        <item>Passa da un tag all\'altro (consente solo di selezionare un tag alla volta)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Backup crittografati</item>

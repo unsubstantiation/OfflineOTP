@@ -14,15 +14,19 @@ class VaultOperationSurfaces {
     fun emailExport(operation: String, choices: List<PortableEmailExportChoice>, selected: String?): PortableSurfaceState {
         val text = strings
         val fairEmail = operation == "fairEmailExportSelect"
+        val checklist = CredentialExportChecklist.describe(operation, false, text)
         val selection = selected?.split(',')?.mapNotNull { it.trim().toLongOrNull() }?.toSet()
-        return PortableSurfaceState(operation, if (fairEmail) text.exportFairEmail else text.exportThunderbirdCsv,
-            listOf(PortableSection(if (fairEmail) text.selectAccountsToExport else text.selectCredentialsToExport,
-                choices.map { choice ->
-                    val label = text.choiceLabel(choice.issuer, choice.label)
+        val initialSelection = CredentialExportChecklist.initialSelection(choices.size)
+        return PortableSurfaceState(operation, checklist.title,
+            listOf(PortableSection(checklist.message + "\n\n" +
+                if (fairEmail) text.selectAccountsToExport else text.selectCredentialsToExport,
+                choices.mapIndexed { index, choice ->
+                    val label = CredentialExportChecklist.label(operation, choice.issuer, choice.label, text)
                     PortableRow("choice:${choice.entryIndex}",
-                        label.ifEmpty { if (fairEmail) text.emailAccountFallback else text.credentialFallback },
-                        kind = "toggle", checked = selection?.contains(choice.entryIndex) ?: true)
-                })), confirmLabel = text.export, dismissLabel = text.cancel,
+                        label,
+                        kind = "toggle", checked = selection?.contains(choice.entryIndex)
+                            ?: initialSelection.contains(index))
+                })), confirmLabel = checklist.confirmLabel, dismissLabel = checklist.dismissLabel,
             message = if (choices.isEmpty()) text.noEligibleCredentials else "")
     }
 
@@ -35,7 +39,7 @@ class VaultOperationSurfaces {
         // The mode is a row, not the title: the title is a catalogue word, and a translated one would stop
         // matching whatever host compared against it.
         val accountRows = listOf(row("name", text.displayName), row("address", text.emailAddress),
-            row("tags", text.tagsCommaSeparated), row("thumbnail", text.artwork),
+            row("thumbnail", text.artwork),
             info("thumbnailCatalog", text.catalog, catalog.joinToString(",")),
             info(editingKey, text.editEmailAccount, editing.toString()))
         return PortableSurfaceState("emailEditor", if (editing) text.editEmailAccount else text.addEmailAccount, listOf(
@@ -76,7 +80,7 @@ class VaultOperationSurfaces {
     fun emailEdit(initial: PortableEmailEditDraft, draft: Map<String, String>, catalog: List<String>): PortableSurfaceState {
         val text = strings
         val metadata = listOf("issuer" to (text.issuer to initial.issuer), "label" to (text.account to initial.label),
-            "hiddenLabel" to (text.password to initial.hiddenLabel), "tags" to (text.tags to initial.tags),
+            "hiddenLabel" to (text.password to initial.hiddenLabel),
             "thumbnail" to (text.artwork to initial.thumbnail)).map { (key, field) ->
             PortableRow(key, field.first, value = draft[key] ?: field.second, kind = PortableRow.KIND_TEXT)
         } + info("thumbnailCatalog", text.catalog, catalog.joinToString(","))
@@ -198,7 +202,6 @@ class VaultOperationSurfaces {
             rows += info("algorithm", text.algorithm, draft["algorithm"] ?: "SHA1")
         }
         if (kind == "MOTP") rows += field("pin", text.pin)
-        rows += field("tags", text.tagsCommaSeparated)
         rows += info("thumbnail", text.artwork, draft["thumbnail"].orEmpty())
         rows += info("thumbnailCatalog", text.catalog, catalog.joinToString(","))
         if (editing) {
@@ -238,7 +241,6 @@ class VaultOperationSurfaces {
             rows += action("edit", text.editEntry)
             rows += action("details", text.details)
         }
-        rows += action("tags", text.editTags)
         if (!summary.isSsh && summary.kind != "PASSWORD_ARCHIVE") rows += action("thumbnail", text.changeArtwork)
         if (summary.revealed && summary.hasOtpUri) rows += action("qr", text.showQrCode)
         if (summary.kind == "HOTP") {
@@ -248,8 +250,8 @@ class VaultOperationSurfaces {
         if (summary.kind == "MOTP") rows += action("pin", text.setPin)
         if (summary.note.isNotEmpty()) rows += action("copyNote", text.copyNote)
         if (summary.sshPublicKey.isNotEmpty()) rows += action("copyPublic", text.copyPublicKey)
-        if (summary.sshPrivateKey.isNotEmpty()) rows += action("copyPrivate", text.copyPrivateKey)
-        if (summary.sshPassword.isNotEmpty()) rows += action("copySshPassword", text.copySshPassword)
+        if (summary.canCopySshPrivateKey) rows += action("copyPrivate", text.copyPrivateKey)
+        if (summary.canCopySshPassword) rows += action("copySshPassword", text.copySshPassword)
         if (summary.isPassword && summary.revealed && summary.exportPasswordCsvDialect.isNotEmpty()) {
             rows += action("exportPasswordCsv", text.exportPasswordCsv(summary.exportPasswordCsvDialect))
         }
@@ -287,7 +289,6 @@ class VaultOperationSurfaces {
             if (summary.sshDestination.isNotEmpty()) fields += text.destination to summary.sshDestination
             if (summary.kind == "PASSWORD_ARCHIVE") fields += text.archiveSize to text.bytes(summary.archiveBytes)
         }
-        fields += text.tags to summary.tags.joinToString(", ")
         // Info rows are keyed by position: the label is a word, and a word is not a key.
         val rows = fields.mapIndexedNotNull { position, (title, value) ->
             if (value.isEmpty()) null else PortableRow("info:$position", title, value = value, kind = PortableRow.KIND_INFO)
@@ -335,16 +336,12 @@ class VaultOperationSurfaces {
         when {
             summary.isSsh -> {
                 if (summary.sshPublicKey.isNotEmpty()) rows += field("copyPublic", text.publicKey)
-                if (summary.sshPrivateKey.isNotEmpty()) rows += field("copyPrivate", text.privateKey)
-                if (summary.sshPassword.isNotEmpty()) rows += field("copySshPassword", text.connectionPassword)
+                if (summary.canCopySshPrivateKey) rows += field("copyPrivate", text.privateKey)
+                if (summary.canCopySshPassword) rows += field("copySshPassword", text.connectionPassword)
             }
             summary.isPassword -> {
-                summary.column("password")?.let { column ->
-                    if (column.value.isNotEmpty()) rows += field("copyPassword", text.password)
-                }
-                summary.column("username")?.let { column ->
-                    if (column.value.isNotEmpty()) rows += field("copyUsername", text.username)
-                }
+                if (summary.canCopyPassword) rows += field("copyPassword", text.password)
+                if (summary.canCopyUsername) rows += field("copyUsername", text.username)
             }
             summary.isEmail -> {
                 if (summary.emailIncomingSecret) rows += field("copyImapPassword", text.incomingPassword)
@@ -385,7 +382,6 @@ class VaultOperationSurfaces {
         val rows = mutableListOf(
             field("issuer", text.issuer, summary.issuer),
             field("label", text.account, summary.label),
-            field("tags", text.tags, summary.tags.joinToString("\n")),
             PortableRow("thumbnail", text.artwork, value = draft["thumbnail"] ?: summary.thumbnail,
                 kind = PortableRow.KIND_INFO),
             info("thumbnailCatalog", text.catalog, catalog.joinToString(",")),
@@ -399,13 +395,10 @@ class VaultOperationSurfaces {
             rows += PortableRow("password", text.newPasswordKeepsStored, value = draft["password"].orEmpty(),
                 kind = PortableRow.KIND_SECURE)
             val common = !summary.archiveMode && summary.commonPasswordEdit
-            val core = setOf("url", "username", "password")
-            val secretNames = setOf("password", "pass", "login_password", "passphrase", "pwd", "secret")
             var position = 0
             for (column in summary.passwordColumns) {
-                val name = column.name.trim().lowercase()
-                if (common && name in core) continue
-                val secret = !common && name in secretNames
+                if (common && com.fairuniversal.offlineotp.domain.PasswordEditFieldPolicy.common(column.name)) continue
+                val secret = com.fairuniversal.offlineotp.domain.PasswordEditFieldPolicy.secret(column.name)
                 val tag = if (secret) "SECRET" else "TEXT"
                 rows += PortableRow("pwCol:$position:$tag:${column.name}", column.name,
                     value = draft["pwColVal:$position"] ?: if (secret) "" else column.value,
@@ -455,7 +448,6 @@ class VaultOperationSurfaces {
             PortableRow("username", text.username, value = draft["username"].orEmpty(), kind = PortableRow.KIND_TEXT),
             secret("password", text.password, draft),
             PortableRow("note", text.note, value = draft["note"].orEmpty(), kind = PortableRow.KIND_TEXT),
-            PortableRow("tags", text.tags, value = draft["tags"].orEmpty(), kind = PortableRow.KIND_TEXT),
             PortableRow("thumbnail", text.artwork, value = draft["thumbnail"].orEmpty(), kind = PortableRow.KIND_TEXT),
             info("thumbnailCatalog", text.catalog, catalog.joinToString(","))
         ))), confirmLabel = text.add)
@@ -516,19 +508,6 @@ class VaultOperationSurfaces {
                 PortableRow("migrationInfo", text.migrationInfo, kind = PortableRow.KIND_INFO),
                 secret("backupPassword", text.backupPassword, draft), secret("backupConfirm", text.confirmBackupPassword, draft)
             ), text.export)
-    }
-
-    /** Count entry membership, not repeated occurrences inside an entry; deterministic shared order. */
-    fun tags(entryTags: List<List<String>>, draft: Map<String, String>): PortableSurfaceState {
-        val text = strings
-        val selected = draft["tags"].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-        val counts = mutableMapOf<String, Int>()
-        entryTags.forEach { tags -> tags.distinct().forEach { tag -> counts[tag] = (counts[tag] ?: 0) + 1 } }
-        return form("tagEdit", text.tags, "", listOf(
-            PortableRow("tags", text.tagsCommaSeparated, value = draft["tags"].orEmpty(), kind = PortableRow.KIND_TEXT)
-        ) + counts.keys.sorted().map { tag ->
-            PortableRow("tag:$tag", tag, value = counts.getValue(tag).toString(), kind = PortableRow.KIND_TOGGLE, checked = tag in selected)
-        }, strings.save)
     }
 
     private fun secret(key: String, title: String, draft: Map<String, String>) =

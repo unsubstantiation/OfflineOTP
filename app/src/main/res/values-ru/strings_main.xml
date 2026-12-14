@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">Сканировать QR-код</string>
     <string name="button_save">Сохранить</string>
-    <string name="button_new_tag">Новый тег</string>
-    <string name="button_all_tags">Все теги</string>
-    <string name="button_no_tags">Нет тегов</string>
     <string name="button_qr_from_image">QR-код из изображения</string>
     <string name="button_accept">Принять</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Издатель</string>
     <string name="label_label">Ярлык</string>
     <string name="label_algorithm">Алгоритм</string>
-    <string name="label_tags">Теги</string>
     <string name="label_advanced">Дополнительные настройки</string>
     <!-- Drawer -->
-    <string name="drawer_open">Показать теги</string>
-    <string name="drawer_close">Скрыть теги</string>
     <!-- Menu -->
     <string name="menu_main_about">О программе</string>
     <string name="menu_main_backup">Резервная копия</string>

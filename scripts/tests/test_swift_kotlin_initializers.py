@@ -15,7 +15,7 @@ public Kotlin classes the framework exposes with their constructor arity, collec
 calls the Swift sources make, and reports a call that cannot compile.
 
 The same reading covers the label side of the boundary, which is how a *rename* breaks the app:
-`PortableVaultState`'s `tagRule` became `tagFunctionality` when the state stopped carrying a sentence,
+`PortableVaultState`'s `orderRule` became `sortMode` when the state stopped carrying a sentence,
 and Swift writing the old label fails to compile with `incorrect argument label`. So each
 `Name(...)` is checked against the argument names of every constructor the class exports, not only
 against how many it takes.
@@ -222,8 +222,8 @@ def unexported_initializers(root: Path) -> list[str]:
         where = f"{path.relative_to(root).as_posix()}:{line}"
         if arguments == 0 and info["empty"]:
             continue
-        # A label Swift writes has to be the Kotlin parameter's name: `tagRule:` where the Kotlin
-        # constructor says `tagFunctionality:` is a rename, and Swift will not compile it.
+        # A label Swift writes has to be the Kotlin parameter's name: `orderRule:` where the Kotlin
+        # constructor says `sortMode:` is a rename, and Swift will not compile it.
         if arguments and None not in labels and info["required"] <= arguments <= info["total"]:
             same_arity = [names for names in info["labels"] if len(names) == arguments]
             if same_arity and labels not in same_arity:
@@ -266,11 +266,11 @@ package com.example
 
 data class PortableVaultState(
     val tabs: List<String>,
-    val tagFunctionality: String = "OR",
+    val sortMode: String = "OR",
     val cards: List<String>
 )
 """
-        swift = "let state = PortableVaultState(tabs: [], tagRule: \"OR\", cards: [])\n"
+        swift = "let state = PortableVaultState(tabs: [], orderRule: \"OR\", cards: [])\n"
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / KOTLIN_SOURCES[0]).mkdir(parents=True)
@@ -279,11 +279,11 @@ data class PortableVaultState(
             (root / SWIFT_SOURCES[0] / "ComposeVaultHost.swift").write_text(swift, encoding="utf-8")
             problems = unexported_initializers(root)
             self.assertEqual(1, len(problems), problems)
-            self.assertIn("tagRule:", problems[0])
-            self.assertIn("tagFunctionality", problems[0])
+            self.assertIn("orderRule:", problems[0])
+            self.assertIn("sortMode", problems[0])
             # The same call with the right label is accepted.
             (root / SWIFT_SOURCES[0] / "ComposeVaultHost.swift").write_text(
-                swift.replace("tagRule:", "tagFunctionality:"), encoding="utf-8")
+                swift.replace("orderRule:", "sortMode:"), encoding="utf-8")
             self.assertEqual([], unexported_initializers(root))
 
     def test_the_rule_catches_the_break_that_failed_the_ios_build(self):

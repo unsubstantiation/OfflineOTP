@@ -134,7 +134,7 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('task.take(state.generation, !state.isLocked)', encrypted)
 
     def test_native_regressions_are_retained_until_framework_and_device_validation(self):
-        self.assertIn('testSharedProvisioningRoundTripsTheNativeEntryWithoutLosingTagsOrCounter', read('ios/App/Tests/SharedInterchangeAdapterTests.swift'))
+        self.assertIn('testSharedProvisioningRoundTripsTheNativeEntryWithoutLosingCounter', read('ios/App/Tests/SharedInterchangeAdapterTests.swift'))
         self.assertIn('testMigrationConfirmationCannotReplayAfterLockOrSuccessfulConsumption', read('ios/App/Tests/VaultStoreTests.swift'))
         self.assertFalse((ROOT / KIT / 'OtpUri.swift').exists())
         self.assertTrue((ROOT / KIT / 'PasswordCredentials.swift').exists())

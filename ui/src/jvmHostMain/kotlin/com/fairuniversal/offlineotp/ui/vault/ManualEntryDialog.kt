@@ -25,7 +25,7 @@ fun ManualEntryDialog(
     submitNotice: String? = null,
     onShowQrCode: (() -> Unit)? = null,
     onShareKeystrokes: (() -> Unit)? = null,
-    onManageTags: (() -> Unit)? = null,
+
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
 ) {
@@ -37,7 +37,7 @@ fun ManualEntryDialog(
         onEmailSubmit = onEmailSubmit?.let { submit -> { draft -> submit(draft.toEntryInput()) } },
         onSwitchToUriImport = onSwitchToUriImport, onModeChanged = onModeChanged,
         submitNotice = submitNotice, onShowQrCode = onShowQrCode, onShareKeystrokes = onShareKeystrokes,
-        onManageTags = onManageTags, onViewDetails = onViewDetails, onDelete = onDelete
+         onViewDetails = onViewDetails, onDelete = onDelete
     )
 }
 
@@ -58,7 +58,6 @@ private fun ManualEntryInput.toPortable(): PortableEntryDraft = PortableEntryDra
     sshPort = sshPort,
     sshUsername = sshUser,
     sshPassword = sshPassword,
-    tags = tags,
     thumbnail = thumbnailName.orEmpty(),
     clearHiddenLabel = clearHiddenLabel,
     clearPin = clearPin,
@@ -80,7 +79,7 @@ private fun PortableEntryDraft.toModel(): ManualEntryInput {
         pin = pin,
         publicKey = publicKey,
         hiddenLabel = hiddenLabel,
-        tags = tags,
+
         sshHost = sshHost,
         sshPort = sshPort,
         sshUser = sshUsername,
@@ -101,13 +100,13 @@ fun manualEditPresentation(
     onDismiss: () -> Unit,
     artwork: VaultArtwork? = null,
     onShowQrCode: (() -> Unit)? = null,
-    onManageTags: (() -> Unit)? = null,
+
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
 ): EntryEditorSurface.Manual = EntryEditorSurface.Manual(
     inputKey = inputKey, initial = initial.toPortable(), editing = true, error = error,
     onSubmit = { onSubmit(it.toModel()) }, onDismiss = onDismiss,
     thumbnailNames = ThumbnailCatalog.NAMES, artwork = artwork,
-    onShowQrCode = onShowQrCode, onManageTags = onManageTags,
+    onShowQrCode = onShowQrCode,
     onViewDetails = onViewDetails, onDelete = onDelete
 )

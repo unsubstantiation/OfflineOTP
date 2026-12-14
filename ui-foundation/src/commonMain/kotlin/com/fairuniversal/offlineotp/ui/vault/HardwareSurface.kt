@@ -9,8 +9,8 @@ import com.fairuniversal.offlineotp.ui.portable.HardwareInteractionPolicy
  * classes deliberately avoid value-bearing generated diagnostic strings.
  */
 typealias HardwareRemovalPhase = com.fairuniversal.offlineotp.ui.portable.PortableHardwareRemovalPhase
-enum class HardwareCopyPhase { SELECT, CONFIRM, WRITING, COPIED, FAILED, NO_KEY }
-enum class HardwareEnrollmentPhase { INPUT, WORKING, ENROLLED, FAILED }
+typealias HardwareCopyPhase = com.fairuniversal.offlineotp.ui.portable.HardwareSeedCopyStage
+typealias HardwareEnrollmentPhase = com.fairuniversal.offlineotp.ui.portable.HardwareEnrollmentStage
 
 sealed interface HardwareSurface {
     class Enrollment(
@@ -220,13 +220,8 @@ sealed interface HardwareSurface {
         val strings: HardwareCopyStrings = HardwareCopyStrings(),
         val progress: HardwareOperationStrings = HardwareOperationStrings()
     ) : HardwareSurface {
-        val message: String? get() = when (phase) {
-            HardwareCopyPhase.SELECT, HardwareCopyPhase.CONFIRM -> null
-            HardwareCopyPhase.WRITING -> progress.copying
-            HardwareCopyPhase.COPIED -> progress.copied
-            HardwareCopyPhase.FAILED -> progress.copyUncertain
-            HardwareCopyPhase.NO_KEY -> progress.noKey
-        }
+        val message: String? get() = com.fairuniversal.offlineotp.ui.portable.HardwareSeedCopyPresentation.message(
+            phase, progress.copying, progress.copied, progress.copyUncertain, progress.noKey)
         fun select(index: Int) {
             if (phase == HardwareCopyPhase.SELECT && index in labels.indices) onSelect(index)
         }

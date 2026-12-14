@@ -2,6 +2,8 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
+import com.fairuniversal.offlineotp.domain.OperationHandoff
 import com.fairuniversal.offlineotp.desktop.qr.ZxingQrDecoder
 import java.io.File
 import java.util.concurrent.Executor
@@ -13,20 +15,21 @@ class DesktopQrImageRead(
     private val changed: () -> Unit,
     private val decode: (File) -> String? = ::readImage
 ) {
+    private class Decoded(val text: String?) {
+        override fun toString() = "DecodedQr(redacted)"
+    }
     private class Work {
-        private var cancelled = false
-        private var text: String? = null
-        @Synchronized fun active() = !cancelled
-        @Synchronized fun offer(value: String?): Boolean {
-            if (cancelled) return false
-            text = value; return true
-        }
-        @Synchronized fun take(): String? = text.also { text = null }
-        @Synchronized fun cancel() { cancelled = true; text = null }
+        private val handoff = OperationHandoff<Unit, Decoded>(Unit, JvmOperationLock(), wipe = {})
+        fun start() = handoff.take() != null
+        fun active() = !handoff.isCanceled()
+        fun offer(value: String?) = handoff.offer(Decoded(value))
+        fun take(): String? = handoff.takeResult()?.text
+        fun cancel() { handoff.cancel() }
     }
     private var work: Work? = null
     private var text: String? = null
     private var closed = false
+    private var preparing = false
     var busy = false
         private set
     var failed = false
@@ -44,24 +47,35 @@ class DesktopQrImageRead(
 
     /** Shared worker/result ownership for file decoding and native camera capture. */
     fun submitCapture(active: () -> Boolean, capture: (permitted: () -> Boolean) -> String?): Boolean {
-        if (closed || busy || !active()) return false
-        clear()
-        val task = Work(); work = task; busy = true; changed()
+        if (preparing) return false
+        preparing = true
         try {
-            worker.execute {
-                if (!task.active()) return@execute
-                val decoded = try { capture { task.active() }?.takeIf { it.isNotBlank() && it.length <= InputPolicy.MAX_URI_CHARS } }
-                    catch (_: Exception) { null }
-                if (!task.offer(decoded)) return@execute
-                try { dispatch(Runnable {
-                    if (closed || work !== task || !active()) { task.cancel(); return@Runnable }
-                    work = null; busy = false; text = task.take(); failed = text == null; changed()
-                }) } catch (_: Exception) { task.cancel() }
+            fun authorized() = try { active() } catch (_: Exception) { false }
+            if (closed || busy || !authorized() || closed || busy) return false
+            clear()
+            if (closed || busy || !authorized() || closed || busy) return false
+            val task = Work(); work = task; busy = true; changed()
+            try {
+                worker.execute {
+                    if (!task.start() || !task.active()) return@execute
+                    val decoded = try { capture { task.active() }?.takeIf { it.isNotBlank() && it.length <= InputPolicy.MAX_URI_CHARS } }
+                        catch (_: Exception) { null }
+                    if (!task.offer(decoded)) return@execute
+                    try { dispatch(Runnable {
+                        if (closed || work !== task) { task.cancel(); return@Runnable }
+                        val allowed = authorized()
+                        // Native authority checks can synchronously retire or replace the task.
+                        if (closed || work !== task) { task.cancel(); return@Runnable }
+                        if (!allowed) { task.cancel(); clear(); return@Runnable }
+                        work = null; busy = false; text = task.take(); failed = text == null; changed()
+                    }) } catch (_: Exception) { task.cancel() }
+                }
+            } catch (_: Exception) {
+                task.cancel()
+                if (work === task) { work = null; busy = false; failed = true; changed() }
             }
-        } catch (_: Exception) {
-            task.cancel(); work = null; busy = false; failed = true; changed()
-        }
-        return true
+            return true
+        } finally { preparing = false }
     }
     companion object {
         private fun readImage(file: File): String? {

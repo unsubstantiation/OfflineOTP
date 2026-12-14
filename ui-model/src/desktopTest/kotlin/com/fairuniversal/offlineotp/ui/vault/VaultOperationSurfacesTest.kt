@@ -183,13 +183,14 @@ class VaultOperationSurfacesTest {
         assertEquals("Export", state.confirmLabel)
     }
 
-    @Test fun tagProjectionCountsEntryMembershipAndPreservesUnknownSelectionText() {
-        val state = screens.tags(listOf(listOf("b", "a", "a"), listOf("b", "c")), mapOf("tags" to " a, future, ,c "))
-        val rows = state.sections.single().rows
-        assertEquals(listOf("tags", "tag:a", "tag:b", "tag:c"), rows.map { it.key })
-        assertEquals(listOf("1", "2", "1"), rows.drop(1).map { it.value })
-        assertEquals(listOf(true, false, true), rows.drop(1).map { it.checked })
-        assertEquals(" a, future, ,c ", rows.first().value)
-        assertEquals(1, screens.tags(emptyList(), emptyMap()).interactiveRows.size)
+    @Test fun editorsDoNotOfferTagsAndTheRemovedDialogIsNotKnown() {
+        val draft = mapOf("tags" to "ignored", "kind" to "TOTP")
+        val forms = listOf(screens.emailAccount(draft, false, emptyList()),
+            screens.manualEntry(draft, false, emptyList(), false, 0, ""),
+            screens.passwordCreate(draft, emptyList()))
+        for (form in forms) {
+            assertFalse(form.sections.flatMap { it.rows }.any { it.key == "tags" || it.key.startsWith("tag:") })
+        }
+        assertFalse(com.fairuniversal.offlineotp.ui.portable.VaultSurfaceKeys.isKnown("tagEdit"))
     }
 }

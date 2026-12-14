@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Дупли додир</string>
     <string name="settings_title_thumbnail_size_ask">Величина сличица</string>
     <string name="settings_title_split_group_size">Раздели жетон са размаком</string>
-    <string name="settings_title_tag_functionality">Понашање избора ознака</string>
     <string name="settings_title_minimize_on_copy">Минимизирај апликацију на копирање ОТП-а</string>
     <string name="settings_title_search_includes">Понашање претраге</string>
     <string name="settings_title_label_highlight_token">Истакните жетоне који истичу</string>
@@ -126,7 +125,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Ознака</item>
         <item>Издавач</item>
-        <item>Ознаке</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Аутоматски</item>
@@ -159,11 +157,6 @@
         <item>Не дели</item>
         <item>После 2 слова</item>
         <item>После 3 слова</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Прикажи све уносе који се подударају са <b>било којом</b> од изабраних ознака (или)</item>
-        <item>Прикажи само уносе који се подударају са <b>свим</b> одабраним ознакама (и)</item>
-        <item>Пребацивање између ознака (дозвољава одабир само једне ознаке)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Шифроване резервне копије</item>

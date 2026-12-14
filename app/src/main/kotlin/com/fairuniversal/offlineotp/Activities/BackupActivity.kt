@@ -30,11 +30,14 @@ import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
 import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
 import com.fairuniversal.offlineotp.ui.portable.BackupOverviewSnapshot
 import com.fairuniversal.offlineotp.ui.portable.BackupOverviewProjection
+import com.fairuniversal.offlineotp.ui.portable.BackupTaskKind
+import com.fairuniversal.offlineotp.ui.portable.BackupTaskRoute
+import com.fairuniversal.offlineotp.ui.portable.BackupTaskPresentation
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
 import com.fairuniversal.offlineotp.ui.AndroidBackupDialogStrings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
-import com.fairuniversal.offlineotp.ui.host.CheckboxConfirmationComposeView
-import com.fairuniversal.offlineotp.domain.RestoreWorkflow
+import com.fairuniversal.offlineotp.ui.portable.RestorePreviewFlow
+import com.fairuniversal.offlineotp.ui.portable.RestorePreviewAuthority
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 import com.fairuniversal.offlineotp.ui.host.TimedNotice
 import com.fairuniversal.offlineotp.ui.vault.VaultTool
@@ -60,7 +63,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private var replaceExisting = false
     private var activePasswordDialog: ComposeDialogHost? = null
     private var pendingRestoreDocument: String? = null
-    private var pendingRestoreWorkflow: RestoreWorkflow? = null
+    private var pendingRestoreWorkflow: RestorePreviewFlow? = null
 
     private var reload = false
     private var allowExit = true
@@ -250,7 +253,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
 
     private fun clearActiveAction() {
         pendingRestoreDocument = null
-        pendingRestoreWorkflow?.cancel(); pendingRestoreWorkflow = null
+        pendingRestoreWorkflow?.close(); pendingRestoreWorkflow = null
         activeActionRequestCode = null
         activeActionUri = null
         activeActionReplace = false
@@ -401,7 +404,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
 
     public override fun onDestroy() {
         pendingRestoreDocument = null
-        pendingRestoreWorkflow?.cancel(); pendingRestoreWorkflow = null
+        pendingRestoreWorkflow?.close(); pendingRestoreWorkflow = null
         clearBackupFeedback()
         backupOverview?.clear()
         backupOverview = null
@@ -416,7 +419,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
 
     override fun onVaultLocked() {
         pendingRestoreDocument = null
-        pendingRestoreWorkflow?.cancel(); pendingRestoreWorkflow = null
+        pendingRestoreWorkflow?.close(); pendingRestoreWorkflow = null
         completedBackupNotice = null
         clearBackupFeedback()
         backupOverview?.clear(getString(R.string.backup_desc_vault_locked_picker))
@@ -469,11 +472,16 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         feedbackTimer.show(page, message)
     }
 
+    private fun taskKind(type: BackupTaskResult.ResultType): BackupTaskKind = when (type) {
+        BackupTaskResult.ResultType.BACKUP -> BackupTaskKind.EXPORT
+        BackupTaskResult.ResultType.RESTORE -> BackupTaskKind.RESTORE
+        BackupTaskResult.ResultType.NONE -> BackupTaskKind.NONE
+    }
+
     override fun onTaskFailure(error: TaskFailure) {
-        val isBackup = activeActionRequestCode?.let(::isSaveDocumentRequest) == true ||
-            currentTask == BackupTaskResult.ResultType.BACKUP
+        val route = BackupTaskPresentation.failed(taskKind(currentTask), activeActionRequestCode?.let(::isSaveDocumentRequest) == true)
         discardActiveBackupDocument()
-        showBackupFeedback(if (isBackup) R.string.backup_toast_export_failed
+        showBackupFeedback(if (route == BackupTaskRoute.EXPORT_FAILED) R.string.backup_toast_export_failed
             else R.string.backup_toast_import_failed)
     }
 
@@ -486,68 +494,37 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
 
     override fun onTaskResult(result: BackupTaskResult) {
         if (!canOperate()) return
-        if (result.resultType == BackupTaskResult.ResultType.BACKUP)
-            handleBackupTaskResult(result)
-        else if (result.resultType == BackupTaskResult.ResultType.RESTORE)
-            handleRestoreTaskResult(result)
-    }
-
-    private fun handleBackupTaskResult(result: BackupTaskResult) {
-        if (result.success) {
-            // Do not forward arbitrary task payloads (or provider text) through Activity results.
-            completedBackupNotice = "export_success"
-            finishWithResult()
-        } else {
-            discardActiveBackupDocument()
-            val failureMessage = result.messageId.takeIf { it != 0 } ?: R.string.backup_toast_export_failed
-            showBackupFeedback(failureMessage)
-        }
-    }
-
-    private fun handleRestoreTaskResult(result: BackupTaskResult) {
-        if (result.success) {
-            previewRestore(result.payload!!, true)
-        } else {
-            clearActiveAction()
-            if (result.messageId != 0)
-                showBackupFeedback(result.messageId)
-            else
-                showBackupFeedback(R.string.backup_toast_import_failed)
+        when (BackupTaskPresentation.complete(taskKind(result.resultType), result.success, result.payload != null)) {
+            BackupTaskRoute.IGNORE -> Unit
+            BackupTaskRoute.EXPORT_SAVED -> {
+                // Never forward arbitrary task/provider payloads through Activity results.
+                completedBackupNotice = "export_success"
+                finishWithResult()
+            }
+            BackupTaskRoute.EXPORT_FAILED -> {
+                discardActiveBackupDocument()
+                showBackupFeedback(result.messageId.takeIf { it != 0 } ?: R.string.backup_toast_export_failed)
+            }
+            BackupTaskRoute.RESTORE_PREVIEW -> previewRestore(requireNotNull(result.payload), true)
+            BackupTaskRoute.RESTORE_FAILED -> {
+                clearActiveAction()
+                showBackupFeedback(result.messageId.takeIf { !result.success && it != 0 } ?: R.string.backup_toast_import_failed)
+            }
         }
     }
 
     override fun setupUiForTaskState(running: Boolean) {
-        if (currentTask == BackupTaskResult.ResultType.BACKUP)
-            showBackupProgress(running)
-        else if (currentTask == BackupTaskResult.ResultType.RESTORE)
-            showRestoreProgress(running)
+        val controls = BackupTaskPresentation.progress(taskKind(currentTask), running) ?: return
+        allowExit = controls.allowExit
+        backupEnabled = controls.exportEnabled
+        restoreEnabled = controls.restoreEnabled
+        publishBackupOverview()
     }
 
     /** Starts a task and remembers which progress indicator belongs to it. */
     protected fun startBackgroundTask(task: UiBasedBackgroundTask<BackupTaskResult>, type: BackupTaskResult.ResultType) {
         currentTask = type
         startBackgroundTask(task)
-    }
-
-    private fun toggleInProgressMode(running: Boolean) {
-        try {
-            allowExit = !running
-
-            backupEnabled = !running
-            restoreEnabled = !running
-        } finally { publishBackupOverview() }
-    }
-
-    private fun showBackupProgress(running: Boolean) {
-        try {
-            toggleInProgressMode(running)
-        } finally { publishBackupOverview() }
-    }
-
-    private fun showRestoreProgress(running: Boolean) {
-        try {
-            toggleInProgressMode(running)
-        } finally { publishBackupOverview() }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, intent: Intent?) {
@@ -664,28 +641,33 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     /** A decrypted result is read-only until the shared preview is explicitly confirmed. */
     private fun previewRestore(text: String, finish: Boolean) {
         if (!canOperate()) return
-        pendingRestoreWorkflow?.cancel()
-        val workflow = RestoreWorkflow()
-        val generation = VaultSession.generation()
-        val ticket = workflow.start(generation, false)
+        pendingRestoreWorkflow?.close()
+        val workflow = RestorePreviewFlow(VaultSession.generation())
+        val authority = object : RestorePreviewAuthority {
+            override fun generation() = VaultSession.generation()
+            override fun authorized() = canOperate()
+        }
+        val ticket = workflow.beginDocumentRead(authority)
+        if (ticket == 0L) { workflow.close(); return }
         val decoded = try { DatabaseHelper.stringToEntries(text) } catch (_: Exception) { null }
-        val accepted = try { decoded != null && workflow.decoded(ticket, VaultSession.generation(), canOperate(),
+        val accepted = try { decoded != null && workflow.decoded(ticket, authority,
             decoded.size, decoded.toHashSet().size == decoded.size) }
             finally { decoded?.forEach { it.destroy() }; decoded?.clear() }
-        if (!accepted) { clearActiveAction(); showBackupFeedback(R.string.backup_toast_import_failed); return }
+        if (!accepted) { workflow.close(); clearActiveAction(); showBackupFeedback(R.string.backup_toast_import_failed); return }
         pendingRestoreDocument = text; pendingRestoreWorkflow = workflow
-        var dialog: CheckboxConfirmationComposeView? = null
-        // The title is the restore editor's, from the value this activity already resolves so it can be
-        // translated; it used to be typed here as well.
-        dialog = CheckboxConfirmationComposeView(this, AndroidBackupDialogStrings.of(this).restoreTitle, "Backup contains ${workflow.count} entries. Nothing changes until you confirm.",
-            "Replace existing entries", "Restore", "Cancel", onConfirm = { replace ->
-                if (pendingRestoreWorkflow === workflow && workflow.confirm(ticket, VaultSession.generation(), canOperate(), replace)) {
+        var dialog: EncryptedRestorePasswordComposeView? = null
+        // The decoded preview uses the same common restore surface/mode disclosure as desktop.
+        dialog = EncryptedRestorePasswordComposeView(this, onDecode = {},
+            previewCount = workflow.count, strings = AndroidBackupDialogStrings.of(this), onConfirm = { replace ->
+                if (pendingRestoreWorkflow === workflow && workflow.beginInstall(authority, replace, workflow.count ?: 0)) {
                     val document = pendingRestoreDocument
                     pendingRestoreDocument = null; pendingRestoreWorkflow = null
                     dialog?.dismiss(); if (activePasswordDialog === dialog) activePasswordDialog = null
                     replaceExisting = workflow.replace
-                    if (document != null && workflow.beginInstall(ticket, VaultSession.generation(), canOperate(), workflow.count) && restoreEntries(document, finish)) workflow.installed(ticket, true)
-                    else { workflow.cancel(); clearActiveAction() }
+                    try {
+                        val saved = document != null && restoreEntries(document, finish)
+                        if (!workflow.complete(authority, saved) || !saved) clearActiveAction()
+                    } finally { workflow.close() }
                 } else if (pendingRestoreWorkflow === workflow) {
                     clearActiveAction()
                     dialog?.dismiss(); if (activePasswordDialog === dialog) activePasswordDialog = null
@@ -703,14 +685,9 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         if (!canOperate()) return false
         val app = getApplicationContext()
         val callback = UiBasedBackgroundTask.OutcomeCallback<BackupTaskResult> { outcome ->
-            val message = when (outcome) {
-                is TaskOutcome.Failure -> R.string.backup_toast_export_failed
-                is TaskOutcome.Value -> if (outcome.value.success) 0 else
-                    outcome.value.messageId.takeIf { it != 0 } ?: R.string.backup_toast_export_failed
-                is TaskOutcome.Cancelled -> 0
-            }
-            if (message != 0) com.fairuniversal.offlineotp.Utilities.NotificationHelper.notify(app,
-                Constants.NotificationChannel.BACKUP_FAILED, R.string.backup_receiver_title_backup_failed, message)
+            val notice = com.fairuniversal.offlineotp.ui.AndroidBackupFeedback.completion(app, outcome, showSuccess = false)
+            if (notice != null) com.fairuniversal.offlineotp.Utilities.NotificationHelper.notify(app,
+                Constants.NotificationChannel.BACKUP_FAILED, R.string.backup_receiver_title_backup_failed, notice.message)
         }
         val result = restoreOperation!!.restore(text, replaceExisting,
             encryptionKey, VaultSession.generation(), BooleanSupplier { canOperate() }, callback)
@@ -800,13 +777,9 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             }
             pwDialog = EncryptedExportComposeView(
                 activity = this,
-                minPasswordLength = Constants.AUTH_MIN_PASSWORD_LENGTH,
+                authorized = { activePasswordDialog === pwDialog && canOperate() },
                 strings = AndroidBackupDialogStrings.of(this),
-                tooShortMessage = getString(
-                    R.string.settings_label_short_password,
-                    Constants.AUTH_MIN_PASSWORD_LENGTH
-                ),
-                invalidCharacterMessage = getString(R.string.intro_password_invalid_characters),
+                words = AndroidBackupDialogStrings.exportWords(this),
                 onConfirm = { newPassword ->
                     passwordSubmitted = true
                     waitingForPassword = false

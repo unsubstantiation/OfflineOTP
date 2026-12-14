@@ -21,8 +21,8 @@ class EntryParameters(val kind: EntryRecordKind, val algorithm: EntryRecordAlgor
  * typed state; edits replace named fields on the original bag, not on a reconstructed DTO.
  * Destroy releases references; immutable strings/COW snapshots are not physically wipeable.
  */
-class EntryRecord internal constructor(fields: EntryObject) {
-    private var owned: EntryObject? = fields
+class EntryRecord internal constructor(input: EntryObject) {
+    private var owned: EntryObject? = EntryObject(input.fields - "tags")
     private fun value(): EntryObject = checkNotNull(owned) { "Entry record destroyed" }
     val parameters: EntryParameters
     private var metadataValue: EntryMetadata? = null
@@ -31,6 +31,7 @@ class EntryRecord internal constructor(fields: EntryObject) {
     val encodedPayload: String get() = (value()["secret"] as EntryText).value
 
     init {
+        val fields = value()
         val kindText = optionalText(fields, "type", "TOTP")
         val kind = EntryRecordKind.entries.firstOrNull { it.name == kindText } ?: throw IllegalArgumentException()
         val algorithmText = optionalText(fields, "algorithm", "SHA1")
@@ -40,13 +41,8 @@ class EntryRecord internal constructor(fields: EntryObject) {
         if (kind == EntryRecordKind.HOTP) require(fields["counter"] != null)
         val counter = integer(fields, "counter", 0)
         parameters = EntryParameters(kind, algorithm, period, digits, counter)
-        val tags = when (val raw = fields["tags"]) {
-            null -> emptyList()
-            is EntryArray -> raw.values.map { (it as? EntryText)?.value ?: throw IllegalArgumentException() }
-            else -> throw IllegalArgumentException()
-        }
         metadataValue = EntryMetadata(optionalText(fields, "issuer", ""), requiredText(fields, "label"),
-            optionalText(fields, "hidden_label", ""), tags, usage(fields["last_used"]), usage(fields["used_frequency"]),
+            optionalText(fields, "hidden_label", ""), usage(fields["last_used"]), usage(fields["used_frequency"]),
             (fields["details_visible"] as? EntryBoolean)?.value == true)
         require(metadata.validationError() == null)
         val secret = requiredText(fields, "secret")
@@ -58,7 +54,7 @@ class EntryRecord internal constructor(fields: EntryObject) {
         }
         validateBase32(secret, limit)
         if (kind in listOf(EntryRecordKind.NOTE, EntryRecordKind.SSH_KEY, EntryRecordKind.PASSWORD, EntryRecordKind.PASSWORD_ARCHIVE)) require(metadata.label.isNotBlank())
-        if (kind == EntryRecordKind.MOTP) require(optionalText(fields, "pin", "").length <= EntryMetadata.MAX_TAG_CHARS)
+        if (kind == EntryRecordKind.MOTP) require(optionalText(fields, "pin", "").length <= OtpInputLimits.MAX_PIN_CHARS)
         if (kind == EntryRecordKind.SSH_KEY) {
             SshEntryCodec().validateFields(fields)
         }
@@ -108,7 +104,7 @@ class EntryRecord internal constructor(fields: EntryObject) {
     companion object {
         private val INTEGER = Regex("-?[0-9]+")
         private val KNOWN_FIELDS = setOf("secret", "issuer", "label", "period", "counter", "digits", "type",
-            "algorithm", "tags", "thumbnail", "last_used", "used_frequency", "hidden_label", "pin",
+            "algorithm", "thumbnail", "last_used", "used_frequency", "hidden_label", "pin",
             "details_visible", "ssh_host", "ssh_port", "ssh_username", "ssh_password")
         private fun requiredText(fields: EntryObject, name: String): String = (fields[name] as? EntryText)?.value ?: throw IllegalArgumentException()
         private fun optionalText(fields: EntryObject, name: String, fallback: String) = if (fields[name] == null) fallback else requiredText(fields, name)

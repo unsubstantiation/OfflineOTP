@@ -176,14 +176,14 @@ class SetupWizardState(
          */
         val DEFAULT_VALIDATE: (password: String, confirmation: String) -> String? = { password, confirmation ->
             val strings = SharedSetupWizardStrings()
-            when {
-                password.isEmpty() -> strings.validationEmpty
-                UnicodeWellFormed.hasUnpairedSurrogates(password) || UnicodeWellFormed.hasUnpairedSurrogates(confirmation) ->
-                    strings.validationBrokenCharacter
-                password.length < PortableInputBounds.MIN_PASSWORD_CHARS -> strings.validationTooShort
-                password.length > PortableInputBounds.MAX_TEXT_CHARS -> strings.validationTooLong
-                confirmation != password -> strings.validationMismatch
-                else -> null
+            when (com.fairuniversal.offlineotp.ui.portable.SetupCredentialPolicy.problem(password, confirmation)) {
+                com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.EMPTY -> strings.validationEmpty
+                com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.BROKEN_CHARACTER -> strings.validationBrokenCharacter
+                com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.TOO_SHORT -> strings.validationTooShort
+                com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.TOO_LONG -> strings.validationTooLong
+                com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.CONFIRMATION_EMPTY,
+                com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.MISMATCH -> strings.validationMismatch
+                null -> null
             }
         }
     }
@@ -205,7 +205,8 @@ fun SharedSetupWizardScreen(
     chrome: SharedSetupStrings = SharedSetupStrings(),
     onCreate: (password: String, confirmation: String) -> Unit,
     onRestore: () -> Unit,
-    onFinish: () -> Unit
+    onFinish: () -> Unit,
+    credentialOptions: (@Composable () -> Unit)? = null
 ) {
     ForestTheme {
         SharedSetupShell(state.step, SharedSetupSteps.COUNT, strings.backLabel, strings.nextLabel,
@@ -230,7 +231,8 @@ fun SharedSetupWizardScreen(
                         if (state.goNext() == SetupAdvance.FINISH) onFinish()
                     },
                     sectionTitle = strings.passwordTitle, sectionDescription = strings.passwordDescription,
-                    passwordHint = strings.passwordHint, rootWarning = strings.rootWarning)
+                    passwordHint = strings.passwordHint, rootWarning = strings.rootWarning,
+                    credentialOptions = credentialOptions)
             }
         }
     }
