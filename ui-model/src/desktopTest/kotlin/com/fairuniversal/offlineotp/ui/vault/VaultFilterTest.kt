@@ -41,6 +41,11 @@ class VaultFilterTest {
         assertEquals(null, next.withCategory(null).category)
     }
 
+    @Test fun whitespaceOnlyInputIsNotAnActiveSearch() {
+        assertFalse(VaultFilter(query = " \t\n").hasQuery)
+        assertTrue(VaultFilter(query = "git").hasQuery)
+    }
+
     @Test fun defaultSearchCoversTheOfferedFields() {
         assertEquals(Constants.SearchIncludes.values().toList(), VaultFilter().searchIncludes)
     }

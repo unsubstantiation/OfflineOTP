@@ -162,8 +162,9 @@ class EntryListTest {
 
         assertEquals(listOf("github"), labels("GitH", listOf(Constants.SearchIncludes.LABEL)))
         assertEquals(listOf("github"), labels("Hub", listOf(Constants.SearchIncludes.ISSUER)))
-        // An empty constraint returns everything; a non-matching one nothing.
+        // Empty and whitespace-only constraints are inactive; a non-matching one returns nothing.
         assertEquals(4, labels("", listOf(Constants.SearchIncludes.LABEL)).size)
+        assertEquals(4, labels(" \t\n", listOf(Constants.SearchIncludes.LABEL)).size)
         assertEquals(0, labels("zzz", listOf(Constants.SearchIncludes.LABEL, Constants.SearchIncludes.ISSUER)).size)
         // Only the selected fields are searched: "Amaz" appears in the issuer, not the label.
         assertEquals(0, labels("Amaz", listOf(Constants.SearchIncludes.LABEL)).size)

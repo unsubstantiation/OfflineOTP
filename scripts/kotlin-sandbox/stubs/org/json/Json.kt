@@ -118,6 +118,8 @@ class JSONObject {
         return value as? JSONObject ?: throw JSONException("Value for $name is not an object")
     }
 
+    fun remove(name: String?): Any? = if (name == null) null else map.remove(name)
+
     /** As in org.json, a null value removes the mapping instead of storing a JSON null. */
     fun put(name: String?, value: Any?): JSONObject {
         if (name == null) throw NullPointerException("name == null")

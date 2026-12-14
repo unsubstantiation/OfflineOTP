@@ -567,6 +567,33 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertNil(store.openMigrationImport)
     }
 
+    func testMigrationIssuerChoiceIsFrozenAcrossAllCodesAndAppliedOnlyOnReviewConfirm() throws {
+        let excluded = unlockedStore()
+        guard case .migration(let first) = excluded.importPayload(migrationFirst, allowDuplicateIssuer: false) else {
+            return XCTFail("first export code should start a migration batch")
+        }
+        XCTAssertNil(first.entries)
+        XCTAssertEqual(excluded.pendingMigrationAllowAdditionalIssuers, false)
+        guard case .migration(let ready) = excluded.importPayload(migrationSecond, allowDuplicateIssuer: true) else {
+            return XCTFail("last export code should complete the migration batch")
+        }
+        XCTAssertEqual(ready.entries?.map(\.label), ["alice", "bob"])
+        XCTAssertEqual(excluded.pendingMigrationAllowAdditionalIssuers, false)
+        XCTAssertTrue(excluded.entries.isEmpty, "collecting or reviewing must not persist entries")
+        XCTAssertTrue(try XCTUnwrap(excluded.pendingMigrationPreview).contains("Example — alice"))
+        XCTAssertEqual(excluded.confirmPendingMigrationImport(), .imported(added: 1, skipped: 1))
+        XCTAssertEqual(excluded.entries.map(\.label), ["alice"])
+        XCTAssertNil(excluded.pendingMigrationPreview)
+        XCTAssertNil(excluded.pendingMigrationAllowAdditionalIssuers)
+
+        let allowed = unlockedStore()
+        _ = allowed.importPayload(migrationFirst, allowDuplicateIssuer: true)
+        _ = allowed.importPayload(migrationSecond, allowDuplicateIssuer: false)
+        XCTAssertEqual(allowed.pendingMigrationAllowAdditionalIssuers, true)
+        XCTAssertEqual(allowed.confirmPendingMigrationImport(), .imported(added: 2, skipped: 0))
+        XCTAssertEqual(allowed.entries.map(\.label), ["alice", "bob"])
+    }
+
     func testAnExportIsWrittenOnlyOnceItIsConfirmed() throws {
         let store = unlockedStore()
         let step = store.addMigrationImportCode(migrationSingle)
@@ -576,7 +603,7 @@ final class VaultStoreTests: XCTestCase {
 
         let result = store.confirmMigrationImport(entries)
         XCTAssertEqual(result, .imported(added: 1, skipped: 0))
-        XCTAssertEqual(result.message, "Imported 1 accounts; skipped 0 identical accounts.")
+        XCTAssertEqual(result.message, "Imported 1 accounts; skipped 0 duplicate accounts.")
         XCTAssertEqual(store.entries.count, 1)
         XCTAssertEqual(store.entries[0].label, "alice")
         XCTAssertEqual(store.entries[0].issuer, "Example")
@@ -630,6 +657,18 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertNil(step.entries)
         XCTAssertEqual(step.received, 1)
         XCTAssertTrue(store.entries.isEmpty)
+    }
+
+    func testCancellingAReadyMigrationReviewDiscardsItsOneUseTicketAndIssuerPolicy() throws {
+        let store = unlockedStore()
+        _ = try XCTUnwrap(store.addMigrationImportCode(migrationSingle, allowAdditionalIssuers: true).entries)
+        XCTAssertNotNil(store.pendingMigrationPreview)
+        XCTAssertEqual(store.pendingMigrationAllowAdditionalIssuers, true)
+        store.cancelMigrationImport()
+        XCTAssertNil(store.pendingMigrationPreview)
+        XCTAssertNil(store.pendingMigrationAllowAdditionalIssuers)
+        XCTAssertTrue(store.entries.isEmpty)
+        XCTAssertEqual(store.confirmPendingMigrationImport(), .saveFailed)
     }
 
     func testTheConfirmationNamesTheAccountsAndNeverTheSecrets() throws {

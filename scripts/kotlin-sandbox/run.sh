@@ -54,6 +54,7 @@ CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshEntryCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationAccountCollector.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationImportWorkflow.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationDuplicateIssuerPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationInstallPlanner.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationPresentation.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ProvisioningEntryCodec.kt"
@@ -67,6 +68,7 @@ CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EmailEntryCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EmailFieldSync.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordEntryCodec.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordEditFieldPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryListPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryMutationCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryPublicationPolicy.kt"
@@ -214,6 +216,7 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/Utilities/VaultStoragePorts.kt"
     "$KOTLIN_CORE/View/EntryActionTarget.kt"
     "$KOTLIN_CORE/View/EntryIndexGuard.kt"
+    "$KOTLIN_CORE/View/SshCopyPolicy.kt"
     "$KOTLIN_CORE/View/EntryListPresentation.kt"
     "$KOTLIN_CORE/View/TapSequenceController.kt"
 )
@@ -689,20 +692,27 @@ echo "output:  $OUT"
 # compiled here inline — the previous single-file classpath silently broke the moment the contract
 # referenced a second domain symbol.
 CONTRACT_COMMON_TEST="$ROOT/ui-contract/src/commonTest"
-# Keep the portable task lifecycle specs in this lane as well; other domain tests retain
-# their existing Gradle lanes (some require the full kotlin.test/runtime dependencies).
+# Keep the portable task lifecycle specs and migration issuer-policy regression in this lane;
+# other domain tests retain their existing Gradle lanes (some require full kotlin.test/runtime support).
 DOMAIN_TASK_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/Tasks"
+DOMAIN_MIGRATION_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/MigrationDuplicateIssuerPolicyTest.kt"
 CONTRACT_TEST_CLASSES=()
 while IFS= read -r file; do
     package="$(grep -m1 '^package ' "$file" | sed 's/^package //')"
     CONTRACT_TEST_CLASSES+=("$package.$(basename "$file" .kt)")
-done < <(find "$CONTRACT_COMMON_TEST" "$DOMAIN_TASK_TEST" -name '*.kt' | sort)
+done < <({
+    find "$CONTRACT_COMMON_TEST" -name '*.kt'
+    find "$DOMAIN_TASK_TEST" -name '*.kt'
+    printf '%s\n' "$DOMAIN_MIGRATION_POLICY_TEST"
+} | sort)
 
 mkdir -p "$OUT/contract"
 "$KOTLINC" -jvm-target 11 -nowarn -Xallow-kotlin-package \
     $(find "$ROOT/ui-contract/src/commonMain" -name '*.kt' | sort) \
     $(find "$ROOT/shared-domain/src/commonMain" -name '*.kt' | sort) \
-    $(find "$CONTRACT_COMMON_TEST" "$DOMAIN_TASK_TEST" -name '*.kt' | sort) \
+    $(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort) \
+    $(find "$DOMAIN_TASK_TEST" -name '*.kt' | sort) \
+    "$DOMAIN_MIGRATION_POLICY_TEST" \
     "$SANDBOX/contract-tests/kotlin/test/SandboxTest.kt" \
     "$SANDBOX/contract-tests/Runner.kt" -d "$OUT/contract"
 "$JAVA_BIN" -cp "$OUT/contract:$STDLIB" RunnerKt "${CONTRACT_TEST_CLASSES[@]}"

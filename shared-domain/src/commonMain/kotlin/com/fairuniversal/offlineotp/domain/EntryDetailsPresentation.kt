@@ -7,11 +7,11 @@ class EntryDetailLine(val label: String, val value: String) {
 object EntryDetailsPresentation {
     fun metadata(kind: String, issuer: String, label: String, algorithm: String, digits: Int,
                  counter: Long, period: Int, publicKey: String = "", hasPrivateKey: Boolean = false,
-                 destination: String = ""): List<EntryDetailLine> = buildList {
+                 sshHost: String = "", sshPort: Int = 0, sshUsername: String = ""): List<EntryDetailLine> = buildList {
         fun row(name: String, value: String) { if (value.isNotEmpty()) add(EntryDetailLine(name, value)) }
-        row("Type", kind); row("Issuer", issuer); row("Account", label)
+        row("Type", if (kind == "SSH_KEY") "Keys" else kind); row("Issuer", issuer); row("Account", label)
         if (kind == "SSH_KEY") {
-            row("Destination", destination)
+            row("Host", sshHost); if (sshPort > 0) row("Port", sshPort.toString()); row("Username", sshUsername)
             val type = publicKey.trim().substringBefore(' ')
             if (type.startsWith("ssh-") || type.startsWith("ecdsa-") || type.startsWith("sk-")) row("Key type", type)
             row("Public key", publicKey)

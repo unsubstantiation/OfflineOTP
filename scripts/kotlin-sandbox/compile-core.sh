@@ -76,4 +76,10 @@ echo "output:  $OUT"
     "${CORE_SOURCES[@]}" "${THIRD_PARTY_STUBS[@]}" "${JUNIT_SHIM[@]}" \
     -d "$OUT"
 
+# Gradle adds src/test/resources to the JVM test runtime classpath. Mirror that for fixture-backed
+# import/interchange tests instead of turning a missing classpath resource into a spurious failure.
+if [[ -d "$ROOT/core/src/test/resources" ]]; then
+    cp -R "$ROOT/core/src/test/resources/." "$OUT/"
+fi
+
 "$JAVA_BIN" -cp "$OUT:$STDLIB" JvmTestRunnerKt "$OUT"

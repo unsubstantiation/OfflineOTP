@@ -62,11 +62,11 @@ fun PortableVaultScreen(
 
 
 
-        clearFilters = if (state.query.isNotEmpty()) VaultScreenAction(strings.clear, strings.clearDescription, onClearFilters) else null,
+        clearFilters = if (state.hasActiveFilter) VaultScreenAction(strings.clear, strings.clearDescription, onClearFilters) else null,
         sortLabel = strings.sort, sortOptions = state.sortOptions.map { it.label to it.selected },
         onSort = { index -> onTool("sortIndex:$index") },
         emptyTitle = state.emptyTitle, emptyMessage = state.emptyMessage,
-        emptyAction = if (state.query.isEmpty())
+        emptyAction = if (!state.hasActiveFilter)
             VaultScreenAction(state.emptyActionLabel, strings.addEntryDescription) { onTool("add") } else null,
         toast = state.toast, onDismissToast = onDismissToast, artwork = artwork
     )

@@ -13,6 +13,8 @@
  */
 package kotlin.test
 
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
 import kotlin.reflect.KClass
 
 @Target(AnnotationTarget.FUNCTION)
@@ -61,7 +63,9 @@ fun assertNull(actual: Any?, message: String? = null) {
     if (actual != null) throw AssertionError((message?.plus("; ") ?: "") + "expected null but was <$actual>")
 }
 
+@OptIn(ExperimentalContracts::class)
 fun <T : Any> assertNotNull(actual: T?, message: String? = null): T {
+    contract { returns() implies (actual != null) }
     if (actual == null) throw AssertionError(message ?: "expected a value")
     return actual
 }

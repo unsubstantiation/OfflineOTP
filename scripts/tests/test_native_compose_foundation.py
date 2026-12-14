@@ -655,7 +655,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('val camera: String = "Camera"', (contract / 'VaultOperationStrings.kt').read_text())
 
         ios_vc = read_portable_surface_chain()
-        self.assertIn('onScanCamera = if (cameraSupported) { { onAction("qrCamera") } } else null', ios_vc)
+        self.assertIn('onScanCamera = if (cameraSupported) { { allowAdditional ->', ios_vc)
+        self.assertIn('surfaceActions.change("allowAdditional", if (allowAdditional) "true" else "false")', ios_vc)
+        self.assertIn('onAction("qrCamera")', ios_vc)
         self.assertIn('SettingsSurfaceContent(SettingsSurface.CardDisplay(', ios_vc)
         owner = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SettingsSurface.kt').read_text()
         self.assertIn('onSaveSelection = surface::save', owner)

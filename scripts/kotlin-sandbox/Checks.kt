@@ -1789,12 +1789,12 @@ fun main() {
         expect(entry.declaredConstructors.any { it.parameterTypes.isEmpty() }, { "missing Entry()" })
         constructorOf(Entry.OTPType::class.java, String::class.java, Int::class.javaPrimitiveType!!,
                 Int::class.javaPrimitiveType!!, String::class.java, String::class.java,
-                TokenCalculator.HashAlgorithm::class.java, java.util.List::class.java)
+                TokenCalculator.HashAlgorithm::class.java, String::class.java)
         constructorOf(Entry.OTPType::class.java, String::class.java, LONG_TYPE, Int::class.javaPrimitiveType!!,
                 String::class.java, String::class.java, TokenCalculator.HashAlgorithm::class.java,
-                java.util.List::class.java)
+                String::class.java)
         constructorOf(Entry.OTPType::class.java, String::class.java, String::class.java, String::class.java,
-                java.util.List::class.java)
+                String::class.java)
 
         // The legacy adapters keep declaring the checked exception their Java callers catch.
         for (parameters in listOf(arrayOf<Class<*>>(String::class.java), arrayOf<Class<*>>(JSONObject::class.java))) {
@@ -4851,7 +4851,7 @@ fun main() {
         val activity = MainActivity()
         val adapter = SandboxHarness(fixture.context)
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, adapter.controller)
-        val add = findHostMethod("addQRCode", String::class.java).apply { isAccessible = true }
+        val add = findHostMethod("addQRCode", String::class.java, Boolean::class.javaPrimitiveType!!).apply { isAccessible = true }
         val lockUi = MainActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
         val collectorField = MainActivity::class.java.getDeclaredField("migrationCollector").apply { isAccessible = true }
         val pendingField = MainActivity::class.java.getDeclaredField("pendingMigrationImport").apply { isAccessible = true }
@@ -4863,17 +4863,20 @@ fun main() {
         expect(VaultSession.activate(key, firstUnlock.generation) is SessionCommandResult.Applied, { "unlock" })
         adapter.encryptionKey = key
         try {
-            add.invokeFor(activity, firstPart)
+            add.invokeFor(activity, firstPart, true)
             val collector = collectorField.get(activity) as MigrationBatchCollector
-            expect(collector.received == 1 && collector.expected == 2, { "the first part did not start a batch" })
+            expect(collector.received == 1 && collector.expected == 2 && collector.allowAdditional,
+                { "the first part did not start a batch with its issuer choice" })
             val dialogField = MainActivity::class.java.getDeclaredField("activeMigrationDialog").apply { isAccessible = true }
             val oldProgress = dialogField.get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
-            add.invokeFor(activity, firstPart)
-            add.invokeFor(activity, wrongPart)
-            expect(collector.received == 1, { "duplicate or foreign QR changed the batch" })
-            add.invokeFor(activity, secondPart)
+            add.invokeFor(activity, firstPart, false)
+            add.invokeFor(activity, wrongPart, false)
+            expect(collector.received == 1 && collector.allowAdditional,
+                { "duplicate or foreign QR changed the batch policy or contents" })
+            add.invokeFor(activity, secondPart, false)
             expect(collectorField.get(activity) == null, { "complete batch was not transferred" })
             val pending = pendingField.get(activity) as PendingMigrationImport
+            expect(pending.allowAdditional, { "completion did not retain the first-code policy" })
             val field = PendingMigrationImport::class.java.getDeclaredField("owned").apply { isAccessible = true }
             @Suppress("UNCHECKED_CAST")
             val entries = ArrayList(field.get(pending) as ArrayList<Entry>)
@@ -4893,7 +4896,7 @@ fun main() {
             confirm()
             expect(adapter.getEntries().isEmpty(), { "stale confirmation inserted accounts" })
 
-            add.invokeFor(activity, firstPart)
+            add.invokeFor(activity, firstPart, false)
             val cancelled = collectorField.get(activity) as MigrationBatchCollector
             val partsField = MigrationBatchCollector::class.java.getDeclaredField("parts").apply { isAccessible = true }
             @Suppress("UNCHECKED_CAST")
@@ -5077,16 +5080,17 @@ fun main() {
             com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         MainActivity::class.java.getDeclaredField("composeVaultView").apply { isAccessible = true }.set(activity, view)
-        val open = findHostMethod("finishSshBossImport", ArrayList::class.java).apply { isAccessible = true }
+        val open = findHostMethod("finishSshBossImport", ArrayList::class.java, LONG_TYPE).apply { isAccessible = true }
         val getter = view.javaClass.getDeclaredMethod("getSshBossImport").apply { isAccessible = true }
         fun incoming() = arrayListOf(Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "secret")))
         val key = SecretKeySpec(ByteArray(32) { 5 }, "AES")
         val unlock = VaultSession.beginUnlock()
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
         controller.encryptionKey = key
+        val generation = VaultSession.generation()
         try {
             val staged = incoming()
-            open.invokeFor(activity, staged)
+            open.invokeFor(activity, staged, generation)
             val request = requireNotNull(getter.invoke(view))
             @Suppress("UNCHECKED_CAST")
             val submit = request.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(request)
@@ -5095,13 +5099,13 @@ fun main() {
             expect(submit(setOf(0)) != null, { "missing disk vault reported success" })
             expect(staged.single().getPasswordFields().value("password") == "secret", { "failed persistence consumed staged secrets" })
             val second = incoming()
-            open.invokeFor(activity, second)
+            open.invokeFor(activity, second, generation)
             expect(staged.isEmpty(), { "replacing dialog retained secrets" })
             expect(submit(setOf(0)) != null, { "replaced callback retained authority" })
             view.clearEntryEditor()
             expect(second.isEmpty(), { "dismiss retained staged entries" })
             val third = incoming()
-            open.invokeFor(activity, third)
+            open.invokeFor(activity, third, generation)
             val current = requireNotNull(getter.invoke(view))
             @Suppress("UNCHECKED_CAST")
             val currentSubmit = current.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(current)
@@ -5111,7 +5115,7 @@ fun main() {
             view.clear()
             expect(third.isEmpty() && getter.invoke(view) == null, { "closed host retained secrets" })
             val late = incoming()
-            open.invokeFor(activity, late)
+            open.invokeFor(activity, late, generation)
             expect(late.isEmpty(), { "late import retained secrets" })
         } finally { view.clear(); controller.lockEntries(); VaultSession.lock() }
     }
@@ -5156,8 +5160,13 @@ fun main() {
             val pending = MainActivity::class.java.getDeclaredField("sshBossExportPending").apply { isAccessible = true }
             val bytes = pending.get(activity) as ByteArray
             expect(!com.fairuniversal.offlineotp.Utilities.SshBossCredentials.isEncryptedVault(bytes), { "plain selection emitted encrypted bytes" })
-            val imported = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.importBytes(bytes)
-            expect(imported.size == 1, { "wrong selection exported" })
+            val importedDocument = com.fairuniversal.offlineotp.domain.SshBossInterchangeCodec()
+                .importDocument(bytes.toString(Charsets.UTF_8))
+            val imported = DatabaseHelper.stringToEntries(importedDocument)
+            expect(imported.size == 1 && imported.single().isPassword() &&
+                imported.single().getLabel() == "alice" &&
+                imported.single().getPasswordFields().value("password") == "secret",
+                { "wrong selection exported" })
             imported.forEach { it.destroy() }; bytes.fill(0); pending.set(activity, null)
             val removed = source.getEntries().single()
             source.removeEntry(0)
@@ -6860,23 +6869,12 @@ fun main() {
             { "andotp accepted a vault container" })
     }
 
-    check("SSHBoss SSHBVLT2 vault, BackupBundle sshboss1$, and sessions.ini round-trip cleanly") {
+    check("SSHBoss credential interchange enriches linked keys and decrypts sshboss1$ vectors") {
         val masterKey = ByteArray(32) { it.toByte() }
         val sshboss1Token =
             "sshboss1\$EBESExQVFhcYGRobHB0eHzfSflhWKtrxw7CWXQ0tev2ZLbtAnV4q7VdVGwhxs1mlFY7+Uj/fcrlOxw/OFYgAoQ=="
         expect(com.fairuniversal.offlineotp.Utilities.SshBossCredentials.decryptSshBoss1Password(sshboss1Token, masterKey) == "S3cr3t!Pass#2026",
             { "sshboss1$ decryption disagreed with SSHBoss reference vector" })
-
-        val ini = "[Edge Node]\nprotocol=sftp\nhost=edge.example\nport=2222\nusername=root\npassword=$sshboss1Token\n"
-        val bundle = org.json.JSONObject()
-            .put("version", 1)
-            .put("sessions_ini", ini)
-            .put("sessions_key_b64", java.util.Base64.getEncoder().encodeToString(masterKey))
-            .toString()
-            .toByteArray(java.nio.charset.StandardCharsets.UTF_8)
-        val fromBundle = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.importBytes(bundle)
-        expect(fromBundle.size == 1 && fromBundle[0].getPasswordFields().value("password") == "S3cr3t!Pass#2026",
-            { "BackupBundle import did not decrypt sshboss1$ session password" })
 
         val sshKey = Entry.sshKey(
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEdge root@edge.example",
@@ -6897,18 +6895,18 @@ fun main() {
                 com.fairuniversal.offlineotp.Utilities.SshBossCredentials.SSH_KEY_LABEL_COLUMN to "Edge Node [SSHBoss SSH key]"
             )
         )
-        val vaultBlob = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.exportVault(
-            listOf(sshKey, linkedSession),
-            "sshboss-test-pass"
-        )
-        val reopened = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.openVault(vaultBlob, "sshboss-test-pass")
-        expect(reopened.size == 2 && reopened[0].getSshConnection()?.password == "S3cr3t!Pass#2026",
-            { "SSHBVLT2 openVault did not enrich linked SSH key password" })
-        val viaBackupOpen = com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec.open("sshboss-test-pass", vaultBlob)
-        expect(viaBackupOpen.contains("Edge Node"), { "EncryptedBackupCodec.open did not open SSHBVLT2 vault" })
+        val plainExport = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.exportPlain(listOf(sshKey, linkedSession))
+        val importedDocument = try {
+            com.fairuniversal.offlineotp.domain.SshBossInterchangeCodec()
+                .importDocument(plainExport.toString(java.nio.charset.StandardCharsets.UTF_8))
+        } finally { plainExport.fill(0) }
+        val roundTripped = DatabaseHelper.stringToEntries(importedDocument)
+        expect(roundTripped.size == 2 &&
+            roundTripped.single { it.isSshKey() }.getSshConnection()?.password == "S3cr3t!Pass#2026" &&
+            roundTripped.single { it.isPassword() }.getPasswordFields().value("password") == "S3cr3t!Pass#2026",
+            { "SSHBoss credential import did not enrich linked SSH key password" })
 
-        fromBundle.forEach { it.destroy() }
-        reopened.forEach { it.destroy() }
+        roundTripped.forEach { it.destroy() }
         sshKey.destroy()
         linkedSession.destroy()
     }
@@ -7712,25 +7710,21 @@ fun main() {
                 { "unexpected StorageLocationComposeView state: ${storageDialog.directory} / ${storageDialog.filenames}" }
             )
             val settingsLock = SettingsActivity::class.java.getDeclaredMethod("onVaultLocked").apply { isAccessible = true }
-            settingsLock.invoke(settingsActivity)
-            expect(storageDialog.dismissals > 0 && settingsActivity.settingsConfirmationPrompt == null,
-                { "locking did not dismiss StorageLocationComposeView" })
-
             val setupTaskUi = SettingsActivity::class.java.getDeclaredMethod("setupUiForTaskState", Boolean::class.javaPrimitiveType)
                 .apply { isAccessible = true }
             VaultSession.open(key)
             setupTaskUi.invoke(settingsActivity, true)
-            val encryptionProgress = settingsActivity.inProgress as? com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView
-                ?: throw AssertionError("expected BusyProgressComposeView on SettingsActivity")
-            expect(encryptionProgress.cancelLabel == null,
-                { "encryption progress dialog must be non-cancelable" })
+            val encryptionProgress = settingsActivity.inProgress as? com.fairuniversal.offlineotp.ui.host.SecurityTaskProgressComposeView
+                ?: throw AssertionError("expected SecurityTaskProgressComposeView on SettingsActivity")
             setupTaskUi.invoke(settingsActivity, false)
             expect(encryptionProgress.dismissals > 0 && settingsActivity.inProgress == null,
-                { "completing encryption task did not dismiss BusyProgressComposeView" })
+                { "completing encryption task did not dismiss SecurityTaskProgressComposeView" })
             setupTaskUi.invoke(settingsActivity, true)
-            val lockProgress = settingsActivity.inProgress as? com.fairuniversal.offlineotp.ui.host.BusyProgressComposeView
-                ?: throw AssertionError("expected BusyProgressComposeView before lock")
+            val lockProgress = settingsActivity.inProgress as? com.fairuniversal.offlineotp.ui.host.SecurityTaskProgressComposeView
+                ?: throw AssertionError("expected SecurityTaskProgressComposeView before lock")
             settingsLock.invoke(settingsActivity)
+            expect(storageDialog.dismissals > 0 && settingsActivity.settingsConfirmationPrompt == null,
+                { "locking did not dismiss StorageLocationComposeView" })
             expect(lockProgress.dismissals > 0 && settingsActivity.inProgress == null,
                 { "locking did not dismiss SettingsActivity inProgress dialog" })
         } finally {
@@ -7834,12 +7828,12 @@ fun main() {
                 .get(dialog) as (String, Boolean) -> String?
             @Suppress("UNCHECKED_CAST")
             val onScanCamera = dialog.javaClass.getDeclaredField("onScanCamera").apply { isAccessible = true }
-                .get(dialog) as? (() -> Unit) ?: throw AssertionError("expected onScanCamera on UriImportComposeView")
+                .get(dialog) as? ((Boolean) -> Unit) ?: throw AssertionError("expected policy-aware onScanCamera on UriImportComposeView")
             val firstPart = "otpauth-migration://offline?data=CiIKCkhlbGxvId6tvu8SBWFsaWNlGgdFeGFtcGxlIAEoATACEAIYAiAAKLlg"
             val progressMsg = onSubmit(firstPart, false)
             expect(progressMsg != null && dialog.collectingBatch && collectorField.get(activity) != null,
                 { "expected staged migration collector" })
-            onScanCamera.invoke()
+            onScanCamera.invoke(false)
             expect(dialog.dismissals > 0 && collectorField.get(activity) != null && awaitingField.getBoolean(activity),
                 { "onScanCamera should preserve migrationCollector and set awaitingMigrationQr across host close" })
             lockUi.invoke(activity)
@@ -8282,7 +8276,7 @@ fun main() {
         val preview = type.getDeclaredMethod("previewRestore", String::class.java, Boolean::class.javaPrimitiveType).apply { isAccessible = true }
         fun callback(name: String): Any {
             val host = field("activePasswordDialog").get(activity) ?: throw AssertionError("confirmation missing")
-            expect(host is com.fairuniversal.offlineotp.ui.host.CheckboxConfirmationComposeView, { "validated count confirmation" })
+            expect(host is com.fairuniversal.offlineotp.ui.host.EncryptedRestorePasswordComposeView, { "validated count confirmation" })
             return host.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(host)
         }
         val key = SecretKeySpec(ByteArray(32) { 17 }, "AES")
@@ -8596,8 +8590,8 @@ fun main() {
             overview.selectTool("autoLock")
             val auto = field("settingsConfirmationPrompt").get(activity) as? com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
                 ?: throw AssertionError("Settings must use shared auto-lock form")
-            auto.saveTimeout(180, true)
-            expect(fixture.settings.currentAutoLockSeconds() == 180 && fixture.settings.getRelockOnBackground(),
+            auto.saveTimeout(120, true)
+            expect(fixture.settings.currentAutoLockSeconds() == 120 && fixture.settings.getRelockOnBackground(),
                 { "shared Settings auto-lock did not persist" })
             overview.selectTool("searchIncludes")
             val search = field("settingsConfirmationPrompt").get(activity) as? com.fairuniversal.offlineotp.ui.host.SearchFieldsComposeView
@@ -8944,7 +8938,7 @@ fun main() {
             activity.onSuccessfulEncryptionChange(Constants.EncryptionType.PASSWORD,
                 SecretKeySpec(ByteArray(32) { 11 }, "AES"))
             stale.saveTimeout(600, false)
-            expect(fixture.settings.currentAutoLockSeconds() == 180, { "old dialog crossed an authorized key change" })
+            expect(fixture.settings.currentAutoLockSeconds() == 120, { "old dialog crossed an authorized key change" })
             overview.selectTool("autoLock")
             val afterKeyChange = field("settingsConfirmationPrompt").get(activity) as? com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
                 ?: throw AssertionError("overview was not rebound after authorized key change")
@@ -8961,7 +8955,7 @@ fun main() {
             expect(!fixture.settings.getScreenshotsEnabled(), { "locked privacy form changed settings" })
             staleTap.confirmSelection(0)
             expect(fixture.settings.getTapSingle() == Constants.TapMode.COPY, { "stale tap form changed settings after lock" })
-            expect(fixture.settings.currentAutoLockSeconds() == 180 && fixture.settings.getRelockOnBackground(),
+            expect(fixture.settings.currentAutoLockSeconds() == 120 && fixture.settings.getRelockOnBackground(),
                 { "stale shared Settings callback changed preferences" })
         } finally { overview.clear(); VaultSession.lock(); PreferenceManager.reset() }
     }
@@ -9196,21 +9190,21 @@ fun main() {
         val unlock = VaultSession.beginUnlock()
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
         adapter.encryptionKey = key
-        val scan = findHostMethod("addMigrationQRCode", String::class.java).apply { isAccessible = true }
+        val scan = findHostMethod("addMigrationQRCode", String::class.java, Boolean::class.javaPrimitiveType!!).apply { isAccessible = true }
         val collector = type.getDeclaredField("migrationCollector").apply { isAccessible = true }
         val dialog = type.getDeclaredField("activeMigrationDialog").apply { isAccessible = true }
         val firstPart = "otpauth-migration://offline?data=CiIKCkhlbGxvId6tvu8SBWFsaWNlGgdFeGFtcGxlIAEoATACEAIYAiAAKLlg"
         try {
-            scan.invokeFor(activity, firstPart)
-            val pending = collector.get(activity)
-            expect(pending != null, { "batch was not staged" })
-            scan.invokeFor(activity, firstPart)
+            scan.invokeFor(activity, firstPart, true)
+            val pending = collector.get(activity) as? MigrationBatchCollector
+            expect(pending != null && pending.allowAdditional, { "batch was not staged with its issuer policy" })
+            scan.invokeFor(activity, firstPart, false)
             val progress = dialog.get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
             val message = progress.javaClass.getDeclaredField("message").apply { isAccessible = true }.get(progress) as String
             expect(message.endsWith(fixture.context.getString(R.string.google_import_already_scanned)) &&
                 collector.get(activity) === pending, { "duplicate warning was not in dialog or discarded the batch" })
-            findHostMethod("addQRCode", String::class.java)
-                .invokeFor(activity, "otpauth://totp/Example?secret=JBSWY3DPEHPK3PXP")
+            findHostMethod("addQRCode", String::class.java, Boolean::class.javaPrimitiveType!!)
+                .invokeFor(activity, "otpauth://totp/Example?secret=JBSWY3DPEHPK3PXP", false)
             val wrongFormat = dialog.get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
             val warning = wrongFormat.javaClass.getDeclaredField("message").apply { isAccessible = true }.get(wrongFormat) as String
             expect(warning.endsWith(fixture.context.getString(R.string.google_import_expected_qr)) &&
@@ -10562,24 +10556,27 @@ fun main() {
 
     check("URI camera handoff preserves every native review field and replaces only the scan action") {
         var oldScans = 0; var newScans = 0; var submits = 0; var dismissals = 0; var images = 0
+        var oldScanPolicy: Boolean? = null; var newScanPolicy: Boolean? = null
         val strings = com.fairuniversal.offlineotp.ui.vault.UriImportStrings()
         val surface = com.fairuniversal.offlineotp.ui.vault.ImportSurface.Uri(
             inputKey = Any(), message = "translated-message", collecting = true,
-            onSubmit = { _, _ -> submits++ }, onDismiss = { dismissals++ },
+            onSubmit = { _, _ -> submits++ }, allowAdditionalInitially = true, onDismiss = { dismissals++ },
             imageBusy = true, imageReady = true, imageFailed = true,
             onChooseImage = { images++ }, onDiscardImage = { images++ }, onImportImage = { images++ },
-            onScanCamera = { oldScans++ }, cameraInput = true, strings = strings)
-        val projected = surface.withCameraAction { newScans++ }
+            onScanCamera = { oldScanPolicy = it; oldScans++ }, cameraInput = true, strings = strings)
+        val projected = surface.withCameraAction { newScanPolicy = it; newScans++ }
         expect(projected.inputKey === surface.inputKey && projected.message == surface.message &&
-            projected.collecting && projected.imageBusy && projected.imageReady && projected.imageFailed &&
-            projected.cameraInput && projected.strings === strings, { "URI handoff lost review status, identity or words" })
+            projected.collecting && projected.allowAdditionalInitially && projected.imageBusy &&
+            projected.imageReady && projected.imageFailed && projected.cameraInput && projected.strings === strings,
+            { "URI handoff lost review status, identity, policy or words" })
         expect(projected.onSubmit === surface.onSubmit && projected.onDismiss === surface.onDismiss &&
             projected.onChooseImage === surface.onChooseImage && projected.onDiscardImage === surface.onDiscardImage &&
             projected.onImportImage === surface.onImportImage, { "URI handoff rewrote an effect callback" })
-        projected.onScanCamera?.invoke()
-        expect(newScans == 1 && oldScans == 0 && submits == 0 && dismissals == 0 && images == 0, { "URI handoff issued an unrelated effect" })
-        surface.onScanCamera?.invoke()
-        expect(oldScans == 1, { "native scanner capability callback mutated" })
+        projected.onScanCamera?.invoke(true)
+        expect(newScans == 1 && newScanPolicy == true && oldScans == 0 && submits == 0 && dismissals == 0 && images == 0,
+            { "URI handoff issued an unrelated effect or lost its policy" })
+        surface.onScanCamera?.invoke(false)
+        expect(oldScans == 1 && oldScanPolicy == false, { "native scanner capability callback mutated" })
     }
 
     check("credential export selection snapshots and rejects invalid busy or dismissed submissions") {

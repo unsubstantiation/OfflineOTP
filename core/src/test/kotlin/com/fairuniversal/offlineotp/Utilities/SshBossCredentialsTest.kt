@@ -1,7 +1,11 @@
 package com.fairuniversal.offlineotp.Utilities
 
 import com.fairuniversal.offlineotp.Database.Entry
-import org.junit.Assert.*
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** Current backup ingress. Retired INI/BackupBundle/SSHBVLT2 import tests are replaced, not retained

@@ -612,35 +612,35 @@
     },
     {
       "name": "sshboss-auto",
-      "prefixHex": "53534842564c5432",
+      "prefixHex": "737368626f73732d32362d31312d32302d3030",
       "totalBytes": 70,
       "format": "auto",
       "route": "SSHBOSS"
     },
     {
       "name": "sshboss-vault-copy",
-      "prefixHex": "53534842564c5432",
+      "prefixHex": "737368626f73732d32362d31312d32302d3030",
       "totalBytes": 70,
       "format": "vault-copy",
       "route": null
     },
     {
       "name": "sshboss-offlineotp",
-      "prefixHex": "53534842564c5432",
+      "prefixHex": "737368626f73732d32362d31312d32302d3030",
       "totalBytes": 70,
       "format": "offlineotp",
       "route": null
     },
     {
       "name": "sshboss-andotp",
-      "prefixHex": "53534842564c5432",
+      "prefixHex": "737368626f73732d32362d31312d32302d3030",
       "totalBytes": 70,
       "format": "andotp",
       "route": null
     },
     {
       "name": "sshboss-bad",
-      "prefixHex": "53534842564c5432",
+      "prefixHex": "737368626f73732d32362d31312d32302d3030",
       "totalBytes": 70,
       "format": "bad",
       "route": null

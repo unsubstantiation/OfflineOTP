@@ -31,6 +31,10 @@ class EntryRecord internal constructor(input: EntryObject) {
     val encodedPayload: String get() = (value()["secret"] as EntryText).value
 
     init {
+        input["tags"]?.let { rawTags ->
+            val tags = rawTags as? EntryArray ?: throw IllegalArgumentException()
+            require(tags.values.all { it is EntryText })
+        }
         val fields = value()
         val kindText = optionalText(fields, "type", "TOTP")
         val kind = EntryRecordKind.entries.firstOrNull { it.name == kindText } ?: throw IllegalArgumentException()

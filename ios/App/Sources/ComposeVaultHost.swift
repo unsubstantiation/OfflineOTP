@@ -331,7 +331,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let globalExpiring = totalEntries > 0 && remainingMillis <= OtpTiming.shared.warningMillis()
         return PortableVaultState(
             tabs: EntryCategory.allCases.map {
-                PortableChip(label: $0.title, count: Int32(store.entryCount(for: $0)), selected: $0 == store.category)
+                PortableChip(label: $0.title, count: Int32(store.entryCount(for: $0)), selected: $0 == store.category,
+                    categoryId: $0.rawValue)
             },
             query: store.query,
             cards: cards,
@@ -340,7 +341,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             hiddenTitleEnabled: store.hideIssuer,
             countLabel: countLabel,
             sortOptions: SortPresentation.shared.ids.compactMap(SortMode.init(rawValue:)).map {
-                PortableChip(label: sortTitle($0), count: -1, selected: $0 == store.sortMode)
+                PortableChip(label: sortTitle($0), count: -1, selected: $0 == store.sortMode, categoryId: nil)
             },
             labelDisplayName: store.labelDisplay,
             showThumbnails: store.showThumbnails,
@@ -831,7 +832,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return operationSurfaces.fairEmailImport(draft: draft)
         case "uriImport":
             return payloadImport.surface(link: draft["uri"] ?? "", collecting: store.openMigrationImport != nil,
-                cameraSupported: true, migrationNotice: store.openMigrationImport?.message)
+                cameraSupported: true, migrationNotice: store.openMigrationImport?.message,
+                allowAdditional: draft["allowAdditional"] == "true")
+        case "migrationReview":
+            return operationSurfaces.migrationReview(preview: store.pendingMigrationPreview)
         case "prefsExportConfirm":
             return controller.preferencesExportSurface()
         case "prefsConfirm":
@@ -1345,6 +1349,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let allowAdditional = draft["allowAdditional"] == "true"
             draft["uri"] = ""
             return publishPayloadCompletion(payloadImport.submit(port: self, text: raw, allowAdditional: allowAdditional))
+        case "migrationReview":
+            return confirmPendingMigrationReview()
         case "restore":
             return submitRestore()
         case "appearance", "cardLayout", "searchIncludes", "usedTokensNotice":
@@ -2458,14 +2464,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     func confirmPayloadMigration(generation: Int64) -> PortablePayloadImportReply {
-        guard active, foreground, store.isUnlocked, generation == Int64(store.generation) else {
+        guard active, foreground, store.isUnlocked, generation == Int64(store.generation),
+              store.pendingMigrationPreview != nil else {
             return PortablePayloadImportReply(status: "failed", safeMessage: nil)
         }
-        let result = store.confirmPendingMigrationImport()
-        switch result {
-        case .imported: return PortablePayloadImportReply(status: "migration-imported", safeMessage: result.message)
-        case .saveFailed, .locked: return PortablePayloadImportReply(status: "failed", safeMessage: result.message)
-        }
+        // This capability admits and routes a completed batch; only the separate review surface may
+        // consume the one-use workflow ticket and commit the imported entries.
+        return PortablePayloadImportReply(status: "migration-confirmation", safeMessage: nil)
     }
 
     func cancelPayloadMigration() { store.cancelMigrationImport() }
@@ -2473,11 +2478,27 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func publishPayloadCompletion(_ result: PortablePayloadImportCompletion) -> String? {
         guard result.accepted else { return result.message.isEmpty ? nil : result.message }
         if result.closeSurface {
-            closeSurface()
-            message(result.message)
+            if store.pendingMigrationPreview != nil {
+                openSurface("migrationReview")
+            } else {
+                closeSurface()
+                message(result.message)
+            }
             return nil
         }
         return result.message.isEmpty ? nil : result.message
+    }
+
+    private func confirmPendingMigrationReview() -> String? {
+        guard active, foreground, store.isUnlocked, surfaceKey == "migrationReview",
+              store.pendingMigrationPreview != nil else {
+            closeSurface()
+            return VaultSentences.shared.controllerStrings().confirmationSessionChanged
+        }
+        let result = store.confirmPendingMigrationImport()
+        message(result.message)
+        closeSurface()
+        return nil
     }
 
     /// Receives decoded image data without exposing secret links in display state.
@@ -2491,7 +2512,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     func importUriPayload(_ text: String) {
         guard active, foreground, store.isUnlocked, !text.isEmpty else { return }
         if surfaceKey != "uriImport" { openSurface("uriImport", keepDraft: true) }
-        if let notice = publishPayloadCompletion(payloadImport.submit(port: self, text: text, allowAdditional: false)) {
+        if let notice = publishPayloadCompletion(payloadImport.submit(port: self, text: text,
+                allowAdditional: draft["allowAdditional"] == "true")) {
             message(notice)
         }
         refresh()

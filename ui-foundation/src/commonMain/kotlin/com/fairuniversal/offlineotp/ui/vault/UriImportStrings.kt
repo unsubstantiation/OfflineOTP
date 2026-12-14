@@ -29,8 +29,8 @@ data class UriImportStrings(
     val imageFailed: String = "Could not read a supported QR image. Check the image and its size.",
 
     val uriField: String = "Secret OTP URI",
-    val allowAdditional: String = "Additional accounts for existing issuers: allowed",
-    val excludeAdditional: String = "Additional accounts for existing issuers: excluded",
+    val allowAdditional: String = "Additional accounts from repeated issuers: allowed",
+    val excludeAdditional: String = "Additional accounts from repeated issuers: excluded",
     val collectingNote: String = "Issuer policy is fixed for this batch. Cancel discards all buffered parts.",
 
     val importAction: String = "Import",

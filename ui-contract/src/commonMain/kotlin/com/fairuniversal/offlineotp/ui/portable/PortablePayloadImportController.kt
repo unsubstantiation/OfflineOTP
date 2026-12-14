@@ -41,8 +41,10 @@ class PortablePayloadImportController {
     var message: String = ""
         private set
 
-    fun surface(link: String, collecting: Boolean, cameraSupported: Boolean, migrationNotice: String?): PortableSurfaceState =
-        VaultOperationSurfaces().linkImport(link, collecting, imageReady, imageFailed, cameraSupported, migrationNotice).copy(
+    fun surface(link: String, collecting: Boolean, cameraSupported: Boolean, migrationNotice: String?,
+                allowAdditional: Boolean = false): PortableSurfaceState =
+        VaultOperationSurfaces().linkImport(link, collecting, imageReady, imageFailed, cameraSupported, migrationNotice,
+            batchDuplicatePolicy ?: allowAdditional).copy(
             busy = busy, message = message.ifEmpty { migrationNotice.orEmpty() })
 
     fun imageDecoded(payload: String?) {

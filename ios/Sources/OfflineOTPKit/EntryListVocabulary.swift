@@ -94,6 +94,6 @@ public struct EntryListQuery: Equatable {
 
     /// Manual drag/move reordering is only valid in the unsorted, unfiltered view (`EntryListPresentation.canDrag`).
     public var canReorder: Bool {
-        sortMode == .unsorted && text.isEmpty
+        sortMode == .unsorted && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }

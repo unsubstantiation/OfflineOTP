@@ -62,7 +62,7 @@ fun UriImportFlowContent(surface: ImportSurface.Uri, camera: CameraCaptureReques
             onDismiss = { navigation.cancelCamera(epoch) }
         )
     } else {
-        ImportSurfaceContent(if (camera == null) surface else surface.withCameraAction {
+        ImportSurfaceContent(if (camera == null) surface else surface.withCameraAction { _ ->
             navigation.openCamera(epoch, camera.available())
         })
     }

@@ -5,6 +5,7 @@ import com.fairuniversal.offlineotp.Database.EntryList
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.View.EntryListPresentation
+import com.fairuniversal.offlineotp.ui.portable.PortableVaultCategoryIds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -162,6 +163,19 @@ class VaultProjectionTest {
     }
 
     @Test
+    fun whitespaceOnlySearchMatchesAllAndUsesTheInactiveEmptyTabState() {
+        val unfiltered = projectionOf(totp()).refresh(VaultFilter(query = " \t\n"), nowMillis = 0L)
+        assertEquals(1, unfiltered.cards.size)
+        assertFalse(unfiltered.filter.hasQuery)
+
+        val emptyTab = projectionOf(totp()).refresh(VaultFilter(query = " \t\n",
+            category = EntryListPresentation.Category.NOTES), nowMillis = 0L)
+        assertTrue(emptyTab.cards.isEmpty())
+        assertFalse(emptyTab.filter.hasQuery)
+        assertEquals("Nothing in this tab", emptyTab.emptyTitle)
+    }
+
+    @Test
     fun anEmptyTabIsDescribedSeparately() {
         val state = projectionOf(totp()).refresh(
             VaultFilter(category = EntryListPresentation.Category.NOTES), nowMillis = 0L
@@ -241,9 +255,9 @@ class VaultProjectionTest {
     fun portableVaultStateAlignsEmptyMessagesFilterClearAndCategoryActionLabels() {
         val emptyOtp = com.fairuniversal.offlineotp.ui.portable.PortableVaultState(
             tabs = listOf(
-                com.fairuniversal.offlineotp.ui.portable.PortableChip("OTP", 0, selected = true),
-                com.fairuniversal.offlineotp.ui.portable.PortableChip("Passwords", 0, selected = false),
-                com.fairuniversal.offlineotp.ui.portable.PortableChip("Emails", 0, selected = false)
+                com.fairuniversal.offlineotp.ui.portable.PortableChip("OTP", 0, selected = true, categoryId = PortableVaultCategoryIds.OTP),
+                com.fairuniversal.offlineotp.ui.portable.PortableChip("Passwords", 0, selected = false, categoryId = PortableVaultCategoryIds.PASSWORDS),
+                com.fairuniversal.offlineotp.ui.portable.PortableChip("Email", 0, selected = false, categoryId = PortableVaultCategoryIds.EMAILS)
             ),
             query = "",
             cards = emptyList(),
@@ -257,9 +271,9 @@ class VaultProjectionTest {
 
         val emptyPasswordsTab = emptyOtp.copy(
             tabs = listOf(
-                com.fairuniversal.offlineotp.ui.portable.PortableChip("OTP", 2, selected = false),
-                com.fairuniversal.offlineotp.ui.portable.PortableChip("Passwords", 0, selected = true),
-                com.fairuniversal.offlineotp.ui.portable.PortableChip("Emails", 0, selected = false)
+                com.fairuniversal.offlineotp.ui.portable.PortableChip("OTP", 2, selected = false, categoryId = PortableVaultCategoryIds.OTP),
+                com.fairuniversal.offlineotp.ui.portable.PortableChip("Passwords", 0, selected = true, categoryId = PortableVaultCategoryIds.PASSWORDS),
+                com.fairuniversal.offlineotp.ui.portable.PortableChip("Email", 0, selected = false, categoryId = PortableVaultCategoryIds.EMAILS)
             )
         )
         assertFalse(emptyPasswordsTab.hasActiveFilter)
@@ -269,9 +283,9 @@ class VaultProjectionTest {
 
         val emptyEmailsTab = emptyPasswordsTab.copy(
             tabs = listOf(
-                com.fairuniversal.offlineotp.ui.portable.PortableChip("OTP", 2, selected = false),
-                com.fairuniversal.offlineotp.ui.portable.PortableChip("Passwords", 0, selected = false),
-                com.fairuniversal.offlineotp.ui.portable.PortableChip("Emails", 0, selected = true)
+                com.fairuniversal.offlineotp.ui.portable.PortableChip("OTP", 2, selected = false, categoryId = PortableVaultCategoryIds.OTP),
+                com.fairuniversal.offlineotp.ui.portable.PortableChip("Passwords", 0, selected = false, categoryId = PortableVaultCategoryIds.PASSWORDS),
+                com.fairuniversal.offlineotp.ui.portable.PortableChip("Email", 0, selected = true, categoryId = PortableVaultCategoryIds.EMAILS)
             )
         )
         assertEquals("Add email account", emptyEmailsTab.emptyActionLabel)

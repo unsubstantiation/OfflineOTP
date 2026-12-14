@@ -62,7 +62,8 @@ class SharedEntryListTest {
         assertEquals(listOf("OTP", "NOTES", "SSH_KEYS", "PASSWORDS", "PASSWORDS", "EMAILS", "OTP"),
             listOf("HOTP", "NOTE", "SSH_KEY", "PASSWORD", "PASSWORD_ARCHIVE", "EMAIL", "future").map { policy.category(it) })
         assertTrue(policy.canReorder(query("OTP")))
-        for (q in listOf(query(text = " "), query(sort = "LABEL"))) assertFalse(policy.canReorder(q))
+        assertTrue(policy.canReorder(query(text = " \t\n")))
+        assertFalse(policy.canReorder(query(sort = "LABEL")))
         assertEquals("EntryListSelection(redacted)", query(text = "private").toString())
         assertEquals("EntryListRow(redacted)", row(label = "private").toString())
         assertEquals(emptyList<Int>(), policy.visibleIndices(emptyList(), query()))

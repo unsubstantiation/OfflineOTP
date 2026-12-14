@@ -92,11 +92,22 @@ data class PortableCard(
         "PortableCard(index=$index, revealed=$revealed, hasCode=$hasCode, pinRequired=$pinRequired)"
 }
 
+/** Stable category identifiers supplied by the host; presentation labels may be localized. */
+object PortableVaultCategoryIds {
+    const val OTP = "OTP"
+    const val NOTES = "NOTES"
+    const val SSH_KEYS = "SSH_KEYS"
+    const val PASSWORDS = "PASSWORDS"
+    const val EMAILS = "EMAILS"
+}
+
 /** A tab or sort option. Counts are supplied by the host so the model never re-derives them. */
 data class PortableChip(
     val label: String,
     val count: Int,
-    val selected: Boolean
+    val selected: Boolean,
+    /** Category identity only; sort chips leave this null. Never infer behavior from [label]. */
+    val categoryId: String? = null
 )
 
 /** The unlocked vault screen: everything a host has already decided, ready to draw. */
@@ -135,35 +146,40 @@ data class PortableVaultState(
         get() = PortableTapMode.fromName(tapDoubleName, fallback = PortableTapMode.NOTHING)
 
     val hasActiveFilter: Boolean
-        get() = query.isNotEmpty()
+        get() = query.isNotBlank()
 
     /** Vault contents, independent of the visible search/category result. */
     val hasEntriesInAnyTab: Boolean
         get() = tabs.any { it.count > 0 }
 
+    private val selectedCategoryId: String?
+        get() = tabs.firstOrNull { it.selected }?.categoryId
+
     val emptyTitle: String
         get() = when {
+            !hasEntriesInAnyTab -> strings.noEntries
             hasActiveFilter -> strings.noMatches
-            hasEntriesInAnyTab -> strings.emptyTab
+            selectedCategoryId != null -> strings.emptyTab
             else -> strings.noEntries
         }
 
     val emptyMessage: String
         get() = when {
+            !hasEntriesInAnyTab -> strings.noEntriesMessage
             hasActiveFilter -> strings.noMatchesMessage
-            hasEntriesInAnyTab -> strings.emptyTabMessage
+            selectedCategoryId != null -> strings.emptyTabMessage
             else -> strings.noEntriesMessage
         }
 
     val emptyActionLabel: String
-        get() = when (tabs.firstOrNull { it.selected }?.label) {
-            "Emails" -> strings.addEmailAccount
-            "Passwords" -> strings.addPassword
+        get() = when (selectedCategoryId) {
+            PortableVaultCategoryIds.EMAILS -> strings.addEmailAccount
+            PortableVaultCategoryIds.PASSWORDS -> strings.addPassword
             else -> strings.addEntry
         }
 
     override fun toString(): String =
-        "PortableVaultState(tabs=${tabs.size}, cards=${cards.size}, hasQuery=${query.isNotEmpty()})"
+        "PortableVaultState(tabs=${tabs.size}, cards=${cards.size}, hasQuery=$hasActiveFilter)"
 
     companion object {
         val EMPTY = PortableVaultState(

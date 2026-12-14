@@ -256,6 +256,16 @@ public final class VaultStore: ObservableObject {
     deinit { migrationImport?.cancel() }
 
     private var migrationImport: MigrationImportWorkflow?
+    /** One choice captured from the first code and applied only when the complete batch is reviewed. */
+    private var migrationAllowAdditionalIssuers: Bool?
+    public var pendingMigrationAllowAdditionalIssuers: Bool? {
+        migrationImport == nil ? nil : migrationAllowAdditionalIssuers
+    }
+    /** Seed-free review text; the pending import ticket remains owned by the shared workflow. */
+    public var pendingMigrationPreview: String? {
+        guard let json = migrationImport?.previewDocument(), let imported = try? entryDocuments.decode(json) else { return nil }
+        return MigrationPresentation.shared.preview(issuers: imported.map { $0.issuer }, labels: imported.map { $0.label })
+    }
 
     /// `directory` is injectable so the app tests can use a temporary folder instead of Documents,
     /// and `biometrics` so tests can drive quick unlock without external hardware.
@@ -1895,8 +1905,8 @@ public final class VaultStore: ObservableObject {
                 return .rejected("UNKNOWN")
             }
         case .migration:
-            // A multi-account export is not one entry; `addMigrationImportCode` collects it.
-            return .migration(addMigrationImportCode(text, now: now))
+            // A multi-account export is not one entry; the first request fixes its batch policy.
+            return .migration(addMigrationImportCode(text, allowAdditionalIssuers: allowDuplicateIssuer, now: now))
         case .invalid(let reason):
             message = OtpParseError(rawValue: reason)?.message ?? OtpParseError.invalidUri.message
             return .rejected(reason)
@@ -1946,12 +1956,13 @@ public final class VaultStore: ObservableObject {
     /// would not fit in the vault ends instead of importing part of it. Nothing is written until
     /// `confirmMigrationImport`.
     @discardableResult
-    public func addMigrationImportCode(_ text: String, now: Date = Date())
+    public func addMigrationImportCode(_ text: String, allowAdditionalIssuers: Bool = false, now: Date = Date())
         -> MigrationImportStep {
         guard isUnlocked else {
             cancelMigrationImport()
             return MigrationImportStep(received: 0, expected: 0, entries: nil, message: nil)
         }
+        if migrationImport == nil { migrationAllowAdditionalIssuers = allowAdditionalIssuers }
         let workflow = migrationImport ?? MigrationImportWorkflow(generation: Int64(generation))
         migrationImport = workflow
         let status = workflow.add(input: text, currentGeneration: Int64(generation), sessionReady: isUnlocked,
@@ -1978,6 +1989,7 @@ public final class VaultStore: ObservableObject {
     public func cancelMigrationImport() {
         migrationImport?.cancel()
         migrationImport = nil
+        migrationAllowAdditionalIssuers = nil
     }
 
     /// Synchronous capability for the shared payload controller; the stored ticket remains one-use.
@@ -1996,15 +2008,18 @@ public final class VaultStore: ObservableObject {
         guard let workflow = migrationImport else { return .saveFailed }
         let authority = generation
         let revision = persistedRevision
+        let allowAdditional = migrationAllowAdditionalIssuers ?? false
         let result = workflow.consume(expectedDocument: expectedDocument, currentGeneration: Int64(generation), sessionReady: isUnlocked)
         migrationImport = nil
+        migrationAllowAdditionalIssuers = nil
         guard result.error == nil, let imported = result.json,
               let current = try? entryDocuments.encode(entries) else { return .saveFailed }
         // A migration import arrives the way a restore does, and is shown the same way; the document
         // itself is only rewritten when it decodes, so an unreadable import keeps its own failure.
         let adopted = ((try? entryDocuments.decode(imported))
             .flatMap { try? entryDocuments.encode(adoptVisible($0)) }) ?? imported
-        let plan = MigrationInstallPlanner().plan(currentDocument: current, importedDocument: adopted, now: EntryUsage.nowMillis(now))
+        let plan = MigrationInstallPlanner().plan(currentDocument: current, importedDocument: adopted,
+            now: EntryUsage.nowMillis(now), allowAdditional: allowAdditional)
         guard plan.error == nil, let json = plan.json, let proposed = try? entryDocuments.decode(json) else {
             message = plan.error
             return .saveFailed

@@ -9,16 +9,23 @@ class MigrationInstallPlan internal constructor(val json: String?, val added: In
  * Account equality is the shared model identity, not issuer-only or metadata equality.
  */
 class MigrationInstallPlanner {
-    fun plan(currentDocument: String, importedDocument: String, now: Long): MigrationInstallPlan {
+    fun plan(currentDocument: String, importedDocument: String, now: Long,
+             allowAdditional: Boolean = false): MigrationInstallPlan {
         val codec = EntryModelCodec()
         val current = codec.decode(currentDocument).models ?: return failure()
         val imported = codec.decode(importedDocument).models ?: return failure()
         if (imported.isEmpty()) return failure()
+        val issuerSelection = MigrationDuplicateIssuerPolicy().plan(
+            existingIssuers = current.map { it.issuer },
+            importedIssuers = imported.map { it.issuer },
+            allowAdditional = allowAdditional)
+        val acceptedIssuerIndices = issuerSelection.acceptedIndices.toSet()
         val distinct = current.toMutableSet()
         val records = current.map { it.recordJson }.toMutableList()
-        var skipped = 0
+        var skipped = issuerSelection.skipped
         var added = 0
-        for (entry in imported) {
+        for ((index, entry) in imported.withIndex()) {
+            if (index !in acceptedIssuerIndices) continue
             if (!distinct.add(entry)) { skipped++; continue }
             if (records.size >= EntryDocumentCodec.MAX_ENTRIES) return failure()
             val stamped = EntryMutationCodec().markImported("[${entry.recordJson}]", now).json ?: return failure()

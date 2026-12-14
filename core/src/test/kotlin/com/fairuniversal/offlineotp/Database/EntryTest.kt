@@ -50,7 +50,6 @@ class EntryTest {
             { Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 0, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1) },
             { Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 10, "i", "l", TokenCalculator.HashAlgorithm.SHA1) },
             { Entry(Entry.OTPType.STEAM, "JBSWY3DPEHPK3PXP", 30, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1) },
-            { Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1) },
             { Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", -1L, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1) }
         )) {
             try {

@@ -173,6 +173,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     internal var pendingImport: PendingEntryImport? = null
     internal var activeImportDialog: ComposeDialogHost? = null
     internal var migrationCollector: MigrationBatchCollector? = null
+    /** Choice retained while a first QR is being read by the native scanner/picker. */
+    internal var migrationScanAllowAdditional: Boolean? = null
     internal var pendingMigrationImport: PendingMigrationImport? = null
     internal var activeMigrationDialog: ComposeDialogHost? = null
     internal var awaitingMigrationQr = false
@@ -786,9 +788,11 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         val result = IntentIntegrator.parseActivityResult(requestCode, resultCode, intent)
         if (result != null) {
             val wasAwaiting = awaitingMigrationQr
+            val allowAdditional = migrationScanAllowAdditional ?: false
+            migrationScanAllowAdditional = null
             awaitingMigrationQr = false
             if (result.getContents() != null) {
-                addQRCode(result.getContents())
+                addQRCode(result.getContents(), allowAdditional)
             } else if (wasAwaiting) {
                 showMigrationProgress()
             }
@@ -904,12 +908,14 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             else { sshBossExportPending?.fill(0); sshBossExportPending = null; sshBossExportGeneration = -1L }
         } else if (requestCode == Constants.INTENT_MAIN_QR_OPEN_IMAGE) {
             val wasAwaiting = awaitingMigrationQr
+            val allowAdditional = migrationScanAllowAdditional ?: false
+            migrationScanAllowAdditional = null
             awaitingMigrationQr = false
             val scanGeneration = VaultSession.generation()
             var scanFailure: Int? = null
             val contents = if (resultCode == RESULT_OK && intent != null)
                 ScanQRCodeFromFile.scanQRImageReporting(this, intent.data) { scanFailure = it } else null
-            if (contents != null) addQRCode(contents)
+            if (contents != null) addQRCode(contents, allowAdditional)
             else if (wasAwaiting) showMigrationProgress(scanFailure)
             else scanFailure?.let { showVaultFeedback(it, scanGeneration) }
         } else if (requestCode == Constants.INTENT_MAIN_INTRO) {

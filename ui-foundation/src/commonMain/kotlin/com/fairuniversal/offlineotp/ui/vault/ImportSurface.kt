@@ -42,21 +42,23 @@ sealed interface ImportSurface {
         val message: String?,
         val collecting: Boolean,
         val onSubmit: (String, Boolean) -> Unit,
+        val allowAdditionalInitially: Boolean = false,
         val onDismiss: () -> Unit,
         val imageBusy: Boolean = false,
         val imageReady: Boolean = false,
         val imageFailed: Boolean = false,
-        val onChooseImage: (() -> Unit)? = null,
+        val onChooseImage: ((Boolean) -> Unit)? = null,
         val onDiscardImage: () -> Unit = {},
         val onImportImage: (Boolean) -> Unit = {},
-        val onScanCamera: (() -> Unit)? = null,
+        val onScanCamera: ((Boolean) -> Unit)? = null,
         val cameraInput: Boolean = false,
         val strings: UriImportStrings = UriImportStrings()
     ) : ImportSurface {
         /** Replace only the app-owned camera transition; preserve the current URI/image payload. */
-        fun withCameraAction(action: () -> Unit): Uri = Uri(
+        fun withCameraAction(action: (Boolean) -> Unit): Uri = Uri(
             inputKey = inputKey, message = message, collecting = collecting,
-            onSubmit = onSubmit, onDismiss = onDismiss, imageBusy = imageBusy,
+            onSubmit = onSubmit, allowAdditionalInitially = allowAdditionalInitially,
+            onDismiss = onDismiss, imageBusy = imageBusy,
             imageReady = imageReady, imageFailed = imageFailed, onChooseImage = onChooseImage,
             onDiscardImage = onDiscardImage, onImportImage = onImportImage,
             onScanCamera = action, cameraInput = cameraInput, strings = strings
@@ -164,6 +166,7 @@ fun ImportSurfaceContent(surface: ImportSurface) {
             imageBusy = surface.imageBusy,
             imageReady = surface.imageReady,
             imageFailed = surface.imageFailed,
+            allowAdditionalInitially = surface.allowAdditionalInitially,
             onChooseImage = surface.onChooseImage,
             onDiscardImage = surface.onDiscardImage,
             onImportImage = surface.onImportImage,

@@ -198,7 +198,8 @@ class DesktopEntryTransactionTest {
             worker.run()
             var threw = false
             try { ui.run() } catch (_: IllegalStateException) { threw = true }
-            assertTrue(threw); assertTrue(controller.persistenceBusy)
+            assertFalse(threw); assertTrue(controller.persistenceBusy)
+            assertTrue(controller.persistenceRecoveryRequired)
             assertTrue(state.entries().isEmpty()) // The successful disk write was adopted first.
             state.lock(); owner.close()
             assertFalse(controller.persistenceBusy)

@@ -46,12 +46,12 @@ class EntryListPolicy(private val text: EntryTextPolicy) {
         else -> "OTP"
     }
     fun canReorder(selection: EntryListSelection): Boolean = selection.sortMode == "UNSORTED" &&
-        selection.text.isEmpty()
+        selection.text.isBlank()
 
     fun visibleIndices(rows: List<EntryListRow>, selection: EntryListSelection): List<Int> {
         val indices = rows.indices.filter { index ->
             val row = rows[index]
-            val matches = selection.text.isEmpty() || matchesSearch(row.metadata, selection)
+            val matches = selection.text.isBlank() || matchesSearch(row.metadata, selection)
             matches && (selection.category == null || category(row.kind) == selection.category)
         }
         if (selection.sortMode == "UNSORTED") return indices

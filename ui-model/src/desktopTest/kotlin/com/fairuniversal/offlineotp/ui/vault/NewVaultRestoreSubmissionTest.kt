@@ -115,7 +115,7 @@ class NewVaultRestoreSubmissionTest {
         val port = object : PortableNewVaultRestorePort {
             override fun context(): PortableNewVaultRestoreContext {
                 calls++
-                if (calls > 1) throw IllegalStateException("provider-state-error")
+                if (calls > 2) throw IllegalStateException("provider-state-error")
                 return this@NewVaultRestoreSubmissionTest.context()
             }
             override fun execute(request: PortableNewVaultRestoreRequest): PortableNewVaultRestoreResult {

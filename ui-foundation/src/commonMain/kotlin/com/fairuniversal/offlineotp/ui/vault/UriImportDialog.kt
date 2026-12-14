@@ -15,13 +15,14 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 fun UriImportDialog(inputKey: Any, message: String?, collecting: Boolean,
                     onSubmit: (String, Boolean) -> Unit, onDismiss: () -> Unit,
                     imageBusy: Boolean = false, imageReady: Boolean = false, imageFailed: Boolean = false,
-                    onChooseImage: (() -> Unit)? = null, onDiscardImage: () -> Unit = {},
+                    allowAdditionalInitially: Boolean = false,
+                    onChooseImage: ((Boolean) -> Unit)? = null, onDiscardImage: () -> Unit = {},
                     onImportImage: (Boolean) -> Unit = {},
-                    onScanCamera: (() -> Unit)? = null,
+                    onScanCamera: ((Boolean) -> Unit)? = null,
                     cameraInput: Boolean = false,
                     strings: UriImportStrings = UriImportStrings()) {
     var uri by remember(inputKey) { mutableStateOf("") }
-    var allowAdditional by remember(inputKey) { mutableStateOf(false) }
+    var allowAdditional by remember(inputKey) { mutableStateOf(allowAdditionalInitially) }
     fun dismiss() { uri = ""; onDismiss() }
     SharedDialogFrame(
         title = strings.title,
@@ -37,9 +38,9 @@ fun UriImportDialog(inputKey: Any, message: String?, collecting: Boolean,
         content = {
             Text(text = strings.note)
             onScanCamera?.let { scan -> ForestTextAction(text = strings.scanCamera, enabled = !imageBusy,
-                onClick = { uri = ""; scan() }) }
+                onClick = { uri = ""; scan(allowAdditional) }) }
             onChooseImage?.let { choose -> ForestTextAction(text = strings.chooseImage, enabled = !imageBusy,
-                onClick = { uri = ""; choose() }) }
+                onClick = { uri = ""; choose(allowAdditional) }) }
             if (imageBusy) Text(text = if (cameraInput) strings.cameraBusy else strings.readingImage)
             if (imageReady) {
                 Text(text = strings.imageReadyNote)

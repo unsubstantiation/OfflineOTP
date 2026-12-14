@@ -27,7 +27,7 @@ final class SharedEntryListAdapterTests: XCTestCase {
         let categories: [EntryCategory?] = [nil, .otp, .notes]
         for sort in SortMode.allCases {
             for category in categories {
-                for text in ["", "APPLE", "i", "note"] {
+                for text in ["", " \t\n", "APPLE", "i", "note"] {
                     let query = EntryListQuery(category: category, text: text, sortMode: sort)
                     XCTAssertEqual(EntryListProjection.visibleIndices(rows, query: query),
                                    SharedEntryListAdapter.visibleIndices(rows, query: query))
@@ -38,6 +38,14 @@ final class SharedEntryListAdapterTests: XCTestCase {
         XCTAssertEqual(4, SharedEntryListAdapter.count(rows, category: .otp))
         XCTAssertEqual(EntryCategory.otp, SharedEntryListAdapter.category(rows[0]))
     }
+    func testWhitespaceOnlySearchIsInactiveAndStillAllowsManualReordering() throws {
+        let rows = try [entry(label: "alice"), entry(label: "bob")]
+        let query = EntryListQuery(category: .otp, text: " \t\n")
+        XCTAssertEqual([0, 1], SharedEntryListAdapter.visibleIndices(rows, query: query))
+        XCTAssertTrue(query.canReorder)
+        XCTAssertTrue(SharedEntryListAdapter.canReorder(query))
+    }
+
     func testSharedReorderPreservesInterleavedCategorySlotsAndRejectsFilteredMoves() throws {
         let rows = try [entry(label: "a"), entry("NOTE", label: "note"),
                         entry(label: "b"), entry("HOTP", label: "c")]

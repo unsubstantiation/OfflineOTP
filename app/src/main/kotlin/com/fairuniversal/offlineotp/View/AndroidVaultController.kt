@@ -229,7 +229,7 @@ class AndroidVaultController(
     private val dialogs: EntryActionDialogs = EntryActionDialogs(context, settings)
     private var callback: Callback? = null
     private var activeQrDialog: ComposeDialogHost? = null
-    private var activeSshCopyDialog: ComposeDialogHost? = null
+    private var activeCopyChooserDialog: ComposeDialogHost? = null
     private var activePasswordDialog: ComposeDialogHost? = null
     private var activeEmailDialog: ComposeDialogHost? = null
 
@@ -1025,14 +1025,87 @@ class AndroidVaultController(
         showFeedback(R.string.toast_copied_to_clipboard)
     }
 
+    /** Every clipboard path records use durably before publishing the selected value. */
+    private fun publishCopyValue(entry: Entry, value: String, dropToBackground: Boolean): Boolean {
+        if (value.isEmpty()) return false
+        if (!recordCopyUse(entry)) {
+            showFeedback(context.getString(R.string.toast_copy_not_saved))
+            return false
+        }
+        copyWithFeedback(value)
+        if (dropToBackground) (context as? MainActivity)?.moveTaskToBack(true)
+        return true
+    }
+
+    private fun copyAccountValue(entry: Entry, dropToBackground: Boolean): Boolean =
+        publishCopyValue(entry, entry.accountToCopy(), dropToBackground)
+
+    @Suppress("UNUSED_PARAMETER")
+    private fun copyPasswordValue(position: Int, entry: Entry, dropToBackground: Boolean): Boolean {
+        val choices = entry.passwordChoicesToCopy()
+        if (choices.isEmpty()) return false
+        if (choices.size == 1) return publishCopyValue(entry, choices.single().second, dropToBackground)
+
+        // The chooser receives names and an index only. Re-read the selected value after the user
+        // chooses, and verify the available field names have not changed under the same identity.
+        val labels = choices.map { it.first }
+        val target = EntryActionTarget(entry, VaultSession.generation())
+        return showFieldChooserDialog(operations.chooseFieldToCopy, labels) { index ->
+            if (index in labels.indices) withTarget(target, Consumer { actual ->
+                val currentChoices = actual.passwordChoicesToCopy()
+                if (currentChoices.map { it.first } != labels) return@Consumer
+                val value = currentChoices.getOrNull(index)?.second ?: return@Consumer
+                publishCopyValue(actual, value, dropToBackground)
+            })
+        }
+    }
+
+    /** Tracks one shared field chooser so lock/replacement revokes every delayed selection. */
+    private fun showFieldChooserDialog(title: String, fields: List<String>, onSelect: (Int) -> Unit): Boolean {
+        if (fields.isEmpty()) return false
+        val activity = context as? Activity ?: return false
+        activeCopyChooserDialog?.dismiss()
+        activeCopyChooserDialog = null
+
+        val options = fields.toList()
+        val pending = object { var host: ComposeDialogHost? = null; var resolved = false }
+        val closeHost = {
+            val host = pending.host
+            if (activeCopyChooserDialog === host) activeCopyChooserDialog = null
+            host?.dismiss()
+            Unit
+        }
+        val host = EntryCopyComposeView(
+            activity = activity,
+            title = title,
+            cancelLabel = context.getString(R.string.button_cancel),
+            fields = options,
+            onSelect = { index ->
+                if (!pending.resolved && activeCopyChooserDialog === pending.host && index in options.indices) {
+                    pending.resolved = true
+                    closeHost()
+                    onSelect(index)
+                }
+            },
+            onDismiss = {
+                pending.resolved = true
+                closeHost()
+            }
+        )
+        pending.host = host
+        activeCopyChooserDialog = host
+        host.show()
+        return true
+    }
+
     private fun dismissTransientUi() {
         composeEditorView?.clearEntryEditor()
         composeEditTarget = null
         dialogs.dismissAll()
         activeQrDialog?.dismiss()
         activeQrDialog = null
-        activeSshCopyDialog?.dismiss()
-        activeSshCopyDialog = null
+        activeCopyChooserDialog?.dismiss()
+        activeCopyChooserDialog = null
         activePasswordDialog?.dismiss()
         activePasswordDialog = null
         activeEmailDialog?.dismiss()
@@ -1145,10 +1218,10 @@ class AndroidVaultController(
         }
     }
 
-    /** Searches asynchronously, or restores the category projection when the query is empty. */
+    /** Searches asynchronously, or restores the category projection when no non-whitespace query exists. */
     fun setSearchQuery(query: String) {
         presentation.setSearch(query, settings.getSearchValues())
-        if (query.isEmpty()) {
+        if (query.isBlank()) {
             clearFilter()
             presentation.refresh()
             notifyDataSetChanged()
@@ -1341,39 +1414,27 @@ class AndroidVaultController(
         }
     }
 
-    /** Which stored SSH field a copy action takes; never more than one at a time. */
-    private enum class SshField { PUBLIC_KEY, PRIVATE_KEY, PASSWORD }
-
-    /** Explicitly choose one field; do not retain key text in a pending dialog callback. */
+    /** Explicitly choose one field; retain only the typed selector, never SSH material in the callback. */
     private fun chooseSshKeyToCopy(position: Int, dropToBackground: Boolean) {
         showActionDialog(position, BiConsumer { target, entry ->
             val keys = entry.getSshKeys()
             val connection = entry.getSshConnection()
-            val choices = ArrayList<SshField>()
-            val labels = ArrayList<String>()
-            if (keys.publicKey.isNotBlank()) {
-                choices.add(SshField.PUBLIC_KEY)
-                labels.add(context.getString(R.string.ssh_public_key))
-            }
-            if (keys.privateKey.isNotBlank()) {
-                choices.add(SshField.PRIVATE_KEY)
-                labels.add(context.getString(R.string.ssh_private_key))
-            }
-            // The stored connection password, when there is one, is copied like a key: explicitly.
-            if (!connection?.password.isNullOrEmpty()) {
-                choices.add(SshField.PASSWORD)
-                labels.add(context.getString(R.string.ssh_password))
-            }
+            val choices = SshCopyPolicy.fields(
+                hasPublicKey = keys.publicKey.isNotBlank(),
+                hasPrivateKey = keys.privateKey.isNotBlank(),
+                hasPassword = !connection?.password.isNullOrEmpty())
+            if (choices.isEmpty()) return@BiConsumer
+            val labels = choices.map { field -> when (field) {
+                SshCopyField.PUBLIC_KEY -> context.getString(R.string.ssh_public_key)
+                SshCopyField.PRIVATE_KEY -> context.getString(R.string.ssh_private_key)
+                SshCopyField.PASSWORD -> context.getString(R.string.ssh_password)
+            } }
             showFieldChooserDialog(context.getString(R.string.choose_ssh_key_to_copy), labels) { index ->
                 if (index in choices.indices) withTarget(target, Consumer { actual ->
                     if (!actual.isSshKey()) return@Consumer
                     val current = actual.getSshKeys()
-                    val selector = choices[index]
-                    // Reject changed identity topology rather than copying a different row by position.
-                    if (currentAccount.identities.size != emailAccount.identities.size ||
-                        currentAccount.identities.map { it.toString() } != emailAccount.identities.map { it.toString() }) return@Consumer
-                    val value = if (selector == -1) currentAccount.account.optString("password").orEmpty()
-                        else currentAccount.identities.getOrNull(selector)?.optString("password").orEmpty()
+                    val value = SshCopyPolicy.value(choices[index], current.publicKey, current.privateKey,
+                        actual.getSshConnection()?.password.orEmpty())
                     if (value.isEmpty()) return@Consumer
                     if (!recordCopyUse(actual)) {
                         showFeedback(context.getString(R.string.toast_copy_not_saved))
@@ -1384,7 +1445,6 @@ class AndroidVaultController(
                 })
             }
         })
-        return true
     }
 
     private fun chooseEmailPasswordToCopy(position: Int, dropToBackground: Boolean) {

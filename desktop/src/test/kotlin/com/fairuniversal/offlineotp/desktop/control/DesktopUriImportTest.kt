@@ -67,7 +67,10 @@ class DesktopUriImportTest {
         assertFalse(importer.submit(fresh, MigrationFixture.migrationUri(1, "second"), true) { true })
         assertTrue(state.entries().isEmpty()) // Canceled part zero was not reused.
         // Changing the caller flag midway must not change the batch's original allow policy.
-        assertTrue(importer.submit(fresh, MigrationFixture.migrationUri(0, "first"), false) { true })
+        // A complete migration is held for explicit review before the single vault write.
+        assertFalse(importer.submit(fresh, MigrationFixture.migrationUri(0, "first"), false) { true })
+        assertTrue(fresh.confirmation != null)
+        assertTrue(importer.confirm(fresh) { true })
         assertEquals(2, state.entries().size)
         assertFalse(fresh.collecting)
     }
@@ -81,9 +84,9 @@ class DesktopUriImportTest {
     @Test fun expiryAfterCommittedImportSuppressesMessageButPreservesDiskWrite() = harness { controller, state, importer, _ ->
         importer.open(); val request = importer.pending!!; var checks = 0
         assertFalse(importer.submit(request, uri("alice"), true) {
-            if (++checks == 2) { importer.close(); state.lock(); false } else true
+            if (++checks == 3) { importer.close(); state.lock(); false } else true
         })
-        assertEquals(2, checks); assertTrue(importer.pending == null); assertTrue(request.message == null)
+        assertEquals(3, checks); assertTrue(importer.pending == null); assertTrue(request.message == null)
         val reopened = controller.openVault("test-password") as VaultController.Session.Loaded
         try { assertEquals("alice", reopened.entries.single().getLabel()) }
         finally { DesktopUnlockOperation.discard(reopened) }
@@ -113,8 +116,8 @@ class DesktopUriImportTest {
     @Test fun failedPersistenceChecksPostWriteExpiry() = harness { _, state, importer, dir ->
         importer.open(); val request = importer.pending!!; var checks = 0
         dir.deleteRecursively(); dir.writeText("not a directory")
-        assertFalse(importer.submit(request, uri("alice"), true) { ++checks == 1 })
-        assertEquals(2, checks); assertTrue(importer.pending == null)
+        assertFalse(importer.submit(request, uri("alice"), true) { ++checks != 3 })
+        assertEquals(3, checks); assertTrue(importer.pending == null)
         assertTrue(request.message == null); assertTrue(state.entries().isEmpty())
     }
 

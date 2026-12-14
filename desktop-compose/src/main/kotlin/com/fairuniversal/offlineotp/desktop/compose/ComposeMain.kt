@@ -1394,7 +1394,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             uriImporter.submit(importRequest, uri, allow, lifetime::checkActive); revision++
         }, onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); revision++ },
         imageBusy = imageReader.busy, imageReady = imageReader.ready, imageFailed = imageReader.failed, cameraInput = cameraInput,
-        onChooseImage = {
+        onChooseImage = { _ ->
             if (lifetime.checkActive() && uriImporter.pending === importRequest) {
                 cameraInput = false
                 imageReader.clear()

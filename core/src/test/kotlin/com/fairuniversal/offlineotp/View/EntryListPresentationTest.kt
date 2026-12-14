@@ -43,6 +43,20 @@ class EntryListPresentationTest {
     }
 
     @Test
+    fun whitespaceOnlySearchMatchesTheUnfilteredProjectionAndKeepsReorderingAvailable() {
+        val source = EntryList()
+        val entries = listOf(entry("alice", "work"), entry("bob", "home"))
+        try {
+            entries.forEach { source.addEntry(it) }
+            val presentation = EntryListPresentation(source)
+            presentation.setSearch(" \t\n", labelSearch)
+            assertTrue(presentation.publishSearch(presentation.search(" \t\n", labelSearch)))
+            assertEquals(listOf("alice", "bob"), labels(presentation))
+            assertTrue(presentation.canDrag())
+        } finally { entries.forEach { it.destroy() } }
+    }
+
+    @Test
     fun activeSearchSurvivesSortAndEntryChangesUntilCleared() {
         val source = EntryList()
         val first = entry("alice-work", "work")

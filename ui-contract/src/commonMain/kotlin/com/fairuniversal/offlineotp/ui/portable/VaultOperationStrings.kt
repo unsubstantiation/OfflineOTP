@@ -130,6 +130,10 @@ data class VaultOperationStrings(
     val cameraUnavailable: String = "The camera is not available here. Import a QR image or paste a link instead.",
     val passwordArchiveLabel: String = "Password archive",
     val migration: String = "Migration",
+    val migrationReviewTitle: String = "Google Authenticator import",
+    val migrationReviewAccounts: String = "Accounts to import",
+    val migrationReviewConfirm: String = "Import accounts",
+    val migrationReviewUnavailable: String = "This migration review is no longer available. Import the export again.",
 
     // Artwork chooser.
     val chooseArtwork: String = "Choose artwork",

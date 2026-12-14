@@ -31,6 +31,7 @@ object EntryMetadataDetails {
             com.fairuniversal.offlineotp.domain.EntryDetailsPresentation.metadata(
                 entry.getType().name, entry.getIssuer(), entry.getLabel(), entry.getAlgorithm().name,
                 entry.getDigits(), entry.getCounter(), entry.getPeriod(), keys?.publicKey.orEmpty(),
-                !keys?.privateKey.isNullOrBlank(), connection?.summary().orEmpty()))
+                !keys?.privateKey.isNullOrBlank(), connection?.host.orEmpty(), connection?.port ?: 0,
+                connection?.username.orEmpty()))
     }
 }

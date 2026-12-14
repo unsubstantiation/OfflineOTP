@@ -215,7 +215,7 @@ data class VaultControllerStrings(
     // Link and QR payload import
     val vaultContextLost: String = "The vault is locked or backgrounded.",
     val qrImageMissing: String = "Choose a QR image first.",
-    val payloadConfirmationPolicy: String = "Only import an export you trust. Exact duplicates are skipped. Additional accounts from existing issuers follow the option selected before collecting this batch.",
+    val payloadConfirmationPolicy: String = "Only import an export you trust. Exact duplicates are skipped. Additional accounts with an issuer already used in the vault or this export follow the option selected before collecting this batch.",
     val payloadImportedFormat: String = "Imported {count} accounts. Exact duplicates and excluded issuers are skipped.",
     val payloadProgressFormat: String = "Received {received} of {expected} parts. Paste or scan the next part; nothing is saved until the batch is complete.",
     val payloadDuplicateEntry: String = "This account is already in the vault.",
