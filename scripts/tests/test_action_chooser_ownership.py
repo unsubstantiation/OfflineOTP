@@ -31,7 +31,8 @@ class ActionChooserOwnershipTest(unittest.TestCase):
         self.assertIn('enabled = enabled, onClick = { if (enabled) onSelect(index) }', leaf)
 
     def test_desktop_maps_semantic_field_kinds_and_keeps_clipboard_handlers(self):
-        host = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
+        desktop = ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose'
+        host = '\n'.join(p.read_text() for p in sorted(desktop.glob('*.kt')))
         for field in ('TOKEN_OR_NOTE', 'ACCOUNT', 'ENTRY_PASSWORD', 'PASSWORD', 'PASSWORD_USERNAME', 'SSH_PUBLIC_KEY', 'SSH_PRIVATE_KEY', 'SSH_PASSWORD', 'EMAIL_INCOMING_PASSWORD', 'EMAIL_OUTGOING_PASSWORD'):
             self.assertIn('EntryEditor.CopyField.' + field + ' -> CopyFieldKind.' + field, host)
         self.assertIn('CopyFieldStrings().label(field.toCopyFieldKind())', host)

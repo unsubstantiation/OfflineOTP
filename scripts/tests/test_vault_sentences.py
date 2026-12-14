@@ -145,7 +145,8 @@ class VaultSentencesTest(unittest.TestCase):
         # The Apple host reads it through the shared instance; the Kotlin hosts through the property.
         self.assertIn("VaultSentences.shared.controllerStrings().authenticationFailed",
                       source(ROOT / "ios/App/Sources/BiometricUnlock.swift"))
-        desktop = source(ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt")
+        desktop_dir = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose"
+        desktop = "\n".join(source(p) for p in sorted(desktop_dir.glob("*.kt")))
         self.assertIn("VaultFailureStrings().unlock(failure.toPresentationFailure())", desktop)
         self.assertIn("VaultController.Failure.AUTHENTICATION_FAILED -> VaultOpenFailureKind.AUTHENTICATION_FAILED", desktop)
         failure = source(CONTRACT / "VaultFailureStrings.kt")
