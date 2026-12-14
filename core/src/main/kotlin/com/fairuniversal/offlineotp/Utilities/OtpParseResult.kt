@@ -1,12 +1,11 @@
 package com.fairuniversal.offlineotp.Utilities
 
-import java.util.Collections
 
 /** No input strings, seeds, or provider exception messages in error values. */
 enum class OtpParseError {
     INPUT_TOO_LONG, INVALID_URI, UNSUPPORTED_TYPE, DUPLICATE_PARAMETER,
     MISSING_SECRET, INVALID_SECRET, MISSING_COUNTER, INVALID_NUMBER,
-    INVALID_PARAMETERS, INVALID_ALGORITHM, TEXT_TOO_LONG, TOO_MANY_TAGS
+    INVALID_PARAMETERS, INVALID_ALGORITHM, TEXT_TOO_LONG
 }
 
 typealias OtpKind = com.fairuniversal.offlineotp.domain.EntryRecordKind
@@ -33,13 +32,11 @@ class ValidatedOtp private constructor(
     val counter: Long,
     val issuer: String,
     val label: String,
-    val algorithm: OtpHashAlgorithm,
-    tags: List<String>
+    val algorithm: OtpHashAlgorithm
 ) : AutoCloseable {
     private val seed: ByteArray = secret.also {
         require(it.isNotEmpty() && it.size <= InputPolicy.MAX_SECRET_BYTES)
     }.copyOf()
-    val tags: List<String> = Collections.unmodifiableList(ArrayList(tags))
     private var closed = false
 
     init {
@@ -55,8 +52,6 @@ class ValidatedOtp private constructor(
             require(kind != OtpKind.STEAM || digits == 5)
             InputPolicy.text(issuer, InputPolicy.MAX_TEXT_CHARS)
             InputPolicy.text(label, InputPolicy.MAX_TEXT_CHARS)
-            require(this.tags.size <= InputPolicy.MAX_TAGS)
-            this.tags.forEach { InputPolicy.text(requireNotNull(it), InputPolicy.MAX_TAG_CHARS) }
         } catch (invalid: IllegalArgumentException) {
             seed.fill(0)
             throw invalid
@@ -83,7 +78,7 @@ class ValidatedOtp private constructor(
         @JvmSynthetic
         fun create(
             kind: OtpKind, secret: ByteArray, period: Int, digits: Int, counter: Long,
-            issuer: String, label: String, algorithm: OtpHashAlgorithm, tags: List<String>
-        ): ValidatedOtp = ValidatedOtp(kind, secret, period, digits, counter, issuer, label, algorithm, tags)
+            issuer: String, label: String, algorithm: OtpHashAlgorithm
+        ): ValidatedOtp = ValidatedOtp(kind, secret, period, digits, counter, issuer, label, algorithm)
     }
 }

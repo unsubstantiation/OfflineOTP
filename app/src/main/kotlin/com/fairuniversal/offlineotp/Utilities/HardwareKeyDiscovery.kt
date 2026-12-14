@@ -7,6 +7,7 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Handler
 import android.os.Looper
+import com.fairuniversal.offlineotp.ui.portable.CompletionDeliveryQueue
 import com.yubico.yubikit.android.YubiKitManager
 import com.yubico.yubikit.android.transport.nfc.NfcConfiguration
 import com.yubico.yubikit.android.transport.nfc.NfcNotAvailable
@@ -21,6 +22,15 @@ internal class HardwareKeyDiscovery(private val activity: Activity, private val 
     enum class Protocol { FIDO, OATH }
     private val manager = YubiKitManager(activity)
     private val main = Handler(Looper.getMainLooper())
+    private val deliveries = CompletionDeliveryQueue(JvmOperationLock())
+    private var closed = false
+    private val drainDeliveries = object : Runnable {
+        override fun run() {
+            if (closed) return
+            try { while (deliveries.drainOne()) { /* common one-shot ownership */ } }
+            finally { if (resumed && !closed) main.postDelayed(this, 250) }
+        }
+    }
     private val worker = Executors.newSingleThreadExecutor()
     private var operation: Operation? = null
     private var nfcActive = false
@@ -43,8 +53,33 @@ internal class HardwareKeyDiscovery(private val activity: Activity, private val 
     fun <T> start(protocol: Protocol, work: (YubiKeyDevice, () -> Boolean) -> T,
                   discard: (T) -> Unit, release: () -> Unit, cancelWork: () -> Unit,
                   complete: (T?, Boolean) -> Unit) {
+        check(!closed)
         cancel()
         lateinit var op: Operation
+        // The shared completion queue retains one-shot result ownership if a Handler wakeup
+        // is rejected. Only the main-thread drain may update presentation; close discards results.
+        fun deliver(value: T?, succeeded: Boolean) {
+            fun discardValue() {
+                if (succeeded) {
+                    @Suppress("UNCHECKED_CAST")
+                    discard(value as T)
+                }
+            }
+            val ticket = deliveries.offer(deliver = {
+                if (op.active.compareAndSet(true, false)) {
+                    stopDiscovery()
+                    if (operation === op) operation = null
+                    if (sessionValid()) complete(value, succeeded)
+                    else { discardValue(); complete(null, false) }
+                } else discardValue()
+            }, discard = { op.abort(); op.releaseOnce(); discardValue() })
+            if (ticket == null) {
+                op.abort(); op.releaseOnce(); discardValue()
+                return
+            }
+            try { main.post { deliveries.deliver(ticket) } }
+            catch (_: RuntimeException) { /* retained until main-thread fallback or close */ }
+        }
         op = Operation({ device ->
             if (op.active.get() && op.claimed.compareAndSet(false, true)) {
                 try {
@@ -61,26 +96,12 @@ internal class HardwareKeyDiscovery(private val activity: Activity, private val 
                         } finally {
                             op.releaseOnce()
                         }
-                        main.post {
-                            if (op.active.compareAndSet(true, false)) {
-                                stopDiscovery()
-                                if (operation === op) operation = null
-                                if (sessionValid()) complete(value, succeeded)
-                                else {
-                                    if (succeeded) {
-                                        @Suppress("UNCHECKED_CAST")
-                                        discard(value as T)
-                                    }
-                                    complete(null, false)
-                                }
-                            } else if (succeeded) {
-                                @Suppress("UNCHECKED_CAST")
-                                discard(value as T)
-                            }
-                        }
+                        deliver(value, succeeded)
+
                     }
                 } catch (_: RuntimeException) {
                     op.releaseOnce()
+                    deliver(null, false)
                 }
             }
         }, release, cancelWork)
@@ -117,12 +138,16 @@ internal class HardwareKeyDiscovery(private val activity: Activity, private val 
     }
 
     fun resume() {
+        if (closed) return
         resumed = true
+        main.removeCallbacks(drainDeliveries)
+        drainDeliveries.run()
         operation?.let { if (it.active.get()) startNfc(it) }
     }
 
     fun pause() {
         resumed = false
+        main.removeCallbacks(drainDeliveries)
         stopNfc()
     }
 
@@ -157,8 +182,12 @@ internal class HardwareKeyDiscovery(private val activity: Activity, private val 
     }
 
     override fun close() {
-        cancel()
-        worker.shutdownNow()
+        if (closed) return
+        closed = true
+        main.removeCallbacksAndMessages(null)
+        try { cancel() } finally {
+            try { deliveries.close() } finally { worker.shutdownNow() }
+        }
     }
 
     companion object {

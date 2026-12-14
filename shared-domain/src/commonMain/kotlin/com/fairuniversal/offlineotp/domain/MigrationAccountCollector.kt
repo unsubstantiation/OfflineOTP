@@ -43,7 +43,7 @@ class MigrationAccountCollector(private val generation: Long) {
                 val seed = account.secretBytesSnapshot()
                 try {
                     ProvisioningEntryCodec().assemble(account.kind.name, seed, account.period, account.digits,
-                        account.counter, account.issuer, account.label, account.algorithm.name, account.tags,
+                        account.counter, account.issuer, account.label, account.algorithm.name,
                         "Default", true, now).json?.removePrefix("[")?.removeSuffix("]") ?: throw IllegalArgumentException()
                 } finally { seed.fill(0) }
             }

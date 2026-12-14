@@ -30,7 +30,7 @@ fun VaultEntryDialog(
         pinLabel = strings.pinLabel,
         pinConfirmLabel = strings.save,
         pinFailure = strings.pinFailure,
-        pinMaxLength = InputPolicy.MAX_TAG_CHARS,
+        pinMaxLength = InputPolicy.MAX_PIN_CHARS,
         counterTitle = strings.counterTitle,
         counterMessage = strings.counterMessage,
         counterConfirmLabel = strings.counterConfirm,

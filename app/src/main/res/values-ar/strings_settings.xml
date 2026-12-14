@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">نقر مزدوج</string>
     <string name="settings_title_thumbnail_size_ask">حجم الصور المصغرة</string>
     <string name="settings_title_split_group_size">تقسيم تذكرة أمان النفاذ بمسافة بيضاء</string>
-    <string name="settings_title_tag_functionality">سلوك إختيار العلامة</string>
     <string name="settings_title_minimize_on_copy">تصغير التطبيق عند نسخ رمز OTP</string>
     <string name="settings_title_search_includes">سلوك البحث</string>
     <string name="settings_title_label_highlight_token">Highlight expiring tokens</string>
@@ -127,7 +126,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Label</item>
         <item>المصدر</item>
-        <item>الوسوم</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Auto</item>
@@ -160,11 +158,6 @@
         <item>بدون تقسيم</item>
         <item>بعد حرفين</item>
         <item>بعد ثلاثة أحرف</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>إظهار جميع الإدخالات المطابقة لأي من العلامات المحددة</item>
-        <item>إظهار فقط إدخالات مطابقة لجميع العلامات المحددة</item>
-        <item>التبديل بين العلامات (إسمح فقط لعلامة واحدة في آن واحد)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>نسخ احتياطية مشفرة</item>

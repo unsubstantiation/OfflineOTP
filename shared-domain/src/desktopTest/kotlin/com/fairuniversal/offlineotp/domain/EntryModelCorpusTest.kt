@@ -35,7 +35,6 @@ class EntryModelCorpusTest {
             assertEquals(first.extensionFieldsJson, second.extensionFieldsJson)
             assertEquals(first.lastUsed, second.lastUsed)
             assertEquals(first.usedFrequency, second.usedFrequency)
-            assertEquals(first.tags, second.tags)
         }
         val extensions = fixture("entry-extension-fields.json") as EntryArray
         val encoded = codec.encodeRecords(extensions.values.map { it.json() })!!

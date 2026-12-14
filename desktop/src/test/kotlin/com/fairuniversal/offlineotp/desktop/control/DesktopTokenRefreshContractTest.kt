@@ -44,7 +44,7 @@ class DesktopTokenRefreshContractTest {
 
     private fun entry(): Entry =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Issuer", "label",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
 
     @Test
     fun startReArmsTheTickAndEachTickRefreshesTokens() {

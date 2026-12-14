@@ -21,7 +21,7 @@ class QrCodeImageTest {
 
     private fun totp(issuer: String = "GitHub", label: String = "alice") =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, issuer, label,
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
 
     @Test
     fun otpEntriesCarryAnOtpauthPayload() {
@@ -38,9 +38,9 @@ class QrCodeImageTest {
     @Test
     fun hotpAndSteamEntriesAreEncodableToo() {
         val hotp = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Bank", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
         val steam = Entry(Entry.OTPType.STEAM, "JBSWY3DPEHPK3PXP", 30, 5, "Steam", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
         try {
             assertTrue(QrCodeImage.payloadFor(hotp)!!.startsWith("otpauth://hotp/"))
             // Steam keeps its own scheme name so a scanner knows to use the Steam alphabet.
@@ -53,8 +53,8 @@ class QrCodeImageTest {
 
     @Test
     fun kindsWithoutAnOtpUriHaveNoQrCode() {
-        val note = Entry(Entry.OTPType.NOTE, "body", "", "alice note", arrayListOf())
-        val ssh = Entry.sshKey("ssh-rsa AAAA", "-----BEGIN KEY-----", "server", "host", ArrayList())
+        val note = Entry(Entry.OTPType.NOTE, "body", "", "alice note")
+        val ssh = Entry.sshKey("ssh-rsa AAAA", "-----BEGIN KEY-----", "server", "host")
         val password = PasswordImport.prepare(
             "Title,URL,Username,Password,Notes\nSite,https://site.test,alice,secret,\n".toByteArray(),
             "passwords.csv", PasswordImport.Mode.INDIVIDUAL).single()

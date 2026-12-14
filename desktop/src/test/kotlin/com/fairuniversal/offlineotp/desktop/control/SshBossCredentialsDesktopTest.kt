@@ -38,7 +38,6 @@ class SshBossCredentialsDesktopTest {
             "-----BEGIN OPENSSH PRIVATE KEY-----\ncm91dGVyLWtleQ==\n-----END OPENSSH PRIVATE KEY-----\n",
             "router.internal",
             "Router Key",
-            arrayListOf("infra"),
             SshConnection.of("router.internal", 22, "admin", "router-pass")
         )
         assertTrue(editor.add(sshEntry))

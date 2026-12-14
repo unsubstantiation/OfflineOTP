@@ -9,14 +9,7 @@ import java.util.concurrent.Executor
  * direct preferences export starts at `WRITING`. One enum keeps the Compose host's dialog
  * `when` branches exhaustive over a single type instead of five private copies.
  */
-enum class PlaintextExportStatus { SELECT, CONFIRM, WRITING, SAVED, EXISTS, FAILED }
-
-/** Shared outcome mapping: the write spine reports [ExportWriteOutcome]; every exporter shows it as [PlaintextExportStatus]. */
-internal fun ExportWriteOutcome.toStatus(): PlaintextExportStatus = when (this) {
-    ExportWriteOutcome.SAVED -> PlaintextExportStatus.SAVED
-    ExportWriteOutcome.EXISTS -> PlaintextExportStatus.EXISTS
-    ExportWriteOutcome.FAILED -> PlaintextExportStatus.FAILED
-}
+typealias PlaintextExportStatus = com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase
 
 /** One candidate in a multi-select plaintext export (the email and Thunderbird pickers). */
 data class ExportCandidate(val entryId: Long, val label: String)
@@ -31,8 +24,8 @@ interface PlaintextExportRequest {
  * Public because the request classes are public; the setter stays module-internal.
  */
 abstract class PlaintextExportMutableRequest(initialStatus: PlaintextExportStatus) : PlaintextExportRequest {
-    final override var status: PlaintextExportStatus = initialStatus
-        internal set
+    internal val flow = com.fairuniversal.offlineotp.ui.portable.PlaintextExportFlow(initialStatus)
+    final override val status: PlaintextExportStatus get() = flow.phase
 }
 
 /**
@@ -83,19 +76,21 @@ abstract class PlaintextExportControl<R : PlaintextExportMutableRequest>(
     private var closed = false
 
     /** True while [request] is the one pending export, the vault is unlocked and this control is open. */
-    protected fun current(request: R): Boolean = !closed && !state.isLocked && pending === request
+    protected fun current(request: R): Boolean = request.flow.current(state.generation, !closed && !state.isLocked && pending === request)
 
     /** True when no export is pending, the control is open and the vault is unlocked. */
     protected fun canOpen(): Boolean = !closed && !state.isLocked && pending == null
 
     /** Publish [request] as the one pending export. Subclasses build, they do not assign. */
     protected fun openPending(request: R) {
+        check(request.flow.bind(state.generation))
         pending = request
         changed()
     }
 
     open fun dismiss(request: R) {
         if (pending !== request) return
+        request.flow.close()
         session.cancel()
         pending = null
         changed()
@@ -106,11 +101,12 @@ abstract class PlaintextExportControl<R : PlaintextExportMutableRequest>(
         pending?.let(::dismiss)
     }
 
-    /** Preparing the payload failed before any write was authorized — flip the request to FAILED. */
-    protected fun preparationFailed(request: R): Boolean {
-        request.status = PlaintextExportStatus.FAILED
-        changed()
-        return false
+    /** Native serializers provide bytes; common state owns preparation admission and failure. */
+    protected fun preparePayload(request: R, active: () -> Boolean, create: () -> ByteArray): ByteArray? {
+        val before = request.status
+        val bytes = request.flow.prepare({ state.generation }, { current(request) && active() && current(request) }, create)
+        if (request.status != before && current(request)) changed()
+        return bytes
     }
 
     /**
@@ -120,12 +116,16 @@ abstract class PlaintextExportControl<R : PlaintextExportMutableRequest>(
      * wipes [bytes] exactly once.
      */
     protected fun beginWrite(request: R, bytes: ByteArray, target: File, active: () -> Boolean): Boolean {
-        if (!active() || !current(request)) { bytes.fill(0); return false }
-        request.status = PlaintextExportStatus.WRITING
+        if (!request.flow.beginWrite(state.generation, current(request) && active() && current(request))) {
+            bytes.fill(0); return false
+        }
         changed()
+        // A native change callback may dismiss/lock/rekey before the worker handoff exists.
+        if (!current(request) || request.status != PlaintextExportStatus.WRITING || !active() || !current(request)) {
+            bytes.fill(0); return false
+        }
         session.start(bytes, target, current = { current(request) && active() }) { outcome ->
-            request.status = outcome.toStatus()
-            changed()
+            if (request.flow.complete(outcome, state.generation, current(request) && active() && current(request))) changed()
         }
         return true
     }
@@ -156,15 +156,10 @@ abstract class MultiSelectExportControl(
     fun choose(request: SelectiveExportRequest, selectedIndices: Set<Int>, target: File, active: () -> Boolean): Boolean {
         if (!current(request) || request.status != PlaintextExportStatus.SELECT ||
             !active() || !current(request)) return false
-        val chosenIds = selectedIndices
-            .filter { it in request.candidates.indices }
-            .map { request.candidates[it].entryId }
-            .toSet()
-        if (chosenIds.isEmpty()) return false
-        request.selectedIds = chosenIds
+        if (!request.flow.choose(selectedIndices, request.candidates.size, state.generation, current(request))) return false
+        request.selectedIds = request.flow.selectedIndices.map { request.candidates[it].entryId }.toSet()
         request.file = target
-        request.count = chosenIds.size
-        request.status = PlaintextExportStatus.CONFIRM
+        request.count = request.selectedIds!!.size
         changed()
         return true
     }
@@ -189,9 +184,9 @@ abstract class SingleSelectExportControl<R : SingleSelectExportRequest>(
     fun choose(request: R, index: Int, file: File, active: () -> Boolean): Boolean {
         if (!current(request) || request.status != PlaintextExportStatus.SELECT ||
             index !in 0 until candidateCount(request) || !active() || !current(request)) return false
-        request.selected = index
+        if (!request.flow.choose(setOf(index), candidateCount(request), state.generation, current(request))) return false
+        request.selected = request.flow.selectedIndices.single()
         request.file = file
-        request.status = PlaintextExportStatus.CONFIRM
         changed()
         return true
     }

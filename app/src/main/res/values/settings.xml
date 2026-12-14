@@ -39,7 +39,6 @@
     <string name="settings_key_minimize_on_copy" translatable="false">pref_minimize_on_copy</string>
     <string name="settings_key_thumbnail_size" translatable="false">pref_thumbnail_size</string>
     <string name="settings_key_split_group_size" translatable="false">pref_split_group_size</string>
-    <string name="settings_key_tag_functionality" translatable="false">pref_tag_functionality</string>
     <string name="settings_key_search_includes" translatable="false">pref_search_includes</string>
     <string name="settings_key_label_highlight_token" translatable="false">pref_label_highlight_token</string>
     <string name="settings_key_hide_global_timeout" translatable="false">pref_hide_global_timeout</string>
@@ -64,9 +63,6 @@
     <string name="settings_key_security_backup_warning" translatable="false">pref_security_backup_warning_shown</string>
     <string name="settings_key_sort_mode" translatable="false">pref_sort_mode</string>
     <string name="settings_key_special_features" translatable="false">pref_special_features</string>
-    <string name="settings_key_all_tags_toggle" translatable="false">pref_all_tags_toggle</string>
-    <string name="settings_key_no_tags_toggle" translatable="false">pref_no_tags_toggle</string>
-    <string name="settings_key_tags_toggles" translatable="false">pref_tags_toggles</string>
 
     <string name="settings_key_enable_screenshot" translatable="false">pref_enable_screenshot</string>
     <string name="settings_key_enable_android_backup_service" translatable="false">pref_enable_android_backup_service</string>
@@ -91,7 +87,6 @@
     <string name="settings_default_tap_double" translatable="false">nothing</string>
     <string name="settings_default_thumbnail_size" translatable="false">46dp</string>
     <string name="settings_default_split_group_size" translatable="false">3</string>
-    <string name="settings_default_tag_functionality" translatable="false">or</string>
     <string name="settings_default_auto_backup_password_enc" translatable="false">off</string>
 
     <!-- Every field the search screen offers (settings_values_search_includes), so a fresh vault
@@ -99,7 +94,6 @@
     <string-array name="settings_defaults_search_includes">
         <item>label</item>
         <item>issuer</item>
-        <item>tags</item>
     </string-array>
 
     <!-- List values -->
@@ -130,7 +124,6 @@
     <string-array name="settings_values_search_includes" translatable="false">
         <item>label</item>
         <item>issuer</item>
-        <item>tags</item>
     </string-array>
 
     <string-array name="settings_values_auto_backup_password_enc" translatable="false">
@@ -210,11 +203,6 @@
         <item>3</item>
     </string-array>
 
-    <string-array name="settings_values_tag_functionality" translatable="false">
-        <item>or</item>
-        <item>and</item>
-        <item>single</item>
-    </string-array>
 
     <string-array name="settings_values_backup_broadcasts" translatable="false">
         <item>encrypted</item>

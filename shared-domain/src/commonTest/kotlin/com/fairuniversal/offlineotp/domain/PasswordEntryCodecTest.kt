@@ -8,8 +8,7 @@ import kotlin.test.assertNull
 class PasswordEntryCodecTest {
     private val codec = PasswordEntryCodec()
     private fun create(password: String = "secret", issuer: String = " Site ", url: String = " https://example.test ",
-        user: String = " alice ", note: String = "note") = codec.create(issuer, url, user, password, note,
-        listOf(" work ", "work"), "Default", 9007199254740997)
+        user: String = " alice ", note: String = "note") = codec.create(issuer, url, user, password, note, "Default", 9007199254740997)
     private fun <T> read(json: String, block: (EntryRecord, CredentialFields?) -> T): T {
         val document = EntryDocumentCodec().decode(json).document!!
         return try {
@@ -25,7 +24,7 @@ class PasswordEntryCodecTest {
         read(result.json!!) { record, material ->
             assertEquals("Site", record.metadata.issuer)
             assertEquals("alice", record.metadata.label)
-            assertEquals(listOf("work"), record.metadata.tags)
+            assertNull(record.field("tags"))
             assertEquals(9007199254740997, record.metadata.lastUsed)
             assertEquals(listOf("name", "url", "username", "password", "note"), material!!.names)
             assertEquals(listOf("Site", " https://example.test ", " alice ", "secret", "note"), material.values)
@@ -40,17 +39,33 @@ class PasswordEntryCodecTest {
     @Test fun commonEditsKeepBlankPasswordAndApplyExtraColumnPositionsWithoutLosingExtensions() {
         val source = create().json!!.dropLast(2) + ",\"future\":{\"n\":9007199254740995}}]"
         val result = codec.edit(source, mapOf("url" to "new-url", "username" to "bob", "password" to "",
-            "pwColVal:0" to "Edited name", "pwColVal:1" to "new note"), listOf("b", "b"), "Default")
+            "pwColVal:0" to "Edited name", "pwColVal:1" to "new note"), "Default")
         read(result.json!!) { record, material ->
             assertEquals("Edited name", record.metadata.issuer)
             assertEquals("bob", record.metadata.label)
             assertEquals(listOf("Edited name", "new-url", "bob", "secret", "new note"), material!!.values)
-            assertEquals(listOf("b", "b"), record.metadata.tags)
+            assertNull(record.field("tags"))
             assertEquals(9007199254740997, record.metadata.lastUsed)
             assertEquals("{\"n\":9007199254740995}", record.extensionFieldsJson()["future"])
         }
-        assertNull(codec.edit(source, mapOf("password" to "x\u0000"), emptyList(), null).json)
-        assertNull(codec.edit(source, mapOf("url" to "x".repeat(65537)), emptyList(), null).json)
+        assertNull(codec.edit(source, mapOf("password" to "x\u0000"), null).json)
+        assertNull(codec.edit(source, mapOf("url" to "x".repeat(65537)), null).json)
+    }
+    @Test fun commonEditsRetainMaskedSecretAliasExtrasUnlessReplaced() {
+        val material = CredentialMaterialCodec().passwordEncode(listOf("url", "username", "password", "passphrase", "note"),
+            listOf("old-url", "old-user", "old-password", "keep-phrase", "old-note"))!!
+        val source = try { """[{"type":"PASSWORD","label":"common","secret":"${InterchangeEncoding.base32(material)}"}]""" }
+            finally { material.fill(0) }
+        val retained = codec.edit(source, mapOf("url" to "new-url", "username" to "user", "password" to "",
+            "pwColVal:0" to "", "pwColVal:1" to "new-note"), null)
+        assertNull(retained.error)
+        read(retained.json!!) { _, fields ->
+            assertEquals(listOf("new-url", "user", "old-password", "keep-phrase", "new-note"), fields!!.values)
+        }
+        val replaced = codec.edit(source, mapOf("url" to "new-url", "username" to "user", "password" to "",
+            "pwColVal:0" to "replacement", "pwColVal:1" to "new-note"), null)
+        assertNull(replaced.error)
+        read(replaced.json!!) { _, fields -> assertEquals("replacement", fields!!.values[3]) }
     }
     @Test fun foreignEditsRetainBlankSecretAliasesAndColumnNames() {
         val material = CredentialMaterialCodec().passwordEncode(listOf("url", "username", "password", "passphrase", "origin"),
@@ -58,7 +73,7 @@ class PasswordEntryCodecTest {
         val source = try { """[{"type":"PASSWORD","label":"foreign","secret":"${InterchangeEncoding.base32(material)}","future":9007199254740995}]""" }
             finally { material.fill(0) }
         val result = codec.edit(source, mapOf("pwColVal:0" to "new-url", "pwColVal:1" to "new-user",
-            "pwColVal:2" to "", "pwColVal:3" to "", "pwColVal:4" to "new metadata", "label" to ""), emptyList(), null)
+            "pwColVal:2" to "", "pwColVal:3" to "", "pwColVal:4" to "new metadata", "label" to ""), null)
         read(result.json!!) { record, fields ->
             assertEquals("foreign", record.metadata.label)
             assertEquals(listOf("new-url", "new-user", "old-password", "phrase", "new metadata"), fields!!.values)
@@ -67,7 +82,7 @@ class PasswordEntryCodecTest {
     }
     @Test fun archiveEditsNeverInterpretOpaqueArchiveBytes() {
         val source = """[{"type":"PASSWORD_ARCHIVE","label":"archive","secret":"MZXW6===","future":9007199254740995}]"""
-        val result = codec.edit(source, mapOf("issuer" to "edited", "label" to ""), listOf("a"), "Default")
+        val result = codec.edit(source, mapOf("issuer" to "edited", "label" to ""), "Default")
         val document = EntryDocumentCodec().decode(result.json!!).document!!
         try {
             val row = document.entries.single()
@@ -76,7 +91,7 @@ class PasswordEntryCodecTest {
             assertEquals("edited", row.metadata.issuer)
         } finally { document.destroy() }
         for (bad in listOf("[]", "{}", "bad json", source.dropLast(1) + ",{}]")) {
-            assertNull(codec.edit(bad, emptyMap(), emptyList(), null).json)
+            assertNull(codec.edit(bad, emptyMap(), null).json)
         }
     }
     @Test fun browserExportKeepsAgreeingHeadersAndQuotesEveryCellWithoutFlatteningForeignSchemas() {

@@ -45,7 +45,6 @@ data class VaultSettingsStrings(
     val searchFields: String = "Search fields",
     val searchAccount: String = "Account",
     val searchIssuer: String = "Issuer",
-    val searchTags: String = "Tags",
     val searchSummary: (List<String>) -> String = { names -> names.joinToString(", ") },
     val hideIssuer: String = "Hide issuer while concealed",
     val showIssuer: String = "Show issuer while concealed",

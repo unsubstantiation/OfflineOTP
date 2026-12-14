@@ -49,9 +49,9 @@ class EntryJsonTest {
     @Test
     fun privacyChoiceRoundTripsForEveryEntryKind() {
         val entries = listOf(
-            Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Issuer", "OTP", com.fairuniversal.offlineotp.Utilities.TokenCalculator.HashAlgorithm.SHA1, arrayListOf()),
-            Entry(Entry.OTPType.NOTE, "secret", "", "Note", arrayListOf()),
-            Entry.sshKey("public", "private", "", "SSH", arrayListOf())
+            Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Issuer", "OTP", com.fairuniversal.offlineotp.Utilities.TokenCalculator.HashAlgorithm.SHA1),
+            Entry(Entry.OTPType.NOTE, "secret", "", "Note"),
+            Entry.sshKey("public", "private", "", "SSH")
         )
         for (entry in entries) {
             assertFalse(entry.areDetailsVisible())
@@ -129,10 +129,15 @@ class EntryJsonTest {
     }
 
     @Test
-    fun tagsRoundTripInOrder() {
-        val json = minimalDocument()
-        json.put("tags", JSONArray(listOf("work", "personal")))
-        success(json) { value -> assertEquals(listOf("work", "personal"), value.tags) }
+    fun removedTagsAreDiscardedWithoutRetainingAnExtension() {
+        for (value in listOf(JSONArray(listOf("work", "personal")), JSONObject(), JSONObject.NULL, 42)) {
+            val json = minimalDocument().put("tags", value).put("future", "kept")
+            val entry = Entry(json)
+            try {
+                assertFalse(entry.toJSON().has("tags"))
+                assertEquals("kept", entry.toJSON().getString("future"))
+            } finally { entry.destroy() }
+        }
     }
 
     @Test
@@ -156,18 +161,16 @@ class EntryJsonTest {
             failure(JSONObject("""{"secret":"JBSWY3DPEHPK3PXP","label":"l","type":"YUBIKEY"}""")))
         assertEquals(EntryJsonError.INVALID_ALGORITHM,
             failure(JSONObject("""{"secret":"JBSWY3DPEHPK3PXP","label":"l","algorithm":"MD5"}""")))
-        assertEquals(EntryJsonError.TOO_MANY_TAGS, failure(JSONObject().put("secret", "JBSWY3DPEHPK3PXP")
-            .put("label", "l").put("tags", JSONArray((1..33).map { "t$it" }))))
+
     }
 
     @Test
-    fun textAndTagBoundsAreEnforced() {
+    fun textBoundsAreEnforced() {
         assertEquals(EntryJsonError.TEXT_TOO_LONG, failure(JSONObject().put("secret", "JBSWY3DPEHPK3PXP")
             .put("label", "l".repeat(1025))))
         assertEquals(EntryJsonError.TEXT_TOO_LONG, failure(JSONObject().put("secret", "JBSWY3DPEHPK3PXP")
             .put("label", "l").put("issuer", "i".repeat(1025))))
-        assertEquals(EntryJsonError.TOO_MANY_TAGS, failure(JSONObject().put("secret", "JBSWY3DPEHPK3PXP")
-            .put("label", "l").put("tags", JSONArray((1..33).map { "t" }))))
+
     }
 
     @Test
@@ -177,15 +180,14 @@ class EntryJsonTest {
         val json = EntryJson.serialize(
             kind = OtpKind.TOTP, secret = secret, issuer = "Example",
             label = "alice", digits = 6, period = 30, counter = 0, algorithm = OtpHashAlgorithm.SHA1,
-            thumbnailName = "Default", lastUsed = 5, usedFrequency = 7,
-            tags = listOf("work"), pin = "")
+            thumbnailName = "Default", lastUsed = 5, usedFrequency = 7, pin = "")
         // org.json:json (the real host implementation) stores keys in a HashMap, so a JVM test
         // cannot assert Android JSONObject's insertion-order rendering. Check the canonical
         // field set and values here; ApplicationTest.testEntry asserts the byte-exact Android
         // representation on the platform implementation.
         assertEquals(setOf(
             "secret", "issuer", "label", "digits", "type", "algorithm", "thumbnail",
-            "last_used", "used_frequency", "period", "tags"
+            "last_used", "used_frequency", "period"
         ), json.keys().asSequence().toSet())
         assertEquals(encoded, json.getString("secret"))
         assertEquals("Example", json.getString("issuer"))
@@ -197,29 +199,27 @@ class EntryJsonTest {
         assertEquals(5L, json.getLong("last_used"))
         assertEquals(7L, json.getLong("used_frequency"))
         assertEquals(30, json.getInt("period"))
-        assertEquals(listOf("work"), json.getJSONArray("tags").let { array ->
-            (0 until array.length()).map { array.getString(it) }
-        })
+        assertFalse(json.has("tags"))
     }
 
     @Test
     fun serializeOmitsOptionalFieldsForNonDefaultKinds() {
         val hotp = EntryJson.serialize(OtpKind.HOTP, ByteArray(10), "i", "l", 6, 30, 42,
-            OtpHashAlgorithm.SHA1, "Default", 0, 0, emptyList(), "")
+            OtpHashAlgorithm.SHA1, "Default", 0, 0, "")
         assertTrue(hotp.has("counter"))
         assertFalse(hotp.has("period"))
         assertFalse(hotp.has("pin"))
 
         val steamDefault = EntryJson.serialize(OtpKind.STEAM, ByteArray(10), "i", "l", 5, 30, 0,
-            OtpHashAlgorithm.SHA1, "Default", 0, 0, emptyList(), "")
+            OtpHashAlgorithm.SHA1, "Default", 0, 0, "")
         assertFalse(steamDefault.has("period"))
 
         val steamCustom = EntryJson.serialize(OtpKind.STEAM, ByteArray(10), "i", "l", 5, 60, 0,
-            OtpHashAlgorithm.SHA1, "Default", 0, 0, emptyList(), "")
+            OtpHashAlgorithm.SHA1, "Default", 0, 0, "")
         assertEquals(60, steamCustom.getInt("period"))
 
         val motp = EntryJson.serialize(OtpKind.MOTP, ByteArray(10), "i", "l", 6, 30, 0,
-            OtpHashAlgorithm.SHA1, "Default", 0, 0, emptyList(), "1234")
+            OtpHashAlgorithm.SHA1, "Default", 0, 0, "1234")
         assertEquals("1234", motp.getString("pin"))
         assertFalse(motp.has("period"))
         assertFalse(motp.has("counter"))
@@ -245,7 +245,8 @@ class EntryJsonTest {
         (result as EntryJsonResult.Success).value.use { value ->
             val reserialized = EntryJson.serialize(value.kind, value.copySecret(), value.issuer,
                 value.label, value.digits, value.period, value.counter, value.algorithm,
-                value.thumbnailName ?: "Default", value.lastUsed, value.usedFrequency, value.tags, value.pin)
+                value.thumbnailName ?: "Default", value.lastUsed, value.usedFrequency, value.pin)
+            original.remove("tags")
             assertEquals(original.toString(), reserialized.toString())
         }
     }

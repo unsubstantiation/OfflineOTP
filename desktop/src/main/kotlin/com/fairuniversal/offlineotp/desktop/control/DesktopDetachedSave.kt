@@ -26,7 +26,7 @@ class DesktopDetachedSave(private val worker: Executor, private val dispatch: (R
         fun destroy() { entries.forEach { it.destroy() }; entries.clear(); key.destroy() }
     }
     /** One save: the shared handoff owns the detached snapshot until the worker takes it. */
-    private class Work(snapshot: Snapshot, val lease: DesktopWriteGate.Lease) {
+    private class Work(snapshot: Snapshot, val lease: com.fairuniversal.offlineotp.domain.WriteLeaseGate.Lease) {
         val handoff = OperationHandoff<Snapshot, Unit>(snapshot, JvmOperationLock(), wipe = { it.destroy() })
         fun take(): Snapshot? {
             // A refused lease keeps the snapshot owned here, so a cancellation must still destroy it.
@@ -86,16 +86,22 @@ class DesktopDetachedSave(private val worker: Executor, private val dispatch: (R
                 try {
                     dispatch(Runnable {
                         if (closed || work !== task) return@Runnable
-                        val live = authorized()
-                        if (closed || work !== task) return@Runnable
-                        // Keep ownership until adoption returns. If it throws, close() must
-                        // still find this finished task and release its lease during recovery.
-                        if (live && !state.isLocked) completed(saved)
-                        lease.acknowledged()
-                        if (work === task) work = null
+                        try {
+                            val live = authorized()
+                            if (closed || work !== task) return@Runnable
+                            // Adoption must finish before acknowledgement. A failed callback leaves
+                            // authority held until common recovery locks/discards the old session.
+                            if (live && !state.isLocked) completed(saved)
+                            lease.acknowledged()
+                            if (work === task) work = null
+                        } catch (_: Exception) {
+                            lease.deliveryLost()
+                        }
                     })
                 } catch (_: Exception) {
-                    // No UI state access from worker. Inputs are already destroyed; fail closed.
+                    // No UI state access from worker. A finished but unadopted write requires
+                    // session lock/reload before common authority can permit another writer.
+                    lease.deliveryLost()
                 }
             }
         } catch (_: Exception) {

@@ -31,7 +31,6 @@ import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.View.AndroidVaultController
-import com.fairuniversal.offlineotp.View.TagsAdapter
 
 /** Uses a disposable real vault to exercise batch persistence and duplicate handling. */
 @RunWith(AndroidJUnit4::class)
@@ -67,7 +66,7 @@ class GoogleMigrationDeviceTest {
             instrumentation.runOnMainSync {
                 // The retired test-only renderer used to be the handle on this controller. The controller
                 // is the subject here, so the test drives it directly with an inert change callback.
-                val created = AndroidVaultController(context, TagsAdapter(hashMapOf()), inertChanges)
+                val created = AndroidVaultController(context,  inertChanges)
                 vault = created
                 created.encryptionKey = key
                 assertTrue(created.loadEntries())

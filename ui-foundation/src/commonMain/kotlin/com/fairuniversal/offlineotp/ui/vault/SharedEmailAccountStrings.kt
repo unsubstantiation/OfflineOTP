@@ -44,7 +44,6 @@ data class SharedEmailAccountStrings(
     val outgoingPassword: String = "Outgoing password",
     val outgoingPasswordStored: String = "Outgoing password (blank keeps stored)",
 
-    val tagsField: String = "Tags (one per line)",
 
     val sectionIncoming: String = "Incoming",
     val sectionOutgoing: String = "Outgoing",

@@ -5,18 +5,18 @@ import OfflineOTPPresentation
 /// Temporary legacy-model conversion and artwork lookup. Kotlin owns complete record assembly.
 enum SharedPasswordEntryAdapter {
     static func create(issuer: String = "", url: String = "", username: String = "", password: String,
-                       note: String = "", tags: [String] = [], thumbnail: String = "", now: Int64) throws -> Entry {
+                       note: String = "", thumbnail: String = "", now: Int64) throws -> Entry {
         guard thumbnail.isEmpty || ThumbnailCatalog.names.contains(thumbnail) else { throw EntryError.invalidParameters }
         let seed = CredentialPresentationCodec().passwordArtworkSeed(issuer: issuer, url: url, username: username)
         return try entry(PasswordEntryCodec().create(issuer: issuer, url: url, username: username,
-            password: password, note: note, tags: tags,
+            password: password, note: note,
             thumbnail: thumbnail.isEmpty ? ThumbnailCatalog.resolveName(seed) : thumbnail, now: now))
     }
-    static func edit(_ source: Entry, draft: [String: String], tags: [String], thumbnail: String) throws -> Entry {
+    static func edit(_ source: Entry, draft: [String: String], thumbnail: String) throws -> Entry {
         let selected = thumbnail.isEmpty ? source.thumbnail : thumbnail
         let resolved = ThumbnailCatalog.names.contains(selected) ? selected : nil
         let candidate = try entry(PasswordEntryCodec().edit(document: SharedEntryDocumentAdapter().encode([source]),
-            draft: draft, tags: tags, thumbnail: resolved))
+            draft: draft, thumbnail: resolved))
         // Reset uses the edited issuer, not the original issuer's artwork.
         if selected.isEmpty { return try SharedEntryMutationAdapter.setThumbnail(candidate, name: "") }
         return candidate

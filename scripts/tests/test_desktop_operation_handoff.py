@@ -23,6 +23,7 @@ SHARED = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineot
 
 HANDOFF_OWNERS = (
     "DesktopFileImport.kt",
+    "DesktopQrImageRead.kt",
     "DesktopEncryptedRestore.kt",
     "DesktopEncryptedExport.kt",
     "DesktopDetachedSave.kt",
@@ -84,7 +85,8 @@ class DesktopOperationHandoffTest(unittest.TestCase):
         # The shared control base carries the spine for the four byte exporters.
         base = read(CONTROL / "PlaintextExport.kt")
         self.assertIn("ExportWriteSession<ByteArray>", base)
-        self.assertIn("enum class PlaintextExportStatus", base)
+        self.assertIn("typealias PlaintextExportStatus = com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase", base)
+        self.assertIn("request.flow.complete(outcome,", base)
         self.assertNotIn("OperationHandoff", base)
         self.assertNotIn("JvmOperationLock", base)
 

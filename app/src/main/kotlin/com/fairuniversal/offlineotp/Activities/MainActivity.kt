@@ -7,7 +7,6 @@ import android.widget.FrameLayout
 import android.view.ViewGroup
 import com.fairuniversal.offlineotp.View.AndroidIssuerArtwork
 import com.fairuniversal.offlineotp.View.AndroidCardCommand
-import com.fairuniversal.offlineotp.Utilities.applyTagBehavior
 import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultTool
@@ -110,7 +109,6 @@ import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
 import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.setSearchValues
 import com.fairuniversal.offlineotp.View.AndroidVaultController
-import com.fairuniversal.offlineotp.View.TagsAdapter
 
 import java.util.Arrays
 import java.util.HashMap
@@ -184,7 +182,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     private var screenTimers: ScreenTimerController? = null
 
-    internal var tagsDrawerAdapter: TagsAdapter? = null
     private var filterString: String? = null
 
 
@@ -281,7 +278,28 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         deliverBackupFeedback()
     }
 
+    private var pendingBiometricNotice: Pair<Long, Int>? = null
+
+    private fun acceptBiometricFeedback(result: Intent?, generation: Long) {
+        if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return
+        val message = com.fairuniversal.offlineotp.Utilities.PasswordBiometricEnrollment.readNotice(result) ?: return
+        pendingBiometricNotice = generation to message
+        deliverBiometricFeedback()
+    }
+
+    private fun deliverBiometricFeedback() {
+        val pending = pendingBiometricNotice ?: return
+        if (!VaultSession.isCurrent(pending.first)) { pendingBiometricNotice = null; return }
+        if (!feedbackForeground || composeVaultView == null || composeVaultGeneration != pending.first) return
+        val key = VaultSession.getKey() ?: return
+        if (adapter?.encryptionKey !== key) return
+        pendingBiometricNotice = null
+        if (!showVaultFeedback(pending.second, pending.first) && pendingBiometricNotice == null &&
+            VaultSession.isCurrent(pending.first)) pendingBiometricNotice = pending
+    }
+
     internal fun deliverBackupFeedback() {
+        deliverBiometricFeedback()
         val pending = pendingBackupNotice ?: return
         if (!VaultSession.isCurrent(pending.first)) { pendingBackupNotice = null; return }
         val key = VaultSession.getKey() ?: return
@@ -346,6 +364,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     override fun onVaultLocked() {
         hardwarePageHost?.locked()
         pendingBackupNotice = null
+        pendingBiometricNotice = null
         clearVaultFeedbackTimer()
         thunderbirdExportPending?.fill(0)
         thunderbirdExportPending = null
@@ -440,18 +459,14 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         settings?.setSortMode(mode)
     }
 
-    /** Loads the entries into the adapter and refreshes the tag drawer. */
+    /** Loads the entries into the adapter and refreshes the visible projection. */
     private fun populateAdapter() {
         val currentAdapter = adapter ?: return
         if (!currentAdapter.loadEntries()) {
             vaultUnavailable()
             return
         }
-        tagsDrawerAdapter?.setTags(TagsAdapter.createTagsMap(currentAdapter.getEntries(), settings!!))
-        // The drawer rows carry their entry counts (#994); setTags() only replaces the rows, so the
-        // counts have to be pushed here as well or they stay empty until the first entry mutation.
-        tagsDrawerAdapter?.setTagCounts(currentAdapter.getTagCounts())
-        currentAdapter.filterByTags(tagsDrawerAdapter?.getActiveTags() ?: ArrayList())
+        currentAdapter.refreshSearch()
     }
 
     private fun checkAutomaticTime() {
@@ -548,9 +563,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             afterAuthentication()
         }
 
-        val drawerAdapter = TagsAdapter(HashMap<String, Boolean?>())
-        tagsDrawerAdapter = drawerAdapter
-        val cardAdapter = AndroidVaultController(this, drawerAdapter, object : AndroidVaultController.Changes {
+        val cardAdapter = AndroidVaultController(this, object : AndroidVaultController.Changes {
             override fun changed() { publishComposeVault() }
             override fun itemChanged(position: Int) = changed()
             override fun itemMoved(from: Int, to: Int) = changed()
@@ -756,7 +769,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 key == getString(R.string.settings_key_lang) ||
                 key == getString(R.string.settings_key_enable_screenshot) ||
                 key == getString(R.string.settings_key_hide_in_app_switcher) ||
-                key == getString(R.string.settings_key_tag_functionality) ||
                 key == getString(R.string.settings_key_label_highlight_token) ||
                 key == getString(R.string.settings_key_card_layout) ||
                 key == getString(R.string.settings_key_theme_mode) ||
@@ -796,7 +808,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 }
                 if (intent.getBooleanExtra("reload", false)) {
                     adapter?.loadEntries()
-                    refreshTags()
+                    refreshEntryProjection()
                 }
                 acceptBackupFeedback(intent)
                 launchPendingBackupActionIfReady()
@@ -844,6 +856,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     if (authKey != null) Arrays.fill(authKey, 0)
                 }
                 afterAuthentication()
+                acceptBiometricFeedback(intent, authenticationGeneration)
             }
         } else if (requestCode == Constants.INTENT_MAIN_EMAIL_IMPORT) {
             if (resultCode == RESULT_OK && intent?.data?.getScheme() == "content") {
@@ -917,6 +930,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 }
 
                 afterAuthentication()
+                acceptBiometricFeedback(intent, introGeneration)
             } else {
                 finishAndRemoveTask()
             }
@@ -1049,27 +1063,9 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             Constants.INTENT_MAIN_SETTINGS)
     }
 
-    /** Rebuilds the tag drawer after entries were added or removed. */
-    fun refreshTags() {
-        val drawerAdapter = tagsDrawerAdapter ?: return
-        val tagsHashMap = HashMap<String, Boolean?>()
-        for (tag in drawerAdapter.getTags()) {
-            tagsHashMap[tag] = false
-        }
-        for (tag in drawerAdapter.getActiveTags()) {
-            tagsHashMap[tag] = true
-        }
-        val activateNewTags = settings!!.getAllTagsToggle() ||
-            settings!!.getTagFunctionality() != Constants.TagFunctionality.SINGLE
-        for (tag in adapter?.getTags() ?: ArrayList()) {
-            if (!tagsHashMap.containsKey(tag))
-                tagsHashMap[tag] = activateNewTags
-        }
-        drawerAdapter.setTags(tagsHashMap)
-        // Recompute the counts: a restored/imported entry set changes them, and a tag that is new
-        // to the drawer has no count yet (#994).
-        adapter?.let { drawerAdapter.setTagCounts(it.getTagCounts()) }
-        adapter?.filterByTags(drawerAdapter.getActiveTags())
+    /** Refresh the visible search/category projection after a document import or restore. */
+    fun refreshEntryProjection() {
+        adapter?.refreshSearch()
     }
 
     public override fun onUserInteraction() {
@@ -1093,7 +1089,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     /** True when the idle deadline passed while the screen could not run the timer callback. */
     internal fun inactivityRelockExpired(): Boolean {
         val timers = screenTimers ?: return false
-        return relockInactivityDelayMillis() > 0L && timers.hasInactivityExpired()
+        // Inspect the armed deadline, not preferences that a slow settings write may have just changed.
+        return timers.hasInactivityExpired()
     }
 
     internal var emailExportPending: ByteArray? = null

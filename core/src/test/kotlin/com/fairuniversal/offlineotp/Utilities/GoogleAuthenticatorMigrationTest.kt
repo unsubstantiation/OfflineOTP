@@ -294,7 +294,7 @@ class GoogleAuthenticatorMigrationTest {
     }
 
     private fun otp(label: String): ValidatedOtp = ValidatedOtp.create(OtpKind.TOTP, byteArrayOf(1, 2, 3),
-        30, 6, 0, "Example", label, OtpHashAlgorithm.SHA1, emptyList())
+        30, 6, 0, "Example", label, OtpHashAlgorithm.SHA1)
 
     private fun account(secret: ByteArray, name: String, issuer: String = "", algorithm: Int = 0,
                         digits: Int = 0, type: Int = 0, counter: Long = 0): ByteArray =

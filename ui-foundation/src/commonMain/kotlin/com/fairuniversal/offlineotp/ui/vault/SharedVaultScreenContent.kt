@@ -25,8 +25,7 @@ fun <T> SharedVaultScreenContent(
     onTool: (String) -> Unit, toolsDescription: String = toolsLabel,
     query: String, searchHint: String, focusSearchOnStart: Boolean, onQuery: (String) -> Unit,
     tabs: List<Pair<String, Boolean>>, onTab: (Int) -> Unit,
-    tags: List<Pair<String, Boolean>>, onTag: (Int) -> Unit,
-    tagRule: VaultScreenAction?, clearFilters: VaultScreenAction?,
+    clearFilters: VaultScreenAction?,
     sortLabel: String, sortOptions: List<Pair<String, Boolean>>, onSort: (Int) -> Unit,
     emptyTitle: String, emptyMessage: String, emptyAction: VaultScreenAction?,
     modifier: Modifier = Modifier, toast: String = "", onDismissToast: (() -> Unit)? = null,
@@ -35,7 +34,7 @@ fun <T> SharedVaultScreenContent(
     SharedVaultScreenRoot(
         isEmpty = cards.isEmpty(),
         policy = SharedVaultHeaderPolicy.of(
-            showControls = showControls, hasTools = toolGroups.isNotEmpty(), hasTags = tags.isNotEmpty(),
+            showControls = showControls, hasTools = toolGroups.isNotEmpty(),
             hasSort = sortOptions.isNotEmpty(), hideGlobalTimeout = hideGlobalTimeout,
             hasEntries = hasEntries, globalProgress = globalProgress
         ),
@@ -58,19 +57,13 @@ fun <T> SharedVaultScreenContent(
         search = {
             SharedVaultSearchField(value = query, hint = searchHint, onValueChange = onQuery,
                 focusOnStart = focusSearchOnStart)
+            clearFilters?.let { action ->
+                ForestTextAction(action.label, onClick = action.invoke, color = ForestPalette.warning,
+                    contentDescription = action.description)
+            }
         },
         categories = { SharedVaultCategoryBar(tabs = tabs, onSelect = onTab, horizontalPaddingDp = 0) },
-        tags = {
-            SharedVaultTagBar(chips = tags, onToggleChip = onTag, horizontalPaddingDp = 0,
-                leadingContent = tagRule?.let { action -> {
-                    ForestTextAction(action.label, onClick = action.invoke, color = ForestPalette.textSecondary,
-                        contentDescription = action.description)
-                } },
-                trailingContent = clearFilters?.let { action -> {
-                    ForestTextAction(action.label, onClick = action.invoke, color = ForestPalette.warning,
-                        contentDescription = action.description)
-                } })
-        },
+
         sort = { SharedVaultSortBar(label = sortLabel, options = sortOptions, onSelect = onSort) },
         empty = {
             SharedVaultEmptyState(title = emptyTitle, description = emptyMessage,

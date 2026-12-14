@@ -58,7 +58,7 @@ class IosPreferencesCodecTest {
         assertEquals("PLATFORM", foreign.error); assertEquals("desktop", foreign.source); assertTrue(foreign.values.isEmpty())
     }
     @Test fun typeBoundsAndFileBoundsApplyToBothImportAndExport() {
-        val stringKey = "ui_sort_mode"; val setKey = "ui_selected_tags"
+        val stringKey = "ui_sort_mode"; val setKey = "ui_search_includes"
         assertNull(codec.export(listOf(PreferenceItem(stringKey, "STRING", text = "x".repeat(65536))), emptyList()).error)
         assertNotNull(codec.export(listOf(PreferenceItem(stringKey, "STRING", text = "x".repeat(65537))), emptyList()).error)
         assertNull(codec.export(listOf(PreferenceItem(setKey, "STRING_SET", items = List(256) { "x" })), emptyList()).error)

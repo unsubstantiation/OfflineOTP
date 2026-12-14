@@ -1,5 +1,18 @@
 package com.fairuniversal.offlineotp.View
 
+import com.fairuniversal.offlineotp.ui.portable.CredentialCopyPresentation
+import com.fairuniversal.offlineotp.ui.portable.CredentialCopyRoute
+
+import com.fairuniversal.offlineotp.ui.portable.PasswordCopyPresentation
+import com.fairuniversal.offlineotp.ui.portable.PasswordCopyRoute
+
+import com.fairuniversal.offlineotp.ui.portable.VaultModalNavigation
+import com.fairuniversal.offlineotp.ui.portable.VaultModalPort
+import com.fairuniversal.offlineotp.ui.portable.VaultModalKind
+import com.fairuniversal.offlineotp.ui.portable.EntryEditKind
+import com.fairuniversal.offlineotp.ui.portable.EntryEditorAction
+import com.fairuniversal.offlineotp.ui.portable.EntryEditorRouting
+
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -45,7 +58,6 @@ import com.fairuniversal.offlineotp.ui.host.EmailSettingsComposeView
 import com.fairuniversal.offlineotp.ui.host.EntryCopyComposeView
 import com.fairuniversal.offlineotp.ui.host.EntryDetailsComposeView
 import com.fairuniversal.offlineotp.ui.host.QrCodeComposeView
-import com.fairuniversal.offlineotp.ui.host.TagsComposeView
 
 import java.util.ArrayList
 import java.util.HashMap
@@ -57,7 +69,6 @@ import java.util.function.Consumer
 
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultFilter
-import com.fairuniversal.offlineotp.ui.vault.VaultFilterCombination
 import com.fairuniversal.offlineotp.ui.vault.VaultCards
 import com.fairuniversal.offlineotp.ui.vault.VaultProjection
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
@@ -70,7 +81,6 @@ import javax.crypto.SecretKey
 /** Android vault operations and session/search ownership, independent of the list renderer. */
 class AndroidVaultController(
     context: Context,
-    private val tagsFilterAdapter: TagsAdapter,
     private val changes: Changes
 ) : Filterable, EntryEditorHost {
 
@@ -222,10 +232,40 @@ class AndroidVaultController(
     private var activeSshCopyDialog: ComposeDialogHost? = null
     private var activePasswordDialog: ComposeDialogHost? = null
     private var activeEmailDialog: ComposeDialogHost? = null
-    private var activeTagsDialog: ComposeDialogHost? = null
 
     private var composeEditorView: com.fairuniversal.offlineotp.ui.vault.VaultComposeView? = null
     private var composeEditTarget: EntryActionTarget? = null
+
+    /** Native window/identity effects only; shared navigation owns replacement and retention. */
+    private val editorNavigation = VaultModalNavigation(object : VaultModalPort {
+        override fun generation() = VaultSession.generation()
+        override fun authorized() = encryptionKey != null && VaultSession.getKey() === encryptionKey
+        override fun dismiss(kind: VaultModalKind) {
+            when (kind) {
+                VaultModalKind.EDIT -> { composeEditorView?.clearEntryEditor(); composeEditTarget = null }
+                VaultModalKind.ACTIONS -> { activeQrDialog?.dismiss(); activeQrDialog = null }
+                VaultModalKind.DETAILS -> {
+                    activePasswordDialog?.dismiss(); activePasswordDialog = null
+                    activeEmailDialog?.dismiss(); activeEmailDialog = null
+                }
+                else -> Unit // These modal families have separate native owners on Android.
+            }
+        }
+        override fun clearFeedback() = Unit
+    })
+
+    private fun navigateFromEditor(target: EntryActionTarget, kind: EntryEditKind, action: EntryEditorAction,
+                                   show: (Entry) -> Unit) {
+        synchronized(VaultSession.MutationLock) {
+            editorNavigation.fromEditor(kind, action, isCurrent = {
+                composeEditTarget === target && target.resolve(entries, VaultSession.generation())?.let(::composeRevealed) == true
+            }) {
+                // Native identity/reveal must still hold after dismissal callbacks.
+                val actual = target.resolve(entries, VaultSession.generation())
+                if (actual != null && encryptionKey != null && VaultSession.getKey() === encryptionKey && composeRevealed(actual)) show(actual)
+            }
+        }
+    }
 
     fun attachComposeEditor(view: com.fairuniversal.offlineotp.ui.vault.VaultComposeView) {
         if (composeEditorView !== view) {
@@ -389,30 +429,12 @@ class AndroidVaultController(
         view: com.fairuniversal.offlineotp.ui.vault.VaultComposeView,
         target: EntryActionTarget
     ) {
-        synchronized(VaultSession.MutationLock) {
-            val actual = target.resolve(entries, VaultSession.generation())
-            view.clearEntryEditor()
-            composeEditTarget = null
-            if (actual != null && encryptionKey != null &&
-                VaultSession.getKey() === encryptionKey && composeRevealed(actual)) {
-                val pos = presentation.indexOf(actual)
-                if (pos >= 0) removeItem(pos, requireRevealed = true)
-            }
-        }
-    }
-
-    private fun manageTagsFromComposeEditor(
-        view: com.fairuniversal.offlineotp.ui.vault.VaultComposeView,
-        target: EntryActionTarget
-    ) {
-        synchronized(VaultSession.MutationLock) {
-            val actual = target.resolve(entries, VaultSession.generation())
-            view.clearEntryEditor()
-            composeEditTarget = null
-            if (actual != null && encryptionKey != null &&
-                VaultSession.getKey() === encryptionKey && composeRevealed(actual)) {
-                openTagsDialog(target, actual)
-            }
+        if (composeEditorView !== view) return
+        val actual = target.resolve(entries, VaultSession.generation()) ?: return
+        navigateFromEditor(target, EntryEditorRouting.edit(actual.isEmail(), actual.isPassword() || actual.isPasswordArchive()),
+            EntryEditorAction.DELETE) { current ->
+            val pos = presentation.indexOf(current)
+            if (pos >= 0) removeItem(pos, requireRevealed = true)
         }
     }
 
@@ -423,7 +445,8 @@ class AndroidVaultController(
         activePasswordDialog?.dismiss()
         activePasswordDialog = null
         val titleSuffix = entry.getIssuer().ifBlank { entry.getLabel() }
-        val title = if (titleSuffix.isNotBlank()) "Details — $titleSuffix" else "Details"
+        val title = com.fairuniversal.offlineotp.ui.portable.EntryModalPresentation.namedTitle(
+            operations.details, titleSuffix, operations)
         val pending = object { var host: ComposeDialogHost? = null }
         val view = EntryDetailsComposeView(
             activity = activity,
@@ -465,72 +488,6 @@ class AndroidVaultController(
         return true
     }
 
-    private fun openTagsDialog(target: EntryActionTarget, entry: Entry): Boolean {
-        if (!entry.areDetailsVisible()) return false
-        val tagState = HashMap<String, Boolean?>()
-        for (tag in getTags()) tagState[tag] = false
-        for (tag in entry.getTags()) tagState[tag] = true
-        val tagsAdapter = TagsAdapter(tagState)
-        val liveCounts = getTagCounts()
-        tagsAdapter.setTagCounts(liveCounts)
-        val saveTags = Callable<Any?> {
-            withTarget(target, Consumer { edited ->
-                val previous = ArrayList(edited.getTags())
-                try {
-                    edited.setTags(ArrayList(tagsAdapter.getActiveTags()))
-                    edited.validate()
-                    saveAndRefresh(settings.getAutoBackupEncryptedFullEnabled(),
-                        presentation.indexOf(edited))
-                } catch (_: IllegalArgumentException) {
-                    edited.setTags(previous)
-                }
-            })
-            null
-        }
-        val activity = context as? Activity
-        if (activity != null) {
-            activeTagsDialog?.dismiss()
-            activeTagsDialog = null
-            val pending = object { var host: ComposeDialogHost? = null }
-            val initialStates = LinkedHashMap<String, Boolean>()
-            for ((name, checked) in tagState) {
-                initialStates[name] = checked == true
-            }
-            val view = TagsComposeView(
-                activity = activity,
-                title = context.getString(R.string.label_tags),
-                newTagLabel = context.getString(R.string.button_new_tag),
-                addTagLabel = context.getString(R.string.button_new_tag),
-                confirmLabel = context.getString(R.string.button_ok),
-                dismissLabel = context.getString(R.string.button_cancel),
-                initialStates = initialStates,
-                tagCounts = liveCounts,
-                onTagCreated = { created ->
-                    val allTags = tagsAdapter.getTagsWithState()
-                    allTags[created] = true
-                    tagsAdapter.setTags(allTags)
-                },
-                onSelectionConfirmed = { confirmed ->
-                    val updated = HashMap<String, Boolean?>()
-                    for ((name, checked) in confirmed) {
-                        updated[name] = checked
-                    }
-                    tagsAdapter.setTags(updated)
-                    try { saveTags.call() } catch (_: Exception) { }
-                },
-                onDismiss = {
-                    pending.host?.dismiss()
-                    if (activeTagsDialog === pending.host) activeTagsDialog = null
-                }
-            )
-            pending.host = view
-            activeTagsDialog = view
-            view.show()
-            return true
-        }
-        return false
-    }
-
     private fun openEmailEditor(target: EntryActionTarget, entry: Entry): Boolean {
         val view = composeEditorView ?: return false
         if (!entry.isEmail() || !composeRevealed(entry)) return false
@@ -538,16 +495,10 @@ class AndroidVaultController(
         composeEditTarget = target
         view.showEmailEditor(
             initial = initial,
-            onManageTags = { manageTagsFromComposeEditor(view, target) },
+
             onViewDetails = {
-                synchronized(VaultSession.MutationLock) {
-                    val actual = target.resolve(entries, VaultSession.generation())
-                    view.clearEntryEditor()
-                    composeEditTarget = null
-                    if (actual != null && encryptionKey != null &&
-                        VaultSession.getKey() === encryptionKey && actual.isEmail() && composeRevealed(actual)) {
-                        openEmailDetailsDialog(target, actual)
-                    }
+                navigateFromEditor(target, EntryEditKind.EMAIL_ACCOUNT, EntryEditorAction.DETAILS) { actual ->
+                    if (actual.isEmail()) openEmailDetailsDialog(target, actual)
                 }
             },
             onDelete = { deleteFromComposeEditor(view, target) }
@@ -700,27 +651,15 @@ class AndroidVaultController(
         composeEditTarget = target
         view.showPasswordEditor(
             initial = initial,
-            onManageTags = { manageTagsFromComposeEditor(view, target) },
+
             onViewDetails = {
-                synchronized(VaultSession.MutationLock) {
-                    val actual = target.resolve(entries, VaultSession.generation())
-                    view.clearEntryEditor()
-                    composeEditTarget = null
-                    if (actual != null && encryptionKey != null &&
-                        VaultSession.getKey() === encryptionKey && actual.isPassword() && composeRevealed(actual)) {
-                        openPasswordDetailsDialog(actual)
-                    }
+                navigateFromEditor(target, EntryEditKind.PASSWORD, EntryEditorAction.DETAILS) { actual ->
+                    if (actual.isPassword()) openPasswordDetailsDialog(actual)
                 }
             },
             onExportArchive = {
-                synchronized(VaultSession.MutationLock) {
-                    val actual = target.resolve(entries, VaultSession.generation())
-                    view.clearEntryEditor()
-                    composeEditTarget = null
-                    if (actual != null && encryptionKey != null &&
-                        VaultSession.getKey() === encryptionKey && actual.isPasswordArchive() && composeRevealed(actual)) {
-                        (context as? MainActivity)?.requestPasswordArchiveExport(actual)
-                    }
+                navigateFromEditor(target, EntryEditKind.PASSWORD, EntryEditorAction.EXPORT_ARCHIVE) { actual ->
+                    if (actual.isPasswordArchive()) (context as? MainActivity)?.requestPasswordArchiveExport(actual)
                 }
             },
             onDelete = { deleteFromComposeEditor(view, target) }
@@ -752,36 +691,20 @@ class AndroidVaultController(
             initial = initial,
             editing = true,
             onShowQrCode = if (canShowQr) ({
-                synchronized(VaultSession.MutationLock) {
-                    val actual = target.resolve(entries, VaultSession.generation())
-                    if (actual != null && encryptionKey != null &&
-                        VaultSession.getKey() === encryptionKey && composeRevealed(actual) && actual.hasOtpUri()) {
-                        val pos = presentation.indexOf(actual)
-                        if (pos >= 0) showQRCode(pos)
-                    }
+                navigateFromEditor(target, EntryEditKind.MANUAL, EntryEditorAction.QR) { actual ->
+                    val pos = presentation.indexOf(actual)
+                    if (actual.hasOtpUri() && pos >= 0) showQRCode(pos)
                 }
             }) else null,
             onShareKeystrokes = if (canShowQr) ({
-                synchronized(VaultSession.MutationLock) {
-                    val actual = target.resolve(entries, VaultSession.generation())
-                    view.clearEntryEditor()
-                    composeEditTarget = null
-                    if (actual != null && encryptionKey != null &&
-                        VaultSession.getKey() === encryptionKey && composeRevealed(actual) && actual.hasOtpUri()) {
-                        val pos = presentation.indexOf(actual)
-                        if (pos >= 0 && !establishPinIfNeeded(pos)) sendKeystrokes(pos)
-                    }
+                navigateFromEditor(target, EntryEditKind.MANUAL, EntryEditorAction.SHARE_KEYSTROKES) { actual ->
+                    val pos = presentation.indexOf(actual)
+                    if (actual.hasOtpUri() && pos >= 0 && !establishPinIfNeeded(pos)) sendKeystrokes(pos)
                 }
             }) else null,
-            onManageTags = { manageTagsFromComposeEditor(view, target) },
+
             onViewDetails = {
-                synchronized(VaultSession.MutationLock) {
-                    val actual = target.resolve(entries, VaultSession.generation())
-                    if (actual != null && encryptionKey != null &&
-                        VaultSession.getKey() === encryptionKey && composeRevealed(actual)) {
-                        openManualEntryDetailsDialog(actual)
-                    }
-                }
+                navigateFromEditor(target, EntryEditKind.MANUAL, EntryEditorAction.DETAILS) { openManualEntryDetailsDialog(it) }
             },
             onDelete = { deleteFromComposeEditor(view, target) }
         ) { input ->
@@ -846,12 +769,9 @@ class AndroidVaultController(
                     composeEditorView?.clearEntryEditor(); composeEditTarget = null
                 }
             }
-            val filter = VaultFilter.of(
-                selection = presentation.selection(),
-                untaggedSelected = settings.getNoTagsToggle(),
-                tagFunctionality = settings.getTagFunctionality(),
-                combination = VaultFilterCombination.SEARCH_OVERRIDES_TAGS
-            )
+            val selection = presentation.selection()
+            val filter = VaultFilter(query = selection.query, searchIncludes = selection.includes,
+                category = selection.category, sortMode = selection.sortMode)
             val shown = (0 until presentation.size()).map { presentation.get(it) }
             val revealed = shown.filter { composeRevealed(it) }.map { it.getListId() }.toSet()
             val appearance = composeAppearance()
@@ -964,7 +884,6 @@ class AndroidVaultController(
     }
 
     fun saveAndRefresh(auto_backup: Boolean, itemPos: Int) {
-        updateTagsFilter()
         entriesChanged(itemPos)
         saveEntries(auto_backup)
     }
@@ -1060,8 +979,7 @@ class AndroidVaultController(
             replacement.setVisible(wasRevealed)
             persistComposeRevealKey(composeVisibilityKey(replacement), wasRevealed, obsoleteKey = oldVisibilityKey)
             old.destroy()
-            updateTagsFilter()
-            entriesChanged(presentation.indexOf(replacement))
+                entriesChanged(presentation.indexOf(replacement))
             return true
         }
     }
@@ -1111,8 +1029,7 @@ class AndroidVaultController(
                     return if (loadEntries()) BatchImportResult(accepted.size, skipped) else null
                 }
                 retained.addAll(accepted)
-                updateTagsFilter()
-                entriesChanged(NO_POSITION)
+                        entriesChanged(NO_POSITION)
                 (context as? MainActivity)?.showEntryCategory(accepted.first())
                 return BatchImportResult(accepted.size, skipped)
             }
@@ -1129,25 +1046,13 @@ class AndroidVaultController(
     /** Re-sorts and re-filters the displayed list and notifies the view. */
     private fun entriesChanged(itemPos: Int) {
         clearFilter()
-        presentation.refreshTags(settings.getNoTagsToggle(), settings.getTagFunctionality())
+        presentation.refresh()
         notifyDataSetChanged()
 
         if (itemPos == NO_POSITION)
             notifyDataSetChanged()
         else if (validDisplayedPosition(itemPos))
             notifyItemChanged(itemPos)
-    }
-
-    /** Rebuilds the tag drawer from the tags that are actually in use. */
-    fun updateTagsFilter() {
-        val reconciled: HashMap<String, Boolean?> = HashMap()
-        for ((tag, state) in presentation.reconcileTags(tagsFilterAdapter.getTags(), tagsFilterAdapter.getActiveTags())) {
-            reconciled[tag] = state
-        }
-        tagsFilterAdapter.setTags(reconciled)
-        // Tag counters (#994): show how many entries carry each tag.
-        tagsFilterAdapter.setTagCounts(entries.getTagCounts())
-        presentation.selectTags(tagsFilterAdapter.getActiveTags())
     }
 
     /** Saves the database and, if enabled, writes an encrypted automatic backup. */
@@ -1175,24 +1080,18 @@ class AndroidVaultController(
         val ownerKey = encryptionKey
         val app = context.getApplicationContext()
         return UiBasedBackgroundTask.OutcomeCallback { outcome ->
-            val result = (outcome as? TaskOutcome.Value)?.value
-            val message = when (outcome) {
-                is TaskOutcome.Cancelled -> null
-                is TaskOutcome.Failure -> R.string.backup_toast_export_failed
-                is TaskOutcome.Value -> if (outcome.value.success) R.string.backup_toast_export_success
-                    else outcome.value.messageId.takeIf { it != 0 } ?: R.string.backup_toast_export_failed
-            }
-            if (message != null) {
+            val notice = com.fairuniversal.offlineotp.ui.AndroidBackupFeedback.completion(app, outcome, showSuccess = true)
+            if (notice != null) {
                 val foreground = VaultSession.isCurrent(generation) && VaultSession.getKey() === ownerKey &&
-                    (context as? MainActivity)?.showVaultFeedback(context.getString(message), generation) == true
+                    (context as? MainActivity)?.showVaultFeedback(notice.message, generation) == true
                 if (!foreground) {
                     // A closed/stale window must not absorb a backup outcome. Only generic backup
                     // wording crosses this OS-notification boundary, never an entry or a secret.
-                    val success = result?.success == true
+                    val success = notice.success
                     com.fairuniversal.offlineotp.Utilities.NotificationHelper.notify(app,
                         if (success) Constants.NotificationChannel.BACKUP_SUCCESS else Constants.NotificationChannel.BACKUP_FAILED,
                         if (success) R.string.backup_receiver_title_backup_success else R.string.backup_receiver_title_backup_failed,
-                        message)
+                        notice.message)
                 }
             }
         }
@@ -1223,8 +1122,6 @@ class AndroidVaultController(
         activePasswordDialog = null
         activeEmailDialog?.dismiss()
         activeEmailDialog = null
-        activeTagsDialog?.dismiss()
-        activeTagsDialog = null
     }
 
     /** Clears secrets held by adapters/views and invalidates outstanding filters/timers. */
@@ -1265,11 +1162,10 @@ class AndroidVaultController(
         }
     }
 
-    /** Updates the tag selection; an active search continues to cover the whole vault. */
-    fun filterByTags(tags: List<String>) {
+    /** Rebuild after entry changes without discarding the current search/category selection. */
+    fun refreshSearch() {
         clearFilter()
-        presentation.filterByTags(tags, settings.getNoTagsToggle(), settings.getTagFunctionality())
-
+        presentation.refresh()
         notifyDataSetChanged()
     }
 
@@ -1288,7 +1184,7 @@ class AndroidVaultController(
     fun setCategory(category: EntryListPresentation.Category?) {
         clearFilter()
         presentation.setCategory(category)
-        presentation.refreshTags(settings.getNoTagsToggle(), settings.getTagFunctionality())
+        presentation.refresh()
         notifyDataSetChanged()
     }
 
@@ -1334,12 +1230,12 @@ class AndroidVaultController(
         }
     }
 
-    /** Searches asynchronously, or restores the selected tag projection when the query is empty. */
+    /** Searches asynchronously, or restores the category projection when the query is empty. */
     fun setSearchQuery(query: String) {
         presentation.setSearch(query, settings.getSearchValues())
         if (query.isEmpty()) {
             clearFilter()
-            presentation.refreshTags(settings.getNoTagsToggle(), settings.getTagFunctionality())
+            presentation.refresh()
             notifyDataSetChanged()
         } else {
             getFilter().filter(query)
@@ -1479,24 +1375,21 @@ class AndroidVaultController(
     private fun copyHandler(position: Int, text: String, dropToBackground: Boolean) {
         if (!validDisplayedPosition(position)) return
         val selected = presentation.get(position)
-        if (selected.isPasswordArchive()) return
-        if (selected.isEmail()) {
-            chooseEmailPasswordToCopy(position, dropToBackground)
-            return
+        val password = if (selected.isPassword()) selected.getPasswordFields().value("password") else ""
+        val username = if (selected.isPassword()) selected.getPasswordFields().value("username") else ""
+        val note = if (selected.isNote()) selected.getNote() else ""
+        val route = CredentialCopyPresentation.route(selected.getType().name,
+            password.isNotEmpty(), username.isNotEmpty(), note.isNotEmpty())
+        val otp = when (route) {
+            CredentialCopyRoute.UNAVAILABLE -> return
+            CredentialCopyRoute.EMAIL_CHOOSER -> { chooseEmailPasswordToCopy(position, dropToBackground); return }
+            CredentialCopyRoute.SSH_CHOOSER -> { chooseSshKeyToCopy(position, dropToBackground); return }
+            CredentialCopyRoute.PASSWORD_CHOOSER -> { choosePasswordFieldToCopy(position, dropToBackground); return }
+            CredentialCopyRoute.PASSWORD -> password
+            CredentialCopyRoute.USERNAME -> username
+            CredentialCopyRoute.NOTE -> note
+            CredentialCopyRoute.TOKEN -> text.ifEmpty { selected.getCurrentOTP() ?: "" }
         }
-        if (selected.isSshKey()) {
-            chooseSshKeyToCopy(position, dropToBackground)
-            return
-        }
-        if (selected.isPassword() && selected.getPasswordFields().value("username").isNotEmpty() &&
-            selected.getPasswordFields().value("password").isNotEmpty()
-        ) {
-            choosePasswordFieldToCopy(position, dropToBackground)
-            return
-        }
-        val otp = if (selected.isPassword()) selected.getPasswordFields().value("password")
-            else if (selected.isNote()) selected.getNote()
-            else text.ifEmpty { selected.getCurrentOTP() ?: "" }
         if (otp.isEmpty()) return
         if (!recordCopyUse(selected)) {
             showFeedback(context.getString(R.string.toast_copy_not_saved))
@@ -1622,7 +1515,7 @@ class AndroidVaultController(
     private fun copyPasswordValue(position: Int, selected: Entry, dropToBackground: Boolean): Boolean {
         val choices = selected.passwordChoicesToCopy()
         if (choices.isEmpty()) return false
-        if (choices.map { it.second }.distinct().size == 1) {
+        if (PasswordCopyPresentation.route(choices.size, choices.all { it.second == choices.first().second }) == PasswordCopyRoute.COPY_FIRST) {
             if (!recordCopyUse(selected)) {
                 showFeedback(context.getString(R.string.toast_copy_not_saved))
                 return false
@@ -1810,8 +1703,14 @@ class AndroidVaultController(
         if (position >= 0) notifyItemChanged(position)
     }
 
+    private fun permitsEntryModal(action: String, entry: Entry): Boolean =
+        com.fairuniversal.offlineotp.ui.portable.EntryModalPresentation.plan(action,
+            entries.indexOf(entry).toLong(), entry.getType().name, composeRevealed(entry), false, false,
+            encryptionKey != null && VaultSession.getKey() === encryptionKey, false) != null
+
     private fun setCounter(position: Int) {
         showActionDialog(position, BiConsumer { target, entry ->
+            if (!permitsEntryModal("counter", entry)) return@BiConsumer
             dialogs.counter(entry.getCounter(), java.util.function.LongConsumer { value ->
                 withTarget(target, Consumer { actual ->
                     actual.setCounter(value)
@@ -1863,6 +1762,7 @@ class AndroidVaultController(
     /** Dialogs render inputs; identity-based commands stay at the authorized mutation boundary. */
     fun changeThumbnail(position: Int) {
         showActionDialog(position, BiConsumer { target, entry ->
+            if (!permitsEntryModal("thumbnail", entry)) return@BiConsumer
             dialogs.thumbnail(entry.getIssuer(), entry.getLabel(), Consumer { value ->
                 withTarget(target, Consumer { actual ->
                     actual.setThumbnailName(value.name)
@@ -1875,6 +1775,7 @@ class AndroidVaultController(
 
     fun establishPIN(position: Int) {
         showActionDialog(position, BiConsumer { target, entry ->
+            if (!permitsEntryModal("pin", entry)) return@BiConsumer
             dialogs.pin(entry.getPin(), Consumer { value ->
                 withTarget(target, Consumer { actual ->
                     actual.setPin(value)
@@ -2003,12 +1904,6 @@ class AndroidVaultController(
         presentation.invalidateSearch()
         filter = null
     }
-
-    /** In-use tags in the shared display order (see EntryTagFilter.sortedNames). */
-    override fun getTags(): List<String> = entries.getSortedTags()
-
-    /** Per-tag entry counts for the drawer rows (#994). */
-    override fun getTagCounts(): Map<String, Int> = entries.getTagCounts()
 
     /** Search filter that applies the configured search fields. */
     inner class EntryFilter : Filter() {

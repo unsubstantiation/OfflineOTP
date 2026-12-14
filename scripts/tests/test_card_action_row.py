@@ -34,28 +34,29 @@ class CardActionRowGuardTest(unittest.TestCase):
     def setUp(self):
         self.apple = APPLE_ADAPTER.read_text()
         self.jvm = JVM_ADAPTER.read_text()
+        self.projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt").read_text()
 
     def test_the_apple_row_is_in_the_order_the_other_hosts_use(self):
-        found = positions(self.apple, ORDER, "command")
+        found = positions(self.projection, ORDER, "addCommand")
         self.assertEqual(sorted(found), found,
                          "the Apple card's action row is out of order again")
 
     def test_the_reorder_pair_leads_the_apple_row(self):
         # The Apple card has no drag handle; its move pair stands where that handle sits.
-        self.assertLess(self.apple.index("command(PortableCardCommands.MOVE_UP"),
-                        self.apple.index("command(PortableCardCommands.COPY"))
+        self.assertLess(self.projection.index("addCommand(PortableCardCommands.MOVE_UP"),
+                        self.projection.index("addCommand(PortableCardCommands.COPY"))
 
     def test_the_jvm_row_keeps_the_same_relative_order(self):
-        found = positions(self.jvm, ORDER, "command")
+        found = positions(self.projection, ORDER, "addCommand")
         self.assertEqual(sorted(found), found, "the JVM card's action row is out of order again")
         self.assertNotIn("command(PortableCardCommands.MOVE_UP", self.jvm,
                          "the JVM hosts reorder by dragging, not by a command")
 
     def test_reveal_comes_after_the_actions_that_hand_over_secrets(self):
         for name, text in (("apple", self.apple), ("jvm", self.jvm)):
-            self.assertLess(text.index("command(PortableCardCommands.COPY"),
-                            text.index("command(PortableCardCommands.REVEAL"),
-                            "%s puts Reveal before Copy" % name)
+            self.assertIn("VaultCardCommandProjection.commands(", text, name)
+        self.assertLess(self.projection.index("addCommand(PortableCardCommands.COPY"),
+                        self.projection.index("addCommand(PortableCardCommands.REVEAL"))
 
     def test_the_pinned_comparison_no_longer_mirrors_the_apple_row(self):
         test = TEST.read_text()

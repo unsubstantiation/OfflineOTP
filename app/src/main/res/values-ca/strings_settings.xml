@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Doble toc</string>
     <string name="settings_title_thumbnail_size_ask">Mida de la miniatura</string>
     <string name="settings_title_split_group_size">Separa el testimoni amb espais</string>
-    <string name="settings_title_tag_functionality">Comportament de la selecció de les etiquetes</string>
     <string name="settings_title_minimize_on_copy">Minimitza l\'aplicació després de copiar l\'OTP</string>
     <string name="settings_title_search_includes">Comportament de la cerca</string>
     <string name="settings_title_label_highlight_token">Destaca els testimonis que caduquen</string>
@@ -135,7 +134,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Etiqueta</item>
         <item>Emissor</item>
-        <item>Etiquetes</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Automàtic</item>
@@ -168,11 +166,6 @@
         <item>No dividir</item>
         <item>Després de dos caràcters</item>
         <item>Després de tres caràcters</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Mostra totes les entrades en què hi ha <b>alguna</b> de les etiquetes (OR)</item>
-        <item>Mostra totes les entrades en què apareixen <b>totes</b> les etiquetes (AND)</item>
-        <item>Commuta entre etiquetes (només permet de seleccionar una etiqueta cada vegada)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Còpies de seguretat xifrada</item>

@@ -18,7 +18,6 @@ import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.View.AndroidVaultController
-import com.fairuniversal.offlineotp.View.TagsAdapter
 import com.fairuniversal.offlineotp.View.AndroidCardCommand
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 import javax.crypto.spec.SecretKeySpec
@@ -27,12 +26,12 @@ import javax.crypto.spec.SecretKeySpec
 @RunWith(AndroidJUnit4::class)
 class EntrySearchDeviceTest {
     @Test
-    fun searchSurvivesTagAndSortChangesAndRestoresTagsWhenCleared() {
+    fun searchSurvivesRefreshAndSortChangesAndRestoresTheCategoryWhenCleared() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         DeviceTestSupport.freshPreferences(context)
-        val first = entry("alice-work", "work")
-        val second = entry("alice-home", "home")
-        val third = entry("bob", "work")
+        val first = entry("alice-work")
+        val second = entry("alice-home")
+        val third = entry("bob")
         val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         var adapter: AndroidVaultController? = null
@@ -41,8 +40,7 @@ class EntrySearchDeviceTest {
             instrumentation.runOnMainSync {
                 val unlock = VaultSession.beginUnlock()
                 assertTrue(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied)
-                val tags = TagsAdapter(hashMapOf("work" to true, "home" to false))
-                val created = AndroidVaultController(context, tags, object : AndroidVaultController.Changes {
+                val created = AndroidVaultController(context,  object : AndroidVaultController.Changes {
                     override fun changed() { notifications++ }
                     override fun itemChanged(position: Int) { notifications++ }
                     override fun itemMoved(from: Int, to: Int) { notifications++ }
@@ -56,7 +54,7 @@ class EntrySearchDeviceTest {
                 source.addEntry(first)
                 source.addEntry(second)
                 source.addEntry(third)
-                created.filterByTags(listOf("work"))
+                created.refreshSearch()
                 created.setSearchQuery("alice")
                 // Snapshotting during async search must not invalidate its pending revision.
                 assertEquals("alice", created.composeFrame(1_000L, VaultStrings.English)!!.state.filter.query)
@@ -75,13 +73,13 @@ class EntrySearchDeviceTest {
             assertEquals(expected, visible)
 
             instrumentation.runOnMainSync {
-                current.filterByTags(listOf("home"))
+                current.refreshSearch()
                 assertEquals(expected, ids(current))
                 third.setLabel("alice-new")
                 current.setSortMode(Constants.SortMode.LABEL)
                 assertEquals(listOf(second.getListId(), third.getListId(), first.getListId()), ids(current))
                 current.setSearchQuery("")
-                assertEquals(listOf(second.getListId()), ids(current))
+                assertEquals(listOf(second.getListId(), third.getListId(), first.getListId()), ids(current))
                 assertTrue(notifications > 0)
                 val frame = current.composeFrame(1_000L, VaultStrings.English)!!
                 assertEquals(ids(current), frame.state.cards.map { it.id })
@@ -102,9 +100,9 @@ class EntrySearchDeviceTest {
         }
     }
 
-    private fun entry(label: String, tag: String): Entry =
+    private fun entry(label: String): Entry =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "", label,
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf(tag))
+            TokenCalculator.HashAlgorithm.SHA1)
 
     private fun ids(adapter: AndroidVaultController): List<Long> =
         (0 until adapter.getItemCount()).map { adapter.getItemId(it) }

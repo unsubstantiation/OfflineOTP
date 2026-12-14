@@ -147,7 +147,6 @@ class SshBossCredentialsTest {
             samplePrivateKey,
             "",
             mainKeyLabel,
-            arrayListOf("ops"),
             SshConnection.of("prod.example", 2222, "deploy", "")
         )
         val jumpKey = Entry.sshKey(
@@ -155,7 +154,6 @@ class SshBossCredentialsTest {
             sampleTunnelPrivate,
             "",
             jumpKeyLabel,
-            arrayListOf(),
             SshConnection.of("bastion.example", 22, "ops", "")
         )
         val standaloneKey = Entry.sshKey(
@@ -163,7 +161,6 @@ class SshBossCredentialsTest {
             samplePrivateKey,
             "git.example",
             "Git [Work]",
-            arrayListOf("dev"),
             SshConnection.of("git.example", 22, "git", "git-pass")
         )
 
@@ -198,9 +195,7 @@ class SshBossCredentialsTest {
                 SshBossCredentials.SESSION_JSON_COLUMN to sessionJson,
                 SshBossCredentials.SSH_KEY_LABEL_COLUMN to mainKeyLabel,
                 SshBossCredentials.TUNNEL_KEY_LABEL_COLUMN to jumpKeyLabel
-            ),
-            arrayListOf("ops")
-        )
+            ))
         val totpIgnored = Entry().apply {
             setType(Entry.OTPType.TOTP)
             setSecret("JBSWY3DPEHPK3PXP".toByteArray(StandardCharsets.US_ASCII))

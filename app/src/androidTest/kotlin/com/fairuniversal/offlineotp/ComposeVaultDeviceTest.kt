@@ -24,6 +24,45 @@ import org.junit.runner.RunWith
 /** Real Compose semantics/lifecycle tests. The sandbox only type-checks these; it cannot run them. */
 @RunWith(AndroidJUnit4::class)
 class ComposeVaultDeviceTest {
+    @Test fun passwordUnlockOffersExplicitBiometricOptInAndDisablesItWhileBusy() {
+        lateinit var page: com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView
+        compose.runOnIdle {
+            page = com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView(
+                compose.activity, "Unlock fixture", "", "Unlock", "Working", "Hardware", "Biometric",
+                "Password", "Show", "Hide", false, false, {}, {},
+                enrollmentLabel = "Enable Biometric Unlock", canEnroll = true)
+            page.render(false, false, false, true)
+            compose.activity.setContentView(page)
+            assertEquals(false, page.enableBiometrics)
+        }
+        compose.onNodeWithText("Enable Biometric Unlock").assertIsEnabled().performClick()
+        compose.runOnIdle {
+            assertEquals(true, page.enableBiometrics)
+            page.render(true, false, false, true)
+        }
+        compose.onNodeWithText("Enable Biometric Unlock").assertIsNotEnabled()
+    }
+
+    @Test fun setupPasswordOffersBiometricOptInWithoutStartingEnrollmentOnTap() {
+        lateinit var page: com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView
+        var created = 0
+        compose.runOnIdle {
+            page = com.fairuniversal.offlineotp.ui.host.SetupWizardComposeView(
+                compose.activity, com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings(),
+                com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings(), { _, _ -> null }, {}, { created++ }, {},
+                enrollmentLabel = "Enable Biometric Unlock", canEnroll = true)
+            compose.activity.setContentView(page)
+            assertEquals(false, page.enableBiometrics)
+        }
+        compose.onNodeWithText("Enable Biometric Unlock").assertIsEnabled().performClick()
+        compose.runOnIdle {
+            assertEquals(true, page.enableBiometrics)
+            assertEquals(0, created)
+            page.render(true, false)
+        }
+        compose.onNodeWithText("Enable Biometric Unlock").assertIsNotEnabled()
+    }
+
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 

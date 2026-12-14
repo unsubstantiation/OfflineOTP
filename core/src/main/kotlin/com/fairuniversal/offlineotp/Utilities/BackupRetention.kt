@@ -29,7 +29,7 @@ object BackupRetention {
     const val AUTO_NAME_PREFIX = "otp_accounts_"
 
     /** The retain-N choices the setting offers; `0` means "keep everything". */
-    val CHOICES: List<Int> = listOf(0, 5, 10, 20, 50)
+    val CHOICES: List<Int> = com.fairuniversal.offlineotp.domain.AutomaticBackupRetention.KEEP_CHOICES
 
     const val DEFAULT_KEEP = 0
 

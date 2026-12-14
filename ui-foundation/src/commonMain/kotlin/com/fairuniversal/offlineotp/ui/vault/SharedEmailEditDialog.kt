@@ -16,7 +16,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 /**
  * Shared comprehensive multi-identity email editor across Android, Desktop and iOS.
  *
- * Exposes issuer, label, Hidden Label, newline-separated tags, artwork, every stored incoming
+ * Exposes issuer, label, Hidden Label, artwork, every stored incoming
  * account field, and every stored SMTP identity field (`#1..#N`), including imported FairEmail
  * extensions. Credentials are never stored in UI restoration state (`rememberSaveable`).
  */
@@ -30,7 +30,7 @@ fun SharedEmailEditDialog(
     onDismiss: () -> Unit,
     artwork: VaultArtwork? = null,
     artworkPicker: (@Composable (selected: String, onSelect: (String) -> Unit, onCancel: () -> Unit) -> Unit)? = null,
-    onManageTags: (() -> Unit)? = null,
+
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     busy: Boolean = false,
@@ -69,7 +69,6 @@ fun SharedEmailEditDialog(
                 SharedEmailEditText(strings.issuer, input.issuer, !busy) { if (!busy) input = input.copy(issuer = it) }
                 SharedEmailEditText(strings.account, input.label, !busy) { if (!busy) input = input.copy(label = it) }
                 SharedEmailEditText(strings.passwordField, input.hiddenLabel, !busy) { if (!busy) input = input.copy(hiddenLabel = it) }
-                SharedEmailEditText(strings.tagsField, input.tags, !busy) { if (!busy) input = input.copy(tags = it) }
                 if (canChooseArtwork) {
                     Text(strings.artworkLabel(input.thumbnail.ifEmpty { strings.keepCurrent }))
                     ForestTextAction(strings.chooseArtwork, enabled = !busy, onClick = { pickingThumbnail = true })
@@ -86,16 +85,7 @@ fun SharedEmailEditDialog(
                         )
                     }
                 }
-                if (onManageTags != null) {
-                    ForestTextAction(
-                        text = strings.manageTags,
-                        enabled = !busy,
-                        onClick = {
-                            input = PortableEmailEditDraft()
-                            onManageTags()
-                        }
-                    )
-                }
+
                 if (onViewDetails != null) {
                     ForestTextAction(
                         text = strings.viewDetails,

@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">QR-kód beolvasása</string>
     <string name="button_save">Mentés</string>
-    <string name="button_new_tag">Új címke</string>
-    <string name="button_all_tags">Összes címke</string>
-    <string name="button_no_tags">Nincs címke</string>
     <string name="button_qr_from_image">QR-kód képből</string>
     <string name="button_accept">Elfogadás</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Kibocsátó</string>
     <string name="label_label">Cím</string>
     <string name="label_algorithm">Algoritmus</string>
-    <string name="label_tags">Címkék</string>
     <string name="label_advanced">Speciális beállítások</string>
     <!-- Drawer -->
-    <string name="drawer_open">Címkék megjelenítése</string>
-    <string name="drawer_close">Címkék elrejtése</string>
     <!-- Menu -->
     <string name="menu_main_about">Névjegy</string>
     <string name="menu_main_backup">Biztonsági mentés</string>

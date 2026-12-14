@@ -22,6 +22,8 @@ class VaultController(private val vault: PasswordVault) {
     private val successfulSaves = java.util.concurrent.atomic.AtomicLong()
     val persistedRevision: Long get() = successfulSaves.get()
     val persistenceBusy: Boolean get() = writeGate.busy
+    val persistenceRecoveryRequired: Boolean get() = writeGate.recoveryRequired
+    fun recoverPersistenceAfterLock(sessionLocked: Boolean): Boolean = writeGate.recoverAfterLock(sessionLocked)
     private fun exclusiveSession(operation: () -> Session): Session =
         writeGate.exclusive<Session>(Session.Error(Failure.IO_FAILURE), operation)
 
@@ -195,34 +197,15 @@ class VaultController(private val vault: PasswordVault) {
      * so a corrupt caller cannot write a third vocabulary into a shared preference.
      */
     fun trySaveAppearance(theme: String, blackAuto: Boolean): Boolean {
-        val normalized = theme.trim().lowercase()
-        if (normalized !in setOf("system", "light", "dark", "black")) return false
+        val values = com.fairuniversal.offlineotp.ui.portable.VaultPreferenceSurfaces().appearanceChanges(
+            mapOf("theme" to theme, "blackInAuto" to blackAuto.toString())) ?: return false
         return try {
-            vault.preferences.putString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME, normalized)
-            vault.preferences.putString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO, blackAuto.toString())
+            val settings = vault.preferences as? com.fairuniversal.offlineotp.desktop.storage.DesktopSettings ?: return false
+            settings.putAll(mapOf(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME to values.getValue("theme"),
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO to values.getValue("blackInAuto")))
             true
         } catch (_: Exception) { false }
-    }
-
-    fun savedTagFunctionality(): Constants.TagFunctionality =
-        com.fairuniversal.offlineotp.Utilities.PreferenceTokens.parse(
-            Constants.TagFunctionality.values(),
-            vault.preferences.getString(
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAG_FUNCTIONALITY,
-                Constants.TagFunctionality.OR.name
-            ),
-            Constants.TagFunctionality.OR
-        )
-
-    fun saveTagFunctionality(functionality: Constants.TagFunctionality) {
-        try {
-            vault.preferences.putString(
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAG_FUNCTIONALITY,
-                functionality.name
-            )
-        } catch (_: Exception) {
-            // The tag rule still applies to the open session.
-        }
     }
 
     fun savedHideIssuer(): Boolean = try {
@@ -494,49 +477,6 @@ class VaultController(private val vault: PasswordVault) {
         vault.preferences.putString(
             com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_MINIMIZE_ON_COPY,
             enabled.toString()
-        )
-        true
-    } catch (_: Exception) { false }
-
-    fun savedSelectedTags(): List<String> = try {
-        val raw = vault.preferences.getString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SELECTED_TAGS,
-            ""
-        )
-        if (raw.isBlank()) {
-            emptyList()
-        } else {
-            raw.split('\n')
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .distinct()
-        }
-    } catch (_: RuntimeException) { emptyList() }
-
-    fun trySaveSelectedTags(tags: List<String>): Boolean = try {
-        val cleaned = tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        if (cleaned.isEmpty()) {
-            vault.preferences.remove(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SELECTED_TAGS)
-        } else {
-            vault.preferences.putString(
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SELECTED_TAGS,
-                cleaned.joinToString("\n")
-            )
-        }
-        true
-    } catch (_: Exception) { false }
-
-    fun savedUntaggedSelected(): Boolean = try {
-        vault.preferences.getString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_UNTAGGED_SELECTED,
-            "false"
-        ).toBooleanStrictOrNull() ?: false
-    } catch (_: RuntimeException) { false }
-
-    fun trySaveUntaggedSelected(selected: Boolean): Boolean = try {
-        vault.preferences.putString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_UNTAGGED_SELECTED,
-            selected.toString()
         )
         true
     } catch (_: Exception) { false }

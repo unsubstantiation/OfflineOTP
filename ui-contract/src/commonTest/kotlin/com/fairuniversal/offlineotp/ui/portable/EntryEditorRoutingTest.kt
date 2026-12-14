@@ -17,6 +17,15 @@ class EntryEditorRoutingTest {
             }
     }
 
+    @Test fun modeSwitchActionsReuseGlobalCreationDefaults() {
+        for ((action, category) in mapOf("switchToManualEditor" to "OTP",
+            "switchToPasswordEditor" to "PASSWORDS", "switchToEmailEditor" to "EMAILS")) {
+            assertEquals(EntryEditorRouting.creation(category), EntryEditorRouting.creationAction(action))
+        }
+        assertNull(EntryEditorRouting.creationAction("unknown"))
+        assertNull(EntryEditorRouting.creationAction("edit"))
+    }
+
     @Test fun creationUsesStableCategoriesAndNeverLocalizedText() {
         val cases = mapOf(
             "PASSWORDS" to EntryCreationDefaults(EntryCreationMode.PASSWORD, "TOTP"),

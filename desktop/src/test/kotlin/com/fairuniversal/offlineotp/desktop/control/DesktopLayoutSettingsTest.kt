@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.Constants.CardLayouts
+import com.fairuniversal.offlineotp.ui.portable.*
 import com.fairuniversal.offlineotp.Utilities.PreferencesExport
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import java.nio.file.Files
@@ -12,18 +13,23 @@ import org.junit.Test
 
 class DesktopLayoutSettingsTest {
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32) { 1 }, "AES"))
+    private fun selection(layout: CardLayouts = CardLayouts.DEFAULT) = PortableCardDisplaySelection(
+        PortableCardLayout.valueOf(layout.name), false, true, null, true, PortableLabelDisplay.TRUNCATE,
+        true, 0, true, PortableTapMode.REVEAL, PortableTapMode.NOTHING)
     @Test fun completePortableDisplayProjectionPreservesEveryFieldAndEnumVariant() {
         val state = state()
+        val dir = Files.createTempDirectory("display-projection-").toFile()
+        val controller = VaultController(DesktopStorage.open(dir))
         try {
             for (layout in CardLayouts.values()) for (label in com.fairuniversal.offlineotp.Utilities.Constants.LabelDisplay.values()) {
-                val settings = DesktopLayoutSettings(state, { layout }, { true },
-                    readHideIssuer = { true }, readShowPreviousToken = { false }, readTokenGroupSize = { 2 },
-                    readShowIndividualTimeouts = { false }, readLabelDisplay = { label }, readShowThumbnails = { false },
-                    readLabelSizeSp = { 20 }, readHighlightToken = { false },
-                    readTapSingle = { com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY },
-                    readTapDouble = { com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL },
-                    readHideGlobalTimeout = { true }, readTapToRevealTimeout = { 30 },
-                    readThumbnailSizeDp = { 64 }, readFocusSearchOnStart = { true }, readMinimizeOnCopy = { true })
+                val stored = selection(layout).copy(hideIssuer = true, showPreviousToken = false, tokenGroupSize = 2,
+                    showIndividualCountdowns = false, labelDisplay = PortableLabelDisplay.valueOf(label.name),
+                    showThumbnails = false, labelSizeSp = 20, highlightExpiringTokens = false,
+                    tapSingle = PortableTapMode.COPY, tapDouble = PortableTapMode.REVEAL,
+                    hideGlobalTimeout = true, tapToRevealTimeoutSeconds = 30, thumbnailSizeDp = 64,
+                    focusSearchOnStart = true, minimizeOnCopy = true)
+                assertTrue(controller.trySaveCardDisplaySelection(stored))
+                val settings = DesktopLayoutSettings.from(state, controller)
                 settings.open()
                 val projected = settings.pending!!.displaySelection
                 assertEquals(layout.name, projected.layout.name)
@@ -39,38 +45,56 @@ class DesktopLayoutSettingsTest {
                 assertTrue(projected.minimizeOnCopy)
                 settings.close()
             }
-        } finally { state.lock() }
+        } finally { state.lock(); dir.deleteRecursively() }
     }
 
     @Test fun saveAppliesOnlyAfterPersistenceAndCancelDoesNotWrite() {
-        val state = state(); var writes = 0; var stored = CardLayouts.DEFAULT; var live = stored
+        val state = state(); var writes = 0; var stored = selection(); var live = stored
         val settings = DesktopLayoutSettings(state, { stored }, { stored = it; writes++; true })
         try {
             settings.open(); settings.dismiss(settings.pending!!); assertEquals(0, writes)
             settings.open(); val request = settings.pending!!
-            assertTrue(settings.submit(request, CardLayouts.FULL, { true }) { assertEquals(it, stored); live = it })
-            assertEquals(CardLayouts.FULL, live); assertEquals(1, writes)
-            assertFalse(settings.submit(request, CardLayouts.COMPACT, { true }) { live = it })
+            assertTrue(settings.submit(request, selection(CardLayouts.FULL), { true }) { assertEquals(it, stored); live = it })
+            assertEquals(PortableCardLayout.FULL, live.layout); assertEquals(1, writes)
+            assertFalse(settings.submit(request, selection(CardLayouts.COMPACT), { true }) { live = it })
         } finally { settings.close(); state.lock() }
     }
     @Test fun failedExpiredStaleAndLockedRequestsDoNotApply() {
         val state = state(); var active = true; var apply = 0; var fail = true
-        val settings = DesktopLayoutSettings(state, { CardLayouts.DEFAULT }, {
+        val settings = DesktopLayoutSettings(state, { selection() }, {
             if (fail) false else { active = false; true }
         })
         try {
             settings.open(); val old = settings.pending!!; settings.open(); val request = settings.pending!!
-            assertFalse(settings.submit(old, CardLayouts.FULL, { true }) { apply++ })
-            assertFalse(settings.submit(request, CardLayouts.FULL, { active }) { apply++ })
+            assertFalse(settings.submit(old, selection(CardLayouts.FULL), { true }) { apply++ })
+            assertFalse(settings.submit(request, selection(CardLayouts.FULL), { active }) { apply++ })
             assertTrue(request.failed)
             fail = false
-            assertFalse(settings.submit(request, CardLayouts.FULL, { active }) { apply++ })
+            assertFalse(settings.submit(request, selection(CardLayouts.FULL), { active }) { apply++ })
             assertEquals(0, apply)
             state.lock()
-            assertFalse(settings.submit(request, CardLayouts.FULL, { true }) { apply++ })
+            assertFalse(settings.submit(request, selection(CardLayouts.FULL), { true }) { apply++ })
             settings.close(); settings.open(); assertTrue(settings.pending == null)
         } finally { settings.close(); state.lock() }
     }
+    @Test fun replacingTheKeyBeforeOrAfterLazyFlowCreationRevokesTheOpenRequest() {
+        for (createFlowFirst in listOf(false, true)) {
+            val state = state(); var writes = 0; var applies = 0
+            val settings = DesktopLayoutSettings(state, { selection() }, { writes++; true })
+            try {
+                settings.open(); val request = settings.pending!!
+                if (createFlowFirst) settings.flow(request) { true }
+                state.updateKey(SecretKeySpec(ByteArray(32) { 2 }, "AES"))
+                assertFalse(settings.submit(request, selection(CardLayouts.FULL), { true }) { applies++ })
+                assertEquals(0, writes); assertEquals(0, applies)
+                assertFalse(request.failed)
+                settings.open()
+                assertTrue(settings.submit(settings.pending!!, selection(CardLayouts.COMPACT), { true }) { applies++ })
+                assertEquals(1, writes); assertEquals(1, applies)
+            } finally { settings.close(); state.lock() }
+        }
+    }
+
     @Test fun controllerReopensSavedLayoutDefaultsInvalidAndRollsBackFailedWrite() {
         val dir = Files.createTempDirectory("compose-layout-").toFile()
         val storage = DesktopStorage.open(dir)
@@ -95,21 +119,15 @@ class DesktopLayoutSettingsTest {
         val state = state()
         try {
             assertFalse(controller.savedHideIssuer())
-            val settings = DesktopLayoutSettings(
-                state,
-                controller::savedCardLayout,
-                controller::trySaveCardLayout,
-                controller::savedHideIssuer,
-                controller::trySaveHideIssuer
-            )
+            val settings = DesktopLayoutSettings.from(state, controller)
             settings.open()
             val req = settings.pending!!
-            assertFalse(req.hideIssuer)
+            assertFalse(req.displaySelection.hideIssuer)
             var appliedLayout = CardLayouts.DEFAULT
             var appliedHide = false
-            assertTrue(settings.submit(req, CardLayouts.COMPACT, true, { true }) { layout, hide ->
-                appliedLayout = layout
-                appliedHide = hide
+            assertTrue(settings.submit(req, req.displaySelection.copy(layout = PortableCardLayout.COMPACT, hideIssuer = true), { true }) { saved ->
+                appliedLayout = CardLayouts.valueOf(saved.layout.name)
+                appliedHide = saved.hideIssuer
             })
             assertEquals(CardLayouts.COMPACT, appliedLayout)
             assertTrue(appliedHide)
@@ -142,7 +160,7 @@ class DesktopLayoutSettingsTest {
                 controller.trySaveSearchIncludes(
                     listOf(
                         com.fairuniversal.offlineotp.Utilities.Constants.SearchIncludes.LABEL,
-                        com.fairuniversal.offlineotp.Utilities.Constants.SearchIncludes.TAGS
+                        com.fairuniversal.offlineotp.Utilities.Constants.SearchIncludes.ISSUER
                     )
                 )
             )
@@ -157,13 +175,13 @@ class DesktopLayoutSettingsTest {
             assertFalse(controller.trySaveLabelSizeSp(99))
             settings.open()
             val req = settings.pending!!
-            assertTrue(req.showIndividualTimeouts)
-            assertEquals(com.fairuniversal.offlineotp.Utilities.Constants.LabelDisplay.TRUNCATE, req.labelDisplay)
-            assertTrue(req.showThumbnails)
-            assertEquals(0, req.labelSizeSp)
-            assertTrue(req.highlightToken)
-            assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL, req.tapSingle)
-            assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING, req.tapDouble)
+            assertTrue(req.displaySelection.showIndividualCountdowns)
+            assertEquals(PortableLabelDisplay.TRUNCATE, req.displaySelection.labelDisplay)
+            assertTrue(req.displaySelection.showThumbnails)
+            assertEquals(0, req.displaySelection.labelSizeSp)
+            assertTrue(req.displaySelection.highlightExpiringTokens)
+            assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL, req.displaySelection.tapSingle)
+            assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING, req.displaySelection.tapDouble)
             var appliedPrev = true
             var appliedGroup: Int? = 99
             var appliedIndividual = true
@@ -174,21 +192,21 @@ class DesktopLayoutSettingsTest {
             var appliedSingle = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL
             var appliedDouble = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING
             assertTrue(
-                settings.submit(
-                    req,
-                    CardLayouts.FULL,
-                    true,
-                    false,
-                    2,
-                    false,
-                    com.fairuniversal.offlineotp.Utilities.Constants.LabelDisplay.SCROLL,
-                    false,
-                    18,
-                    false,
-                    com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY,
-                    com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL,
-                    { true }
-                ) { _, _, showPrev, groupSize, showInd, labelMode, showThumbs, sizeSp, highlight, tapSingle, tapDouble ->
+                settings.submit(req, req.displaySelection.copy(
+                    layout = PortableCardLayout.FULL, hideIssuer = true, showPreviousToken = false,
+                    tokenGroupSize = 2, showIndividualCountdowns = false, labelDisplay = PortableLabelDisplay.SCROLL,
+                    showThumbnails = false, labelSizeSp = 18, highlightExpiringTokens = false,
+                    tapSingle = PortableTapMode.COPY, tapDouble = PortableTapMode.REVEAL), { true }
+                ) { saved ->
+                    val showPrev = saved.showPreviousToken
+                    val groupSize = saved.tokenGroupSize
+                    val showInd = saved.showIndividualCountdowns
+                    val labelMode = com.fairuniversal.offlineotp.Utilities.Constants.LabelDisplay.valueOf(saved.labelDisplay.name)
+                    val showThumbs = saved.showThumbnails
+                    val sizeSp = saved.labelSizeSp
+                    val highlight = saved.highlightExpiringTokens
+                    val tapSingle = saved.tapSingle
+                    val tapDouble = saved.tapDouble
                     appliedPrev = showPrev
                     appliedGroup = groupSize
                     appliedIndividual = showInd
@@ -225,7 +243,7 @@ class DesktopLayoutSettingsTest {
             assertEquals(
                 listOf(
                     com.fairuniversal.offlineotp.Utilities.Constants.SearchIncludes.LABEL,
-                    com.fairuniversal.offlineotp.Utilities.Constants.SearchIncludes.TAGS
+                    com.fairuniversal.offlineotp.Utilities.Constants.SearchIncludes.ISSUER
                 ),
                 reopened.savedSearchIncludes()
             )

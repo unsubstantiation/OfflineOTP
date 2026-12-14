@@ -109,22 +109,25 @@ class TheHostsTest(unittest.TestCase):
     def test_android_passes_a_resolved_value_and_the_supplied_detail(self):
         activity = ACTIVITY.read_text(encoding="utf-8")
         self.assertIn("exportStrings = AndroidPreferencesExportStrings.of(this)", activity)
-        self.assertIn("detail = getString(R.string.preferences_export_question)", activity)
+        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidPreferencesExportDisclosure.kt").read_text()
+        self.assertIn("context.getString(R.string.preferences_export_question)", adapter)
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
-        self.assertIn("private val detail: String,", hosts)
+        self.assertIn("private val disclosure: com.fairuniversal.offlineotp.ui.portable.PreferencesExportDisclosure,", hosts)
         self.assertIn("private val exportStrings: PreferencesExportStrings,", hosts)
-        self.assertIn("strings = exportStrings,", hosts)
+        self.assertIn("disclosure, onConfirm, onDismiss, exportStrings, strings", hosts)
         self.assertNotIn("private val backupPasswordLabel: String,", hosts)
 
     def test_the_hosts_without_resources_take_the_default(self):
         """Neither host can resolve resources, so neither names the value: both render the English defaults."""
-        for path in (DESKTOP, IOS):
-            text = path.read_text(encoding="utf-8")
-            self.assertIn("TransferSurface.Preferences(", text, path.name)
-            owner = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TransferSurface.kt").read_text()
-            self.assertIn("strings: PreferencesExportStrings = PreferencesExportStrings()", owner)
-            self.assertIn("PreferencesExportDialog(", owner)
-            self.assertNotIn("PreferencesExportStrings", text, path.name)
+        desktop = DESKTOP.read_text(encoding="utf-8")
+        self.assertIn("PreferencesExportDisclosureContent(", desktop)
+        self.assertIn("strings = com.fairuniversal.offlineotp.ui.vault.PreferencesExportStrings()", desktop)
+        text = IOS.read_text(encoding="utf-8")
+        self.assertIn("TransferSurface.Preferences(", text)
+        owner = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TransferSurface.kt").read_text()
+        self.assertIn("strings: PreferencesExportStrings = PreferencesExportStrings()", owner)
+        self.assertIn("PreferencesExportDialog(", owner)
+        self.assertNotIn("PreferencesExportStrings", text)
 
 
 if __name__ == "__main__":

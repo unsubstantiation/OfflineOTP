@@ -18,7 +18,8 @@ fun PreferencesImportDialog(busy: Boolean, count: Int?, skipped: Int, failed: Bo
                             platformName: String = "desktop",
                             applyDetail: String? = null,
                             failureText: String? = null,
-                            strings: PreferencesImportStrings = PreferencesImportStrings()) {
+                            strings: PreferencesImportStrings = PreferencesImportStrings(),
+                            retryError: String? = null) {
     SharedDialogFrame(
         title = strings.title,
         onDismiss = onDismiss,
@@ -26,7 +27,7 @@ fun PreferencesImportDialog(busy: Boolean, count: Int?, skipped: Int, failed: Bo
         onConfirm = onConfirm,
         confirmEnabled = !busy && count != null && !failed,
         dismissLabel = strings.cancel,
-        message = if (failed) failureText ?: strings.failureLine(platformName) else null,
+        message = if (failed) failureText ?: strings.failureLine(platformName) else retryError,
         content = {
             Text(text = strings.onlyLine(platformName))
             if (busy) Text(text = strings.reading)

@@ -43,10 +43,8 @@ data class VaultControllerStrings(
     val quickUnlockEnableFailed: String = "Quick unlock could not be enabled.",
     val quickUnlockEnabled: String = "Quick unlock enabled.",
 
-    // Tags
-    val tagsNothingSelected: String = "The entry changed or no tags were entered.",
-    val tagsSaveFailed: String = "The tags could not be saved.",
-    val tagsUpdated: String = "Tags updated.",
+
+
 
     // Delete and artwork
     val deleteFailed: String = "The entry could not be removed.",
@@ -56,6 +54,7 @@ data class VaultControllerStrings(
     val artworkUnknownName: String = "Unknown brand logo name.",
     val artworkSaveFailed: String = "The artwork could not be saved.",
     val artworkUpdated: String = "Artwork updated.",
+    val visibilitySaveFailed: String = "The visibility change could not be saved.",
 
     // Backup export
     val backupPasswordMissing: String = "Enter a backup password first.",
@@ -174,6 +173,7 @@ data class VaultControllerStrings(
         "do not create a replacement vault.",
 
     // Entry editor
+    val confirmationSessionChanged: String = "The vault session changed. Close and reopen this dialog.",
     val entryEditorStale: String = "The entry or session changed. Close and reopen the editor.",
     val entryTypeInvalid: String = "Choose a supported entry type.",
     val entryTypeOtpOnly: String = "Only OTP types can be changed.",

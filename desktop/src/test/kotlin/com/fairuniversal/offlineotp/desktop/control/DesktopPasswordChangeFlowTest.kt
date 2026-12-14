@@ -18,7 +18,7 @@ class DesktopPasswordChangeFlowTest {
             flow.open(state, { true }) { state.lock(); flow.sessionLocked() }
             val owner = flow.operation!!
             assertFalse(flow.canUnlock); assertTrue(flow.canCloseWindow)
-            assertTrue(flow.submit(owner, "old", "new", "new"))
+            assertTrue(flow.submit(owner, "old-password", "new-password", "new-password"))
             assertTrue(state.isLocked); assertTrue(flow.operation === owner)
             assertFalse(flow.canCloseWindow); flow.dismiss(owner); assertTrue(flow.operation === owner)
             assertFalse(flow.open(state, { true }, {}))
@@ -37,7 +37,7 @@ class DesktopPasswordChangeFlowTest {
             assertFalse(flow.submit(owner, "old", "new", "mismatch"))
             state.lock(); flow.sessionLocked()
             assertTrue(flow.operation == null); assertTrue(flow.canUnlock)
-            assertFalse(flow.submit(owner, "old", "new", "new")); assertTrue(worker.tasks.isEmpty())
+            assertFalse(flow.submit(owner, "old-password", "new-password", "new-password")); assertTrue(worker.tasks.isEmpty())
         } finally { flow.close(); state.lock() }
     }
     @Test fun rejectedDeliveryFailsClosedAndQueuedCancellationCannotRunBackend() {
@@ -45,12 +45,12 @@ class DesktopPasswordChangeFlowTest {
         val flow = DesktopPasswordChangeFlow(worker, { error("dispatcher rejected") }, { _, _ ->
             VaultController.Session.Error(VaultController.Failure.IO_FAILURE)
         }, {})
-        flow.open(state, { true }, state::lock); flow.submit(flow.operation!!, "old", "new", "new")
+        flow.open(state, { true }, state::lock); flow.submit(flow.operation!!, "old-password", "new-password", "new-password")
         worker.run(); assertFalse(flow.canUnlock); assertFalse(flow.canCloseWindow); flow.close()
         assertFalse(flow.canUnlock)
         val second = state(); var calls = 0
         val canceled = DesktopPasswordChangeFlow(worker, {}, { _, _ -> calls++; error("unexpected") }, {})
-        canceled.open(second, { true }, second::lock); canceled.submit(canceled.operation!!, "old", "new", "new")
+        canceled.open(second, { true }, second::lock); canceled.submit(canceled.operation!!, "old-password", "new-password", "new-password")
         canceled.close(); worker.run(); assertEquals(0, calls)
     }
 }

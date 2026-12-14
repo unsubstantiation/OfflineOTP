@@ -22,6 +22,38 @@ class VaultEmailExportSubmissionTest {
             assertFalse(c.completeEmailExport(request, true, null, 9, 7, true).accepted)
         }
     }
+    @Test fun selectionTransfersToSnapshotBoundPlaintextConsentExactlyOnce() {
+        for ((operation, kind) in listOf("fairEmailExportSelect" to PlaintextExportKind.EMAIL,
+                "thunderbirdExportSelect" to PlaintextExportKind.THUNDERBIRD)) {
+            val c = controller(operation)
+            val request = checkNotNull(c.beginEmailExport(9, listOf("1", "3"), 7, true))
+            val consent = checkNotNull(c.confirmEmailExportSelection(request, 9, 7, true))
+            assertEquals(kind, consent.kind)
+            assertEquals(2, consent.count)
+            assertEquals(PlaintextExportPhase.CONFIRM, consent.phase)
+            assertEquals(null, c.confirmEmailExportSelection(request, 9, 7, true))
+            assertFalse(c.completeEmailExport(request, true, null, 9, 7, true).accepted)
+            var prepares = 0
+            val port = object : PlaintextExportHandoffPort {
+                override fun generation() = 7L
+                override fun revision() = 10L
+                override fun authorized() = true
+                override fun prepare(): Boolean { prepares++; return true }
+                override fun handoff(): Boolean = error("stale selection handed off")
+                override fun release() {}
+            }
+            assertFalse(consent.execute(port).handedOff)
+            assertEquals(0, prepares)
+        }
+    }
+    @Test fun revisionAndRevocationBlockSelectionTransferBeforeDisclosure() {
+        for (mode in 0..2) {
+            val c = controller()
+            val request = checkNotNull(c.beginEmailExport(9, listOf("1", "3"), 7, true))
+            assertEquals(null, c.confirmEmailExportSelection(request, if (mode == 0) 10 else 9,
+                if (mode == 1) 8 else 7, mode != 2))
+        }
+    }
     @Test fun rejectsInvalidEmptyDuplicateOrIneligibleSelection() {
         for (selection in listOf("", "1,1", "1,no", "2", "-1", "9223372036854775808")) {
             val c = controller()

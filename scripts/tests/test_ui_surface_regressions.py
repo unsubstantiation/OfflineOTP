@@ -164,7 +164,7 @@ class PinLoginRemovalTest(unittest.TestCase):
 
     def test_the_backup_password_dialog_has_no_pin_mode(self):
         # The dialog both preferences use is one prompt now, so this reads that prompt.
-        text = (APP_KOTLIN / "Activities/SettingsActivity.kt").read_text(encoding="utf-8").split("private fun showConfirmedSecretPrompt(", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
+        text = (APP_KOTLIN / "Activities/SettingsActivity.kt").read_text(encoding="utf-8").split("private fun showSharedAuthenticationPassword()", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
         self.assertNotIn("Mode.PIN", text)
         self.assertNotIn("enum class Mode", text)
         self.assertIn("ConfirmedSecretPreferenceComposeView(", text)

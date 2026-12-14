@@ -9,7 +9,7 @@ class EmailEntryCodecTest {
     private val account = """{"name":"Mail","protocol":0,"host":"imap.example.test","port":993,"encryption":2,"auth_type":1,"user":"alice","password":"incoming","future":9007199254740995}"""
     private val identity = """{"email":"alice@example.test","host":"smtp.example.test","port":465,"encryption":2,"auth_type":1,"user":"alice","password":"outgoing","future":{"n":9007199254740997}}"""
     private val identities = "[$identity,${identity.replace("alice@example.test", "alias@example.test").replace("outgoing", "alias-secret")}]"
-    private fun source(accountValue: String = account, identitiesValue: String = identities): String = EntryDraftCodec().email(accountValue, identitiesValue, listOf("old"), "Default", 9007199254740993)
+    private fun source(accountValue: String = account, identitiesValue: String = identities): String = EntryDraftCodec().email(accountValue, identitiesValue, "Default", 9007199254740993)
         .json!!.dropLast(2) + ",\"future_entry\":[9007199254740995,null],\"details_visible\":true}]"
     private fun <T> read(json: String, block: (EntryRecord, EntryObject) -> T): T {
         val document = EntryDocumentCodec().decode(json).document!!
@@ -43,25 +43,25 @@ class EmailEntryCodecTest {
     }
     @Test fun fullEditUsesEditedMaterialAndMetadataWithoutDroppingOpaqueRecordFields() {
         val result = codec.edit(source(), account.replace("993", "143"), identities, "edited issuer", "edited label",
-            "", listOf(" work ", "work"), "")
+            "", "")
         assertNull(result.error)
         read(result.json!!) { record, root ->
             assertEquals("edited issuer", record.metadata.issuer)
             assertEquals("edited label", record.metadata.label)
             assertEquals("", record.metadata.hiddenLabel)
-            assertEquals(listOf("work"), record.metadata.tags)
+            assertNull(record.field("tags"))
             assertEquals("\"Default\"", record.field("thumbnail")!!.json())
             assertEquals("143", (root["fairmail_account"] as EntryObject)["port"]!!.json())
             assertEquals(identities, root["fairmail_identities"]!!.json())
             assertEquals("[9007199254740995,null]", record.extensionFieldsJson()["future_entry"])
         }
-        assertNull(codec.edit(source(), account.replace("993", "0"), identities, "i", "l", "", emptyList(), "").json)
-        assertNull(codec.edit(source(), account, "[]", "i", "l", "", emptyList(), "").json)
+        assertNull(codec.edit(source(), account.replace("993", "0"), identities, "i", "l", "", "").json)
+        assertNull(codec.edit(source(), account, "[]", "i", "l", "", "").json)
     }
     @Test fun malformedAndWrongKindDocumentsNeverReturnPartialCandidates() {
         for (bad in listOf("[]", "invalid", "{}", """[{"type":"TOTP","label":"otp","secret":"JBSWY3DPEHPK3PXP"}]""")) {
             assertNull(codec.passwords(bad, "secret", emptyList()).json)
-            assertNull(codec.edit(bad, account, identities, "i", "l", "", emptyList(), "Default").json)
+            assertNull(codec.edit(bad, account, identities, "i", "l", "", "Default").json)
         }
     }
     private fun form(json: String): List<EmailFieldDraft> = (EntryJsonText.parse(json) as EntryObject).fields.map { (name, value) ->
@@ -85,7 +85,7 @@ class EmailEntryCodecTest {
             EmailFieldDraft("nil", "null", "NULL"),
             EmailFieldDraft("text", "not json \"", "TEXT"))
         val result = codec.editFields(source(), form(account) + extra,
-            listOf(EmailIdentityDraft(form(identity))), "issuer", "label", "hidden", emptyList(), "Default")
+            listOf(EmailIdentityDraft(form(identity))), "issuer", "label", "hidden", "Default")
         assertNull(result.error)
         read(result.json!!) { _, root ->
             val fields = root["fairmail_account"] as EntryObject
@@ -105,10 +105,10 @@ class EmailEntryCodecTest {
             "BOOLEAN" to " true", "OBJECT" to "[]", "ARRAY" to "{}", "NULL" to " null", "INVALID" to "1",
             "OBJECT" to "{\"a\":1,\"a\":2}", "TEXT" to "x".repeat(128 * 1024 + 1))) {
             val result = codec.editFields(source(), form(account) + EmailFieldDraft("bad", value, kind),
-                listOf(EmailIdentityDraft(form(identity))), "i", "l", "", emptyList(), "Default")
+                listOf(EmailIdentityDraft(form(identity))), "i", "l", "", "Default")
             assertNull(result.json, kind)
         }
-        assertNull(codec.editFields(source(), form(account), emptyList(), "i", "l", "", emptyList(), "Default").json)
+        assertNull(codec.editFields(source(), form(account), emptyList(), "i", "l", "", "Default").json)
     }
 
     private fun conn(host: String = " new.example.test ", port: String = "587") = EmailConnectionDraft(host, port, 1, " alice ", "1")

@@ -11,8 +11,6 @@ import com.fairuniversal.offlineotp.Database.Entry
  * Neither a displayed row position nor a RecyclerView holder crosses this boundary.
  */
 interface EntryEditorHost {
-    fun getTags(): List<String>
-    fun getTagCounts(): Map<String, Int>
     fun addEntry(entry: Entry)
     fun replaceEntry(existing: Entry, replacement: Entry): Boolean
 }

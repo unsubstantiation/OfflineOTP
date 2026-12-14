@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryList
-import com.fairuniversal.offlineotp.Database.EntryTagFilter
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.domain.OtpTiming
@@ -41,9 +40,7 @@ class VaultProjection(
     }
 
     /**
-     * Points the shared presentation at [filter]: tab, order, search and tag selection, in the one
-     * order that is correct (`setCategory`/`setSortMode`, then the search, then the tag refresh —
-     * a tag refresh re-runs the search when a query is active, exactly as `EntryList` defines it).
+     * Points the shared presentation at [filter]: category and order, then search and refresh.
      *
      * Hosts with a synchronous filter call this and then [snapshot]. A host whose search is
      * asynchronous (Android runs it off the main thread and re-checks the presentation revision)
@@ -55,28 +52,7 @@ class VaultProjection(
         presentation.setCategory(filter.category)
         presentation.setSortMode(filter.sortMode)
         presentation.setSearch(filter.query, filter.searchIncludes)
-        when (filter.combination) {
-            // Android's rule: a live search replaces the tag selection (`refreshTags` prefers the
-            // query whenever one is set), so the core projection already does the right thing.
-            VaultFilterCombination.SEARCH_OVERRIDES_TAGS ->
-                presentation.filterByTags(
-                    filter.selectedTags, filter.untaggedSelected, filter.tagFunctionality
-                )
-            // The desktop rule: search and tags both narrow the list, so the tag test is applied to
-            // the search result before it is published. Same rule and same core matcher the desktop
-            // list used, now in one place.
-            VaultFilterCombination.SEARCH_AND_TAGS -> {
-                val result = presentation.search(filter.query, filter.searchIncludes)
-                if (filter.hasTagFilter) {
-                    result.entries?.removeAll { entry ->
-                        !EntryTagFilter.matches(
-                            entry, filter.selectedTags, filter.untaggedSelected, filter.tagFunctionality
-                        )
-                    }
-                }
-                presentation.publishSearch(result)
-            }
-        }
+        presentation.refresh()
         return this
     }
 
@@ -101,7 +77,7 @@ class VaultProjection(
      *
      * A row whose entry has its own details hidden (`Entry.areDetailsVisible()` is false, persisted as
      * `details_visible`) is always concealed: it keeps its identity and placement and loses every
-     * protected or identifying value (code, tags, artwork, counter, timings, copy and reveal
+     * protected or identifying value (code, artwork, counter, timings, copy and reveal
      * affordances). [concealed] is an *extra* host policy on top of that rule, never a way around it —
      * the desktop client used to pass nothing and render entries hidden on the phone in full, because
      * the rule lived only in Android's lambda.
@@ -147,9 +123,8 @@ class VaultProjection(
                     selected = category == filter.category
                 )
             },
-            tags = tagChips(all, filter, strings),
-            sortOptions = Constants.SortMode.entries
-                .map { VaultSortOption(it, it == filter.sortMode) },
+            sortOptions = com.fairuniversal.offlineotp.ui.portable.SortPresentation.ids
+                .map { Constants.SortMode.valueOf(it) }.map { VaultSortOption(it, it == filter.sortMode) },
             cards = cards,
             emptyTitle = empty.first,
             emptyDescription = empty.second,
@@ -191,7 +166,7 @@ class VaultProjection(
             detailsVisible = false,
             token = null,
             previousToken = null,
-            tags = emptyList(),
+
             thumbnailName = "",
             counter = null,
             remainingSeconds = null,
@@ -209,34 +184,13 @@ class VaultProjection(
         )
     }
 
-    /** Tag chips: one per tag in use, in the shared tag order, plus the untagged pseudo chip. */
-    private fun tagChips(entries: List<Entry>, filter: VaultFilter, strings: VaultStrings): List<VaultTagChip> {
-        val counts = this.entries.getTagCounts()
-        val chips = ArrayList<VaultTagChip>(counts.size + 1)
-        for (tag in this.entries.getSortedTags()) {
-            chips.add(VaultTagChip(tag, counts[tag] ?: 0, tag in filter.selectedTags))
-        }
-        val untagged = entries.count { it.getTags().isEmpty() }
-        if (untagged > 0 || filter.untaggedSelected) {
-            chips.add(
-                VaultTagChip(
-                    name = strings.tagChipUntagged,
-                    count = untagged,
-                    selected = filter.untaggedSelected,
-                    isUntagged = true
-                )
-            )
-        }
-        return chips
-    }
-
     /**
      * Which empty panel to show, if any. A filtered list with no rows must not read as an empty
      * vault: the two situations need different advice.
      */
     private fun emptyMessages(total: Int, filter: VaultFilter, strings: VaultStrings): Pair<String, String> = when {
         total == 0 -> strings.emptyTitle to strings.emptyDescription
-        filter.hasQuery || filter.hasTagFilter -> strings.noMatchesTitle to strings.noMatchesDescription
+        filter.hasQuery -> strings.noMatchesTitle to strings.noMatchesDescription
         filter.category != null -> strings.emptyTabTitle to strings.emptyTabDescription
         else -> strings.emptyTitle to strings.emptyDescription
     }

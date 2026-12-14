@@ -101,6 +101,25 @@ class DesktopPreferencesImportTest {
         } finally { importer.close(); state.lock() }
     }
 
+    @Test fun applyCallbackCannotReenterAndCommitTheSamePreviewTwice() {
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
+        val plan = DesktopPreferencesImportPlan.prepare(document()); var commits = 0
+        lateinit var importer: DesktopPreferencesImport
+        lateinit var request: DesktopPreferencesImport.Request
+        importer = DesktopPreferencesImport(state, worker, ui::execute, {}, {
+            commits++
+            assertFalse(importer.confirm(request, { true }) { error("nested refresh") })
+            true
+        }, { plan })
+        try {
+            assertTrue(importer.open(File("unused")) { true })
+            request = importer.pending!!; worker.run(); ui.run()
+            assertTrue(importer.confirm(request, { true }) {})
+            assertEquals(1, commits)
+            assertFalse(importer.confirm(request, { true }) {})
+        } finally { importer.close(); state.lock() }
+    }
+
     @Test fun resultAcknowledgementsRejectOldEqualCountsAndClosedSessions() {
         val state = state(); val plan = DesktopPreferencesImportPlan.prepare(document())
         val importer = DesktopPreferencesImport(state, java.util.concurrent.Executor { it.run() }, { it.run() }, {},

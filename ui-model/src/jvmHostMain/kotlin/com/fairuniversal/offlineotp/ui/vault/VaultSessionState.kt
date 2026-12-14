@@ -18,7 +18,7 @@ import com.fairuniversal.offlineotp.View.EntryListPresentation
  *
  * The live list is private. Hosts read borrowed entries through [entries], [entryAt], [entryById]
  * and [containsEntry], and can never resize or reorder the vault: order and content change only
- * through a proposal this class persisted first. The selection — query, tags, order, tab — belongs
+ * through a proposal this class persisted first. The selection — query, order, tab — belongs
  * to the shared presenter, which applies it to [projection] every frame, so there is exactly one
  * owner of what the list shows.
  */
@@ -152,7 +152,7 @@ open class VaultSessionState<K : Any>(
         if (isLocked) return false
         val entry = entries.getEntries().firstOrNull { it.getListId() == id } ?: return false
         if (entry.getType() != Entry.OTPType.MOTP || pin.isEmpty()) return false
-        if (runCatching { InputPolicy.text(pin, InputPolicy.MAX_TAG_CHARS) }.isFailure) return false
+        if (runCatching { InputPolicy.text(pin, InputPolicy.MAX_PIN_CHARS) }.isFailure) return false
         return editEntry(id, persist, { document, index, port ->
             entryCommits.setPin(document, index, pin, port)
         }) { live, proposed ->
@@ -164,11 +164,6 @@ open class VaultSessionState<K : Any>(
     fun setCounter(id: Long, counter: Long, persist: (ArrayList<Entry>) -> Boolean): Boolean =
         if (!com.fairuniversal.offlineotp.domain.CounterAdvance.isValidValue(counter)) false else editEntry(id, persist, { document, index, port -> entryCommits.setCounter(document, index, counter, port) }) { live, proposed ->
             live.setCounter(proposed.getCounter()); live.updateOTP(true)
-        }
-
-    fun setTags(id: Long, tags: List<String>, persist: (ArrayList<Entry>) -> Boolean): Boolean =
-        editEntry(id, persist, { document, index, port -> entryCommits.setTags(document, index, tags, port) }) { live, proposed ->
-            live.setTags(ArrayList(proposed.getTags()))
         }
 
     fun setThumbnail(id: Long, name: String, persist: (ArrayList<Entry>) -> Boolean): Boolean =

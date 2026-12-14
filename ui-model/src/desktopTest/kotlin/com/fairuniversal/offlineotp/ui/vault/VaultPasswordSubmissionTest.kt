@@ -21,7 +21,7 @@ class VaultPasswordSubmissionTest {
         assertEquals("passwordCreate", screen.key)
         assertEquals("Add", screen.confirmLabel)
         val rows = screen.sections.single().rows
-        assertEquals(listOf("issuer", "url", "username", "password", "note", "tags", "thumbnail", "thumbnailCatalog"), rows.map { it.key })
+        assertEquals(listOf("issuer", "url", "username", "password", "note", "thumbnail", "thumbnailCatalog"), rows.map { it.key })
         assertEquals("secure", rows.single { it.key == "password" }.kind)
         assertEquals("a,b", rows.last().value)
     }
@@ -43,13 +43,13 @@ class VaultPasswordSubmissionTest {
         }
     }
 
-    @Test fun requestHandsOffAllPasswordColumnsOnceAndParsesTagsWithoutDeduplication() {
+    @Test fun requestHandsOffAllPasswordColumnsOnce() {
         for (creating in listOf(true, false)) {
             val controller = controller(creating)
             val request = checkNotNull(controller.beginPasswordEntry(4294967296L, true, true, 18, true))
             assertEquals(creating, request.creating)
             assertEquals(4294967296L, request.entryIndex)
-            assertEquals(listOf("a", "b", "a", "c"), request.tags)
+
             assertEquals("brand", request.thumbnail)
             assertFalse(request.toString().contains("password-secret"))
             assertFalse(controller.draftSnapshot().containsKey("password"))

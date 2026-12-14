@@ -52,7 +52,7 @@ class VaultScreenRootTest(unittest.TestCase):
         desktop = DESKTOP.read_text(encoding="utf-8")
         self.assertIn("showControls = appearance.showControls", desktop)
         common = ROOT_FILE.with_name("SharedVaultScreenContent.kt").read_text()
-        self.assertIn("hasTags = tags.isNotEmpty()", common)
+        self.assertNotIn("hasTags", common)
 
     def test_only_common_assembly_chooses_screen_widgets(self):
         common = ROOT_FILE.with_name("SharedVaultScreenContent.kt").read_text()

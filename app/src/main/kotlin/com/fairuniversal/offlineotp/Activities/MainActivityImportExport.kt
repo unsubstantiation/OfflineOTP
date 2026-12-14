@@ -77,16 +77,21 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
             showVaultFeedback(R.string.email_export_empty)
             return
         }
+        val checklistWords = com.fairuniversal.offlineotp.ui.AndroidCredentialExportStrings.of(this)
+        val checklist = com.fairuniversal.offlineotp.ui.portable.CredentialExportChecklist.describe(
+            "fairEmailExportSelect", false, checklistWords)
         val selectionGeneration = VaultSession.generation()
-        val labels = emailEntries.map { "${it.getLabel()} (${it.getIssuer()})" }
+        val labels = emailEntries.map { com.fairuniversal.offlineotp.ui.portable.CredentialExportChecklist.label(
+            "fairEmailExportSelect", it.getIssuer(), it.getLabel(), checklistWords) }
         showTrackedPrompt({ emailExportSelectionDialog }, { emailExportSelectionDialog = it }) { closeHost, isOwned ->
             CredentialExportSelectionComposeView(
             activity = this,
-            title = getString(R.string.email_export_select),
-            message = getString(R.string.email_export_warning),
+            title = checklist.title,
+            message = checklist.message,
             items = labels,
-            confirmLabel = getString(R.string.email_export),
-            dismissLabel = getString(R.string.button_cancel),
+            confirmLabel = checklist.confirmLabel,
+            dismissLabel = checklist.dismissLabel,
+            initialSelected = com.fairuniversal.offlineotp.ui.portable.CredentialExportChecklist.initialSelection(labels.size),
             onConfirm = { selectedIndices ->
                 val owned = isOwned()
                 closeHost()
@@ -468,16 +473,21 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
             showVaultFeedback(R.string.thunderbird_export_empty)
             return
         }
+        val checklistWords = com.fairuniversal.offlineotp.ui.AndroidCredentialExportStrings.of(this)
+        val checklist = com.fairuniversal.offlineotp.ui.portable.CredentialExportChecklist.describe(
+            "thunderbirdExportSelect", false, checklistWords)
         val selectionGeneration = VaultSession.generation()
-        val labels = entries.map { "${it.getLabel()} (${it.getIssuer()})" }
+        val labels = entries.map { com.fairuniversal.offlineotp.ui.portable.CredentialExportChecklist.label(
+            "thunderbirdExportSelect", it.getIssuer(), it.getLabel(), checklistWords) }
         showTrackedPrompt({ thunderbirdExportSelectionDialog }, { thunderbirdExportSelectionDialog = it }) { closeHost, isOwned ->
             CredentialExportSelectionComposeView(
             activity = this,
-            title = getString(R.string.thunderbird_export_select),
-            message = getString(R.string.thunderbird_export_warning),
+            title = checklist.title,
+            message = checklist.message,
             items = labels,
-            confirmLabel = getString(R.string.thunderbird_export),
-            dismissLabel = getString(R.string.button_cancel),
+            confirmLabel = checklist.confirmLabel,
+            dismissLabel = checklist.dismissLabel,
+            initialSelected = com.fairuniversal.offlineotp.ui.portable.CredentialExportChecklist.initialSelection(labels.size),
             onConfirm = { selectedIndices ->
                 val owned = isOwned()
                 closeHost()
@@ -541,21 +551,21 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
         if (SshBossCredentials.isEncryptedVault(bytes)) {
             promptSshBossSecret(bytes, R.string.sshboss_backup_password) { secretText ->
                 if (!VaultSession.isCurrent(promptGeneration) || VaultSession.getKey() == null) return@promptSshBossSecret
-                finishSshBossImport(SshBossCredentials.importBytes(bytes, password = secretText))
+                finishSshBossImport(SshBossCredentials.importBytes(bytes, password = secretText), promptGeneration)
             }
         } else if (SshBossCredentials.needsSessionMasterKey(bytes)) {
             promptSshBossSecret(bytes, R.string.sshboss_master_key_prompt) { keyText ->
                 if (!VaultSession.isCurrent(promptGeneration) || VaultSession.getKey() == null) return@promptSshBossSecret
                 val keyBytes = keyText.toByteArray(java.nio.charset.StandardCharsets.US_ASCII)
                 try {
-                    finishSshBossImport(SshBossCredentials.importBytes(bytes, masterKeyBytes = keyBytes))
+                    finishSshBossImport(SshBossCredentials.importBytes(bytes, masterKeyBytes = keyBytes), promptGeneration)
                 } finally {
                     keyBytes.fill(0)
                 }
             }
         } else {
             try {
-                finishSshBossImport(SshBossCredentials.importBytes(bytes))
+                finishSshBossImport(SshBossCredentials.importBytes(bytes), promptGeneration)
             } catch (_: Exception) {
                 showVaultFeedback(R.string.sshboss_import_failed, promptGeneration)
             } finally {
@@ -573,61 +583,70 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
         view.showSshBossRead(request, getString(titleRes), dispose = { bytes.fill(0) }) { secret ->
             if (!view.ownsSshBossRead(request) || composeVaultView !== view ||
                 !VaultSession.isCurrent(generation) || VaultSession.getKey() == null) {
-                "The session changed. Close and reopen import."
+                com.fairuniversal.offlineotp.ui.portable.VaultSentences.controller.sshBossImportStale
             } else try {
                 onSubmitted(secret)
                 null
             } catch (_: Exception) {
                 // The shared form clears the submitted secret. Keep bytes for an explicit retry.
-                "Could not read the file. Check the password or master key and try again."
+                com.fairuniversal.offlineotp.ui.portable.VaultSentences.controller.sshBossReadFailed
             }
         }
     }
 
 
-    internal fun MainActivity.finishSshBossImport(incoming: ArrayList<Entry>) {
+    internal fun MainActivity.finishSshBossImport(incoming: ArrayList<Entry>, generation: Long) {
         val view = composeVaultView
         val current = adapter
-        val generation = VaultSession.generation()
-        val dispose = { incoming.forEach { it.destroy() }; incoming.clear() }
-        if (view == null || current == null || VaultSession.getKey() == null ||
+        val flow = com.fairuniversal.offlineotp.ui.portable.FileImportPreviewFlow(generation)
+        val dispose = { flow.close(); incoming.forEach { it.destroy() }; incoming.clear() }
+        if (view == null || current == null || !VaultSession.isCurrent(generation) || VaultSession.getKey() == null ||
             current.encryptionKey !== VaultSession.getKey()) { dispose(); return }
-        if (incoming.isEmpty()) {
+        if (incoming.isEmpty() || incoming.any { !it.isSshKey() && !it.isPassword() }) {
             dispose()
-            // Secret-protected input reports through its common retry form; plain input through
-            // the caller's shared page feedback. Never emit behind a still-open secret form.
+            // Protected input reports through its retry form; plain input through page feedback.
             throw IllegalArgumentException("No importable entries")
         }
         val request = Any()
-        val labels = incoming.map { "[${if (it.isSshKey()) "Key" else "Session"}] ${it.getLabel()}" }
+        var attached = false
+        val authority = object : com.fairuniversal.offlineotp.ui.portable.RestorePreviewAuthority {
+            override fun generation() = VaultSession.generation()
+            override fun authorized() = composeVaultView === view && adapter === current &&
+                (!attached || view.ownsSshBossImport(request)) && VaultSession.getKey() != null &&
+                current.encryptionKey === VaultSession.getKey()
+        }
+        val ticket = flow.beginRead(authority)
+        if (ticket == 0L || !flow.decoded(ticket, authority, incoming.size)) { dispose(); return }
+        val labels = incoming.map { com.fairuniversal.offlineotp.ui.portable.SshBossCandidatePresentation.label(
+            if (it.isSshKey()) "SSH_KEY" else "PASSWORD", it.getIssuer(), it.getLabel()) }
         view.showSshBossImport(request, labels, dispose) { selected ->
-            if (!view.ownsSshBossImport(request) || composeVaultView !== view || adapter !== current ||
-                !VaultSession.isCurrent(generation) || VaultSession.getKey() == null ||
-                current.encryptionKey !== VaultSession.getKey()) {
-                "The session changed. Close and reopen import."
-            } else if (selected.isEmpty() || selected.any { it !in incoming.indices }) {
-                "Select at least one key or session."
+            val words = com.fairuniversal.offlineotp.ui.portable.VaultSentences.controller
+            val indices = flow.beginInstall(authority, selected)
+            if (indices == null) {
+                if (flow.revoked) words.sshBossImportStale else words.sshBossImportSelectionMissing
             } else {
-                // The installer consumes its input, even on failure. Keep staged originals for retry.
+                // Storage consumes detached copies. Originals remain owned by this preview for
+                // explicit retry; the common owner decides whether retry is still admitted.
                 val chosen = ArrayList<Entry>()
-                try {
-                    incoming.forEachIndexed { index, entry -> if (index in selected) chosen.add(entry.detachedCopy()) }
+                val prepared = try {
+                    indices.forEach { chosen.add(incoming[it].detachedCopy()) }
+                    true
                 } catch (_: Exception) {
-                    chosen.forEach { it.destroy() }; chosen.clear()
+                    chosen.forEach { it.destroy() }; chosen.clear(); false
                 }
-                if (chosen.isEmpty()) "Could not prepare the selected entries. Reopen import."
+                val hasKeys = chosen.any { it.isSshKey() }
+                val result = if (prepared) try { current.importEntries(chosen) } catch (_: Exception) { null } else null
+                if (!flow.complete(authority, result != null, previewRetained = true)) words.sshBossImportStale
+                else if (result == null) words.sshBossImportFailed
                 else {
-                    val hasKeys = chosen.any { it.isSshKey() }
-                    val result = try { current.importEntries(chosen) } catch (_: Exception) { null }
-                    if (result != null) {
-                        showVaultFeedback(R.string.sshboss_import_success, generation)
-                        val category = if (hasKeys) EntryListPresentation.Category.SSH_KEYS else EntryListPresentation.Category.PASSWORDS
-                        adapter?.setCategory(category)
-                        null
-                    } else "Could not save the selected entries. Check storage and try again."
+                    showVaultFeedback(R.string.sshboss_import_success, generation)
+                    val category = if (hasKeys) EntryListPresentation.Category.SSH_KEYS else EntryListPresentation.Category.PASSWORDS
+                    current.setCategory(category)
+                    null
                 }
             }
         }
+        attached = true
     }
 
 
@@ -642,21 +661,21 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
         val selectionGeneration = VaultSession.generation()
         val request = Any()
         val labels = entries.map { entry ->
-            val kind = if (entry.isSshKey()) "Key" else "Session"
-            val host = entry.getIssuer()
-            if (host.isNotBlank()) "[$kind] ${entry.getLabel()} ($host)" else "[$kind] ${entry.getLabel()}"
+            com.fairuniversal.offlineotp.ui.portable.SshBossCandidatePresentation.label(
+                if (entry.isSshKey()) "SSH_KEY" else "PASSWORD", entry.getIssuer(), entry.getLabel())
         }
         view.showSshBossExport(request, labels) { selected, plainText, password, confirmation ->
             if (!view.ownsSshBossExport(request) || composeVaultView !== view ||
                 !VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) {
-                "The session changed. Close and reopen export."
-            } else if (selected.isEmpty() || selected.any { it !in entries.indices } ||
-                (!plainText && (password.isEmpty() || password != confirmation))) {
-                "Select entries and enter matching passwords, or explicitly choose plain text."
+                com.fairuniversal.offlineotp.ui.portable.VaultSentences.controller.sshBossExportStaleSelection
             } else {
-                val chosen = entries.filterIndexed { index, _ -> index in selected }
-                if (prepareSshBossExport(chosen, selectionGeneration, if (plainText) null else password)) null
-                else "Could not prepare the export. Check the entries and try again."
+                val error = com.fairuniversal.offlineotp.ui.portable.SshBossExportInput.validationError(
+                    selected.toList(), entries.indices.toSet(), plainText, password, confirmation)
+                if (error != null) error else {
+                    val chosen = entries.filterIndexed { index, _ -> index in selected }
+                    if (prepareSshBossExport(chosen, selectionGeneration, if (plainText) null else password)) null
+                    else com.fairuniversal.offlineotp.ui.portable.VaultSentences.controller.sshBossExportFailed
+                }
             }
         }
     }
@@ -1230,7 +1249,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
                                     if (outcome == null) {
                                         showVaultFeedback(R.string.google_import_save_failed, epoch)
                                     } else {
-                                        refreshTags()
+                                        refreshEntryProjection()
                                         showVaultFeedback(getString(R.string.google_import_finished,
                                             outcome.added, outcome.skipped), epoch)
                                     }
@@ -1360,7 +1379,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
                 EntryUsage.markImported(entry)
                 currentAdapter.addEntry(entry)
                 transferredToAdapter = true
-                refreshTags()
+                refreshEntryProjection()
             }
         } catch (_: Exception) {
             if (!transferredToAdapter) entry.destroy()

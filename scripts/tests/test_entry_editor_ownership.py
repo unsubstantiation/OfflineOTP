@@ -16,7 +16,7 @@ class EntryEditorOwnershipTest(unittest.TestCase):
                           'SharedManualEntryDialog(', 'EmailEntryDialog(', 'PasswordEntryDialog('):
             self.assertNotIn(forbidden, adapter)
         self.assertIn('onModeChanged = onModeChanged', adapter)
-        self.assertIn('onManageTags = onManageTags', adapter)
+        self.assertNotIn('onManageTags', adapter)
         self.assertIn('onDelete = onDelete', adapter)
 
     def test_common_owner_selects_all_three_forms_and_picker(self):
@@ -28,7 +28,7 @@ class EntryEditorOwnershipTest(unittest.TestCase):
             self.assertIn('EntryEditorSurfaceContent(EntryEditorSurface.' + kind + '(', router)
         self.assertIn('SharedThumbnailPickerContent(', owner)
         self.assertIn('strings = surface.pickerStrings', owner)
-        self.assertIn('onManageTags = if (surface.editActionsEnabled) surface.onManageTags else null', owner)
+        self.assertNotIn('onManageTags', owner)
         self.assertIn('onSwitchToUriImport = if (surface.switchesEnabled) surface.onSwitchToUriImport else null', owner)
         for platform in ('import android.', 'import java.', 'import com.fairuniversal.offlineotp.Utilities.'):
             self.assertNotIn(platform, owner)

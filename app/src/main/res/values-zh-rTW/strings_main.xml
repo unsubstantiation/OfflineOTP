@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">掃描 QR-Code</string>
     <string name="button_save">儲存</string>
-    <string name="button_new_tag">新標籤</string>
-    <string name="button_all_tags">所有標籤</string>
-    <string name="button_no_tags">無標籤</string>
     <string name="button_qr_from_image">從圖片而來的 QR code</string>
     <string name="button_accept">接受</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">發行者</string>
     <string name="label_label">標籤</string>
     <string name="label_algorithm">演算法</string>
-    <string name="label_tags">標籤</string>
     <string name="label_advanced">進階選單</string>
     <!-- Drawer -->
-    <string name="drawer_open">顯示標籤</string>
-    <string name="drawer_close">隱藏標籤</string>
     <!-- Menu -->
     <string name="menu_main_about">關於</string>
     <string name="menu_main_backup">備份</string>

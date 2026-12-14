@@ -2,7 +2,10 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.HardwareOathClient
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.ui.portable.HardwareSeedCopyFlow
+import com.fairuniversal.offlineotp.ui.portable.HardwareSeedCopyStage
+import com.fairuniversal.offlineotp.ui.portable.HardwareSeedCopyOutcome
+import com.fairuniversal.offlineotp.ui.portable.HardwareCommandAuthority
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.domain.OperationHandoff
 import com.fairuniversal.offlineotp.domain.AccountName
@@ -13,21 +16,19 @@ import java.util.concurrent.Executor
 class DesktopHardwareCopy(private val state: DesktopVaultState, private val worker: Executor,
     private val dispatch: (Runnable) -> Unit, private val changed: () -> Unit,
     private val copy: (CharArray?, Entry, HardwareKeyManager.CancelToken) -> HardwareKeyManager.Result<Unit>) {
-    enum class Status { SELECT, CONFIRM, WRITING, COPIED, FAILED, NO_KEY }
     /** Why the picker did or did not open; the host copies the phone's message for the empty case. */
     enum class OpenResult { OPENED, NOTHING_TO_COPY, REFUSED }
     private companion object {
         /** Host copy for a vault entry that carries neither an issuer nor a label. */
         const val UNNAMED = "Unnamed account"
     }
-    class Request internal constructor(internal val entries: List<Entry>) {
+    class Request internal constructor(internal val entries: List<Entry>, internal val generation: Long) {
+        internal val flow = HardwareSeedCopyFlow(generation, entries.size)
         val labels = entries.map {
             AccountName.forCopy(it.getIssuer(), it.getLabel(), it.getType().toString(), UNNAMED)
         }
-        var selected = -1
-            internal set
-        var status = Status.SELECT
-            internal set
+        val selected: Int get() = flow.selected
+        val status: HardwareSeedCopyStage get() = flow.phase
     }
     /** One copy: the native cancel token plus the shared one-shot entry/PIN handoff. */
     private class Work(entry: Entry, pin: CharArray) {
@@ -41,7 +42,7 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
         private set
     private var work: Work? = null
     private var closed = false
-    private fun current(request: Request) = !closed && !state.isLocked && pending === request
+    private fun current(request: Request) = !closed && !state.isLocked && pending === request && state.generation == request.generation
     /**
      * Opens the picker. The phone has always refused to present an empty one (`hardware_no_candidates`
      * says no compatible TOTP or HOTP account exists); this form opened a dialog with nothing in it,
@@ -52,15 +53,14 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
         if (closed || state.isLocked || pending != null) return OpenResult.REFUSED
         val candidates = state.entries().filter { HardwareOathClient.canCopy(it) }
         if (candidates.isEmpty()) return OpenResult.NOTHING_TO_COPY
-        pending = Request(candidates); changed()
+        pending = Request(candidates, state.generation); changed()
         return OpenResult.OPENED
     }
     fun select(request: Request, index: Int, active: () -> Boolean): Boolean {
-        if (!current(request) || request.status != Status.SELECT || !active() || !current(request)) return false
-        val entry = request.entries.getOrNull(index) ?: return false
-        if (!state.containsEntry(entry)) return false
-        request.selected = index; request.status = Status.CONFIRM; changed(); return true
+        if (!request.flow.select(authority(request, active, index), index)) return false
+        changed(); return true
     }
+
     /**
      * Cancels the pending copy and closes the form. Returns the warning when a write was already in
      * flight: cancelling cannot undo a credential the key may already have received. The Android
@@ -69,48 +69,60 @@ class DesktopHardwareCopy(private val state: DesktopVaultState, private val work
      */
     fun dismiss(request: Request): String? {
         if (pending !== request) return null
-        val writing = work != null
+        val warning = request.flow.close(VaultSentences.hardware)
         work?.cancel(); work = null; pending = null; changed()
-        return if (writing) VaultSentences.hardware.seedUncertain else null
+        return warning
     }
     fun close() { closed = true; pending?.let(::dismiss) }
     fun submit(request: Request, pin: CharArray, active: () -> Boolean): Boolean {
-        if (!current(request) || request.status != Status.CONFIRM || pin.size > InputPolicy.MAX_TEXT_CHARS || !active() || !current(request)) {
-            pin.fill(' '); return false
+        val authority = authority(request, active, request.selected)
+        if (!request.flow.beginWrite(authority, pin.size, true)) {
+            pin.fill(' ')
+            val selected = request.entries.getOrNull(request.selected)
+            if (current(request) && request.status == HardwareSeedCopyStage.CONFIRM &&
+                (selected == null || !state.containsEntry(selected) || !HardwareOathClient.canCopy(selected))) dismiss(request)
+            return false
         }
         val source = request.entries.getOrNull(request.selected)
-        if (source == null || !state.containsEntry(source) || !HardwareOathClient.canCopy(source)) {
-            pin.fill(' '); dismiss(request); return false
-        }
+        if (source == null) { pin.fill(' '); dismiss(request); return false }
         val detached = try { source.detachedCopy() } catch (_: Exception) {
-            pin.fill(' '); request.status = Status.FAILED; changed(); return false
+            pin.fill(' '); request.flow.complete(authority, HardwareSeedCopyOutcome.UNCERTAIN); changed(); return false
         }
-        if (!active() || !current(request)) { detached.destroy(); pin.fill(' '); return false }
-        val task = Work(detached, pin); work = task; request.status = Status.WRITING; changed()
+        if (!request.flow.start(authority)) { detached.destroy(); pin.fill(' '); return false }
+        val task = Work(detached, pin); work = task; changed()
         try {
             worker.execute {
                 val input = task.handoff.take() ?: return@execute
                 val result = try {
-                    if (task.token.isCanceled() || state.isLocked) HardwareKeyManager.Result.Canceled
+                    if (task.token.isCanceled() || state.isLocked || state.generation != request.generation) HardwareKeyManager.Result.Canceled
                     else copy(input.second, input.first, task.token)
                 } catch (_: Exception) { HardwareKeyManager.Result.Failed }
                 finally { input.first.destroy(); input.second.fill(' ') }
                 try { dispatch(Runnable {
-                    if (current(request) && work === task && active() && current(request)) {
+                    if (current(request) && work === task) {
                         work = null
-                        request.status = when (result) {
-                            is HardwareKeyManager.Result.Ok -> Status.COPIED
-                            HardwareKeyManager.Result.NoKey -> Status.NO_KEY
-                            else -> Status.FAILED
-                        }
-                        changed()
+                        request.flow.complete(authority, when (result) {
+                            is HardwareKeyManager.Result.Ok -> HardwareSeedCopyOutcome.COPIED
+                            HardwareKeyManager.Result.NoKey -> HardwareSeedCopyOutcome.NO_KEY
+                            else -> HardwareSeedCopyOutcome.UNCERTAIN
+                        })
+                        if (current(request)) changed()
                     }
                 }) } catch (_: Exception) { task.cancel() }
             }
         } catch (_: Exception) {
             task.cancel()
-            if (current(request) && work === task) { work = null; request.status = Status.FAILED; changed() }
+            if (current(request) && work === task) { work = null; request.flow.complete(authority, HardwareSeedCopyOutcome.UNCERTAIN); changed() }
         }
         return true
     }
+    private fun authority(request: Request, active: () -> Boolean, index: Int) = object : HardwareCommandAuthority {
+        override fun generation() = state.generation
+        private fun eligible(): Boolean {
+            val source = request.entries.getOrNull(index) ?: return false
+            return current(request) && state.containsEntry(source) && HardwareOathClient.canCopy(source)
+        }
+        override fun authorized() = eligible() && active() && eligible()
+    }
+
 }

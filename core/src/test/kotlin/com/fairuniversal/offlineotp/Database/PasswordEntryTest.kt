@@ -70,9 +70,9 @@ class PasswordEntryTest {
 
     @Test fun tabsFilterSearchAndRejectStaleResults() {
         val list = EntryList()
-        val otp = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Site", "alice", TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
-        val note = Entry(Entry.OTPType.NOTE, "secret", "", "note", arrayListOf())
-        val key = Entry.sshKey("public", "", "", "key", arrayListOf())
+        val otp = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Site", "alice", TokenCalculator.HashAlgorithm.SHA1)
+        val note = Entry(Entry.OTPType.NOTE, "secret", "", "note")
+        val key = Entry.sshKey("public", "", "", "key")
         val password = PasswordImport.prepare(csv, "x.csv", PasswordImport.Mode.INDIVIDUAL).single()
         val archive = PasswordImport.prepare(csv, "x.csv", PasswordImport.Mode.ARCHIVE).single()
         val entries = listOf(otp, note, key, password, archive)

@@ -9,13 +9,13 @@ import org.junit.Test
 class EmailEntryInputTest {
     private fun input() = EmailEntryInput(address = "alice@example.com", incomingHost = "imap.example.com",
         outgoingHost = "smtp.example.com", incomingUser = "alice", outgoingUser = "smtp-alice",
-        incomingPassword = " incoming secret ", outgoingPassword = " outgoing secret ", tags = "work\n work \nmail")
+        incomingPassword = " incoming secret ", outgoingPassword = " outgoing secret ")
 
     @Test fun createsIndependentAccountAndIdentityAndRoundTripsFairEmail() {
         val entry = input().build()
         try {
             assertTrue(entry.isEmail())
-            assertEquals(listOf("work", "mail"), entry.getTags())
+            assertEquals(false,entry.toJSON().has("tags"))
             val account = entry.getEmailAccount()
             assertEquals("alice@example.com", account.name)
             assertEquals(" incoming secret ", account.account.getString("password"))
@@ -40,7 +40,6 @@ class EmailEntryInputTest {
             valid.copy(incomingEncryption = -1), valid.copy(outgoingEncryption = 3),
             valid.copy(incomingPassword = "x".repeat(EmailMaterial.MAX_CREDENTIAL_CHARS + 1)),
             valid.copy(outgoingUser = "x".repeat(EmailMaterial.MAX_CREDENTIAL_CHARS + 1)),
-            valid.copy(tags = (0..32).joinToString("\n")), valid.copy(tags = "x".repeat(129)),
             valid.copy(name = "x".repeat(1025)))
         invalid.forEach { value ->
             var rejected = false

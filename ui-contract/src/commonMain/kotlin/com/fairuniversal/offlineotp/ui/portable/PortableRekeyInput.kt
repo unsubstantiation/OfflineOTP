@@ -2,8 +2,8 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /** Same admission for presentation and direct capability callers. No submitted values enter errors. */
 object PortableRekeyInput {
-    const val MIN_PASSWORD_CHARS = 8
-    const val MAX_PASSWORD_CHARS = 1024
+    const val MIN_PASSWORD_CHARS = PortableInputBounds.MIN_PASSWORD_CHARS
+    const val MAX_PASSWORD_CHARS = PortableInputBounds.MAX_TEXT_CHARS
 
     /** English defaults, for a caller that has no host value to hand in (the Swift bridge among them). */
     fun recoveryMessage(): String = recoveryMessage(VaultControllerStrings())

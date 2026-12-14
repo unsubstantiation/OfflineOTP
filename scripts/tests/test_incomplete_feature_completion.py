@@ -140,27 +140,14 @@ class IosTagChipsShowCountsTest(unittest.TestCase):
         self.list_view = IOS_LIST.read_text(encoding="utf-8")
         self.store = (ROOT / "ios/App/Sources/VaultStore.swift").read_text(encoding="utf-8")
 
-    def test_the_chip_title_comes_from_the_shared_counts(self):
-        self.assertIn("store.tags(for: store.category)", self.list_view)
-        self.assertIn("store.tagCounts(for: store.category)[tag]", self.list_view)
-        # The page decorates the chip from the shared count format now, so the phone's own
-        # `if (count) "$tag ($count)" else tag` and the iPhone's read the same rule.
-        self.assertIn("strings.countText(tag.label, tag.count)",
-                      (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text())
-
-    def test_the_counts_count_each_entry_once_per_tag(self):
-        self.assertIn("public func tagCounts(for category: EntryCategory) -> [String: Int]", self.store)
-        self.assertIn("SharedEntryListAdapter.tagCounts(entries, category: category)", self.store)
+    def test_retired_tag_counts_have_no_host_or_policy_api(self):
         policy = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryListPolicy.kt").read_text()
-        self.assertIn("for (tag in unique(row.metadata.tags))", policy)
-        self.assertIn("counts[key] = (counts[key] ?: 0) + 1", policy)
+        for source in (self.list_view, self.store, policy):
+            for retired in ("tagCounts(", "store.tags(", "metadata.tags"):
+                self.assertNotIn(retired, source)
 
-    def test_the_decoration_matches_the_other_clients(self):
-        # The native CheckedTextView row is retired; the counts decoration lives in the shared
-        # tags dialog now, which draws it for every Compose client.
-        dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TagsDialog.kt")\
-            .read_text(encoding="utf-8")
-        self.assertIn('val label = if (count != null) "$tag ($count)" else tag', dialog)
+    def test_standalone_tag_editor_is_removed(self):
+        self.assertFalse((ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TagsDialog.kt").exists())
 
 
 class AndroidBiometricWordingIsTranslatableTest(unittest.TestCase):

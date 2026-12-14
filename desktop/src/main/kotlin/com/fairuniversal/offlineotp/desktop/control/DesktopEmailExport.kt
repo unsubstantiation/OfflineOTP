@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.desktop.storage.ExclusiveExportFile
-import com.fairuniversal.offlineotp.domain.AccountName
 import java.io.File
 import java.util.concurrent.Executor
 
@@ -19,7 +18,8 @@ class DesktopEmailExport(state: DesktopVaultState, worker: Executor,
         val candidates = state.entries()
             .filter { it.isEmail() }
             .map { entry ->
-                ExportCandidate(entry.getListId(), AccountName.of(entry.getIssuer(), entry.getLabel(), "Email account"))
+                ExportCandidate(entry.getListId(), com.fairuniversal.offlineotp.ui.portable.CredentialExportChecklist.label(
+                    "fairEmailExportSelect", entry.getIssuer(), entry.getLabel()))
             }
         return openSelection(candidates)
     }
@@ -31,9 +31,7 @@ class DesktopEmailExport(state: DesktopVaultState, worker: Executor,
         val entries = state.entries().filter {
             it.isEmail() && (chosenIds == null || it.getListId() in chosenIds)
         }
-        val bytes = try { EmailAccounts.exportBackup(entries) } catch (_: Exception) {
-            return preparationFailed(request)
-        }
+        val bytes = preparePayload(request, active) { EmailAccounts.exportBackup(entries) } ?: return false
         request.count = entries.size
         return beginWrite(request, bytes, target, active)
     }

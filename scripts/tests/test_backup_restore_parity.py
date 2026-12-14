@@ -36,12 +36,21 @@ class RestoreWorkflowParityTest(unittest.TestCase):
             "ios": read(IOS_APP / "VaultStore.swift"),
         }
         for host, source in hosts.items():
-            self.assertIn("RestoreWorkflow()", source, host)
-            for step in ("workflow.start(", "workflow.decoded(", "workflow.confirm(",
-                         "workflow.beginInstall(", "workflow.installed("):
-                self.assertIn(step, source, f"{host} must run {step}")
-            # A host that keeps its own phase/failure enum is re-deciding the workflow.
+            if host == "ios":
+                self.assertIn("RestorePreviewFlow(generation:", source)
+                self.assertIn("FirstRunRestoreExecution().execute(port: port)", source)
+                self.assertIn("SharedFirstRunRestorePort(generation:", source)
+                self.assertIn("pending.flow.beginInstall(", source)
+                self.assertIn("pending.flow.complete(", source)
+            else:
+                self.assertIn("RestoreWorkflow()", source, host)
+                for step in ("workflow.start(", "workflow.decoded(", "workflow.confirm(",
+                             "workflow.beginInstall(", "workflow.installed("):
+                    self.assertIn(step, source, f"{host} must run {step}")
             self.assertNotIn("RestorePhase.", source, f"{host} must not own restore phases")
+        executor = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/FirstRunRestoreExecution.kt")
+        for step in ("workflow.start(", "workflow.decoded(", "workflow.confirm(", "workflow.beginInstall(", "workflow.installed("):
+            self.assertIn(step, executor)
 
     def test_every_host_merges_with_the_shared_rule(self):
         for host, path in (("android", APP / "Utilities/VaultRestoreOperation.kt"),

@@ -84,9 +84,8 @@ class IosPlanTest(unittest.TestCase):
         policy = (CORE / "Utilities/InputPolicy.kt").read_text(encoding="utf-8")
         for name, value in (("MAX_ENTRIES", 2000), ("MAX_NOTE_CHARACTERS", 200),
                             ("MAX_SECRET_BYTES", 2048), ("MAX_TEXT_CHARS", 1024),
-                            ("MAX_TAGS", 32), ("MAX_TAG_CHARS", 128),
                             ("MAX_PERIOD_SECONDS", 86400)):
-            if name in ("MAX_TEXT_CHARS", "MAX_TAGS", "MAX_TAG_CHARS"):
+            if name in ("MAX_TEXT_CHARS",):
                 self.assertIn(f"const val {name} = com.fairuniversal.offlineotp.domain.EntryMetadata.{name}", policy)
                 domain = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryMetadata.kt"
                 self.assertIn(f"const val {name} = {value}", domain.read_text(encoding="utf-8"))
@@ -96,7 +95,7 @@ class IosPlanTest(unittest.TestCase):
         self.assertEqual(200, constant("Utilities/InputPolicy.kt", "MAX_NOTE_CHARACTERS"))
         # The table repeats the numbers a Swift validator has to enforce.
         for value in ("2000", "200 Unicode code points", "2048 bytes", "1024 characters",
-                      "32 tags", "86400", "1 – 9"):
+                      "86400", "1 – 9"):
             self.assertIn(value, PLAN, f"the plan must state {value}")
 
     def test_token_rules_match_the_calculator(self):

@@ -19,7 +19,6 @@ class IosPreferencesCodec {
         PreferenceRule("ui_card_layout", "STRING"),
         PreferenceRule("ui_label_display", "STRING"),
         PreferenceRule("ui_label_size_sp", "INTEGER"),
-        PreferenceRule("ui_tag_functionality", "STRING"),
         PreferenceRule("ui_hide_issuer", "BOOLEAN"),
         PreferenceRule("ui_show_prev_token", "BOOLEAN"),
         PreferenceRule("ui_show_individual_timeouts", "BOOLEAN"),
@@ -34,9 +33,8 @@ class IosPreferencesCodec {
         PreferenceRule("ui_relock_background", "BOOLEAN"),
         PreferenceRule("ui_backup_append_date_time", "BOOLEAN"),
         PreferenceRule("ui_split_group_size", "INTEGER"),
-        PreferenceRule("ui_search_includes", "STRING_SET"),
-        PreferenceRule("ui_selected_tags", "STRING_SET"),
-        PreferenceRule("ui_untagged_selected", "BOOLEAN"))
+        PreferenceRule("ui_search_includes", "STRING_SET")
+    )
     val deviceBound: List<String> get() = listOf("biometric_unlock", "ui_used_tokens_shown", "auth_method", "encryption",
         "auth_kdf", "auth_credentials", "auth_salt", "auth_iterations", "auth_memory_kib", "auth_parallelism")
     fun kind(key: String): String? = catalog.firstOrNull { it.key == key }?.kind

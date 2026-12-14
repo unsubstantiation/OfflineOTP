@@ -65,7 +65,7 @@ class CardWordingGuardTest(unittest.TestCase):
 
     def test_the_apple_host_passes_the_counter_and_not_a_sentence(self):
         host = APPLE_HOST.read_text()
-        self.assertIn('let counterLabel: String = (revealed && entry.kind == .hotp) ? "\\(entry.counter)" : ""',
+        self.assertIn('let counterLabel = VaultCardPolicy.shared.counterLabel(kind: kind, counter: entry.counter, revealed: revealed)',
                       host)
         self.assertNotIn('"Counter: \\(entry.counter)"', host,
                          "the Apple host is building the line itself again")

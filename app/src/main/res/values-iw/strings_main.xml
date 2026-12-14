@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">סרוק קוד-QR</string>
     <string name="button_save">שמור</string>
-    <string name="button_new_tag">תג חדש</string>
-    <string name="button_all_tags">כל התוויות</string>
-    <string name="button_no_tags">ללא תגיות</string>
     <string name="button_qr_from_image">קוד QR מתמונה</string>
     <string name="button_accept">Accept</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">מנפיק</string>
     <string name="label_label">תווית</string>
     <string name="label_algorithm">אלגוריתם</string>
-    <string name="label_tags">תגים</string>
     <string name="label_advanced">אפשרויות מתקדמות</string>
     <!-- Drawer -->
-    <string name="drawer_open">הצג תגיות</string>
-    <string name="drawer_close">הסתר תגיות</string>
     <!-- Menu -->
     <string name="menu_main_about">אודות</string>
     <string name="menu_main_backup">גיבוי</string>

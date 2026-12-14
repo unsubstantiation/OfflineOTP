@@ -40,13 +40,6 @@ class EntryMutationCodec {
         } finally { original.destroy() }
     }
 
-    /** Exact tag patch; form cleaning is separate. Never normalize or discard stored metadata. */
-    fun setTags(document: String, tags: List<String>): EntryMutationResult = change(document) { _, fields ->
-        if (tags.size > EntryMetadata.MAX_TAGS || tags.any { it.length > EntryMetadata.MAX_TAG_CHARS })
-            return@change EntryMutationFailure.INVALID_DOCUMENT
-        fields["tags"] = EntryArray(tags.map { EntryText(it) })
-        null
-    }
     /** Presentation resolves/validates artwork names; the complete record is validated here. */
     fun setThumbnail(document: String, resolvedName: String): EntryMutationResult = change(document) { _, fields ->
         fields["thumbnail"] = EntryText(resolvedName)
@@ -54,7 +47,7 @@ class EntryMutationCodec {
     }
     /** Patch only the OTP parameter; preserve the original secret, usage, artwork and extensions. */
     fun setPin(document: String, pin: String): EntryMutationResult = change(document) { record, fields ->
-        if (record.parameters.kind != EntryRecordKind.MOTP || pin.length > EntryMetadata.MAX_TAG_CHARS)
+        if (record.parameters.kind != EntryRecordKind.MOTP || pin.length > OtpInputLimits.MAX_PIN_CHARS)
             return@change EntryMutationFailure.INVALID_DOCUMENT
         if (pin.isEmpty()) fields.remove("pin") else fields["pin"] = EntryText(pin)
         null

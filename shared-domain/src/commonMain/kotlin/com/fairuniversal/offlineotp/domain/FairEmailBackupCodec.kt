@@ -54,7 +54,7 @@ class FairEmailBackupCodec {
                 require(identities.size in 1..128 && identities.all { it is EntryObject })
                 val primary = identities.indexOfFirst { ((it as EntryObject)["primary"] as? EntryBoolean)?.value == true }.let { if (it < 0) 0 else it }
                 val ordered = listOf(identities[primary]) + identities.filterIndexed { index, _ -> index != primary }
-                val result = EntryDraftCodec().email(account.json(), EntryArray(ordered).json(), emptyList(), "Default", now)
+                val result = EntryDraftCodec().email(account.json(), EntryArray(ordered).json(), "Default", now)
                 val json = result.json ?: throw IllegalArgumentException()
                 budget += EntryDocumentCodec.utf8Size(json) + 1L
                 require(budget <= EntryDocumentCodec.MAX_BYTES)

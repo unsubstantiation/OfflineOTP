@@ -32,6 +32,19 @@ class PortableVaultController {
 
     val navigation = PortableSurfaceNavigation()
     private var draft: Map<String, String> = emptyMap()
+    private class RetainedEditor(val key: String, val child: String, val generation: Long, val values: Map<String, String>) {
+        override fun toString() = "RetainedEditor(redacted)"
+    }
+    private var retainedEditor: RetainedEditor? = null
+    val activeEditorKind: EntryEditKind? get() = when {
+        navigation.key == VaultSurfaceKeys.EDITOR -> EntryEditKind.MANUAL
+        navigation.key.startsWith("passwordEdit:") -> EntryEditKind.PASSWORD
+        navigation.key == VaultSurfaceKeys.EMAIL_EDIT -> EntryEditKind.EMAIL_ACCOUNT
+        navigation.key == VaultSurfaceKeys.EMAIL_SETTINGS_EDIT -> EntryEditKind.EMAIL_CONNECTIONS
+        navigation.key == VaultSurfaceKeys.EMAIL_PASSWORD_EDIT -> EntryEditKind.EMAIL_CREDENTIALS
+        else -> null
+    }
+
     private var pending: PortableSubmitRequest? = null
     private var filePreviewPassword: String? = null
     private var filePreviewReady = false
@@ -52,6 +65,9 @@ class PortableVaultController {
         pending = null
         submitError = ""
     }
+
+    internal fun ownsSubmission(request: PortableSubmitRequest): Boolean = pending === request &&
+        navigation.key == request.surface && navigation.generation == request.generation
 
     private fun acceptCompletion(request: PortableSubmitRequest, sessionGeneration: Long, authorized: Boolean): Boolean {
         if (pending !== request) return false
@@ -140,40 +156,6 @@ class PortableVaultController {
         return PortableSubmitCompletion(true, false, submitError)
     }
 
-    fun tagsSurface(entryTags: List<List<String>>): PortableSurfaceState =
-        operations().tags(entryTags, draft).copy(
-            busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressSaving else strings.actionSave
-        )
-
-    fun beginTags(entryIndex: Long, entryMatches: Boolean, sessionGeneration: Long,
-                  authorized: Boolean): PortableTagsRequest? {
-        if (submitting) return null
-        submitError = ""
-        if (!authorized || navigation.key != "tagEdit" || navigation.generation != sessionGeneration) {
-            submitError = strings.vaultLockedOrBackgrounded
-            return null
-        }
-        val raw = draft["tags"]
-        if (entryIndex < 0 || !entryMatches || raw == null) {
-            submitError = strings.tagsNothingSelected
-            return null
-        }
-        // Match comma/newline splitting. Keep whitespace and duplicates for the domain tag validator.
-        val tags = raw.split(',', '\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029').filter { it.isNotEmpty() }
-        return PortableTagsRequest(entryIndex, tags, sessionGeneration).also { pending = it }
-    }
-
-    fun completeTags(request: PortableTagsRequest, saved: Boolean, safeError: String?,
-                     sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
-        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
-        if (saved) {
-            close()
-            return PortableSubmitCompletion(true, true, strings.tagsUpdated)
-        }
-        submitError = safeError ?: strings.tagsSaveFailed
-        return PortableSubmitCompletion(true, false, submitError)
-    }
-
     fun deleteSurface(issuer: String?, label: String): PortableSurfaceState =
         operations().deleteEntry(issuer, label).copy(
             busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressRemoving else strings.actionDelete
@@ -254,24 +236,37 @@ class PortableVaultController {
         busy = submitting, message = submitError, confirmLabel = if (submitting) strings.progressExporting else strings.actionExport
     )
 
-    fun beginBackupExport(sessionGeneration: Long, authorized: Boolean): PortableBackupExportRequest? {
-        if (submitting) return null
+    private fun backupExportAllowed(sessionGeneration: Long, authorized: Boolean): Boolean {
+        if (submitting) return false
         submitError = ""
-        if (!authorized || navigation.key != "backupExportDialog" || navigation.generation != sessionGeneration) {
+        if (!authorized || navigation.key != VaultSurfaceKeys.BACKUP_EXPORT_DIALOG || navigation.generation != sessionGeneration) {
             submitError = strings.vaultLockedOrBackgrounded
-            return null
+            return false
         }
+        return true
+    }
+
+    fun beginBackupExport(sessionGeneration: Long, authorized: Boolean): PortableBackupExportRequest? {
+        if (!backupExportAllowed(sessionGeneration, authorized)) return null
         val password = draft["backupPassword"].orEmpty()
-        if (password.isEmpty()) {
-            submitError = strings.backupPasswordMissing
+        EncryptedExportInput.validationError(password, draft["backupConfirm"].orEmpty(), strings)?.let {
+            submitError = it
             return null
         }
-        if (password != draft["backupConfirm"].orEmpty()) {
-            submitError = strings.backupPasswordMismatch
+        draft = draft - setOf("backupPassword", "backupConfirm", "migrationPassword")
+        return PortableBackupExportRequest(password, sessionGeneration, BackupExportMode.PASSWORD).also { pending = it }
+    }
+
+    fun beginBackupSnapshot(migrating: Boolean, sessionGeneration: Long, authorized: Boolean): PortableBackupExportRequest? {
+        if (!backupExportAllowed(sessionGeneration, authorized)) return null
+        val password = if (migrating) draft["migrationPassword"].orEmpty() else null
+        draft = draft - setOf("backupPassword", "backupConfirm", "migrationPassword")
+        if (password != null) EncryptedExportInput.validationError(password, password, strings)?.let {
+            submitError = it
             return null
         }
-        draft = draft - setOf("backupPassword", "backupConfirm")
-        return PortableBackupExportRequest(password, sessionGeneration).also { pending = it }
+        return PortableBackupExportRequest(password, sessionGeneration,
+            if (migrating) BackupExportMode.MIGRATE_VAULT_COPY else BackupExportMode.FULL_VAULT_COPY).also { pending = it }
     }
 
     /** A successful completion permits offering the encrypted result to a file/share capability.
@@ -279,8 +274,20 @@ class PortableVaultController {
      */
     fun completeBackupExport(request: PortableBackupExportRequest, generated: Boolean, safeError: String?,
                              sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
-        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
-        if (generated) {
+        if (pending !== request) return PortableSubmitCompletion(false, false, "")
+        val allowed = authorized
+        val accepted = request.flow.complete(object : BackupExportAuthority {
+            override fun generation() = sessionGeneration
+            override fun authorized() = allowed && ownsSubmission(request)
+        }, if (generated) null else EncryptedBackupExportFailure.EXPORT)
+        val succeeded = accepted && request.flow.succeeded
+        if (!accepted) {
+            resetSubmission()
+            return PortableSubmitCompletion(false, false, "")
+        }
+        request.discard()
+        pending = null
+        if (succeeded) {
             close()
             return PortableSubmitCompletion(true, true, "")
         }
@@ -531,7 +538,7 @@ class PortableVaultController {
         var counter = 0L
         val pin = if (pinEdit) draft["pin"] else null
         if (pinEdit) {
-            if (pin == null || pin.length > PortableInputBounds.MAX_TAG_CHARS) {
+            if (pin == null || pin.length > PortableInputBounds.MAX_PIN_CHARS) {
                 submitError = strings.pinSaveFailed
                 return null
             }
@@ -619,12 +626,13 @@ class PortableVaultController {
         submitError = ""
         val candidates = sshBossImportCandidates
         val indices = draft["selectedIndices"].orEmpty().split(',').map { it.toIntOrNull() }
+        val selected = candidates?.let { ImportSelectionPolicy.indices(indices, it.size) }
         if (!acceptsSshBossSource(sessionGeneration, authorized) || candidates == null || candidateCount != candidates.size.toLong() ||
-            indices.any { it == null || it !in candidates.indices } || indices.distinct().size != indices.size) {
+            selected == null) {
             submitError = strings.sshBossImportSelectionMissing
             return null
         }
-        return PortableSshBossImportRequest(indices.map { it.toString() }, sessionGeneration).also { pending = it }
+        return PortableSshBossImportRequest(selected.map { it.toString() }, sessionGeneration).also { pending = it }
     }
 
     fun completeSshBossImport(request: PortableSshBossImportRequest, saved: Boolean, addedCount: Long, safeError: String?,
@@ -672,14 +680,11 @@ class PortableVaultController {
             return null
         }
         val indices = draft["selectedIndices"].orEmpty().split(',').map { it.toIntOrNull() }
-        if (indices.any { it == null || snapshot.candidates.none { candidate -> candidate.index == it } || it.toString() !in eligibleIndices } ||
-            indices.distinct().size != indices.size) {
-            submitError = strings.sshBossExportSelectionMissing
-            return null
-        }
         val plain = draft["sshBossPlain"] == "true"
-        if (!plain && (password.isEmpty() || password.length > PortableInputBounds.MAX_TEXT_CHARS || password != confirmation)) {
-            submitError = if (password != confirmation) strings.exportPasswordMismatch else strings.exportPasswordInvalid
+        val eligible = snapshot.candidates.map { it.index }.toSet().intersect(eligibleIndices.mapNotNull { it.toIntOrNull() }.toSet())
+        val error = SshBossExportInput.validationError(indices, eligible, plain, password, confirmation, strings)
+        if (error != null) {
+            submitError = error
             return null
         }
         return PortableSshBossExportRequest(indices.map { it.toString() }, currentRevision, sessionGeneration, plain,
@@ -703,7 +708,8 @@ class PortableVaultController {
         require(choices.all { it.entryIndex >= 0 } && choices.map { it.entryIndex }.distinct().size == choices.size)
         open(operation, generation, false)
         emailExport = PortableEmailExportSnapshot(operation, choices.toList(), revision)
-        draft = mapOf("selectedIndices" to choices.joinToString(",") { it.entryIndex.toString() })
+        draft = mapOf("selectedIndices" to CredentialExportChecklist.initialSelection(choices.size)
+            .joinToString(",") { choices[it].entryIndex.toString() })
     }
 
     fun emailExportSurface(): PortableSurfaceState {
@@ -733,6 +739,22 @@ class PortableVaultController {
         }
         return PortableEmailExportRequest(snapshot.operation, indices.map { it.toString() }, currentRevision,
             sessionGeneration).also { pending = it }
+    }
+
+    /** Selection is not serialization or disclosure consent. Consume the selection capability and
+     * transfer it to the common, revision-bound plaintext confirmation owner before native reads. */
+    fun confirmEmailExportSelection(request: PortableEmailExportRequest, currentRevision: Long,
+                                    sessionGeneration: Long, authorized: Boolean): PlaintextExportConsent? {
+        if (!acceptCompletion(request, sessionGeneration, authorized)) return null
+        if (currentRevision != request.revision) {
+            submitError = strings.sshBossExportStale
+            return null
+        }
+        val consent = PlaintextExportConsent(
+            if (request.operation == "fairEmailExportSelect") PlaintextExportKind.EMAIL else PlaintextExportKind.THUNDERBIRD,
+            sessionGeneration, currentRevision, request.indices.size)
+        close()
+        return consent
     }
 
     fun completeEmailExport(request: PortableEmailExportRequest, generated: Boolean, safeError: String?, currentRevision: Long,
@@ -895,8 +917,7 @@ class PortableVaultController {
             if (values["secret"].isNullOrBlank()) { submitError = strings.entrySecretRequired; return null }
         }
         val fields = values.filterKeys { it in ENTRY_FIELDS }
-        val tags = values["tags"].orEmpty().split(',', '\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')
-        return PortableEntryRequest(!editing, entryIndex, kind, fields, tags, values["thumbnail"].orEmpty().trim(),
+        return PortableEntryRequest(!editing, entryIndex, kind, fields, values["thumbnail"].orEmpty().trim(),
             sessionGeneration).also { pending = it }
     }
 
@@ -946,8 +967,7 @@ class PortableVaultController {
             submitError = strings.emailFieldsInvalid
             return null
         }
-        val tags = draft["tags"].orEmpty().split(',', '\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')
-        return PortableEmailAccountRequest(!editing, entryIndex, fields, tags, draft["thumbnail"].orEmpty().trim(),
+        return PortableEmailAccountRequest(!editing, entryIndex, fields, draft["thumbnail"].orEmpty().trim(),
             sessionGeneration).also { pending = it }
     }
 
@@ -1109,7 +1129,7 @@ class PortableVaultController {
         }
         val input = initial.copy(issuer = values["issuer"] ?: initial.issuer,
             label = values["label"] ?: initial.label, hiddenLabel = values["hiddenLabel"] ?: initial.hiddenLabel,
-            tags = values["tags"] ?: initial.tags, thumbnail = values["thumbnail"] ?: initial.thumbnail,
+            thumbnail = values["thumbnail"] ?: initial.thumbnail,
             account = fields(initial.account, "acctVal:"),
             identities = initial.identities.mapIndexed { i, fields -> fields(fields, "idVal:$i:") })
         return PortableEmailEditRequest(entryIndex, input, sessionGeneration).also { pending = it }
@@ -1195,9 +1215,7 @@ class PortableVaultController {
             submitError = strings.passwordFieldsMissing
             return null
         }
-        val tags = draft["tags"].orEmpty().split(',', '\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')
-            .map { it.trim() }.filter { it.isNotEmpty() }
-        return PortablePasswordEntryRequest(operation, creating, entryIndex, fields, tags,
+        return PortablePasswordEntryRequest(operation, creating, entryIndex, fields,
             draft["thumbnail"].orEmpty().trim(), sessionGeneration).also { pending = it }
     }
 
@@ -1228,8 +1246,47 @@ class PortableVaultController {
         draft = draft - setOf("automaticPassword", "automaticConfirmation")
     }
 
+    /** Global confirmation epoch policy for portable surfaces. Operation-specific owners still
+     * recheck entry identity and native storage authority immediately before effects. */
+    fun confirmSurfaceAdmission(sessionGeneration: Long): PortableSubmitCompletion {
+        val guarded = navigation.key in CURRENT_SESSION_CONFIRMATIONS || navigation.key.startsWith("passwordEdit:")
+        return if (guarded && navigation.generation != sessionGeneration)
+            PortableSubmitCompletion(false, true, strings.confirmationSessionChanged)
+        else PortableSubmitCompletion(true, false, "")
+    }
+
+    /** Entry-only subnavigation has no native worker cleanup. The common editor policy decides
+     * whether draft references survive the child; native entry identity is still checked at use. */
+    fun openEditorChild(action: EntryEditorAction, entryIndex: Long, entryMatches: Boolean,
+                        sessionGeneration: Long, authorized: Boolean): Boolean {
+        if (submitting || !authorized || !entryMatches || entryIndex < 0 || navigation.generation != sessionGeneration) return false
+        val kind = activeEditorKind ?: return false
+        val transition = EntryEditorTransitions.resolve(kind, action) ?: return false
+        val child = when (action) {
+            EntryEditorAction.DETAILS -> "details:$entryIndex"
+            EntryEditorAction.QR -> VaultSurfaceKeys.QR_FROM_EDIT
+            EntryEditorAction.DELETE -> VaultSurfaceKeys.DELETE
+            else -> return false
+        }
+        val parent = if (transition.retainEditor) RetainedEditor(navigation.key, child, sessionGeneration, draft.toMap()) else null
+        open(child, sessionGeneration, false)
+        retainedEditor = parent
+        return true
+    }
+
+    fun returnFromEditorChild(entryMatches: Boolean, sessionGeneration: Long, authorized: Boolean): Boolean {
+        val parent = retainedEditor ?: return false
+        retainedEditor = null // Consume even when entry/session currency was lost.
+        if (!authorized || !entryMatches || submitting || parent.generation != sessionGeneration ||
+            navigation.generation != sessionGeneration || navigation.key != parent.child) return false
+        open(parent.key, parent.generation, false)
+        draft = parent.values
+        return true
+    }
+
     /** Native cleanup effects must execute before publishing a transition. */
     fun open(key: String, generation: Long, keepDraft: Boolean) {
+        retainedEditor = null
         resetSubmission()
         filePreviewPassword = null
         filePreviewReady = false
@@ -1242,6 +1299,7 @@ class PortableVaultController {
     }
 
     fun close() {
+        retainedEditor = null
         resetSubmission()
         filePreviewPassword = null
         filePreviewReady = false
@@ -1251,6 +1309,35 @@ class PortableVaultController {
         sshBossImportCandidates = null
         draft = emptyMap()
         navigation.close()
+    }
+
+    /** Action rows cycle the same options the common editor exposes. Native hosts supply only
+     * their fallback model kind; they do not own ordering, wrapping or draft mutation. */
+    fun cycleEditorOption(action: String, fallbackKind: String, sessionGeneration: Long, authorized: Boolean): Boolean {
+        if (submitting || !authorized || navigation.generation != sessionGeneration) return false
+        val field: String
+        val options: List<String>
+        val fallback: String
+        when (action) {
+            "type" -> {
+                if (navigation.key != VaultSurfaceKeys.EDITOR) return false
+                field = "type"
+                options = com.fairuniversal.offlineotp.domain.EntryDraftCodec().offerableKinds()
+                fallback = fallbackKind
+            }
+            "emailCycleProto", "emailCycleInEnc", "emailCycleOutEnc" -> {
+                if (navigation.key != VaultSurfaceKeys.EMAIL_EDITOR) return false
+                field = when (action) { "emailCycleProto" -> "inProto"; "emailCycleInEnc" -> "inEnc"; else -> "outEnc" }
+                options = if (action == "emailCycleProto") listOf("0", "1") else listOf("0", "1", "2")
+                fallback = "0"
+            }
+            else -> return false
+        }
+        val current = draft[field].orEmpty().ifEmpty { fallback }
+        val position = options.indexOf(current).takeIf { it >= 0 } ?: options.indexOf(fallback).coerceAtLeast(0)
+        draft = draft + (field to options[(position + 1) % options.size])
+        submitError = ""
+        return true
     }
 
     fun change(field: String, value: String, active: Boolean, hardwareBusy: Boolean): PortableFormChange {
@@ -1305,7 +1392,7 @@ class PortableVaultController {
         val EDITABLE = setOf(
             "editor", "appearance", "emailEditor", "emailEdit", "passwordCreate", "emailPasswordEdit", "emailSettingsEdit",
             "backups", "backupExportDialog", "biometricEnable", "restore", "hardwareOath", "hardwareSeedCopy",
-            "hardwareEnroll", "automaticBackup", "autoLock", "passwordChange", "tagEdit", "pinEdit", "counterEdit",
+            "hardwareEnroll", "automaticBackup", "autoLock", "passwordChange", "pinEdit", "counterEdit",
             "uriImport", "sshBossImport", "sshBossExport", "fairEmailImport", "fairEmailExportSelect",
             "thunderbirdExportSelect", "cardLayout", "searchIncludes", "passwordImportChoice", "thumbnailEdit", "usedTokensNotice"
         )
@@ -1337,10 +1424,6 @@ class PortableBiometricRequest internal constructor(password: String, generation
     internal override fun discard() { password = null }
 }
 
-/** Operation-scoped selection snapshot. The capability must verify entry identity before writing. */
-class PortableTagsRequest internal constructor(val entryIndex: Long, val tags: List<String>,
-                                              generation: Long) : PortableSubmitRequest("tagEdit", generation)
-
 /** The synchronous capability checks identity before mutation; this request is not write authority. */
 class PortableDeleteRequest internal constructor(val entryIndex: Long, generation: Long) : PortableSubmitRequest("delete", generation)
 class PortableDeleteSubmission(val request: PortableDeleteRequest?, val message: String, val closeSurface: Boolean)
@@ -1349,10 +1432,22 @@ class PortableArtworkRequest internal constructor(val entryIndex: Long, val name
                                                  generation: Long) : PortableSubmitRequest("thumbnailEdit", generation)
 class PortableArtworkSubmission(val request: PortableArtworkRequest?, val message: String, val closeSurface: Boolean)
 
-class PortableBackupExportRequest internal constructor(password: String, generation: Long) : PortableSubmitRequest("backupExportDialog", generation) {
+enum class BackupExportMode { PASSWORD, FULL_VAULT_COPY, MIGRATE_VAULT_COPY }
+
+class PortableBackupExportRequest internal constructor(password: String?, generation: Long, val mode: BackupExportMode) : PortableSubmitRequest("backupExportDialog", generation) {
+    internal val flow = EncryptedBackupExportFlow(generation)
     private var password: String? = password
+    init {
+        // The controller has already admitted this exact surface/session. Common lifecycle starts
+        // before the native capability may take credentials or generate an export.
+        val authority = object : BackupExportAuthority {
+            override fun generation() = this@PortableBackupExportRequest.generation
+            override fun authorized() = true
+        }
+        check(flow.begin(authority) && flow.prepared(authority))
+    }
     fun takePassword(): String? = password.also { password = null }
-    internal override fun discard() { password = null }
+    internal override fun discard() { password = null; flow.close() }
 }
 
 /** Only whitelisted settings and selection identifiers enter this request, not arbitrary drafts. */
@@ -1391,7 +1486,7 @@ object PortableOtpFieldInput {
 
 /** Includes potentially secret foreign-column values. Never log or retain the consumed snapshot. */
 class PortablePasswordEntryRequest internal constructor(operation: String, val creating: Boolean, val entryIndex: Long,
-    fields: Map<String, String>, val tags: List<String>, val thumbnail: String, generation: Long) : PortableSubmitRequest(operation, generation) {
+    fields: Map<String, String>, val thumbnail: String, generation: Long) : PortableSubmitRequest(operation, generation) {
     private var fields: Map<String, String>? = fields.toMap()
     fun takeFields(): Map<String, String>? = fields.also { fields = null }
     internal override fun discard() { fields = null }
@@ -1421,7 +1516,7 @@ class PortableEmailSettingsRequest internal constructor(val entryIndex: Long, in
 }
 
 class PortableEmailAccountRequest internal constructor(val creating: Boolean, val entryIndex: Long,
-    fields: Map<String, String>, val tags: List<String>, val thumbnail: String,
+    fields: Map<String, String>, val thumbnail: String,
     generation: Long) : PortableSubmitRequest("emailEditor", generation) {
     private var fields: Map<String, String>? = fields.toMap()
     fun takeFields(): Map<String, String>? = fields.also { fields = null }
@@ -1429,7 +1524,7 @@ class PortableEmailAccountRequest internal constructor(val creating: Boolean, va
 }
 
 class PortableEntryRequest internal constructor(val creating: Boolean, val entryIndex: Long, val kind: String,
-    fields: Map<String, String>, val tags: List<String>, val thumbnail: String,
+    fields: Map<String, String>, val thumbnail: String,
     generation: Long) : PortableSubmitRequest("editor", generation) {
     private var fields: Map<String, String>? = fields.toMap()
     fun takeFields(): Map<String, String>? = fields.also { fields = null }
@@ -1475,3 +1570,15 @@ class PortableAutomaticBackupRequest internal constructor(val action: String, va
     fun takePassword(): String? = password.also { password = null; if (it != null) consumed = true }
     internal override fun discard() { password = null }
 }
+
+private val CURRENT_SESSION_CONFIRMATIONS = setOf(
+    VaultSurfaceKeys.PASSWORD_CHANGE, VaultSurfaceKeys.AUTO_LOCK, VaultSurfaceKeys.PREFS_EXPORT_CONFIRM,
+    VaultSurfaceKeys.PREFS_CONFIRM, VaultSurfaceKeys.RESTORE, VaultSurfaceKeys.BACKUP_EXPORT_DIALOG,
+    VaultSurfaceKeys.EDITOR, VaultSurfaceKeys.PASSWORD_CREATE, VaultSurfaceKeys.EMAIL_EDITOR,
+    VaultSurfaceKeys.EMAIL_EDIT, VaultSurfaceKeys.EMAIL_PASSWORD_EDIT, VaultSurfaceKeys.EMAIL_SETTINGS_EDIT,
+    VaultSurfaceKeys.DELETE, VaultSurfaceKeys.PIN_EDIT, VaultSurfaceKeys.COUNTER_EDIT,
+    VaultSurfaceKeys.BIOMETRIC_ENABLE, VaultSurfaceKeys.URI_IMPORT, VaultSurfaceKeys.FAIR_EMAIL_IMPORT,
+    VaultSurfaceKeys.FAIR_EMAIL_EXPORT_SELECT, VaultSurfaceKeys.THUNDERBIRD_EXPORT_SELECT,
+    VaultSurfaceKeys.THUNDERBIRD_CONFIRM, VaultSurfaceKeys.CARD_LAYOUT, VaultSurfaceKeys.SEARCH_INCLUDES,
+    VaultSurfaceKeys.PASSWORD_IMPORT_CHOICE, VaultSurfaceKeys.THUMBNAIL_EDIT, VaultSurfaceKeys.APPEARANCE
+)

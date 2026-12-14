@@ -16,7 +16,8 @@ sealed class StartupSurface {
         val chrome: SharedSetupStrings = SharedSetupStrings(),
         val onCreate: (String, String) -> Unit,
         val onRestore: () -> Unit,
-        val onFinish: () -> Unit
+        val onFinish: () -> Unit,
+        val credentialOptions: (@Composable () -> Unit)? = null
     ) : StartupSurface()
 
     class Unlock(
@@ -34,7 +35,8 @@ sealed class StartupSurface {
         val credentialInput: (@Composable () -> Unit)? = null,
         val hostCanSubmit: Boolean = true,
         val onBiometric: (() -> Unit)? = null,
-        val biometricLabel: String? = null
+        val biometricLabel: String? = null,
+        val credentialOptions: (@Composable () -> Unit)? = null
     ) : StartupSurface()
 }
 
@@ -61,13 +63,15 @@ fun StartupSurfaceContent(surface: StartupSurface) {
     when (surface) {
         is StartupSurface.Setup -> SharedSetupWizardScreen(
             state = surface.state, strings = surface.strings, chrome = surface.chrome,
-            onCreate = surface.onCreate, onRestore = surface.onRestore, onFinish = surface.onFinish)
+            onCreate = surface.onCreate, onRestore = surface.onRestore, onFinish = surface.onFinish,
+            credentialOptions = surface.credentialOptions)
         is StartupSurface.Unlock -> SharedUnlockScreen(
             strings = surface.strings, onSubmit = surface.onSubmit, modifier = surface.modifier,
             error = surface.error, busy = surface.busy, hint = surface.hint,
             onHardwareUnlock = surface.onHardwareUnlock, quickUnlockLabel = surface.quickUnlockLabel,
             onSecurityKeyUnlock = surface.onSecurityKeyUnlock, title = surface.title, message = surface.message,
             credentialInput = surface.credentialInput, hostCanSubmit = surface.hostCanSubmit,
-            onBiometric = surface.onBiometric, biometricLabel = surface.biometricLabel)
+            onBiometric = surface.onBiometric, biometricLabel = surface.biometricLabel,
+            credentialOptions = surface.credentialOptions)
     }
 }

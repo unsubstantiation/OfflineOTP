@@ -104,24 +104,30 @@ class PreferencesWiringTest(unittest.TestCase):
         self.assertIn("mutableStateOf(false)", shared)
         self.assertIn("allowBackupPassword && includeBackupPassword", shared)
         # The serialised bytes are wiped on cancel, after the write, and on failure.
-        self.assertIn("preferencesExportPending?.zero()", activity)
-        self.assertIn("pending.zero()", activity)
+        common = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PreferencesExportFlow.kt")
+        self.assertIn("payload?.clear()", common)
+        self.assertIn("finally { pending.clear(); busy = false }", common)
+        self.assertIn("preferencesExportFlow.clear()", activity)
+        self.assertIn("preferencesExportFlow.save(uri.toString())", activity)
         self.assertIn("Constants.INTENT_SETTINGS_PREFERENCES_EXPORT", activity)
         self.assertIn("Constants.INTENT_SETTINGS_PREFERENCES_IMPORT", activity)
 
     def test_android_validates_before_asking_and_reports_a_foreign_file(self):
         activity = read(APP / "Activities/SettingsActivity.kt")
-        self.assertIn("val preview = previewPreferencesImport(bytes)", activity)
+        self.assertIn("if (!flow.readPreview())", activity)
         self.assertNotIn("isReadablePreferences(bytes)", activity)
         # A wrong-platform file says so; it is not reported as corrupt.
-        self.assertIn("WrongPlatformException", activity)
+        adapter = read(APP / "ui/AndroidPreferencesImportFlow.kt")
+        self.assertIn("WrongPlatformException", adapter)
         self.assertIn("preferences_import_wrong_platform", activity)
         self.assertIn("preferences_import_skipped", activity)
         # Dismissing the confirm dialog (Back, or a tap outside) must still wipe the read bytes.
-        self.assertIn("showTrackedSettingsPrompt(onDismiss = { bytes.fill(0) })", activity)
+        common = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PreferencesImportFlow.kt")
+        self.assertIn("fun close() { admission.close(); bytes.fill(0) }", common)
         # The biometric password prompt now uses the shared Compose form. Its ephemeral state dies
         # with the composition, and the form clears the field before handing a password to the host.
-        self.assertIn("BiometricEnableComposeView(", activity)
+        self.assertIn("BiometricDisableComposeView(", activity)
+        self.assertNotIn("BiometricEnableComposeView(", activity)
         self.assertNotIn("passwordInput.setText", activity)
 
     def test_the_android_port_keeps_the_backup_password_wrapped(self):
@@ -138,11 +144,13 @@ class PreferencesWiringTest(unittest.TestCase):
         view = read(IOS_APP / "ComposeVaultHost.swift")
         self.assertIn('PortableRow("prefsExport", text.prefsExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('PortableRow("prefsImport", text.prefsImport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
-        self.assertIn("SharedPreferences.export(store.preferencesPort)", view)
+        adapter = read(IOS_APP / "SharedPreferencesTransferPort.swift")
+        self.assertIn("SharedPreferences.export(store.preferencesPort)", adapter)
+        self.assertIn("PreferencesTransferSubmission.shared.submit(controller: controller, port: port)", view)
         # The picked file is confirmed in a shared Compose surface; this adapter applies it.
         self.assertIn('case "prefsImport": kind = "preferences"', view)
         # `apply`, not `import`: the latter is a declaration keyword in Swift.
-        self.assertIn("SharedPreferences.apply(pendingImport, into: store.preferencesPort)", view)
+        self.assertIn("SharedPreferences.apply(input, into: store.preferencesPort)", adapter)
         self.assertIn("store.reloadInactivityLock()", view)
         picker = read(IOS_APP / "NativeFilePicker.swift")
         self.assertIn("UIDocumentPickerViewController(forExporting:", picker)

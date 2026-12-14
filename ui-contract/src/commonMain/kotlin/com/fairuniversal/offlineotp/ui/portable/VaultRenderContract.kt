@@ -18,7 +18,6 @@ class VaultCardContent(
     val outerVerticalPaddingDp: Int = 0,
     val codeBelowIdentity: Boolean = false,
     val showCodeArea: Boolean = false,
-    val tags: List<String> = emptyList(),
     val customPeriodLabel: String? = null,
     val detailLabel: String? = null,
     val metadataLabel: String? = null,

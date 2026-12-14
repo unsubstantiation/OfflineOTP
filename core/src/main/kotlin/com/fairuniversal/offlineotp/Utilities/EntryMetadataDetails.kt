@@ -64,10 +64,6 @@ object EntryMetadataDetails {
                 lines.add("Period: ${period}s")
             }
         }
-        val tags = entry.getTags().filter { it.isNotBlank() }
-        if (tags.isNotEmpty()) {
-            lines.add("Tags: ${tags.joinToString(", ")}")
-        }
         return lines.joinToString("\n").takeIf { it.isNotBlank() }
     }
 }

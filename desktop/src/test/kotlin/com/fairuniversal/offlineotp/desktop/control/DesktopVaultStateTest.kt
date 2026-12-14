@@ -17,7 +17,6 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.ui.vault.VaultFilter
-import com.fairuniversal.offlineotp.ui.vault.VaultFilterCombination
 import javax.crypto.KeyGenerator
 import java.util.ArrayList
 
@@ -27,7 +26,7 @@ class DesktopVaultStateTest {
 
     private fun entry(issuer: String, label: String, secret: String = "JBSWY3DPEHPK3PXP"): Entry =
         Entry(Entry.OTPType.TOTP, secret, 30, 6, issuer, label,
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
 
     @Test
     fun deletionSavesRemainingEntriesBeforeRemovingAndDestroyingTheTarget() {
@@ -128,7 +127,7 @@ class DesktopVaultStateTest {
     @Test fun explicitMetadataEditsPersistProposalsBeforeChangingLiveFields() {
         val state = state()
         val hotp = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Bank", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         state.add(hotp)
         val id = hotp.getListId()
         assertTrue(state.setCounter(id, 7) { proposed ->
@@ -138,14 +137,6 @@ class DesktopVaultStateTest {
             true
         })
         assertEquals(7L, hotp.getCounter())
-        assertFalse(state.setTags(id, listOf("work")) { proposed ->
-            assertTrue(hotp.getTags().isEmpty())
-            assertEquals(listOf("work"), proposed.single().getTags())
-            false
-        })
-        assertTrue(hotp.getTags().isEmpty())
-        assertTrue(state.setTags(id, listOf(" work ", "work", "")) { true })
-        assertEquals(listOf("work"), hotp.getTags())
         assertFalse(state.setThumbnail(id, "Amazon") { throw IllegalStateException("IO") })
         assertEquals("Default", hotp.getThumbnailName())
         assertTrue(state.setThumbnail(id, "Amazon") { proposed ->
@@ -162,26 +153,25 @@ class DesktopVaultStateTest {
             val entry = entry("Bank", "alice")
             state.add(entry)
             var nestedWrites = 0
-            assertFalse(state.setTags(entry.getListId(), listOf("new")) { proposal ->
+            assertFalse(state.setThumbnail(entry.getListId(), "Amazon") { proposal ->
                 assertFalse(state.setThumbnail(entry.getListId(), "Amazon") { nestedWrites++; true })
                 when (mode) {
                     "lock" -> state.lock()
                     "rekey" -> state.updateKey(KeyGenerator.getInstance("AES").generateKey())
                     "replace" -> state.replace(entry, entry("Other", "bob"))
-                    "proposal" -> proposal.single().setTags(arrayListOf("different"))
+                    "proposal" -> proposal.single().setThumbnailName("GitHub")
                 }
                 true
             })
             assertEquals(0, nestedWrites)
-            if (mode == "rekey" || mode == "proposal") assertTrue(entry.getTags().isEmpty())
+            if (mode == "rekey" || mode == "proposal") assertEquals("Default", entry.getThumbnailName())
             state.lock()
         }
     }
 
     private fun motp() = Entry(
         Entry.OTPType.MOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Router", "admin",
-        TokenCalculator.HashAlgorithm.SHA1, ArrayList()
-    )
+        TokenCalculator.HashAlgorithm.SHA1)
 
     @Test
     fun submittingAPinPersistsItAndMakesTheTokenCopyable() {
@@ -221,7 +211,7 @@ class DesktopVaultStateTest {
         val persist: (ArrayList<Entry>) -> Boolean = { writes++; true }
         val id = entry.getListId()
         assertFalse(state.submitPin(id, "", persist))
-        assertFalse(state.submitPin(id, "1".repeat(com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_TAG_CHARS + 1), persist))
+        assertFalse(state.submitPin(id, "1".repeat(com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_PIN_CHARS + 1), persist))
         val time = entry("Service", "alice")
         state.add(time)
         assertFalse(state.submitPin(time.getListId(), "0123", persist))
@@ -416,8 +406,7 @@ class DesktopVaultStateTest {
 
     private fun hotp(counter: Long = 7L) = Entry(
         Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", counter, 6, "Bank", "alice",
-        TokenCalculator.HashAlgorithm.SHA1, ArrayList()
-    )
+        TokenCalculator.HashAlgorithm.SHA1)
 
     @Test
     fun confirmedCounterIsPersistedBeforeReportingSuccess() {
@@ -534,56 +523,29 @@ class DesktopVaultStateTest {
         assertEquals(3, state.ui().rows().size())
     }
 
-    @Test
-    fun tagFilteringUsesTheCoreProjection() {
-        val state = state()
-        val tagged = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Tagged", "t",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf("work"))
-        state.add(tagged)
-        state.add(entry("Untagged", "u"))
 
-        state.ui().tags(listOf("work"), false, Constants.TagFunctionality.SINGLE)
-        assertEquals(1, state.ui().rows().size())
-        assertEquals("Tagged", state.ui().rows().get(0).getIssuer())
-
-        state.ui().tags(emptyList(), false)
-        assertEquals(2, state.ui().rows().size())
-    }
 
     @Test
-    fun tagSearchAndCategoryComposeAcrossMutations() {
+    fun searchAndCategoryComposeAcrossMutations() {
         val state = state()
-        val first = entry("Service", "alice").apply { setTags(arrayListOf("work", "東京")) }
-        val second = entry("Service", "bob").apply { setTags(arrayListOf("personal")) }
-        val noTags = entry("Service", "charlie")
-        val note = Entry(Entry.OTPType.NOTE, "body", "", "alice note", arrayListOf("work"))
-        listOf(first, second, noTags, note).forEach { state.add(it) }
+        val first = entry("Service", "alice")
+        val second = entry("Service", "bob")
+        val note = Entry(Entry.OTPType.NOTE, "body", "", "alice note")
+        listOf(first, second, note).forEach { state.add(it) }
         state.ui().category(EntryListPresentation.Category.OTP)
-        state.ui().tags(listOf("work"), false)
         state.ui().search("alice")
         assertEquals(1, state.ui().rows().size())
         assertEquals("alice", state.ui().rows().get(0).getLabel())
-        state.ui().search("bob")
-        assertEquals(0, state.ui().rows().size())
-        state.ui().search("")
-        assertEquals(1, state.ui().rows().size())
-        // New and removed rows do not drop the active filter.
-        val third = entry("Service", "dave").apply { setTags(arrayListOf("work")) }
+        val third = entry("Service", "alice-new")
         state.add(third)
         assertEquals(2, state.ui().rows().size())
         state.removeAt(state.entries().indexOf(third))
         assertEquals(1, state.ui().rows().size())
         state.ui().category(EntryListPresentation.Category.NOTES)
-        state.ui().reapply()
         assertEquals("alice note", state.ui().rows().get(0).getLabel())
         state.ui().category(EntryListPresentation.Category.OTP)
-        state.ui().tags(emptyList(), true)
-        assertEquals(1, state.ui().rows().size())
-        assertEquals("charlie", state.ui().rows().get(0).getLabel())
-        state.ui().tags(listOf("work", "東京"), false, Constants.TagFunctionality.AND)
-        assertEquals(1, state.ui().rows().size())
-        state.ui().tags(emptyList(), false)
-        assertEquals(3, state.ui().rows().size())
+        state.ui().search("")
+        assertEquals(2, state.ui().rows().size())
     }
 
     @Test
@@ -643,12 +605,7 @@ class DesktopVaultStateTest {
         assertFalse(state.move(0, 5))
         assertFalse(state.move(-1, 0))
 
-        // A tag filter, a search or a sort order each end the manual view, exactly as Android's
-        // drag handle disappears in those cases.
-        state.ui().tags(listOf("work"), false)
-        assertFalse(state.ui().rows().canDrag())
-        assertFalse(state.move(0, 1))
-        state.ui().tags(emptyList(), false)
+        // A search or a sort order ends the manual view.
         state.ui().search("b")
         assertFalse(state.ui().rows().canDrag())
         assertFalse(state.move(0, 1))
@@ -662,52 +619,39 @@ class DesktopVaultStateTest {
     }
 
     @Test
-    fun aLiveSearchSurvivesTabAndTagChangesLikeAndroid() {
+    fun aLiveSearchSurvivesTabChangesLikeAndroid() {
         val state = state()
-        val alice = entry("Service", "alice").apply { setTags(arrayListOf("work")) }
-        val bob = entry("Service", "bob").apply { setTags(arrayListOf("work")) }
-        val note = Entry(Entry.OTPType.NOTE, "body", "", "alice note", arrayListOf("work"))
+        val alice = entry("Service", "alice")
+        val bob = entry("Service", "bob")
+        val note = Entry(Entry.OTPType.NOTE, "body", "", "alice note")
         listOf(alice, bob, note).forEach { assertTrue(state.add(it)) }
         state.ui().category(EntryListPresentation.Category.OTP)
 
         fun labels() = (0 until state.ui().rows().size()).map { state.ui().rows().get(it).getLabel() }
 
-        // Android's setCategory()/filterByTags() call clearFilter() only to drop the in-flight
-        // Filter; refreshTags() re-runs the stored query, so the search keeps applying. The
-        // sandbox check "the adapter keeps a live search across tag and sort refreshes" pins the
-        // same rule on the Android side. Here the selection is one VaultFilter, changed through the
-        // state so that the next refresh applies it instead of resetting it.
+        // Selection belongs to the shared presenter and survives projection refreshes.
         state.ui().search("alice")
         assertEquals(listOf("alice"), labels())
-        state.ui().tags(listOf("work"), false)
         assertEquals(listOf("alice"), labels())
         state.ui().category(EntryListPresentation.Category.NOTES)
         assertEquals(listOf("alice note"), labels())
         state.ui().category(EntryListPresentation.Category.OTP)
         assertEquals(listOf("alice"), labels())
 
-        // Dropping the query restores the tag filter rather than the whole vault.
+        // Dropping the query restores the complete selected category.
         state.ui().search("")
         assertEquals(listOf("alice", "bob"), labels())
     }
 
     @Test
-    fun theSelectionIsOnePresenterFilterWithTheDesktopCombination() {
+    fun theSelectionIsOnePresenterFilter() {
         val state = state()
-        // Desktop semantics: a search and a tag choice narrow together, unlike Android's search
-        // overriding the tags. That difference is a value on the shared filter, not a second
-        // implementation, and the vault itself stores no selection at all.
-        assertEquals(VaultFilterCombination.SEARCH_AND_TAGS, state.ui().filter.combination)
-
         state.ui().search("alice", listOf(Constants.SearchIncludes.LABEL))
-        state.ui().tags(listOf("work"), false, Constants.TagFunctionality.AND)
         state.ui().category(EntryListPresentation.Category.NOTES)
         state.ui().sort(Constants.SortMode.LABEL)
         val filter = state.ui().filter
         assertEquals("alice", filter.query)
         assertEquals(listOf(Constants.SearchIncludes.LABEL), filter.searchIncludes)
-        assertEquals(listOf("work"), filter.selectedTags)
-        assertEquals(Constants.TagFunctionality.AND, filter.tagFunctionality)
         assertEquals(EntryListPresentation.Category.NOTES, filter.category)
         assertEquals(Constants.SortMode.LABEL, filter.sortMode)
 
@@ -727,23 +671,20 @@ class DesktopVaultStateTest {
     }
 
     @Test
-    fun sameTagFiltersEveryCategoryIncludingBothPasswordKinds() {
+    fun categoriesIncludeBothPasswordKinds() {
         val state = state()
         val csv = "name,url,username,password\nsite,https://example.test,alice,secret\n".toByteArray()
         val items = listOf(entry("", "OTP"),
-            Entry(Entry.OTPType.NOTE, "note", "", "Note", arrayListOf()),
-            Entry.sshKey("public", "private", "", "Key", arrayListOf()),
+            Entry(Entry.OTPType.NOTE, "note", "", "Note"),
+            Entry.sshKey("public", "private", "", "Key"),
             PasswordImport.prepare(csv, "p.csv", PasswordImport.Mode.INDIVIDUAL).single(),
             PasswordImport.prepare(csv, "p.csv", PasswordImport.Mode.ARCHIVE).single())
-        items.forEach { it.setTags(arrayListOf("shared")); assertTrue(state.add(it)) }
-        state.ui().tags(listOf("shared"), false)
+        items.forEach { assertTrue(state.add(it)) }
         for ((category, count) in listOf(EntryListPresentation.Category.OTP to 1,
             EntryListPresentation.Category.NOTES to 1, EntryListPresentation.Category.SSH_KEYS to 1,
             EntryListPresentation.Category.PASSWORDS to 2)) {
             state.ui().category(category)
             state.ui().reapply()
-            assertEquals(count, state.ui().rows().size())
-            state.ui().search("shared")
             assertEquals(count, state.ui().rows().size())
             state.ui().search("")
         }

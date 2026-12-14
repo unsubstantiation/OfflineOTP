@@ -1,7 +1,9 @@
 package com.fairuniversal.offlineotp.Tasks
 
 import android.content.Context
-import com.fairuniversal.offlineotp.domain.RestoreWorkflow
+import com.fairuniversal.offlineotp.ui.portable.FirstRunRestoreExecution
+import com.fairuniversal.offlineotp.ui.portable.FirstRunRestoreExecutionPort
+import com.fairuniversal.offlineotp.ui.portable.FirstRunRestoreDecoded
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.Constants
@@ -35,17 +37,29 @@ open class FinishIntroTask(context: Context, private val encryptionType: Constan
     }
 
     protected override fun doInBackground(): Result {
-        var prepared: Settings.PreparedCredentials? = null
-        val restore = if (initialEntries != null) RestoreWorkflow() else null
-        val ticket = restore?.start(taskGeneration(), true) ?: 0L
-        try {
-            // The first-run restore is a restore like any other; see [RestoredEntries].
-            if (initialEntries != null) RestoredEntries.show(initialEntries)
-            if (initialEntries != null && restore != null) {
-                if (!restore.decoded(ticket, VaultSession.generation(), !isCanceled(), initialEntries.size,
-                        initialEntries.toHashSet().size == initialEntries.size) ||
-                    !restore.confirm(ticket, VaultSession.generation(), !isCanceled(), true)) return Result(false, null, taskGeneration())
+        val entries = initialEntries ?: return provisionVault()
+        var result: Result? = null
+        FirstRunRestoreExecution().execute(object : FirstRunRestoreExecutionPort {
+            override fun generation() = VaultSession.generation()
+            override fun permitted() = !isCanceled() && VaultSession.isCurrent(taskGeneration())
+            override fun destinationEmpty() = DatabaseHelper.canInitialize(settingsContext)
+            override fun decode(): FirstRunRestoreDecoded {
+                RestoredEntries.show(entries)
+                return FirstRunRestoreDecoded(entries.size, entries.toHashSet().size == entries.size)
             }
+            override fun install(): Boolean {
+                result = provisionVault()
+                return result?.saveSuccessful == true
+            }
+            override fun releaseDecoded() { entries.forEach { it.destroy() }; entries.clear() }
+        })
+        return result ?: Result(false, null, taskGeneration())
+    }
+
+    /** Native key derivation and atomic storage commit; the common executor owns restore ordering. */
+    private fun provisionVault(): Result {
+        var prepared: Settings.PreparedCredentials? = null
+        try {
             // New vaults always have portable password recovery. Device-only legacy vaults remain readable.
             if (encryptionType != Constants.EncryptionType.PASSWORD || authMethod != Constants.AuthMethod.PASSWORD)
                 return Result(false, null, taskGeneration())
@@ -58,14 +72,13 @@ open class FinishIntroTask(context: Context, private val encryptionType: Constan
             if (key == null) return Result(false, null, taskGeneration())
             val credentials = prepared
             val header = if (encryptionType == Constants.EncryptionType.PASSWORD) credentials?.containerHeader() else null
-            if (restore != null && !restore.beginInstall(ticket, VaultSession.generation(),
-                    !isCanceled() && DatabaseHelper.canInitialize(settingsContext), initialEntries!!.size)) return Result(false, null, taskGeneration())
+            if (isCanceled() || !VaultSession.isCurrent(taskGeneration()) || !DatabaseHelper.canInitialize(settingsContext))
+                return Result(false, null, taskGeneration())
             val write = DatabaseHelper.changeVaultEncryptionWithContainer(settingsContext, null, key, true, initialEntries, header) { id ->
-                if (isCanceled()) VaultCommitDecision.CANCELED
+                if (isCanceled() || !VaultSession.isCurrent(taskGeneration())) VaultCommitDecision.CANCELED
                 else VaultCommitDecision.fromCommit(settings.commitVaultSettings(id, encryptionType, authMethod, credentials, true))
             }
             val success = write is VaultWriteResult.Saved
-            restore?.installed(ticket, success)
             if (success) try { PendingAutomaticBackup.clear(settingsContext) } catch (_: RuntimeException) { }
             if (success && authMethod == Constants.AuthMethod.PASSWORD && password != null && !isCanceled()) {
                 try {
@@ -80,10 +93,7 @@ open class FinishIntroTask(context: Context, private val encryptionType: Constan
         } catch (error: Exception) {
             return Result(false, null, taskGeneration())
         } finally {
-            restore?.cancel()
             prepared?.destroy()
-            initialEntries?.forEach { it.destroy() }
-            initialEntries?.clear()
         }
     }
 

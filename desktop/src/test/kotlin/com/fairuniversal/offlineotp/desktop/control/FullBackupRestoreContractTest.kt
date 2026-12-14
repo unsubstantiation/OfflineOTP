@@ -17,7 +17,7 @@ class FullBackupRestoreContractTest {
     }
     private fun resource(name: String) = javaClass.getResourceAsStream("/golden/$name")!!.readBytes()
 
-    @Test fun andOtpEncryptedBackupMatchesIndependentVectorsAndKeepsCountersAndTags() {
+    @Test fun andOtpEncryptedBackupMatchesIndependentVectorsKeepsCountersAndDropsTags() {
         val corpus = JSONObject(String(resource("full-backup-restore.json")))
         val rows = corpus.getJSONArray("vectors")
         for (i in 0 until rows.length()) {
@@ -27,7 +27,7 @@ class FullBackupRestoreContractTest {
             assertEquals(row.getString("plaintext"), text)
             val entries = VaultJson.stringToEntries(text)
             try {
-                assertEquals(2, entries.size); assertEquals(listOf("work", "test"), entries[0].getTags())
+                assertEquals(2, entries.size); assertEquals(false,entries[0].toJSON().has("tags"))
                 assertEquals(9L, entries[1].getCounter()); assertEquals(8, entries[1].getDigits())
             } finally { entries.forEach { it.destroy() } }
             assertEquals(text, EncryptedBackupCodec.open(password, bytes))

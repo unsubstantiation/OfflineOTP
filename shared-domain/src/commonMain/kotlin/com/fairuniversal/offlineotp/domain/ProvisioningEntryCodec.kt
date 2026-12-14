@@ -5,17 +5,17 @@ package com.fairuniversal.offlineotp.domain
  */
 class ProvisioningEntryCodec {
     fun assemble(kind: String, seed: ByteArray, period: Int, digits: Int, counter: Long,
-        issuer: String, label: String, algorithm: String, tags: List<String>, thumbnail: String,
+        issuer: String, label: String, algorithm: String, thumbnail: String,
         newEntry: Boolean, now: Long): EntryDraftResult = try {
         val value = PortableOtp(EntryRecordKind.valueOf(kind), seed, period, digits, counter,
-            issuer, label, EntryRecordAlgorithm.valueOf(algorithm), tags)
+            issuer, label, EntryRecordAlgorithm.valueOf(algorithm))
         try {
             val fields = linkedMapOf<String, EntryValue>(
                 "secret" to EntryText(InterchangeEncoding.base32(seed)), "issuer" to EntryText(value.issuer),
                 "label" to EntryText(value.label), "digits" to EntryNumber(value.digits.toString()),
                 "type" to EntryText(value.kind.name), "algorithm" to EntryText(value.algorithm.name),
                 "thumbnail" to EntryText(thumbnail), "last_used" to EntryNumber((if (newEntry) now else 0).toString()),
-                "used_frequency" to EntryNumber("0"), "tags" to EntryArray(value.tags.map { EntryText(it) }))
+                "used_frequency" to EntryNumber("0"))
             when (value.kind) {
                 EntryRecordKind.TOTP -> fields["period"] = EntryNumber(value.period.toString())
                 EntryRecordKind.HOTP -> fields["counter"] = EntryNumber(value.counter.toString())

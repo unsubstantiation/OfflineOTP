@@ -1,5 +1,12 @@
 # Full GUI ownership audit
 
+> **Historical baseline:** the route findings and numeric counts below describe the earlier
+> audit revision named in its text, not the current working tree. For the ongoing changes on
+> `arena/40d5f527-offlineotp`, see
+> [shared presentation consolidation](shared-presentation-consolidation-2026-11-20.md).
+> The current source census is [gui-source-inventory.json](gui-source-inventory.json).
+> Source ownership changes are uncompiled and do not establish whole-app completion.
+
 ## Verdict
 
 **The application does not yet meet the requirement that all application GUI have one shared implementation.** Most leaf widgets and screen chrome are common Compose. The vault-screen assembly now has one common owner, but surface dispatch is not yet fully converged. Android and iOS camera controls are common, with raw capture effects remaining native. The migrated credential fields and startup failure surface close specific exceptions, not the whole migration.

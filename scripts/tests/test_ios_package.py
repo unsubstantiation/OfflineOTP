@@ -261,8 +261,6 @@ class IosPackageTest(unittest.TestCase):
             "maxEntries": kotlin_const("Utilities/InputPolicy.kt", "MAX_ENTRIES"),
             "maxJSONDepth": kotlin_const("Utilities/InputPolicy.kt", "MAX_JSON_DEPTH"),
             "maxTextChars": kotlin_const("Utilities/InputPolicy.kt", "MAX_TEXT_CHARS"),
-            "maxTags": kotlin_const("Utilities/InputPolicy.kt", "MAX_TAGS"),
-            "maxTagChars": kotlin_const("Utilities/InputPolicy.kt", "MAX_TAG_CHARS"),
             "maxSecretBytes": kotlin_const("Utilities/InputPolicy.kt", "MAX_SECRET_BYTES"),
             "maxNoteCharacters": kotlin_const("Utilities/InputPolicy.kt", "MAX_NOTE_CHARACTERS"),
         }

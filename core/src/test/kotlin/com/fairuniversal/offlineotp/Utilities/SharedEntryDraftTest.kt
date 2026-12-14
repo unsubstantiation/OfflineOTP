@@ -15,21 +15,20 @@ import org.junit.Test
 
 class SharedEntryDraftTest {
     private val codec = EntryDraftCodec()
-    private fun create(kind: String = "TOTP", extra: Map<String, String> = emptyMap(), tags: List<String> = emptyList()): EntryDraftResult =
-        codec.create(kind, mapOf("issuer" to "Issuer", "label" to "alice", "secret" to "JBSWY3DPEHPK3PXP", "algorithm" to "SHA1") + extra,
-            tags, "Default", true, 1700000000000)
+    private fun create(kind: String = "TOTP", extra: Map<String, String> = emptyMap()): EntryDraftResult =
+        codec.create(kind, mapOf("issuer" to "Issuer", "label" to "alice", "secret" to "JBSWY3DPEHPK3PXP", "algorithm" to "SHA1") + extra, "Default", true, 1700000000000)
     private fun fields(result: EntryDraftResult): Map<String, String> {
         assertNull(result.error)
         val document = EntryDocumentCodec().decode(result.json!!).document!!
         return try { document.entries.single().fields().mapValues { it.value.json() } } finally { document.destroy() }
     }
     @Test fun newOtpPreservesFieldShapeAndNormalizesOnlySubmittedFormValues() {
-        val f = fields(create(extra = mapOf("secret" to "JBSW Y3DP\nEHPK 3PXP"), tags = listOf(" a ", "", "a", "b")))
+        val f = fields(create(extra = mapOf("secret" to "JBSW Y3DP\nEHPK 3PXP")))
         assertEquals("\"JBSWY3DPEHPK3PXP\"", f["secret"])
         assertEquals("1700000000000", f["last_used"])
         assertEquals("0", f["used_frequency"])
         assertEquals("30", f["period"])
-        assertEquals("[\"a\",\"b\"]", f["tags"])
+        assertFalse(f.containsKey("tags"))
         assertFalse(f.containsKey("details_visible"))
         assertFalse(f.containsKey("counter"))
         assertNotNull(create(extra = mapOf("secret" to "JBSW\u0085Y3DP\u00a0EHPK3PXP")).json)

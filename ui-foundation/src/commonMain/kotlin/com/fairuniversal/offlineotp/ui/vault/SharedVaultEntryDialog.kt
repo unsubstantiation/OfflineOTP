@@ -23,7 +23,7 @@ fun SharedVaultEntryDialog(
     pinLabel: String? = null,
     pinConfirmLabel: String? = null,
     pinFailure: String? = null,
-    pinMaxLength: Int = PortableInputBounds.MAX_TAG_CHARS,
+    pinMaxLength: Int = PortableInputBounds.MAX_PIN_CHARS,
     counterTitle: String? = null,
     counterMessage: String? = null,
     counterConfirmLabel: String? = null,

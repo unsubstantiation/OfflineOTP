@@ -104,7 +104,6 @@
     <string name="settings_title_tap_double">Double-tap</string>
     <string name="settings_title_thumbnail_size_ask">Thumbnail size</string>
     <string name="settings_title_split_group_size">Token grouping</string>
-    <string name="settings_title_tag_functionality">Tag selection behavior</string>
     <string name="settings_title_minimize_on_copy">Minimize on copy</string>
     <string name="settings_title_search_includes">Search behavior</string>
     <string name="settings_title_label_highlight_token">Highlight expiring tokens</string>
@@ -201,6 +200,9 @@
     <string name="settings_toast_auth_device_not_secure">Set up a secure lock screen first (Settings → Security →
         Screen lock)</string>
 
+    <string name="biometric_disable_setting">Disable Biometric Unlock</string>
+    <string name="biometric_disable_confirmation">Require the vault password instead of biometric unlock on this device?</string>
+    <string name="biometric_enable_checkbox">Enable Biometric Unlock</string>
     <string name="settings_title_biometric">Unlock with fingerprint or face</string>
     <string name="settings_desc_biometric">Unlock this vault with fingerprint or face instead of typing the password. The vault stays encrypted with the password: biometrics only releases a key this device keeps, and the password still works. A second account on this device cannot use it. Only strong biometrics are used.</string>
     <string name="settings_toast_biometric_turned_on">Biometric unlock is on for this vault.</string>
@@ -291,7 +293,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Account</item>
         <item>Issuer</item>
-        <item>Tags</item>
     </string-array>
 
     <string-array name="settings_entries_theme_mode">
@@ -350,11 +351,6 @@
         <item>After three characters</item>
     </string-array>
 
-    <string-array name="settings_entries_tag_functionality">
-        <item>Show all entries matching <b>any</b> of the selected tags (or)</item>
-        <item>Only show entries matching <b>all</b> of the selected tags (and)</item>
-        <item>Switch between tags (only allow one tag to be selected at a time)</item>
-    </string-array>
 
     <string-array name="settings_entries_backup_broadcasts">
         <item>Full Encrypted Backups</item>

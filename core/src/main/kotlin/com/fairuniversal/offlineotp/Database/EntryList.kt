@@ -121,32 +121,6 @@ class EntryList {
         }
     }
 
-    @Synchronized fun getAllTags(): ArrayList<String> {
-        val tags = HashSet<String>()
-
-        for (entry in entries) {
-            tags.addAll(entry.getTags())
-        }
-
-        return ArrayList(tags)
-    }
-
-    /** In-use tag names in display order, the order both clients list tags in. */
-    @Synchronized fun getSortedTags(): ArrayList<String> = EntryTagFilter.sortedNames(getAllTags())
-
-    /** Counts how many entries carry each tag (for tag-counter UI; see #994). */
-    @Synchronized fun getTagCounts(): HashMap<String, Int> {
-        val counts = HashMap<String, Int>()
-        for (entry in entries) {
-            // Count each entry once per tag: imported URIs/documents may repeat a tag, and the
-            // drawer shows how many entries carry the tag, not how often it was written.
-            for (tag in HashSet(entry.getTags())) {
-                counts[tag] = (counts[tag] ?: 0) + 1
-            }
-        }
-        return counts
-    }
-
     @Synchronized fun getFilteredEntries(constraint: CharSequence?, filterValues: List<Constants.SearchIncludes>, sortMode: Constants.SortMode): ArrayList<Entry> {
         val filtered: ArrayList<Entry>
 
@@ -159,14 +133,6 @@ class EntryList {
                     filtered.add(entries[i])
                 } else if (filterValues.contains(Constants.SearchIncludes.ISSUER) && entries[i].getIssuer().contains(constraint, ignoreCase = true)) {
                     filtered.add(entries[i])
-                } else if (filterValues.contains(Constants.SearchIncludes.TAGS)) {
-                    val tags = entries[i].getTags()
-                    for (j in 0 until tags.size) {
-                        if (tags[j].contains(constraint, ignoreCase = true)) {
-                            filtered.add(entries[i])
-                            break
-                        }
-                    }
                 }
             }
         } else {
@@ -174,20 +140,6 @@ class EntryList {
         }
 
         return sortEntries(filtered, sortMode)
-    }
-
-    /** Returns the entries matching the tag filter (AND/OR, plus tagless entries if enabled). */
-    @Synchronized fun getEntriesFilteredByTags(tags: List<String>, noTags: Boolean, tagFunctionality: Constants.TagFunctionality, sortMode: Constants.SortMode): ArrayList<Entry> {
-        val matchingEntries = ArrayList<Entry>()
-
-        for (e in entries) {
-            // One rule for both clients' tag controls; see EntryTagFilter.matches.
-            if (EntryTagFilter.matches(e, tags, noTags, tagFunctionality)) {
-                matchingEntries.add(e)
-            }
-        }
-
-        return sortEntries(matchingEntries, sortMode)
     }
 
     class IssuerComparator : Comparator<Entry> {

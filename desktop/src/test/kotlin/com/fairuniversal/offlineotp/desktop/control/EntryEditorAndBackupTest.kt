@@ -45,7 +45,7 @@ class EntryEditorAndBackupTest {
 
     private fun entry(issuer: String, label: String): Entry =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, issuer, label,
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
 
     private class FixedQrDecoder(private val text: String?) : QrImageDecoder {
         override fun decode(imageBytes: ByteArray): String? = text
@@ -56,8 +56,8 @@ class EntryEditorAndBackupTest {
         val (dir, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val otp = entry("Issuer", "OTP")
-        val note = Entry(Entry.OTPType.NOTE, "secret", "", "Note", arrayListOf())
-        val key = Entry.sshKey("public", "private", "", "Key", arrayListOf())
+        val note = Entry(Entry.OTPType.NOTE, "secret", "", "Note")
+        val key = Entry.sshKey("public", "private", "", "Key")
         for (item in listOf(otp, note, key)) assertTrue(editor.add(item))
         assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copyToken(note))
         assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copySshKey(key, false))
@@ -115,43 +115,40 @@ class EntryEditorAndBackupTest {
     }
 
     @Test
-    fun tagEditsPersistForAllKindsAndRollbackOnFailure() {
+    fun artworkEditsPreserveEveryKindAndArchiveBytesAcrossBackupAndRollback() {
         val (dir, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val csv = "name,url,username,password\nsite,https://example.test,alice,secret\n".toByteArray()
         val items = listOf(entry("Issuer", "OTP"),
-            Entry(Entry.OTPType.NOTE, "note", "", "Note", arrayListOf()),
-            Entry.sshKey("public", "private", "", "Key", arrayListOf()),
+            Entry(Entry.OTPType.NOTE, "note", "", "Note"),
+            Entry.sshKey("public", "private", "", "Key"),
             com.fairuniversal.offlineotp.Utilities.PasswordImport.prepare(csv, "p.csv",
                 com.fairuniversal.offlineotp.Utilities.PasswordImport.Mode.INDIVIDUAL).single(),
             com.fairuniversal.offlineotp.Utilities.PasswordImport.prepare(csv, "p.csv",
                 com.fairuniversal.offlineotp.Utilities.PasswordImport.Mode.ARCHIVE).single())
+        fun artwork(item: Entry, name: String) = state.setThumbnail(item.getListId(), name) { proposed ->
+            controller.save(state.key, proposed)
+        }
         for (item in items) {
             assertTrue(editor.add(item))
-            assertFalse(editor.setTags(item, listOf("work"))) // concealed entries cannot be edited
-            assertTrue(editor.setDetailsVisible(item, true))
-            assertTrue(editor.setTags(item, listOf("work", "東京,team")))
+            assertTrue(artwork(item, "Amazon"))
         }
         val reopened = controller.openVault(password) as VaultController.Session.Loaded
-        assertTrue(reopened.entries.all { it.getTags() == listOf("work", "東京,team") })
+        assertTrue(reopened.entries.all { it.getThumbnailName() == "Amazon" })
         assertArrayEquals(csv, reopened.entries.first { it.isPasswordArchive() }.exportPasswordArchive())
-        assertFalse(editor.setTags(entry("Issuer", "OTP").apply { setDetailsVisible(true) }, listOf("foreign")))
         val backup = BackupCoordinator(controller, state).encryptedBackup(password)
         val restored = VaultJson.stringToEntries(EncryptedBackupCodec.open(password, backup))
-        assertTrue(restored.all { it.getTags() == listOf("work", "東京,team") })
+        assertTrue(restored.all { it.getThumbnailName() == "Amazon" })
         assertArrayEquals(csv, restored.first { it.isPasswordArchive() }.exportPasswordArchive())
-        state.ui().tags(listOf("work"), false)
-        assertEquals(5, state.ui().rows().size())
-        assertFalse(editor.setTags(items[0], listOf("x".repeat(129))))
-        assertEquals(listOf("work", "東京,team"), items[0].getTags())
+        assertEquals(5, state.entries().size)
         assertTrue(BlockedVaultDirectory.block(dir))
         try {
-            assertFalse(editor.setTags(items[0], listOf("must roll back")))
-            assertEquals(listOf("work", "東京,team"), items[0].getTags())
-            assertEquals(5, state.ui().rows().size())
+            assertFalse(artwork(items[0], "GitHub"))
+            assertEquals("Amazon", items[0].getThumbnailName())
+            assertEquals(5, state.entries().size)
         } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
-        assertEquals(listOf("work", "東京,team"),
-            (controller.openVault(password) as VaultController.Session.Loaded).entries[0].getTags())
+        assertEquals("Amazon",
+            (controller.openVault(password) as VaultController.Session.Loaded).entries[0].getThumbnailName())
     }
 
     @Test
@@ -236,7 +233,7 @@ class EntryEditorAndBackupTest {
         val editor = EntryEditor(controller, state)
         val publicKey = "ssh-ed25519 example public\n"
         val privateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\n" + "a".repeat(5000) + "\n-----END OPENSSH PRIVATE KEY-----\n"
-        val entry = Entry.sshKey(publicKey, privateKey, "", "Server", arrayListOf())
+        val entry = Entry.sshKey(publicKey, privateKey, "", "Server")
         assertTrue(editor.add(entry))
         assertTrue(editor.setDetailsVisible(entry, true))
         assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copyToken(entry))
@@ -257,14 +254,14 @@ class EntryEditorAndBackupTest {
         val editor = EntryEditor(controller, state)
         val connection = SshConnection.of("server.example", 2222, "alice", "s3cret")!!
         val entry = Entry.sshKey("ssh-ed25519 example public\n", "", "",
-            "Server", arrayListOf(), connection)
+            "Server", connection)
         assertTrue(editor.add(entry))
         // The password is a secret: concealed cards refuse it, an explicit reveal allows it.
         assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copySshPassword(entry))
         assertTrue(editor.setDetailsVisible(entry, true))
         assertEquals("s3cret", (editor.copySshPassword(entry) as EntryEditor.TokenCopyResult.Copied).token)
         // An entry without a stored password has nothing to copy.
-        val keyOnly = Entry.sshKey("ssh-ed25519 other\n", "", "", "Other", arrayListOf())
+        val keyOnly = Entry.sshKey("ssh-ed25519 other\n", "", "", "Other")
         assertTrue(editor.add(keyOnly))
         assertTrue(editor.setDetailsVisible(keyOnly, true))
         assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copySshPassword(keyOnly))
@@ -288,7 +285,7 @@ class EntryEditorAndBackupTest {
     fun sshKeyCopyRejectsMissingFieldsAndFailedPersistence() {
         val (dir, controller, state) = harness()
         val editor = EntryEditor(controller, state)
-        val entry = Entry.sshKey("public", "", "", "Server", arrayListOf())
+        val entry = Entry.sshKey("public", "", "", "Server")
         assertTrue(editor.add(entry))
         assertTrue(editor.setDetailsVisible(entry, true))
         assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copySshKey(entry, true))
@@ -304,10 +301,10 @@ class EntryEditorAndBackupTest {
     fun failedNoteEditsDoNotMutateTheLiveOrSavedVault() {
         val (dir, controller, state) = harness()
         val editor = EntryEditor(controller, state)
-        val original = Entry(Entry.OTPType.NOTE, "original", "", "Recovery", arrayListOf())
+        val original = Entry(Entry.OTPType.NOTE, "original", "", "Recovery")
         assertTrue(editor.add(original))
-        val replacement = Entry(Entry.OTPType.NOTE, "replacement", "", "Recovery", arrayListOf())
-        val added = Entry(Entry.OTPType.NOTE, "another", "", "Other", arrayListOf())
+        val replacement = Entry(Entry.OTPType.NOTE, "replacement", "", "Recovery")
+        val added = Entry(Entry.OTPType.NOTE, "another", "", "Other")
         assertTrue(BlockedVaultDirectory.block(dir))
         try {
             assertFalse(editor.add(added))
@@ -326,7 +323,7 @@ class EntryEditorAndBackupTest {
     fun notePersistsCopiesAndRestoresThroughPortableBackup() {
         val (_, controller, state) = harness()
         val editor = EntryEditor(controller, state)
-        val note = Entry(Entry.OTPType.NOTE, "private key\nwith spaces 🔐", "", "Recovery", arrayListOf())
+        val note = Entry(Entry.OTPType.NOTE, "private key\nwith spaces 🔐", "", "Recovery")
         assertTrue(editor.add(note))
         assertTrue(editor.setDetailsVisible(note, true))
         val copied = editor.copyToken(note) as EntryEditor.TokenCopyResult.Copied
@@ -363,7 +360,7 @@ class EntryEditorAndBackupTest {
             assertEquals(TokenCalculator.HashAlgorithm.SHA512, entries[0].getAlgorithm())
             assertEquals(1234L, entries[0].getLastUsed())
             assertEquals(9L, entries[0].getUsedFrequency())
-            assertEquals(listOf("work", "東京"), entries[0].getTags())
+            assertEquals(false,entries[0].toJSON().has("tags"))
             assertEquals(Entry.OTPType.HOTP, entries[1].getType())
             assertEquals(42L, entries[1].getCounter())
             assertEquals(Entry.OTPType.STEAM, entries[2].getType())
@@ -620,7 +617,7 @@ class EntryEditorAndBackupTest {
     fun copyTokenRejectsTheMotpNoPinPlaceholder() {
         val (_, controller, state) = harness()
         val editor = EntryEditor(controller, state)
-        val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "Example", "alice", ArrayList())
+        val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "Example", "alice")
         assertTrue(editor.add(motp))
         assertTrue(editor.setDetailsVisible(motp, true))
         motp.updateOTP(true)
@@ -650,7 +647,7 @@ class EntryEditorAndBackupTest {
         val (dir, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val hotp = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 4L, 6,
-            "Issuer F", "frank", TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            "Issuer F", "frank", TokenCalculator.HashAlgorithm.SHA1)
         assertTrue(editor.add(hotp))
         assertTrue(editor.setDetailsVisible(hotp, true))
         hotp.updateOTP(false)
@@ -676,7 +673,7 @@ class EntryEditorAndBackupTest {
         assertFalse(editor.advanceHotp(totp))
 
         val maxed = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", Long.MAX_VALUE - 1, 6,
-            "Issuer H", "hank", TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            "Issuer H", "hank", TokenCalculator.HashAlgorithm.SHA1)
         assertTrue(editor.add(maxed))
         assertTrue(editor.setDetailsVisible(maxed, true))
         assertFalse(editor.advanceHotp(maxed))
@@ -689,7 +686,7 @@ class EntryEditorAndBackupTest {
         try {
             val editor = EntryEditor(controller, state)
             val hotp = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 4L, 6,
-                "Bank", "alice", TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+                "Bank", "alice", TokenCalculator.HashAlgorithm.SHA1)
             assertTrue(editor.add(hotp))
             // Swing's privacy gate is preserved, unlike the mutation handler used by Compose.
             assertFalse(editor.advanceHotp(hotp))
@@ -741,10 +738,10 @@ class EntryEditorAndBackupTest {
         try {
             val editor = EntryEditor(controller, state)
             val live = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 4L, 6,
-                "Bank", "alice", TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+                "Bank", "alice", TokenCalculator.HashAlgorithm.SHA1)
             assertTrue(editor.add(live))
             val detached = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 4L, 6,
-                "Bank", "alice", TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+                "Bank", "alice", TokenCalculator.HashAlgorithm.SHA1)
             detached.setListId(live.getListId())
             detached.setDetailsVisible(true)
             assertFalse(editor.advanceHotp(detached))

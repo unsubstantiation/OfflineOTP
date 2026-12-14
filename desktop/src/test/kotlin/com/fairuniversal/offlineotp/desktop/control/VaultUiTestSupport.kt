@@ -3,7 +3,6 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.ui.vault.VaultFilter
-import com.fairuniversal.offlineotp.ui.vault.VaultFilterCombination
 import com.fairuniversal.offlineotp.ui.vault.VaultPresenter
 import java.util.IdentityHashMap
 
@@ -16,18 +15,13 @@ class VaultUiTestSupport(private val state: DesktopVaultState) {
 
     val presenter = VaultPresenter(
         state.projection,
-        VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS)
+        VaultFilter()
     )
 
     val filter: VaultFilter get() = presenter.filter
 
     fun search(query: String, includes: List<Constants.SearchIncludes> = VaultFilter.DEFAULT_SEARCH_INCLUDES) =
         apply(filter.copy(query = query, searchIncludes = includes.toList()))
-
-    fun tags(selected: List<String>, noTags: Boolean,
-             functionality: Constants.TagFunctionality = Constants.TagFunctionality.OR) =
-        apply(filter.copy(selectedTags = selected.toList(), untaggedSelected = noTags,
-            tagFunctionality = functionality))
 
     fun category(category: EntryListPresentation.Category) = apply(filter.withCategory(category))
 
@@ -51,7 +45,7 @@ class VaultUiTestSupport(private val state: DesktopVaultState) {
 
 /** A fresh presenter for [this] vault, as a host creates one with its initial selection. */
 fun DesktopVaultState.host(filter: VaultFilter =
-    VaultFilter(combination = VaultFilterCombination.SEARCH_AND_TAGS)): VaultPresenter =
+    VaultFilter()): VaultPresenter =
     VaultPresenter(projection, filter)
 
 private val hosts = IdentityHashMap<DesktopVaultState, VaultUiTestSupport>()

@@ -20,12 +20,15 @@ class SettingsBackupOverviewConvergenceTest(unittest.TestCase):
         common = (COMMON / 'SettingsOverviewProjection.kt').read_text()
         self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS_ANDROID, items)', common)
         for rule in ('state.authenticationRequired', 'state.passwordEncryption && state.passwordAuthentication',
-                     'state.automaticThemeSupported', 'state.themeMode == "auto"', 'state.specialFeaturesEnabled'):
+                     'state.automaticThemeSupported', 'ChoiceSettingsKind.BLACK_AUTO.enabled(state.automaticThemeSupported, state.themeMode)', 'state.specialFeaturesEnabled'):
             self.assertIn(rule, common)
         dispatch = source.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
         self.assertIn('!overviewSessionReady() || !canGoBack || overviewPickerPending', dispatch)
-        self.assertIn('settingsConfirmationPrompt != null || biometricPrompt != null', dispatch)
-        self.assertIn('Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q', dispatch)
+        self.assertIn('settingsConfirmationPrompt != null', dispatch)
+        self.assertNotIn('biometricPrompt', source)
+        self.assertIn('if (state.biometricEnabled)', common)
+        self.assertIn('ChoiceSettingsKind.fromRoute(key)', dispatch)
+        self.assertNotIn('Build.VERSION.SDK_INT', dispatch)
 
     def test_backup_host_only_labels_common_rows_and_revalidates_native_dispatch(self):
         source = (APP / 'BackupActivity.kt').read_text()

@@ -32,7 +32,7 @@ data class SharedPasswordEntryStrings(
     val noteField: String = "Note (optional)",
     val issuerOnlyField: String = "Issuer",
     val accountField: String = "Account",
-    val tagsField: String = "Tags (one per line)",
+
 
     val showPassword: String = "Show password",
     val hidePassword: String = "Hide password",
@@ -56,7 +56,7 @@ data class SharedPasswordEntryStrings(
     val chooseArtwork: String = "Choose artwork",
 
     // Edit-mode actions on the stored entry.
-    val manageTags: String = "Manage tags",
+
     val viewDetails: String = "View details",
     val exportArchive: String = "Export archive",
     val delete: String = "Delete",

@@ -32,23 +32,28 @@ class CredentialExportSelectionTest(unittest.TestCase):
         self.assertEqual(4, host.count('PlaintextExportPresentationContent(PlaintextExportPresentation('))
         for exporter in ('emailExporter', 'thunderbirdExporter'):
             block = host.split(exporter + '.pending?.let { request ->', 1)[1].split('\n    }\n', 1)[0]
-            self.assertIn('request.status.takeUnless { it == PlaintextExportStatus.SELECT }', block)
+            self.assertIn('phase = request.status,', block)
+            self.assertNotIn('takeUnless', block)
             self.assertNotIn('ConfirmationSurfaceContent(', block)
             self.assertNotIn('if (request.status == PlaintextExportStatus.SELECT)', block)
             self.assertIn(exporter + '.choose(request, selected, target, lifetime::checkActive)', block)
-            self.assertIn('target != null && lifetime.checkActive() && !vault.isLocked', block)
+            self.assertIn('selectFile(FilePickerPurpose.', block)
             self.assertIn(exporter + '.pending === request', block)
-            self.assertIn('initialSelected = request.candidates.indices.toSet()', block)
+            self.assertIn('CredentialExportSelection.emailExport(', block)
+            self.assertIn('chooseFile = true', block)
+            self.assertNotIn('initialSelected = request.candidates.indices.toSet()', block)
 
     def test_common_admission_snapshots_and_phase_ownership_have_no_native_authority(self):
         owner = (COMMON / 'CredentialExportSelection.kt').read_text()
         for admission in ('val items = items.toList()', 'initialSelected.filter { it in this.items.indices }.toSet()',
-                          '!active || busy || selected.isEmpty()', 'selected.any { it !in items.indices }',
+                          '!active || busy || confirming || selected.isEmpty()', 'selected.any { it !in items.indices }',
                           'onConfirm(selected.toSet())', 'active = false; onDismiss()'):
             self.assertIn(admission, owner)
         for forbidden in ('import java.', 'import android.', 'ByteArray', 'Database.Entry', 'rememberSaveable', 'data class '):
             self.assertNotIn(forbidden, owner)
         self.assertIn('CredentialExportSelection(redacted)', owner)
+        self.assertIn('CredentialExportChecklist.initialSelection(items.size)', owner)
+        self.assertIn('CredentialExportChecklist.describe(operation, chooseFile, words)', owner)
         phase_owner = (COMMON / 'PlaintextExportPresentation.kt').read_text()
         self.assertIn('PlaintextExportPresentation(redacted)', phase_owner)
         self.assertIn('if (notice == null) selection() else null', phase_owner)

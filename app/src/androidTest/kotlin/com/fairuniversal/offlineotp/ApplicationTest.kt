@@ -64,17 +64,17 @@ class ApplicationTest {
     @Test
     fun testEntry() {
         val entry = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Example", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList(listOf("work")))
+            TokenCalculator.HashAlgorithm.SHA1)
         assertEquals("""{"secret":"JBSWY3DPEHPK3PXP","issuer":"Example","label":"alice",""" +
             """"digits":6,"type":"TOTP","algorithm":"SHA1","thumbnail":"Default",""" +
-            """"last_used":0,"used_frequency":0,"period":30,"tags":["work"]}""",
+            """"last_used":0,"used_frequency":0,"period":30}""",
             entry.toJSON().toString())
     }
 
     @Test
     fun entryParsingAndSerializationRoundTrip() {
         val original = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 7L, 6, "Example", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList(listOf("work")))
+            TokenCalculator.HashAlgorithm.SHA1)
         val restored = Entry(original.toJSON())
         assertEquals(original, restored)
         assertEquals("JBSWY3DPEHPK3PXP", restored.getSecretEncoded())
@@ -116,9 +116,9 @@ class ApplicationTest {
             assertTrue("empty test vault initialization failed", initialized is VaultWriteResult.Saved)
 
             val first = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Example", "alice",
-                TokenCalculator.HashAlgorithm.SHA1, ArrayList(listOf("work")))
+                TokenCalculator.HashAlgorithm.SHA1)
             val second = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 7L, 6, "Example", "bob",
-                TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+                TokenCalculator.HashAlgorithm.SHA1)
 
             // saveDatabase destroys its argument list; keep expected copies for the comparison.
             val expected = listOf(first.toJSON().toString(), second.toJSON().toString())

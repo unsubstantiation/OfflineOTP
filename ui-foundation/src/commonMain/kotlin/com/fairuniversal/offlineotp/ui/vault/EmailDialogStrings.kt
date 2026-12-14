@@ -34,14 +34,14 @@ data class EmailDialogStrings(
     val issuer: String = "Issuer",
     val account: String = "Account",
     val passwordField: String = "Password",
-    val tagsField: String = "Tags (one per line)",
+
     val artworkLabel: (String) -> String = { current -> "Artwork: $current" },
     val keepCurrent: String = "Keep current",
     val keepCurrentArtwork: String = "Keep current artwork",
     val chooseArtwork: String = "Choose artwork",
     val incomingAccount: String = "Incoming account",
     val identityTitle: (Int) -> String = { number -> "SMTP identity #$number" },
-    val manageTags: String = "Manage tags",
+
     val viewDetails: String = "View details",
     val deleteAction: String = "Delete",
     val passwordToken: String = "Password / token",

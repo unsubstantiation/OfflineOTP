@@ -7,8 +7,8 @@ import java.io.File
 import java.nio.file.FileAlreadyExistsException
 import java.util.concurrent.Executor
 
-/** Terminal outcome of one authorized plaintext write; each host maps it onto its own status enum. */
-internal enum class ExportWriteOutcome { SAVED, EXISTS, FAILED }
+/** Native alias of the common terminal write outcome; filesystem exception conversion stays here. */
+internal typealias ExportWriteOutcome = com.fairuniversal.offlineotp.ui.portable.PlaintextExportOutcome
 
 /**
  * One authorized plaintext export write, shared by the archive, password, email, Thunderbird and

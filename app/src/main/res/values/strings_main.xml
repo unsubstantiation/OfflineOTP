@@ -27,9 +27,6 @@
     <string name="hint_ssh_password">SSH password (optional)</string>
     <string name="button_scan_qr">Scan QR code</string>
     <string name="button_save">Save</string>
-    <string name="button_new_tag">New tag</string>
-    <string name="button_all_tags">All tags</string>
-    <string name="button_no_tags">No tags</string>
     <string name="button_qr_from_image">QR code from image</string>
     <string name="button_accept">Accept</string>
 
@@ -51,12 +48,9 @@
     <string name="label_hidden_label">Password</string>
     <string name="hint_hidden_label">Password (visible only when revealed)</string>
     <string name="label_algorithm">Algorithm</string>
-    <string name="label_tags">Tags</string>
     <string name="label_advanced">Advanced options</string>
 
     <!-- Drawer -->
-    <string name="drawer_open">Show tags</string>
-    <string name="drawer_close">Hide tags</string>
 
     <!-- Menu -->
     <string name="menu_main_tools">Tools</string>

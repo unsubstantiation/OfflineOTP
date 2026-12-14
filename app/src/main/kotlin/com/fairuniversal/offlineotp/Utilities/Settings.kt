@@ -606,7 +606,7 @@ open class Settings(private val context: Context) {
     /**
      * The fields a search covers. A vault that has never narrowed this search covers every field the
      * settings screen offers — the same answer the desktop and the Apple host give, where this used to
-     * be a resource copy of the list that omitted `tags`. The catalog is [Constants.SearchIncludes]
+     * be a resource copy of the list. The catalog is [Constants.SearchIncludes]
      * itself, so a field added to the enum cannot be left out of the default again.
      */
     open fun getSearchValues(): List<Constants.SearchIncludes> {
@@ -709,41 +709,6 @@ open class Settings(private val context: Context) {
 
     /** Default new setups to the bundled engine; retain legacy configured providers and explicit choices. */
 
-    open fun getAllTagsToggle(): Boolean {
-        return getBoolean(R.string.settings_key_all_tags_toggle, true)
-    }
-
-    open fun setAllTagsToggle(value: Boolean?) {
-        setBoolean(R.string.settings_key_all_tags_toggle, value!!)
-    }
-
-    open fun getNoTagsToggle(): Boolean {
-        return getBoolean(R.string.settings_key_no_tags_toggle, true)
-    }
-
-    open fun setNoTagsToggle(value: Boolean?) {
-        setBoolean(R.string.settings_key_no_tags_toggle, value!!)
-    }
-
-    open fun getTagToggle(tag: String): Boolean {
-        // Only unchecked tags are stored, so unknown tags default to checked.
-        val toggledTags = getStringSet(R.string.settings_key_tags_toggles, Collections.emptySet())
-
-        return !toggledTags.contains(tag)
-    }
-
-    open fun setTagToggle(tag: String, value: Boolean?) {
-        val toggledTagsPref = settings.getStringSet(getResString(R.string.settings_key_tags_toggles), Collections.emptySet<String>())
-
-        var toggledTags: MutableSet<String> = Collections.emptySet()
-
-        if (toggledTagsPref != null) toggledTags = HashSet(toggledTagsPref)
-
-        if (value!!) toggledTags.remove(tag) else toggledTags.add(tag)
-
-        setStringSet(R.string.settings_key_tags_toggles, toggledTags)
-    }
-
     /** Thumbnails are hidden by setting their size to 0. */
     open fun getThumbnailVisible(): Boolean {
         return getThumbnailSize() > 0
@@ -762,14 +727,6 @@ open class Settings(private val context: Context) {
         // Stored as a String because ListPreference entryValues cannot be an integer array
         return getString(R.string.settings_key_split_group_size, R.string.settings_default_split_group_size)
             .trim().toIntOrNull()?.takeIf { it == 0 || it == 2 || it == 3 } ?: 3
-    }
-
-    open fun getTagFunctionality(): Constants.TagFunctionality {
-        val tagFunctionality = getString(R.string.settings_key_tag_functionality, R.string.settings_default_tag_functionality)
-        // Locale.ROOT: uppercase(Turkish) turns the stored token "single" into "SİNGLE", which
-        // valueOf() rejects, so the settings/entry screens crashed for Turkish users. The shared
-        // parse compares without a locale, which is why it is the one both hosts call.
-        return PreferenceTokens.parse(Constants.TagFunctionality.values(), tagFunctionality, Constants.TagFunctionality.OR)
     }
 
     open fun getScreenshotsEnabled(): Boolean {

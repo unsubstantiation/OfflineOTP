@@ -5,6 +5,104 @@ not current build instructions or feature status. See [current documentation](do
 
 #### Unreleased
 
+- Share recoverable one-shot UI completion ownership for desktop workers and Android
+  hardware discovery. Retain results across rejected wakeups without repeating writes
+  or device commands; retire queued results on disposal. Share write-lease recovery,
+  iOS editor-child retention, picker presentation and vault-rekey/backup-export input
+  admission. Guard export callbacks and QR capture reentry/replacement. Added specs
+  remain unrun; no builds/tests/workflows ran.
+
+- Share editor draft initialization, defaults and credential masking; route Android
+  editor subnavigation through common replacement/retention policy. Use one password
+  alias policy in form seeding and record updates, preserving blank masked aliases.
+  Share preferences-import preview/apply admission across byte and detached-plan
+  readers, blocking recursive apply and stale completion. Specs remain unrun.
+
+- Share hardware seed-copy selection/consent/snapshot/completion across all three
+  hosts. Reuse common copy/enrollment stages in presentation, disable terminal write
+  controls, preserve cancellation uncertainty, and remove iOS native hardware-busy
+  state. Added/migrated specs are unrun.
+
+- Share hardware OATH command admission/completion and enrollment lifecycle across
+  desktop, iOS and Android. Retire mutation listings before transport, reject stale
+  results, reserve enrollment completion before saving native envelopes, and reuse
+  the common enrollment stage directly in desktop presentation. Handle Android
+  discovery executor rejection without retaining command material. Specs are unrun;
+  no builds/tests/workflows ran.
+
+- Move generic desktop file-import read/selection/install state to a common flow,
+  bind requests to generation/key identity, and reserve selection before callbacks
+  can reenter installation. Reuse shared SSHBoss candidate labels. Specs are unrun.
+
+- Share ordinary restore preview/read/confirmation lifecycle across desktop, iOS and
+  Android post-decrypt preview, with generation-bound admission and single-use install.
+  Route iOS FairEmail/Thunderbird selections through shared plaintext disclosure before
+  serialization. New regression specs are unrun; no builds/tests/workflows ran.
+
+- Move backup-password source selection and explicit legacy-password removal consent
+  into one common flow. Preserve atomic source/removal writes and wrapped credentials;
+  retain failures for retry and revoke consent on dismissal or session replacement.
+  Source selection does not execute backups. Added/migrated regression coverage is
+  unrun; no builds/tests ran.
+
+- Move automatic-backup mode into the common choice flow. Keep Off available without
+  prerequisites, recheck readiness before enabling, and share the readiness policy
+  with native persistence. Retain failed edits for retry and block reentrant saves
+  during capability checks. Added/migrated regressions are unrun; no builds/tests ran.
+
+- Move panic-response and backup-broadcast checklists into the common boolean settings
+  flow. Share wire allowlists with native storage, retain failed edits for retry, and
+  request native screenshot/notification effects only after accepted common completion.
+  Saving configures policies only; it does not execute panic actions or schedule work.
+  Regression coverage is unrun; no builds/tests ran.
+
+- Move desktop/iOS appearance-pair save execution into common code. Desktop retains
+  failed edits for retry and atomically writes both preferences; iOS separates disk
+  persistence from accepted live theme publication without resetting inactivity.
+  Added storage/workflow regressions remain unrun; no builds/tests ran.
+
+- Move Android locale/theme option schemas, route eligibility and changed-value recreation
+  decisions into the common choice flow. Defer native listener recreation until common
+  save completion is accepted; preserve external preference-change handling and no-op
+  saves without recreation. Added/migrated regression coverage is unrun. Whole-app
+  consolidation remains incomplete; no builds/tests ran.
+
+- Move standalone reveal-timeout validation and save/retry into a common numeric flow.
+  Preserve its 5–60 second editor range and retain entered text after failed writes;
+  Android storage uses the same common schema. Existing HOTP editor clearing behavior
+  is unchanged. Added/migrated regression coverage is unrun; no builds/tests ran.
+
+- Move single/double-tap and backup-retention option schemas, validation and save/retry
+  lifecycle from Android Activities into common code. Share the offered retention
+  counts with the native writer, refuse malformed resource catalogs, and retain the
+  edited selection after failed persistence. Added regression coverage remains unrun;
+  whole-app GUI consolidation is still incomplete.
+
+- Move auto-lock and production card-display save sequencing into common flows across
+  Android, desktop and iOS. Retain edited card-display selections on save failure,
+  reject stale completions, and separate persistence from live publication. Add unrun
+  regressions and source ownership guards. Retire desktop's partial card-display save
+  APIs in favor of a mandatory atomic selection writer; bind settings requests to the
+  generation at dialog opening. Whole-app consolidation remains incomplete. No builds/tests run.
+
+- Consolidate search-field editing: Android's two routes and desktop use the common
+  operation flow; portable/iOS and native hosts share one checklist renderer. Move
+  screen privacy, input protection, vault behavior and backup-file checklist schemas
+  and submission lifecycles out of Android Activities into common code. Preserve
+  typed storage/session/resource adapters. This is not yet a complete removal of
+  host-owned presentation/workflow logic; other settings and vault projection paths
+  remain to be consolidated. No builds or tests were run.
+
+- Remove entry tags from the unreleased app: entry metadata, forms, cards, filters,
+  search fields, settings and provisioning no longer carry them. Existing entry tag
+  payloads are discarded rather than retained as extensions; andOTP import does not
+  adopt its tags. Biometric enrollment changes are retained. Builds and tests have
+  not been run for this work.
+
+- Android: offer an **Enable Biometric Unlock** checkbox beneath the vault password and in
+  the setup wizard. Enrollment follows successful password verification/vault creation;
+  Settings retains a disable-only action for enrolled vaults.
+
  * Replace unreleased LinSCP interchange with SSHBoss across Android, desktop and iOS: shared forms, adapters, resource identifiers and codecs now use SSHBoss names. Adopt `SSHBVLT2`, `sshboss1$` and current `sshboss_*` metadata without old-format aliases. Keep complete session JSON, CA/TLS material, cached host keys, transfer presets and unknown columns. Route JVM credential documents through the common interpreter and remove its lossy duplicate row reconstructor, preserving arbitrary entry extensions too. Refresh synthetic crypto/framing fixtures and source guards; no tests/builds were run and native interoperability remains unverified. See [SSHBoss interoperability](docs/sshboss-key-session-interchange.md).
 
  * Display versions now use fixed-AKST `YY-MM-DD-HH`, without the `V` prefix or minutes. CI freezes the build epoch before compilation so Android/iOS/desktop embedded labels match their lowercase versioned APK, IPA and ZIP filenames. Debian portable artifacts are now ZIPs preserving executable modes and symlinks, with an extracted-launcher check; desktop checksum files name the versioned archives. Numeric upgrade/package versions are unchanged. Builds within the same hour share a display label. No tests or builds were run for this change; native packaging and added/updated guards remain unverified.
@@ -1011,3 +1109,104 @@ pins the stored-token rules, including the removed token and an unreadable one
 #### v0.1.0
 
  * Initial release (beta)
+
+- Continue shared presentation ownership for separate-backup password editing: common
+  validation, session-bound save, retry-with-input retention, and completion/dismissal
+  cleanup; Android retains credential wrapping/storage and OS field protections only.
+  Added/migrated regression specifications; no builds or tests run.
+
+- Route special-features configuration through the common choice schema and save
+  lifecycle, retaining selection on storage failure instead of closing the native-owned
+  form first. This does not perform a KeyStore reset or change screenshot policy.
+  Added unrun shared retry/cleanup specifications and migrated ownership guards.
+
+- Move Settings biometric-disable confirmation, session-bound admission, retry and
+  completion into common presentation. Android retains OS revocation/translation only;
+  verified unlock/setup enrollment is unchanged. Added unrun regression specifications.
+
+- Consolidate authentication-method selection and compatibility/device-readiness
+  decisions in common presentation, with correction/retry in the same form and
+  session-bound single-use native handoff. Native credential execution is unchanged.
+  Added unrun regression specifications and migrated sandbox wiring.
+
+- Share encryption choice and explicit-warning consent, including portable-vault
+  restrictions and rechecked password prerequisites. Android keeps native capability
+  conversion and authentication/encryption execution. Added unrun regression coverage.
+
+- Move KeyStore-reset warning selection, opt-in/session rechecks and single-use consent
+  to common presentation; destructive native execution remains unchanged. Added unrun
+  regression specifications and migrated sandbox/source ownership guards.
+
+- Unify password-pair matching/bounds/Unicode admission across native credentials and
+  common authentication/backup presentation; preserve backup empty-pair clearing and
+  authentication's minimum. Added unrun boundary and Unicode regression specifications.
+
+- Move authentication-password form assembly, transient input ownership and
+  session-bound single-use handoff into common presentation; remove the Activity's
+  configurable secret-form builder. Android retains resource/session/input-protection
+  adapters and native credential execution. Added unrun lifecycle/cleanup specifications.
+
+- Share security-operation outcome presentation decisions for key publication,
+  settings refresh and feedback; native task execution/session handling is unchanged.
+  Added unrun outcome-matrix specifications and ownership guards.
+
+- Share security-task progress/navigation policy, idempotent modal requests and
+  teardown admission; stale window dismissal cannot detach a replacement. Native
+  task execution is unchanged. Added unrun lifecycle regression specifications.
+
+- Share credential-change admission and asynchronous request lifetime with session-bound,
+  identity-only tickets and duplicate/stale-result rejection. Preserve native task
+  scheduling/key handling; dispose outcomes in finally and release failed starts for retry.
+  Added unrun lifecycle regression specifications.
+
+- Share encryption-authentication picker lifetime and result admission, reject duplicate
+  or mismatched handoffs, and wipe derived key bytes in finally around native task start.
+  Added unrun restoration/cancellation/session/target regression specifications.
+
+- Correct shared security progress to track credential and retained-encryption task
+  sources independently, preventing an unrelated idle signal from hiding progress or
+  enabling navigation. Added unrun interleaving/lifecycle regression specifications.
+
+- Share pending preferences-export payload lifetime, session-bound one-shot save,
+  cleanup and completion feedback. Android retains serialization/picker/file I/O.
+  Added unrun cleanup, stale-result and reentrancy specifications.
+
+- Share preference-export disclosure composition, saved-password opt-in capability
+  checks and session-bound single-use consent. Android retains translations/capability
+  reads and host attachment. Added unrun consent/lifetime regression specifications.
+
+- Harden shared export/credential lifetimes against capability exceptions and revocation
+  during generation callbacks: clear rejected export buffers, suppress stale completion,
+  and release failed credential-completion admission. Added unrun failure-path specs.
+
+- Share preference-import confirmation/payload lifetime, read-only preview metadata,
+  session-bound apply, retry guidance and buffer cleanup; preserve wrong-platform
+  diagnostics. Android retains file reads and native codec/storage. Added unrun specs.
+
+- Wire desktop preferences export to the same common disclosure/consent owner as
+  Android, with opening-session capture and stale picker/write rejection. Preserve
+  desktop exclusive-write worker behavior. Added unrun ownership guards.
+
+- Move iOS preferences-transfer operation routing and submission/completion execution
+  to common code; Swift retains codec/Data/session adapters and accepted native effects.
+  Added unrun routing/lifetime regression specifications and migrated source guards.
+
+- Consolidate overlapping JVM/iOS vault-card visibility, countdown, previous-code,
+  copy and metadata decisions in a common policy. Do not project previous codes while
+  concealed or advertise copying empty notes. Added unrun policy/ownership specifications.
+
+- Replace duplicated JVM/portable card action builders with one common command
+  projection for ordering, privacy, enablement and supported actions; expose native
+  password-editor support on portable cards. Added unrun cross-host policy specifications.
+
+- Share setup credential-error ordering between the common wizard and Android resource
+  face, plus iOS OATH consent/result-presentation policy. Preserve native provisioning
+  and hardware transport. Added unrun setup/hardware policy specifications.
+
+- Move hardware HOTP/enrollment/removal consent forms and session-bound admission into a common workflow; retain native key/PIN effects and cleanup (uncompiled).
+- Share hardware account-mutation admission/sequencing and first-run restore admission; release staged hardware input on native startup failure (uncompiled).
+- Centralize hardware account routing and OATH completion/cancellation presentation; stop carrying concealed iOS entry secrets solely for copy-command availability (uncompiled).
+- Share hardware-unlock removal phases across native hosts, centralize desktop entry/settings modal replacement, and gate all 14 desktop transfer launches through common navigation owners (uncompiled).
+- Move editor overlay/replacement rules and desktop hardware-launch coordination into common owners; reject stale editor callbacks and overlapping hardware/transfer launches (uncompiled).
+- Share first-run restore execution sequencing across Android, desktop and iOS; unify native iOS create/restore credential validation with the common setup gate (uncompiled).
+- Share plaintext export selection/preparation/completion policy and add snapshot-bound plaintext disclosure before iOS archive/password share handoff; never report share-sheet launch as a saved file (uncompiled).

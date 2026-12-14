@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Doble toque</string>
     <string name="settings_title_thumbnail_size_ask">Tamaño de miniatura</string>
     <string name="settings_title_split_group_size">Separar el código con espacio</string>
-    <string name="settings_title_tag_functionality">Comportamiento de la selección de etiquetas</string>
     <string name="settings_title_minimize_on_copy">Minimizar aplicación después de copiar OTP</string>
     <string name="settings_title_search_includes">Comportamiento de búsqueda</string>
     <string name="settings_title_label_highlight_token">Resaltar tokens que expiran</string>
@@ -134,7 +133,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Nombre</item>
         <item>Emisor</item>
-        <item>Etiquetas</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Automático</item>
@@ -167,11 +165,6 @@
         <item>No partir</item>
         <item>Tras dos carácteres</item>
         <item>Tras tres carácteres</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Mostrar todas las entradas que coincidan con <b>cualquiera</b> de las etiquetas seleccionadas (o)</item>
-        <item>Mostrar sólo las entradas que coincidan con <b>todas</b> las etiquetas seleccionadas (y)</item>
-        <item>Alternar etiquetas (sólo permitir una etiqueta seleccionada a la vez)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Copias de seguridad cifradas</item>

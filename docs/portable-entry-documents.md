@@ -12,7 +12,7 @@ adapters, not an alternative production document-policy path.
 
 `shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/` contains:
 
-- `EntryMetadata`: names, ordered tags, visibility and exact signed 64-bit usage metadata.
+- `EntryMetadata`: names, visibility and exact signed 64-bit usage metadata.
 - `EntryRecordKind` / `EntryRecordAlgorithm`: the nine supported kinds and three hash algorithms.
   JVM `OtpKind` / `OtpHashAlgorithm` now alias these enums instead of declaring separate copies.
 - `EntryParameters`: validated period, digits and counter with the existing Steam/mOTP/HOTP rules.
@@ -32,7 +32,7 @@ in full, never truncated or partially installed. Encoding checks the resulting U
 
 ### Compatibility interpretation
 
-- Missing historical type/algorithm/issuer/tags/usage fields keep their documented defaults.
+- Missing historical type/algorithm/issuer/usage fields keep their documented defaults.
 - Historical integral numeric strings in known parameter fields are accepted and transferred to
   native engines as exact integer tokens. Floating-point parameters, overflow and unknown kinds or
   algorithms are rejected. mOTP's stored period never controls its timing.

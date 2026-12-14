@@ -14,7 +14,7 @@ class EmailSettingsInputTest {
             val account = seed.getEmailAccount()
             account.account.put("provider_extra", "keep").put("pop", false).put("starttls", false)
             val extra = JSONObject(account.identity.toString()).put("email", "alias@example.com").put("password", "alias-token")
-            return Entry.email(account.account, account.identity, listOf(account.identity, extra), arrayListOf("work")).also {
+            return Entry.email(account.account, account.identity, listOf(account.identity, extra)).also {
                 it.setLabel("custom"); it.setIssuer("custom issuer", false); it.setHiddenLabel("protected")
                 it.setThumbnailName("Google"); it.setUsedFrequency(7); it.setLastUsed(123L)
             }
@@ -126,7 +126,7 @@ class EmailSettingsInputTest {
         val seed = entry()
         val account = seed.getEmailAccount()
         account.identities[1].put("primary", false)
-        val original = Entry.email(account.account, account.identity, account.identities, arrayListOf("work"))
+        val original = Entry.email(account.account, account.identity, account.identities)
         seed.destroy()
         try {
             val input = EmailSettingsInput.fromEntry(original)

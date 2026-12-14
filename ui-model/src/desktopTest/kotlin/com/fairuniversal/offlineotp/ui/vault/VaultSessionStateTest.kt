@@ -24,8 +24,7 @@ class VaultSessionStateTest {
 
     private fun entry(label: String, issuer: String = "GitHub") = Entry(
         Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, issuer, label,
-        TokenCalculator.HashAlgorithm.SHA1, ArrayList()
-    )
+        TokenCalculator.HashAlgorithm.SHA1)
 
     private fun persist(proposed: ArrayList<Entry>): Boolean {
         saves.add(proposed.size)

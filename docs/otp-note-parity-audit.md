@@ -14,7 +14,7 @@ source/test audit, not evidence of native UI or device execution.
   This retires the legacy Android editor from these edit paths: it made OTP seeds
   read-only, disabled algorithms on edit and omitted mOTP PIN controls.
 - The shared form exposes issuer, label, Hidden Note/OTP seed, Hidden Label,
-  supported OTP type, algorithm, digits, period/counter, mOTP PIN, tags and artwork.
+  supported OTP type, algorithm, digits, period/counter, mOTP PIN and artwork.
   Changing OTP type clears secret/PIN and resets timing; cross-category conversion
   remains forbidden. mOTP's fixed six-digit/ten-second/MD5 algorithm is described,
   not presented as configurable. Existing credentials are visible only in the
@@ -25,8 +25,7 @@ source/test audit, not evidence of native UI or device execution.
   the legacy Android replacement rule that automatically restored the old PIN.
 - Existing unknown imported artwork names can be retained without failing an edit.
 - iOS editor now offers OTP-only type changes, Hidden Note/Hidden Label naming and
-  artwork selection; unchanged artwork is retained. Tags now use one-per-line input
-  so comma-containing tags are preserved, matching the shared Kotlin form. Edits reject a changed/reordered
+  artwork selection; unchanged artwork is retained. Edits reject a changed/reordered
   target instead of writing blindly to a stale index. Creation retains automatic
   issuer-based artwork unless an explicit choice is made.
 

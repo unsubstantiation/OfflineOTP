@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">Σάρωση QR κωδικού</string>
     <string name="button_save">Αποθήκευση</string>
-    <string name="button_new_tag">Νέα ετικέτα</string>
-    <string name="button_all_tags">Όλες οι ετικέτες</string>
-    <string name="button_no_tags">Χωρίς ετικέτες</string>
     <string name="button_qr_from_image">Κώδικας QR από εικόνα</string>
     <string name="button_accept">Αποδοχή</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Εκδότης</string>
     <string name="label_label">Ετικέτα</string>
     <string name="label_algorithm">Αλγόριθμος</string>
-    <string name="label_tags">Ετικέτες</string>
     <string name="label_advanced">Προηγμένες επιλογές</string>
     <!-- Drawer -->
-    <string name="drawer_open">Εμφάνιση ετικετών</string>
-    <string name="drawer_close">Απόκρυψη ετικετών</string>
     <!-- Menu -->
     <string name="menu_main_about">Σχετικά με</string>
     <string name="menu_main_backup">Αντίγραφο ασφαλείας</string>

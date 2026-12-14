@@ -16,9 +16,15 @@ class PortableHardwareSummary {
     /** The host's own capability flags: whether this device can read a key over NFC and over USB. */
     var supportedNfc: Boolean = false
     var supportedUsb: Boolean = false
+    /** Whether this host offers a device capability summary in the idle status area. */
+    var showTransportAvailability: Boolean = false
 
     /** True while the host's reader is running; every row that starts an operation is disabled. */
     var busy: Boolean = false
+
+    /** Common command stages; terminal results never silently re-enable a hardware write. */
+    var enrollmentPhase: HardwareEnrollmentStage = HardwareEnrollmentStage.INPUT
+    var copyPhase: HardwareSeedCopyStage = HardwareSeedCopyStage.SELECT
 
     /** Native operation outcome, reset only when opening a fresh removal operation. */
     var removalPhase: PortableHardwareRemovalPhase = PortableHardwareRemovalPhase.CONFIRM
@@ -32,8 +38,12 @@ class PortableHardwareSummary {
     /** The reader's failure line, empty when the last operation succeeded or none ran. */
     var message: String = ""
 
-    /** The whole status the screens end with: the progress line followed by the failure, if any. */
-    fun status(): String = transportStatus + message
+    /** Common composition, separate from native transport progress or protocol diagnostics. */
+    fun status(words: VaultHardwareStrings): String {
+        val availability = if (showTransportAvailability)
+            words.transportAvailability(supportedNfc, supportedUsb) else ""
+        return listOf(availability, transportStatus, message).filter { it.isNotBlank() }.joinToString(" ")
+    }
 
     // ---- copying one vault account's seed to the key
 

@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Dos toques</string>
     <string name="settings_title_thumbnail_size_ask">Tamañu de miniatures</string>
     <string name="settings_title_split_group_size">Dixebra de los códigos</string>
-    <string name="settings_title_tag_functionality">Comportamientu de la esbilla d\'etiquetes</string>
     <string name="settings_title_minimize_on_copy">Minimizar l\'aplicación dempués de compiar el códigu OTP</string>
     <string name="settings_title_search_includes">Comportamientu de la gueta</string>
     <string name="settings_title_label_highlight_token">Rescamplar los pases que caduquen</string>
@@ -140,7 +139,6 @@ d\'accesibilidá!</b></string>
     <string-array name="settings_entries_search_includes">
         <item>Nomes</item>
         <item>Emisor</item>
-        <item>Etiquetes</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Auto</item>
@@ -173,11 +171,6 @@ d\'accesibilidá!</b></string>
         <item>Nun dixebrar</item>
         <item>Tres dos caráuteres</item>
         <item>Tres trés caráuteres</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Amuésense toles entraes que concasen con <b>cualesquiera</b> d\'estes etiquetes esbillaes (o)</item>
-        <item>Namás s\'amuesen les entraes que concasen con <b>toles</b> etiquetes esbillaes (y)</item>
-        <item>Cambéu ente etiquetes (namás se permite una etiqueta esbillada al empar)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Copies de seguranza cifraes</item>

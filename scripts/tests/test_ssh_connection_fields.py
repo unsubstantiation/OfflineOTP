@@ -91,7 +91,7 @@ class SharedSshConnectionEditorTest(unittest.TestCase):
     def test_the_rows_follow_the_ssh_type(self):
         # One condition decides whether the four rows are drawn at all.
         self.assertIn('val ssh = input.kind == "SSH_KEY"', self.dialog)
-        ssh_block = self.dialog.split("if (ssh) {", 1)[1].split("EntryInputField(\n                    strings.tagsField", 1)[0]
+        ssh_block = self.dialog.split("if (ssh) {", 1)[1].split("if (EntryEditorActionPolicy.editActions", 1)[0]
         for field in ("sshHostField", "sshPortField", "sshUsernameField", "sshPasswordField"):
             with self.subTest(field=field):
                 self.assertIn(f"strings.{field}", ssh_block, f"{field} must only be offered for an SSH key")

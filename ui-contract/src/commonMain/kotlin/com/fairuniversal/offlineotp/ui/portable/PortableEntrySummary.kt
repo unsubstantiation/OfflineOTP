@@ -29,7 +29,6 @@ class PortableEntrySummary {
     var hiddenLabel: String = ""
     /** The entry's chosen artwork name; empty when it uses the default. */
     var thumbnail: String = ""
-    var tags: List<String> = emptyList()
     var algorithm: String = ""
     var digits: Int = 0
     var counter: Long = 0
@@ -40,6 +39,15 @@ class PortableEntrySummary {
     /** The SSH destination line (`user@host:port`); empty when the entry has none. */
     var sshDestination: String = ""
     var sshPublicKey: String = ""
+    /** Availability is sufficient for copy commands; concealed entries need not carry key material. */
+    var hasSshPrivateKey: Boolean = false
+    var hasSshPassword: Boolean = false
+    var hasPasswordValue: Boolean = false
+    var hasUsernameValue: Boolean = false
+    val canCopySshPrivateKey: Boolean get() = hasSshPrivateKey || sshPrivateKey.isNotEmpty()
+    val canCopySshPassword: Boolean get() = hasSshPassword || sshPassword.isNotEmpty()
+    val canCopyPassword: Boolean get() = hasPasswordValue || !column("password")?.value.isNullOrEmpty()
+    val canCopyUsername: Boolean get() = hasUsernameValue || !column("username")?.value.isNullOrEmpty()
     var sshPrivateKey: String = ""
     var sshPassword: String = ""
 

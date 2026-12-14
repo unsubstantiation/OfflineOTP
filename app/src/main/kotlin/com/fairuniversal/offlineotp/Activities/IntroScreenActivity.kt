@@ -35,6 +35,7 @@ import java.util.Arrays
  * composition memory and drops it as soon as setup takes ownership.
  */
 open class IntroScreenActivity : ThemedActivity() {
+    private val passwordEnrollment = com.fairuniversal.offlineotp.Utilities.PasswordBiometricEnrollment(this)
     private var wizardView: SetupWizardComposeView? = null
     private var setupFinished = false
     private var encryptionKey: ByteArray? = null
@@ -57,7 +58,7 @@ open class IntroScreenActivity : ThemedActivity() {
     }
 
     private fun navigationBusy(): Boolean =
-        activeTask != null || firstRunRestoreTask != null || firstRunPasswordDialog != null
+        activeTask != null || firstRunRestoreTask != null || firstRunPasswordDialog != null || passwordEnrollment.pending
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,7 +83,9 @@ open class IntroScreenActivity : ThemedActivity() {
             validate = { password, confirmation -> validateCredentials(password, confirmation) },
             onFinish = { finishSetup() },
             onCreateVault = { password -> createVault(password) },
-            onRestore = { chooseFirstRunBackup() }
+            onRestore = { chooseFirstRunBackup() },
+            enrollmentLabel = getString(R.string.biometric_enable_checkbox),
+            canEnroll = com.fairuniversal.offlineotp.Utilities.BiometricKeyStore.availability(this).isAvailable
         )
         wizardView = wizard
         if (setupFinished) wizard.render(navigationBusy(), true)
@@ -110,17 +113,17 @@ open class IntroScreenActivity : ThemedActivity() {
      * `FinishIntroTask` rejects any other combination a second time.
      */
     private fun validateCredentials(password: String, confirmation: String): String? {
-        if (password.isEmpty()) return getString(R.string.intro_slide3_warn_no_password)
-        if (com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(password) ||
-            com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(confirmation))
-            return getString(R.string.intro_password_invalid_characters)
-        if (password.length < Constants.AUTH_MIN_PASSWORD_LENGTH)
-            return getString(R.string.settings_label_short_password, Constants.AUTH_MIN_PASSWORD_LENGTH)
-        if (password.length > InputPolicy.MAX_TEXT_CHARS)
-            return getString(R.string.intro_slide3_warn_max_password, InputPolicy.MAX_TEXT_CHARS)
-        if (confirmation.isEmpty()) return getString(R.string.intro_slide3_warn_confirm_password)
-        if (confirmation != password) return getString(R.string.intro_slide3_warn_password_mismatch)
-        return null
+        return when (com.fairuniversal.offlineotp.ui.portable.SetupCredentialPolicy.problem(password, confirmation)) {
+            com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.EMPTY -> getString(R.string.intro_slide3_warn_no_password)
+            com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.BROKEN_CHARACTER -> getString(R.string.intro_password_invalid_characters)
+            com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.TOO_SHORT -> getString(R.string.settings_label_short_password,
+                com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MIN_PASSWORD_CHARS)
+            com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.TOO_LONG -> getString(R.string.intro_slide3_warn_max_password,
+                com.fairuniversal.offlineotp.ui.portable.PortableInputBounds.MAX_TEXT_CHARS)
+            com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.CONFIRMATION_EMPTY -> getString(R.string.intro_slide3_warn_confirm_password)
+            com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.MISMATCH -> getString(R.string.intro_slide3_warn_password_mismatch)
+            null -> null
+        }
     }
 
     /**
@@ -321,7 +324,18 @@ open class IntroScreenActivity : ThemedActivity() {
 
     /** Hands the finished (or abandoned) wizard back to [MainActivity]. */
     internal fun finishSetup() {
-        if (!setupFinished) return
+        if (!setupFinished || passwordEnrollment.pending) return
+        val key = encryptionKey
+        if (wizardView?.enableBiometrics == true && key != null && VaultSession.isCurrent(setupGeneration)) {
+            passwordEnrollment.start(key.copyOf(), setupGeneration) { accepted ->
+                if (accepted != null) completeSetup()
+                else publishSetupNavigation()
+            }
+            publishSetupNavigation()
+        } else completeSetup()
+    }
+
+    private fun completeSetup() {
         setResult(RESULT_OK, onSendActivityResult(RESULT_OK))
         finish()
     }
@@ -329,6 +343,7 @@ open class IntroScreenActivity : ThemedActivity() {
     /** Returns the setup result to MainActivity and hands any derived key to [VaultSession]. */
     internal fun onSendActivityResult(result: Int): Intent {
         val data = Intent()
+        if (setupFinished) passwordEnrollment.appendNotice(data)
         data.putExtra(Constants.EXTRA_INTRO_FINISHED, setupFinished)
         val key = encryptionKey
         if (key != null) {
@@ -352,7 +367,13 @@ open class IntroScreenActivity : ThemedActivity() {
         // Prevent leaving the intro screen before initial setup completes.
     }
 
+    override fun onStop() {
+        passwordEnrollment.cancel()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        passwordEnrollment.cancel()
         wizardView?.close(); wizardView = null
         firstRunPasswordDialog?.dismiss()
         firstRunPasswordDialog = null

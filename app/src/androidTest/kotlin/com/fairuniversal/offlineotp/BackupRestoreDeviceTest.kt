@@ -86,7 +86,7 @@ class BackupRestoreDeviceTest {
 
     private val document = """[{"secret":"JBSWY3DPEHPK3PXP","issuer":"Example","label":"alice",""" +
         """"digits":6,"type":"TOTP","algorithm":"SHA1","thumbnail":"Default","last_used":0,""" +
-        """"used_frequency":0,"period":30,"tags":["work"]}]"""
+        """"used_frequency":0,"period":30}]"""
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
@@ -207,7 +207,7 @@ class BackupRestoreDeviceTest {
             assertEquals(3, entries.size)
             assertEquals("Recovery", entries[2].getLabel())
             assertEquals("recovery key\nspaces 🔐", entries[2].getNote())
-            assertEquals(listOf("private"), entries[2].getTags())
+            assertEquals(false,entries[2].toJSON().has("tags"))
         } finally {
             file.delete()
         }

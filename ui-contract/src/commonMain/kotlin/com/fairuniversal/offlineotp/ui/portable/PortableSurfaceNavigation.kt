@@ -26,6 +26,7 @@ class PortableSurfaceNavigation {
     fun cleanup(nextKey: String, dismissing: Boolean): PortableSurfaceCleanup {
         val leaving = dismissing || key != nextKey
         return PortableSurfaceCleanup(
+            clearPlaintextExport = key == VaultSurfaceKeys.PLAINTEXT_EXPORT_CONFIRM && leaving,
             cancelRestore = key == VaultSurfaceKeys.RESTORE && leaving,
             clearBackupSecrets = key == VaultSurfaceKeys.AUTOMATIC_BACKUP && leaving,
             cancelHardware = key in VaultSurfaceKeys.HARDWARE && leaving,
@@ -43,5 +44,6 @@ class PortableSurfaceCleanup(
     val cancelHardware: Boolean,
     val cancelMigrationImport: Boolean,
     val clearSshBossImport: Boolean,
-    val clearPendingImport: Boolean
+    val clearPendingImport: Boolean,
+    val clearPlaintextExport: Boolean = false
 )

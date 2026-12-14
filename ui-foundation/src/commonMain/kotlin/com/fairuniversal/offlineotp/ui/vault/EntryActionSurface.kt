@@ -21,7 +21,7 @@ sealed class EntryActionSurface(private val onDismiss: () -> Unit) {
         val inputKey: Any = entryId, val busy: Boolean = false,
         val strings: SharedProgressStrings = SharedProgressStrings()
     ) : EntryActionSurface(onDismiss) {
-        val maxLength = maxLength.coerceIn(1, PortableInputBounds.MAX_TAG_CHARS)
+        val maxLength = maxLength.coerceIn(1, PortableInputBounds.MAX_SHORT_TEXT_CHARS)
         fun submit(value: String) {
             if (active && !busy && value.isNotEmpty() && value.length <= maxLength) onSubmit(value)
         }
@@ -37,27 +37,6 @@ sealed class EntryActionSurface(private val onDismiss: () -> Unit) {
     ) : EntryActionSurface(onDismiss) {
         fun valid(value: String): Boolean = value.length <= 20 && isValid(value)
         fun submit(value: String) { if (active && !busy && valid(value)) onSubmit(value) }
-    }
-
-    class Tags(
-        val inputKey: Any, initialStates: Map<String, Boolean>,
-        private val onTagCreated: (String) -> Unit,
-        private val onSelectionConfirmed: (Map<String, Boolean>) -> Unit,
-        onDismiss: () -> Unit, val title: String = "Tags", val newTagLabel: String = "New tag",
-        val addTagLabel: String = "Add tag", val confirmLabel: String = "OK", val dismissLabel: String = "Cancel",
-        maxTagChars: Int = PortableInputBounds.MAX_TAG_CHARS, tagCounts: Map<String, Int> = emptyMap(),
-        val errorText: String? = null, val dismissOnConfirm: Boolean = true, val busy: Boolean = false
-    ) : EntryActionSurface(onDismiss) {
-        val initialStates = initialStates.toMap()
-        val tagCounts = tagCounts.toMap()
-        val maxTagChars = maxTagChars.coerceIn(1, PortableInputBounds.MAX_TAG_CHARS)
-        private fun validNewTag(tag: String): Boolean = tag.isNotBlank() && tag == tag.trim() && tag.length <= maxTagChars
-        fun create(tag: String) { if (active && !busy && validNewTag(tag)) onTagCreated(tag) }
-        fun submit(states: Map<String, Boolean>) {
-            if (!active || busy || states.keys.any { it !in initialStates && !validNewTag(it) }) return
-            // Keep legacy stored tags intact; the native metadata writer decides whether it can save them.
-            onSelectionConfirmed(states.toMap())
-        }
     }
 
     class Artwork(
@@ -110,12 +89,6 @@ fun EntryActionSurfaceContent(surface: EntryActionSurface) {
             inputLabel = surface.inputLabel, confirmLabel = surface.confirmLabel, dismissLabel = surface.dismissLabel,
             busy = surface.busy, error = surface.error, strings = surface.strings,
             isValid = surface::valid, onSubmit = surface::submit, onDismiss = surface::dismiss)
-        is EntryActionSurface.Tags -> TagsDialog(
-            inputKey = surface.inputKey, initialStates = surface.initialStates, tagCounts = surface.tagCounts,
-            title = surface.title, newTagLabel = surface.newTagLabel, addTagLabel = surface.addTagLabel,
-            confirmLabel = surface.confirmLabel, dismissLabel = surface.dismissLabel, maxTagChars = surface.maxTagChars,
-            errorText = surface.errorText, dismissOnConfirm = surface.dismissOnConfirm, busy = surface.busy,
-            onTagCreated = surface::create, onSelectionConfirmed = surface::submit, onDismiss = surface::dismiss)
         is EntryActionSurface.Artwork -> SharedThumbnailPickerDialog(
             title = surface.title, selected = surface.selected, catalogNames = surface.catalogNames,
             unchangedLabel = surface.unchangedLabel, dismissLabel = surface.dismissLabel, artwork = surface.artwork,
@@ -146,14 +119,11 @@ class EntryActionPresentation(
     val inputKey: Any,
     private val title: String,
     private val onDismiss: () -> Unit,
-    private val onTags: (Map<String, Boolean>) -> Unit,
     private val onArtwork: (String?) -> Unit,
     private val onCounter: (String) -> Unit,
     private val isCounterValid: (String) -> Boolean,
     private val matrixSize: Int = 0,
     private val matrixBits: String = "",
-    tagStates: Map<String, Boolean> = emptyMap(),
-    tagCounts: Map<String, Int> = emptyMap(),
     private val selectedThumbnail: String = "",
     private val initialCounter: String = "0",
     private val detailsText: String? = null,
@@ -165,14 +135,10 @@ class EntryActionPresentation(
     private val cancelLabel: String = "Cancel",
     private val counterLabel: String = "Counter"
 ) {
-    private val tagStates = tagStates.toMap()
-    private val tagCounts = tagCounts.toMap()
     private val catalogNames = catalogNames.toList()
     fun request(): EntryActionSurface? = when (kind) {
         PortableEntryActionKind.QR ->
             EntryActionSurface.QrMatrix(title, matrixSize, matrixBits, closeLabel, onDismiss).takeIf { it.valid }
-        PortableEntryActionKind.TAGS -> EntryActionSurface.Tags(
-            inputKey, tagStates, {}, onTags, onDismiss, title = title, tagCounts = tagCounts)
         PortableEntryActionKind.THUMBNAIL -> EntryActionSurface.Artwork(
             title = title, selected = selectedThumbnail, catalogNames = catalogNames, artwork = artwork,
             unchangedLabel = unchangedLabel, onSelect = { onArtwork(it.ifEmpty { null }) }, onDismiss = onDismiss)

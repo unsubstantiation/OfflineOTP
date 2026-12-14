@@ -50,12 +50,6 @@ class EntryEditor(
         incoming.forEach { entry -> if (!state.containsEntry(entry)) entry.destroy() }
     }
 
-    /** Common stages detached tag edits; failed persistence leaves the live tags untouched. */
-    fun setTags(entry: Entry, tags: List<String>): Boolean {
-        if (!entry.areDetailsVisible() || !state.containsEntry(entry)) return false
-        return state.setTags(entry.getListId(), tags) { proposed -> controller.save(state.key, proposed) }
-    }
-
     fun copyPassword(entry: Entry): TokenCopyResult {
         if (!entry.areDetailsVisible() || !entry.isPassword()) return TokenCopyResult.Unavailable
         val password = entry.getPasswordFields().value("password")

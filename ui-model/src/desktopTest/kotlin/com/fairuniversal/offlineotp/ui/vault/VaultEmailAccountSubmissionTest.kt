@@ -15,17 +15,18 @@ class VaultEmailAccountSubmissionTest {
         it.replaceDraft(values)
     }
 
-    @Test fun createsWhitelistedOneUseRequestAndParsesTagsInCommon() {
+    @Test fun createsWhitelistedOneUseRequest() {
         val controller = controller()
         val request = checkNotNull(controller.beginEmailAccount(false, -1, false, false, 41, true))
         assertTrue(request.creating)
-        assertEquals(listOf("a", "b", "a", "c"), request.tags)
+
         assertEquals("custom", request.thumbnail)
         assertFalse(request.toString().contains("secret"))
         val input = checkNotNull(request.takeFields())
         assertEquals("incoming-secret", input["inPass"])
         assertEquals("outgoing-secret", input["outPass"])
         assertFalse(input.containsKey("unrelated"))
+        assertFalse(input.containsKey("tags"))
         assertEquals(null, request.takeFields())
         assertFalse(controller.draftSnapshot().containsKey("inPass"))
         assertFalse(controller.draftSnapshot().containsKey("outPass"))

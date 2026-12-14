@@ -10,7 +10,6 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.desktop.storage.DesktopSettings
 import com.fairuniversal.offlineotp.desktop.storage.NioAtomicFileStore
 import com.fairuniversal.offlineotp.ui.vault.VaultFilter
-import com.fairuniversal.offlineotp.ui.vault.VaultFilterCombination
 
 import java.io.File
 import java.nio.file.Files
@@ -31,7 +30,7 @@ class SortPreferenceTest {
 
     private fun entry(issuer: String, label: String): Entry =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, issuer, label,
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
 
     @Test
     fun theChosenOrderIsRememberedAcrossSessions() {
@@ -80,8 +79,7 @@ class SortPreferenceTest {
         state.load(arrayListOf(beta, alpha))
         // The Compose host builds its presenter with the saved order, so the rows follow it.
         val host = state.host(VaultFilter(
-            sortMode = Constants.SortMode.ISSUER,
-            combination = VaultFilterCombination.SEARCH_AND_TAGS
+            sortMode = Constants.SortMode.ISSUER
         ))
         host.frame(0L)
         assertEquals("Alpha", state.presentation.get(0).getIssuer())

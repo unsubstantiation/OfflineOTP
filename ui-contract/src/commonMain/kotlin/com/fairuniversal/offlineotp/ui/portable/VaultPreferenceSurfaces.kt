@@ -34,7 +34,7 @@ class VaultPreferenceSurfaces {
         if (theme !in setOf("system", "light", "dark", "black")) return null
         val blackAuto = draft["blackInAuto"] ?: "false"
         if (blackAuto !in setOf("true", "false")) return null
-        return mapOf("theme" to theme, "blackInAuto" to blackAuto)
+        return mapOf("theme" to theme, "blackInAuto" to (theme == "system" && blackAuto == "true").toString())
     }
 
     /** Partial updates are allowed; unknown fields cannot cross the settings capability boundary. */
@@ -128,7 +128,7 @@ class VaultPreferenceSurfaces {
 
     fun searchFields(selected: List<String>): PortableSurfaceState {
         val text = strings
-        val fields = listOf("LABEL" to text.searchAccount, "ISSUER" to text.searchIssuer, "TAGS" to text.searchTags)
+        val fields = listOf("LABEL" to text.searchAccount, "ISSUER" to text.searchIssuer)
         return PortableSurfaceState(
             "searchIncludes", text.searchTitle, listOf(PortableSection(
                 text.searchIntro,
@@ -147,8 +147,7 @@ class VaultPreferenceSurfaces {
 
     fun sortEntries(selected: String): PortableSurfaceState {
         val text = strings
-        val modes = listOf("UNSORTED" to text.sortUnsorted, "ISSUER" to text.sortIssuer,
-            "LABEL" to text.sortLabel, "LAST_USED" to text.sortLastUsed, "MOST_USED" to text.sortMostUsed)
+        val modes = SortPresentation.ids.map { it to requireNotNull(SortPresentation.title(it, text)) }
         return PortableSurfaceState(
             "sort", text.sortTitle, listOf(PortableSection(text.sortSection, modes.map { (id, title) ->
                 PortableRow("sort:$id", if (id == selected) text.sortSelected(title) else title, kind = PortableRow.KIND_ACTION)
@@ -161,6 +160,6 @@ class VaultPreferenceSurfaces {
         val CARD_FIELDS = listOf("layout", "labelDisplay", "labelSizeSp", "hideIssuer", "showPreviousToken",
             "showIndividualTimeouts", "showThumbnails", "thumbnailSizeDp", "highlightToken", "tapSingle",
             "tapDouble", "hideGlobalTimeout", "tapToRevealTimeoutSeconds", "tokenGroupSize", "focusSearchOnStart")
-        val SEARCH_FIELDS = listOf("LABEL", "ISSUER", "TAGS")
+        val SEARCH_FIELDS = listOf("LABEL", "ISSUER")
     }
 }

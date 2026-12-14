@@ -10,8 +10,6 @@ public enum InputPolicy {
     public static let maxEntries = 2000
     public static let maxJSONDepth = 32
     public static let maxTextChars = 1024
-    public static let maxTags = 32
-    public static let maxTagChars = 128
     public static let maxSecretBytes = 2048
     /// Mirrors `:core`'s `MAX_NOTE_CHARACTERS`; pinned by `GoldenBackupTests.swift` and the Python parity guards.
     public static let maxNoteCharacters = 200

@@ -116,9 +116,13 @@ class HardwareOathWordingTest(unittest.TestCase):
 
     def test_the_desktop_host_reads_the_catalogue(self):
         source = DESKTOP.read_text(encoding="utf-8")
-        for member in ("renameDone", "deleteDone", "renameUncertain", "deleteUncertain", "oathEmpty",
-                       "oathOperationFailed"):
-            self.assertIn(f"VaultSentences.hardware.{member}", source)
+        policy = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareOperationPresentation.kt").read_text()
+        self.assertIn("request.flow.complete(ticket, authority, outcome,", source)
+        command = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareOathCommandFlow.kt").read_text()
+        self.assertIn("HardwareOperationPresentation.completion(operation, outcome,", command)
+        self.assertIn("VaultSentences.hardware", source)
+        for member in ("renameDone", "deleteDone", "renameUncertain", "deleteUncertain", "oathEmpty", "oathOperationFailed"):
+            self.assertIn(f"words.{member}", policy)
         for stale in ("Account renamed on the key.", "Account deleted from the key.",
                       '"No OATH accounts found."',
                       '"Rename did not report success.', '"Deletion did not report success.',
@@ -132,12 +136,16 @@ class HardwareOathWordingTest(unittest.TestCase):
 
     def test_the_apple_hosts_read_the_catalogue(self):
         for path, members in ((READER, ("renameUncertain", "deleteUncertain", "oathOperationFailed")),
-                              (HOST, ("renameDone", "deleteDone", "oathEmpty", "oathReady", "seedDone")),
+                              (HOST, ("seedDone",)),
                               (WRITER, ("seedUncertain", "seedUnsupported"))):
             source = path.read_text(encoding="utf-8")
             for member in members:
                 self.assertIn(f"VaultSentences.shared.hardwareStrings().{member}", source,
                               f"{path.name} does not read VaultHardwareStrings.{member}")
+        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareOathCommandFlow.kt").read_text()
+        self.assertIn('flow.complete(ticket: ticket, port: authority,', HOST.read_text())
+        for member in ("renameDone", "deleteDone", "oathEmpty", "oathReady"):
+            self.assertIn(f"words.{member}", common)
         for path in (READER, HOST, WRITER):
             source = path.read_text(encoding="utf-8")
             for stale in ('"Rename did not report success.', '"Deletion did not report success.',
@@ -152,7 +160,9 @@ class HardwareOathWordingTest(unittest.TestCase):
 
     def test_the_desktop_copy_host_reads_the_catalogue(self):
         source = COPY.read_text(encoding="utf-8")
-        self.assertIn("VaultSentences.hardware.seedUncertain", source)
+        self.assertIn("request.flow.close(VaultSentences.hardware)", source)
+        owner = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareSeedCopyFlow.kt").read_text()
+        self.assertIn("words.seedUncertain", owner)
         for stale in ('"The copy may have completed before the connection ended.',
                       '"Copy canceled. The account may already be written to the key',
                       'const val INTERRUPTED'):
@@ -160,18 +170,21 @@ class HardwareOathWordingTest(unittest.TestCase):
 
     def test_compose_main_uses_the_catalogue_for_the_copy_outcome(self):
         source = COMPOSE.read_text(encoding="utf-8")
-        self.assertIn("DesktopHardwareCopy.Status.FAILED -> HardwareCopyPhase.FAILED", source)
+        self.assertIn("phase = request.status", source)
         owner = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareSurface.kt").read_text()
         words = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareOperationStrings.kt").read_text()
-        self.assertIn("HardwareCopyPhase.FAILED -> progress.copyUncertain", owner)
+        self.assertIn("HardwareSeedCopyPresentation.message(", owner)
+        self.assertIn("phase, progress.copying, progress.copied, progress.copyUncertain, progress.noKey", owner)
+        policy = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareSeedCopyFlow.kt").read_text()
+        self.assertIn("HardwareSeedCopyStage.FAILED -> uncertain", policy)
         self.assertIn("copyUncertain: String = VaultSentences.hardware.seedUncertain", words)
         self.assertNotIn('"Copy did not report success.', source)
         # The empty-picker notice is the Android `hardware_no_candidates` sentence, so both builds show one wording.
         self.assertIn("copyNotice = VaultSentences.hardware.seedNoCandidates", source)
         self.assertNotIn('"No compatible TOTP or HOTP accounts are available to copy."', source)
         # The copy-completion notice is the Android `hardware_copy_done` sentence, likewise one wording.
-        self.assertIn("DesktopHardwareCopy.Status.COPIED -> HardwareCopyPhase.COPIED", source)
-        self.assertIn("HardwareCopyPhase.COPIED -> progress.copied", owner)
+        self.assertIn("HardwareSurface.CopyWorkflow(", source)
+        self.assertIn("HardwareSeedCopyStage.COPIED -> copied", policy)
         self.assertIn("copied: String = VaultSentences.hardware.seedDone", words)
         self.assertNotIn('"Copied to key with touch required.', source)
 
@@ -184,10 +197,12 @@ class HardwareOathWordingTest(unittest.TestCase):
             self.assertIn(f"VaultSentences.hardware.{member}", source,
                           f"ComposeMain.kt does not read VaultHardwareStrings.{member}")
         source = HOST.read_text(encoding="utf-8")
-        for member in ("enrollDone", "enrollRecordUnsaved", "enrollFailed", "removeDone",
-                       "removeRecordFailed", "oathConsentRequired"):
+        for member in ("enrollDone", "enrollRecordUnsaved", "enrollFailed", "oathConsentRequired"):
             self.assertIn(f"VaultSentences.shared.hardwareStrings().{member}", source,
                           f"ComposeVaultHost.swift does not read VaultHardwareStrings.{member}")
+        self.assertIn("removal.message(words: VaultSentences.shared.hardwareStrings())", source)
+        removal = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareRemovalFlow.kt").read_text()
+        self.assertIn("message(words.removeDone, words.removeRecordFailed)", removal)
         source = FIDO.read_text(encoding="utf-8")
         for member in ("enrollUncertain", "unlockRecordInvalid", "unlockUncertain", "invalidPin"):
             self.assertIn(f"VaultSentences.shared.hardwareStrings().{member}", source,

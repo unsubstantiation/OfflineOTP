@@ -44,7 +44,6 @@ public protocol EntryModelView {
     var hiddenLabel: String { get }
     var thumbnail: String { get }
     var pin: String { get }
-    var tags: [String] { get }
     var lastUsed: Int64 { get }
     var usedFrequency: Int64 { get }
     var detailsVisible: Bool { get }
@@ -83,7 +82,6 @@ public struct Entry: Equatable, Hashable, CustomStringConvertible {
     public var hiddenLabel: String { model.hiddenLabel }
     public var thumbnail: String { model.thumbnail }
     public var pin: String { model.pin }
-    public var tags: [String] { model.tags }
     public var lastUsed: Int64 { model.lastUsed }
     public var usedFrequency: Int64 { model.usedFrequency }
     public var detailsVisible: Bool { model.detailsVisible }
@@ -119,6 +117,5 @@ public enum EntryError: Error, Equatable {
     case missingCounter
     case invalidParameters
     case invalidNote
-    case tooManyTags
     case notAnOtpEntry
 }

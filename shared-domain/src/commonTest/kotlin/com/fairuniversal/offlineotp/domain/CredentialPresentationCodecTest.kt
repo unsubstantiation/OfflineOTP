@@ -9,12 +9,11 @@ import kotlin.test.assertTrue
 class CredentialPresentationCodecTest {
     private val codec = CredentialPresentationCodec()
     private fun password(user: String = "alice", secret: String = "synthetic") = PasswordEntryCodec().create(
-        "Site", "https://example.test", user, secret, "", emptyList(), "Default", 1).json!!
+        "Site", "https://example.test", user, secret, "", "Default", 1).json!!
     private val account = """{"name":"Mail","pop":true,"host":"imap.test","port":993,"starttls":true,"auth_type":1,"user":"alice","password":"incoming","future":{"large":9007199254740997,"nil":null},"list":[true,1]}"""
     private val identity = """{"email":"alice@example.test","name":"Alice","host":"smtp.test","port":465,"encryption":0,"auth_type":1,"user":"alice","password":"outgoing","primary":true}"""
     private fun email(): String = EntryDraftCodec().email(account,
-        "[$identity,${identity.replace("true", "false").replace("alice@example.test", "alias@example.test")} ,$identity]",
-        emptyList(), "Default", 1).json!!
+        "[$identity,${identity.replace("true", "false").replace("alice@example.test", "alias@example.test")} ,$identity]", "Default", 1).json!!
     @Test fun passwordReadsAndBrowserAdmissionAreSharedAndLossless() {
         val document = password()
         val fields = codec.passwordFields(document)!!

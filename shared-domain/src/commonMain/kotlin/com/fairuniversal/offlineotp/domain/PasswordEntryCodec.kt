@@ -10,7 +10,7 @@ class PasswordEntryResult internal constructor(val json: String?, val error: Pas
  */
 class PasswordEntryCodec {
     fun create(issuer: String, url: String, username: String, password: String, note: String,
-        tags: List<String>, thumbnail: String, now: Long): PasswordEntryResult = checked {
+        thumbnail: String, now: Long): PasswordEntryResult = checked {
         if (password.isEmpty()) reject(PasswordEntryFailure.EMPTY_PASSWORD)
         val name = issuer.trim().ifEmpty { url.trim() }
         val label = username.trim().ifEmpty { "Password" }
@@ -21,8 +21,7 @@ class PasswordEntryCodec {
         output(linkedMapOf("secret" to EntryText(encoded), "issuer" to EntryText(name), "label" to EntryText(label),
             "digits" to EntryNumber("6"), "type" to EntryText("PASSWORD"), "algorithm" to EntryText("SHA1"),
             "thumbnail" to EntryText(thumbnail), "last_used" to EntryNumber(now.toString()),
-            "used_frequency" to EntryNumber("0"),
-            "tags" to EntryArray(EntryDraftCodec().cleanedTags(tags).map { EntryText(it) })))
+            "used_frequency" to EntryNumber("0")))
     }
 
     /** Parse browser exports or retain arbitrary archive bytes without interpreting their contents.
@@ -33,7 +32,7 @@ class PasswordEntryCodec {
             "secret" to EntryText(encoded), "issuer" to EntryText(issuer), "label" to EntryText(label),
             "digits" to EntryNumber("6"), "type" to EntryText(kind), "algorithm" to EntryText("SHA1"),
             "thumbnail" to EntryText("Default"), "last_used" to EntryNumber(now.toString()),
-            "used_frequency" to EntryNumber("0"), "tags" to EntryArray(emptyList())))
+            "used_frequency" to EntryNumber("0")))
         if (archive) {
             require(bytes.isNotEmpty() && bytes.size <= 4 * 1024 * 1024)
             record("PASSWORD_ARCHIVE", filename.ifBlank { "passwords.csv" }, "", InterchangeEncoding.base32(bytes))
@@ -62,7 +61,7 @@ class PasswordEntryCodec {
     /** UI form keys match the shared surface. Blank password inputs retain existing secrets on edits.
      * Browser common fields and extra-column positions are intentionally distinct from foreign rows.
      */
-    fun edit(document: String, draft: Map<String, String>, tags: List<String>, thumbnail: String?): PasswordEntryResult = checked {
+    fun edit(document: String, draft: Map<String, String>, thumbnail: String?): PasswordEntryResult = checked {
         require(draft.size <= 256)
         val parsed = EntryDocumentCodec().decode(document).document ?: reject(PasswordEntryFailure.INVALID_DOCUMENT)
         try {
@@ -95,7 +94,8 @@ class PasswordEntryCodec {
                     var extra = 0
                     var changed = false
                     for (i in names.indices) if (normalize(names[i]) !in listOf("url", "username", "password")) {
-                        val next = draft["pwColVal:${extra++}"] ?: values[i]
+                        val typed = draft["pwColVal:${extra++}"]
+                        val next = if (typed == null || (PasswordEditFieldPolicy.secret(names[i]) && typed.isEmpty())) values[i] else typed
                         if (next != values[i]) changed = true
                         values[i] = next
                     }
@@ -105,12 +105,11 @@ class PasswordEntryCodec {
                     }
                     fields["issuer"] = EntryText(issuer)
                 } else {
-                    val passwords = setOf("password", "pass", "login_password", "passphrase", "pwd", "secret")
                     for (i in names.indices) {
                         val typed = draft["pwColVal:$i"].orEmpty()
-                        if (normalize(names[i]) !in passwords || typed.isNotEmpty()) values[i] = typed
+                        if (!PasswordEditFieldPolicy.secret(names[i]) || typed.isNotEmpty()) values[i] = typed
                     }
-                    val secretIndex = names.indices.lastOrNull { normalize(names[it]) in passwords }
+                    val secretIndex = names.indices.lastOrNull { PasswordEditFieldPolicy.secret(names[it]) }
                     if (if (secretIndex != null) values[secretIndex].isEmpty() else values.none { it.isNotEmpty() })
                         reject(PasswordEntryFailure.EMPTY_PASSWORD)
                     fields["issuer"] = EntryText(draft["issuer"] ?: source.metadata.issuer)
@@ -118,7 +117,6 @@ class PasswordEntryCodec {
                 }
                 fields["secret"] = EntryText(encode(names, values))
             }
-            fields["tags"] = EntryArray(tags.map { EntryText(it) }) // already parsed editor tags; no extra deduplication
             if (thumbnail != null) fields["thumbnail"] = EntryText(thumbnail)
             output(fields)
         } finally { parsed.destroy() }

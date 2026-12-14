@@ -132,14 +132,6 @@ fun SharedEmailAccountDialog(
                 SharedEmailField(if (editing) strings.outgoingPasswordStored else strings.outgoingPassword, input.outgoingPassword, secret = true, enabled = !busy, limit = maxCredentialChars) {
                     input = input.copy(outgoingPassword = it)
                 }
-                SharedEmailField(
-                    label = strings.tagsField,
-                    value = input.tags,
-                    enabled = !busy, limit = PortableInputBounds.MAX_TAGS * (PortableInputBounds.MAX_TAG_CHARS + 1),
-                    multiline = true
-                ) {
-                    input = input.copy(tags = it)
-                }
                 if (thumbnailNames.isNotEmpty() || artworkPicker != null) {
                     val artworkSummary = input.thumbnail.ifEmpty {
                         if (editing) strings.keepCurrent else strings.automatic

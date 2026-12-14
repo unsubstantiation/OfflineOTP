@@ -7,12 +7,12 @@ class ProvisioningEntryCodecTest {
     private fun assemble(value: PortableOtp, fresh: Boolean = true, now: Long = 9007199254740993): EntryDraftResult {
         val seed = value.secretBytesSnapshot()
         return try { codec.assemble(value.kind.name, seed, value.period, value.digits, value.counter,
-            value.issuer, value.label, value.algorithm.name, value.tags, "GitHub", fresh, now) }
+            value.issuer, value.label, value.algorithm.name, "GitHub", fresh, now) }
         finally { seed.fill(0) }
     }
     @Test fun parsedUrisBecomeCompleteRecordsWithoutLosingParameters() {
         val links = listOf(
-            "otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP&issuer=GitHub&tags=work&tags=personal",
+            "otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP&issuer=GitHub",
             "otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP&period=60&digits=8&algorithm=SHA512",
             "otpauth://hotp/alice?secret=JBSWY3DPEHPK3PXP&counter=42&digits=7&algorithm=SHA256",
             "otpauth://steam/alice?secret=JBSWY3DPEHPK3PXP",
@@ -32,7 +32,7 @@ class ProvisioningEntryCodecTest {
                     if (value.kind != EntryRecordKind.MOTP) assertEquals(value.period, entry.parameters.period)
                     assertEquals(value.issuer, entry.metadata.issuer)
                     assertEquals(value.label, entry.metadata.label)
-                    assertEquals(value.tags, entry.metadata.tags)
+                    assertNull(entry.field("tags"))
                     assertEquals(9007199254740993, entry.metadata.lastUsed)
                     assertEquals(0, entry.metadata.usedFrequency)
                     assertEquals("\"GitHub\"", entry.field("thumbnail")!!.json())
@@ -46,7 +46,7 @@ class ProvisioningEntryCodecTest {
     }
     @Test fun migrationAccountAssemblyRetainsRfcTokenAndUnstampedMode() {
         val seed = "12345678901234567890".encodeToByteArray()
-        val value = PortableOtp(EntryRecordKind.TOTP, seed, 30, 8, 0, "Example", "alice", EntryRecordAlgorithm.SHA1, emptyList())
+        val value = PortableOtp(EntryRecordKind.TOTP, seed, 30, 8, 0, "Example", "alice", EntryRecordAlgorithm.SHA1)
         try {
             val result = assemble(value, false)
             val document = EntryDocumentCodec().decode(result.json!!).document!!
@@ -84,7 +84,7 @@ class ProvisioningEntryCodecTest {
     @Test fun invalidRequestsDoNotMutateBorrowedSeed() {
         val seed = byteArrayOf(1, 2, 3)
         fun create(kind: String, period: Int = 30, digits: Int = 6, counter: Long = 0) = codec.assemble(kind, seed,
-            period, digits, counter, "Issuer", "alice", "SHA1", emptyList(), "Default", true, 0)
+            period, digits, counter, "Issuer", "alice", "SHA1", "Default", true, 0)
         for (bad in listOf(create("NOTE"), create("invalid"), create("TOTP", 0), create("STEAM", digits = 6),
             create("HOTP", counter = Long.MAX_VALUE), create("TOTP", digits = 10))) {
             assertNull(bad.json)

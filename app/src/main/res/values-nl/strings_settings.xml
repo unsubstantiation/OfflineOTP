@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Dubbel tik</string>
     <string name="settings_title_thumbnail_size_ask">Miniatuurgrootte</string>
     <string name="settings_title_split_group_size">Verdeel Token met spatie</string>
-    <string name="settings_title_tag_functionality">Gedrag tag selecteren</string>
     <string name="settings_title_minimize_on_copy">Na OTP kopiëren app minimaliseren</string>
     <string name="settings_title_search_includes">Zoekgedrag</string>
     <string name="settings_title_label_highlight_token">Verlopen tokens markeren</string>
@@ -122,7 +121,6 @@ Doordat de <b>Database encryptie</b> is ingesteld op <b>Android sleutelopslag</b
     <string-array name="settings_entries_search_includes">
         <item>Etiket</item>
         <item>Uitgever</item>
-        <item>Tags</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Automatisch</item>
@@ -155,11 +153,6 @@ Doordat de <b>Database encryptie</b> is ingesteld op <b>Android sleutelopslag</b
         <item>Niet splitsen</item>
         <item>Na twee karakters</item>
         <item>Na drie karakters</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Toon alle items die overeenkomen met <b>een</b> van de geselecteerde tags (or)</item>
-        <item>Toon alleen items die overeenkomen met <b>allemaal</b> van de geselecteerde tags (en)</item>
-        <item>Schakel tussen tags (maar één tag tegelijk te selecteren is toegestaan)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Versleutelde reservekopieën</item>

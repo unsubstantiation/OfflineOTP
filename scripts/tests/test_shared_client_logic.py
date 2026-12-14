@@ -3,7 +3,7 @@
 Android and the desktop client are thin shells over `:core`, but several small rules used to be
 written out in each shell: how a use is counted, how an HOTP counter advances, how a tag selection
 is matched, which tab an entry belongs to, and how a restored backup is merged with the open vault.
-Those copies are now single core helpers (`EntryUsage`, `EntryTagFilter`, `VaultRestoreMerge`,
+Those copies are now single core helpers (`EntryUsage`, `VaultRestoreMerge`,
 `EntryListPresentation.categoryOf`, `Entry.hasOtpUri`, `EntryDraft`); these guards keep the shells
 using them and keep the duplicated forms from creeping back.
 """
@@ -35,7 +35,7 @@ def joined(root):
 
 class SharedClientLogicTest(unittest.TestCase):
     def test_the_shared_helpers_live_in_core(self):
-        for name in ("Utilities/EntryUsage.kt", "Database/EntryTagFilter.kt",
+        for name in ("Utilities/EntryUsage.kt",
                      "Utilities/VaultRestoreMerge.kt", "Database/EntryDraft.kt"):
             self.assertTrue((CORE / name).is_file(), f"{name} must live in :core")
             self.assertFalse((APP / name).exists(), f"{name} must not be duplicated in the app")
@@ -80,37 +80,11 @@ class SharedClientLogicTest(unittest.TestCase):
         # The owner hands out borrowed reads only: no copy that a host could treat as its own list.
         self.assertNotIn("fun snapshot(", text(SESSION))
 
-    def test_the_tag_rule_and_tag_order_are_shared(self):
-        self.assertIn("EntryTagFilter.matches(", text(CORE / "Database/EntryList.kt"))
-        # The desktop no longer applies the tag rule itself: it hands a VaultFilter to the shared
-        # projection, which is the one place the selection is applied.
-        self.assertIn("EntryTagFilter.matches(", text(ROOT / "ui-model/src/jvmHostMain/kotlin/"
-                         "com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt"))
-        # The vault keeps no selection of its own: it publishes the shared projection and the
-        # presenter applies one VaultFilter to it, so there is a single filter owner.
-        self.assertIn("val projection: VaultProjection get() = filteredProjection",
-                      text(SESSION))
-        self.assertNotIn("applyFilter(", text(SESSION))
-        # The presenter applies a selection when it changes; a vault mutation invalidates the
-        # rows and the projection re-applies that same last selection once, on the next frame.
-        presenter = text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/"
-                                    "ui/vault/VaultPresenter.kt")
-        projection = text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/"
-                                   "ui/vault/VaultProjection.kt")
-        self.assertIn("projection.applyFilter(next)", presenter)
-        self.assertNotIn("projection.applyFilter(filter)", presenter)
-        self.assertIn("fun invalidate()", projection)
-        self.assertIn("appliedFilter?.let { applyFilter(it) }", projection)
-        self.assertNotIn("EntryTagFilter", text(SESSION))
-        # The desktop combination is a value the host passes to the shared presenter.
-        self.assertIn("VaultFilterCombination.SEARCH_AND_TAGS",
-                      text(ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/"
-                                  "desktop/compose/ComposeMain.kt"))
-        self.assertIn("EntryTagFilter.sortedNames(", text(APP / "View/TagsAdapter.kt"))
-        # A hand-written AND/OR predicate in a shell is exactly the copy that drifted before.
-        for root in (APP, DESKTOP):
-            self.assertNotIn("containsAll(", joined(root),
-                             "the tag selection rule belongs to EntryTagFilter.matches")
+    def test_retired_tag_filter_has_no_implementation(self):
+        self.assertFalse((CORE / "Database/EntryTagFilter.kt").exists())
+        self.assertFalse((APP / "View/TagsAdapter.kt").exists())
+        for path in (CORE / "Database/EntryList.kt", SESSION):
+            self.assertNotIn("EntryTagFilter", text(path))
 
     def test_hardware_oath_naming_has_one_implementation(self):
         # The YKOATH rename rule (period prefix, colon rules, 64-byte id) and the explicit-copy
@@ -151,7 +125,7 @@ class SharedClientLogicTest(unittest.TestCase):
 
     def test_the_sandbox_gate_compiles_the_shared_helpers(self):
         script = text(ROOT / "scripts/kotlin-sandbox/run.sh")
-        for name in ("Utilities/EntryUsage.kt", "Database/EntryTagFilter.kt",
+        for name in ("Utilities/EntryUsage.kt",
                      "Utilities/VaultRestoreMerge.kt", "Database/EntryDraft.kt"):
             self.assertIn(f'"$KOTLIN_CORE/{name}"', script,
                           f"{name} must be listed in scripts/kotlin-sandbox/run.sh")

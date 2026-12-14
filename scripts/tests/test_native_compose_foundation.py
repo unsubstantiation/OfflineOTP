@@ -133,8 +133,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertFalse((MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockViewController.kt').exists())
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         for guard in ('guard active, store.isUnlocked else', 'case "autoLock"',
-                      'try store.saveAutoLockSettings(seconds: Int(request.seconds), relockOnBackground: request.relockOnBackground)',
-                      'controller.beginAutoLock(', 'closeSurface()'):
+                      'AutoLockSubmission.shared.submit(controller: controller,',
+                      'SharedAutoLockPort(store: store', 'closeSurface()'):
             self.assertIn(guard, swift)
         self.assertIn('PortableRow("autoLock", text.autoLock', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
 
@@ -322,7 +322,6 @@ class NativeComposeFoundationTest(unittest.TestCase):
             'com/fairuniversal/offlineotp/ui/vault/SharedVaultEntryDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/EntryCounterDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/EntryDetailsDialog.kt',
-            'com/fairuniversal/offlineotp/ui/vault/TagsDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/HideableDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/MultiChoiceSelectionDialog.kt',
             'com/fairuniversal/offlineotp/ui/vault/QrCodeDialog.kt',
@@ -358,7 +357,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         bounds = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt').read_text()
         self.assertIn('const val MAX_TEXT_CHARS: Int = 1024', bounds)
         self.assertIn('const val MAX_URI_CHARS: Int = 16384', bounds)
-        self.assertIn('const val MAX_TAG_CHARS: Int = 128', bounds)
+        self.assertIn('const val MAX_SHORT_TEXT_CHARS: Int = 128', bounds)
         self.assertIn('const val MAX_PASSWORD_FIELD_CHARS: Int = 64 * 1024', bounds)
         self.assertIn('const val MAX_EMAIL_CREDENTIAL_CHARS: Int = 16 * 1024', bounds)
 
@@ -374,7 +373,6 @@ class NativeComposeFoundationTest(unittest.TestCase):
             'SharedVaultEntryDialog(',
             'HideableDialog(',
             'EntryCounterDialog(',
-            'TagsDialog(',
             'EntryCopyDialog(',
             'EntryDetailsDialog(',
             'MultiChoiceSelectionDialog(',
@@ -405,8 +403,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text() + card_render_chain()
         self.assertIn("PortableTapMode.REVEAL -> PortableCardCommands.REVEAL", screen)
-        self.assertIn('command(PortableCardCommands.PIN, "Enter PIN")', screen)
-        self.assertIn('if (card.revealed) command(PortableCardCommands.EDIT, "Edit")', screen)
+        projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt").read_text()
+        self.assertIn('if (facts.pin) addCommand(PortableCardCommands.PIN, VaultCardCommandWord.PIN)', projection)
+        self.assertIn('if (facts.detailsVisible && facts.revealed)', projection)
+        self.assertIn('if (facts.editable) addCommand(PortableCardCommands.EDIT', projection)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         self.assertIn('func selectTab(position: Int32)', host)
@@ -487,9 +487,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
             self.assertIn(sym, host)
 
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
-        self.assertIn('if (card.canCopy)', screen)
-        self.assertIn('if (card.canCopyAccount)', screen)
-        self.assertIn('if (card.canCopyPassword)', screen)
+        self.assertIn('copyable = card.canCopy', screen)
+        self.assertIn('account = card.canCopyAccount', screen)
+        self.assertIn('password = card.canCopyPassword', screen)
         self.assertNotIn('onCard(card.index, "delete")', screen)
         self.assertIn('detectDragGesturesAfterLongPress(', screen)
 
@@ -541,16 +541,16 @@ class NativeComposeFoundationTest(unittest.TestCase):
     def test_shared_vault_bars_ios_backups_tools_dialog_and_cross_platform_uri_import(self):
         shared_components = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedVaultComponents.kt').read_text(encoding='utf-8') + card_render_chain()
         self.assertIn('fun SharedVaultCategoryBar(', shared_components)
-        self.assertIn('fun SharedVaultTagBar(', shared_components)
+        self.assertNotIn('fun SharedVaultTagBar(', shared_components)
 
         ui_components = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
         self.assertIn('SharedVaultCategoryBar(', ui_components)
-        self.assertIn('SharedVaultTagBar(', ui_components)
-        self.assertIn('onCycleTagRule', ui_components)
+        self.assertNotIn('SharedVaultTagBar(', ui_components)
+        self.assertNotIn('onCycleTagRule', ui_components)
 
         portable_screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
         self.assertIn('SharedVaultCategoryBar(', portable_screen)
-        self.assertIn('SharedVaultTagBar(', portable_screen)
+        self.assertNotIn('SharedVaultTagBar(', portable_screen)
 
         ios_vc = read_portable_surface_chain()
         # Settings and backups are the shared page here too, not a sheet that redrew their rows.
@@ -567,7 +567,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         backup_section = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text()
         self.assertNotIn('PortableRow("backupPassword"', backup_section)
         self.assertNotIn('passwordPromptSurface', host)
-        self.assertIn('case "switchToUriImport":', host)
+        navigation = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableActionNavigation.kt').read_text()
+        self.assertIn('"switchToUriImport" -> PortableActionRoute(surface = VaultSurfaceKeys.URI_IMPORT, cancelPayload = true)', navigation)
+        self.assertIn('PortableActionNavigation.shared.route(action: command,', host)
+        self.assertIn('if route.cancelPayload { payloadImport.cancel() }', host)
 
         shared_manual = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedManualEntryDialog.kt').read_text(encoding='utf-8')
         self.assertIn('onSwitchToUriImport: (() -> Unit)? = null', shared_manual)
@@ -620,7 +623,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('showSecondsText = content.showSecondsText', screen)
         self.assertIn('counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }', screen)
         self.assertIn('?.let { PortableCardText.counter(PortableCardText.COUNTER, it) }', screen)
-        self.assertIn('command(PortableCardCommands.EMAIL_DETAILS, "Connection details")', screen)
+        projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt").read_text()
+        self.assertIn('if (facts.email) addCommand(PortableCardCommands.EMAIL_DETAILS', projection)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
         self.assertIn('showCountdown: showCountdown', host)

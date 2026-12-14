@@ -56,8 +56,7 @@ object EmailAccounts {
                incomingHost: String, incomingPort: Int, incomingEncryption: Int,
                incomingAuth: Int, incomingUser: String, incomingPassword: String,
                outgoingHost: String, outgoingPort: Int, outgoingEncryption: Int,
-               outgoingAuth: Int, outgoingUser: String, outgoingPassword: String,
-               tags: List<String> = emptyList()): Entry {
+               outgoingAuth: Int, outgoingUser: String, outgoingPassword: String): Entry {
         val account = EmailMaterial.create(
             name.ifBlank { address }, address,
             incomingHost, incomingPort, incomingEncryption, protocol,
@@ -65,7 +64,7 @@ object EmailAccounts {
             outgoingHost, outgoingPort, outgoingEncryption,
             outgoingUser, outgoingPassword, outgoingAuth
         )
-        return Entry.email(account.account, account.identity, account.identities, ArrayList(tags))
+        return Entry.email(account.account, account.identity, account.identities)
     }
 
     /**

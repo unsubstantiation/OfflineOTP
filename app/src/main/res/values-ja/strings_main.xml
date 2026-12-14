@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">QR コードをスキャン</string>
     <string name="button_save">保存</string>
-    <string name="button_new_tag">新しいタグ</string>
-    <string name="button_all_tags">すべてのタグ</string>
-    <string name="button_no_tags">タグなし</string>
     <string name="button_qr_from_image">QR コードを画像からスキャン</string>
     <string name="button_accept">承認</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">発行者</string>
     <string name="label_label">ラベル</string>
     <string name="label_algorithm">アルゴリズム</string>
-    <string name="label_tags">タグ</string>
     <string name="label_advanced">詳細設定</string>
     <!-- Drawer -->
-    <string name="drawer_open">タグを表示</string>
-    <string name="drawer_close">タグを隠す</string>
     <!-- Menu -->
     <string name="menu_main_about">アプリの概要</string>
     <string name="menu_main_backup">バックアップ</string>

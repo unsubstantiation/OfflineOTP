@@ -1,25 +1,42 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import com.fairuniversal.offlineotp.ui.portable.PortableCardCommands
+import com.fairuniversal.offlineotp.ui.portable.*
 import com.fairuniversal.offlineotp.ui.portable.VaultCardContent
 import com.fairuniversal.offlineotp.ui.portable.VaultCardCommand
 
 /** JVM entry/frame adapter only; the renderer consumes no core enum, entry or callback container. */
 fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: VaultAppearance, actions: VaultActions): VaultCardContent {
-    val commands = ArrayList<VaultCardCommand>()
-    fun command(key: String, label: String, enabled: Boolean = true, longPress: String? = null) {
-        commands.add(VaultCardCommand(key, label, "$label for ${card.title}", enabled, longPress))
+    val capabilities = buildSet {
+        add(PortableCardCommands.COPY); add(PortableCardCommands.REVEAL)
+        if (actions.onTogglePrivacy != null) add(PortableCardCommands.PRIVACY)
+        if (actions.onCopyAccount != null) add(PortableCardCommands.COPY_ACCOUNT)
+        if (actions.onCopyPassword != null) add(PortableCardCommands.COPY_PASSWORD)
+        if (actions.onEnterPin != null) add(PortableCardCommands.PIN)
+        if (actions.onNextCounter != null) add(PortableCardCommands.STEP)
+        if (actions.onEditCounter != null) add(PortableCardCommands.COUNTER)
+        if (actions.onViewEmailDetails != null) add(PortableCardCommands.EMAIL_DETAILS)
+        if (actions.onEditEntry != null) add(PortableCardCommands.EDIT)
     }
-    if (actions.onTogglePrivacy != null) command(PortableCardCommands.PRIVACY, if (card.detailsVisible) strings.privacyHide else strings.privacyReveal)
-    if (card.detailsVisible && (card.hasToken || card.copyable)) command(PortableCardCommands.COPY, if (card.hasToken) strings.copyAction else strings.copyContent, card.copyable)
-    if (card.detailsVisible && card.canCopyAccount && actions.onCopyAccount != null) command(PortableCardCommands.COPY_ACCOUNT, strings.copyAccount)
-    if (card.detailsVisible && card.canCopyPassword && actions.onCopyPassword != null) command(PortableCardCommands.COPY_PASSWORD, strings.copyPassword)
-    if (card.detailsVisible && card.pinRequired && actions.onEnterPin != null) command(PortableCardCommands.PIN, strings.enterPin)
-    if (card.detailsVisible && card.counter != null && actions.onNextCounter != null) command(PortableCardCommands.STEP, strings.nextCode, longPress = if (actions.onEditCounter != null) PortableCardCommands.COUNTER else null)
-    if ((!card.detailsVisible && actions.onTogglePrivacy == null) || (card.detailsVisible && (card.hasToken || card.kind != VaultEntryKind.OTP)))
-        command(PortableCardCommands.REVEAL, if (card.revealed) strings.hideAction else strings.revealAction)
-    if (card.detailsVisible && card.revealed && card.kind == VaultEntryKind.EMAILS && actions.onViewEmailDetails != null) command(PortableCardCommands.EMAIL_DETAILS, strings.emailDetails)
-    if (card.detailsVisible && card.revealed && actions.onEditEntry != null && (card.kind != VaultEntryKind.PASSWORDS || card.canEditPassword)) command(PortableCardCommands.EDIT, strings.editEntry)
+    val commands = VaultCardCommandProjection.commands(VaultCardCommandFacts(
+        detailsVisible = card.detailsVisible, revealed = card.revealed, isOtp = card.kind == VaultEntryKind.OTP,
+        hasCode = card.hasToken, copyable = card.copyable, account = card.canCopyAccount, password = card.canCopyPassword,
+        pin = card.pinRequired, counter = card.counter != null, email = card.kind == VaultEntryKind.EMAILS,
+        editable = card.kind != VaultEntryKind.PASSWORDS || card.canEditPassword), capabilities, card.title,
+        word = { word -> when (word) {
+            VaultCardCommandWord.PRIVACY_HIDE -> strings.privacyHide
+            VaultCardCommandWord.PRIVACY_REVEAL -> strings.privacyReveal
+            VaultCardCommandWord.COPY_TOKEN -> strings.copyAction
+            VaultCardCommandWord.COPY_CONTENT -> strings.copyContent
+            VaultCardCommandWord.COPY_ACCOUNT -> strings.copyAccount
+            VaultCardCommandWord.COPY_PASSWORD -> strings.copyPassword
+            VaultCardCommandWord.PIN -> strings.enterPin
+            VaultCardCommandWord.STEP -> strings.nextCode
+            VaultCardCommandWord.HIDE -> strings.hideAction
+            VaultCardCommandWord.REVEAL -> strings.revealAction
+            VaultCardCommandWord.EMAIL_DETAILS -> strings.emailDetails
+            VaultCardCommandWord.EDIT -> strings.editEntry
+            VaultCardCommandWord.MOVE_UP, VaultCardCommandWord.MOVE_DOWN -> word.fallback
+        } })
     return VaultCardContent(
         title = card.title, subtitle = card.subtitle, revealed = card.revealed,
         showThumbnail = appearance.showThumbnails && card.detailsVisible,
@@ -31,7 +48,7 @@ fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: Va
             hasCode = card.token != null, isOtp = card.kind == VaultEntryKind.OTP, revealed = card.revealed,
             pinRequired = card.pinRequired, hasCounter = card.counter != null
         ),
-        tags = if (card.detailsVisible) card.tags else emptyList(),
+
         customPeriodLabel = card.customPeriodSeconds?.takeIf { card.detailsVisible }?.let { strings.customPeriod(it) },
         detailLabel = card.detailLabel?.takeIf { card.detailsVisible }, revealedContent = card.revealedContent?.takeIf { card.detailsVisible },
         isNote = card.kind == VaultEntryKind.NOTES,

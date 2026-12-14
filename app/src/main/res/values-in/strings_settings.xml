@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Ketuk dua kali</string>
     <string name="settings_title_thumbnail_size_ask">Ukuran thumbnail</string>
     <string name="settings_title_split_group_size">Pisah token dengan spasi</string>
-    <string name="settings_title_tag_functionality">Perilaku pemilihan tanda</string>
     <string name="settings_title_minimize_on_copy">Kecilkan aplikasi setelah menyalin OTP</string>
     <string name="settings_title_search_includes">Perilaku pencarian</string>
     <string name="settings_title_label_highlight_token">Sorot token yang kedaluwarsa</string>
@@ -112,7 +111,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Label</item>
         <item>Penerbit</item>
-        <item>Tanda</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Otomatis</item>
@@ -145,11 +143,6 @@
         <item>Jangan dipisah</item>
         <item>Setelah dua karakter</item>
         <item>Setelah tiga karakter</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Tampilkan semua entri yang cocok dengan <b>salah satu</b> dari tanda yang dipilih (or)</item>
-        <item>Hanya tampilkan entri yang cocok dengan <b>semua</b> tanda yang dipilih (and)</item>
-        <item>Beralih antara tanda (hanya izinkan satu tanda yang dipilih dalam satu waktu)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Cadangan terenkripsi</item>

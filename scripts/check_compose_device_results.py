@@ -58,7 +58,7 @@ EXPECTED = {
     (PACKAGE + "EntryDocumentDeviceTest", "sshKeyPairRoundTripsThroughAndroidJson"),
     (PACKAGE + "EntryDocumentDeviceTest", "secureNoteRoundTripsThroughAndroidJson"),
     (PACKAGE + "EntryDocumentDeviceTest", "totpUriRoundTripsThroughTheUriStringSerializer"),
-    (PACKAGE + "EntryDocumentDeviceTest", "uriCarriesNonDefaultParametersAndTags"),
+    (PACKAGE + "EntryDocumentDeviceTest", "uriCarriesNonDefaultParametersWithoutTags"),
     (PACKAGE + "EntryDocumentDeviceTest", "hotpAndSteamEntriesRoundTrip"),
     (PACKAGE + "EntryDocumentDeviceTest", "motpUriRoundTripKeepsTheSeedButNotThePin"),
     (PACKAGE + "EntryDocumentDeviceTest", "labelsWithSpacesAndColonsSurviveTheRoundTrip"),

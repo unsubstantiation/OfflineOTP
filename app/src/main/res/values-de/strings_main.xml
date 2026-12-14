@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">QR-Code scannen</string>
     <string name="button_save">Speichern</string>
-    <string name="button_new_tag">Neues Label</string>
-    <string name="button_all_tags">Alle Labels</string>
-    <string name="button_no_tags">Keine Labels</string>
     <string name="button_qr_from_image">QR-Code aus Bild</string>
     <string name="button_accept">Zustimmen</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Aussteller</string>
     <string name="label_label">Beschriftung</string>
     <string name="label_algorithm">Algorithmus</string>
-    <string name="label_tags">Labels</string>
     <string name="label_advanced">Erweiterte Einstellungen</string>
     <!-- Drawer -->
-    <string name="drawer_open">Labels anzeigen</string>
-    <string name="drawer_close">Labels ausblenden</string>
     <!-- Menu -->
     <string name="menu_main_about">Über</string>
     <string name="menu_main_backup">Backup</string>

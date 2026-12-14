@@ -16,7 +16,7 @@ fun EmailEditDialog(
     onDismiss: () -> Unit,
     pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
     artwork: VaultArtwork? = null,
-    onManageTags: (() -> Unit)? = null,
+
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     strings: EmailDialogStrings = EmailDialogStrings()
@@ -29,7 +29,7 @@ fun EmailEditDialog(
         onDismiss = onDismiss,
         pickerStrings = pickerStrings,
         artwork = artwork,
-        onManageTags = onManageTags,
+
         onViewDetails = onViewDetails,
         onDelete = onDelete,
         strings = strings
@@ -52,7 +52,6 @@ internal fun EmailEditInput.toPortable(): PortableEmailEditDraft = PortableEmail
     issuer = issuer,
     label = label,
     hiddenLabel = hiddenLabel,
-    tags = tags,
     thumbnail = thumbnail,
     account = account.map { it.toPortable() },
     identities = identities.map { list -> list.map { it.toPortable() } }
@@ -62,7 +61,7 @@ internal fun PortableEmailEditDraft.toModel(): EmailEditInput = EmailEditInput(
     issuer = issuer,
     label = label,
     hiddenLabel = hiddenLabel,
-    tags = tags,
+
     thumbnail = thumbnail,
     account = account.map { it.toModel() },
     identities = identities.map { list -> list.map { it.toModel() } }
@@ -77,7 +76,7 @@ fun emailEditPresentation(
     onDismiss: () -> Unit,
     pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
     artwork: VaultArtwork? = null,
-    onManageTags: (() -> Unit)? = null,
+
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     strings: EmailDialogStrings = EmailDialogStrings()
@@ -91,7 +90,7 @@ fun emailEditPresentation(
         error = error,
         onSubmit = { draft -> onSubmit(draft.toModel()) },
         onDismiss = onDismiss,
-        onManageTags = onManageTags,
+
         onViewDetails = onViewDetails,
         onDelete = onDelete,
         strings = strings

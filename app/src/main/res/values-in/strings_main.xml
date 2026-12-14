@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">Pindai Kode QR</string>
     <string name="button_save">Simpan</string>
-    <string name="button_new_tag">Tanda baru</string>
-    <string name="button_all_tags">Semua tanda</string>
-    <string name="button_no_tags">Tidak ada tanda</string>
     <string name="button_qr_from_image">Kode QR dari gambar</string>
     <string name="button_accept">Terima</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Penerbit</string>
     <string name="label_label">Label</string>
     <string name="label_algorithm">Algoritma</string>
-    <string name="label_tags">Tanda</string>
     <string name="label_advanced">Opsi lanjutan</string>
     <!-- Drawer -->
-    <string name="drawer_open">Tampilkan tanda</string>
-    <string name="drawer_close">Sembunyikan tanda</string>
     <!-- Menu -->
     <string name="menu_main_about">Tentang</string>
     <string name="menu_main_backup">Cadangan</string>

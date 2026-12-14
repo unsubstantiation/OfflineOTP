@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">双击</string>
     <string name="settings_title_thumbnail_size_ask">缩略图大小</string>
     <string name="settings_title_split_group_size">令牌显示区块</string>
-    <string name="settings_title_tag_functionality">标签选择行为</string>
     <string name="settings_title_minimize_on_copy">复制 OTP 后最小化应用</string>
     <string name="settings_title_search_includes">搜索行为</string>
     <string name="settings_title_label_highlight_token">高亮过期令牌</string>
@@ -113,7 +112,6 @@
     <string-array name="settings_entries_search_includes">
         <item>名称</item>
         <item>签发方</item>
-        <item>标签</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>自动</item>
@@ -146,11 +144,6 @@
         <item>不分割</item>
         <item>每两个字符</item>
         <item>每三个字符</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>显示与所选标签有<b>任何</b>匹配的所有项（‘或’）</item>
-        <item>显示与所选标签<b>完全</b>匹配的所有项（‘且’）</item>
-        <item>在各个标签之间切换（同时只能选中一个标签）</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>加密的备份</item>

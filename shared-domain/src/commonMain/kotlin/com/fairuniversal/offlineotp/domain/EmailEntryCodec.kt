@@ -75,11 +75,11 @@ class EmailEntryCodec {
 
     /** Parse native form DTOs here rather than making the platform JSON parser authoritative. */
     fun editFields(document: String, account: List<EmailFieldDraft>, identities: List<EmailIdentityDraft>,
-        issuer: String, label: String, hiddenLabel: String, tags: List<String>, thumbnail: String): EntryMutationResult = try {
+        issuer: String, label: String, hiddenLabel: String, thumbnail: String): EntryMutationResult = try {
         require(identities.size in 1..128)
         val accountJson = formObject(account).json()
         val identitiesJson = EntryArray(identities.map { formObject(it.fields) }).json()
-        edit(document, accountJson, identitiesJson, issuer, label, hiddenLabel, tags, thumbnail)
+        edit(document, accountJson, identitiesJson, issuer, label, hiddenLabel, thumbnail)
     } catch (_: IllegalArgumentException) { bad() }
 
     private fun formObject(fields: List<EmailFieldDraft>): EntryObject {
@@ -106,7 +106,7 @@ class EmailEntryCodec {
     }
 
     fun edit(document: String, accountJson: String, identitiesJson: String, issuer: String, label: String,
-        hiddenLabel: String, tags: List<String>, thumbnail: String): EntryMutationResult = change(document) { fields, _ ->
+        hiddenLabel: String, thumbnail: String): EntryMutationResult = change(document) { fields, _ ->
         require(listOf(issuer, label, hiddenLabel, thumbnail).all { it.length <= EntryMetadata.MAX_TEXT_CHARS })
         require(accountJson.length <= 128 * 1024 && identitiesJson.length <= 128 * 1024)
         val account = EntryJsonText.parse(accountJson) as? EntryObject ?: throw IllegalArgumentException()
@@ -114,7 +114,6 @@ class EmailEntryCodec {
         fields["secret"] = EntryText(material(account, identities))
         fields["issuer"] = EntryText(issuer); fields["label"] = EntryText(label)
         if (hiddenLabel.isEmpty()) fields.remove("hidden_label") else fields["hidden_label"] = EntryText(hiddenLabel)
-        fields["tags"] = EntryArray(EntryDraftCodec().cleanedTags(tags).map { EntryText(it) })
         fields["thumbnail"] = EntryText(thumbnail.ifEmpty { "Default" })
     }
 

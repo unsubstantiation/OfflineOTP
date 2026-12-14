@@ -16,7 +16,7 @@ class EmailEditInputTest {
             val email = seed.getEmailAccount()
             email.account.put("custom", JSONObject().put("number", 42)).put("pop", false).put("starttls", false)
             val extra = JSONObject(email.identity.toString()).put("email", "alias@example.com").put("password", "second token").put("auth_type", 99)
-            return Entry.email(email.account, email.identity, listOf(email.identity, extra), arrayListOf("work"))
+            return Entry.email(email.account, email.identity, listOf(email.identity, extra))
         } finally { seed.destroy() }
     }
     @Test fun losslessRoundTripAndEveryIdentityCredentialsAreEditable() {
@@ -25,7 +25,7 @@ class EmailEditInputTest {
             val input = EmailEditInput.fromEntry(original)
             val roundTrip = input.build(original)
             try { assertEquals(original.getSecretEncoded(), roundTrip.getSecretEncoded()) } finally { roundTrip.destroy() }
-            val changed = input.copy(issuer = "Mail", label = "Personal", hiddenLabel = "private", tags = "one\ntwo",
+            val changed = input.copy(issuer = "Mail", label = "Personal", hiddenLabel = "private",
                 identities = input.identities.map { fields -> fields.map { if (it.name == "password") it.copy(value = "new ") else it } }).build(original)
             try {
                 val email = changed.getEmailAccount()
@@ -35,7 +35,7 @@ class EmailEditInputTest {
                 assertEquals(42, email.account.getJSONObject("custom").getInt("number"))
                 assertEquals(" secret ", email.account.getString("password"))
                 assertEquals("private", changed.getHiddenLabel())
-                assertEquals(listOf("one", "two"), changed.getTags())
+                assertEquals(false,changed.toJSON().has("tags"))
                 assertEquals("token", original.getEmailAccount().identity.getString("password"))
             } finally { changed.destroy() }
         } finally { original.destroy() }

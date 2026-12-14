@@ -86,8 +86,10 @@ class HardwareKeyWiringTest(unittest.TestCase):
         self.assertIn("HardwareOathDeleteComposeView", deletion)
         self.assertNotIn("String(pin)", deletion)
         self.assertIn("revision != listRevision || !sessionReady()", deletion)
-        self.assertLess(deletion.index("renderAccounts(HardwareOathClient.Accounts(deviceId, emptyList()))"),
-                        deletion.index("HardwareOathClient.deleteFromKey"))
+        self.assertIn("flow.submit", deletion)
+        owner = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareAccountMutationFlow.kt").read_text()
+        self.assertLess(owner.index("port.retireAccounts()"), owner.index("execute()"))
+        self.assertIn("override fun retireAccounts() = renderAccounts", screen)
         self.assertIn("interruptedMessage = R.string.hardware_delete_uncertain", deletion)
 
     def test_rename_collision_identity_and_cancellation_checks_precede_one_command(self):
@@ -104,8 +106,12 @@ class HardwareKeyWiringTest(unittest.TestCase):
         screen = source("Activities/HardwareKeyActivity.kt")
         native = screen[screen.index("private fun confirmAccountRename"):screen.index("private fun confirmAccountDeletion")]
         self.assertIn("HardwareOathRenameComposeView", native)
-        self.assertIn("val ownsPrompt = composeDialog === view", native)
-        self.assertIn("!ownsPrompt || revision != listRevision", native)
+        self.assertIn("ownsPrompt = { composeDialog === view }", native)
+        self.assertIn("val admission = flow.submit(issuer, name)", native)
+        owner = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareAccountMutationFlow.kt").read_text()
+        self.assertIn("port.accountRevision() == revision", owner)
+        self.assertIn("port.generation() == generation", owner)
+        self.assertIn("OathRenamePolicy().names", owner)
         self.assertIn("revision != listRevision || !sessionReady()", native)
         self.assertIn("interruptedMessage = R.string.hardware_rename_uncertain", native)
         ui = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareOathDialog.kt").read_text()

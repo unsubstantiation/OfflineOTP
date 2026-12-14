@@ -92,7 +92,7 @@ class VaultSearchPublicationGuardTest(unittest.TestCase):
         # The worker reads; it never mutates the presentation or the displayed order.
         worker = self.android.split("override fun performFiltering(", 1)[1].split("override fun publishResults(", 1)[0]
         self.assertIn("presentation.search(constraint, filterValues)", worker)
-        for mutation in ("publishSearch(", "setSearch(", "refreshTags(", "invalidateSearch(", "clear()"):
+        for mutation in ("publishSearch(", "setSearch(", "refresh(", "invalidateSearch(", "clear()"):
             self.assertNotIn(mutation, worker)
 
     def test_the_executor_is_host_owned(self):

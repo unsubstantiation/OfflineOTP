@@ -159,7 +159,7 @@ class SshBossSupportTest(unittest.TestCase):
         self.assertIn("Exported secrets will be accessible by software on your device",
                       (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                        "SshBossExportStrings.kt").read_text())
-        self.assertIn("selected.isNotEmpty()", form)
+        self.assertIn("SshBossExportInput.validationError(selected.toList(), choices.indices.toSet(),", form)
         self.assertNotIn("rememberSaveable", form)
         ios = (IOS / "App/Sources/ComposeVaultHost.swift").read_text()
         self.assertIn('draft["sshBossPlain"] == "true"', ios)

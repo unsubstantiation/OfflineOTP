@@ -45,7 +45,7 @@ fun SharedManualEntryDialog(
     artworkPicker: (@Composable (selected: String, onSelect: (String) -> Unit, onCancel: () -> Unit) -> Unit)? = null,
     onShowQrCode: (() -> Unit)? = null,
     onShareKeystrokes: (() -> Unit)? = null,
-    onManageTags: (() -> Unit)? = null,
+
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     busy: Boolean = false,
@@ -92,7 +92,6 @@ fun SharedManualEntryDialog(
                                     kind = type,
                                     issuer = input.issuer,
                                     label = input.label,
-                                    tags = input.tags,
                                     thumbnail = input.thumbnail,
                                     digits = if (type == "STEAM") "5" else "6",
                                     period = "30",
@@ -220,7 +219,7 @@ fun SharedManualEntryDialog(
                         )
                     }
                     if (!input.clearPin) EntryInputField(
-                        strings.pinField, input.pin, masked = !editing, limit = PortableInputBounds.MAX_TAG_CHARS
+                        strings.pinField, input.pin, masked = !editing, limit = PortableInputBounds.MAX_PIN_CHARS
                     ) {
                         input = input.copy(pin = it)
                     }
@@ -251,26 +250,8 @@ fun SharedManualEntryDialog(
                         input = input.copy(sshPassword = it)
                     }
                 }
-                EntryInputField(
-                    strings.tagsField,
-                    input.tags,
-                    multiline = true,
-                    limit = PortableInputBounds.MAX_TAGS * (PortableInputBounds.MAX_TAG_CHARS + 1)
-                ) {
-                    input = input.copy(tags = it)
-                }
                 if (EntryEditorActionPolicy.editActions(editing, busy)) {
-                    onManageTags?.let { manageTags ->
-                        ForestTextAction(
-                            text = strings.manageTags,
-                            onClick = {
-                                if (EntryEditorActionPolicy.editActions(editing, busy)) {
-                                    input = PortableEntryDraft()
-                                    manageTags()
-                                }
-                            }
-                        )
-                    }
+
                     onShowQrCode?.let { showQr ->
                         ForestTextAction(text = strings.showQrCode, onClick = { if (EntryEditorActionPolicy.editActions(editing, busy)) showQr() })
                     }

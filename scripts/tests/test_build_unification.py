@@ -80,9 +80,10 @@ class BuildUnificationTest(unittest.TestCase):
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         self.assertIn('PortableRow("autoLock", text.autoLock', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertNotIn('AutoLockOptions.', swift)
-        self.assertIn('try store.saveAutoLockSettings(seconds: Int(request.seconds), relockOnBackground: request.relockOnBackground)', swift)
-        self.assertIn('controller.beginAutoLock(', swift)
-        self.assertIn('controller.completeAutoLock(', swift)
+        self.assertIn('AutoLockSubmission.shared.submit(controller: controller,', swift)
+        port = (ROOT / 'ios/App/Sources/SharedAutoLockPort.swift').read_text()
+        self.assertIn('store.persistAutoLockSettings(', port)
+        self.assertIn('store.activateAutoLockSettings()', port)
         form = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockDialog.kt').read_text()
         self.assertIn('(options + currentSeconds).distinct()', form)
         self.assertIn('strings.durationLabel(seconds)', form)
@@ -124,6 +125,6 @@ class BuildUnificationTest(unittest.TestCase):
         prefs_kt = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text()
         for key in ('ui_selected_tags', 'ui_untagged_selected'):
             # The iPhone kit no longer restates these; nothing in `ios/` read them. The shared
-            # catalog still owns them for the other builds.
-            self.assertIn(f'"{key}"', prefs_kt)
+            # catalog no longer owns them either.
+            self.assertNotIn(f'"{key}"', prefs_kt)
         self.assertIn('"ui_minimize_on_copy"', prefs_kt)

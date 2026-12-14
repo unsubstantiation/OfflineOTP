@@ -15,7 +15,7 @@ class EmailPasswordInputTest {
             val account = seed.getEmailAccount()
             account.account.put("provider", JSONObject().put("unknown", "preserve"))
             val extra = JSONObject(account.identity.toString()).put("email", "alias@example.com").put("password", "alias")
-            return Entry.email(account.account, account.identity, listOf(account.identity, extra), arrayListOf("tag")).also {
+            return Entry.email(account.account, account.identity, listOf(account.identity, extra)).also {
                 it.setLabel("custom label"); it.setIssuer("custom issuer", false); it.setHiddenLabel("protected")
                 it.setThumbnailName("Google"); it.setLastUsed(123L); it.setUsedFrequency(7); it.setDetailsVisible(false)
             }

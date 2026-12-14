@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Двойное нажатие</string>
     <string name="settings_title_thumbnail_size_ask">Размер изображения</string>
     <string name="settings_title_split_group_size">Добавлять пробел в токен</string>
-    <string name="settings_title_tag_functionality">Поведение выделенного тега</string>
     <string name="settings_title_minimize_on_copy">Свернуть после копирования токена</string>
     <string name="settings_title_search_includes">Поведение поиска</string>
     <string name="settings_title_label_highlight_token">Подсвечивать истёкшие токены</string>
@@ -112,7 +111,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Ярлык</item>
         <item>Издатель</item>
-        <item>Тэги</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Авто</item>
@@ -145,11 +143,6 @@
         <item>Не добавлять</item>
         <item>После 2 символов</item>
         <item>После 3 символов</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Показать все записи, соответствующие <b>любому</b> выбранному тегу (или)</item>
-        <item>Показать только те записи, которые соответствуют <b>всем</b> выбранным тегам (и)</item>
-        <item>Переключение между тегами (разрешено одномоментно выбирать только один тег)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Зашифрованные резервные копии</item>

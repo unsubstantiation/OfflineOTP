@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.runtime.Composable
 
-enum class PlaintextExportKind { ARCHIVE, PASSWORDS, EMAIL, THUNDERBIRD }
+typealias PlaintextExportKind = com.fairuniversal.offlineotp.ui.portable.PlaintextExportKind
 enum class PlaintextExportPhase { CONFIRM, WRITING, SAVED, EXISTS, FAILED }
 
 /** Presentation metadata only: never file bytes, paths, credentials, entries or write authority. */

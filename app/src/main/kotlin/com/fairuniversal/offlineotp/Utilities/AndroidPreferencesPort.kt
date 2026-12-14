@@ -93,7 +93,7 @@ class AndroidPreferencesPort(
     }
 }
 
-/** Persists the active search-field set (`label`, `issuer`, `tags`); requires at least one field. */
+/** Persists the active search-field set (`label`, `issuer`); requires at least one field. */
 fun Settings.setSearchValues(context: Context, values: Collection<Constants.SearchIncludes>): Boolean {
     val normalized = values
         .map { it.name.lowercase(Locale.ROOT) }
@@ -292,9 +292,7 @@ fun Settings.applyInputProtection(context: Context, selection: InputProtectionSe
 
 /** No rounding/clamping: reject out-of-range input instead of committing a different timeout. */
 fun Settings.applyRevealTimeout(context: Context, seconds: Int): Boolean {
-    val min = context.resources.getInteger(R.integer.settings_min_tap_to_reveal_timeout)
-    val max = context.resources.getInteger(R.integer.settings_max_tap_to_reveal_timeout)
-    if (seconds !in min..max) return false
+    if (!com.fairuniversal.offlineotp.ui.portable.NumericSettingsSchema.REVEAL_TIMEOUT.accepts(seconds)) return false
     return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putInt(context.getString(R.string.settings_key_tap_to_reveal_timeout), seconds).commit()
 }
@@ -330,10 +328,6 @@ fun Settings.applyVaultBehavior(context: Context, selection: VaultBehaviorSelect
         .putBoolean(context.getString(R.string.settings_key_hide_global_timeout), selection.hideGlobalTimeout)
         .commit()
 
-fun Settings.applyTagBehavior(context: Context, mode: Constants.TagFunctionality): Boolean =
-    AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putString(context.getString(R.string.settings_key_tag_functionality), mode.name.lowercase(Locale.ROOT)).commit()
-
 fun Settings.currentAutoBackupMode(): Constants.AutoBackup = when {
     getAutoBackupEncryptedFullEnabled() -> Constants.AutoBackup.ALL_EDITS
     getAutoBackupEncryptedPasswordsEnabled() -> Constants.AutoBackup.NEW_ENTRIES
@@ -342,15 +336,17 @@ fun Settings.currentAutoBackupMode(): Constants.AutoBackup = when {
 
 /** Always allow OFF; enabling requires the same readiness check used by native backup settings. */
 fun Settings.applyAutoBackupMode(context: Context, mode: Constants.AutoBackup): Boolean {
-    if (mode != Constants.AutoBackup.OFF && BackupHelper.autoBackupType(context) != Constants.BackupType.ENCRYPTED) return false
+    val ready = BackupHelper.autoBackupType(context) == Constants.BackupType.ENCRYPTED
+    if (!com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.AUTO_BACKUP_MODE.optionEnabled(mode.name.lowercase(Locale.ROOT), ready)) return false
     return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(R.string.settings_key_auto_backup_password_enc), mode.name.lowercase(Locale.ROOT)).commit()
 }
 
 /** Fixed platform policy allowlist: UI configuration never executes the selected actions. */
-enum class PolicyChecklist(val keyId: Int, val allowed: Set<String>) {
-    PANIC(R.string.settings_key_panic, setOf("accounts", "settings")),
-    BACKUP_BROADCASTS(R.string.settings_key_backup_broadcasts, setOf("encrypted"))
+enum class PolicyChecklist(val keyId: Int, val schema: com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind) {
+    PANIC(R.string.settings_key_panic, com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.PANIC),
+    BACKUP_BROADCASTS(R.string.settings_key_backup_broadcasts, com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.BACKUP_BROADCASTS);
+    val allowed: Set<String> get() = schema.fields.map { requireNotNull(it.policyValue) }.toSet()
 }
 
 fun Settings.applyPolicyChecklist(context: Context, policy: PolicyChecklist, values: Set<String>): Boolean {
@@ -384,7 +380,7 @@ fun Settings.applyVaultCopyBackupSource(context: Context): Boolean {
 
 /** Wrap a newly entered separate password; empty input clears it without needing a usable KeyStore. */
 fun Settings.applySeparateBackupPassword(context: Context, value: String): Boolean {
-    if (value.length > InputPolicy.MAX_TEXT_CHARS) return false
+    if (!com.fairuniversal.offlineotp.ui.portable.BackupPasswordPolicy.valid(value, value)) return false
     return try {
         val encoded = if (value.isEmpty()) "" else {
             val pair = KeyStoreHelper.loadOrGenerateAsymmetricKeyPair(context, Constants.KEYSTORE_ALIAS_PASSWORD) ?: return false

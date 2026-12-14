@@ -25,7 +25,7 @@ class VaultRenderContractTest {
             canCopyAccount = true, canCopyPassword = true, pinRequired = true)
         val actions = VaultActions(onCopyAccount = {}, onCopyPassword = {}, onEnterPin = {})
         val content = vaultCardContent(input, VaultStrings.English, VaultAppearance(), actions)
-        assertFalse(content.showCodeArea); assertFalse(content.showThumbnail); assertTrue(content.tags.isEmpty())
+        assertFalse(content.showCodeArea); assertFalse(content.showThumbnail)
         assertEquals(listOf("reveal"), content.actions.map { it.key })
         val normal = vaultCardContent(input.copy(detailsVisible = true), VaultStrings.English, VaultAppearance(), actions)
         assertTrue(normal.actions.map { it.key }.containsAll(listOf("copyAccount", "copyPassword", "pin")))
@@ -44,12 +44,10 @@ class VaultRenderContractTest {
         fun apple(hasCode: Boolean, isOtp: Boolean, revealed: Boolean, pinRequired: Boolean, hasCounter: Boolean) =
             portableCardContent(PortableCard(index = 1, title = "Brand", subtitle = "account",
                 concealedTitle = "account", code = "123 456", previousCode = "", metadata = "TOTP",
-                secondsLeft = 20, revealed = revealed, canStep = false, hasCode = hasCode, mark = "Brand",
-                tags = emptyList(), canReorder = false, canCopy = false, canCopyAccount = false,
+                secondsLeft = 20, revealed = revealed, canStep = false, hasCode = hasCode, mark = "Brand", canReorder = false, canCopy = false, canCopyAccount = false,
                 canCopyPassword = false, detailLabel = "", revealedContent = "", isNote = !isOtp,
                 pinRequired = pinRequired, isOtp = isOtp),
-                PortableVaultState(tabs = emptyList(), query = "", tags = emptyList(), includeUntagged = false,
-                    tagFunctionality = "OR", cards = emptyList(), sortLabel = "", toast = ""),
+                PortableVaultState(tabs = emptyList(), query = "", cards = emptyList(), sortLabel = "", toast = ""),
                 PortableCardLayout.DEFAULT).showCodeArea
         data class Case(val what: String, val hasCode: Boolean, val isOtp: Boolean, val revealed: Boolean,
                         val pin: Boolean, val counter: Boolean, val shown: Boolean)
@@ -91,7 +89,7 @@ class VaultRenderContractTest {
     }
     @Test fun portableAndJvmFramesUseTheSameRenderedCodeAndCommandContract() {
         val legacy = PortableCard(0, "Brand", "account", "Concealed", "123 456", "654 321", "TOTP", 15,
-            true, false, true, "thumb", emptyList())
+            true, false, true, "thumb")
         val portable = portableCardContent(legacy, PortableVaultState.EMPTY, PortableCardLayout.DEFAULT)
         val jvm = vaultCardContent(card().copy(revealed = true, copyable = true), VaultStrings.English, VaultAppearance(), VaultActions())
         assertEquals(jvm.token, portable.token); assertEquals(jvm.previousToken, portable.previousToken)
@@ -100,17 +98,17 @@ class VaultRenderContractTest {
     }
     @Test fun portableConcealmentStripsPreviousCodesAndProtectedBodiesAtTheRenderBoundary() {
         val input = PortableCard(0, "Secret Brand", "", "Concealed", "123456", "654321", "TOTP", 15,
-            false, false, true, "thumb", listOf("work"), detailLabel = "private", revealedContent = "body")
+            false, false, true, "thumb", detailLabel = "private", revealedContent = "body")
         val content = portableCardContent(input, PortableVaultState.EMPTY.copy(hiddenTitleEnabled = true), PortableCardLayout.FULL)
         assertEquals("Concealed", content.title); assertEquals("", content.thumbnailName)
         assertNull(content.previousToken); assertNull(content.revealedContent); assertNull(content.detailLabel)
-        assertFalse(content.token!!.contains("123")); assertTrue(content.tags.isEmpty())
+        assertFalse(content.token!!.contains("123"))
     }
     @Test fun aConcealedCardIsMaskedAtTheShapeOfItsOwnCode() {
         // The Apple adapter used to substitute the fixed string "••• •••" for every code, so a
         // concealed 8-digit code read six dots there and `•• ••• •••` on the JVM hosts.
         fun hidden(code: String) = PortableCard(0, "Brand", "account", "Concealed", code, "", "TOTP", 15,
-            false, false, true, "thumb", emptyList())
+            false, false, true, "thumb")
         // The mask keeps whatever grouping the host handed over, so its shape is the code's shape.
         for ((code, mask) in listOf("123 456" to "••• •••", "18 948 850" to "•• ••• •••",
                                     "7B CDF" to "•• •••", "12345678" to "••••••••")) {
@@ -138,8 +136,7 @@ class VaultRenderContractTest {
         // where the phone said "No code yet".
         val hotp = PortableCard(index = 0, title = "Brand", subtitle = "account",
             concealedTitle = "Concealed", code = "123 456", previousCode = "", metadata = "HOTP",
-            secondsLeft = 0, revealed = true, canStep = true, hasCode = true, mark = "thumb",
-            tags = emptyList(), counterLabel = "42")
+            secondsLeft = 0, revealed = true, canStep = true, hasCode = true, mark = "thumb", counterLabel = "42")
         val portable = portableCardContent(hotp, PortableVaultState.EMPTY, PortableCardLayout.DEFAULT)
         assertEquals("Counter 42", portable.counterText)
         assertEquals(PortableCardText.NO_CODE, portable.noCodeLabel)
@@ -158,8 +155,7 @@ class VaultRenderContractTest {
         // came first on the phone and the desktop.
         val full = PortableCard(index = 0, title = "Brand", subtitle = "account",
             concealedTitle = "Concealed", code = "123 456", previousCode = "", metadata = "TOTP",
-            secondsLeft = 15, revealed = true, canStep = true, hasCode = true, mark = "thumb",
-            tags = emptyList(), canReorder = true, canCopyAccount = true, canCopyPassword = true,
+            secondsLeft = 15, revealed = true, canStep = true, hasCode = true, mark = "thumb", canReorder = true, canCopyAccount = true, canCopyPassword = true,
             pinRequired = true, isEmail = true)
         val portable = portableCardContent(full, PortableVaultState.EMPTY, PortableCardLayout.DEFAULT)
         assertEquals(listOf("moveUp", "moveDown", "copy", "copyAccount", "copyPassword", "pin",
@@ -175,7 +171,7 @@ class VaultRenderContractTest {
 
     @Test fun aPortableCardNeverPrintsItsCode() {
         val frame = PortableCard(0, "Brand", "account", "Concealed", "123456", "654321", "TOTP", 15,
-            false, false, true, "thumb", emptyList())
+            false, false, true, "thumb")
         assertFalse(frame.toString().contains("123456"))
         assertFalse(frame.toString().contains("654321"))
         assertTrue(frame.toString().startsWith("PortableCard(index=0"))

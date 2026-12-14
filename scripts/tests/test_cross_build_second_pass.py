@@ -34,13 +34,13 @@ EXPORT_SITES = {
                                "ExportFileNames.FAIR_EMAIL_ACCOUNTS"),
     "android preferences json": ("app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt",
                                  "ExportFileNames.PREFERENCES"),
-    "desktop browser csv": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
+    "desktop browser csv": ("ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/FilePickerPresentation.kt",
                             "ExportFileNames.BROWSER_PASSWORDS"),
-    "desktop thunderbird csv": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
+    "desktop thunderbird csv": ("ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/FilePickerPresentation.kt",
                                 "ExportFileNames.THUNDERBIRD_CREDENTIALS"),
-    "desktop fairemail json": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
+    "desktop fairemail json": ("ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/FilePickerPresentation.kt",
                                "ExportFileNames.FAIR_EMAIL_ACCOUNTS"),
-    "desktop preferences json": ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
+    "desktop preferences json": ("ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/FilePickerPresentation.kt",
                                  "ExportFileNames.PREFERENCES"),
     "ios browser csv": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.browserPasswords"),
     "ios browser csv group": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.browserPasswords"),
@@ -98,8 +98,6 @@ SWIFT_NAMES = {
     "MAX_ENTRIES": "maxEntries",
     "MAX_JSON_DEPTH": "maxJSONDepth",
     "MAX_TEXT_CHARS": "maxTextChars",
-    "MAX_TAGS": "maxTags",
-    "MAX_TAG_CHARS": "maxTagChars",
     "MAX_SECRET_BYTES": "maxSecretBytes",
 }
 
@@ -152,8 +150,11 @@ class InputPolicyMirrorTest(unittest.TestCase):
         self.assertEqual(1024, swift["maxVaultPasswordChars"])
         self.assertIn("const val AUTH_MIN_PASSWORD_LENGTH = 8",
                       read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"))
-        self.assertIn("const val MIN_PASSWORD_CHARS = 8",
-                      read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableRekeyInput.kt"))
+        rekey = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableRekeyInput.kt")
+        self.assertIn("const val MIN_PASSWORD_CHARS = PortableInputBounds.MIN_PASSWORD_CHARS", rekey)
+        self.assertIn("const val MAX_PASSWORD_CHARS = PortableInputBounds.MAX_TEXT_CHARS", rekey)
+        self.assertIn("const val MIN_PASSWORD_CHARS: Int = 8",
+                      read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt"))
 
     def test_the_per_kind_secret_limits_match_kotlin(self):
         swift = read(SWIFT_ENTRY)

@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">輕點兩下</string>
     <string name="settings_title_thumbnail_size_ask">縮圖大小</string>
     <string name="settings_title_split_group_size">用空格分隔權杖</string>
-    <string name="settings_title_tag_functionality">標籤選取行為</string>
     <string name="settings_title_minimize_on_copy">在複製 OTP 後最小化應用程式</string>
     <string name="settings_title_search_includes">搜尋行為</string>
     <string name="settings_title_label_highlight_token">突出顯示即將過期的權杖</string>
@@ -117,7 +116,6 @@
     <string-array name="settings_entries_search_includes">
         <item>標籤</item>
         <item>發行者</item>
-        <item>標籤</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>自動</item>
@@ -150,11 +148,6 @@
         <item>不分隔</item>
         <item>兩個字元後</item>
         <item>三個字元後</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>顯示與<b>任意</b>選定標籤相匹配的項（聯集）</item>
-        <item>僅顯示與<b>所有</b>選定標籤相匹配的項（交集）</item>
-        <item>在標籤之間切換（一次只允許選定一個標籤）</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>加密備份</item>

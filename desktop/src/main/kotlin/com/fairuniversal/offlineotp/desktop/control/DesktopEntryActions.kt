@@ -11,7 +11,7 @@ import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 
 /**
  * Headless entry sub-dialog owner for the desktop Compose client (QR code display from Edit,
- * HOTP counter editor, tag checklist, artwork selection, and OTP/SSH/password metadata details),
+ * HOTP counter editor, artwork selection, and OTP/SSH/password metadata details),
  * enforcing live session and reveal checks before disclosing secrets or persisting mutations.
  */
 class DesktopEntryActions(
@@ -25,8 +25,6 @@ class DesktopEntryActions(
         val surface: Surface,
         val title: String = "",
         val qrMatrix: QrCodeImage.Matrix? = null,
-        val tagStates: LinkedHashMap<String, Boolean> = LinkedHashMap(),
-        val tagCounts: Map<String, Int> = emptyMap(),
         val selectedThumbnail: String = ThumbnailCatalog.DEFAULT_NAME,
         val initialCounter: String = "0",
         val detailsText: String? = null
@@ -36,16 +34,22 @@ class DesktopEntryActions(
         private set
     private var closed = false
 
+    private fun permitsModal(action: String, entry: Entry, revealed: Boolean, hasQr: Boolean = false): Boolean =
+        com.fairuniversal.offlineotp.ui.portable.EntryModalPresentation.plan(action,
+            state.entries().indexOf(entry).toLong(), entry.getType().name, revealed, hasQr, false,
+            !closed && !state.isLocked, false) != null
+
     /** Opens the scannable `otpauth://` QR dialog for a revealed OTP entry (from Edit). */
     fun openQr(entryId: Long, revealed: Boolean, active: () -> Boolean): Boolean {
         if (closed || state.isLocked || !revealed || !active()) return false
         val entry = liveEntry(entryId) ?: return false
         val payload = QrCodeImage.payloadFor(entry) ?: return false
+        if (!permitsModal("qr", entry, revealed, true)) return false
         val matrix = runCatching { QrCodeImage.matrixFor(payload) }.getOrNull() ?: return false
         pending = Request(
             entryId = entryId,
             surface = Surface.QR,
-            title = "QR code — ${displayTitle(entry)}",
+            title = title(Surface.QR, entry),
             qrMatrix = matrix
         )
         changed()
@@ -56,41 +60,12 @@ class DesktopEntryActions(
     fun openCounter(entryId: Long, revealed: Boolean, active: () -> Boolean): Boolean {
         if (closed || state.isLocked || !revealed || !active()) return false
         val entry = liveEntry(entryId) ?: return false
-        if (!entry.isCounterBased()) return false
+        if (!permitsModal("counter", entry, revealed)) return false
         pending = Request(
             entryId = entryId,
             surface = Surface.COUNTER,
-            title = VaultSentences.operations.setHotpCounter,
+            title = title(Surface.COUNTER, entry),
             initialCounter = entry.getCounter().toString()
-        )
-        changed()
-        return true
-    }
-
-    /** Opens the tag checklist for [entryId]. */
-    fun openTags(entryId: Long, active: () -> Boolean): Boolean {
-        if (closed || state.isLocked || !active()) return false
-        val entry = liveEntry(entryId) ?: return false
-        val counts = LinkedHashMap<String, Int>()
-        for (item in state.entries()) {
-            for (tag in item.getTags()) {
-                counts[tag] = (counts[tag] ?: 0) + 1
-            }
-        }
-        val currentTags = entry.getTags().toSet()
-        val states = LinkedHashMap<String, Boolean>()
-        for (tag in counts.keys.sorted()) {
-            states[tag] = tag in currentTags
-        }
-        for (tag in entry.getTags()) {
-            if (tag !in states) states[tag] = true
-        }
-        pending = Request(
-            entryId = entryId,
-            surface = Surface.TAGS,
-            title = "Manage tags",
-            tagStates = states,
-            tagCounts = counts
         )
         changed()
         return true
@@ -100,6 +75,7 @@ class DesktopEntryActions(
     fun openPasswordDetails(entryId: Long, revealed: Boolean, active: () -> Boolean): Boolean {
         if (closed || state.isLocked || !revealed || !active()) return false
         val entry = liveEntry(entryId) ?: return false
+        if (!permitsModal("details", entry, revealed)) return false
         if (!entry.isPassword()) return false
         val details = runCatching {
             SshBossCredentials.formatPasswordDetails(entry.getPasswordFields())
@@ -107,7 +83,7 @@ class DesktopEntryActions(
         pending = Request(
             entryId = entryId,
             surface = Surface.PASSWORD_DETAILS,
-            title = "Password details — ${displayTitle(entry)}",
+            title = title(Surface.PASSWORD_DETAILS, entry),
             detailsText = details
         )
         changed()
@@ -118,11 +94,12 @@ class DesktopEntryActions(
     fun openEntryDetails(entryId: Long, revealed: Boolean, active: () -> Boolean): Boolean {
         if (closed || state.isLocked || !revealed || !active()) return false
         val entry = liveEntry(entryId) ?: return false
+        if (!permitsModal("details", entry, revealed)) return false
         val details = EntryMetadataDetails.format(entry) ?: return false
         pending = Request(
             entryId = entryId,
             surface = Surface.ENTRY_DETAILS,
-            title = "Details — ${displayTitle(entry)}",
+            title = title(Surface.ENTRY_DETAILS, entry),
             detailsText = details
         )
         changed()
@@ -133,22 +110,15 @@ class DesktopEntryActions(
     fun openThumbnail(entryId: Long, active: () -> Boolean): Boolean {
         if (closed || state.isLocked || !active()) return false
         val entry = liveEntry(entryId) ?: return false
+        if (!permitsModal("thumbnail", entry, false)) return false
         pending = Request(
             entryId = entryId,
             surface = Surface.THUMBNAIL,
-            title = "Change artwork",
+            title = title(Surface.THUMBNAIL, entry),
             selectedThumbnail = entry.getThumbnailName()
         )
         changed()
         return true
-    }
-
-    fun submitTags(request: Request, selectedStates: Map<String, Boolean>, active: () -> Boolean): Boolean {
-        if (!current(request) || request.surface != Surface.TAGS || !active()) return false
-        val chosen = selectedStates.filterValues { it }.keys.toList()
-        val ok = state.setTags(request.entryId, chosen, persist)
-        dismiss(request)
-        return ok
     }
 
     fun submitThumbnail(request: Request, chosen: String?, active: () -> Boolean): Boolean {
@@ -185,6 +155,10 @@ class DesktopEntryActions(
     private fun liveEntry(id: Long): Entry? =
         state.entries().firstOrNull { it.getListId() == id }
 
+    private fun title(surface: Surface, entry: Entry): String =
+        com.fairuniversal.offlineotp.ui.portable.EntryModalPresentation.title(surface,
+            entry.getIssuer().ifBlank { entry.getLabel() }, VaultSentences.operations)
+
     companion object {
         /**
          * Whether [text] may be saved as an HOTP counter: [CounterAdvance.isValidText], the same
@@ -193,7 +167,5 @@ class DesktopEntryActions(
          */
         fun isValidCounter(text: String): Boolean = CounterAdvance.isValidText(text)
 
-        private fun displayTitle(entry: Entry): String =
-            entry.getIssuer().ifBlank { entry.getLabel().ifBlank { "Entry" } }
     }
 }

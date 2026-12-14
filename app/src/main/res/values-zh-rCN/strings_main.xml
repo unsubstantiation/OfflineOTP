@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">扫描二维码</string>
     <string name="button_save">保存</string>
-    <string name="button_new_tag">新建标签</string>
-    <string name="button_all_tags">所有标签</string>
-    <string name="button_no_tags">无标签</string>
     <string name="button_qr_from_image">相册中选择二维码</string>
     <string name="button_accept">接收</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">签发方</string>
     <string name="label_label">名称</string>
     <string name="label_algorithm">算法</string>
-    <string name="label_tags">标签</string>
     <string name="label_advanced">高级选项</string>
     <!-- Drawer -->
-    <string name="drawer_open">显示标签</string>
-    <string name="drawer_close">隐藏标签</string>
     <!-- Menu -->
     <string name="menu_main_about">关于</string>
     <string name="menu_main_backup">备份</string>

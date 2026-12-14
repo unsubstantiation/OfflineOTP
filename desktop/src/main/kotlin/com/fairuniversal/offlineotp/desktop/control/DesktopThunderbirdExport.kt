@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.ThunderbirdImport
 import com.fairuniversal.offlineotp.desktop.storage.ExclusiveExportFile
-import com.fairuniversal.offlineotp.domain.AccountName
 import java.io.File
 import java.util.concurrent.Executor
 
@@ -27,9 +26,9 @@ class DesktopThunderbirdExport(
         val candidates = state.entries()
             .filter { ThunderbirdImport.isExportable(it) }
             .map { entry ->
-                val kindTag = if (entry.isEmail()) "Email" else "Password"
                 ExportCandidate(entry.getListId(),
-                    "[$kindTag] " + AccountName.of(entry.getIssuer(), entry.getLabel(), kindTag))
+                    com.fairuniversal.offlineotp.ui.portable.CredentialExportChecklist.label(
+                        "thunderbirdExportSelect", entry.getIssuer(), entry.getLabel()))
             }
         return openSelection(candidates)
     }
@@ -41,14 +40,10 @@ class DesktopThunderbirdExport(
         val selected = state.entries().filter {
             ThunderbirdImport.isExportable(it) && it.getListId() in selectedIds
         }
-        if (selected.isEmpty()) {
-            return preparationFailed(request)
-        }
-        val bytes = try {
+        val bytes = preparePayload(request, active) {
+            require(selected.isNotEmpty())
             ThunderbirdImport.exportCsv(selected)
-        } catch (_: Exception) {
-            return preparationFailed(request)
-        }
+        } ?: return false
         request.count = selected.size
         return beginWrite(request, bytes, target, active)
     }

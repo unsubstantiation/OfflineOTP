@@ -35,7 +35,8 @@ fun SharedSetupCredentialsScreen(
     /** A rooted-device warning shown above the fields; the hosts supply it, blank when clean. */
     rootWarning: String = "",
     /** A heading for the credential section when the page has already introduced itself. */
-    sectionTitle: String = "", sectionDescription: String = ""
+    sectionTitle: String = "", sectionDescription: String = "",
+    credentialOptions: (@Composable () -> Unit)? = null
 ) {
     // No inset and no scroll of its own: [SharedPreVaultFrame] owns both, so the wizard's fields line
     // up with the unlock screen's.
@@ -59,6 +60,7 @@ fun SharedSetupCredentialsScreen(
             OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) onConfirmation(it) },
                 label = { Text(confirmationLabel) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onNext() }))
+            credentialOptions?.invoke()
             if (passwordHint.isNotEmpty()) Text(passwordHint, style = ForestType.body, color = ForestPalette.textSecondary)
         }
         // The wizard's validation warning replaces the native warning row: it carries its own

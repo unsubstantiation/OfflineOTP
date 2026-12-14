@@ -1,6 +1,6 @@
 package com.fairuniversal.offlineotp.desktop.control
 
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.ui.portable.PortableRekeyInput
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.domain.OperationHandoff
 import java.util.concurrent.Executor
@@ -31,10 +31,7 @@ class DesktopPasswordChange(private val state: DesktopVaultState, private val wo
 
     fun submit(current: String, next: String, confirmation: String, active: () -> Boolean): Boolean {
         if (closed || attempted || state.isLocked || !active() || closed || state.isLocked) return false
-        if (current.isEmpty() || next.isEmpty() || next != confirmation || current == next ||
-            current.length > InputPolicy.MAX_TEXT_CHARS || next.length > InputPolicy.MAX_TEXT_CHARS ||
-            com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(current) ||
-            com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(next)) {
+        if (PortableRekeyInput.validationError(current, next, confirmation) != null) {
             status = Status.INVALID_INPUT; changed(); return false
         }
         val task = Credentials(current, next)

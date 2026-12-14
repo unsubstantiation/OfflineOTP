@@ -51,7 +51,7 @@ class DesktopSshBossExportTest {
         val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val credentials = password(); credentials.setDetailsVisible(false)
         state.add(credentials)
-        state.add(Entry.sshKey("public", "private key", "server", "SSH", arrayListOf("work"), SshConnection.of("server", 2222, "alice", "ssh-password")))
+        state.add(Entry.sshKey("public", "private key", "server", "SSH", SshConnection.of("server", 2222, "alice", "ssh-password")))
         state.add(ManualEntryInput(secret = "JBSWY3DPEHPK3PXP").build())
         state.add(ManualEntryInput(type = Entry.OTPType.NOTE, label = "note", secret = "not exported").build())
         state.add(Entry.passwordArchive("archive.txt", "not exported".toByteArray()))

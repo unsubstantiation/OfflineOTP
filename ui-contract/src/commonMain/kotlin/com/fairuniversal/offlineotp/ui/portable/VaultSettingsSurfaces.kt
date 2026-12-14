@@ -32,8 +32,7 @@ class VaultSettingsSurfaces {
             if (state.biometricEnabled) text.disableQuickUnlock else text.enableQuickUnlock,
             detail = text.quickUnlockDetail(state.biometricTitle))) else emptyList()
         val timeout = text.timeout(state.inactivitySeconds)
-        val search = text.searchSummary(listOf("LABEL" to text.searchAccount, "ISSUER" to text.searchIssuer,
-            "TAGS" to text.searchTags).filter { it.first in state.searchFields }.map { it.second })
+        val search = text.searchSummary(listOf("LABEL" to text.searchAccount, "ISSUER" to text.searchIssuer).filter { it.first in state.searchFields }.map { it.second })
         return PortableSurfaceState("settings", text.title, listOf(
             PortableSection(text.quickUnlockSection, quick),
             PortableSection(text.securitySection, listOf(

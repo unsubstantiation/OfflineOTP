@@ -103,13 +103,9 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertIn("fun importQrPayload(", desktop_coord)
         self.assertIn("store.importPayload(text, allowDuplicateIssuer: request.allowAdditional)", ios_backup)
 
-        # Multi-tag filtering (OR / AND / SINGLE + Untagged) & Tag editing
-        # The untagged chip is the page's, from a count the host supplies; the tap answers with the
-        # contract's key rather than the word, so a translated label cannot break the filter.
-        self.assertIn("untaggedCount: Int32(untaggedCount)", ios_backup)
-        self.assertIn("tagFunctionality: store.tagFunctionality.rawValue", ios_backup)
-        self.assertIn("if tag == PortableVaultWording.shared.UNTAGGED_KEY { store.toggleUntagged() }", ios_backup)
-        self.assertIn('case "tagEdit":', ios_backup)
+        # Tags have no editor, selection state or route on any client.
+        for retired in ("untaggedCount:", "tagFunctionality:", "toggleUntagged()", 'case "tagEdit":'):
+            self.assertNotIn(retired, ios_backup)
 
         # Manual reordering through the shared card actions
         self.assertIn("store.moveDisplayed(from: origin, to: destination)", ios_backup)
@@ -134,12 +130,12 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertIn("kind == .sshKey", ios_backup)
         self.assertIn("entry.noteText", ios_backup)
 
-        # Direct password editing and bulk CSV export on iOS, and per-entry tag editing on Android
+        # Direct password editing and bulk CSV export on iOS; tag editing is removed.
         self.assertIn("SharedPasswordEntryAdapter.supportsCommonEdit(entry)", ios_backup)
         self.assertIn('PortableRow("csvExport", text.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         controller = (ANDROID / "View/AndroidVaultController.kt").read_text(encoding="utf-8")
-        self.assertIn("openTagsDialog(", controller)
-        self.assertIn("TagsComposeView(", controller)
+        self.assertNotIn("openTagsDialog(", controller)
+        self.assertNotIn("TagsComposeView(", controller)
         ios_settings = (IOS_APP / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn('case "about":', ios_settings)
         self.assertIn("Copyright (c) 2026 unsubstantiation", (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutInfo.kt").read_text())

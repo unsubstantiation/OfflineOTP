@@ -1,22 +1,6 @@
-"""Guards for the one answer to "which fields does a search cover?".
+"""Every client defaults to all offered search fields: labels and issuers.
 
-A vault that has never narrowed its search covered `label` and `issuer` on Android and
-`label`/`issuer`/`tags` on the desktop and the Apple host: the same vault, the same query, different
-rows, because Android answered with a resource array and the other two answered with their field
-catalog. Android also disagreed with itself — an unreadable stored value fell back to every field
-while a fresh install used two. A tag search therefore worked on a new desktop vault and silently
-missed on a new phone vault.
-
-The answer is now "every field the host offers", spelled as the field catalog on each host rather
-than as a literal list: `Settings.getSearchValues`, `AppPreferences.setDefaultValues`,
-`VaultFilter.DEFAULT_SEARCH_INCLUDES`, the desktop fallback and the Apple `storedSearchIncludes` all
-derive it. The Android resource array stays because `preferences.xml` needs a default for the
-multi-select it renders, so this guard pins that array to the catalog and to the values the same
-screen offers.
-
-A guard failure means the default drifted from the catalog again, an Android copy of the list was
-reintroduced, a host stopped covering every field, or a new field was added without the settings
-screen following.
+Removed tag fields must not return through a platform resource or fallback catalog.
 """
 
 import re
@@ -60,7 +44,7 @@ class SearchFieldDefaultsTest(unittest.TestCase):
     def test_the_catalog_is_the_lower_case_tokens_the_preferences_store(self):
         # Both hosts store the enum's own name and parse it case-insensitively; the Android
         # multi-select's entry values are the lower-case spelling of the same tokens.
-        self.assertEqual(["LABEL", "ISSUER", "TAGS"], self.catalog())
+        self.assertEqual(["LABEL", "ISSUER"], self.catalog())
         self.assertEqual([name.lower() for name in self.catalog()],
                          array("settings_values_search_includes", self.resources))
 
@@ -115,7 +99,7 @@ class SearchFieldDefaultsTest(unittest.TestCase):
     def test_the_sandbox_sees_the_same_array_it_used_to_disagree_with(self):
         sandbox = SANDBOX.read_text()
         self.assertIn(
-            'R.array.settings_defaults_search_includes -> arrayOf("label", "issuer", "tags")', sandbox,
+            'R.array.settings_defaults_search_includes -> arrayOf("label", "issuer")', sandbox,
             "the sandbox resource stub must mirror the shipped array")
         self.assertIn("a fresh vault must search every field the settings screen offers", sandbox)
 

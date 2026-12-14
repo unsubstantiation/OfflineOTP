@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">Ler código QR</string>
     <string name="button_save">Salvar</string>
-    <string name="button_new_tag">Novo marcador</string>
-    <string name="button_all_tags">Todos os marcadores</string>
-    <string name="button_no_tags">Sem marcadores</string>
     <string name="button_qr_from_image">Código QR de uma imagem</string>
     <string name="button_accept">Aceitar</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Emissor</string>
     <string name="label_label">Marcador</string>
     <string name="label_algorithm">Algoritmo</string>
-    <string name="label_tags">Marcadores</string>
     <string name="label_advanced">Opções avançadas</string>
     <!-- Drawer -->
-    <string name="drawer_open">Mostrar marcadores</string>
-    <string name="drawer_close">Ocultar marcadores</string>
     <!-- Menu -->
     <string name="menu_main_about">Sobre</string>
     <string name="menu_main_backup">Backup</string>

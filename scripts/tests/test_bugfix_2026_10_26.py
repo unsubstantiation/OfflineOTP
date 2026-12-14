@@ -22,11 +22,13 @@ class BackupPasswordDialogTest(unittest.TestCase):
         self.assertIn("?: return false", adapter)
         self.assertIn("finally { plain.fill(0) }", adapter)
         self.assertIn(".commit()", adapter)
-        # One prompt builds both preferences, so the security assertions belong to that prompt.
-        form = read("Activities/SettingsActivity.kt").split("private fun showConfirmedSecretPrompt(", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
-        self.assertIn("if (!settings!!.applySeparateBackupPassword(this, value))", form)
-        self.assertIn("showSettingsFeedback(R.string.settings_save_failed)", form)
-        self.assertIn("owned && canGoBack && overviewSessionReady() && VaultSession.isCurrent(generation)", form)
+        form = read("Activities/SettingsActivity.kt").split("private fun showSharedSeparateBackupPassword()", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
+        self.assertIn("AndroidBackupPasswordSettings.flow", form)
+        self.assertIn("isOwned() && canGoBack && overviewSessionReady()", form)
+        flow = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupPasswordFlow.kt").read_text()
+        self.assertIn("error = text(BackupPasswordText.SAVE_FAILED)", flow)
+        self.assertIn("port.authorized() && !closed && port.generation() == generation", flow)
+
 
 
 class IntroRotationTest(unittest.TestCase):

@@ -18,7 +18,7 @@ data class PortableEmptyStateStrings(
     val emptyTab: String = "Nothing in this tab",
     /** Title when the vault holds nothing at all. */
     val noEntries: String = "No entries yet",
-    val noMatchesMessage: String = "No entry matches the current search and tag filter.",
+    val noMatchesMessage: String = "No entry matches the current search.",
     val emptyTabMessage: String = "Entries of this kind appear here.",
     val noEntriesMessage: String = "Add an entry and it will appear in this tab.",
     val addEmailAccount: String = "Add email account",

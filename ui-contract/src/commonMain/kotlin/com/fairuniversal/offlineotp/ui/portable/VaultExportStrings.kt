@@ -21,7 +21,17 @@ class VaultExportStrings {
     var settingsCount: String = "Settings"
     var skippedCount: String = "Skipped"
     var applyAction: String = "Apply"
+    var preferencesUnreadable: String = VaultSentences.controller.preferencesUnreadable
+    var preferencesWrongPlatform: (String, String) -> String = { source, target ->
+        "That preferences file was exported from $source and cannot be imported on $target."
+    }
 
+    var archivePreparationFailed: String = "Could not prepare password archives for export."
+    var passwordPreparationFailed: String = "Could not prepare browser passwords for export."
+    var sshBossExportFailed: String = "Export failed. No entries were removed. Check the selection, password and destination; a partial file may remain."
+    var noBrowserPasswords: String = "No browser passwords could be exported."
+    var noArchives: String = "There are no stored password archives in this vault."
+    var noSshBossCandidates: String = "There are no SSH keys or password entries in this vault."
     var passwordsTitle: String = "Export browser passwords (plaintext)"
     var foreign: String = "Foreign"
     var archives: String = "Archives"

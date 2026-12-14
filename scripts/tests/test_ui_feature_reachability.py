@@ -26,16 +26,16 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         constructor = (MODEL / 'VaultActions.kt').read_text().split(') {', 1)[0]
         optional = set(re.findall(r'val (on\w+): \(\(\) -> Unit\)\?', constructor))
         tools = set(re.findall(r'-> actions\.(on\w+)', (MODEL / 'VaultTools.kt').read_text()))
-        # Add is primary; the tag-rule control lives in the filter header, not Tools.
-        self.assertEqual(optional, tools | {'onAddEntry', 'onCycleTagRule'})
+        # Add is primary; all other optional actions live in Tools.
+        self.assertEqual(optional, tools | {'onAddEntry'})
         screen = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultScreen.kt').read_text()
         toolbar = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt').read_text()
         components = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComponents.kt').read_text()
         common = (FOUNDATION / 'SharedVaultScreenContent.kt').read_text()
         self.assertIn('SharedVaultScreenContent(', screen)
-        self.assertIn('actions.onCycleTagRule', screen)
+        self.assertNotIn('actions.onCycleTagRule', screen)
         self.assertIn('add = actions.onAddEntry?.let', screen)
-        self.assertIn('SharedVaultTagBar(', common)
+        self.assertNotIn('SharedVaultTagBar(', common)
         self.assertIn('onAdd = add?.invoke', common)
 
     def test_the_single_android_frame_supplies_every_secondary_callback(self):
@@ -54,7 +54,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # the row stays DESKTOP-only in the shared catalogue by recorded decision (see
         # docs/settings-feature-parity-2026-11-20.md, revision 2026-11-20). `onConfigureLanguage` is
         # the same shape: the phone draws the language override from its settings inventory (the
-        # `language` row -> `showSharedAppearance(AppearancePreference.LANGUAGE)`), so the shared
+        # `language` row -> `ChoiceSettingsKind.fromRoute(key)`), so the shared
         # tools-row LANGUAGE is DESKTOP-only in the catalogue too (VaultSurfaceCatalogue.kt).
         # Pinned as a set, so either change is noticed.
         known_android_gaps = {'onAutomaticBackup', 'onConfigureAppearance', 'onConfigureLanguage'}
@@ -79,6 +79,14 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         keys = set(re.findall(r'PortableToolItem\("(\w+)"', overview)) | {'autoLock'}
         handler = settings.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
         handled = set(re.findall(r'"(\w+)"\s*->', handler))
+        for schema in ('BooleanSettingsFlow.kt', 'ChoiceSettingsFlow.kt'):
+            source = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable' / schema).read_text()
+            if schema == 'ChoiceSettingsFlow.kt':
+                self.assertIn('ChoiceSettingsKind.fromRoute(key)', handler)
+                handled.update(re.findall(r'"(\w+)"\s*->', source))
+            else:
+                self.assertIn('BooleanSettingsKind.fromRoute(key)', handler)
+                handled.update(re.findall(r'\("(\w+)"', source))
         self.assertGreaterEqual(len(keys), 30)
         self.assertEqual(set(), keys - handled)
 

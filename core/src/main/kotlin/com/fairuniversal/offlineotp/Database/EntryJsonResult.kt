@@ -8,7 +8,6 @@ import com.fairuniversal.offlineotp.Utilities.SshConnection
 import com.fairuniversal.offlineotp.Utilities.SshKeyMaterial
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
 
-import java.util.Collections
 
 /**
  * Why an entry document was rejected. The values carry no document text, field values or seeds.
@@ -19,8 +18,7 @@ import java.util.Collections
  */
 enum class EntryJsonError {
     INVALID_TEXT, TEXT_TOO_LONG, MISSING_SECRET, INVALID_SECRET, INVALID_NUMBER,
-    MISSING_COUNTER, INVALID_PARAMETERS, UNSUPPORTED_TYPE, INVALID_ALGORITHM,
-    INVALID_TAGS, TOO_MANY_TAGS
+    MISSING_COUNTER, INVALID_PARAMETERS, UNSUPPORTED_TYPE, INVALID_ALGORITHM
 }
 
 /** Closed result of parsing a single entry JSON object. */
@@ -50,7 +48,6 @@ class ValidatedEntry private constructor(
     val thumbnailName: String?,
     val lastUsed: Long,
     val usedFrequency: Long,
-    tags: List<String>,
     /** The mOTP PIN, empty for every other kind and for documents written before it was stored. */
     val pin: String,
     val detailsVisible: Boolean,
@@ -69,7 +66,6 @@ class ValidatedEntry private constructor(
         }
         require(it.isNotEmpty() && it.size <= limit)
     }.copyOf()
-    val tags: List<String> = Collections.unmodifiableList(ArrayList(tags))
     private var closed = false
 
     init {
@@ -93,9 +89,7 @@ class ValidatedEntry private constructor(
             InputPolicy.text(issuer, InputPolicy.MAX_TEXT_CHARS)
             InputPolicy.text(label, InputPolicy.MAX_TEXT_CHARS)
             InputPolicy.text(hiddenLabel, InputPolicy.MAX_TEXT_CHARS)
-            InputPolicy.text(pin, InputPolicy.MAX_TAG_CHARS)
-            require(this.tags.size <= InputPolicy.MAX_TAGS)
-            this.tags.forEach { InputPolicy.text(requireNotNull(it), InputPolicy.MAX_TAG_CHARS) }
+            InputPolicy.text(pin, InputPolicy.MAX_PIN_CHARS)
         } catch (invalid: IllegalArgumentException) {
             seed.fill(0)
             throw invalid
@@ -122,9 +116,9 @@ class ValidatedEntry private constructor(
         internal fun create(
             kind: OtpKind, secret: ByteArray, period: Int, digits: Int, counter: Long,
             issuer: String, label: String, hiddenLabel: String, algorithm: OtpHashAlgorithm, thumbnailName: String?,
-            lastUsed: Long, usedFrequency: Long, tags: List<String>, pin: String, detailsVisible: Boolean,
+            lastUsed: Long, usedFrequency: Long, pin: String, detailsVisible: Boolean,
             sshConnection: SshConnection.Details?
         ): ValidatedEntry = ValidatedEntry(kind, secret, period, digits, counter, issuer, label, hiddenLabel,
-            algorithm, thumbnailName, lastUsed, usedFrequency, tags, pin, detailsVisible, sshConnection)
+            algorithm, thumbnailName, lastUsed, usedFrequency, pin, detailsVisible, sshConnection)
     }
 }

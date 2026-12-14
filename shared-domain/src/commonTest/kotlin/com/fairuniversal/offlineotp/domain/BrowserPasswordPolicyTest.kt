@@ -16,7 +16,7 @@ class BrowserPasswordPolicyTest {
     @Test fun createRejectsEmptyPasswordMissingIdentityNulAndOversizeFields() {
         val codec = PasswordEntryCodec()
         fun create(issuer: String = "Site", url: String = "url", password: String = "secret", note: String = "") =
-            codec.create(issuer, url, "", password, note, emptyList(), "Default", 42)
+            codec.create(issuer, url, "", password, note, "Default", 42)
         assertEquals(PasswordEntryFailure.EMPTY_PASSWORD, create(password = "").error)
         assertEquals(PasswordEntryFailure.MISSING_IDENTITY, create(issuer = " ", url = " ").error)
         assertNull(create(note = "x".repeat(65537)).json)

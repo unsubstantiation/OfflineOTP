@@ -27,7 +27,7 @@ BUILD_GRADLE = ROOT / "app/build.gradle"
 # fails there").
 EXPECTED_DOCUMENT = ('{"secret":"JBSWY3DPEHPK3PXP","issuer":"Example","label":"alice",'
                      '"digits":6,"type":"TOTP","algorithm":"SHA1","thumbnail":"Default",'
-                     '"last_used":0,"used_frequency":0,"period":30,"tags":["work"]}')
+                     '"last_used":0,"used_frequency":0,"period":30}')
 
 
 class AndroidTestSuiteStructureTest(unittest.TestCase):
@@ -56,7 +56,7 @@ class AndroidTestSuiteStructureTest(unittest.TestCase):
         joined = "".join(re.findall(r'"""(.*?)"""', text, re.DOTALL))
         self.assertIn('"secret":"JBSWY3DPEHPK3PXP"', joined,
                       "testEntry no longer pins the stored document string")
-        self.assertIn('"period":30,"tags":["work"]', joined,
+        self.assertIn('"period":30', joined,
                       "testEntry no longer pins the field order at the tail of the document")
         # The RFC vectors live in :core's test fixtures, shared with the JVM suite; the on-device
         # test must consume them rather than spell its own copy.

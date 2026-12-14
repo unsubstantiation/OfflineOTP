@@ -27,12 +27,10 @@ class EntryDraftTest {
         pin: String = "",
         publicKey: String = "",
         connection: SshConnection.Details? = null,
-        tags: List<String> = emptyList(),
         newEntry: Boolean = false
     ): Entry = EntryDraft.create(
         type, "issuer", "label", secret, digits, timing, TokenCalculator.HashAlgorithm.SHA1,
-        pin = pin, publicKey = publicKey, sshConnection = connection,
-        tags = ArrayList(tags), newEntry = newEntry)
+        pin = pin, publicKey = publicKey, sshConnection = connection, newEntry = newEntry)
 
     @Test
     fun timeBasedDraftsKeepTheirTypedPeriodDigitsAndAlgorithm() {
@@ -207,10 +205,10 @@ class EntryDraftTest {
     }
 
     @Test
-    fun tagsTravelWithTheDraft() {
-        val entry = create(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", tags = listOf("work", "cloud"))
+    fun draftsSerializeWithoutRetiredTagMetadata() {
+        val entry = create(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP")
         try {
-            assertEquals(listOf("work", "cloud"), entry.getTags())
+            assertEquals(false,entry.toJSON().has("tags"))
         } finally { entry.destroy() }
     }
 }

@@ -10,9 +10,9 @@ import kotlin.test.assertFalse
 class EntryEditingTest {
     private val drafts = EntryDraftCodec()
     private fun create(kind: String, fields: Map<String, String>) = drafts.create(kind,
-        mapOf("label" to "test", "secret" to "JBSWY3DPEHPK3PXP") + fields, emptyList(), "Default", true, 42)
+        mapOf("label" to "test", "secret" to "JBSWY3DPEHPK3PXP") + fields, "Default", true, 42)
     private fun submit(source: String?, kind: String, fields: Map<String, String>) = drafts.submit(source, kind,
-        mapOf("label" to "edited") + fields, listOf("one"), "Default", "Default", null, true, 99)
+        mapOf("label" to "edited") + fields, "Default", "Default", null, true, 99)
 
     @Test fun editorSubmissionRetainsBlankSecretsAndHonorsExplicitClears() {
         val source = create("MOTP", mapOf("secret" to "1234abcd", "pin" to "1234", "hiddenLabel" to "hidden")).json!!
@@ -111,7 +111,6 @@ class EntryEditingTest {
         assertNull(create("NOTE", mapOf("secret" to "🔐".repeat(201))).json)
         assertEquals(EntryDraftFailure.DIGITS_NOT_A_NUMBER, create("TOTP", mapOf("digits" to "bad")).error)
         assertEquals(EntryDraftFailure.KIND_NOT_OFFERABLE, create("EMAIL", emptyMap()).error)
-        assertEquals(listOf("a", "b"), drafts.cleanedTags(listOf(" a ", "", "b", "a")))
     }
     @Test fun editsRetainUnknownValuesAndConcealment() {
         val source = """[{"type":"TOTP","label":"test","secret":"JBSWY3DPEHPK3PXP","last_used":9007199254740993,"future":{"large":9007199254740995}}]"""
@@ -139,21 +138,14 @@ class EntryEditingTest {
             finally { document.destroy() }
         }
         val original = fields(source)
-        val tags = listOf(" a ", "é", "e\u0301", "a", "a")
-        val tagged = codec.setTags(source, tags).json!!
-        val thumb = codec.setThumbnail(tagged, "Default").json!!
+        val thumb = codec.setThumbnail(source, "Default").json!!
         val revealed = codec.setDetailsVisible(thumb, true).json!!
         assertEquals("true", fields(revealed)["details_visible"])
         val concealed = fields(codec.setDetailsVisible(revealed, false).json!!)
         assertNull(concealed["details_visible"])
         for ((name, value) in original) assertEquals(value, concealed[name])
         assertEquals("Default", concealed["thumbnail"]?.removeSurrounding("\""))
-        val doc = EntryDocumentCodec().decode(tagged).document!!
-        try { assertEquals(tags, doc.entries.single().metadata.tags) } finally { doc.destroy() }
-        assertNull(codec.setTags(source, List(33) { "a" }).json)
-        assertNull(codec.setTags(source, listOf("x".repeat(129))).json)
         for (bad in listOf("[]", "not json", source.dropLast(1) + ",{}]")) {
-            assertNull(codec.setTags(bad, emptyList()).json)
             assertNull(codec.setThumbnail(bad, "Default").json)
             assertNull(codec.setDetailsVisible(bad, true).json)
         }
@@ -193,7 +185,7 @@ class EntryEditingTest {
         val account = """{"name":" Mail ","protocol":0,"host":"imap.example.test","port":993,"encryption":2,"auth_type":1,"user":"alice","password":"incoming","future":{"n":9007199254740995}}"""
         val identity = """{"email":"alice@example.test","host":"smtp.example.test","port":465,"encryption":2,"auth_type":1,"user":"alice","password":"outgoing","future_id":[true,null]}"""
         val identities = "[$identity,${identity.replace("alice@example.test", "alias@example.test")}]"
-        val result = drafts.email(account, identities, listOf(" work ", "work", ""), "Default", 9007199254740997)
+        val result = drafts.email(account, identities, "Default", 9007199254740997)
         assertNull(result.error)
         val document = EntryDocumentCodec().decode(result.json!!).document!!
         try {
@@ -201,7 +193,7 @@ class EntryEditingTest {
             assertEquals(EntryRecordKind.EMAIL, record.parameters.kind)
             assertEquals(" Mail ", record.metadata.label)
             assertEquals("alice@example.test", record.metadata.issuer)
-            assertEquals(listOf("work"), record.metadata.tags)
+            assertNull(record.field("tags"))
             assertEquals(9007199254740997, record.metadata.lastUsed)
             assertEquals(0L, record.metadata.usedFrequency)
             val material = InterchangeEncoding.unbase32((record.field("secret") as EntryText).value)
@@ -211,24 +203,23 @@ class EntryEditingTest {
                 assertEquals(EntryJsonText.parse(identities).json(), root["fairmail_identities"]!!.json())
             } finally { material.fill(0) }
         } finally { document.destroy() }
-        val fallback = drafts.email(account.replace(" Mail ", " "), "[$identity]", emptyList(), "Default", 0)
+        val fallback = drafts.email(account.replace(" Mail ", " "), "[$identity]", "Default", 0)
         val decoded = EntryDocumentCodec().decode(fallback.json!!).document!!
         try { assertEquals("alice@example.test", decoded.entries.single().metadata.label) } finally { decoded.destroy() }
         assertNotNull(drafts.email(account.replace("\"protocol\":0", "\"pop\":false"),
-            "[${identity.replace("\"encryption\":2", "\"starttls\":true")}]", emptyList(), "Default", 0).json)
+            "[${identity.replace("\"encryption\":2", "\"starttls\":true")}]", "Default", 0).json)
         for (bad in listOf("[]", "null", "invalid", account.replace("993", "0"))) {
-            assertNull(drafts.email(bad, identities, emptyList(), "Default", 0).json)
+            assertNull(drafts.email(bad, identities, "Default", 0).json)
         }
         for (bad in listOf("[]", "{}", "invalid", "[${identity.replace("alice@example.test", "invalid")}]")) {
-            assertNull(drafts.email(account, bad, emptyList(), "Default", 0).json)
+            assertNull(drafts.email(account, bad, "Default", 0).json)
         }
-        assertNull(drafts.email(account, identities, List(33) { "tag-$it" }, "Default", 0).json)
     }
 
     @Test fun swiftBoundarySeedSnapshotsAreOwnedAndUserLockRevokesAuthority() {
         val seed = byteArrayOf(1, 2, 3)
         val value = PortableOtp(EntryRecordKind.TOTP, seed, 30, 6, 0, "", "",
-            EntryRecordAlgorithm.SHA1, emptyList())
+            EntryRecordAlgorithm.SHA1)
         val snapshot = value.secretBytesSnapshot()
         snapshot[0] = 9
         assertEquals(1.toByte(), value.copySecret()[0])

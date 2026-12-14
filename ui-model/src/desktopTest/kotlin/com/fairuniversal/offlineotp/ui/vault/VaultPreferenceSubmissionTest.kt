@@ -62,7 +62,7 @@ class VaultPreferenceSubmissionTest {
         val controller = controller("searchIncludes")
         controller.replaceDraft(mapOf("selectedIndices" to " tags,ISSUER,unknown,tags "))
         val request = checkNotNull(controller.beginPreferences(12, true, false))
-        assertEquals(listOf("TAGS", "ISSUER"), request.selection)
+        assertEquals(listOf("ISSUER"), request.selection)
         assertTrue(request.values.isEmpty())
         val empty = controller("searchIncludes")
         empty.replaceDraft(mapOf("selectedIndices" to "unknown,"))

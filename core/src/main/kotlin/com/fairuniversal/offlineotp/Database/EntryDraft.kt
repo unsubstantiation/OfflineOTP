@@ -74,7 +74,6 @@ object EntryDraft {
         pin: String = "",
         publicKey: String = "",
         sshConnection: SshConnection.Details? = null,
-        tags: MutableList<String> = ArrayList(),
         hiddenLabel: String = "",
         newEntry: Boolean = false
     ): Entry {
@@ -82,12 +81,12 @@ object EntryDraft {
         // they cannot show must not be able to reject them.
         if (type == Entry.OTPType.NOTE || type == Entry.OTPType.SSH_KEY || type == Entry.OTPType.MOTP) {
             val draft = when (type) {
-                Entry.OTPType.NOTE -> Entry(type, secret ?: "", issuer, label, tags, hiddenLabel)
+                Entry.OTPType.NOTE -> Entry(type, secret ?: "", issuer, label, hiddenLabel)
                 Entry.OTPType.SSH_KEY ->
-                    Entry.sshKey(publicKey, secret ?: "", issuer, label, tags, sshConnection).apply { setHiddenLabel(hiddenLabel) }
+                    Entry.sshKey(publicKey, secret ?: "", issuer, label, sshConnection).apply { setHiddenLabel(hiddenLabel) }
                 // mOTP seeds are raw strings rather than Base32; the simple constructor stores them
                 // verbatim and validate() enforces the seed bounds.
-                else -> Entry(type, secret ?: "", issuer, label, tags, hiddenLabel).apply {
+                else -> Entry(type, secret ?: "", issuer, label, hiddenLabel).apply {
                     if (pin.isNotEmpty()) setPin(pin)
                 }
             }
@@ -102,9 +101,9 @@ object EntryDraft {
             Entry.OTPType.EMAIL ->
                 throw IllegalArgumentException("Email entries must be managed through FairEmail import/export")
             Entry.OTPType.HOTP ->
-                Entry(type, secret, counter(timingText), digits, issuer, label, algorithm, tags, hiddenLabel)
+                Entry(type, secret, counter(timingText), digits, issuer, label, algorithm, hiddenLabel)
             Entry.OTPType.TOTP, Entry.OTPType.STEAM ->
-                Entry(type, secret, period(timingText), digits, issuer, label, algorithm, tags, hiddenLabel)
+                Entry(type, secret, period(timingText), digits, issuer, label, algorithm, hiddenLabel)
             // Handled above; listed so a new kind cannot silently fall through.
             Entry.OTPType.NOTE, Entry.OTPType.SSH_KEY, Entry.OTPType.MOTP ->
                 throw IllegalStateException("unreachable")

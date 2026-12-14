@@ -1,167 +1,50 @@
 package com.fairuniversal.offlineotp.desktop.compose
 
 import com.fairuniversal.offlineotp.Utilities.BackupFileNames
-import com.fairuniversal.offlineotp.domain.ExportFileNames
+import com.fairuniversal.offlineotp.Utilities.SshBossCredentials
+import com.fairuniversal.offlineotp.ui.portable.FilePickerPresentation
+import com.fairuniversal.offlineotp.ui.portable.FilePickerPurpose
+import com.fairuniversal.offlineotp.ui.portable.FilePickerRequest
 import java.awt.Dialog
 import java.awt.FileDialog
 import java.awt.Window
 import java.io.File
 import java.util.Date
 
-/** Native platform picker, not a Swing widget. The encrypted writer refuses existing files. */
+/** Native platform picker only. Common presentation owns wording, intent and fixed names.
+ * Native writers still refuse existing files; OS save confirmation never authorizes overwriting.
+ */
 internal object DesktopSavePicker {
-    fun archiveExport(owner: Window): File? {
+    private fun pick(owner: Window, purpose: FilePickerPurpose, generatedFilename: String? = null): File? =
+        pick(owner, FilePickerPresentation.request(purpose, generatedFilename))
+
+    private fun pick(owner: Window, request: FilePickerRequest): File? {
         val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Export plaintext password archive", FileDialog.SAVE)
-        return try {
-            picker.file = "password-archive.bin"
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
+        var picker: FileDialog? = null
+        try {
+            val native = FileDialog(parent, request.title, if (request.saving) FileDialog.SAVE else FileDialog.LOAD)
+            picker = native
+            request.suggestedFilename?.let { native.file = it }
+            native.isVisible = true
+            val name = native.file ?: return null
+            return File(native.directory, name)
+        } finally { picker?.dispose(); parent.dispose() }
     }
 
-    fun passwordExport(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Export plaintext browser passwords", FileDialog.SAVE)
-        return try {
-            picker.file = ExportFileNames.BROWSER_PASSWORDS
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun emailExport(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Export plaintext FairEmail accounts", FileDialog.SAVE)
-        return try {
-            picker.file = ExportFileNames.FAIR_EMAIL_ACCOUNTS
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun openThunderbirdCsv(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Open Thunderbird CSV export", FileDialog.LOAD)
-        return try {
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun thunderbirdExport(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Export plaintext Thunderbird CSV", FileDialog.SAVE)
-        return try {
-            picker.file = ExportFileNames.THUNDERBIRD_CREDENTIALS
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun openSshBossBackup(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Open SSHBoss vault, backup or sessions file", FileDialog.LOAD)
-        return try {
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun openSshBossKey(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Select SSHBoss sessions.key", FileDialog.LOAD)
-        return try {
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun openPreferences(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Import desktop preferences", FileDialog.LOAD)
-        return try {
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun openEmailBackup(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Open FairEmail backup", FileDialog.LOAD)
-        return try {
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun openPasswordFile(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Open browser password export", FileDialog.LOAD)
-        return try {
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun openQrImage(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Open QR image", FileDialog.LOAD)
-        return try {
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun openEncryptedBackup(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Open encrypted backup", FileDialog.LOAD)
-        return try {
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-
-    fun sshBossExport(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Export SSHBoss Key/Sessions (choose a new filename)", FileDialog.SAVE)
-        return try {
-            picker.file = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.exportFilename()
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-    fun preferencesExport(owner: Window): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Export portable preferences (choose a new filename)", FileDialog.SAVE)
-        return try {
-            picker.file = ExportFileNames.PREFERENCES
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
-    fun encryptedBackup(owner: Window, appendTimestamp: Boolean = true): File? {
-        val parent = Dialog(owner)
-        val picker = FileDialog(parent, "Save encrypted backup (choose a new filename)", FileDialog.SAVE)
-        return try {
-            picker.file = BackupFileNames.encrypted(Date(), appendTimestamp)
-            picker.isVisible = true
-            val name = picker.file ?: return null
-            File(picker.directory, name)
-        } finally { picker.dispose(); parent.dispose() }
-    }
+    fun archiveExport(owner: Window): File? = pick(owner, FilePickerPurpose.EXPORT_ARCHIVE)
+    fun passwordExport(owner: Window): File? = pick(owner, FilePickerPurpose.EXPORT_PASSWORDS)
+    fun emailExport(owner: Window): File? = pick(owner, FilePickerPurpose.EXPORT_EMAIL)
+    fun openThunderbirdCsv(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_THUNDERBIRD)
+    fun thunderbirdExport(owner: Window): File? = pick(owner, FilePickerPurpose.EXPORT_THUNDERBIRD)
+    fun openSshBossBackup(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_SSHBOSS)
+    fun openSshBossKey(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_SSHBOSS_KEY)
+    fun openPreferences(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_PREFERENCES)
+    fun openEmailBackup(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_EMAIL)
+    fun openPasswordFile(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_PASSWORDS)
+    fun openQrImage(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_QR_IMAGE)
+    fun openEncryptedBackup(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_ENCRYPTED_BACKUP)
+    fun sshBossExport(owner: Window): File? = pick(owner, FilePickerPurpose.EXPORT_SSHBOSS, SshBossCredentials.exportFilename())
+    fun preferencesExport(owner: Window): File? = pick(owner, FilePickerPurpose.EXPORT_PREFERENCES)
+    fun encryptedBackup(owner: Window, appendTimestamp: Boolean = true): File? =
+        pick(owner, FilePickerPurpose.EXPORT_ENCRYPTED_BACKUP, BackupFileNames.encrypted(Date(), appendTimestamp))
 }

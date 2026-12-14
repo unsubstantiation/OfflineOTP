@@ -22,7 +22,7 @@ class PasswordVaultTest {
 
     private fun entry(issuer: String, label: String): Entry =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, issuer, label,
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
 
     private fun newHarness(): Triple<InMemoryByteStore, InMemoryByteStore, PasswordVault> {
         val vaultFile = InMemoryByteStore()

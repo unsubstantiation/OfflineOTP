@@ -63,7 +63,8 @@ sealed interface SettingsSurface {
         val onSave: (String, Boolean) -> Unit,
         val onDismiss: () -> Unit,
         val strings: AppearanceStrings = AppearanceStrings(),
-        val error: String? = null
+        val error: String? = null,
+        val busy: Boolean = false
     ) : SettingsSurface
 
     class AutoLock(
@@ -74,7 +75,9 @@ sealed interface SettingsSurface {
         val onSave: (Int, Boolean) -> Unit,
         val onDismiss: () -> Unit,
         val relockOnBackgroundLabel: String? = null,
-        val strings: AutoLockStrings = AutoLockStrings()
+        val strings: AutoLockStrings = AutoLockStrings(),
+        val busy: Boolean = false,
+        val error: String? = null
     ) : SettingsSurface
 
     class Storage(
@@ -115,7 +118,7 @@ fun SettingsSurfaceContent(surface: SettingsSurface) {
         is SettingsSurface.CardDisplay -> SharedCardLayoutDialog(
             inputKey = surface.inputKey, current = surface.current.layout,
             failed = surface.failed, busy = surface.busy, error = surface.error,
-            onSave = {}, onDismiss = surface::dismiss,
+            onDismiss = surface::dismiss,
             hideIssuer = surface.current.hideIssuer,
             showPreviousToken = surface.current.showPreviousToken,
             tokenGroupSize = surface.current.tokenGroupSize,
@@ -142,7 +145,7 @@ fun SettingsSurfaceContent(surface: SettingsSurface) {
         is SettingsSurface.Appearance -> AppearanceDialog(
             inputKey = surface.inputKey, current = surface.current, blackInAuto = surface.blackInAuto,
             onSave = surface.onSave, onDismiss = surface.onDismiss, strings = surface.strings,
-            error = surface.error)
+            error = surface.error, busy = surface.busy)
         is SettingsSurface.AutoLock -> AutoLockDialog(
             inputKey = surface.inputKey, currentSeconds = surface.currentSeconds,
             options = AutoLockOptions.seconds, failed = surface.failed,
@@ -150,7 +153,8 @@ fun SettingsSurfaceContent(surface: SettingsSurface) {
             relockOnBackgroundLabel = surface.relockOnBackgroundLabel,
             onSave = { seconds -> surface.onSave(seconds, surface.relockOnBackground == true) },
             onSaveWithBackground = if (surface.relockOnBackground == null) null else surface.onSave,
-            onDismiss = surface.onDismiss, strings = surface.strings)
+            onDismiss = surface.onDismiss, strings = surface.strings,
+            busy = surface.busy, error = surface.error)
         is SettingsSurface.Storage -> StorageLocationDialog(
             directory = surface.directory, filenames = surface.filenames, onDismiss = surface.onDismiss,
             title = surface.title, guidance = surface.guidance, strings = surface.strings)

@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Dvojí poklepání</string>
     <string name="settings_title_thumbnail_size_ask">Velikost miniatury</string>
     <string name="settings_title_split_group_size">Rozdělit token mezerou</string>
-    <string name="settings_title_tag_functionality">Chování výběru štítků</string>
     <string name="settings_title_minimize_on_copy">Minimalizovat aplikaci po zkopírování OTP</string>
     <string name="settings_title_search_includes">Způsob vyhledávání</string>
     <string name="settings_title_label_highlight_token">Zvýraznit tokeny s končící platností</string>
@@ -135,7 +134,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Popisek</item>
         <item>Vydavatel</item>
-        <item>Štítky</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Auto</item>
@@ -168,11 +166,6 @@
         <item>Nedělit</item>
         <item>Po dvou znacích</item>
         <item>Po třech znacích</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Zobrazí všechny záznamy odpovídající <b>kterémukoliv</b> z vybraných štítků (nebo)</item>
-        <item>Zobrazí pouze záznamy odpovídající <b>všem</b> vybraným štítkům (a)</item>
-        <item>Přepínání mezi štítky (v jednu chvíli lze mít vybraný pouze jeden štítek)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Šifrované zálohy</item>

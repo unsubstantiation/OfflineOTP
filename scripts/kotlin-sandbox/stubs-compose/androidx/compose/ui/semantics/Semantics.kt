@@ -27,3 +27,7 @@ var SemanticsPropertyReceiver.contentType: androidx.compose.ui.autofill.ContentT
 
 fun SemanticsPropertyReceiver.onAutofillText(label: String? = null, action: ((androidx.compose.ui.text.AnnotatedString) -> Boolean)?) {}
 fun SemanticsPropertyReceiver.onFillData(label: String? = null, action: ((androidx.compose.ui.autofill.FillableData) -> Boolean)?) {}
+
+class Role private constructor() {
+    companion object { val Checkbox = Role() }
+}

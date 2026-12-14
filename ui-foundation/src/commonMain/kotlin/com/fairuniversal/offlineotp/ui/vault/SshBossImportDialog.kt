@@ -25,10 +25,15 @@ fun SshBossImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boole
         onDismiss = { dismiss() },
         confirmLabel = if (count == null) strings.readAction else strings.importAction,
         onConfirm = {
-            if (count != null) onConfirm(selected)
-            else { val submitted = password; password = ""; onRead(submitted) }
+            if (!busy) {
+                if (count != null) {
+                    com.fairuniversal.offlineotp.ui.portable.ImportSelectionPolicy.indices(selected.toList(), choices.size)
+                        ?.let { onConfirm(it.toSet()) }
+                } else { val submitted = password; password = ""; onRead(submitted) }
+            }
         },
-        confirmEnabled = !busy && (count == null || selected.isNotEmpty()),
+        confirmEnabled = !busy && (count == null ||
+            com.fairuniversal.offlineotp.ui.portable.ImportSelectionPolicy.indices(selected.toList(), choices.size) != null),
         dismissLabel = strings.cancel,
         message = if (failed) (if (count == null) strings.readFailed else strings.saveFailed) else null,
         content = {

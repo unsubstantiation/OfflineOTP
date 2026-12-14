@@ -27,7 +27,8 @@ fun EntryCounterDialog(
     onDismiss: () -> Unit,
     busy: Boolean = false,
     error: String? = null,
-    strings: SharedProgressStrings = SharedProgressStrings()
+    strings: SharedProgressStrings = SharedProgressStrings(),
+    clearOnSubmit: Boolean = true
 ) {
     var value by remember(inputKey) { mutableStateOf(initialCounter) }
     fun dismiss() { value = ""; onDismiss() }
@@ -38,7 +39,7 @@ fun EntryCounterDialog(
         confirmLabel = confirmLabel,
         onConfirm = {
             val submitted = value
-            value = ""
+            if (clearOnSubmit) value = ""
             onSubmit(submitted)
         },
         confirmEnabled = !busy && valid,

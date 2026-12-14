@@ -24,7 +24,6 @@ data class PortableCard(
     val canStep: Boolean,
     val hasCode: Boolean,
     val mark: String,
-    val tags: List<String>,
     val canReorder: Boolean = false,
     val canCopy: Boolean = hasCode,
     val canCopyAccount: Boolean = false,
@@ -44,61 +43,9 @@ data class PortableCard(
      * this to keep its code row when there is nothing to mask yet; declared last so every existing
      * positional construction still lines up.
      */
-    val isOtp: Boolean = false
+    val isOtp: Boolean = false,
+    val canEdit: Boolean = true
 ) {
-    constructor(
-        index: Int,
-        title: String,
-        subtitle: String,
-        concealedTitle: String,
-        code: String,
-        previousCode: String,
-        metadata: String,
-        secondsLeft: Int,
-        revealed: Boolean,
-        canStep: Boolean,
-        hasCode: Boolean,
-        mark: String,
-        tags: List<String>,
-        canReorder: Boolean,
-        canCopy: Boolean,
-        canCopyAccount: Boolean,
-        canCopyPassword: Boolean,
-        detailLabel: String,
-        revealedContent: String,
-        isNote: Boolean,
-        pinRequired: Boolean,
-        /** Declared last so every existing positional construction still lines up. */
-        isOtp: Boolean = false
-    ) : this(
-        index = index,
-        title = title,
-        subtitle = subtitle,
-        concealedTitle = concealedTitle,
-        code = code,
-        previousCode = previousCode,
-        metadata = metadata,
-        secondsLeft = secondsLeft,
-        revealed = revealed,
-        canStep = canStep,
-        hasCode = hasCode,
-        mark = mark,
-        tags = tags,
-        canReorder = canReorder,
-        canCopy = canCopy,
-        canCopyAccount = canCopyAccount,
-        canCopyPassword = canCopyPassword,
-        detailLabel = detailLabel,
-        revealedContent = revealedContent,
-        isNote = isNote,
-        isOtp = isOtp,
-        pinRequired = pinRequired,
-        periodSeconds = OtpTiming.PERIOD_SECONDS,
-        showCountdown = true,
-        counterLabel = "",
-        isEmail = false
-    )
-
     /** The name shown while the row is concealed, never the hidden label. */
     fun visibleTitle(hideIssuer: Boolean): String =
         if (revealed || !hideIssuer) title else concealedTitle
@@ -145,7 +92,7 @@ data class PortableCard(
         "PortableCard(index=$index, revealed=$revealed, hasCode=$hasCode, pinRequired=$pinRequired)"
 }
 
-/** A tab or tag chip. Counts are supplied by the host so the model never re-derives them. */
+/** A tab or sort option. Counts are supplied by the host so the model never re-derives them. */
 data class PortableChip(
     val label: String,
     val count: Int,
@@ -156,9 +103,6 @@ data class PortableChip(
 data class PortableVaultState(
     val tabs: List<PortableChip>,
     val query: String,
-    val tags: List<PortableChip>,
-    val includeUntagged: Boolean,
-    val tagFunctionality: String = "OR",
     val cards: List<PortableCard>,
     val sortLabel: String,
     val toast: String,
@@ -178,13 +122,7 @@ data class PortableVaultState(
     val focusSearchOnStart: Boolean = false,
     val toolGroups: List<PortableToolGroup> = emptyList(),
     /** The words the empty state shows. A host assigns its own value to translate them. */
-    val strings: PortableEmptyStateStrings = PortableEmptyStateStrings(),
-    /**
-     * How many rows in the current filter carry no tags. The page words the chip
-     * ([PortableVaultWording.UNTAGGED]) and decides whether it is worth showing, so the host passes a
-     * count rather than a sentence — this used to be a `PortableChip(label: "Untagged", count: -1)`.
-     */
-    val untaggedCount: Int = 0
+    val strings: PortableEmptyStateStrings = PortableEmptyStateStrings()
 ) {
     val labelDisplay: PortableLabelDisplay
         get() = PortableLabelDisplay.values().firstOrNull { it.name == labelDisplayName }
@@ -196,244 +134,8 @@ data class PortableVaultState(
     val tapDouble: PortableTapMode
         get() = PortableTapMode.fromName(tapDoubleName, fallback = PortableTapMode.NOTHING)
 
-    constructor(
-        tabs: List<PortableChip>,
-        query: String,
-        tags: List<PortableChip>,
-        includeUntagged: Boolean,
-        tagFunctionality: String,
-        cards: List<PortableCard>,
-        sortLabel: String,
-        toast: String,
-        hiddenTitleEnabled: Boolean,
-        countLabel: String,
-        sortOptions: List<PortableChip>,
-        labelDisplayName: String,
-        showThumbnails: Boolean,
-        labelSizeSp: Int,
-        highlightExpiringTokens: Boolean,
-        tapSingleName: String,
-        tapDoubleName: String,
-        globalProgress: Float,
-        globalExpiring: Boolean,
-        hideGlobalTimeout: Boolean,
-        customThumbnailSizeDp: Int,
-        focusSearchOnStart: Boolean
-    ) : this(
-        tabs = tabs,
-        query = query,
-        tags = tags,
-        includeUntagged = includeUntagged,
-        tagFunctionality = tagFunctionality,
-        cards = cards,
-        sortLabel = sortLabel,
-        toast = toast,
-        hiddenTitleEnabled = hiddenTitleEnabled,
-        countLabel = countLabel,
-        sortOptions = sortOptions,
-        labelDisplayName = labelDisplayName,
-        showThumbnails = showThumbnails,
-        labelSizeSp = labelSizeSp,
-        highlightExpiringTokens = highlightExpiringTokens,
-        tapSingleName = tapSingleName,
-        tapDoubleName = tapDoubleName,
-        globalProgress = globalProgress,
-        globalExpiring = globalExpiring,
-        hideGlobalTimeout = hideGlobalTimeout,
-        customThumbnailSizeDp = customThumbnailSizeDp,
-        focusSearchOnStart = focusSearchOnStart,
-        toolGroups = emptyList()
-    )
-
-    constructor(
-        tabs: List<PortableChip>,
-        query: String,
-        tags: List<PortableChip>,
-        includeUntagged: Boolean,
-        tagFunctionality: String,
-        cards: List<PortableCard>,
-        sortLabel: String,
-        toast: String,
-        hiddenTitleEnabled: Boolean,
-        countLabel: String,
-        sortOptions: List<PortableChip>,
-        labelDisplayName: String,
-        showThumbnails: Boolean,
-        labelSizeSp: Int,
-        highlightExpiringTokens: Boolean,
-        tapSingleName: String,
-        tapDoubleName: String,
-        globalProgress: Float,
-        globalExpiring: Boolean,
-        hideGlobalTimeout: Boolean
-    ) : this(
-        tabs = tabs,
-        query = query,
-        tags = tags,
-        includeUntagged = includeUntagged,
-        tagFunctionality = tagFunctionality,
-        cards = cards,
-        sortLabel = sortLabel,
-        toast = toast,
-        hiddenTitleEnabled = hiddenTitleEnabled,
-        countLabel = countLabel,
-        sortOptions = sortOptions,
-        labelDisplayName = labelDisplayName,
-        showThumbnails = showThumbnails,
-        labelSizeSp = labelSizeSp,
-        highlightExpiringTokens = highlightExpiringTokens,
-        tapSingleName = tapSingleName,
-        tapDoubleName = tapDoubleName,
-        globalProgress = globalProgress,
-        globalExpiring = globalExpiring,
-        hideGlobalTimeout = hideGlobalTimeout,
-        customThumbnailSizeDp = 0,
-        focusSearchOnStart = false
-    )
-
-    constructor(
-        tabs: List<PortableChip>,
-        query: String,
-        tags: List<PortableChip>,
-        includeUntagged: Boolean,
-        tagFunctionality: String,
-        cards: List<PortableCard>,
-        sortLabel: String,
-        toast: String,
-        hiddenTitleEnabled: Boolean,
-        countLabel: String,
-        sortOptions: List<PortableChip>,
-        labelDisplayName: String,
-        showThumbnails: Boolean,
-        labelSizeSp: Int,
-        highlightExpiringTokens: Boolean,
-        tapSingleName: String,
-        tapDoubleName: String
-    ) : this(
-        tabs = tabs,
-        query = query,
-        tags = tags,
-        includeUntagged = includeUntagged,
-        tagFunctionality = tagFunctionality,
-        cards = cards,
-        sortLabel = sortLabel,
-        toast = toast,
-        hiddenTitleEnabled = hiddenTitleEnabled,
-        countLabel = countLabel,
-        sortOptions = sortOptions,
-        labelDisplayName = labelDisplayName,
-        showThumbnails = showThumbnails,
-        labelSizeSp = labelSizeSp,
-        highlightExpiringTokens = highlightExpiringTokens,
-        tapSingleName = tapSingleName,
-        tapDoubleName = tapDoubleName,
-        globalProgress = 0f,
-        globalExpiring = false,
-        hideGlobalTimeout = false
-    )
-
-    constructor(
-        tabs: List<PortableChip>,
-        query: String,
-        tags: List<PortableChip>,
-        includeUntagged: Boolean,
-        tagFunctionality: String,
-        cards: List<PortableCard>,
-        sortLabel: String,
-        toast: String,
-        hiddenTitleEnabled: Boolean,
-        countLabel: String
-    ) : this(
-        tabs = tabs,
-        query = query,
-        tags = tags,
-        includeUntagged = includeUntagged,
-        tagFunctionality = tagFunctionality,
-        cards = cards,
-        sortLabel = sortLabel,
-        toast = toast,
-        hiddenTitleEnabled = hiddenTitleEnabled,
-        countLabel = countLabel,
-        sortOptions = emptyList(),
-        labelDisplayName = "TRUNCATE",
-        showThumbnails = true,
-        labelSizeSp = 0,
-        highlightExpiringTokens = true,
-        tapSingleName = "REVEAL",
-        tapDoubleName = "NOTHING"
-    )
-
-    constructor(
-        tabs: List<PortableChip>,
-        query: String,
-        tags: List<PortableChip>,
-        includeUntagged: Boolean,
-        tagFunctionality: String,
-        cards: List<PortableCard>,
-        sortLabel: String,
-        toast: String,
-        hiddenTitleEnabled: Boolean,
-        countLabel: String,
-        sortOptions: List<PortableChip>
-    ) : this(
-        tabs = tabs,
-        query = query,
-        tags = tags,
-        includeUntagged = includeUntagged,
-        tagFunctionality = tagFunctionality,
-        cards = cards,
-        sortLabel = sortLabel,
-        toast = toast,
-        hiddenTitleEnabled = hiddenTitleEnabled,
-        countLabel = countLabel,
-        sortOptions = sortOptions,
-        labelDisplayName = "TRUNCATE",
-        showThumbnails = true,
-        labelSizeSp = 0,
-        highlightExpiringTokens = true,
-        tapSingleName = "REVEAL",
-        tapDoubleName = "NOTHING"
-    )
-
-    constructor(
-        tabs: List<PortableChip>,
-        query: String,
-        tags: List<PortableChip>,
-        includeUntagged: Boolean,
-        tagFunctionality: String,
-        cards: List<PortableCard>,
-        sortLabel: String,
-        toast: String,
-        hiddenTitleEnabled: Boolean,
-        countLabel: String,
-        sortOptions: List<PortableChip>,
-        labelDisplayName: String,
-        showThumbnails: Boolean
-    ) : this(
-        tabs = tabs,
-        query = query,
-        tags = tags,
-        includeUntagged = includeUntagged,
-        tagFunctionality = tagFunctionality,
-        cards = cards,
-        sortLabel = sortLabel,
-        toast = toast,
-        hiddenTitleEnabled = hiddenTitleEnabled,
-        countLabel = countLabel,
-        sortOptions = sortOptions,
-        labelDisplayName = labelDisplayName,
-        showThumbnails = showThumbnails,
-        labelSizeSp = 0,
-        highlightExpiringTokens = true,
-        tapSingleName = "REVEAL",
-        tapDoubleName = "NOTHING"
-    )
-
-    val hasTagFilter: Boolean
-        get() = includeUntagged || tags.any { it.selected }
-
     val hasActiveFilter: Boolean
-        get() = query.isNotEmpty() || hasTagFilter
+        get() = query.isNotEmpty()
 
     /** Vault contents, independent of the visible search/category result. */
     val hasEntriesInAnyTab: Boolean
@@ -465,8 +167,8 @@ data class PortableVaultState(
 
     companion object {
         val EMPTY = PortableVaultState(
-            tabs = emptyList(), query = "", tags = emptyList(), includeUntagged = false,
-            tagFunctionality = "OR", cards = emptyList(), sortLabel = "Order", toast = ""
+            tabs = emptyList(), query = "",
+            cards = emptyList(), sortLabel = "Order", toast = ""
         )
     }
 }
@@ -528,7 +230,6 @@ data class PortablePasswordEditDraft(
     val password: String = "",
     val issuer: String = "",
     val label: String = "",
-    val tags: String = "",
     val thumbnail: String = "",
     val extraFields: List<PortableEmailField> = emptyList(),
     val customColumnsMode: Boolean = false,
@@ -542,7 +243,6 @@ data class PortablePasswordEditDraft(
         password: String,
         issuer: String,
         label: String,
-        tags: String,
         thumbnail: String,
         extraFields: List<PortableEmailField>,
         customColumnsMode: Boolean,
@@ -554,7 +254,6 @@ data class PortablePasswordEditDraft(
         password = password,
         issuer = issuer,
         label = label,
-        tags = tags,
         thumbnail = thumbnail,
         extraFields = extraFields,
         customColumnsMode = customColumnsMode,
@@ -566,7 +265,7 @@ data class PortablePasswordEditDraft(
     fun withoutPassword(): PortablePasswordEditDraft = copy(
         password = "",
         extraFields = extraFields.map { field ->
-            if (field.kind == PortableEmailField.KIND_SECRET) field.copy(value = "") else field
+            if (field.kind == PortableEmailField.KIND_SECRET || com.fairuniversal.offlineotp.domain.PasswordEditFieldPolicy.secret(field.name)) field.copy(value = "") else field
         }
     )
     override fun toString(): String = "PortablePasswordEditDraft(redacted)"
@@ -589,7 +288,6 @@ data class PortableEmailAccountDraft(
     val outgoingAuth: String = "1",
     val outgoingUser: String = "",
     val outgoingPassword: String = "",
-    val tags: String = "",
     val thumbnail: String = ""
 ) {
     constructor(
@@ -608,7 +306,6 @@ data class PortableEmailAccountDraft(
         outgoingAuth: String,
         outgoingUser: String,
         outgoingPassword: String,
-        tags: String
     ) : this(
         name = name,
         address = address,
@@ -625,7 +322,6 @@ data class PortableEmailAccountDraft(
         outgoingAuth = outgoingAuth,
         outgoingUser = outgoingUser,
         outgoingPassword = outgoingPassword,
-        tags = tags,
         thumbnail = ""
     )
 
@@ -651,7 +347,6 @@ data class PortableEntryDraft(
     val sshPort: String = "",
     val sshUsername: String = "",
     val sshPassword: String = "",
-    val tags: String = "",
     val thumbnail: String = "",
     val clearHiddenLabel: Boolean = false,
     val clearPin: Boolean = false,
@@ -913,18 +608,14 @@ data class PortableEmailEditDraft(
     val issuer: String = "",
     val label: String = "",
     val hiddenLabel: String = "",
-    val tags: String = "",
     val thumbnail: String = "",
     val account: List<PortableEmailField> = emptyList(),
     val identities: List<List<PortableEmailField>> = emptyList()
 ) {
-    fun tagValues(): List<String> = tags.split('\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029')
-        .map { it.trim() }
-
     fun withoutSecrets(): PortableEmailEditDraft = copy(
-        account = account.map { if (it.name == "password") it.copy(value = "") else it },
+        account = account.map { if (it.name == "password" || it.kind == PortableEmailField.KIND_SECRET) it.copy(value = "") else it },
         identities = identities.map { fields ->
-            fields.map { if (it.name == "password") it.copy(value = "") else it }
+            fields.map { if (it.name == "password" || it.kind == PortableEmailField.KIND_SECRET) it.copy(value = "") else it }
         }
     )
 

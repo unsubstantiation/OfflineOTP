@@ -66,7 +66,7 @@ final class SharedEntryDocumentAdapterTests: XCTestCase {
             let entry = try XCTUnwrap(adapter.decode(source).first)
             let replacement: Entry
             if row.kind == "PASSWORD" {
-                replacement = try SharedPasswordEntryAdapter.edit(entry, draft: ["password": "changed synthetic"], tags: entry.tags, thumbnail: entry.thumbnail)
+                replacement = try SharedPasswordEntryAdapter.edit(entry, draft: ["password": "changed synthetic"], thumbnail: entry.thumbnail)
             } else {
                 replacement = try SharedEmailEntryAdapter.passwords(entry, input: EmailPasswordInput(incoming: "changed synthetic", outgoing: [""]))
             }

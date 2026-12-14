@@ -20,7 +20,13 @@ class VaultExportSurfaces {
     fun preferencesImport(summary: PortableExportSummary): PortableSurfaceState {
         val text = strings
         val rows = mutableListOf(PortableRow("info", text.preferencesNeverIncluded, kind = PortableRow.KIND_INFO))
-        if (summary.preferencesError.isEmpty()) {
+        val error = when (summary.preferencesFailure) {
+            null -> ""
+            PreferencesImportFailure.INVALID -> text.preferencesUnreadable
+            PreferencesImportFailure.WRONG_PLATFORM -> text.preferencesWrongPlatform(
+                summary.preferencesSourcePlatform, summary.preferencesTargetPlatform)
+        }
+        if (summary.preferencesFailure == null) {
             rows += PortableRow("count", text.settingsCount, value = summary.preferencesApplied.toString(),
                 kind = PortableRow.KIND_INFO)
             rows += PortableRow("skipped", text.skippedCount, value = summary.preferencesSkipped.toString(),
@@ -28,8 +34,8 @@ class VaultExportSurfaces {
         }
         return PortableSurfaceState("prefsConfirm", text.preferencesImportTitle,
             listOf(PortableSection(text.preferencesSection, rows)),
-            confirmLabel = text.applyAction, dismissLabel = text.cancel, showConfirm = true,
-            message = summary.preferencesError)
+            confirmLabel = text.applyAction, dismissLabel = text.cancel, showConfirm = summary.preferencesFailure == null,
+            message = error)
     }
 
     fun passwords(summary: PortableExportSummary): PortableSurfaceState {

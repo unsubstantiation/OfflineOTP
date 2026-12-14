@@ -53,7 +53,7 @@ class DesktopEntryTransaction(private val state: DesktopVaultState, private val 
     /** Consumes pin on every outcome; immutable Entry/JSON PIN strings cannot be zeroized. */
     fun submitPin(target: Entry, pin: CharArray, active: () -> Boolean, completed: (Result) -> Unit): Boolean {
         if (closed || pending || state.isLocked || target.getType() != Entry.OTPType.MOTP || pin.isEmpty() ||
-            pin.size > InputPolicy.MAX_TAG_CHARS || runCatching { InputPolicy.text(String(pin), InputPolicy.MAX_TAG_CHARS) }.isFailure) {
+            pin.size > InputPolicy.MAX_PIN_CHARS || runCatching { InputPolicy.text(String(pin), InputPolicy.MAX_PIN_CHARS) }.isFailure) {
             pin.fill('\u0000'); return false
         }
         ownedPin = pin

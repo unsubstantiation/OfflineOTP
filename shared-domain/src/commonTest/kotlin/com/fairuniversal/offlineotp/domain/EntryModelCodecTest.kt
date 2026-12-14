@@ -39,13 +39,13 @@ class EntryModelCodecTest {
     }
     @Test fun metadataEditsDoNotChangeAccountIdentityOrHashAndOriginalStaysImmutable() {
         val original = model()
-        val edited = EntryMutationCodec().setTags(source, listOf("new")).json!!
+        val edited = EntryMutationCodec().setThumbnail(source, "Amazon").json!!
         val candidate = model(EntryMutationCodec().setDetailsVisible(edited, true).json!!)
         assertTrue(original.sameAccount(candidate))
         assertEquals(original, candidate)
         assertEquals(original.accountHash(), candidate.accountHash())
-        assertEquals(listOf("a", "a"), original.tags)
-        assertEquals(listOf("new"), candidate.tags)
+        assertEquals("Default", original.thumbnail)
+        assertEquals("Amazon", candidate.thumbnail)
         assertEquals(1, setOf(original, candidate).size)
         assertNotEquals(original.recordJson, candidate.recordJson)
         assertEquals(original, model(source.replace("MY======", "my")))
@@ -63,7 +63,7 @@ class EntryModelCodecTest {
     @Test fun sshIdentityIncludesTargetButNotConnectionPasswordOrMetadata() {
         fun ssh(host: String, password: String): EntryModelSnapshot = model(EntryDraftCodec().create("SSH_KEY", mapOf(
             "issuer" to "Server", "label" to "Key", "publicKey" to "public", "sshHost" to host,
-            "sshPort" to "22", "sshUsername" to "alice", "sshPassword" to password), emptyList(), "Default", false, 1).json!!)
+            "sshPort" to "22", "sshUsername" to "alice", "sshPassword" to password), "Default", false, 1).json!!)
         val original = ssh("example.test", "synthetic")
         assertEquals(original, ssh("example.test", "different"))
         assertNotEquals(original, ssh("other.test", "synthetic"))
@@ -92,9 +92,7 @@ class EntryModelCodecTest {
         assertNull(codec.replacingField(original.recordJson, "future", "[1,]"))
         assertNull(codec.replacingField(original.recordJson, "", "true"))
         assertEquals(emptyMap(), codec.replacingField(original.recordJson, "future", null)!!.extensionFieldsJson)
-        val returnedTags = original.tags as MutableList<String>
-        returnedTags.clear()
-        assertEquals(listOf("a", "a"), original.tags)
+        assertEquals("Default", original.thumbnail)
         val returnedExtensions = original.extensionFieldsJson as MutableMap<String, String>
         try { returnedExtensions.clear() } catch (_: UnsupportedOperationException) { /* Immutable platform collection is also safe. */ }
         assertTrue(original.extensionFieldsJson.isNotEmpty())

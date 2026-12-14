@@ -19,6 +19,15 @@ import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
  * translation can move them. Parity is checked by `scripts/tests/test_backup_dialog_strings.py`.
  */
 object AndroidBackupDialogStrings {
+    /** Resource adapter only: validation rules and error selection remain common. */
+    fun exportWords(context: Context) = com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings(
+        backupPasswordMissing = context.getString(R.string.compose_backup_password_missing),
+        backupPasswordMismatch = context.getString(R.string.intro_validation_mismatch),
+        passwordTooLong = { maximum -> context.getString(R.string.compose_backup_password_too_long, maximum) },
+        passwordBrokenCharacter = context.getString(R.string.intro_password_invalid_characters),
+        backupWriteFailed = context.getString(R.string.backup_toast_export_failed)
+    )
+
     fun of(context: Context): BackupDialogStrings {
         val res = context.resources
         return BackupDialogStrings(

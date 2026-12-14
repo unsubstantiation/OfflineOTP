@@ -137,7 +137,11 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("twoClicksOnTheSameTargetCancelThePendingSingle", taps)
         self.assertNotIn("PlainTextBackupDecoder", (APP / "Tasks/PlainTextRestoreTask.kt").read_text() if (APP / "Tasks/PlainTextRestoreTask.kt").exists() else "")
         self.assertNotIn("PlainTextBackupDecoder", (CORE / "Utilities/PlainTextBackupDecoder.kt").read_text() if (CORE / "Utilities/PlainTextBackupDecoder.kt").exists() else "")
-        self.assertIn("handleRestoreTaskResult", backup)
+        self.assertIn("BackupTaskPresentation.complete(taskKind(result.resultType), result.success, result.payload != null)", backup)
+        self.assertIn("BackupTaskRoute.RESTORE_PREVIEW -> previewRestore(requireNotNull(result.payload), true)", backup)
+        policy = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupTaskPresentation.kt")
+        self.assertIn("success && hasDecodedPayload", policy)
+        self.assertNotIn("result.payload!!", backup)
         task_host = read(APP / "Activities/BackgroundTaskActivity.kt")
         outcome = task_host[task_host.index("private fun handleTaskOutcome"):task_host.index("private fun checkBackgroundTask")]
         self.assertLess(outcome.index("setupUiForTaskState(false)"), outcome.index("onTaskResult"),

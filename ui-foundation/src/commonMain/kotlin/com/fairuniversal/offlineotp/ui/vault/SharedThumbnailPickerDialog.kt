@@ -56,7 +56,7 @@ fun SharedThumbnailPickerContent(
         OutlinedTextField(
             value = query,
             enabled = enabled,
-            onValueChange = { if (it.length <= PortableInputBounds.MAX_TAG_CHARS) query = it },
+            onValueChange = { if (it.length <= PortableInputBounds.MAX_SHORT_TEXT_CHARS) query = it },
             singleLine = true,
             label = { Text(text = strings.searchField) },
             modifier = Modifier.fillMaxWidth()

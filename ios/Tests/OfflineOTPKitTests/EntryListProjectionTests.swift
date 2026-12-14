@@ -5,10 +5,10 @@ import XCTest
 /// The list projection: tabs, search, the tag rule and the five orders.
 ///
 /// These are the rules the phone and the desktop client share through `:core`, restated for Swift.
-/// The cases here are the ones `EntryListPresentationTest`, `EntryListTest` and `EntryTagFilterTest`
+/// The cases here are the ones `EntryListPresentationTest` and `EntryListTest`
 /// pin on the JVM side, so a change on either side has to change both.
 final class EntryListProjectionTests: XCTestCase {
-    private func totp(_ issuer: String, _ label: String, tags: [String] = [],
+    private func totp(_ issuer: String, _ label: String,
                       lastUsed: Int64 = 0, usedFrequency: Int64 = 0) throws -> Entry {
         var fields: [String: JSONValue] = [
             "secret": .string("JBSWY3DPEHPK3PXP"),
@@ -21,7 +21,7 @@ final class EntryListProjectionTests: XCTestCase {
             "last_used": .int(lastUsed),
             "used_frequency": .int(usedFrequency),
             "period": .int(30),
-            "tags": .array(tags.map { .string($0) }),
+
         ]
         if lastUsed != 0 { fields["details_visible"] = .bool(true) }
         return try fixtureEntry(.object(fields))
@@ -38,7 +38,7 @@ final class EntryListProjectionTests: XCTestCase {
             "thumbnail": .string(""),
             "last_used": .int(0),
             "used_frequency": .int(0),
-            "tags": .array([]),
+
         ]
         if type == "HOTP" { fields["counter"] = .int(0) }
         return try fixtureEntry(.object(fields))
@@ -79,13 +79,13 @@ final class EntryListProjectionTests: XCTestCase {
 
     // MARK: - Search
 
-    func testSearchCoversLabelsIssuersAndTagsAndRespectsTheChosenFields() throws {
-        let entries = [try totp("Alpha", "login", tags: ["work"]),
-                       try totp("Beta", "alice", tags: ["home"])]
+    func testSearchCoversLabelsAndIssuersAndRespectsTheChosenFields() throws {
+        let entries = [try totp("Alpha", "login"),
+                       try totp("Beta", "alice")]
         let all: Set<SearchInclude> = Set(SearchInclude.allCases)
         XCTAssertEqual(labels(entries, EntryListQuery(text: "alpha", includes: all)), ["login"])
         XCTAssertEqual(labels(entries, EntryListQuery(text: "ALICE", includes: all)), ["alice"])
-        XCTAssertEqual(labels(entries, EntryListQuery(text: "work", includes: all)), ["login"])
+        XCTAssertEqual(labels(entries, EntryListQuery(text: "work", includes: all)), [])
         // A field that is not included cannot match, even when its text is there.
         XCTAssertEqual(labels(entries, EntryListQuery(text: "work", includes: [.label])), [])
         XCTAssertEqual(labels(entries, EntryListQuery(text: "beta", includes: [.issuer])), ["alice"])
@@ -99,54 +99,17 @@ final class EntryListProjectionTests: XCTestCase {
         XCTAssertEqual(labels(entries, EntryListQuery(text: "TiCk")), ["TICKET"])
     }
 
-    func testSearchIgnoresTheTagFilterWhileItHasTextAndTheTabStillApplies() throws {
-        // Both clients keep a live search across tag and tab changes; the search covers the whole
-        // vault before the tab narrows it, and it does not also apply the tag selection.
-        let entries = [try totp("Issuer", "alice-work", tags: ["work"]),
-                       try totp("Issuer", "alice-home", tags: ["home"]),
-                       try totp("Issuer", "bob", tags: ["work"])]
-        var query = EntryListQuery(text: "alice", selectedTags: ["work"])
+    func testSearchAndClearingPreserveTheTab() throws {
+        // Search and clearing preserve the selected category.
+        let entries = [try totp("Issuer", "alice-work"),
+                       try totp("Issuer", "alice-home"),
+                       try totp("Issuer", "bob")]
+        var query = EntryListQuery(text: "alice")
         XCTAssertEqual(labels(entries, query), ["alice-work", "alice-home"])
         query.category = .otp
         XCTAssertEqual(labels(entries, query), ["alice-work", "alice-home"])
         query.text = ""
-        XCTAssertEqual(labels(entries, query), ["alice-work", "bob"])
-    }
-
-    // MARK: - Tags
-
-    func testAnEmptyTagSelectionFiltersNothingButTheUntaggedSwitchDoes() throws {
-        let entries = [try totp("Issuer", "tagged", tags: ["work"]), try totp("Issuer", "bare")]
-        XCTAssertEqual(labels(entries, EntryListQuery()), ["tagged", "bare"])
-        XCTAssertEqual(labels(entries, EntryListQuery(includeUntagged: true)), ["bare"])
-        XCTAssertEqual(labels(entries, EntryListQuery(selectedTags: ["work"])), ["tagged"])
-    }
-
-    func testAllTagsRequiresEveryOneAndAnyTagRequiresOne() throws {
-        let entries = [try totp("Issuer", "both", tags: ["work", "urgent"]),
-                       try totp("Issuer", "work-only", tags: ["work"]),
-                       try totp("Issuer", "bare")]
-        XCTAssertEqual(labels(entries, EntryListQuery(selectedTags: ["work", "urgent"],
-                                                     tagFunctionality: .and)),
-                       ["both"])
-        XCTAssertEqual(labels(entries, EntryListQuery(selectedTags: ["work", "urgent"],
-                                                     tagFunctionality: .or)),
-                       ["both", "work-only"])
-        // `single` is a selection rule for the UI; it matches like OR, as `EntryTagFilter` does.
-        XCTAssertEqual(labels(entries, EntryListQuery(selectedTags: ["work"],
-                                                     tagFunctionality: .single)),
-                       ["both", "work-only"])
-        // An untagged entry joins an AND selection when the switch is on.
-        XCTAssertEqual(labels(entries, EntryListQuery(selectedTags: ["work"],
-                                                     includeUntagged: true,
-                                                     tagFunctionality: .and)),
-                       ["both", "work-only", "bare"])
-    }
-
-    func testTagNamesAreOrderedCaseInsensitivelyAndDeduplicated() {
-        XCTAssertEqual(EntryTagFilter.sortedNames(["zebra", "Apple", "apple", "Banana"]),
-                       ["Apple", "apple", "Banana", "zebra"])
-        XCTAssertEqual(EntryTagFilter.sortedNames(["work", "work", "home"]), ["home", "work"])
+        XCTAssertEqual(labels(entries, query), ["alice-work", "alice-home", "bob"])
     }
 
     // MARK: - Order
@@ -194,11 +157,10 @@ final class EntryListProjectionTests: XCTestCase {
         var entries: [Entry] = []
         for index in 0..<4 {
             entries.append(try totp("Issuer", "alice-\(index)",
-                                    tags: index.isMultiple(of: 2) ? ["even"] : ["odd"],
                                     lastUsed: Int64(index)))
         }
         try entries.append(entry("NOTE", secret: Base32.encode(Array("note".utf8))))
-        let query = EntryListQuery(category: .otp, text: "alice", selectedTags: ["even"],
+        let query = EntryListQuery(category: .otp, text: "alice",
                                    sortMode: .lastUsed)
         XCTAssertEqual(labels(entries, query), ["alice-3", "alice-2", "alice-1", "alice-0"])
     }

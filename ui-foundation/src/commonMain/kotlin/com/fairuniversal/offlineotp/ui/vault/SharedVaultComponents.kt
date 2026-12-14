@@ -146,56 +146,9 @@ fun SharedVaultCategoryBar(
     }
 }
 
-/** Shared rounded pill tag filter chip used by Android, Desktop and iOS vault screens. */
-@Composable
-fun SharedVaultTagChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Text(
-        text = label,
-        style = ForestType.label,
-        color = if (selected) ForestPalette.onPrimary else ForestPalette.textSecondary,
-        modifier = Modifier
-            .clip(ForestShape.pill)
-            .background(ForestPalette.surfaceVariant)
-            .background(if (selected) ForestPalette.accent else Color.Transparent)
-            .border(1.dp, if (selected) ForestPalette.accent else ForestPalette.divider, ForestShape.pill)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-    )
-}
-
-/** Shared horizontal tag-filter strip across Android, Desktop and iOS vault screens. */
-@Composable
-fun SharedVaultTagBar(
-    chips: List<Pair<String, Boolean>>,
-    onToggleChip: (Int) -> Unit,
-    horizontalPaddingDp: Int = 16,
-    leadingContent: (@Composable () -> Unit)? = null,
-    trailingContent: (@Composable () -> Unit)? = null
-) {
-    if (chips.isEmpty()) return
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = horizontalPaddingDp.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        leadingContent?.invoke()
-        chips.forEachIndexed { index, (label, selected) ->
-            SharedVaultTagChip(
-                label = label,
-                selected = selected,
-                onClick = { onToggleChip(index) }
-            )
-        }
-        trailingContent?.invoke()
-    }
-}
-
 /**
  * Shared filter/navigation header container across Android, Desktop and iOS vault screens,
- * keeping search, category tabs, tag filter chips and sort options in one consistent layout.
+ * keeping search, category tabs and sort options in one consistent layout.
  */
 @Composable
 fun SharedVaultFilterHeader(
@@ -204,7 +157,6 @@ fun SharedVaultFilterHeader(
     itemSpacingDp: Int = 10,
     searchContent: @Composable () -> Unit,
     categoryContent: @Composable () -> Unit,
-    tagContent: (@Composable () -> Unit)? = null,
     sortContent: (@Composable () -> Unit)? = null
 ) {
     Column(
@@ -215,7 +167,6 @@ fun SharedVaultFilterHeader(
     ) {
         searchContent()
         categoryContent()
-        tagContent?.invoke()
         sortContent?.invoke()
     }
 }
@@ -310,8 +261,6 @@ fun SharedVaultEntryCard(
     outerVerticalPaddingDp: Int = 0,
     codeBelowIdentity: Boolean = false,
     showCodeArea: Boolean = false,
-    inlineTagsSummary: String = "",
-    pillTags: List<String> = emptyList(),
     customPeriodLabel: String? = null,
     detailLabel: String? = null,
     metadataLabel: String = "",
@@ -375,16 +324,7 @@ fun SharedVaultEntryCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (inlineTagsSummary.isNotEmpty()) {
-                    Text(
-                        text = inlineTagsSummary,
-                        fontSize = labelSizeSp?.let { (it * 0.75f).sp } ?: TextUnit.Unspecified,
-                        style = ForestType.label,
-                        color = ForestPalette.textHint,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+
                 if (!customPeriodLabel.isNullOrEmpty()) {
                     Text(text = customPeriodLabel, style = ForestType.label, color = ForestPalette.textHint)
                 }
@@ -417,25 +357,7 @@ fun SharedVaultEntryCard(
                 color = if (metadataWarning) ForestPalette.warning else ForestPalette.textSecondary
             )
         }
-        if (pillTags.isNotEmpty()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                pillTags.forEach { tag ->
-                    Text(
-                        text = tag,
-                        style = ForestType.label,
-                        color = ForestPalette.textSecondary,
-                        modifier = Modifier
-                            .clip(ForestShape.pill)
-                            .background(ForestPalette.surfaceVariant)
-                            .border(1.dp, ForestPalette.divider, ForestShape.pill)
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
-            }
-        }
+
         Spacer(modifier = Modifier.height(6.dp))
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),

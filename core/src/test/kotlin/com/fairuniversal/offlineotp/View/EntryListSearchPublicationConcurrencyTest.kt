@@ -21,18 +21,17 @@ import java.util.concurrent.TimeUnit
  * presentation monitor, publication is admitted on that monitor, and a refused result is closed.
  *
  * One thread is the only writer here — exactly the shape the Android host has, where every
- * `setSearch`/`refreshTags`/`publishSearch` call comes from the main thread and background threads
+ * `setSearch`/`refresh`/`publishSearch` call comes from the main thread and background threads
  * only ever call `search` and close what they collected. That is what makes the assertions exact
  * rather than "either order wins".
  */
 class EntryListSearchPublicationConcurrencyTest {
 
     private val labelSearch = listOf(Constants.SearchIncludes.LABEL)
-    private val or = Constants.TagFunctionality.OR
 
     private fun entry(label: String): Entry =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Example", label,
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf("work"))
+            TokenCalculator.HashAlgorithm.SHA1)
 
     private fun labels(presentation: EntryListPresentation): List<String> =
         (0 until presentation.size()).map { presentation.get(it).getLabel() }
@@ -78,7 +77,7 @@ class EntryListSearchPublicationConcurrencyTest {
                     for (round in 0 until 200) {
                         val query = if (round % 2 == 0) "alice" else "bob"
                         presentation.setSearch(query, labelSearch)
-                        presentation.refreshTags(false, or)
+                        presentation.refresh()
                         val result = presentation.search(query, labelSearch)
                         if (round % 7 == 0) {
                             // A mutation between collection and publication makes the result stale.

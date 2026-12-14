@@ -33,7 +33,7 @@ class RestoredEntriesAreShownTest(unittest.TestCase):
         self.assertIn("RestoredEntries.show(imported)", body)
         # Adopted before the merge, so the entries the vault already holds are untouched.
         self.assertLess(body.index("RestoredEntries.show(imported)"), body.index("val merged = ArrayList<Entry>(imported)"))
-        self.assertIn("RestoredEntries.show(initialEntries)", text(FIRST_RUN))
+        self.assertIn("RestoredEntries.show(entries)", text(FIRST_RUN))
         controller = text(ANDROID_IMPORT)
         import_body = controller.split("internal fun importEntries(", 1)[1].split("internal fun ", 1)[0]
         self.assertIn("RestoredEntries.show(incoming)", import_body)
@@ -45,7 +45,7 @@ class RestoredEntriesAreShownTest(unittest.TestCase):
         store = text(APPLE_STORE)
         self.assertIn("private func adoptVisible(_ imported: [Entry]) -> [Entry]", store)
         # Restore, first-run restore and the migration import all pass through it.
-        self.assertIn("let restored = adoptVisible(try entryDocuments.decode(document))", store)
+        self.assertIn("restored = self.adoptVisible(try self.entryDocuments.decode(document))", store)
         self.assertIn("portableRestorePlan(imported: adoptVisible(pending.entries)", store)
         self.assertIn("let imported = adoptVisible(try entryDocuments.decode(document))", store)
         self.assertIn("entryDocuments.encode(adoptVisible($0))", store)

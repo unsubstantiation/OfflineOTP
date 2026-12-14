@@ -65,7 +65,6 @@ class PreferencesExportDesktopTest {
         settings.putString(PreferencesExport.UI_SORT_MODE, "AZ")
         settings.putString(PreferencesExport.UI_CARD_LAYOUT, "COMPACT")
         settings.putString(PreferencesExport.UI_LABEL_DISPLAY, "SCROLL")
-        settings.putString(PreferencesExport.UI_TAG_FUNCTIONALITY, "AND")
         settings.putString(PreferencesExport.UI_HIDE_ISSUER, "true")
         settings.putString(PreferencesExport.UI_SHOW_PREV_TOKEN, "false")
         settings.putString(PreferencesExport.UI_SHOW_INDIVIDUAL_TIMEOUTS, "false")
@@ -75,10 +74,8 @@ class PreferencesExportDesktopTest {
         settings.putString(PreferencesExport.UI_TAP_SINGLE, "COPY")
         settings.putString(PreferencesExport.UI_TAP_DOUBLE, "REVEAL")
         settings.putInt(PreferencesExport.UI_SPLIT_GROUP_SIZE, 2)
-        settings.putString(PreferencesExport.UI_SEARCH_INCLUDES, "LABEL\nTAGS")
+        settings.putString(PreferencesExport.UI_SEARCH_INCLUDES, "LABEL\nISSUER")
         settings.putString(PreferencesExport.UI_MINIMIZE_ON_COPY, "true")
-        settings.putString(PreferencesExport.UI_SELECTED_TAGS, "work\npersonal")
-        settings.putString(PreferencesExport.UI_UNTAGGED_SELECTED, "true")
         val roundTripTarget = newSettings()
         val fullExport = PreferencesExport.export(
             DesktopPreferencesPort(settings), includeSecrets = false,
@@ -86,11 +83,10 @@ class PreferencesExportDesktopTest {
         try {
             val imported = PreferencesExport.import(
                 fullExport.bytes, DesktopPreferencesPort(roundTripTarget), PreferencesExport.PLATFORM_DESKTOP)
-            assertEquals(17, imported.applied)
+            assertEquals(14, imported.applied)
             assertEquals("COMPACT", roundTripTarget.getString(PreferencesExport.UI_CARD_LAYOUT, ""))
             assertEquals("SCROLL", roundTripTarget.getString(PreferencesExport.UI_LABEL_DISPLAY, ""))
             assertEquals(18, roundTripTarget.getInt(PreferencesExport.UI_LABEL_SIZE_SP, -1))
-            assertEquals("AND", roundTripTarget.getString(PreferencesExport.UI_TAG_FUNCTIONALITY, ""))
             assertEquals("true", roundTripTarget.getString(PreferencesExport.UI_HIDE_ISSUER, ""))
             assertEquals("false", roundTripTarget.getString(PreferencesExport.UI_SHOW_PREV_TOKEN, ""))
             assertEquals("false", roundTripTarget.getString(PreferencesExport.UI_SHOW_INDIVIDUAL_TIMEOUTS, ""))
@@ -99,10 +95,8 @@ class PreferencesExportDesktopTest {
             assertEquals("COPY", roundTripTarget.getString(PreferencesExport.UI_TAP_SINGLE, ""))
             assertEquals("REVEAL", roundTripTarget.getString(PreferencesExport.UI_TAP_DOUBLE, ""))
             assertEquals(2, roundTripTarget.getInt(PreferencesExport.UI_SPLIT_GROUP_SIZE, -1))
-            assertEquals("LABEL\nTAGS", roundTripTarget.getString(PreferencesExport.UI_SEARCH_INCLUDES, ""))
+            assertEquals("LABEL\nISSUER", roundTripTarget.getString(PreferencesExport.UI_SEARCH_INCLUDES, ""))
             assertEquals("true", roundTripTarget.getString(PreferencesExport.UI_MINIMIZE_ON_COPY, ""))
-            assertEquals("work\npersonal", roundTripTarget.getString(PreferencesExport.UI_SELECTED_TAGS, ""))
-            assertEquals("true", roundTripTarget.getString(PreferencesExport.UI_UNTAGGED_SELECTED, ""))
         } finally {
             fullExport.zero()
         }

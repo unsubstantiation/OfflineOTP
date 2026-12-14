@@ -45,7 +45,7 @@ class ManualEntryInputTest {
 
     @Test fun steamEditKeepsAndAllowsChangesToSupportedParameters() {
         val original = Entry(Entry.OTPType.STEAM, "JBSWY3DPEHPK3PXP", 45, 5, "Steam", "account",
-            TokenCalculator.HashAlgorithm.SHA1, arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA1)
         try {
             val input = ManualEntryInput.forOtpEdit(original)
             assertEquals("45", input.timing)
@@ -202,7 +202,7 @@ class ManualEntryInputTest {
     }
 
     @Test
-    fun everyOfferedTypeUsesTheSharedBuilderAndTags() {
+    fun everyOfferedTypeUsesTheSharedBuilder() {
         for (type in EntryDraft.offerableTypes()) {
             val input = ManualEntryInput(type = type, issuer = "Example", label = "alice",
                 secret = when (type) {
@@ -210,11 +210,11 @@ class ManualEntryInputTest {
                     Entry.OTPType.SSH_KEY -> "private key"
                     Entry.OTPType.MOTP -> "0123456789abcdef"
                     else -> "JBSW Y3DPEHPK3PXP"
-                }, publicKey = "public key", tags = "work\n work\n home", timing = "30")
+                }, publicKey = "public key", timing = "30")
             val entry = input.build()
             try {
                 assertEquals(type, entry.getType())
-                assertEquals(listOf("work", "home"), entry.getTags())
+                assertEquals(false,entry.toJSON().has("tags"))
                 if (type == Entry.OTPType.NOTE) assertEquals(" note\ntext ", entry.getNote())
                 assertTrue(entry.getLastUsed() > 0)
             } finally { entry.destroy() }

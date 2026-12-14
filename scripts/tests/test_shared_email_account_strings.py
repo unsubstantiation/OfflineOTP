@@ -39,7 +39,7 @@ VALUES = ROOT / "app/src/main/res/values"
 
 LITERAL = re.compile(r'(?:Text|ForestTextAction)\(\s*(?:text\s*=\s*)?"', re.S)
 REUSED = (
-    "compose_email_tags_field", "compose_email_artwork", "compose_email_keep_current",
+    "compose_email_artwork", "compose_email_keep_current",
     "compose_email_keep_current_artwork", "compose_email_choose_artwork", "compose_email_saving",
     "button_save", "compose_cancel",
 )

@@ -2,6 +2,19 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /** The words the hardware surfaces show. A host assigns its own copy; the defaults are the English. */
 class VaultHardwareStrings {
+    val unnamedAccount: String = "Unnamed account"
+    val reopenSeedSelection: String = "Reopen account selection."
+    val seedAccountChanged: String = "The account changed. Reopen selection."
+    val seedAuthorizationRequired: String = "Explicit seed-export authorization is required."
+    val reopenEnrollment: String = "Reopen enrollment for this vault session."
+    val vaultKeyUnavailable: String = "The vault key is unavailable. Unlock with its password and try again."
+    val reopenOperation: String = "Reopen this operation."
+    var available: String = "available"
+    var unavailable: String = "unavailable"
+    var transportAvailability: (Boolean, Boolean) -> String = { nfc, usb ->
+        "NFC: ${if (nfc) available else unavailable}. USB-C smart-card: ${if (usb) available else unavailable}. " +
+            "Connected-key protocol support is checked separately."
+    }
     val enrollTitle: String = "Enroll hardware vault unlock"
     val enrollInfo: String = "Creates a FIDO2 PRF credential and replaces this vault's local unlock record."
     val enrollDetail: String =
@@ -143,6 +156,9 @@ class VaultHardwareStrings {
     val oathPasswordTooLong: String = "OATH password is too long."
     /** Shown when a delete-confirmed run has no account selected. */
     val deleteRequiresAccount: String = "Select an account before deletion."
+    val readAgain: String = "Read the key again."
+    val renameConfirmationRequired: String = "Select an account and type RENAME."
+    val deleteConfirmationRequired: String = "Select an account and type DELETE."
     /** Shown when more than one operation is requested at once. */
     val selectOneOperation: String = "Select one account and one operation."
     /** Shown when the rename target is outside the portable OATH policy. */
@@ -155,5 +171,10 @@ class VaultHardwareStrings {
     /** Shown when no vault account the OATH policy can copy exists; Android resolves the same sentence as `hardware_no_candidates`. */
     val seedNoCandidates: String = "No compatible TOTP or HOTP accounts are available to copy."
     /** Shown by the iPhone when one account's parameters fail the OATH copy policy; a refusal, not a failure. */
+    val operationCanceled: String = "Hardware operation canceled."
+    val operationStartFailed: String = "Could not start hardware operation."
+    val resultInactive: String = "Hardware result discarded because the session is inactive. Read the key again before another operation."
+    val codeExpired: String = "That security-key code expired. Calculate a fresh code."
+    val clipboardUnavailable: String = "The system clipboard is unavailable."
     val seedUnsupported: String = "Unsupported OATH account parameters or name."
 }

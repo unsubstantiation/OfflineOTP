@@ -16,7 +16,7 @@ class VaultSshBossSurfaces {
         val text = strings
         val rows = listOf(
             PortableRow("sshBossPassword", text.password, value = password, kind = PortableRow.KIND_SECURE),
-            PortableRow("sshBossKey", text.masterKey, kind = PortableRow.KIND_INFO,
+            PortableRow("sshBossKey", text.masterKey, kind = PortableRow.KIND_INFO, checked = keySelected,
                 detail = if (keySelected) text.keySelected else ""),
             PortableRow("sshBossRead", text.readFile)
         ) + candidates.map { candidate -> candidateRow(candidate, "sshBossSelect", selected) }
@@ -43,6 +43,6 @@ class VaultSshBossSurfaces {
     }
 
     private fun candidateRow(candidate: PortableInterchangeCandidate, prefix: String, selected: List<String>) =
-        PortableRow("$prefix:${candidate.index}", strings.candidateLabel(candidate.kind, candidate.label),
+        PortableRow("$prefix:${candidate.index}", SshBossCandidatePresentation.label(candidate.kind, "", candidate.label, strings),
             kind = PortableRow.KIND_TOGGLE, checked = candidate.index.toString() in selected)
 }

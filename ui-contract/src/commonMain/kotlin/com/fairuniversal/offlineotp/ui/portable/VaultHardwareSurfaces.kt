@@ -13,7 +13,7 @@ class VaultHardwareSurfaces {
 
     fun enroll(summary: PortableHardwareSummary): PortableSurfaceState {
         val text = strings
-        val enabled = !summary.busy
+        val enabled = !summary.busy && summary.enrollmentPhase == HardwareEnrollmentStage.INPUT
         return PortableSurfaceState("hardwareEnroll", text.enrollTitle, listOf(PortableSection("", listOf(
             PortableRow("hardwareEnrollInfo", text.enrollInfo, kind = PortableRow.KIND_INFO, detail = text.enrollDetail),
             PortableRow("hardwareFidoPIN", text.fidoPin, value = summary.fidoPin,
@@ -21,7 +21,7 @@ class VaultHardwareSurfaces {
             PortableRow("hardwareEnrollNFC", text.enrollNfc, enabled = enabled && summary.supportedNfc),
             PortableRow("hardwareEnrollUSB", text.enrollUsb, enabled = enabled && summary.supportedUsb)
         ))), confirmLabel = text.done, dismissLabel = text.close, showConfirm = false,
-            busy = summary.busy, message = if (summary.busy) text.enrollBusy else summary.status())
+            busy = summary.busy, message = if (summary.busy) text.enrollBusy else summary.status(text))
     }
 
     fun remove(summary: PortableHardwareSummary): PortableSurfaceState {
@@ -37,7 +37,7 @@ class VaultHardwareSurfaces {
 
     fun seedCopy(summary: PortableHardwareSummary): PortableSurfaceState {
         val text = strings
-        val enabled = !summary.busy
+        val enabled = !summary.busy && summary.copyPhase in setOf(HardwareSeedCopyStage.SELECT, HardwareSeedCopyStage.CONFIRM)
         val rows = mutableListOf(info("hardwareSeedInfo", text.seedInfo, text.seedDetail))
         if (summary.copyIndex >= 0) {
             rows += info("hardwareSeedSelected", text.seedSelected, summary.copyName)
@@ -60,7 +60,7 @@ class VaultHardwareSurfaces {
         }
         return PortableSurfaceState("hardwareSeedCopy", text.seedTitle, listOf(PortableSection("", rows)),
             confirmLabel = text.done, dismissLabel = text.close, showConfirm = false,
-            busy = summary.busy, message = if (summary.busy) text.seedBusy else summary.status())
+            busy = summary.busy, message = if (summary.busy) text.seedBusy else summary.status(text))
     }
 
     fun oath(summary: PortableHardwareSummary): PortableSurfaceState {
@@ -115,7 +115,7 @@ class VaultHardwareSurfaces {
         }
         return PortableSurfaceState("hardwareOath", text.oathTitle, listOf(PortableSection("", rows)),
             confirmLabel = text.done, dismissLabel = text.closeOnly, showConfirm = false,
-            message = if (summary.busy) text.oathBusy else summary.status())
+            message = if (summary.busy) text.oathBusy else summary.status(text))
     }
 
     private fun info(key: String, title: String, detail: String? = null, value: String = "", enabled: Boolean = true) =

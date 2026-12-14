@@ -208,6 +208,48 @@ class DesktopEncryptedExportTest {
         } finally { exporter.close(); state.lock() }
     }
 
+    @Test fun serializerReentryCannotQueueOrReplaceAReservedExport() {
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
+        lateinit var exporter: DesktopEncryptedExport
+        var snapshots = 0
+        exporter = DesktopEncryptedExport(state, worker, ui::execute, {},
+            seal = { _, _ -> byteArrayOf(1) }, write = { _, _ -> }, snapshot = {
+                snapshots++
+                val request = exporter.pending!!
+                assertTrue(request.busy)
+                assertFalse(exporter.submit(request, "nested", "nested"))
+                exporter.open(File("replacement.aes"))
+                assertTrue(exporter.pending === request)
+                "[]"
+            })
+        try {
+            exporter.open(File("first.aes"))
+            assertTrue(exporter.submit(exporter.pending!!, "p", "p"))
+            assertEquals(1, snapshots)
+            assertEquals(1, worker.tasks.size)
+            worker.runNext(); ui.runNext()
+            assertTrue(exporter.saved)
+        } finally { exporter.close(); state.lock() }
+    }
+
+    @Test fun serializerDismissalCannotPublishOrRetireANewerRequest() {
+        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
+        lateinit var exporter: DesktopEncryptedExport
+        exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, snapshot = {
+            exporter.dismiss(exporter.pending!!)
+            exporter.open(File("replacement.aes"))
+            "[]"
+        })
+        try {
+            exporter.open(File("first.aes")); val original = exporter.pending!!
+            assertFalse(exporter.submit(original, "p", "p"))
+            assertTrue(worker.tasks.isEmpty())
+            assertFalse(exporter.pending === original)
+            assertFalse(exporter.pending!!.busy)
+            assertFalse(exporter.saved)
+        } finally { exporter.close(); state.lock() }
+    }
+
     @Test
     fun failedOrRejectedWorkReportsGenericFailureAndPermitsFreshInput() {
         val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()

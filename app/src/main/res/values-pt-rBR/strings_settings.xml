@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Toque duplo</string>
     <string name="settings_title_thumbnail_size_ask">Tamanho da miniatura</string>
     <string name="settings_title_split_group_size">Dividir token com espaço</string>
-    <string name="settings_title_tag_functionality">Comportamento de seleção de marcador</string>
     <string name="settings_title_minimize_on_copy">Minimizar aplicativo após cópia do token</string>
     <string name="settings_title_search_includes">Comportamento da busca</string>
     <string name="settings_title_label_highlight_token">Destacar tokens próximos a expirar</string>
@@ -132,7 +131,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Rótulo</item>
         <item>Emissor</item>
-        <item>Marcadores</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Automático</item>
@@ -165,11 +163,6 @@
         <item>Não dividir</item>
         <item>Depois de dois caracteres</item>
         <item>Depois de três caracteres</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Mostrar todos os itens que correspondam a <b>qualquer um</b> dos marcadores selecionados (ou)</item>
-        <item>Apenas exibir itens que correspondam a <b>todos</b> os marcadores selecionados (and)</item>
-        <item>Alternar entre marcadores (apenas permitir um marcador selecionado por vez)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Backups criptografados</item>

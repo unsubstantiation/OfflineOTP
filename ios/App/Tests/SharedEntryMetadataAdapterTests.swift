@@ -13,8 +13,7 @@ final class SharedEntryMetadataAdapterTests: XCTestCase {
         let corpus = try JSONDecoder().decode(Corpus.self, from: Data(contentsOf: fixture))
         for row in corpus.cases {
             let entry = try XCTUnwrap(SharedEntryDocumentAdapter().decode(row.document).first)
-            let model = EntryMetadata(issuer: entry.issuer, label: entry.label, hiddenLabel: entry.hiddenLabel,
-                tags: entry.tags, lastUsed: entry.lastUsed, usedFrequency: entry.usedFrequency,
+            let model = EntryMetadata(issuer: entry.issuer, label: entry.label, hiddenLabel: entry.hiddenLabel, lastUsed: entry.lastUsed, usedFrequency: entry.usedFrequency,
                 detailsVisible: entry.detailsVisible)
             XCTAssertNil(model.validationError(), row.name)
             let patch = try JSONValue.decode(model.toJson())
@@ -30,7 +29,7 @@ final class SharedEntryMetadataAdapterTests: XCTestCase {
 
     func testKotlinBoundsUseUtf16AndDoNotExposeMetadataInDescription() {
         let model = EntryMetadata(issuer: String(repeating: "😀", count: 513), label: "private-label",
-            hiddenLabel: "private-hidden", tags: [], lastUsed: 0, usedFrequency: 0, detailsVisible: false)
+            hiddenLabel: "private-hidden", lastUsed: 0, usedFrequency: 0, detailsVisible: false)
         XCTAssertNotNil(model.validationError())
         XCTAssertFalse(model.description.contains("private-label"))
         XCTAssertFalse(model.description.contains("private-hidden"))

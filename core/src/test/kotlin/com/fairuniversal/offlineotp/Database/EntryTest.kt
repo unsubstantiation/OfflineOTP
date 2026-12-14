@@ -19,10 +19,10 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 
 class EntryTest {
     private fun totp(): Entry = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Example",
-        "alice", TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+        "alice", TokenCalculator.HashAlgorithm.SHA1)
 
     private fun hotp(): Entry = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 5L, 6, "Example",
-        "alice", TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+        "alice", TokenCalculator.HashAlgorithm.SHA1)
 
     @Test
     fun constructorStoresTheGivenFields() {
@@ -46,13 +46,12 @@ class EntryTest {
     @Test
     fun constructorRejectsInvalidInput() {
         for (construct in listOf<() -> Entry>(
-            { Entry(Entry.OTPType.TOTP, "", 30, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1, ArrayList()) },
-            { Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 0, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1, ArrayList()) },
-            { Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 10, "i", "l", TokenCalculator.HashAlgorithm.SHA1, ArrayList()) },
-            { Entry(Entry.OTPType.STEAM, "JBSWY3DPEHPK3PXP", 30, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1, ArrayList()) },
-            { Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1,
-                ArrayList(listOf("t".repeat(200)))) },
-            { Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", -1L, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1, ArrayList()) }
+            { Entry(Entry.OTPType.TOTP, "", 30, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1) },
+            { Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 0, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1) },
+            { Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 10, "i", "l", TokenCalculator.HashAlgorithm.SHA1) },
+            { Entry(Entry.OTPType.STEAM, "JBSWY3DPEHPK3PXP", 30, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1) },
+            { Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1) },
+            { Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", -1L, 6, "i", "l", TokenCalculator.HashAlgorithm.SHA1) }
         )) {
             try {
                 construct()
@@ -152,10 +151,10 @@ class EntryTest {
         assertTrue(entry.updateOTPAt(90L, false))
         val token = entry.getCurrentOTP()
 
-        // Labels, issuers, tags and bookkeeping do not change the token.
+        // Labels, issuers and bookkeeping do not change the token.
         entry.setLabel("bob")
         entry.setIssuer("Other", true)
-        entry.setTags(ArrayList(listOf("work")))
+
         entry.setLastUsed(123L)
         entry.setUsedFrequency(5L)
         entry.setVisible(true)
@@ -166,11 +165,11 @@ class EntryTest {
     @Test
     fun steamAndMotpTokensUpdate() {
         val steam = Entry(Entry.OTPType.STEAM, "JBSWY3DPEHPK3PXP", 30, 5, "Steam", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
         assertTrue(steam.updateOTPAt(90L, false))
         assertEquals(5, steam.getCurrentOTP()?.length)
 
-        val motp = Entry(Entry.OTPType.MOTP, "000102030405060708090a0b0c0d0e0f", "Example", "alice", ArrayList())
+        val motp = Entry(Entry.OTPType.MOTP, "000102030405060708090a0b0c0d0e0f", "Example", "alice")
         motp.setPin("1234")
         assertTrue(motp.updateOTPAt(1700000000L, false))
         assertEquals(6, motp.getCurrentOTP()?.length)
@@ -179,7 +178,7 @@ class EntryTest {
 
     @Test
     fun actualTokenStepDeterminesWhetherAnIndividualCountdownIsNeeded() {
-        val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "Example", "alice", ArrayList())
+        val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "Example", "alice")
         val timed = totp()
         val counter = hotp()
         try {
@@ -208,7 +207,7 @@ class EntryTest {
     fun expiryHighlightUsesTheActualStepAndNeverHighlightsHotp() {
         val timed = totp()
         val counter = hotp()
-        val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "Example", "alice", ArrayList())
+        val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "Example", "alice")
         try {
             assertFalse(timed.hasColorChangedAt(21)) // nine seconds left
             assertTrue(timed.hasColorChangedAt(22))  // eight seconds left
@@ -243,7 +242,7 @@ class EntryTest {
 
     @Test
     fun motpWithoutAPinShowsThePlaceholder() {
-        val motp = Entry(Entry.OTPType.MOTP, "000102030405060708090a0b0c0d0e0f", "Example", "alice", ArrayList())
+        val motp = Entry(Entry.OTPType.MOTP, "000102030405060708090a0b0c0d0e0f", "Example", "alice")
         assertTrue(motp.updateOTPAt(1700000000L, false))
         // The placeholder is displayed instead of a token and is not reused as a previous token.
         assertEquals("PINREQ", motp.getCurrentOTP())
@@ -329,7 +328,7 @@ class EntryTest {
     @Test
     fun legacyConstructorKeepsTheRawSeed() {
         // mOTP seeds are stored as raw UTF-8 ASCII hex bytes (16 bytes for a 16-character seed).
-        val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "Example", "alice", ArrayList())
+        val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "Example", "alice")
         assertEquals(16, motp.getSecret()?.size)
     }
 
@@ -339,8 +338,8 @@ class EntryTest {
             totp(),
             hotp(),
             Entry(Entry.OTPType.STEAM, "JBSWY3DPEHPK3PXP", 30, 5, "Steam", "alice",
-                TokenCalculator.HashAlgorithm.SHA1, ArrayList()),
-            Entry(Entry.OTPType.MOTP, "000102030405060708090a0b0c0d0e0f", "Example", "alice", ArrayList())
+                TokenCalculator.HashAlgorithm.SHA1),
+            Entry(Entry.OTPType.MOTP, "000102030405060708090a0b0c0d0e0f", "Example", "alice")
         )
         for (original in samples) {
             val restored = Entry(original.toUriString())
@@ -351,7 +350,7 @@ class EntryTest {
     @Test
     fun uriStringPercentEncodesSpacesAndSpecialCharacters() {
         val entry = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "ACME Co+Plus",
-            "alice@example.com", TokenCalculator.HashAlgorithm.SHA1, ArrayList(listOf("work tag")))
+            "alice@example.com", TokenCalculator.HashAlgorithm.SHA1)
         val uri = entry.toUriString()
 
         // Spaces become %20 (never a raw '+') and a literal '+' is escaped so the parser keeps it.
@@ -362,7 +361,7 @@ class EntryTest {
         val restored = Entry(uri)
         assertEquals("ACME Co+Plus", restored.getIssuer())
         assertEquals("alice@example.com", restored.getLabel())
-        assertEquals(listOf("work tag"), restored.getTags())
+        assertEquals(false,restored.toJSON().has("tags"))
     }
 
     @Test
@@ -373,7 +372,7 @@ class EntryTest {
         assertFalse(defaultEntry.toUriString(), defaultEntry.toUriString().contains("algorithm="))
 
         val custom = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 60, 8, "Example", "alice",
-            TokenCalculator.HashAlgorithm.SHA256, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA256)
         val customUri = custom.toUriString()
         assertTrue(customUri, customUri.contains("period=60"))
         assertTrue(customUri, customUri.contains("digits=8"))
@@ -400,10 +399,10 @@ class EntryTest {
     @Test
     fun hasOtpUriCoversExactlyTheKindsThatCanBeEncoded() {
         // Both clients use this to decide whether to offer "Show QR code".
-        val note = Entry(Entry.OTPType.NOTE, "body", "Example", "alice", ArrayList())
-        val ssh = Entry.sshKey("ssh-rsa AAAA", "-----BEGIN KEY-----", "Example", "alice", ArrayList())
+        val note = Entry(Entry.OTPType.NOTE, "body", "Example", "alice")
+        val ssh = Entry.sshKey("ssh-rsa AAAA", "-----BEGIN KEY-----", "Example", "alice")
         val steam = Entry(Entry.OTPType.STEAM, "JBSWY3DPEHPK3PXP", 30, 5, "Example", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
         try {
             assertTrue(totp().hasOtpUri())
             assertTrue(hotp().hasOtpUri())

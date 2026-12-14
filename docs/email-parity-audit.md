@@ -13,7 +13,7 @@
   toolkit-free DTOs in `:ui-contract`.
   Android creation also uses the shared creation input, with guarded
   save-before-adopt import persistence rather than the legacy numeric-field dialog.
-- Edit includes issuer, label, Hidden Label, newline-separated tags, artwork, every stored
+- Edit includes issuer, label, Hidden Label, artwork, every stored
   incoming account field and every stored SMTP identity field. Imported extension objects
   and arrays are editable as JSON; unknown authentication IDs remain numeric, because the
   format does not define a closed enumeration for them.
@@ -27,7 +27,7 @@
   `SharedEmailEditDialog`, `SharedEmailPasswordDialog`, `SharedEmailSettingsDialog`, and
   `SharedEmailDetailsDialog`) from `ComposeVaultHost.swift`, backed by `OfflineOTPKit`
   (`EmailEditInput`, `EmailPasswordInput`, `EmailSettingsInput`) so multi-identity edits,
-  extension fields, Entry metadata (`issuer`, `label`, `hidden_label`, `thumbnail`, `tags`),
+  extension fields, Entry metadata (`issuer`, `label`, `hidden_label`, `thumbnail`),
   masked credential rotation, and secondary SMTP identity removal match Android and desktop while
   re-checking exact opening entry fields, session generation, and live reveal status before saving.
 - Existing details/copy views are retained. Email creation, editing and detail views display

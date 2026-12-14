@@ -224,7 +224,7 @@ class SshBossInterchangeCodec {
             EntryObject(linkedMapOf("type" to EntryText("PASSWORD"), "label" to EntryText(section.name), "issuer" to EntryText(host.ifEmpty { "SSHBoss" }),
                 "secret" to EntryText(encodePassword(linkedMapOf("url" to url, "username" to actualUser, "password" to actualPassword, SESSION to EntryObject(site).json()))),
                 "digits" to EntryNumber("6"), "algorithm" to EntryText("SHA1"), "thumbnail" to EntryText("Default"), "last_used" to EntryNumber("0"),
-                "used_frequency" to EntryNumber("0"), "tags" to EntryArray(emptyList())))
+                "used_frequency" to EntryNumber("0")))
         })
     }
     private fun validated(rows: List<EntryObject>): String {

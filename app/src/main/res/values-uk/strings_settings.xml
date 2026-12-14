@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Double-tap</string>
     <string name="settings_title_thumbnail_size_ask">Розмір піктограми</string>
     <string name="settings_title_split_group_size">Розділяти токен пробілами</string>
-    <string name="settings_title_tag_functionality">Поведінка вибраної мітки</string>
     <string name="settings_title_minimize_on_copy">Minimize app after copying OTP</string>
     <string name="settings_title_search_includes">Search behavior</string>
     <string name="settings_title_label_highlight_token">Highlight expiring tokens</string>
@@ -130,7 +129,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Label</item>
         <item>Issuer</item>
-        <item>Tags</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Auto</item>
@@ -163,11 +161,6 @@
         <item>Не розділяти</item>
         <item>Після двох символів</item>
         <item>Після трьох символів</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Відобразити усі записи, які відповідають <b>будь-якій</b> вибраній мітці (або)</item>
-        <item>Відобразити тільки ті записи, які відповідають <b>усім</b> вибраним міткам (і)</item>
-        <item>Перемикання між мітками (одночасно дозволено вибирати тільки одну мітку)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Зашифровані резервні копії</item>

@@ -106,10 +106,8 @@ class DesktopThunderbirdAndActionsTest {
             6,
             "GitHub",
             "alice",
-            TokenCalculator.HashAlgorithm.SHA256,
-            arrayListOf("work")
-        )
-        val note = Entry(Entry.OTPType.NOTE, "secret note", "Docs", "readme", arrayListOf())
+            TokenCalculator.HashAlgorithm.SHA256)
+        val note = Entry(Entry.OTPType.NOTE, "secret note", "Docs", "readme")
         assertTrue(state.add(hotp))
         assertTrue(state.add(note))
 
@@ -125,11 +123,6 @@ class DesktopThunderbirdAndActionsTest {
         assertTrue(actions.openQr(hotp.getListId(), revealed = true) { true })
         assertNotNull(actions.pending!!.qrMatrix)
         assertFalse(actions.openQr(note.getListId(), revealed = true) { true })
-
-        // Tag update & failed-persistence rollback.
-        assertTrue(actions.openTags(hotp.getListId()) { true })
-        assertTrue(actions.submitTags(actions.pending!!, linkedMapOf("work" to true, "ops" to true)) { true })
-        assertEquals(listOf("work", "ops"), hotp.getTags())
 
         shouldPersist = false
         assertTrue(actions.openCounter(hotp.getListId(), revealed = true) { true })
@@ -158,7 +151,7 @@ class DesktopThunderbirdAndActionsTest {
         assertTrue(actions.submitThumbnail(actions.pending!!, validThumb) { true })
         assertEquals(validThumb, hotp.getThumbnailName())
 
-        // Password and password-archive entries edit tags, artwork, and extra columns via DesktopEntryEditing,
+        // Password and password-archive entries edit artwork and extra columns via DesktopEntryEditing,
         // while exports remain vault-wide via DesktopPasswordExport.open and DesktopArchiveExport.open.
         val browserPw = PasswordImport.prepare(
             "name,url,username,password,note\nGitHub,https://github.com,alice,pw-999,team login\n".toByteArray(),
@@ -183,13 +176,13 @@ class DesktopThunderbirdAndActionsTest {
         assertTrue(
             editing.submitPassword(
                 pwReq,
-                pwInit.copy(tags = "dev\nops", thumbnail = validThumb, extraFields = updatedExtras),
+                pwInit.copy( thumbnail = validThumb, extraFields = updatedExtras),
                 revealed = true
             ) { true }
         )
         val updatedPw = state.entries().first { it.isPassword() }
         assertEquals("updated note", updatedPw.getPasswordFields().value("note"))
-        assertEquals(listOf("dev", "ops"), updatedPw.getTags())
+        assertEquals(false,updatedPw.toJSON().has("tags"))
         assertEquals(validThumb, updatedPw.getThumbnailName())
 
         editing.open(archiveEntry.getListId())
@@ -199,13 +192,13 @@ class DesktopThunderbirdAndActionsTest {
         assertTrue(
             editing.submitPassword(
                 archReq,
-                archInit.copy(issuer = "Team Archive", label = "vault.kdbx", tags = "backup", thumbnail = validThumb),
+                archInit.copy(issuer = "Team Archive", label = "vault.kdbx", thumbnail = validThumb),
                 revealed = true
             ) { true }
         )
         val updatedArch = state.entries().first { it.isPasswordArchive() }
         assertEquals("Team Archive", updatedArch.getIssuer())
-        assertEquals(listOf("backup"), updatedArch.getTags())
+        assertEquals(false,updatedArch.toJSON().has("tags"))
 
         // Concealed or binary-archive entries never disclose password details; revealed password entries format columns.
         assertFalse(actions.openPasswordDetails(updatedPw.getListId(), revealed = false) { true })

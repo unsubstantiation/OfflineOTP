@@ -26,20 +26,18 @@ class VaultProjectionTest {
     // The persisted `details_visible` flag defaults to false, and the frame now treats a false flag
     // as concealed, so a fixture that asserts on a code has to say the row is visible — exactly as a
     // real vault does after the first reveal. Privacy tests set the flag back to false explicitly.
-    private fun totp(issuer: String = "GitHub", label: String = "alice", tags: List<String> = emptyList()) =
+    private fun totp(issuer: String = "GitHub", label: String = "alice") =
         Entry(
             Entry.OTPType.TOTP, secret, 30, 6, issuer, label,
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList(tags)
-        ).apply { setDetailsVisible(true) }
+            TokenCalculator.HashAlgorithm.SHA1).apply { setDetailsVisible(true) }
 
     private fun hotp(issuer: String = "Bank", label: String = "alice") =
         Entry(
             Entry.OTPType.HOTP, secret, 1L, 6, issuer, label,
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList()
-        ).apply { setCounter(1L); setDetailsVisible(true) }
+            TokenCalculator.HashAlgorithm.SHA1).apply { setCounter(1L); setDetailsVisible(true) }
 
     private fun note(label: String = "Recovery", body: String = "backup codes") =
-        Entry(Entry.OTPType.NOTE, body, label, label, ArrayList(), "").apply { setDetailsVisible(true) }
+        Entry(Entry.OTPType.NOTE, body, label, label, "").apply { setDetailsVisible(true) }
 
     private fun projectionOf(vararg entries: Entry): VaultProjection {
         val list = EntryList()
@@ -96,8 +94,7 @@ class VaultProjectionTest {
     fun aMotpEntryWithoutAPinAsksForOneInsteadOfShowingAPlaceholder() {
         val motp = Entry(
             Entry.OTPType.MOTP, secret, 30, 6, "Router", "admin",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList()
-        ).apply { setDetailsVisible(true) }
+            TokenCalculator.HashAlgorithm.SHA1).apply { setDetailsVisible(true) }
         val card = projectionOf(motp).snapshot(VaultFilter(), nowMillis = 0L).cards.single()
         assertTrue(card.pinRequired)
         assertNull(card.token)
@@ -145,27 +142,9 @@ class VaultProjectionTest {
         )
     }
 
-    @Test
-    fun tagChipsCarryCountsAndFollowTheSelection() {
-        val state = projectionOf(
-            totp(tags = listOf("work", "2fa")),
-            totp(issuer = "GitLab", tags = listOf("work")),
-            note()
-        ).refresh(VaultFilter(selectedTags = listOf("work")), nowMillis = 0L)
-        val byName = state.tags.associateBy { it.name }
-        assertEquals(2, byName.getValue("work").count)
-        assertTrue(byName.getValue("work").selected)
-        assertEquals(1, byName.getValue("2fa").count)
-        assertFalse(byName.getValue("2fa").selected)
-        assertEquals(1, byName.getValue("Untagged").count)
-        assertFalse(byName.getValue("Untagged").selected)
-    }
 
-    @Test
-    fun theUntaggedChipIsAbsentWhenEverythingIsTagged() {
-        val state = projectionOf(totp(tags = listOf("work"))).snapshot(VaultFilter(), nowMillis = 0L)
-        assertTrue(state.tags.none { it.name == "Untagged" })
-    }
+
+
 
     @Test
     fun anEmptyVaultExplainsHowToStart() {
@@ -180,8 +159,6 @@ class VaultProjectionTest {
         val query = projectionOf(totp()).refresh(VaultFilter(query = "nothing-matches"), nowMillis = 0L)
         assertEquals(0, query.cards.size)
         assertEquals("No matches", query.emptyTitle)
-        val tags = projectionOf(totp()).refresh(VaultFilter(selectedTags = listOf("missing")), nowMillis = 0L)
-        assertEquals("No matches", tags.emptyTitle)
     }
 
     @Test
@@ -215,53 +192,22 @@ class VaultProjectionTest {
     }
 
     @Test
-    fun androidSemanticsLetASearchReplaceTheTagSelection() {
+    fun searchFindsEveryMatchingEntry() {
         val state = projectionOf(
-            totp(issuer = "GitHub", label = "tagged", tags = listOf("work")),
+            totp(issuer = "GitHub", label = "tagged"),
             totp(issuer = "GitHub", label = "untagged")
         ).refresh(
             VaultFilter(
                 query = "GitHub",
-                selectedTags = listOf("work"),
-                combination = VaultFilterCombination.SEARCH_OVERRIDES_TAGS
             ),
             nowMillis = 0L
         )
         assertEquals(2, state.cards.size)
     }
 
-    @Test
-    fun desktopSemanticsKeepSearchAndTagsTogether() {
-        val state = projectionOf(
-            totp(issuer = "GitHub", label = "tagged", tags = listOf("work")),
-            totp(issuer = "GitHub", label = "untagged")
-        ).refresh(
-            VaultFilter(
-                query = "GitHub",
-                selectedTags = listOf("work"),
-                combination = VaultFilterCombination.SEARCH_AND_TAGS
-            ),
-            nowMillis = 0L
-        )
-        assertEquals(1, state.cards.size)
-        assertEquals("tagged", state.cards.single().subtitle)
-    }
 
-    @Test
-    fun aTagFilterAloneStillNarrowsUnderDesktopSemantics() {
-        val state = projectionOf(
-            totp(issuer = "GitHub", label = "tagged", tags = listOf("work")),
-            totp(issuer = "GitLab", label = "untagged")
-        ).refresh(
-            VaultFilter(
-                selectedTags = listOf("work"),
-                combination = VaultFilterCombination.SEARCH_AND_TAGS
-            ),
-            nowMillis = 0L
-        )
-        assertEquals(1, state.cards.size)
-        assertEquals("GitHub", state.cards.single().title)
-    }
+
+
 
     @Test
     fun aBackwardsClockStillProducesACountedDownCard() {
@@ -300,9 +246,6 @@ class VaultProjectionTest {
                 com.fairuniversal.offlineotp.ui.portable.PortableChip("Emails", 0, selected = false)
             ),
             query = "",
-            tags = emptyList(),
-            includeUntagged = false,
-            tagFunctionality = "OR",
             cards = emptyList(),
             sortLabel = "Order",
             toast = ""
@@ -333,13 +276,10 @@ class VaultProjectionTest {
         )
         assertEquals("Add email account", emptyEmailsTab.emptyActionLabel)
 
-        val tagFilteredMiss = emptyPasswordsTab.copy(
-            tags = listOf(com.fairuniversal.offlineotp.ui.portable.PortableChip("work", 1, selected = true))
-        )
-        assertTrue(tagFilteredMiss.hasTagFilter)
-        assertTrue(tagFilteredMiss.hasActiveFilter)
-        assertEquals("No matches", tagFilteredMiss.emptyTitle)
-        assertEquals("No entry matches the current search and tag filter.", tagFilteredMiss.emptyMessage)
+        val searchMiss = emptyPasswordsTab.copy(query = "not found")
+        assertTrue(searchMiss.hasActiveFilter)
+        assertEquals("No matches", searchMiss.emptyTitle)
+        assertEquals("No entry matches the current search.", searchMiss.emptyMessage)
     }
 
     @Test
@@ -364,7 +304,7 @@ class VaultProjectionTest {
 
     @Test
     fun aConcealedRowKeepsIdentityAndPlacementAndLosesEveryValue() {
-        val tagged = totp(tags = listOf("work")).apply { setThumbnailName("github"); setDetailsVisible(false) }
+        val tagged = totp().apply { setThumbnailName("github"); setDetailsVisible(false) }
         val hidden = hotp().apply { setDetailsVisible(false) }
         val state = projectionOf(tagged, hidden).snapshot(
             VaultFilter(), nowMillis = 5_000L, concealed = { !it.areDetailsVisible() }
@@ -385,7 +325,7 @@ class VaultProjectionTest {
         assertFalse(card.canCopyAccount)
         assertFalse(card.canCopyPassword)
         assertFalse(card.canEditPassword)
-        assertEquals(emptyList<String>(), card.tags)
+
         assertEquals("", card.thumbnailName)
         // Identity the list still needs: the kind and the stable id.
         assertEquals(VaultEntryKind.OTP, card.kind)
@@ -424,7 +364,7 @@ class VaultProjectionTest {
     @Test
     fun aHiddenEntryIsMaskedWithoutAnyHostPolicy() {
         // The rule used to live only in Android's `concealed` lambda, so the desktop client rendered
-        // an entry hidden on the phone in full: code, tags, artwork and copy affordances. The frame
+        // an entry hidden on the phone in full: code, artwork and copy affordances. The frame
         // now owns it, and a host policy can add to it but never turn it off.
         val hidden = totp(label = "alice").apply {
             setHiddenLabel("alice@example.com"); setDetailsVisible(false)
@@ -442,7 +382,7 @@ class VaultProjectionTest {
         assertFalse(masked.copyable)
         assertFalse(masked.canCopyAccount)
         assertFalse(masked.canEditPassword)
-        assertEquals(emptyList<String>(), masked.tags)
+
         assertEquals("", masked.thumbnailName)
         // An explicit host policy of "nothing is concealed" cannot unmask it either.
         val defeated = projectionOf(hidden).snapshot(

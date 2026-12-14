@@ -11,8 +11,8 @@ object PortableInputBounds {
     const val MIN_PASSWORD_CHARS: Int = 8
     const val MAX_TEXT_CHARS: Int = 1024
     const val MAX_URI_CHARS: Int = 16384
-    const val MAX_TAG_CHARS: Int = 128
-    const val MAX_TAGS: Int = 32
+    const val MAX_PIN_CHARS = com.fairuniversal.offlineotp.domain.OtpInputLimits.MAX_PIN_CHARS
+    const val MAX_SHORT_TEXT_CHARS: Int = 128
     const val MAX_NOTE_CHARACTERS: Int = 200
     const val MAX_PASSWORD_FIELD_CHARS: Int = 64 * 1024
     const val MAX_EMAIL_CREDENTIAL_CHARS: Int = 16 * 1024

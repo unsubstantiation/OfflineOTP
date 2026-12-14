@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Dvojité ťuknutie</string>
     <string name="settings_title_thumbnail_size_ask">Veľkosť náhľadu</string>
     <string name="settings_title_split_group_size">Oddeliť token medzerami</string>
-    <string name="settings_title_tag_functionality">Chovanie pri výberu štítku</string>
     <string name="settings_title_minimize_on_copy">Prejsť na pozadie po skopírovaní OTP</string>
     <string name="settings_title_search_includes">Správanie pri vyhľadávaní</string>
     <string name="settings_title_label_highlight_token">Zvýrazniť expirujúce tokeny</string>
@@ -114,7 +113,6 @@ V prípade chyby bude obnovená interná záloha a šifrovanie zostane nezmenen�
     <string-array name="settings_entries_search_includes">
         <item>Popis</item>
         <item>Vydavateľ</item>
-        <item>Štítky</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Auto</item>
@@ -147,11 +145,6 @@ V prípade chyby bude obnovená interná záloha a šifrovanie zostane nezmenen�
         <item>Nedeliť</item>
         <item>Po dvoch znakoch</item>
         <item>Po troch znakoch</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Zobraziť všetky záznamy zodpovedajúce <b>akémukoľvek</b> z vybraných štítkov (alebo)</item>
-        <item>Zobraziť iba záznamy zodpovedajúce <b>všetkým</b> vybraným štítkom (a)</item>
-        <item>Prepínať medzi štítkami (iba jeden štítok môže byť vybraný)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Šifrované zálohy</item>

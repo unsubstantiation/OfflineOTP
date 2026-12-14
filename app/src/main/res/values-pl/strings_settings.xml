@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Podwójne stuknięcie</string>
     <string name="settings_title_thumbnail_size_ask">Rozmiar miniaturek</string>
     <string name="settings_title_split_group_size">Rozdzielanie tokena spacją</string>
-    <string name="settings_title_tag_functionality">Zachowanie znacznika</string>
     <string name="settings_title_minimize_on_copy">Zminimalizuj aplikację po skopiowaniu OTP</string>
     <string name="settings_title_search_includes">Zachowanie wyszukiwania</string>
     <string name="settings_title_label_highlight_token">Podświetl wygasające tokeny</string>
@@ -125,7 +124,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Etykieta</item>
         <item>Wystawca</item>
-        <item>Tagi</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Automatycznie</item>
@@ -158,11 +156,6 @@
         <item>Nie dziel</item>
         <item>Po dwóch znakach</item>
         <item>Po trzech znakach</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Pokaż wszystkie konta pasujące <b>jakiekolwiek</b> z zaznaczonych etykiet (lub)</item>
-        <item>Pokaż wszystkie konta pasujące <b>wszystkim</b> z zaznaczonych etykiet (i)</item>
-        <item>Przełącz między etykietami (pozwól aby tylko jedna etykieta mogła być zaznaczona)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Zaszyfrowana kopia zapasowa</item>

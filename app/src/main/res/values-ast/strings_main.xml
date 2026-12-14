@@ -5,9 +5,6 @@
     <string name="button_ok">OK</string>
     <string name="button_scan_qr">Escaniar códigu QR</string>
     <string name="button_save">Guardar</string>
-    <string name="button_new_tag">Etiqueta nueva</string>
-    <string name="button_all_tags">Toles etiquetes</string>
-    <string name="button_no_tags">Ensin etiquetes</string>
     <string name="button_qr_from_image">Códigu QR a partir d\'una imaxe</string>
     <string name="button_accept">Accept</string>
     <!-- Custom formatting -->
@@ -23,11 +20,8 @@
     <string name="label_issuer">Emisor</string>
     <string name="label_label">Etiqueta</string>
     <string name="label_algorithm">Algoritmu</string>
-    <string name="label_tags">Etiquetes</string>
     <string name="label_advanced">Opciones avanzaes</string>
     <!-- Drawer -->
-    <string name="drawer_open">Amosar etiquetes</string>
-    <string name="drawer_close">Anubrir etiquetes</string>
     <!-- Menu -->
     <string name="menu_main_about">Tocante a</string>
     <string name="menu_main_backup">Copia seguranza</string>

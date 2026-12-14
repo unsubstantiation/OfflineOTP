@@ -19,11 +19,11 @@ class EntryUsageTest {
 
     private fun totp(issuer: String = "GitHub", label: String = "alice"): Entry =
         Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, issuer, label,
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList())
+            TokenCalculator.HashAlgorithm.SHA1)
 
     private fun hotp(): Entry =
         Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Bank", "alice",
-            TokenCalculator.HashAlgorithm.SHA1, ArrayList()).apply {
+            TokenCalculator.HashAlgorithm.SHA1).apply {
             setCounter(41)
             updateOTP(false)
         }

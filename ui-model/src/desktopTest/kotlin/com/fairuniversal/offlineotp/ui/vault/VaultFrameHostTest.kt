@@ -22,8 +22,6 @@ class VaultFrameHostTest {
         actions.onDelete!!.invoke(card)
         actions.onQueryChange("alice")
         actions.onSelectCategory(EntryListPresentation.Category.OTP)
-        actions.onToggleTag("work")
-        actions.onToggleUntagged()
         actions.onClearFilters()
         actions.onSelectSort(Constants.SortMode.ISSUER)
         actions.onLock()
@@ -69,7 +67,6 @@ class VaultFrameHostTest {
             onNextCounter = { calls++ }, onEntryActions = { calls++ },
             onEnterPin = { calls++ }, onDelete = { calls++ },
             onQueryChange = { calls++ }, onSelectCategory = { calls++ },
-            onToggleTag = { calls++ }, onToggleUntagged = { calls++ },
             onClearFilters = { calls++ }, onSelectSort = { calls++ }, onLock = { calls++ }
         ))
         val retained = host.actions
@@ -77,10 +74,10 @@ class VaultFrameHostTest {
         assertEquals(0, calls)
         assertTrue(host.render(frame))
         invokeAll(retained)
-        assertEquals(13, calls)
+        assertEquals(11, calls)
         host.close()
         invokeAll(retained)
-        assertEquals(13, calls)
+        assertEquals(11, calls)
         assertFalse(host.render(frame))
         assertTrue(host.frame.cards.isEmpty())
         assertEquals(0, host.frame.totalEntries)

@@ -61,7 +61,6 @@ time). The verifier is a fast pre-check; the GCM tag is the real gate.
 | `issuer`, `label`, `digits`, `algorithm`, `thumbnail` | `algorithm` is `SHA1`, `SHA256` or `SHA512` |
 | `period` (TOTP/Steam), `counter` (HOTP), `pin` (mOTP) | written only for the kinds that use them |
 | `last_used`, `used_frequency` | usage ordering |
-| `tags` | array of strings |
 | `details_visible`, `ssh_host`, `ssh_port`, `ssh_username`, `ssh_password` | optional; omitted when unset, so an untouched entry round-trips byte-for-byte |
 
 ### 4. Bounds a reader must enforce
@@ -75,7 +74,6 @@ time). The verifier is a fast pre-check; the GCM tag is the real gate.
 | Password archive material | ≤ 4 MiB | `PasswordMaterial.MAX_BYTES` |
 | Email account material | ≤ 128 KiB | `EmailMaterial.MAX_BYTES` |
 | Free text (issuer, label) | ≤ 1024 characters | `InputPolicy.MAX_TEXT_CHARS` |
-| Tags | ≤ 32 tags, ≤ 128 characters each | `InputPolicy.MAX_TAGS`, `MAX_TAG_CHARS` |
 | Digits | 1 – 9 | `InputPolicy.tokenParameters` |
 | Period | 1 – 86400 seconds | `InputPolicy.MAX_PERIOD_SECONDS` |
 | HOTP counter | ≥ 0 and never `Long.MAX_VALUE` | `InputPolicy.tokenParameters` |

@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /**
  * Wording for the operation forms: email export/accounts/settings, linking, artwork, Thunderbird
- * import, storage location, delete, the password forms, PIN and counter, backup export, tags.
+ * import, storage location, delete, the password forms, PIN and counter, backup export.
  *
  * These used to be written inside `:ui-contract`, which the prose census does not scan, so the only
  * thing a translation could have been handed was a finished English sentence. A host now assigns
@@ -40,12 +40,17 @@ data class VaultOperationStrings(
     // Email export.
     val exportFairEmail: String = "Export FairEmail backup",
     val exportThunderbirdCsv: String = "Export Thunderbird CSV",
+    val emailExportWarning: String = "This FairEmail-compatible backup is not password protected and contains account passwords. Store it somewhere secure.",
+    val thunderbirdExportWarning: String = "This Thunderbird-compatible CSV is not encrypted and contains passwords. Store it securely.",
+    val chooseExportFile: String = "Choose file…",
+    val exportFairEmailAction: String = "Export FairEmail backup",
+    val exportThunderbirdAction: String = "Export Thunderbird credentials",
     val selectAccountsToExport: String = "Select the email accounts to export.",
     val selectCredentialsToExport: String = "Select the email credentials to export.",
     val emailAccountFallback: String = "Email account",
     val credentialFallback: String = "Credential",
     val choiceLabel: (String, String) -> String = { issuer, label ->
-        listOf(issuer, label).filter { it.isNotEmpty() }.joinToString(" — ")
+        com.fairuniversal.offlineotp.domain.AccountName.of(issuer, label, "")
     },
     val noEligibleCredentials: String = "There are no eligible credentials to export.",
 
@@ -59,7 +64,6 @@ data class VaultOperationStrings(
     val accountSection: String = "Account",
     val displayName: String = "Display name",
     val emailAddress: String = "Email address",
-    val tagsCommaSeparated: String = "Tags (comma separated)",
     val artwork: String = "Artwork",
     val catalog: String = "Catalog",
     val incomingServerSection: String = "Incoming server",
@@ -108,7 +112,6 @@ data class VaultOperationStrings(
     val editEmailEntry: String = "Edit email entry",
     val issuer: String = "Issuer",
     val account: String = "Account",
-    val tags: String = "Tags",
     val entrySection: String = "Entry",
     val incomingAccountSection: String = "Incoming account",
     val smtpIdentity: (Int) -> String = { index -> "SMTP identity #$index" },
@@ -124,6 +127,8 @@ data class VaultOperationStrings(
     val imageReady: String = "Image ready",
     val imageFailed: String = "Image failed",
     val camera: String = "Camera",
+    val cameraUnavailable: String = "The camera is not available here. Import a QR image or paste a link instead.",
+    val passwordArchiveLabel: String = "Password archive",
     val migration: String = "Migration",
 
     // Artwork chooser.
@@ -154,7 +159,9 @@ data class VaultOperationStrings(
     val copyPasswordRow: String = "Copy password",
     val revealOrHide: String = "Reveal or hide",
     val details: String = "Details",
-    val editTags: String = "Edit tags",
+    val passwordDetailsTitle: String = "Password details",
+    val namedModalTitle: (String, String) -> String = { title, name -> "$title — $name" },
+
     val changeArtwork: String = "Change artwork…",
     val showQrCode: String = "Show QR code",
     val advanceCounter: String = "Advance counter",
@@ -172,6 +179,25 @@ data class VaultOperationStrings(
     val deleteEntry: String = "Delete entry",
     val chooseFieldToCopy: String = "Choose field to copy",
     val choosePasswordToCopy: String = "Choose password to copy",
+    val entryChanged: String = "The entry changed.",
+    val tokenLabel: String = "Token",
+    val noCopyableValue: String = "No copyable value is available for this entry.",
+    val noCopyableAccount: String = "No copyable account is available for this entry.",
+    val noCopyablePassword: String = "No copyable password is available for this entry.",
+    val clipboardUnavailable: String = "The system clipboard is unavailable.",
+    val copyConfirmedWithoutExpiry: String = "Copied to clipboard",
+    val copyConfirmed: (String, Long) -> String = { label, seconds -> "$label copied — the clipboard clears in $seconds s" },
+    val counterStepped: String = "Counter stepped. Copy the new code for this step.",
+    val counterUnavailable: String = "This entry has no counter to step.",
+    val entryMoved: String = "Entry moved.",
+    val entryMoveFailed: String = "This entry cannot be moved here.",
+    val noQrLink: String = "This entry has no QR link.",
+    val unsupportedLink: String = "Unsupported link.",
+    val exportGroupChanged: String = "The password export group changed. Reopen the export dialog.",
+    val passwordChoiceUnavailable: String = "That password choice is no longer available.",
+    val noPasswordToCopy: String = "This entry has no password to copy.",
+    val noOutgoingPasswordToCopy: String = "This identity has no outgoing password to copy.",
+    val noValueToCopy: (String) -> String = { label -> "This entry has no ${label.lowercase()} to copy." },
     val connectionPassword: String = "Connection password",
     val incomingPassword: String = "Incoming password",
     val outgoingPassword: String = "Outgoing password",

@@ -73,10 +73,6 @@ open class Entry {
     private var last_used = 0L
     private var used_frequency = 0L
 
-    /** Tags assigned to this entry. */
-    @JvmField
-    var tags: MutableList<String> = ArrayList()
-
     private var thumbnailName: String = ThumbnailCatalog.DEFAULT_NAME
     private var color = COLOR_DEFAULT
     private var pin = ""
@@ -91,7 +87,7 @@ open class Entry {
 
     @JvmOverloads
     constructor(type: OTPType, secret: String?, period: Int, digits: Int, issuer: String?, label: String?,
-                algorithm: TokenCalculator.HashAlgorithm, tags: MutableList<String>,
+                algorithm: TokenCalculator.HashAlgorithm,
                 hiddenLabel: String? = null) {
         this.type = type
         this.secret = decodeSecret(secret)
@@ -101,14 +97,13 @@ open class Entry {
         this.label = label ?: ""
         this.hiddenLabel = hiddenLabel ?: ""
         this.algorithm = algorithm
-        this.tags = tags
         setThumbnailFromIssuer(this.issuer)
         validate()
     }
 
     @JvmOverloads
     constructor(type: OTPType, secret: String?, counter: Long, digits: Int, issuer: String?, label: String?,
-                algorithm: TokenCalculator.HashAlgorithm, tags: MutableList<String>,
+                algorithm: TokenCalculator.HashAlgorithm,
                 hiddenLabel: String? = null) {
         this.type = type
         this.secret = decodeSecret(secret)
@@ -118,21 +113,19 @@ open class Entry {
         this.label = label ?: ""
         this.hiddenLabel = hiddenLabel ?: ""
         this.algorithm = algorithm
-        this.tags = tags
         setThumbnailFromIssuer(this.issuer)
         validate()
     }
 
     @JvmOverloads
     constructor(type: OTPType, secret: String, issuer: String?, label: String?,
-                tags: MutableList<String>, hiddenLabel: String? = null) {
+                hiddenLabel: String? = null) {
         this.type = type
         if (type == OTPType.NOTE) InputPolicy.note(secret)
         this.secret = secret.toByteArray(StandardCharsets.UTF_8)
         this.issuer = issuer ?: ""
         this.label = label ?: ""
         this.hiddenLabel = hiddenLabel ?: ""
-        this.tags = tags
         this.period = TokenCalculator.TOTP_DEFAULT_PERIOD
         setThumbnailFromIssuer(this.issuer)
         validate()
@@ -169,7 +162,6 @@ open class Entry {
             this.label = value.label
             this.hiddenLabel = ""
             this.algorithm = TokenCalculator.HashAlgorithm.valueOf(value.algorithm.name)
-            this.tags = ArrayList(value.tags)
             setThumbnailFromIssuer(this.issuer)
             validate()
         } catch (error: RuntimeException) {
@@ -196,7 +188,6 @@ open class Entry {
             this.digits = value.digits
             this.counter = value.counter
             this.algorithm = TokenCalculator.HashAlgorithm.valueOf(value.algorithm.name)
-            this.tags = ArrayList(value.tags)
             this.thumbnailName = ThumbnailCatalog.normalizeName(value.thumbnailName)
             this.last_used = value.lastUsed
             this.used_frequency = value.usedFrequency
@@ -215,7 +206,7 @@ open class Entry {
 
     /**
      * Checks the entry's invariants: the seed bounds, the token parameters, the Steam digit count
-     * and the text/tag bounds.
+     * and the text bounds.
      */
     @Suppress("SENSELESS_COMPARISON")
     fun validate() {
@@ -248,12 +239,8 @@ open class Entry {
         InputPolicy.text(issuer, InputPolicy.MAX_TEXT_CHARS)
         InputPolicy.text(label, InputPolicy.MAX_TEXT_CHARS)
         InputPolicy.text(hiddenLabel, InputPolicy.MAX_TEXT_CHARS)
-        InputPolicy.text(pin, InputPolicy.MAX_TAG_CHARS)
-        if (tags.size > InputPolicy.MAX_TAGS) throw IllegalArgumentException("Invalid tags")
-        for (tag in tags) {
-            if (tag == null) throw IllegalArgumentException("Invalid tag")
-            InputPolicy.text(tag, InputPolicy.MAX_TAG_CHARS)
-        }
+        InputPolicy.text(pin, InputPolicy.MAX_PIN_CHARS)
+
     }
 
     /** Best-effort cleanup of owned arrays/references, including entries held by views. */
@@ -266,7 +253,6 @@ open class Entry {
         issuer = ""
         label = ""
         hiddenLabel = ""
-        tags = ArrayList()
         visible = false
         hideTask = null
         extensionFields = null
@@ -306,7 +292,6 @@ open class Entry {
         thumbnailName = getThumbnailName(),
         lastUsed = getLastUsed(),
         usedFrequency = getUsedFrequency(),
-        tags = tags,
         pin = getPin(),
         detailsVisible = detailsVisible,
         sshConnection = sshConnection
@@ -333,7 +318,7 @@ open class Entry {
     fun toUriString(): String {
         require(isTimeBased() || isCounterBased()) { "This entry cannot be exported as an OTP URI" }
         return requireNotNull(com.fairuniversal.offlineotp.domain.ProvisioningCodec.encode(
-            type.name, ownedSecret(), period, digits, counter, issuer, label, algorithm.name, tags)) {
+            type.name, ownedSecret(), period, digits, counter, issuer, label, algorithm.name)) {
             "This entry cannot be exported as an OTP URI"
         }
     }
@@ -543,14 +528,6 @@ open class Entry {
         this.digits = digits
     }
 
-    fun getTags(): MutableList<String> = tags
-
-    fun setTags(tags: MutableList<String>) {
-        // Copy: callers keep handing over their own working lists (the edit dialog passes the
-        // adapter's active tags), and a later mutation there must not silently edit the entry.
-        this.tags = ArrayList(tags)
-    }
-
     /** The persisted thumbnail name; the UI layer resolves it to a drawable (unknown names render as default). */
     fun getThumbnailName(): String = thumbnailName
 
@@ -560,7 +537,7 @@ open class Entry {
 
     /**
      * Applies an edit and validates the entry. On a [RuntimeException], restores issuer, label,
-     * digits, period, counter, tags, thumbnail, the SSH connection metadata and the secret before
+     * digits, period, counter, thumbnail, the SSH connection metadata and the secret before
      * rethrowing. Other fields are not rolled back, so callers must not mutate them if they rely on
      * this rollback.
      */
@@ -571,7 +548,6 @@ open class Entry {
         val previousDigits = digits
         val previousPeriod = period
         val previousCounter = counter
-        val previousTags = ArrayList(tags)
         val previousThumbnail = thumbnailName
         val previousSshConnection = sshConnection
         val previousSecret = secret?.clone()
@@ -584,7 +560,6 @@ open class Entry {
             setPeriod(previousPeriod)
             setDigits(previousDigits)
             setCounter(previousCounter)
-            setTags(previousTags)
             setLabel(previousLabel)
             setHiddenLabel(previousHiddenLabel)
             setSecret(previousSecret)
@@ -655,7 +630,7 @@ open class Entry {
      * that would make the next vault write reject the entry is refused at the setter instead.
      */
     fun setPin(pin: String) {
-        InputPolicy.text(pin, InputPolicy.MAX_TAG_CHARS)
+        InputPolicy.text(pin, InputPolicy.MAX_PIN_CHARS)
         if (this.pin != pin) invalidateCachedToken()
         this.pin = pin
     }
@@ -824,7 +799,6 @@ open class Entry {
             label: String,
             issuer: String,
             fields: List<Pair<String, String>>,
-            tags: MutableList<String> = ArrayList()
         ): Entry {
             val material = PasswordMaterial.encodeFields(fields)
             val value = Entry()
@@ -834,7 +808,6 @@ open class Entry {
                 value.secret = material.copyOf()
                 value.issuer = issuer
                 value.label = label
-                value.tags = ArrayList(tags)
                 value.setThumbnailFromIssuer(issuer.ifBlank { label })
                 value.validate()
                 return value
@@ -861,7 +834,7 @@ open class Entry {
         /** Creates one encrypted Email entry, carrying the complete FairEmail account and identity. */
         @JvmStatic
         fun email(account: org.json.JSONObject, identity: org.json.JSONObject,
-                  identities: List<org.json.JSONObject> = listOf(identity), tags: MutableList<String> = ArrayList()): Entry {
+                  identities: List<org.json.JSONObject> = listOf(identity)): Entry {
             val material = EmailMaterial.encode(account, identities)
             val value = Entry()
             try {
@@ -869,7 +842,6 @@ open class Entry {
                 value.secret = material.copyOf()
                 value.issuer = identity.optString("email").orEmpty()
                 value.label = account.optString("name").orEmpty().ifBlank { value.issuer }
-                value.tags = ArrayList(tags)
                 value.setThumbnailFromIssuer(value.issuer)
                 value.validate()
                 return value
@@ -886,7 +858,6 @@ open class Entry {
         @JvmStatic
         @JvmOverloads
         fun sshKey(publicKey: String, privateKey: String, issuer: String, label: String,
-                   tags: MutableList<String>,
                    connection: SshConnection.Details? = null): Entry {
             val value = Entry()
             try {
@@ -894,7 +865,6 @@ open class Entry {
                 value.secret = SshKeyMaterial.encode(publicKey, privateKey)
                 value.issuer = issuer
                 value.label = label
-                value.tags = ArrayList(tags)
                 value.sshConnection = connection
                 value.setThumbnailFromIssuer(issuer)
                 value.validate()

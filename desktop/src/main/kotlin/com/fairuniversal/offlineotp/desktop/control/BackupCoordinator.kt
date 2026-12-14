@@ -97,7 +97,7 @@ class BackupCoordinator(
             check(workflow.confirm(ticket, 0, !state.isLocked, replace))
 
             // One merge rule for both clients: imported entries first, entries the vault already
-            // holds kept as they are (counters, metadata, tags), or replaced wholesale.
+            // holds kept as they are (counters, metadata), or replaced wholesale.
             val merged = VaultRestoreMerge.plan(imported, state.entries(), replace)
 
             check(workflow.beginInstall(ticket, 0, !state.isLocked, merged.size)) { "Restore authorization expired" }

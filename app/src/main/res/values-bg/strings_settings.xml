@@ -28,7 +28,6 @@
     <string name="settings_title_tap_double">Двойно натискане</string>
     <string name="settings_title_thumbnail_size_ask">Размера на миниатюрите</string>
     <string name="settings_title_split_group_size">Разделяне на токена с интервал</string>
-    <string name="settings_title_tag_functionality">Начин на избор на маркери</string>
     <string name="settings_title_minimize_on_copy">Минимизиране на приложението след копиране на OTP</string>
     <string name="settings_title_search_includes">Начин на търсене</string>
     <string name="settings_title_label_highlight_token">Маркиране на изтичащите токени</string>
@@ -149,7 +148,6 @@
     <string-array name="settings_entries_search_includes">
         <item>Етикет</item>
         <item>Издател</item>
-        <item>Маркери</item>
     </string-array>
     <string-array name="settings_entries_theme_mode">
         <item>Auto</item>
@@ -182,11 +180,6 @@
         <item>Не разделяй</item>
         <item>След два знака</item>
         <item>След три знака</item>
-    </string-array>
-    <string-array name="settings_entries_tag_functionality">
-        <item>Показване на всички записи, които съвпадат <b>с всеки</b> от избраните маркери (или)</item>
-        <item>Показване само на тези записите, които съвпадат <b>с всички</b> от избраните маркери (и)</item>
-        <item>Превключване между маркерите (позволява се само един маркер да бъде избран едновременно)</item>
     </string-array>
     <string-array name="settings_entries_backup_broadcasts">
         <item>Криптирани резервни копия</item>

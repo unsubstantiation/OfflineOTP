@@ -49,7 +49,10 @@ class HardwarePageActionTest(unittest.TestCase):
                          "HardwarePageAction.ENROLL ->", "HardwarePageAction.REMOVE ->"):
             self.assertIn(dispatch, self.activity)
         for action in ("Account.DELETE ->", "Account.RENAME ->", "Account.NEXT ->", "Account.ACCOUNT ->"):
-            self.assertIn("HardwarePageAction." + action, self.activity)
+            self.assertIn(action, self.vocabulary)
+        self.assertIn("HardwarePageAction.command(target.action,", self.activity)
+        for command in ("DELETE", "RENAME", "CONSENT_COUNTER", "COPY_CODE", "CALCULATE", "IGNORE"):
+            self.assertIn("HardwarePageAction.Command." + command, self.activity)
 
     def test_the_page_no_longer_spells_the_format_itself(self):
         self.assertNotIn('"account:$listRevision', self.activity)

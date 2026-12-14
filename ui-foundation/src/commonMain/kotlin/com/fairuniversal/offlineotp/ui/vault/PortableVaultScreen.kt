@@ -18,7 +18,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
 
 /**
  * Portable unlocked vault screen. It fills [SharedVaultPage]'s slots with the shared top bar,
- * search field, category/tag/sort bars, empty state and rendered cards, so its layout is the same
+ * search field, category/sort bars, empty state and rendered cards, so its layout is the same
  * one Android and the desktop draw and every difference left is content this host supplies.
  */
 @Composable
@@ -26,8 +26,7 @@ fun PortableVaultScreen(
     state: PortableVaultState,
     onTab: (Int) -> Unit,
     onQuery: (String) -> Unit,
-    onTag: (String) -> Unit,
-    onClearTags: () -> Unit,
+    onClearFilters: () -> Unit,
     onTool: (String) -> Unit,
     onCard: (Int, String) -> Unit,
     onDismissToast: () -> Unit,
@@ -35,16 +34,7 @@ fun PortableVaultScreen(
     artwork: VaultArtwork? = null,
     strings: PortableVaultScreenStrings = PortableVaultScreenStrings()
 ) {
-    val filterKey = listOf(
-        state.tabs.indexOfFirst { it.selected },
-        state.query,
-        state.sortLabel,
-        state.includeUntagged,
-        state.tags.filter { it.selected }.joinToString("\n") { it.label }
-    )
-    val tagChips = state.tags.map { tag -> strings.countText(tag.label, tag.count) to tag.selected } +
-        if (state.untaggedCount > 0 || state.includeUntagged)
-            listOf(strings.countText(strings.untagged, state.untaggedCount) to state.includeUntagged) else emptyList()
+    val filterKey = listOf(state.tabs.indexOfFirst { it.selected }, state.query, state.sortLabel)
     SharedVaultScreenContent(
         cards = state.cards, key = { it.stableId }, filterKey = filterKey,
         canMove = { card, _ -> card.canReorder },
@@ -69,14 +59,14 @@ fun PortableVaultScreen(
         query = state.query, searchHint = strings.searchHint,
         focusSearchOnStart = state.focusSearchOnStart, onQuery = onQuery,
         tabs = state.tabs.map { strings.countText(it.label, it.count) to it.selected }, onTab = onTab,
-        tags = tagChips,
-        onTag = { index -> onTag(state.tags.getOrNull(index)?.label ?: PortableVaultWording.UNTAGGED_KEY) },
-        tagRule = VaultScreenAction(strings.tagRuleTitle(state.tagFunctionality), strings.tagRuleDescription) { onTool("tagRule") },
-        clearFilters = if (state.hasActiveFilter) VaultScreenAction(strings.clear, strings.clearDescription, onClearTags) else null,
+
+
+
+        clearFilters = if (state.query.isNotEmpty()) VaultScreenAction(strings.clear, strings.clearDescription, onClearFilters) else null,
         sortLabel = strings.sort, sortOptions = state.sortOptions.map { it.label to it.selected },
         onSort = { index -> onTool("sortIndex:$index") },
         emptyTitle = state.emptyTitle, emptyMessage = state.emptyMessage,
-        emptyAction = if (!state.hasActiveFilter)
+        emptyAction = if (state.query.isEmpty())
             VaultScreenAction(state.emptyActionLabel, strings.addEntryDescription) { onTool("add") } else null,
         toast = state.toast, onDismissToast = onDismissToast, artwork = artwork
     )

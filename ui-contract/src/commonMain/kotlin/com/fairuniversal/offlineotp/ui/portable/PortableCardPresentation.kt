@@ -4,24 +4,22 @@ package com.fairuniversal.offlineotp.ui.portable
 fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: PortableCardLayout,
                         strings: PortableCardStrings = PortableCardStrings.current): VaultCardContent {
     val title = card.visibleTitle(state.hiddenTitleEnabled)
-    val commands = ArrayList<VaultCardCommand>()
-    fun command(key: String, label: String, description: String = strings.commandDescription(label, title), longPress: String? = null) {
-        commands.add(VaultCardCommand(key, label, description, longPress = longPress))
+    val capabilities = buildSet {
+        addAll(setOf(PortableCardCommands.COPY, PortableCardCommands.COPY_ACCOUNT, PortableCardCommands.COPY_PASSWORD,
+            PortableCardCommands.PIN, PortableCardCommands.STEP, PortableCardCommands.COUNTER,
+            PortableCardCommands.REVEAL, PortableCardCommands.EMAIL_DETAILS, PortableCardCommands.EDIT))
+        if (card.canReorder) { add(PortableCardCommands.MOVE_UP); add(PortableCardCommands.MOVE_DOWN) }
     }
-    // The row is in the order the phone and the desktop already draw it: the actions that hand over
-    // the entry's secrets first, then the step, then the reveal toggle, then the editor. This list
-    // used to be built in the mirror order, so an iPhone card offered Reveal where the other two
-    // hosts offered Copy.
-    // The Apple card has no drag handle, so its reorder pair leads the row in place of one.
-    if (card.canReorder) { command(PortableCardCommands.MOVE_UP, "Move up", strings.moveUp(title)); command(PortableCardCommands.MOVE_DOWN, "Move down", strings.moveDown(title)) }
-    if (card.canCopy) command(PortableCardCommands.COPY, if (card.hasCode) "Copy Token" else "Copy")
-    if (card.canCopyAccount) command(PortableCardCommands.COPY_ACCOUNT, "Copy Account")
-    if (card.canCopyPassword) command(PortableCardCommands.COPY_PASSWORD, "Copy Password")
-    if (card.pinRequired) command(PortableCardCommands.PIN, "Enter PIN")
-    if (card.canStep) command(PortableCardCommands.STEP, "Next code", longPress = PortableCardCommands.COUNTER)
-    command(PortableCardCommands.REVEAL, if (card.revealed) "Hide" else "Reveal", strings.revealDescription(title))
-    if (card.isEmail && card.revealed) command(PortableCardCommands.EMAIL_DETAILS, "Connection details")
-    if (card.revealed) command(PortableCardCommands.EDIT, "Edit")
+    val commands = VaultCardCommandProjection.commands(VaultCardCommandFacts(
+        revealed = card.revealed, isOtp = card.isOtp, hasCode = card.hasCode, copyable = card.canCopy,
+        account = card.canCopyAccount, password = card.canCopyPassword, pin = card.pinRequired,
+        counter = card.canStep, email = card.isEmail, editable = card.canEdit), capabilities, title,
+        description = strings.commandDescription, specialDescription = { key -> when (key) {
+            PortableCardCommands.MOVE_UP -> strings.moveUp(title)
+            PortableCardCommands.MOVE_DOWN -> strings.moveDown(title)
+            PortableCardCommands.REVEAL -> strings.revealDescription(title)
+            else -> null
+        } })
     fun tap(mode: PortableTapMode): String? = when (mode) {
         PortableTapMode.REVEAL -> PortableCardCommands.REVEAL
         PortableTapMode.COPY -> if (card.canCopy) PortableCardCommands.COPY else null
@@ -39,7 +37,7 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
             hasCode = card.hasCode, isOtp = card.isOtp, revealed = card.revealed,
             pinRequired = card.pinRequired, hasCounter = card.counterLabel.isNotEmpty()
         ),
-        tags = if (card.revealed) card.tags else emptyList(), customPeriodLabel = card.customPeriodLabel.ifEmpty { null },
+        customPeriodLabel = card.customPeriodLabel.ifEmpty { null },
         detailLabel = card.visibleDetailLabel().ifEmpty { null }, metadataLabel = card.metadata,
         metadataWarning = state.highlightExpiringTokens && card.isExpiring && card.revealed,
         revealedContent = card.visibleRevealedContent().ifEmpty { null }, isNote = card.isNote,

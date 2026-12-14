@@ -39,7 +39,7 @@ sealed interface EmailEditorSurface {
         val onSubmit: (PortableEmailEditDraft) -> Unit,
         val onDismiss: () -> Unit,
         val artwork: VaultArtwork? = null,
-        val onManageTags: (() -> Unit)? = null,
+
         val onViewDetails: (() -> Unit)? = null,
         val onDelete: (() -> Unit)? = null,
         val busy: Boolean = false,
@@ -94,7 +94,7 @@ fun EmailEditorSurfaceContent(surface: EmailEditorSurface) {
             onSubmit = surface.onSubmit,
             onDismiss = surface.onDismiss,
             artwork = surface.artwork,
-            onManageTags = surface.onManageTags,
+
             onViewDetails = surface.onViewDetails,
             onDelete = surface.onDelete,
             busy = surface.busy,
