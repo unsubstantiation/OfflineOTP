@@ -51,4 +51,15 @@ class EntryEditorTransitionTest {
         assertFalse(navigation.dismissEditor { true })
         assertEquals(listOf(VaultModalKind.ACTIONS), port.dismissed)
     }
+    @Test fun retainedEditorIdentityIsRecheckedAfterNativeCleanup() {
+        val port = Port()
+        val navigation = VaultModalNavigation(port)
+        var current = true
+        port.onDismiss = { current = false }
+        assertFalse(navigation.fromEditor(EntryEditKind.MANUAL, EntryEditorAction.QR, { current }) {
+            fail("stale editor must not publish an overlay")
+        })
+        assertEquals(1, port.dismissed.size)
+    }
+
 }

@@ -96,6 +96,20 @@ class VaultRenderContractTest {
         // Same order, not the mirror of it: the two hosts used to draw the shared row backwards.
         assertEquals(jvm.actions.map { it.key }, portable.actions.filter { it.key != "edit" }.map { it.key })
     }
+    @Test fun hiddenIssuerNeverLeaksThroughTheArtworkTileOnEitherAdapter() {
+        val jvm = vaultCardContent(card().copy(issuer = "", label = "account", thumbnailName = "Secret Brand"),
+            VaultStrings.English, VaultAppearance(showIssuer = false), VaultActions())
+        val apple = portableCardContent(PortableCard(0, "Secret Brand", "account", "account", "123 456", "",
+            "TOTP", 15, false, false, true, "Secret Brand"),
+            PortableVaultState.EMPTY.copy(hiddenTitleEnabled = true), PortableCardLayout.DEFAULT)
+        assertEquals("", jvm.thumbnailName); assertEquals("", apple.thumbnailName)
+        assertEquals("account", jvm.tileSeed); assertEquals(jvm.tileSeed, apple.tileSeed)
+        val revealed = vaultCardContent(card().copy(revealed = true, thumbnailName = "Secret Brand"),
+            VaultStrings.English, VaultAppearance(showIssuer = false), VaultActions())
+        assertEquals("Secret Brand", revealed.thumbnailName)
+        assertEquals("Secret Brand", revealed.tileSeed)
+    }
+
     @Test fun portableConcealmentStripsPreviousCodesAndProtectedBodiesAtTheRenderBoundary() {
         val input = PortableCard(0, "Secret Brand", "", "Concealed", "123456", "654321", "TOTP", 15,
             false, false, true, "thumb", detailLabel = "private", revealedContent = "body")

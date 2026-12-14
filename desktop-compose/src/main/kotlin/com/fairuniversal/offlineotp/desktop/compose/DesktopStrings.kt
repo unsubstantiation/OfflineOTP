@@ -9,6 +9,7 @@ import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedVaultStrings
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
 
@@ -34,9 +35,10 @@ internal object DesktopStrings {
     fun t(key: String): String? = ComposeLocales.of(locale, key)
 
     /** The vault screen's wording: every field the translated catalogue covers, over the English defaults. */
-    val vault: VaultStrings = VaultStrings.English.copy(
-        counterLabel = t("compose_counter_label") ?: VaultStrings.English.counterLabel
-    )
+    val vault: VaultStrings = vaultFor(locale)
+
+    /** Resolve a complete vault wording value for the host's effective locale. */
+    internal fun vaultFor(locale: String?): VaultStrings = SharedVaultStrings.of(locale)
 
     /** What a vault operation says: the copy-success words from the shared catalogue, the rest untouched. */
     val controller: VaultControllerStrings = VaultControllerStrings().copy(

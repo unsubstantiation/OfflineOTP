@@ -911,10 +911,15 @@ class PortableVaultController {
             submitError = strings.entryTypeInvalid
             return null
         }
-        if (editing && existingKind != kind) {
-            val otp = setOf("TOTP", "HOTP", "STEAM", "MOTP")
-            if (existingKind !in otp || kind !in otp) { submitError = strings.entryTypeOtpOnly; return null }
-            if (values["secret"].isNullOrBlank()) { submitError = strings.entrySecretRequired; return null }
+        when (com.fairuniversal.offlineotp.domain.EntryDraftEditPolicy.transitionFailure(
+            if (editing) existingKind else null, kind, values["secret"].orEmpty())) {
+            com.fairuniversal.offlineotp.domain.EntryKindTransitionFailure.UNSUPPORTED -> {
+                submitError = strings.entryTypeOtpOnly; return null
+            }
+            com.fairuniversal.offlineotp.domain.EntryKindTransitionFailure.SECRET_REQUIRED -> {
+                submitError = strings.entrySecretRequired; return null
+            }
+            null -> Unit
         }
         val fields = values.filterKeys { it in ENTRY_FIELDS }
         return PortableEntryRequest(!editing, entryIndex, kind, fields, values["thumbnail"].orEmpty().trim(),

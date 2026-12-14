@@ -51,10 +51,12 @@ class VaultModalNavigation(private val port: VaultModalPort) {
             for (kind in VaultModalKind.entries) {
                 if (kind == target || (retainEditor && kind == VaultModalKind.EDIT)) continue
                 port.dismiss(kind)
-                if (!current()) return false
+                // An overlay retains its editor, so its request must remain current throughout
+                // native cleanup. Replacement transitions intentionally retire the editor.
+                if (!current() || (retainEditor && (!eligible() || !current()))) return false
             }
             port.clearFeedback()
-            if (!current()) return false
+            if (!current() || (retainEditor && (!eligible() || !current()))) return false
             show()
             return true
         } finally { replacing = false }

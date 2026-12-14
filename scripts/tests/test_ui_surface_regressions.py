@@ -45,10 +45,13 @@ class ManualEntryEditSaveTest(unittest.TestCase):
     def test_an_empty_secret_on_edit_keeps_the_stored_one(self):
         text = self.INPUT.read_text(encoding="utf-8")
         self.assertIn("val entered = EntryDraft.sanitizeSecret(type, secret)", text)
-        self.assertIn("val resolvedSecret = entered.ifEmpty {", text,
-                      "an edit with a blank secret must keep what the entry already holds")
-        self.assertIn("type == Entry.OTPType.NOTE -> existing.getNote()", text)
-        self.assertIn("type == Entry.OTPType.SSH_KEY -> priorKeys?.privateKey.orEmpty()", text)
+        self.assertIn("EntryDraftEditPolicy.materialPlan", text)
+        self.assertIn("material.secret.resolve(entered)", text,
+                      "the common plan decides whether to fetch the stored secret")
+        self.assertIn("Entry.OTPType.NOTE -> existing?.getNote()", text)
+        self.assertIn("Entry.OTPType.SSH_KEY -> priorKeys?.privateKey.orEmpty()", text)
+        policy = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt").read_text(encoding="utf-8")
+        self.assertIn("empty && mayRetain -> EntryDraftFieldSource.PREVIOUS", policy)
 
     def test_new_entries_are_built_through_the_shared_draft(self):
         text = self.INPUT.read_text(encoding="utf-8")

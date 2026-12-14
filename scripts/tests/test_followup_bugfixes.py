@@ -47,7 +47,9 @@ class ManualEntryAndDialogFixTest(unittest.TestCase):
 
     def test_the_shared_model_bounds_a_motp_secret_and_the_steam_digits(self):
         model = read_text("ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
-        self.assertIn("type == Entry.OTPType.STEAM", model, "Steam keeps its own digit count")
+        policy = read_text("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt")
+        self.assertIn("EntryDraftEditPolicy.parameters", model)
+        self.assertIn('kind == "STEAM" && newEntry', policy, "Steam keeps its own digit count")
         input_policy = read_text("core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
         self.assertIn("MAX_SECRET_BYTES", input_policy)
         # The shared editor refreshes nothing by hand: the tag list is rendered from the frame.
@@ -56,8 +58,10 @@ class ManualEntryAndDialogFixTest(unittest.TestCase):
 
     def test_leaving_steam_restores_the_digits_and_period(self):
         model = read_text("ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
-        self.assertIn("if (steam) \"5\" else digits", model)
-        self.assertIn("if (steam) \"30\" else timing", model)
+        policy = read_text("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt")
+        self.assertIn("EntryDraftEditPolicy.parameters", model)
+        self.assertIn('EntryDraftParameters("5", "30", "SHA1")', policy)
+        self.assertIn('EntryDraftParameters(digits, timing, algorithm)', policy)
 
 
 class LifecycleAndVaultSessionGuardTest(unittest.TestCase):

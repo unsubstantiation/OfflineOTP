@@ -19,16 +19,16 @@
   ],
   "limits": "Syntactic census, not resolved imports/call graph, liveness proof, dependency UI census or runtime verification. Signals can match declarations. Brace-only trailing lambda calls are not all captured. See gui-audit.md for manual review.",
   "summary": {
-    "source_files": 802,
+    "source_files": 806,
     "modules": {
       "app": 120,
       "core": 78,
       "desktop": 66,
       "desktop-compose": 6,
       "ios": 61,
-      "shared-domain": 115,
+      "shared-domain": 116,
       "ui": 20,
-      "ui-contract": 131,
+      "ui-contract": 134,
       "ui-foundation": 184,
       "ui-model": 21
     },
@@ -5279,7 +5279,7 @@
     },
     {
       "path": "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopStrings.kt",
-      "sha256": "039a583ff26d69555afa7191d40e013cd04e836040348d6b9575de9fb47eae5d",
+      "sha256": "f7ea3d427eeacc47ca30b0ecde601e6cf58426c7b92a7ba9ceeeb3bf7721f073",
       "composables": [],
       "signals": []
     },
@@ -5315,7 +5315,7 @@
     },
     {
       "path": "ios/App/Sources/ComposeVaultHost.swift",
-      "sha256": "2ea3441a559742d436c891ace6fb89f6882e1eb040acd353c31a13b8a6452b15",
+      "sha256": "5c59190ad6f91f5fa86b339523af5646b88192285be96ec38fd3ea7fc5fac167",
       "composables": [],
       "signals": []
     },
@@ -5881,7 +5881,13 @@
     },
     {
       "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt",
-      "sha256": "5ddb1ce921d8bf4866170309e746ce0f52a6fb13299fefd5aa53a9a9f07214ac",
+      "sha256": "52fd9345132969c40da2d68bae3809a477e895768d0a24e49186466eab3ab098",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt",
+      "sha256": "b0663297329522e50aa70b14d209bff6135443fec80502e881c7f8f623cc62d6",
       "composables": [],
       "signals": []
     },
@@ -7323,13 +7329,13 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
-      "sha256": "291c7dd8d222ca2bae48626affbb2441634d4da7465cc7be2fb15d2e1cb5aeef",
+      "sha256": "95807c0195e08d1ffd752412c256f801675b5ec8f9588407f7cb578714699e0f",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt",
-      "sha256": "fad0cc3b5fd53914883c46fa1400d9a707f62e32d8a945b2039c2cd16b2db8e7",
+      "sha256": "00795d069b64b6cfe05f64db9a3e3f4191e579f31efbe53186f64927ab3dfd4c",
       "composables": [],
       "signals": []
     },
@@ -7455,7 +7461,7 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt",
-      "sha256": "44709672f3a283d8ef7c1b246b592c797e9be7ed59f2bfea31f8a4a1d80e72a8",
+      "sha256": "53786505cafd52fecd90162381d1f7e8008f57170db4fa1b73c1cedb51168a21",
       "composables": [],
       "signals": []
     },
@@ -7568,6 +7574,12 @@
       "signals": []
     },
     {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCodeProjection.kt",
+      "sha256": "18834d0452e6cce5da0cb700f706e3beb0fe0d6182105f646432299f2c302ee5",
+      "composables": [],
+      "signals": []
+    },
+    {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt",
       "sha256": "9fe96b1d2bbf60cd79a57ffe87db20f43fd8243996bd320ecba8fe0c883a6832",
       "composables": [],
@@ -7576,6 +7588,12 @@
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardPolicy.kt",
       "sha256": "3e854deded21b00d1cdcef15e796a4c335c76408a362bfab2e5e6d7046fb123f",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt",
+      "sha256": "c1a160a1a01358e19e7709d85445379627dfb58eef8dccf64c9f316ecc036d83",
       "composables": [],
       "signals": []
     },
@@ -7634,8 +7652,14 @@
       "signals": []
     },
     {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultLocalizedWording.kt",
+      "sha256": "d327f92c62c3fbf5d0336b3e29181fb1807bac1b87a802f16c77132d36008a44",
+      "composables": [],
+      "signals": []
+    },
+    {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultModalNavigation.kt",
-      "sha256": "a00cd33e4a0dc859a69a382983495e945fcab2770ffeba0612c04f4a396f310e",
+      "sha256": "318d792c762b1aead58d31eb2efc431600c5add6926720e66ed2ce0a8ad22b1f",
       "composables": [],
       "signals": []
     },
@@ -7683,7 +7707,7 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSentences.kt",
-      "sha256": "d61f0d3073701843a82bd53648e843126aa886a221d922524ec89b19de26e2e3",
+      "sha256": "2b1ed1dd6c30da30270d481be95ea5275b24ede02d95bd5f7dd1f08a1f0f09ee",
       "composables": [],
       "signals": []
     },
@@ -14711,7 +14735,7 @@
     },
     {
       "path": "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt",
-      "sha256": "be9b6ddd1f0e0975fe045c6724e9e0e2b7ad316670d7ae6ef3508ef1a287204e",
+      "sha256": "b1a51f15b46a4571234f6b4ef14239358ee5e98d2a018fbed19c8bb00395cd34",
       "composables": [],
       "signals": []
     },
@@ -14741,7 +14765,7 @@
     },
     {
       "path": "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
-      "sha256": "8d269400759994aad0186bcde17edf0d8256573a2c4852ec49c0fe51295b2217",
+      "sha256": "db89e45a61af3a78fcc604cc6af7235dfab18d71b31e200cf1755c3c20f083d7",
       "composables": [],
       "signals": []
     },

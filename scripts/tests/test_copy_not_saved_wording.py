@@ -73,7 +73,7 @@ class CopyNotSavedWordingTest(unittest.TestCase):
 
     def test_the_apple_host_reads_the_catalogue(self):
         source = IOS_HOST.read_text(encoding="utf-8")
-        self.assertEqual(2, source.count("VaultSentences.shared.controllerStrings().copyNotSaved"))
+        self.assertEqual(2, source.count("wording.controller.copyNotSaved"))
         for stale in ('"Token not copied: the vault could not be saved."',
                       '"Not copied: the vault could not be saved."'):
             self.assertNotIn(stale, source)

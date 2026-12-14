@@ -100,13 +100,13 @@ class IosStringSurfaceTest(unittest.TestCase):
                      "assignPreferences(to: VaultPreferenceSurfaces())",
                      "assignOperations(to: VaultOperationSurfaces())",
                      "assignSettings(to: VaultSettingsSurfaces())"):
-            self.assertIn("VaultHostWording.shared." + call, host, call)
+            self.assertIn("wording." + call, host, call)
         # The surfaces may only be constructed as the argument of that assignment: a bare
         # `VaultPreferenceSurfaces()` would render the English defaults again.
         for factory in ("PortableVaultController()", "VaultPreferenceSurfaces()",
                         "VaultOperationSurfaces()", "VaultSettingsSurfaces()"):
             self.assertEqual(1, host.count(factory), factory)
-        wording = (CONTRACT / "VaultHostWording.kt").read_text(encoding="utf-8")
+        wording = (CONTRACT / "VaultLocalizedWording.kt").read_text(encoding="utf-8")
         for field in ("surface", "controller", "assignController", "assignPreferences",
                       "assignOperations", "assignSettings"):
             self.assertIn(field, wording, field)
@@ -117,11 +117,15 @@ class IosStringSurfaceTest(unittest.TestCase):
             text = (CONTRACT / f"{name}.kt").read_text(encoding="utf-8")
             self.assertIn(f"data class {name}(", text)
 
-    def test_the_ios_side_has_no_localisation_yet(self):
-        # A record of the gap, not a rule to keep: when the Swift seam lands, delete this test.
-        self.assertEqual([], [path.name for path in SOURCES.rglob("*.swift")
-                              if "NSLocalizedString" in path.read_text(encoding="utf-8", errors="replace")])
-        self.assertEqual([], list((ROOT / "ios").rglob("*.lproj")))
+    def test_the_ios_vault_resolves_the_system_locale_with_fallbacks(self):
+        host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
+        self.assertIn("VaultWordingResolver.shared.of(locale: Locale.preferredLanguages.first)", host)
+        self.assertIn("_ = controller", host)  # install card words before the first frame
+        resolver = (CONTRACT / "VaultLocalizedWording.kt").read_text(encoding="utf-8")
+        self.assertIn("ComposeLocales.of(locale, key) ?: fallback", resolver)
+        self.assertIn("PortableCardStrings.current = surface.card", resolver)
+        test = ROOT / "ui-contract/src/commonTest/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultWordingResolverTest.kt"
+        self.assertTrue(test.is_file())
 
 
 if __name__ == "__main__":
