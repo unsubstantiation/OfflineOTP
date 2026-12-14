@@ -119,7 +119,7 @@ class AndroidSharedDialogTest(unittest.TestCase):
             "PasswordImportComposeView(",
             "PasswordExportComposeView(",
             "ArchiveExportComposeView(",
-            "MultiChoiceSelectionComposeView(",
+            "CredentialExportSelectionComposeView(",
             "DeleteConfirmationComposeView(",
             "EntryDetailsComposeView(",
             "UriImportComposeView(",
@@ -141,9 +141,8 @@ class AndroidSharedDialogTest(unittest.TestCase):
 
         settings = SETTINGS.read_text(encoding="utf-8")
         self.assertIn("PreferencesExportComposeView(", settings)
-        self.assertIn("DeleteConfirmationComposeView(", settings)
         self.assertIn("EntryDetailsComposeView(", settings)
-        self.assertIn("PreferencesImportComposeView(", settings)
+        self.assertIn("PreferencesImportFlowComposeView(", settings)
         self.assertIn("StorageLocationComposeView(", settings)
         self.assertIn("dismissSettingsPrompts()", settings)
         self.assertNotIn("UIHelper.showGenericDialog", settings)
@@ -198,7 +197,7 @@ class AndroidSharedDialogTest(unittest.TestCase):
         self.assertNotIn("AlertDialog", hardware)
 
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text(encoding="utf-8")
-        self.assertIn("BusyProgressComposeView(", settings)
+        self.assertIn("SecurityTaskProgressComposeView(", settings)
         self.assertNotIn("AlertDialog", settings)
 
         hardware_unlock = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareUnlockActivity.kt").read_text(encoding="utf-8")

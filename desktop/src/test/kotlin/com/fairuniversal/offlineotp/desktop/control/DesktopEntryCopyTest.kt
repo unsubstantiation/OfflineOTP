@@ -252,11 +252,8 @@ class DesktopEntryCopyTest {
             assertEquals("out-secret", h.clipboardValue)
 
             val emailReq1 = h.copier.open(emailFrame, hiddenEmailCard, false)!!
-            assertEquals(
-                listOf(EntryEditor.CopyField.EMAIL_INCOMING_PASSWORD, EntryEditor.CopyField.EMAIL_OUTGOING_PASSWORD),
-                emailReq1.fields
-            )
-            assertEquals(com.fairuniversal.offlineotp.ui.portable.EntryCopyOutcome.COPIED, h.copier.copy(emailReq1, EntryEditor.CopyField.EMAIL_INCOMING_PASSWORD, false))
+            assertEquals(listOf("Incoming password", "Outgoing password"), emailReq1.passwordChoiceLabels)
+            assertEquals(com.fairuniversal.offlineotp.ui.portable.EntryCopyOutcome.COPIED, h.copier.copyPasswordChoice(emailReq1, 0))
             assertEquals("in-secret", h.clipboardValue)
 
             val passwordCsv = "name,url,username,password\r\nGitLab,gitlab.example.com,alice,pw-secret\r\n".toByteArray()

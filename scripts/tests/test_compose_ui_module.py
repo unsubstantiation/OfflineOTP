@@ -1591,11 +1591,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("onSaveCompleteDisplay:", shared_layout)
 
         uri_dialog = (UI_FOUNDATION / "vault/UriImportDialog.kt").read_text(encoding="utf-8")
-        self.assertIn("onScanCamera: (() -> Unit)? = null", uri_dialog)
+        self.assertIn("onScanCamera: ((Boolean) -> Unit)? = null", uri_dialog)
         self.assertIn("text = strings.scanCamera", uri_dialog)
 
         compose_views = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text(encoding="utf-8")
-        self.assertIn("private val onScanCamera: (() -> Unit)? = null", compose_views)
+        self.assertIn("private val onScanCamera: ((allowAdditional: Boolean) -> Unit)? = null", compose_views)
 
         prefs = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
         self.assertIn('const val UI_LABEL_SIZE_SP = "ui_label_size_sp"', prefs)

@@ -3,7 +3,8 @@ package com.fairuniversal.offlineotp.Utilities
 import com.fairuniversal.offlineotp.Database.Entry
 
 /** Owns a complete Google Authenticator import until confirmation, dismissal or relock. */
-class PendingMigrationImport(entries: List<Entry>, private val generation: Long) : AutoCloseable {
+class PendingMigrationImport(entries: List<Entry>, private val generation: Long,
+                             val allowAdditional: Boolean = false) : AutoCloseable {
     private var owned: ArrayList<Entry>? = ArrayList(entries)
 
     private val workflow = com.fairuniversal.offlineotp.domain.InterchangeWorkflow(generation).also { check(it.preview(entries.size)) }

@@ -30,7 +30,8 @@ class PortableSurfaceNavigation {
             cancelRestore = key == VaultSurfaceKeys.RESTORE && leaving,
             clearBackupSecrets = key == VaultSurfaceKeys.AUTOMATIC_BACKUP && leaving,
             cancelHardware = key in VaultSurfaceKeys.HARDWARE && leaving,
-            cancelMigrationImport = leaving && key == VaultSurfaceKeys.URI_IMPORT,
+            cancelMigrationImport = leaving && key in setOf(VaultSurfaceKeys.URI_IMPORT, VaultSurfaceKeys.MIGRATION_REVIEW) &&
+                !(key == VaultSurfaceKeys.URI_IMPORT && nextKey == VaultSurfaceKeys.MIGRATION_REVIEW && !dismissing),
             clearSshBossImport = leaving && key == VaultSurfaceKeys.SSHBOSS_IMPORT,
             clearPendingImport = leaving && key in VaultSurfaceKeys.IMPORTS
         )

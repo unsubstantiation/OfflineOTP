@@ -100,16 +100,34 @@ class VaultOperationSurfaces {
         listOf(info("identityCount", strings.identities, identityCount)), strings.save)
 
     fun linkImport(link: String, collecting: Boolean, imageReady: Boolean, imageFailed: Boolean,
-                   cameraSupported: Boolean, migrationNotice: String?): PortableSurfaceState {
+                   cameraSupported: Boolean, migrationNotice: String?, allowAdditional: Boolean = false): PortableSurfaceState {
         val text = strings
         return form(
             "uriImport", text.importLink, text.oneLinkOrPayload, listOf(
                 PortableRow("uri", text.link, value = link, kind = PortableRow.KIND_TEXT),
                 info("collecting", text.collecting, collecting.toString()),
+                info("allowAdditional", "", allowAdditional.toString()),
                 info("imageReady", text.imageReady, imageReady.toString()),
                 info("imageFailed", text.imageFailed, imageFailed.toString()),
                 info("cameraSupported", text.camera, cameraSupported.toString())
             ) + if (migrationNotice == null) emptyList() else listOf(info("migrationNotice", text.migration, migrationNotice)), text.import)
+    }
+
+    /** A separate, explicit review step for a complete Google Authenticator export batch. */
+    fun migrationReview(preview: String?): PortableSurfaceState {
+        val text = strings
+        return PortableSurfaceState(
+            key = VaultSurfaceKeys.MIGRATION_REVIEW,
+            title = text.migrationReviewTitle,
+            sections = if (preview == null) emptyList() else listOf(PortableSection("", listOf(
+                PortableRow("migrationPreview", text.migrationReviewAccounts,
+                    value = preview, kind = PortableRow.KIND_INFO)
+            ))),
+            confirmLabel = text.migrationReviewConfirm,
+            dismissLabel = text.cancel,
+            showConfirm = preview != null,
+            message = if (preview == null) text.migrationReviewUnavailable else ""
+        )
     }
 
     fun artwork(selected: String, defaultName: String, catalog: List<String>): PortableSurfaceState {

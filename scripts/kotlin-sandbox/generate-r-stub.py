@@ -65,9 +65,11 @@ def expand(path):
 
 
 def extra_sources():
-    # compile-android-tests.sh compiles more sources than run.sh does: the instrumentation suite and
-    # the debug source set (androidTest runs against the debug build). Their resource references must
-    # resolve in the same checked-in stub, or the stand-in fails on names only they use.
+    # Checks.kt is compiled separately after APP_SOURCES and still uses the same sandbox R stub.
+    # compile-android-tests.sh also compiles the instrumentation suite and the debug source set
+    # (androidTest runs against the debug build). Their resource references must resolve in the
+    # same checked-in stub, or the stand-in fails on names only those checks use.
+    yield SANDBOX / "Checks.kt"
     for pattern in ("app/src/androidTest/kotlin", "app/src/debug/kotlin"):
         for path in sorted((ROOT / pattern).rglob("*.kt")):
             yield path

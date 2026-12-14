@@ -21,12 +21,19 @@ class EntryListPolicyTest {
         assertEquals(listOf(1, 2), policy.visibleIndices(rows, selection()))
         assertEquals(2, policy.count(rows, "OTP"))
     }
+    @Test fun whitespaceOnlySearchIsInactiveAcrossFilteringAndReordering() {
+        val rows = listOf(row("TOTP", "alice", 0), row("HOTP", "bob", 0))
+        val whitespace = selection(text = " \t\n")
+        assertEquals(listOf(0, 1), policy.visibleIndices(rows, whitespace))
+        assertTrue(policy.canReorder(whitespace))
+    }
+
     @Test fun orderingUsesFullSignedLongAndStableTies() {
         val rows = listOf(row("TOTP", "same", Long.MIN_VALUE), row("TOTP", "same", Long.MAX_VALUE), row("TOTP", "same", Long.MAX_VALUE))
         assertEquals(listOf(1, 2, 0), policy.visibleIndices(rows, selection(sort = "LAST_USED")))
         assertEquals(listOf(0, 1, 2), policy.visibleIndices(rows, selection(sort = "LABEL")))
         assertTrue(policy.canReorder(selection()))
-        assertFalse(policy.canReorder(selection(text = " ")))
+        assertTrue(policy.canReorder(selection(text = " \t\n")))
         assertFalse(policy.canReorder(selection(sort = "LAST_USED")))
     }
     @Test fun movingWithinCategoryLeavesOtherSlotsUntouched() {

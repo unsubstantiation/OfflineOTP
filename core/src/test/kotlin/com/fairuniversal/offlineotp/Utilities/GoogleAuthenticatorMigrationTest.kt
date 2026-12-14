@@ -215,7 +215,8 @@ class GoogleAuthenticatorMigrationTest {
     fun multipartExportsAreSessionBoundOrderedAndRejectMixingOrDuplicateParts() {
         fun part(index: Int, id: Int, label: String): MigrationPayload =
             success(uri(payload(listOf(account(byteArrayOf((index + 1).toByte()), label)), size = 3, index = index, id = id)))
-        val collector = MigrationBatchCollector(42)
+        val collector = MigrationBatchCollector(42, allowAdditional = true)
+        assertTrue(collector.allowAdditional)
         assertEquals(MigrationBatchStatus.ADDED, collector.add(part(2, -17, "third"), 42, true))
         assertEquals(MigrationBatchStatus.ADDED, collector.add(part(0, -17, "first"), 42, true))
         assertEquals(2, collector.received)
@@ -266,7 +267,8 @@ class GoogleAuthenticatorMigrationTest {
     fun pendingConfirmationClearsOnCancellationOrSessionChange() {
         val first = Entry("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP")
         val second = Entry("otpauth://totp/bob?secret=JBSWY3DPEHPK3PXP")
-        val pending = PendingMigrationImport(listOf(first, second), 3)
+        val pending = PendingMigrationImport(listOf(first, second), 3, allowAdditional = true)
+        assertTrue(pending.allowAdditional)
         assertEquals("PendingMigrationImport(redacted)", pending.toString())
         assertNull(pending.take(4, true))
         assertNull(first.getSecret())

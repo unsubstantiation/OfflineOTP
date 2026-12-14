@@ -26,6 +26,9 @@ class PayloadImportOwnershipTest {
         assertTrue(flow.collecting)
         flow.submit(port, "part-1", false)
         assertEquals(listOf(true, true), policies)
+        val form = flow.surface(link = "", collecting = true, cameraSupported = false,
+            migrationNotice = null, allowAdditional = false)
+        assertEquals("true", form.sections.flatMap { it.rows }.single { it.key == "allowAdditional" }.value)
         flow.cancel(); assertFalse(flow.collecting)
     }
     @Test fun deferredConfirmationClosesTheFormButDoesNotPublishImportedFeedback() {

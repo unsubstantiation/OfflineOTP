@@ -1325,6 +1325,12 @@ class PortableVaultController {
             submitError = ""
             return PortableFormChange(true, false)
         }
+        if (surface == "sshBossExport" && field in setOf("sshBossExportPassword", "sshBossExportConfirm", "sshBossPlain")) {
+            if (field == "sshBossPlain" && value !in setOf("true", "false")) return PortableFormChange(false, false)
+            draft = draft + (field to value)
+            submitError = ""
+            return PortableFormChange(true, false)
+        }
         // Changing backup mode cancels credential work even when no new value is published.
         val invalidate = surface == "automaticBackup" && field == "automaticVaultCopy"
         if (invalidate) clearBackupCredentials()
@@ -1553,7 +1559,8 @@ private val CURRENT_SESSION_CONFIRMATIONS = setOf(
     VaultSurfaceKeys.EDITOR, VaultSurfaceKeys.PASSWORD_CREATE, VaultSurfaceKeys.EMAIL_EDITOR,
     VaultSurfaceKeys.EMAIL_EDIT, VaultSurfaceKeys.EMAIL_PASSWORD_EDIT, VaultSurfaceKeys.EMAIL_SETTINGS_EDIT,
     VaultSurfaceKeys.DELETE, VaultSurfaceKeys.PIN_EDIT, VaultSurfaceKeys.COUNTER_EDIT,
-    VaultSurfaceKeys.BIOMETRIC_ENABLE, VaultSurfaceKeys.URI_IMPORT, VaultSurfaceKeys.FAIR_EMAIL_IMPORT,
+    VaultSurfaceKeys.BIOMETRIC_ENABLE, VaultSurfaceKeys.URI_IMPORT, VaultSurfaceKeys.MIGRATION_REVIEW,
+    VaultSurfaceKeys.FAIR_EMAIL_IMPORT,
     VaultSurfaceKeys.FAIR_EMAIL_EXPORT_SELECT, VaultSurfaceKeys.THUNDERBIRD_EXPORT_SELECT,
     VaultSurfaceKeys.THUNDERBIRD_CONFIRM, VaultSurfaceKeys.CARD_LAYOUT, VaultSurfaceKeys.SEARCH_INCLUDES,
     VaultSurfaceKeys.PASSWORD_IMPORT_CHOICE, VaultSurfaceKeys.THUMBNAIL_EDIT, VaultSurfaceKeys.APPEARANCE

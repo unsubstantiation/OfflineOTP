@@ -850,11 +850,12 @@ class EncryptedExportComposeView(
 /** Shared OTP/migration URI import prompt; masks seed URIs and keeps session validation in the host. */
 class UriImportComposeView(
     activity: Activity,
-    private val onChooseImage: (() -> Unit)? = null,
+    private val onChooseImage: ((allowAdditional: Boolean) -> Unit)? = null,
     private val onSubmit: (uri: String, allowAdditional: Boolean) -> String?,
     private val onDismiss: () -> Unit,
-    private val onScanCamera: (() -> Unit)? = null,
-    private val strings: UriImportStrings
+    private val onScanCamera: ((allowAdditional: Boolean) -> Unit)? = null,
+    private val strings: UriImportStrings,
+    private val allowAdditionalInitially: Boolean = false
 ) : ComposeDialogHost(activity) {
 
     private var statusMessage by mutableStateOf<String?>(null)
@@ -871,6 +872,7 @@ class UriImportComposeView(
                 inputKey = this@UriImportComposeView,
                 message = statusMessage,
                 collecting = collectingBatch,
+                allowAdditionalInitially = allowAdditionalInitially,
                 onChooseImage = onChooseImage,
                 onScanCamera = onScanCamera,
                 onSubmit = { uri, allowAdditional ->

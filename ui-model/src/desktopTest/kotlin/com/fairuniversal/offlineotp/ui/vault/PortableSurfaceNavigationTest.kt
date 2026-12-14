@@ -2,6 +2,8 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.ui.portable.PortableSurfaceNavigation
 import com.fairuniversal.offlineotp.ui.portable.PortableVaultController
+import com.fairuniversal.offlineotp.ui.portable.VaultOperationSurfaces
+import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceKeys
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -545,6 +547,34 @@ class PortableSurfaceNavigationTest {
             assertTrue(navigation.cleanup("", true).cancelHardware)
             assertTrue(navigation.cleanup(if (key == "hardwareOath") "hardwareEnroll" else "hardwareOath", false).cancelHardware)
         }
+    }
+
+    @Test fun migrationReviewKeepsTheOneUseImportAliveAndRequiresTheOpeningSession() {
+        val navigation = PortableSurfaceNavigation()
+        navigation.open(VaultSurfaceKeys.URI_IMPORT, 12)
+        assertFalse(navigation.cleanup(VaultSurfaceKeys.MIGRATION_REVIEW, false).cancelMigrationImport)
+        navigation.open(VaultSurfaceKeys.MIGRATION_REVIEW, 12)
+        assertFalse(navigation.cleanup(VaultSurfaceKeys.MIGRATION_REVIEW, false).cancelMigrationImport)
+        assertTrue(navigation.cleanup("", true).cancelMigrationImport)
+        assertTrue(navigation.cleanup("editor", false).cancelMigrationImport)
+
+        val controller = PortableVaultController()
+        controller.open(VaultSurfaceKeys.MIGRATION_REVIEW, 12, false)
+        assertTrue(controller.confirmSurfaceAdmission(12).accepted)
+        val stale = controller.confirmSurfaceAdmission(13)
+        assertFalse(stale.accepted)
+        assertTrue(stale.closeSurface)
+        assertTrue(stale.message.contains("session changed"))
+    }
+
+    @Test fun migrationReviewIsASeparateExplicitConfirmOrCancelSurface() {
+        val review = VaultOperationSurfaces().migrationReview("Import 2 accounts from this export? Example — alice; Example — bob")
+        assertEquals(VaultSurfaceKeys.MIGRATION_REVIEW, review.key)
+        assertTrue(review.showConfirm)
+        assertEquals("Import accounts", review.confirmLabel)
+        assertEquals("Cancel", review.dismissLabel)
+        assertTrue(review.sections.flatMap { it.rows }.single().value.contains("Example — alice"))
+        assertFalse(VaultOperationSurfaces().migrationReview(null).showConfirm)
     }
 
     @Test fun importBuffersSurviveSameOperationButNotReplacementOrDismissal() {

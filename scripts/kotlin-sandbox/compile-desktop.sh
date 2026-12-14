@@ -85,6 +85,9 @@ echo "phase 1: core + ui-model (${#CORE_SOURCES[@]} files, no android/androidx/c
 "$KOTLINC" -jvm-target 11 -nowarn \
     "${CORE_SOURCES[@]}" "${CORE_STUBS[@]}" "${JUNIT_SHIM[@]}" \
     -d "$OUT/core"
+if [[ -d "$ROOT/core/src/test/resources" ]]; then
+    cp -R "$ROOT/core/src/test/resources/." "$OUT/core/"
+fi
 
 echo "phase 2: desktop (${#DESKTOP_SOURCES[@]} files, Swing/AWT from the JDK)"
 "$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/core:$STDLIB" \

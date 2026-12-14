@@ -5,8 +5,9 @@ import kotlin.test.*
 class EntryDetailsPresentationTest {
     @Test fun metadataUsesOneOrderAndNeverNeedsPrivateMaterial() {
         val rows = EntryDetailsPresentation.metadata("SSH_KEY", "server", "deploy", "SHA1", 6, 0, 30,
-            "ssh-ed25519 public-data", true, "user@server")
-        assertEquals(listOf("Type", "Issuer", "Account", "Destination", "Key type", "Public key", "Private key"), rows.map { it.label })
+            "ssh-ed25519 public-data", true, "server.example", 2222, "user")
+        assertEquals(listOf("Type", "Issuer", "Account", "Host", "Port", "Username", "Key type", "Public key", "Private key"), rows.map { it.label })
+        assertEquals("Keys", rows.first().value)
         assertEquals("Stored", rows.last().value)
         assertEquals("EntryDetailLine(redacted)", rows.last().toString())
         val motp = EntryDetailsPresentation.metadata("MOTP", "", "name", "SHA1", 6, 0, 30)

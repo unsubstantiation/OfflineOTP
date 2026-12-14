@@ -57,7 +57,7 @@ object GoogleAuthenticatorMigration {
 enum class MigrationBatchStatus { ADDED, COMPLETE, DUPLICATE, DIFFERENT_EXPORT, TOO_MANY, STALE }
 
 /** Holds a single, session-bound export in memory until every QR has been scanned. */
-class MigrationBatchCollector(private val generation: Long) : AutoCloseable {
+class MigrationBatchCollector(private val generation: Long, val allowAdditional: Boolean = false) : AutoCloseable {
     private val parts = TreeMap<Int, MigrationPayload>()
     private val policy = com.fairuniversal.offlineotp.domain.MigrationBatchPolicy(generation)
 

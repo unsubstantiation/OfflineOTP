@@ -124,7 +124,7 @@ class EntryList {
     @Synchronized fun getFilteredEntries(constraint: CharSequence?, filterValues: List<Constants.SearchIncludes>, sortMode: Constants.SortMode): ArrayList<Entry> {
         val filtered: ArrayList<Entry>
 
-        if (constraint != null && constraint.length != 0) {
+        if (constraint != null && constraint.isNotBlank()) {
             filtered = ArrayList()
             // Locale-independent folding: lowercase(Locale.getDefault()) made the match depend on
             // the app language (under Turkish, "I" folds to "ı", so searching "i" missed it).

@@ -28,8 +28,19 @@ class DesktopSshBossExportTest {
             assertFalse(exporter.submit(request, "", ""))
             assertTrue(exporter.submit(request, "", "", plainText = true)); worker.run(); ui.run()
             assertFalse(File(dir, "selected.json.aes").exists())
-            val imported = SshBossCredentials.importBytes(File(dir, "selected.json").readBytes())
-            try { assertEquals("other", imported.single().getLabel()) } finally { imported.forEach { it.destroy() } }
+            val plaintext = File(dir, "selected.json").readBytes()
+            try {
+                val document = com.fairuniversal.offlineotp.domain.SshBossInterchangeCodec()
+                    .importDocument(String(plaintext, Charsets.UTF_8))
+                val imported = VaultJson.stringToEntries(document)
+                try { assertEquals("other", imported.single().getLabel()) } finally { imported.forEach { it.destroy() } }
+                var rejectedAsBackup = false
+                try {
+                    val invalid = SshBossCredentials.importBytes(plaintext)
+                    invalid.forEach { it.destroy() }
+                } catch (_: Exception) { rejectedAsBackup = true }
+                assertTrue(rejectedAsBackup)
+            } finally { plaintext.fill(0) }
             val generic = DesktopEncryptedExport(state, worker, ui::execute, {})
             generic.open(File(dir, "forbidden.json"))
             assertFalse(generic.submit(generic.pending!!, "", "", plainText = true))
@@ -46,7 +57,7 @@ class DesktopSshBossExportTest {
         } finally { exporter.close(); state.lock(); dir.deleteRecursively() }
     }
 
-    @Test fun exportContainsOnlyDetachedCompatibleEntriesAndRoundTripsOnDisk() {
+    @Test fun encryptedExportUsesDetachedCompatibleEntriesWithoutClaimingCurrentBackupImport() {
         val dir = Files.createTempDirectory("compose-sshboss-export-").toFile()
         val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val credentials = password(); credentials.setDetailsVisible(false)
@@ -56,25 +67,36 @@ class DesktopSshBossExportTest {
         state.add(ManualEntryInput(type = Entry.OTPType.NOTE, label = "note", secret = "not exported").build())
         state.add(Entry.passwordArchive("archive.txt", "not exported".toByteArray()))
         state.ui().search("no matches")
-        val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, seal = DesktopSshBossExport::seal,
-            snapshot = { DesktopSshBossExport.snapshot(state) })
+        val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, seal = { password, document ->
+            val detached = VaultJson.stringToEntries(document)
+            try {
+                assertEquals(2, detached.size)
+                assertTrue(detached.all { it.isPassword() || it.isSshKey() })
+                assertEquals("private", detached.single { it.isPassword() }.getPasswordFields().value("password"))
+                assertEquals("alice", detached.single { it.isPassword() }.getLabel())
+                assertEquals("private key", detached.single { it.isSshKey() }.getSshKeys().privateKey)
+                assertEquals("ssh-password", detached.single { it.isSshKey() }.getSshConnection()!!.password)
+            } finally { detached.forEach { it.destroy() } }
+            DesktopSshBossExport.seal(password, document)
+        }, snapshot = { DesktopSshBossExport.snapshot(state) })
         try {
             val target = File(dir, "sshboss.aes")
             exporter.open(target); val request = exporter.pending!!
             assertTrue(exporter.submit(request, "export-password", "export-password"))
             credentials.setLabel("changed after snapshot")
             worker.run(); assertFalse(exporter.saved); ui.run(); assertTrue(exporter.saved)
+            assertEquals("changed after snapshot", credentials.getLabel())
             val bytes = target.readBytes()
-            val imported = try { SshBossCredentials.importBytes(bytes, "export-password") } finally { bytes.fill(0) }
             try {
-                assertEquals(2, imported.size)
-                assertTrue(imported.all { it.isPassword() || it.isSshKey() })
-                assertEquals("private", imported.first { it.isPassword() }.getPasswordFields().value("password"))
-                assertEquals("alice", imported.first { it.isPassword() }.getLabel())
-                assertEquals("private key", imported.first { it.isSshKey() }.getSshKeys().privateKey)
-                assertEquals("ssh-password", imported.first { it.isSshKey() }.getSshConnection()!!.password)
-                assertEquals("changed after snapshot", credentials.getLabel())
-            } finally { imported.forEach { it.destroy() } }
+                assertEquals("SSHBVLT2", String(bytes.copyOfRange(0, 8), Charsets.US_ASCII))
+                assertFalse(SshBossCredentials.isEncryptedVault(bytes))
+                var rejectedAsCurrentBackup = false
+                try {
+                    val invalid = SshBossCredentials.importBytes(bytes, "export-password")
+                    invalid.forEach { it.destroy() }
+                } catch (_: Exception) { rejectedAsCurrentBackup = true }
+                assertTrue(rejectedAsCurrentBackup)
+            } finally { bytes.fill(0) }
         } finally { exporter.close(); state.lock(); dir.deleteRecursively() }
     }
     @Test fun noCompatibleEntriesAndLockedStateCannotProduceSnapshot() {

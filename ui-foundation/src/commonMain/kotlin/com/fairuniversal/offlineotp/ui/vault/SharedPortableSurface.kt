@@ -691,8 +691,15 @@ fun RenderSharedSurface(
                 imageBusy = imageBusy,
                 imageReady = imageReady,
                 imageFailed = imageFailed,
-                onChooseImage = { onAction("qrImage") },
-                onScanCamera = if (cameraSupported) { { onAction("qrCamera") } } else null,
+                allowAdditionalInitially = rowValue("allowAdditional") == "true",
+                onChooseImage = { allowAdditional ->
+                    surfaceActions.change("allowAdditional", if (allowAdditional) "true" else "false")
+                    onAction("qrImage")
+                },
+                onScanCamera = if (cameraSupported) { { allowAdditional ->
+                    surfaceActions.change("allowAdditional", if (allowAdditional) "true" else "false")
+                    onAction("qrCamera")
+                } } else null,
                 onDiscardImage = { onAction("qrImageDiscard") },
                 onImportImage = { allowAdditional ->
                     surfaceActions.change("allowAdditional", if (allowAdditional) "true" else "false")

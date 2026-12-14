@@ -8,6 +8,7 @@ import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.ui.portable.PortableCard
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.portable.PortableChip
+import com.fairuniversal.offlineotp.ui.portable.PortableVaultCategoryIds
 import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
 import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
 import com.fairuniversal.offlineotp.ui.portable.PortableDetailRow
@@ -110,11 +111,29 @@ class PortablePresentationTest {
     }
 
     @Test
-    fun theEmptyStateSaysWhetherASearchIsActive() {
-        val base = PortableVaultState.EMPTY
-        assertTrue(base.emptyMessage.contains("Add an entry"))
-        assertTrue(base.copy(query = "git").emptyMessage.contains("search"))
-        assertFalse(base.copy(query = "git").emptyMessage.contains("Add an entry"))
+    fun whitespaceOnlySearchIsNotAnActiveFilterAndEmptyStatesMatchJvmOrdering() {
+        val emptyVault = PortableVaultState.EMPTY.copy(query = "  \t\n")
+        assertFalse(emptyVault.hasActiveFilter)
+        assertTrue(emptyVault.emptyMessage.contains("Add an entry"))
+
+        val populated = PortableVaultState(
+            tabs = listOf(PortableChip("Codes", 1, true, PortableVaultCategoryIds.OTP)),
+            query = "git", cards = emptyList(), sortLabel = "Order", toast = "")
+        assertTrue(populated.hasActiveFilter)
+        assertTrue(populated.emptyMessage.contains("search"))
+        assertFalse(populated.emptyMessage.contains("Add an entry"))
+        assertEquals("No entries yet", emptyVault.copy(query = "git").emptyTitle)
+    }
+
+    @Test
+    fun emptyActionUsesStableCategoryIdsRatherThanTranslatedLabels() {
+        val email = PortableVaultState(
+            tabs = listOf(PortableChip("Courriel", 0, true, PortableVaultCategoryIds.EMAILS)),
+            query = "", cards = emptyList(), sortLabel = "Order", toast = "")
+        assertEquals("Add email account", email.emptyActionLabel)
+
+        val unrecognized = email.copy(tabs = listOf(PortableChip("Emails", 0, true)))
+        assertEquals("Add an entry", unrecognized.emptyActionLabel)
     }
 
     @Test

@@ -40,13 +40,17 @@ class UriImportFlowTest(unittest.TestCase):
         portable = (COMMON / 'SharedPortableSurface.kt').read_text()
         block = portable.split('"uriImport" ->', 1)[1].split('"qr", "qrFromEdit" ->', 1)[0]
         self.assertIn('UriImportFlowContent(ImportSurface.Uri(', block)
-        self.assertIn('onScanCamera = if (cameraSupported) { { onAction("qrCamera") } } else null', block)
+        self.assertIn('onScanCamera = if (cameraSupported) { { allowAdditional ->', block)
+        self.assertIn('surfaceActions.change("allowAdditional", if (allowAdditional) "true" else "false")', block)
+        self.assertIn('onAction("qrCamera")', block)
+        self.assertIn('allowAdditionalInitially = rowValue("allowAdditional") == "true"', block)
         self.assertNotIn('camera = CameraCaptureRequest', block)
         android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         self.assertIn('UriImportFlowContent(ImportSurface.Uri(', android)
         self.assertNotIn('CameraCaptureRequest(', android)
         request = (COMMON / 'ImportSurface.kt').read_text().split('fun withCameraAction(', 1)[1].split('class Password(', 1)[0]
-        for field in ('inputKey', 'message', 'collecting', 'onSubmit', 'onDismiss', 'imageBusy', 'imageReady',
-                      'imageFailed', 'onChooseImage', 'onDiscardImage', 'onImportImage', 'cameraInput', 'strings'):
+        for field in ('inputKey', 'message', 'collecting', 'onSubmit', 'allowAdditionalInitially', 'onDismiss',
+                      'imageBusy', 'imageReady', 'imageFailed', 'onChooseImage', 'onDiscardImage',
+                      'onImportImage', 'cameraInput', 'strings'):
             self.assertIn(field + ' = ' + field, request)
         self.assertIn('onScanCamera = action', request)

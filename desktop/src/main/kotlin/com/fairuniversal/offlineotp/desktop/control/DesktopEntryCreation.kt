@@ -47,7 +47,7 @@ class DesktopEntryCreation(private val state: DesktopVaultState, private val sav
         var callbackError: Exception? = null
         val outcome = request.submission.execute(
             before = { current(request) && active() && current(request) },
-            after = { !closed && !state.isLocked && active() && pending == null },
+            after = { !state.isLocked && active() },
             build = build,
             persist = { draft ->
                 if (state.entries().contains(draft)) false else {

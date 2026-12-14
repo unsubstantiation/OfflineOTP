@@ -51,6 +51,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
 import java.util.Locale
 import com.fairuniversal.offlineotp.domain.AccountName
 import com.fairuniversal.offlineotp.domain.ExportFileNames
+import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
 
     /**
      * The confirmation text for an externally supplied entry: the account plus the parameters that
@@ -850,13 +851,13 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
 
 
     /** Imports a standard provisioning QR or a Google Authenticator export QR. */
-    internal fun MainActivity.addQRCode(result: String?) {
+    internal fun MainActivity.addQRCode(result: String?, allowAdditional: Boolean = false) {
         if (TextUtils.isEmpty(result)) {
             if (migrationCollector != null) showMigrationProgress()
             return
         }
         if (GoogleAuthenticatorMigration.isMigration(result)) {
-            addMigrationQRCode(result)
+            addMigrationQRCode(result, allowAdditional)
             return
         }
         if (migrationCollector != null) {
@@ -908,6 +909,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
         var handingOff = false
         var host: UriImportComposeView? = null
         var ready: ArrayList<Entry>? = null
+        var readyAllowsAdditional = false
         var importedCategory: com.fairuniversal.offlineotp.View.EntryListPresentation.Category? = null
         var ownedCollector = migrationCollector
         fun clearReady() { ready?.forEach { it.destroy() }; ready = null }
@@ -932,7 +934,9 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
                 return synchronized(VaultSession.MutationLock) {
                     if (!authorized() || request.generation != epoch) return@synchronized PortablePayloadImportReply("failed", null)
                     if (GoogleAuthenticatorMigration.isMigration(text)) {
-                        readMigrationPart(text, epoch) { ready = it }.also { it.collecting = migrationCollector != null; ownedCollector = migrationCollector }
+                        readMigrationPart(text, epoch, request.allowAdditional) { entries, allowAdditional ->
+                            ready = entries; readyAllowsAdditional = allowAdditional
+                        }.also { it.collecting = migrationCollector != null; ownedCollector = migrationCollector }
                     } else if (migrationCollector != null) PortablePayloadImportReply("expected-migration", null)
                     else {
                         var candidate: Entry? = null
@@ -956,23 +960,32 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
                 }
             }
         }
-        fun nextSource(image: Boolean) {
+        fun nextSource(image: Boolean, allowAdditional: Boolean) {
             handingOff = PayloadImportPresentation.retainBatchForSource(migrationCollector != null)
             awaitingMigrationQr = handingOff
             closeHost()
+            // The first code may arrive from a native picker instead of the text submission port.
+            // Capture this choice after closing the form (its dismiss callback may clear stale work).
+            if (migrationCollector == null) migrationScanAllowAdditional = allowAdditional
             if (image) {
-                if (!showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE, reportFailure = !handingOff) && handingOff) {
-                    awaitingMigrationQr = false
-                    showMigrationProgress(R.string.backup_toast_file_selection_failed)
+                val opened = showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE, reportFailure = !handingOff)
+                if (!opened) {
+                    migrationScanAllowAdditional = null
+                    if (handingOff) {
+                        awaitingMigrationQr = false
+                        showMigrationProgress(R.string.backup_toast_file_selection_failed)
+                    }
                 }
             } else try { scanQRCode() } catch (_: RuntimeException) {
+                migrationScanAllowAdditional = null
                 awaitingMigrationQr = false
                 if (migrationCollector != null) showMigrationProgress(R.string.google_import_scan_failed)
                 else showVaultFeedback(R.string.google_import_scan_failed, epoch)
             }
         }
         val dialog = UriImportComposeView(activity = this, strings = AndroidUriImportStrings.of(this),
-            onChooseImage = { nextSource(true) }, onScanCamera = { nextSource(false) },
+            allowAdditionalInitially = migrationCollector?.allowAdditional ?: false,
+            onChooseImage = { allow -> nextSource(true, allow) }, onScanCamera = { allow -> nextSource(false, allow) },
             onSubmit = { text, allow ->
                 val completion = flow.submit(port, text, allow)
                 host?.collectingBatch = flow.collecting || migrationCollector != null
@@ -981,7 +994,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
                     handingOff = entries != null
                     importedCategory?.let { adapter?.setCategory(it) }; importedCategory = null
                     closeHost()
-                    if (entries != null) try { showMigrationConfirmation(entries, epoch) } catch (_: RuntimeException) {
+                    if (entries != null) try { showMigrationConfirmation(entries, epoch, readyAllowsAdditional) } catch (_: RuntimeException) {
                         entries.forEach { it.destroy() }
                         showVaultFeedback(R.string.google_import_invalid, epoch)
                     }
@@ -1003,8 +1016,8 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
     }
 
     /** Native parse/material capability. No prompt, navigation or outcome wording policy. */
-    private fun MainActivity.readMigrationPart(contents: String, epoch: Long,
-        onReady: (ArrayList<Entry>) -> Unit): PortablePayloadImportReply {
+    private fun MainActivity.readMigrationPart(contents: String, epoch: Long, allowAdditional: Boolean,
+        onReady: (ArrayList<Entry>, Boolean) -> Unit): PortablePayloadImportReply {
         val parsed = GoogleAuthenticatorMigration.parse(contents)
         if (parsed is MigrationParseResult.Failure) return PortablePayloadImportReply("failed",
             getString(if (parsed.error == MigrationError.UNSUPPORTED) R.string.google_import_unsupported else R.string.google_import_invalid))
@@ -1018,7 +1031,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
             var collector = migrationCollector
             if (collector == null) {
                 dismissPendingImport(); dismissMigrationImport()
-                collector = MigrationBatchCollector(epoch); migrationCollector = collector
+                collector = MigrationBatchCollector(epoch, allowAdditional); migrationCollector = collector
             }
             return when (collector.add(payload, VaultSession.generation(), true)) {
                 MigrationBatchStatus.ADDED -> PortablePayloadImportReply("migration-progress",
@@ -1030,6 +1043,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
                 MigrationBatchStatus.TOO_MANY -> { dismissMigrationImport(); PortablePayloadImportReply("failed", getString(R.string.google_import_too_many)) }
                 MigrationBatchStatus.STALE -> { dismissMigrationImport(); PortablePayloadImportReply("failed", null) }
                 MigrationBatchStatus.COMPLETE -> {
+                    val batchAllowsAdditional = collector.allowAdditional
                     val accounts = try { collector.takeAccounts(VaultSession.generation(), true) } catch (_: RuntimeException) { null }
                     migrationCollector = null
                     collector.close()
@@ -1037,7 +1051,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
                     val entries = ArrayList<Entry>()
                     try {
                         accounts.forEach { entries.add(Entry(it)) }
-                        onReady(entries)
+                        onReady(entries, batchAllowsAdditional)
                         PortablePayloadImportReply("migration-ready", null)
                     } catch (_: RuntimeException) {
                         entries.forEach { it.destroy() }; PortablePayloadImportReply("failed", null)
@@ -1048,18 +1062,25 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
     }
 
     /** Accumulates only matching export parts and never commits a partial batch. */
-    internal fun MainActivity.addMigrationQRCode(contents: String?) {
+    internal fun MainActivity.addMigrationQRCode(contents: String?, allowAdditional: Boolean = false) {
         val epoch = VaultSession.generation()
         val key = VaultSession.getKey()
         var ready: ArrayList<Entry>? = null
+        var readyAllowsAdditional = false
         var ownedCollector = migrationCollector
         val flow = PortablePayloadImportController()
+        flow.strings = com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings(
+            payloadDuplicatePart = getString(R.string.google_import_already_scanned),
+            payloadDifferentExport = getString(R.string.google_import_wrong_batch),
+            payloadExpectedMigration = getString(R.string.google_import_expected_qr))
         val port = object : PortablePayloadImportPort {
             override fun payloadContext() = PortablePayloadImportContext(VaultSession.generation(),
                 !isFinishing() && key != null && VaultSession.isCurrent(epoch) && VaultSession.getKey() === key && adapter?.encryptionKey === key)
             override fun executePayload(request: PortablePayloadImportRequest): PortablePayloadImportReply {
                 val text = request.takePayload() ?: return PortablePayloadImportReply("failed", null)
-                return readMigrationPart(text, request.generation) { ready = it }.also { it.collecting = migrationCollector != null; ownedCollector = migrationCollector }
+                return readMigrationPart(text, request.generation, request.allowAdditional) { entries, allowsAdditional ->
+                    ready = entries; readyAllowsAdditional = allowsAdditional
+                }.also { it.collecting = migrationCollector != null; ownedCollector = migrationCollector }
             }
             override fun confirmPayloadMigration(generation: Long) =
                 PortablePayloadImportReply(if (generation == epoch && ready != null) "migration-confirmation" else "failed", null)
@@ -1068,10 +1089,10 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
                 if (migrationCollector === ownedCollector) dismissMigrationImport()
             }
         }
-        val completion = flow.submit(port, contents.orEmpty(), false)
+        val completion = flow.submit(port, contents.orEmpty(), allowAdditional)
         val entries = ready; ready = null
         if (!completion.accepted) entries?.forEach { it.destroy() }
-        else if (completion.closeSurface && entries != null) try { showMigrationConfirmation(entries, epoch) } catch (_: RuntimeException) {
+        else if (completion.closeSurface && entries != null) try { showMigrationConfirmation(entries, epoch, readyAllowsAdditional) } catch (_: RuntimeException) {
             entries.forEach { it.destroy() }; showVaultFeedback(R.string.google_import_invalid, epoch)
         }
         else if (migrationCollector != null) showMigrationProgress(feedbackText = completion.message)
@@ -1145,7 +1166,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
 
 
     /** Owns the complete batch until confirmation, dismissal, activity destruction or lock. */
-    internal fun MainActivity.showMigrationConfirmation(entries: ArrayList<Entry>, epoch: Long) {
+    internal fun MainActivity.showMigrationConfirmation(entries: ArrayList<Entry>, epoch: Long, allowAdditional: Boolean = false) {
         synchronized(VaultSession.MutationLock) {
             val key = VaultSession.getKey()
             if (isFinishing() || !VaultSession.isCurrent(epoch) || key == null || adapter?.encryptionKey !== key) {
@@ -1155,7 +1176,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
             val previous = activeMigrationDialog
             activeMigrationDialog = null
             previous?.dismiss()
-            val pending = PendingMigrationImport(entries, epoch)
+            val pending = PendingMigrationImport(entries, epoch, allowAdditional)
             try {
                 lateinit var dialog: DeleteConfirmationComposeView
                 dialog = DeleteConfirmationComposeView(this,
@@ -1171,18 +1192,32 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
                             val confirmed = pending.take(VaultSession.generation(), authorized)
                             if (confirmed != null && currentAdapter != null) {
                                 try {
-                                    val outcome = currentAdapter.importEntries(confirmed)
+                                    val issuerSelection = MigrationDuplicateIssuerPolicy().plan(
+                                        existingIssuers = currentAdapter.getEntries().map { it.getIssuer() },
+                                        importedIssuers = confirmed.map { it.getIssuer() },
+                                        allowAdditional = pending.allowAdditional)
+                                    val acceptedIndices = issuerSelection.acceptedIndices.toSet()
+                                    val accepted = ArrayList<Entry>(acceptedIndices.size)
+                                    confirmed.forEachIndexed { index, entry ->
+                                        if (index in acceptedIndices) accepted.add(entry) else entry.destroy()
+                                    }
+                                    val outcome = try { currentAdapter.importEntries(accepted) }
+                                    finally { accepted.forEach { if (!currentAdapter.retainsEntry(it)) it.destroy() } }
                                     if (outcome == null) {
                                         showVaultFeedback(R.string.google_import_save_failed, epoch)
                                     } else {
                                         refreshEntryProjection()
                                         showVaultFeedback(getString(R.string.google_import_finished,
-                                            outcome.added, outcome.skipped), epoch)
+                                            outcome.added, outcome.skipped + issuerSelection.skipped), epoch)
                                     }
                                 } catch (_: RuntimeException) {
+                                    confirmed.forEach { if (!currentAdapter.retainsEntry(it)) it.destroy() }
                                     showVaultFeedback(R.string.google_import_save_failed, epoch)
                                 }
+                            } else {
+                                confirmed?.forEach { it.destroy() }
                             }
+                            migrationScanAllowAdditional = null
                         }
                         pending.close()
                         if (pendingMigrationImport === pending) pendingMigrationImport = null
@@ -1214,6 +1249,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
     /** Clears every owned account before a dialog can deliver a delayed callback. */
     internal fun MainActivity.dismissMigrationImport() {
         awaitingMigrationQr = false
+        migrationScanAllowAdditional = null
         migrationCollector?.close()
         migrationCollector = null
         pendingMigrationImport?.close()

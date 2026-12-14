@@ -102,11 +102,11 @@
     <string name="google_import_title">Google Authenticator import</string>
     <string name="google_import_progress">Scanned %1$d of %2$d QR codes. Scan or choose the next code from the same export.</string>
     <string name="google_import_confirm">Import %1$d accounts from this export?</string>
-    <string name="google_import_duplicate_notice">Only import an export you trust. Accounts with matching OTP settings, names, and issuers will be skipped. Other accounts with an existing issuer will be added if you continue.</string>
+    <string name="google_import_duplicate_notice">Only import an export you trust. Exact duplicates are skipped. Additional accounts with an issuer already used in the vault or this export follow the option selected before collecting this batch.</string>
     <string name="google_import_unnamed">Unnamed account</string>
     <string name="google_import_more">and %1$d more</string>
     <string name="google_import_button">Import accounts</string>
-    <string name="google_import_finished">Imported %1$d accounts; skipped %2$d identical accounts.</string>
+    <string name="google_import_finished">Imported %1$d accounts; skipped %2$d duplicate accounts.</string>
     <string name="google_import_invalid">Invalid Google Authenticator export. No accounts from this code were imported.</string>
     <string name="google_import_unsupported">This export contains an unsupported version, field, account type, algorithm, or digit count. No accounts from this code were imported.</string>
     <string name="google_import_expected_qr">Choose another QR code from the same Google Authenticator export.</string>

@@ -89,7 +89,7 @@ class EntryListPresentation(private val source: EntryList) {
     }
 
     @Synchronized fun canDrag(): Boolean {
-        return sortMode == Constants.SortMode.UNSORTED && searchQuery.isEmpty() &&
+        return sortMode == Constants.SortMode.UNSORTED && searchQuery.isBlank() &&
             source.getEntries().filter { matches(it, category) } == displayed
     }
 
@@ -133,7 +133,7 @@ class EntryListPresentation(private val source: EntryList) {
         synchronized(result) {
             if (result.owner !== this || result.revision != revision || result.entries == null ||
                     result.query != searchQuery ||
-                    (searchQuery.isNotEmpty() && result.includes != searchIncludes)) {
+                    (searchQuery.isNotBlank() && result.includes != searchIncludes)) {
                 result.close()
                 return false
             }
