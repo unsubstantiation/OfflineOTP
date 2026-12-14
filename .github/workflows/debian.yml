@@ -63,9 +63,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle :desktop-compose:packageDesktop
+          mkdir -p reports/debian
+          ./gradlew --no-daemon --console=plain --stacktrace --init-script gradle/ci-maven-mirror.init.gradle :desktop-compose:packageDesktop 2>&1 | tee reports/debian/build.log
           test -x desktop-compose/build/release/OfflineOTP/bin/OfflineOTP
           cmp desktop/src/main/resources/offlineotp.png desktop-compose/build/release/OfflineOTP/lib/OfflineOTP.png
+
+      - name: Report desktop build errors
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/debian/build.log errors
+
+      - name: Report desktop build cause
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/debian/build.log cause
+
+      - name: Report desktop build tail
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/debian/build.log tail
 
       - name: Archive app image and checksum
         shell: bash

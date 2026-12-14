@@ -12,13 +12,11 @@ enum SharedSshBoss {
     }
     private static func clear(_ bytes: KotlinByteArray) { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
     static func needsSessionMasterKey(_ data: Data) -> Bool {
-        guard !data.isEmpty, data.count <= InputPolicy.maxDocumentBytes else { return false }
-        let input = bytes(data); defer { clear(input) }
-        return SshBossInterchangeCodec().needsMasterKey(bytes: input)
+        return false
     }
     static func importDocument(_ data: Data, password: String? = nil, masterKeyData: Data? = nil) throws -> String {
-        guard !data.isEmpty, data.count <= InputPolicy.maxDocumentBytes,
-              masterKeyData.map({ $0.count <= 4096 }) ?? true else { throw Failure.invalidFormat }
+        guard !data.isEmpty, data.count <= InputPolicy.maxDocumentBytes + 63,
+              masterKeyData == nil else { throw Failure.invalidFormat }
         let input = bytes(data); let master = masterKeyData.map(bytes)
         defer { clear(input); if let master { clear(master) } }
         let result = IosSshBossEngine().importFile(bytes: input, password: password, masterKey: master)

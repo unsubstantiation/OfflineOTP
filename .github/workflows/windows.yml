@@ -46,11 +46,28 @@ jobs:
       - name: Build Windows app image
         shell: pwsh
         run: |
-          .\gradlew.bat --no-daemon --init-script gradle/ci-maven-mirror.init.gradle :desktop-compose:packageDesktop
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force reports/windows | Out-Null
+          .\gradlew.bat --no-daemon --console=plain --stacktrace --init-script gradle/ci-maven-mirror.init.gradle :desktop-compose:packageDesktop 2>&1 | Tee-Object -FilePath reports/windows/build.log
+          $buildExit = $LASTEXITCODE
+          if ($buildExit -ne 0) { exit $buildExit }
           if (-not (Test-Path 'desktop-compose/build/release/OfflineOTP/OfflineOTP.exe' -PathType Leaf)) {
             throw 'jpackage did not produce the Windows launcher'
           }
+
+      - name: Report desktop build errors
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/windows/build.log errors
+
+      - name: Report desktop build cause
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/windows/build.log cause
+
+      - name: Report desktop build tail
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/windows/build.log tail
 
       - name: Archive app image
         shell: pwsh

@@ -152,7 +152,7 @@ class VaultProtocol {
         const val MAX_PLAINTEXT_BYTES = MAX_DOCUMENT_BYTES - OVERHEAD_BYTES
         private val VAULT_MAGIC = byteArrayOf(79, 84, 80, 86, 76, 84, 13, 10)
         private val BACKUP_MAGIC = byteArrayOf(79, 79, 84, 80)
-        private val SSHBOSS_MAGIC = "SSHBVLT2".encodeToByteArray()
+        private val SSHBOSS_MAGIC = "sshboss-".encodeToByteArray()
         private fun starts(bytes: ByteArray, magic: ByteArray) = bytes.size >= magic.size && magic.indices.all { bytes[it] == magic[it] }
         private fun intAt(bytes: ByteArray, offset: Int): Int = (0..3).fold(0) { value, i -> (value shl 8) or (bytes[offset + i].toInt() and 255) }
         private fun putInt(bytes: ByteArray, offset: Int, value: Int) { for (i in 0..3) bytes[offset + i] = (value ushr (24 - i * 8)).toByte() }

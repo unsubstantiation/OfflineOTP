@@ -9,7 +9,7 @@ data class PortableSurfaceRendererStrings(
     val relockOnBackground: String,
     val biometricPasswordNote: String = "Enter the vault password to turn this on.",
     val dontShowAgain: String = "Don't show this message again",
-    val backupPasswordOrKey: String = "Backup password or base64 sessions.key",
+    val backupPasswordOrKey: String = "Backup password",
     val resetArtwork: String = "Reset to Default"
 ) {
     companion object {

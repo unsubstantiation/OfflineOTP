@@ -24,10 +24,21 @@ class AppleSshBossTest {
             assertNull(first.error); assertNull(second.error)
             val firstBytes = checkNotNull(first.bytes)
             assertFalse(firstBytes.contentEquals(checkNotNull(second.bytes)))
-            val restored = engine.importFile(firstBytes, "export-password", null)
-            assertNull(restored.error); assertEquals(source, restored.json)
-            val tampered = firstBytes.copyOf(); tampered[tampered.lastIndex] = (tampered.last().toInt() xor 1).toByte()
-            assertEquals("AUTHENTICATION", engine.importFile(tampered, "export-password", null).error)
+            // Export is the separate credential interchange, not a current portable backup.
+            assertEquals("INVALID_FORMAT", engine.importFile(firstBytes, "export-password", null).error)
         } finally { first.destroy(); second.destroy() }
     }
+    @Test fun currentBackupAuthenticatesFullHeaderAndImportsOnlySelectedCategories() {
+        val wire = InterchangeEncoding.unbase64(SshBossBackupVectors.encrypted)
+        val engine = IosSshBossEngine()
+        val result = engine.importFile(wire, SshBossBackupVectors.password, null)
+        assertNull(result.error); assertNotNull(result.json)
+        assertEquals(SshBossCategoryDocument().decode(SshBossBackupVectors.document), result.json)
+        assertEquals("AUTHENTICATION", engine.importFile(wire, "wrong-password", null).error)
+        for (offset in listOf(8, 19, 35, 47, wire.lastIndex)) {
+            val changed = wire.copyOf(); changed[offset] = (changed[offset].toInt() xor 1).toByte()
+            assertEquals("AUTHENTICATION", engine.importFile(changed, SshBossBackupVectors.password, null).error)
+        }
+    }
+
 }

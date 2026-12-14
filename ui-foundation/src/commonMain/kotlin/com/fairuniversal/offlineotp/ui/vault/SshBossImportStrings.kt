@@ -13,8 +13,8 @@ package com.fairuniversal.offlineotp.ui.vault
  */
 data class SshBossImportStrings(
     val title: String = "Import SSHBoss Key/Sessions",
-    val secretLabel: String = "Vault password (blank for unencrypted backups)",
-    val note: String = "Read an SSHBoss Key/Session export (maximum 16 MiB). Source and key files remain unchanged.",
+    val secretLabel: String = "Backup password",
+    val note: String = "Read a current encrypted SSHBoss backup. Only sessions and SSH keys are imported; host keys, presets, bookmarks and application settings are ignored. The source file remains unchanged.",
 
     val keySelected: String = "Session master-key file selected.",
     val keyPrompt: String = "Select sessions.key if this session file needs an external master key.",
@@ -27,7 +27,7 @@ data class SshBossImportStrings(
             "No current entries are replaced."
     },
 
-    val readFailed: String = "Could not read the file. Check the password, key file, format and size. Re-enter the password to retry.",
+    val readFailed: String = "Could not read the file. Check the backup password, format and size. Re-enter the password to retry.",
     val saveFailed: String = "Could not save the selected entries. Check vault capacity and storage, then retry or cancel.",
 
     val readAction: String = "Read file",
