@@ -11,7 +11,7 @@ data class VaultSshBossStrings(
     val importTitle: String = "Import SSHBoss Key/Sessions",
     val importIntro: String = "Choose keys and sessions. Select referenced keys too if the session needs " +
         "them. Imports merge; existing entries are not replaced.",
-    val password: String = "Backup password or base64 sessions.key",
+    val password: String = "Backup password",
     val masterKey: String = "Master key file",
     val keySelected: String = "Key selected",
     val readFile: String = "Read file",

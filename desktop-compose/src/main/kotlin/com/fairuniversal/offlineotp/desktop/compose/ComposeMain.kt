@@ -1305,20 +1305,14 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     }
     val sshBossRequest = sshBossImporter.pending
     if (sshBossRequest != null) {
-        var keyFile by remember(sshBossRequest) { mutableStateOf<java.io.File?>(null) }
         ImportSurfaceContent(ImportSurface.SshBoss(inputKey = sshBossRequest, busy = sshBossRequest.busy,
-            count = sshBossRequest.count, failed = sshBossRequest.failed, keySelected = keyFile != null,
-            onChooseKey = {
-                if (lifetime.checkActive() && sshBossImporter.pending === sshBossRequest) {
-                    selectFile(FilePickerPurpose.OPEN_SSHBOSS_KEY, { DesktopSavePicker.openSshBossKey(window) },
-                        { sshBossImporter.pending === sshBossRequest }) { keyFile = it }
-                }
-            }, onClearKey = { keyFile = null },
-            onRead = { password -> sshBossImporter.submit(sshBossRequest, DesktopSshBossImport.Input(password, keyFile), lifetime::checkActive) },
+            count = sshBossRequest.count, failed = sshBossRequest.failed, keySelected = false,
+            onChooseKey = {}, onClearKey = {}, allowKeyFileSelection = false,
+            onRead = { password -> sshBossImporter.submit(sshBossRequest, DesktopSshBossImport.Input(password), lifetime::checkActive) },
             choices = sshBossRequest.choiceLabels,
             onConfirm = { selected ->
                 if (sshBossImporter.confirmSelected(sshBossRequest, selected, lifetime::checkActive)) revision++
-            }, onDismiss = { keyFile = null; sshBossImporter.dismiss(sshBossRequest) }))
+            }, onDismiss = { sshBossImporter.dismiss(sshBossRequest) }))
     }
     sshBossImporter.importedCount?.let { count ->
         val noticeIdentity = sshBossImporter.noticeIdentity

@@ -41,7 +41,7 @@ object SshBossCredentials {
     const val NONCE_BYTES = 12
     const val GCM_TAG_BYTES = 16
     const val MIN_VAULT_BYTES = 8 + SALT_BYTES + NONCE_BYTES + GCM_TAG_BYTES
-    const val MAX_FILE_BYTES = BoundedInputReader.MAX_DOCUMENT_BYTES
+    const val MAX_FILE_BYTES = com.fairuniversal.offlineotp.domain.SshBossBackupReader.MAX_FILE_BYTES
 
     const val SESSION_JSON_COLUMN = "sshboss_session_json"
     const val SSH_KEY_LABEL_COLUMN = "sshboss_ssh_key_label"
@@ -61,13 +61,7 @@ object SshBossCredentials {
     @JvmStatic
     fun needsSessionMasterKey(bytes: ByteArray?): Boolean = SshBossVault.needsSessionMasterKey(bytes)
 
-    /**
-     * Imports an `SSHBVLT2` vault, a `BackupBundle` JSON or a `sessions.ini` into entries.
-     *
-     * @param password the vault password for `SSHBVLT2`/encrypted-tunnel content
-     * @param masterKeyBytes an explicit 32-byte `sessions.key` for `sshboss1$` secrets; used when
-     *   the document does not carry `sessions_key_b64`
-     */
+    /** Imports current encrypted schema-1 category backups; an external master key is rejected. */
     @JvmStatic
     @JvmOverloads
     @Throws(GeneralSecurityException::class)
@@ -78,7 +72,7 @@ object SshBossCredentials {
     ): ArrayList<Entry> = SshBossVault.importBytes(bytes, password, masterKeyBytes)
 
     /**
-     * Opens a SSHBoss `SSHBVLT2` encrypted credential vault and returns its serialized
+     * Opens a current SSHBoss encrypted category backup and returns its serialized
      * `VaultJson` string (used so [EncryptedBackupCodec.open] can also restore SSHBoss `.json.aes`
      * exports seamlessly).
      */
@@ -87,7 +81,7 @@ object SshBossCredentials {
     fun openVaultToJson(bytes: ByteArray, password: String): String = SshBossVault.openVaultToJson(bytes, password)
 
     /**
-     * Decrypts and validates a SSHBoss `SSHBVLT2` encrypted credential vault, enriching paired
+     * Decrypts and validates a current SSHBoss category backup, enriching paired
      * `SSH_KEY` entries with their session/jump-host login password and connection host so both
      * the SSH Keys tab and the Passwords tab carry complete, usable credentials.
      */

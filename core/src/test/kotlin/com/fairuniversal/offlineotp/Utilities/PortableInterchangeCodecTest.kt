@@ -140,8 +140,8 @@ unknown=keep\q
     }
     @Test fun sshBossRefusesWrongFamilyTruncatedFramingAndMalformedBundles() {
         val policy = CredentialDocumentCodec()
-        assertTrue(policy.encryptedSshBoss("SSHBVLT2".encodeToByteArray(), 52))
-        assertFalse(policy.encryptedSshBoss("SSHBVLT2".encodeToByteArray(), 51))
+        assertTrue(policy.encryptedSshBoss("sshboss-".encodeToByteArray(), 63))
+        assertFalse(policy.encryptedSshBoss("sshboss-".encodeToByteArray(), 62))
         assertFalse(policy.encryptedSshBoss("SSHBOSSVLT1".encodeToByteArray(), 100))
         assertNull(policy.sshBoss("[]", false)); assertNull(policy.sshBoss("""[{"type":"SSH_KEY","label":"bad","secret":"AAAA"}]""", false))
         assertNull(policy.sshBoss("""{"version":2,"sessions_ini":"[x]"}""", true))

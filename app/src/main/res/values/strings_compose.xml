@@ -260,15 +260,15 @@
     <string name="compose_uri_import_close_batch">Close / cancel batch</string>
     <!-- The shared SSHBoss import prompt (`SshBossImportStrings`), and the first shared `Cancel`. -->
     <string name="compose_sshboss_import_title">Import SSHBoss Key/Sessions</string>
-    <string name="compose_sshboss_import_secret_label">Vault password (blank for unencrypted backups)</string>
-    <string name="compose_sshboss_import_note">Read an SSHBoss Key/Session export (maximum 16 MiB). Source and key files remain unchanged.</string>
+    <string name="compose_sshboss_import_secret_label">Backup password</string>
+    <string name="compose_sshboss_import_note">Read a current encrypted SSHBoss backup. Only sessions and SSH keys are imported; host keys, presets, bookmarks and application settings are ignored. The source file remains unchanged.</string>
     <string name="compose_sshboss_import_key_selected">Session master-key file selected.</string>
     <string name="compose_sshboss_import_key_prompt">Select sessions.key if this session file needs an external master key.</string>
     <string name="compose_sshboss_import_choose_key">Choose sessions.key</string>
     <string name="compose_sshboss_import_clear_key">Clear key selection</string>
     <string name="compose_sshboss_import_reading">Reading SSHBoss credentials…</string>
     <string name="compose_sshboss_import_ready">%1$d entries ready. Import merges them into the current vault; identical entries are skipped. No current entries are replaced.</string>
-    <string name="compose_sshboss_import_read_failed">Could not read the file. Check the password, key file, format and size. Re-enter the password to retry.</string>
+    <string name="compose_sshboss_import_read_failed">Could not read the file. Check the backup password, format and size. Re-enter the password to retry.</string>
     <string name="compose_sshboss_import_save_failed">Could not save the selected entries. Check vault capacity and storage, then retry or cancel.</string>
     <string name="compose_sshboss_import_read_action">Read file</string>
     <string name="compose_sshboss_import_import_action">Import</string>

@@ -1619,10 +1619,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         var decoded = false
         if let password = request.takePassword(), active && foreground && store.isUnlocked && request.authority == Int64(store.generation) {
             let typedPassword = password.isEmpty ? nil : password
-            let masterKey: Data? = SharedSshBoss.needsSessionMasterKey(sshBossPendingData)
-                ? (!sshBossMasterKeyData.isEmpty ? sshBossMasterKeyData : typedPassword.map { Data($0.utf8) }) : nil
             do {
-                candidates = try SharedSshBoss.importData(sshBossPendingData, password: typedPassword, masterKeyData: masterKey)
+                candidates = try SharedSshBoss.importData(sshBossPendingData, password: typedPassword)
                 decoded = true
             } catch { /* Common controller publishes a sanitized decode error. */ }
         }

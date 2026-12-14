@@ -19,14 +19,10 @@ class DesktopSshBossImport(
         private fun readCredentials(source: File, input: Input): ArrayList<Entry> {
             require(input.password.length <= InputPolicy.MAX_TEXT_CHARS)
             val bytes = source.inputStream().use { BoundedInputReader.read(it, SshBossCredentials.MAX_FILE_BYTES) }
-            var key: ByteArray? = null
             try {
-                // Encrypted vaults carry their own KDF; never read an unrelated selected session key.
-                if (SshBossCredentials.needsSessionMasterKey(bytes)) {
-                    key = input.masterKeyFile?.inputStream()?.use { BoundedInputReader.read(it, 4096) }
-                }
-                return SshBossCredentials.importBytes(bytes, input.password.ifEmpty { null }, key)
-            } finally { bytes.fill(0); key?.fill(0) }
+                require(input.masterKeyFile == null) { "SSHBoss backups do not use a master-key file" }
+                return SshBossCredentials.importBytes(bytes, input.password)
+            } finally { bytes.fill(0) }
         }
     }
 }

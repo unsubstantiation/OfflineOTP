@@ -356,8 +356,24 @@ jobs:
           export ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS="$RELEASE_KEY_ALIAS"
           export ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD="$RELEASE_STORE_PASSWORD"
           export ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD="$RELEASE_KEY_PASSWORD"
-          ./gradlew --no-daemon --init-script gradle/ci-maven-mirror.init.gradle :app:assembleFdroidRelease :app:assemblePlayRelease \
-            -PRELEASE_STORE_FILE="$PWD/signing/OfflineOTP-release-keystore.jks"
+          mkdir -p reports/android-release
+          ./gradlew --no-daemon --console=plain --stacktrace --init-script gradle/ci-maven-mirror.init.gradle :app:assembleFdroidRelease :app:assemblePlayRelease \
+            -PRELEASE_STORE_FILE="$PWD/signing/OfflineOTP-release-keystore.jks" 2>&1 | tee reports/android-release/build.log
+
+      - name: Report release build errors
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/android-release/build.log errors
+
+      - name: Report release build cause
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/android-release/build.log cause
+
+      - name: Report release build tail
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/android-release/build.log tail
 
       - name: Verify APK signatures
         shell: bash

@@ -548,29 +548,14 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
             showVaultFeedback(R.string.sshboss_import_failed, promptGeneration)
             return
         }
-        if (SshBossCredentials.isEncryptedVault(bytes)) {
-            promptSshBossSecret(bytes, R.string.sshboss_backup_password) { secretText ->
-                if (!VaultSession.isCurrent(promptGeneration) || VaultSession.getKey() == null) return@promptSshBossSecret
-                finishSshBossImport(SshBossCredentials.importBytes(bytes, password = secretText), promptGeneration)
-            }
-        } else if (SshBossCredentials.needsSessionMasterKey(bytes)) {
-            promptSshBossSecret(bytes, R.string.sshboss_master_key_prompt) { keyText ->
-                if (!VaultSession.isCurrent(promptGeneration) || VaultSession.getKey() == null) return@promptSshBossSecret
-                val keyBytes = keyText.toByteArray(java.nio.charset.StandardCharsets.US_ASCII)
-                try {
-                    finishSshBossImport(SshBossCredentials.importBytes(bytes, masterKeyBytes = keyBytes), promptGeneration)
-                } finally {
-                    keyBytes.fill(0)
-                }
-            }
-        } else {
-            try {
-                finishSshBossImport(SshBossCredentials.importBytes(bytes), promptGeneration)
-            } catch (_: Exception) {
-                showVaultFeedback(R.string.sshboss_import_failed, promptGeneration)
-            } finally {
-                bytes.fill(0)
-            }
+        if (!SshBossCredentials.isEncryptedVault(bytes)) {
+            bytes.fill(0)
+            showVaultFeedback(R.string.sshboss_import_failed, promptGeneration)
+            return
+        }
+        promptSshBossSecret(bytes, R.string.sshboss_backup_password) { secretText ->
+            if (!VaultSession.isCurrent(promptGeneration) || VaultSession.getKey() == null) return@promptSshBossSecret
+            finishSshBossImport(SshBossCredentials.importBytes(bytes, password = secretText), promptGeneration)
         }
     }
 

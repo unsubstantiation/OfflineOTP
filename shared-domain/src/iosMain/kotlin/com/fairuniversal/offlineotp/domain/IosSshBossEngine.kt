@@ -11,7 +11,7 @@ import kotlinx.cinterop.usePinned
 import platform.Security.SecRandomCopyBytes
 import platform.Security.kSecRandomDefault
 
-internal class AppleSshBossCrypto : SshBossCrypto {
+internal class AppleSshBossCrypto : SshBossCrypto, SshBossBackupCrypto {
     override fun derive(password: String, salt: ByteArray): ByteArray =
         PortableArgon2id().deriveFromPassword(password, salt, 65536, 3, 1, 32)
     override fun open(key: ByteArray, nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray =
@@ -25,7 +25,8 @@ internal class AppleSshBossCrypto : SshBossCrypto {
 
 class IosSshBossEngine {
     private val transport = SshBossTransport(AppleSshBossCrypto())
-    fun importFile(bytes: ByteArray, password: String?, masterKey: ByteArray?): SshBossReply = transport.importFile(bytes, password, masterKey)
+    fun importFile(bytes: ByteArray, password: String?, masterKey: ByteArray?): SshBossReply =
+        if (masterKey != null) SshBossReply(null, "INVALID_FORMAT") else SshBossBackupReader(AppleSshBossCrypto()).open(bytes, password)
     fun exportFile(document: String, password: String?): SshBossBinaryReply {
         if (password == null) return transport.exportFile(document, null, null, null)
         val salt = ByteArray(16); val nonce = ByteArray(12)

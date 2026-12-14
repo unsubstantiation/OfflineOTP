@@ -27,7 +27,7 @@ class CredentialDocumentCodec {
         }
         root.json()
     } catch (_: Exception) { null }
-    fun encryptedSshBoss(prefix: ByteArray, totalBytes: Int): Boolean = totalBytes in 52..EntryDocumentCodec.MAX_BYTES &&
-        prefix.size >= 8 && prefix.take(8) == "SSHBVLT2".encodeToByteArray().toList()
+    fun encryptedSshBoss(prefix: ByteArray, totalBytes: Int): Boolean = totalBytes in 63..SshBossBackupReader.MAX_FILE_BYTES &&
+        prefix.size >= 8 && prefix.take(8) == "sshboss-".encodeToByteArray().toList()
     override fun toString() = "CredentialDocumentCodec(redacted)"
 }

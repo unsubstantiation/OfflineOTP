@@ -72,4 +72,23 @@ class SshBossTransportTest {
         assertContentEquals(ByteArray(16) { it.toByte() }, salt); assertContentEquals(ByteArray(12) { (it + 16).toByte() }, nonce)
         crypto.assertWiped()
     }
+    @Test fun currentBackupIndependentArgonAndAesGcmVectorAuthenticatesFullHeader() {
+        val primitive = JcaCrypto()
+        val reader = SshBossBackupReader(object : SshBossBackupCrypto {
+            override fun derive(password: String, salt: ByteArray): ByteArray =
+                PortableArgon2id().deriveFromPassword(password, salt, 65536, 3, 1, 32)
+            override fun open(key: ByteArray, nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray =
+                primitive.open(key, nonce, ciphertext, aad)
+        })
+        val wire = InterchangeEncoding.unbase64(SshBossBackupVectors.encrypted)
+        val result = reader.open(wire, SshBossBackupVectors.password)
+        assertNull(result.error)
+        assertEquals(SshBossCategoryDocument().decode(SshBossBackupVectors.document), result.json)
+        primitive.assertWiped()
+        for (offset in listOf(8, 19, 35, 47, wire.lastIndex)) {
+            val changed = wire.copyOf(); changed[offset] = (changed[offset].toInt() xor 1).toByte()
+            assertEquals("AUTHENTICATION", reader.open(changed, SshBossBackupVectors.password).error)
+        }
+    }
+
 }

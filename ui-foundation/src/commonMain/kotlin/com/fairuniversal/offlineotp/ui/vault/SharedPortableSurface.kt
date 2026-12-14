@@ -675,7 +675,7 @@ fun RenderSharedSurface(
                 onDismiss = onDismiss,
                 choices = choiceRows.map { it.title },
                 secretLabel = strings.backupPasswordOrKey,
-                allowKeyFileSelection = true
+                allowKeyFileSelection = false
             ))
         }
         "uriImport" -> {
