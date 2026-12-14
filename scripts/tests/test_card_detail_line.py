@@ -31,7 +31,7 @@ class CardDetailLineGuardTest(unittest.TestCase):
             "fun sshContent(publicKey: String): String = publicKey.lineSequence().firstOrNull().orEmpty()",
             "fun emailContent(address: String, name: String): String = address.ifBlank { name }",
             "fun passwordContent(url: String, host: String, site: String, columns: String): String",
-            "fun archiveContent(bytes: Int): String = PortableCardStrings.current.archive(bytes)",
+            "fun archiveContentWithStrings(bytes: Int, strings: PortableCardStrings): String = strings.archive(bytes)",
         ):
             self.assertIn(signature, text)
         # Every argument is a string or a count: no entry type, list or map reaches the shared rule.
@@ -56,7 +56,7 @@ class CardDetailLineGuardTest(unittest.TestCase):
         self.assertIn("PortableCardDetail.shared.sshContent(", text)
         self.assertIn("PortableCardDetail.shared.passwordContent(", text)
         self.assertIn("PortableCardDetail.shared.emailContent(", text)
-        self.assertIn("PortableCardDetail.shared.archiveContent(", text)
+        self.assertIn("PortableCardDetail.shared.archiveContentWithStrings(", text)
         # The four answers that differed: no whole-key return, no URL-only site, no address-only mail,
         # no "revealed SSH key" gate that drops the hidden label.
         self.assertNotIn('case .sshKey: return (try? entry.sshKeys().publicKey) ?? ""', text)

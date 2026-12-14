@@ -303,10 +303,7 @@ class VaultController(private val vault: PasswordVault) {
 
     /** Commit the common card-display form as one atomic preferences transaction. */
     fun trySaveCardDisplaySelection(selection: com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection): Boolean {
-        if (selection.labelSizeSp != 0 && selection.labelSizeSp !in 12..24 ||
-            selection.thumbnailSizeDp != 0 && selection.thumbnailSizeDp !in 20..96 ||
-            selection.tapToRevealTimeoutSeconds != 0 && selection.tapToRevealTimeoutSeconds !in 5..600 ||
-            selection.tokenGroupSize != null && selection.tokenGroupSize !in listOf(0, 2, 3)) return false
+        if (!com.fairuniversal.offlineotp.ui.portable.CardDisplayFields.valid(selection, allowDefaultGrouping = true)) return false
         return try {
             val settings = vault.preferences as? com.fairuniversal.offlineotp.desktop.storage.DesktopSettings ?: return false
             // A stored gesture this host cannot perform (the phone copies in the background or sends

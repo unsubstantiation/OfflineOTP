@@ -60,7 +60,9 @@ class CodeGroupingGuardTest(unittest.TestCase):
         settings = SETTINGS.read_text()
         self.assertIn("?.takeIf { it == 0 || it == 2 || it == 3 } ?: 3", settings)
         store = APPLE_STORE.read_text()
-        self.assertIn("guard let raw, [0, 2, 3].contains(raw) else { return 3 }", store)
+        self.assertIn("CardDisplayFields.shared.storedGroupSize(value: Int32(clamping: raw ?? 3))", store)
+        shared = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/CardDisplayFlow.kt").read_text()
+        self.assertIn("PortableCodeFormat.normalizeGroupSize(value)", shared)
         controller = DESKTOP_CONTROLLER.read_text()
         self.assertIn("raw.toIntOrNull()?.takeIf { it == 0 || it == 2 || it == 3 }", controller)
 
@@ -69,7 +71,7 @@ class CodeGroupingGuardTest(unittest.TestCase):
         resources = ANDROID_RES.read_text()
         self.assertIn('<string name="settings_default_split_group_size" translatable="false">3</string>',
                       resources)
-        self.assertIn("else { return 3 }", APPLE_STORE.read_text())
+        self.assertIn("storedGroupSize(value: Int32(clamping: raw ?? 3))", APPLE_STORE.read_text())
         self.assertIn("DEFAULT_GROUP_SIZE = 3", self.rule)
 
     def test_the_desktop_and_the_apple_host_call_the_rule(self):

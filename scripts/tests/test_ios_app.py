@@ -230,7 +230,9 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn("reloadInactivityLock()", batch)
         card_action = action.split('if surfaceKey == "cardLayout"', 1)[1].split('guard let request', 1)[0]
         self.assertLess(card_action.index("guard completion.accepted"), card_action.index("store.reloadInactivityLock()"))
-        self.assertIn('raw == "true" || raw == "false"', batch)
+        self.assertIn("VaultPreferenceSurfaces().cardChanges(draft: draft)", batch)
+        rules = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt").read_text()
+        self.assertIn('changes[field] !in setOf("true", "false")', rules)
         desktop = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control"
         self.assertIn("settings.putAll(mapOf(", (desktop / "VaultController.kt").read_text())
         self.assertIn("override fun persist(selection: PortableCardDisplaySelection) = authorized() && writeSelection(selection)", (desktop / "DesktopLayoutSettings.kt").read_text())
@@ -913,7 +915,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("fun spoken(code: String): String", code)
         self.assertIn('code.toCharArray().joinToString(" ")', code)
         self.assertIn("fun remainingDescription(seconds: Int?): String", code)
-        self.assertIn("PortableCardStrings.current.secondsLeft(it)", code)
+        self.assertIn("strings.secondsLeft(it)", code)
         # The words themselves are the card catalogue's now, singular and plural in one function.
         card = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt").read_text()
         self.assertIn('val secondsLeft: (Int) -> String', card)

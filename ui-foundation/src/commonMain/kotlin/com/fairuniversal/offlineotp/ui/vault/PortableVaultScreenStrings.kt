@@ -40,3 +40,16 @@ data class PortableVaultScreenStrings(
     val toolsDescription: String = "Tools and settings",
     val clearDescription: String = "Clear the search"
 )
+
+/** Resolve only labels with existing translations; keep unmatched accessibility wording intact. */
+object PortableVaultScreenWording {
+    fun of(locale: String?): PortableVaultScreenStrings {
+        val defaults = PortableVaultScreenStrings()
+        fun t(key: String, fallback: String) =
+            com.fairuniversal.offlineotp.ui.portable.ComposeLocales.of(locale, key) ?: fallback
+        val add = t("button_add", defaults.add)
+        return defaults.copy(add = add, addEntryLabel = if (add == defaults.add) defaults.addEntryLabel else "+ $add",
+            sort = t("menu_main_sort", defaults.sort),
+            settings = t("menu_main_settings", defaults.settings))
+    }
+}

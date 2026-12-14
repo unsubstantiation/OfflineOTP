@@ -9,7 +9,6 @@ class VaultLocalizedWording internal constructor(
     fun assignController(to: PortableVaultController): PortableVaultController {
         to.strings = controller
         to.surfaceStrings = surface
-        PortableCardStrings.current = surface.card
         return to
     }
     fun assignPreferences(to: VaultPreferenceSurfaces): VaultPreferenceSurfaces = to.also { it.strings = surface.preferences }
@@ -50,6 +49,8 @@ object VaultWordingResolver {
             ),
             card = card.copy(
                 counter = t("compose_counter_label", card.counter),
+                pinRequired = t("compose_pin_required", card.pinRequired),
+                noCode = t("compose_no_code", card.noCode),
                 commandWord = { word -> when (word) {
                     VaultCardCommandWord.COPY_TOKEN -> t("button_card_copy", word.fallback)
                     VaultCardCommandWord.EDIT -> t("menu_popup_edit", word.fallback)

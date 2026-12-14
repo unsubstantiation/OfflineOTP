@@ -9,10 +9,7 @@ package com.fairuniversal.offlineotp.ui.portable
  * defaults are the English those files used to spell, so a host that assigns nothing renders what it
  * rendered before.
  *
- * [current] is the module-scoped switch, because the three objects above are stateless helpers with no
- * instance for a host to hold. It is assigned once, on the presentation thread, before any card is
- * built — the same discipline the surface `var strings` properties follow. A caller that would rather
- * not touch it can pass a value down instead: [portableCardContent] takes this type as a parameter.
+ * Each presentation receives a value explicitly; no session or locale mutates a global switch.
  *
  * The descriptions are functions because the entry's name goes inside them, and a language decides
  * where. What is not here: command keys (`"copy"`, `"reveal"`), the codes the host sends back, and
@@ -38,9 +35,4 @@ data class PortableCardStrings(
     val revealDescription: (String) -> String = { title -> "Show or hide the code for $title" },
     /** Command identities remain untranslated; only the labels passed to the renderer change. */
     val commandWord: (VaultCardCommandWord) -> String = { it.fallback },
-) {
-    companion object {
-        /** Assigned once by a host, on the presentation thread, before any card is built. */
-        var current: PortableCardStrings = PortableCardStrings()
-    }
-}
+)

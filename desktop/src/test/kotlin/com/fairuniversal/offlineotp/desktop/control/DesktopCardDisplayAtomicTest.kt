@@ -25,6 +25,8 @@ class DesktopCardDisplayAtomicTest {
             val before = file.readBytes()
             assertFalse(controller.trySaveCardDisplaySelection(selection().copy(labelSizeSp = 99)))
             assertFalse(controller.trySaveCardDisplaySelection(selection().copy(tokenGroupSize = 4)))
+            assertFalse(controller.trySaveCardDisplaySelection(selection().copy(thumbnailSizeDp = 97)))
+            assertFalse(controller.trySaveCardDisplaySelection(selection().copy(tapToRevealTimeoutSeconds = 601)))
             assertTrue(before.contentEquals(file.readBytes()))
             val reopened = VaultController(DesktopStorage.open(dir))
             assertEquals(20, reopened.savedLabelSizeSp()); assertEquals(48, reopened.savedThumbnailSizeDp())

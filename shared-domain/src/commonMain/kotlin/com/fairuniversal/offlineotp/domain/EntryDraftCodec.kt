@@ -139,7 +139,7 @@ class EntryDraftCodec {
                 secret.encodeToByteArray(throwOnInvalidSequence = true)
             }
             "MOTP" -> {
-                val cleaned = sanitize(secret)
+                val cleaned = EntryDraftEditPolicy.sanitizeSecret(kind, secret)
                 if (cleaned.isEmpty() || cleaned.length % 2 != 0 || cleaned.any { it !in "0123456789abcdefABCDEF" }) reject(EntryDraftFailure.INVALID_SECRET)
                 cleaned.encodeToByteArray(throwOnInvalidSequence = true)
             }
@@ -148,7 +148,7 @@ class EntryDraftCodec {
                 val timing = text("timing", "30").trim()
                 if (kind == "HOTP") counter = timing.toLongOrNull() ?: reject(EntryDraftFailure.COUNTER_NOT_A_NUMBER)
                 else period = timing.toIntOrNull() ?: reject(EntryDraftFailure.PERIOD_NOT_A_NUMBER)
-                try { InterchangeEncoding.unbase32(sanitize(secret)) }
+                try { InterchangeEncoding.unbase32(EntryDraftEditPolicy.sanitizeSecret(kind, secret)) }
                 catch (_: IllegalArgumentException) { reject(EntryDraftFailure.INVALID_SECRET) }
             }
         }
@@ -211,12 +211,6 @@ class EntryDraftCodec {
             if (password.isNotEmpty()) put("ssh_password", EntryText(password))
             if (port != 0) put("ssh_port", EntryNumber(port.toString()))
         }
-    }
-    // Unicode White_Space (the legacy iOS form's ICU \s set), explicit on every target.
-    private fun sanitize(secret: String): String = secret.filterNot {
-        it in '\u0009'..'\u000d' || it == ' ' || it == '\u0085' || it == '\u00a0' ||
-            it == '\u1680' || it in '\u2000'..'\u200a' || it == '\u2028' || it == '\u2029' ||
-            it == '\u202f' || it == '\u205f' || it == '\u3000'
     }
     private fun single(text: String): EntryRecord {
         val document = EntryDocumentCodec().decode(text).document ?: reject(EntryDraftFailure.INVALID_PARAMETERS)

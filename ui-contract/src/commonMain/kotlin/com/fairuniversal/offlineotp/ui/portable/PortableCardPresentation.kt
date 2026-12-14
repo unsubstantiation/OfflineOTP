@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /** Apple/portable frame adapter. No token computation, entry ownership, native service or Compose. */
 fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: PortableCardLayout,
-                        strings: PortableCardStrings = PortableCardStrings.current): VaultCardContent {
+                        strings: PortableCardStrings = PortableCardStrings()): VaultCardContent {
     val title = card.visibleTitle(state.hiddenTitleEnabled)
     val capabilities = buildSet {
         addAll(setOf(PortableCardCommands.COPY, PortableCardCommands.COPY_ACCOUNT, PortableCardCommands.COPY_PASSWORD,
@@ -51,7 +51,8 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
             metadataWarning = state.highlightExpiringTokens && card.isExpiring && card.revealed,
             revealedContent = card.visibleRevealedContent().ifEmpty { null }, isNote = card.isNote,
             counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }
-                ?.let { PortableCardText.counter(PortableCardText.COUNTER, it) }
+                ?.let { PortableCardText.counter(strings.counter, it) },
+            pinRequiredLabel = strings.pinRequired, noCodeLabel = strings.noCode
         ),
         code = code,
         interactions = VaultCardInteractionFacts(

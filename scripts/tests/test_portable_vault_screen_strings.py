@@ -69,10 +69,11 @@ class PortableVaultScreenStringsTest(unittest.TestCase):
         self.assertIn("strings: PortableVaultScreenStrings = PortableVaultScreenStrings()",
                       SCREEN.read_text(encoding="utf-8"))
 
-    def test_the_ios_host_takes_the_defaults_for_now(self):
+    def test_the_ios_host_passes_resolved_instance_wording(self):
         host = IOS_HOST.read_text(encoding="utf-8")
         self.assertIn("PortableVaultScreen(", host)
-        self.assertNotIn("PortableVaultScreenStrings(", host)
+        self.assertIn("PortableVaultScreenWording.of(locale)", host)
+        self.assertIn("strings = screenStrings, cardStrings = cardStrings", host)
 
 
 if __name__ == "__main__":

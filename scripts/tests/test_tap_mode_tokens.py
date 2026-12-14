@@ -98,11 +98,11 @@ class SavingAGestureKeepsTheStoredSpellingTest(unittest.TestCase):
 
     def test_the_iphone_reads_the_stored_token_before_it_writes(self):
         store = IOS_STORE.read_text(encoding="utf-8")
-        self.assertIn("private static func storedTapToken(_ chosen: String, existing: String?) -> String", store)
-        self.assertIn("if chosen == \"COPY\", current == \"COPY_BACKGROUND\" || current == \"SEND_KEYSTROKES\"",
-                      store)
+        self.assertIn("CardDisplayFields.shared.storedTapToken(chosen: raw, existing: settings.string(storedKey))", store)
         for key in ("tapSingleSettingKey", "tapDoubleSettingKey"):
-            self.assertIn("VaultStore.storedTapToken(resolved, existing: settings.string(VaultStore.%s))" % key, store)
+            self.assertIn("VaultStore.%s" % key, store)
+        shared = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/CardDisplayFlow.kt").read_text(encoding="utf-8")
+        self.assertIn("PortableTapMode.storeToken(it, existing)", shared)
 
     def test_the_desktop_test_pins_the_round_trip(self):
         pinned = (ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopCardDisplayAtomicTest.kt").read_text(encoding="utf-8")
@@ -124,9 +124,9 @@ class EveryHostCallsThatRuleTest(unittest.TestCase):
     def test_the_swift_store_reads_them_as_a_copy(self):
         store = IOS_STORE.read_text(encoding="utf-8")
         body = store.split("private static func storedTapMode(", 1)[1].split("\n    }", 1)[0]
-        self.assertIn('if candidate == "COPY_BACKGROUND" || candidate == "SEND_KEYSTROKES" { return "COPY" }', body)
-        self.assertLess(body.index('return "COPY"'), body.index('["NOTHING", "REVEAL", "COPY"]'))
-        self.assertIn("return fallback", body)
+        self.assertIn("CardDisplayFields.shared.storedTapMode(raw: raw, fallback: fallback)", body)
+        shared = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/CardDisplayFlow.kt").read_text(encoding="utf-8")
+        self.assertIn("PortableTapMode.fromName(raw, PortableTapMode.fromName(fallback))", shared)
 
     def test_the_desktop_reads_through_the_rule(self):
         controller = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/VaultController.kt").read_text(encoding="utf-8")

@@ -120,10 +120,10 @@ class IosStringSurfaceTest(unittest.TestCase):
     def test_the_ios_vault_resolves_the_system_locale_with_fallbacks(self):
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn("VaultWordingResolver.shared.of(locale: Locale.preferredLanguages.first)", host)
-        self.assertIn("_ = controller", host)  # install card words before the first frame
+        self.assertIn("presentation.updateWording(wording: wording", host)
         resolver = (CONTRACT / "VaultLocalizedWording.kt").read_text(encoding="utf-8")
         self.assertIn("ComposeLocales.of(locale, key) ?: fallback", resolver)
-        self.assertIn("PortableCardStrings.current = surface.card", resolver)
+        self.assertNotIn("PortableCardStrings.current", resolver)
         test = ROOT / "ui-contract/src/commonTest/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultWordingResolverTest.kt"
         self.assertTrue(test.is_file())
 

@@ -14,8 +14,8 @@ This records the local source changes, not native platform certification.
 - Common modal navigation rechecks the retained editor's identity after native cleanup
   before publishing an overlay. The host still owns effect execution and session authority.
 - Desktop resolves its vault strings via the shared resolver. iOS uses shared locale
-  resolution for a subset of existing vault wording; untranslated fields and unlock
-  wording remain as before, with English fallback where translations are missing.
+  resolution for a subset of existing vault wording. Subsequent locale wiring is recorded
+  below; fields without existing translations still fall back to English.
 
 ## Deliberately remaining work
 
@@ -34,3 +34,28 @@ Swift compilation, simulator/device behavior, Android runtime, or packaged appli
 The Swift framework boundary test and iOS locale integration need a native build. The
 broad Python source suite has pre-existing failures; compare failure identities with a
 matching baseline rather than treating it as green.
+
+## Subsequent convergence
+
+Android now uses the shared password-copy route for zero, single/equal and distinct
+values; the distinct-value chooser still performs host-side authorization and identity
+revalidation. Card wording is supplied per presentation instead of a mutable global;
+iOS vault chrome and unlock text resolve the subset of existing locale keys, with English
+fallback for missing keys. The hosts also share the clock-only global rollover projection,
+while they retain their own scheduling and preferences. Manual OTP secret whitespace
+normalization is shared, and cross-path tests exercise it; free-text notes and SSH keys
+remain verbatim. Explicit SSH artwork selection is honored on iOS.
+
+These changes do not complete settings persistence or workflow orchestration convergence,
+full translation, or the typed manual-entry assembly interface described above. Native
+builds and device/simulator verification remain necessary, particularly for the new Swift
+framework calls and clipboard/artwork interaction.
+
+Card-display writes now revalidate against the shared partial-update schema on iOS,
+and the Android and desktop typed storage boundaries use the same selection validator.
+The iOS storage adapter also reads and preserves tap gestures, grouping, thumbnail size
+and reveal timeout through shared rules; native storage keys and atomic writes remain
+host-owned. Both shared appearance and card-display submissions recheck request ownership
+after authorization and immediately before handing work to the native port. Native ports
+must still enforce authorization at the actual write; this check is not a substitute for
+an atomic platform boundary.

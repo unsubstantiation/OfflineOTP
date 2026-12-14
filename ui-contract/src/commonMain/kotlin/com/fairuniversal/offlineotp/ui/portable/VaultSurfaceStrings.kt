@@ -27,8 +27,7 @@ data class VaultSurfaceStrings(
     /** Read by the settings and automatic-backup surfaces a host builds outside the controller. */
     val settings: VaultSettingsStrings = VaultSettingsStrings(),
     val automaticBackup: PortableAutomaticBackupStrings = PortableAutomaticBackupStrings(),
-    /** The card labels and empty-state copy a renderer reads. `PortableCardStrings.current` stays the */
-    /** module-scoped switch those stateless helpers use; this is the same value, handed over once. */
+    /** Card labels and empty-state copy are passed to each presentation independently. */
     val card: PortableCardStrings = PortableCardStrings(),
     val emptyState: PortableEmptyStateStrings = PortableEmptyStateStrings(),
 )

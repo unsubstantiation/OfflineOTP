@@ -460,7 +460,10 @@ enum class PortableTapMode {
             if (value <= 0) 0 else value.coerceIn(5, 600)
 
         fun revealTimeoutLabel(seconds: Int): String =
-            if (seconds <= 0) PortableCardStrings.current.stayVisible else "${seconds}s"
+            revealTimeoutLabelWithStrings(seconds, PortableCardStrings())
+
+        fun revealTimeoutLabelWithStrings(seconds: Int, strings: PortableCardStrings): String =
+            if (seconds <= 0) strings.stayVisible else "${seconds}s"
 
         /**
          * The one reading of a stored tap token.

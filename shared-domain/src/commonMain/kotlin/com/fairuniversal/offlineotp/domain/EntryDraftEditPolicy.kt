@@ -30,6 +30,17 @@ data class EntryDraftMaterialPlan(
 )
 
 object EntryDraftEditPolicy {
+    /** OTP and mOTP editor input uses the same Unicode whitespace set on every host.
+     * Notes and SSH keys are verbatim material and must never be normalized here.
+     */
+    fun sanitizeSecret(kind: String?, raw: String): String =
+        if (kind == "NOTE" || kind == "SSH_KEY") raw else raw.filterNot { isSecretWhitespace(it) }
+
+    private fun isSecretWhitespace(c: Char): Boolean =
+        c in '\u0009'..'\u000d' || c == ' ' || c == '\u0085' || c == '\u00a0' ||
+            c == '\u1680' || c in '\u2000'..'\u200a' || c == '\u2028' || c == '\u2029' ||
+            c == '\u202f' || c == '\u205f' || c == '\u3000'
+
     /** Call only after [permits]. Presence is determined by the adapter after its existing
      * normalization. No credential, callback, native model, or result is retained here.
      */

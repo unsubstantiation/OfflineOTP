@@ -143,4 +143,12 @@ class EntryDraftEditPolicyTest {
         assertFalse(edit.toString().contains("stored"))
     }
 
+    @Test fun credentialWhitespaceNormalizationIsSharedAndNeverTouchesFreeText() {
+        val value = "A\u00a0B\u2009C\u2028D\n"
+        for (kind in listOf("TOTP", "HOTP", "STEAM", "MOTP"))
+            assertEquals("ABCD", EntryDraftEditPolicy.sanitizeSecret(kind, value))
+        for (kind in listOf("NOTE", "SSH_KEY"))
+            assertEquals(value, EntryDraftEditPolicy.sanitizeSecret(kind, value))
+    }
+
 }

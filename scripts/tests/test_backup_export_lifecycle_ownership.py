@@ -7,6 +7,16 @@ PORTABLE = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineot
 
 
 class BackupExportLifecycleOwnershipTest(unittest.TestCase):
+    def test_android_password_copy_executes_shared_route_and_retains_chooser_revalidation(self):
+        host = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt').read_text()
+        block = host.split('private fun copyPasswordValue(', 1)[1].split('private fun showFieldChooserDialog(', 1)[0]
+        self.assertIn('PasswordCopyPresentation.route(choices.size', block)
+        self.assertIn('choices.all { it.second == first.second }', block)
+        self.assertIn('PasswordCopyRoute.COPY_FIRST', block)
+        self.assertIn('PasswordCopyRoute.CHOOSE', block)
+        self.assertIn('withTarget(target', block)
+        self.assertIn('currentChoices.map { it.first } != labels', block)
+
     def test_desktop_adapts_common_preparation_and_completion(self):
         native = (ROOT / 'desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEncryptedExport.kt').read_text()
         self.assertIn('EncryptedBackupExportFlow(generation)', native)

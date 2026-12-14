@@ -17,10 +17,12 @@ enum SharedEntryDraftAdapter {
     static func submit(existing: Entry?, kind: String, fields: [String: String], thumbnail: String,
                        now: Int64 = EntryUsage.nowMillis()) throws -> Entry {
         let resolved: String
-        if kind == "SSH_KEY" {
+        if ThumbnailCatalog.names.contains(thumbnail) {
+            resolved = thumbnail
+        } else if kind == "SSH_KEY" {
             resolved = ThumbnailCatalog.resolveName((fields["issuer"] ?? "").isEmpty ? (fields["label"] ?? "") : (fields["issuer"] ?? ""))
         } else {
-            resolved = ThumbnailCatalog.names.contains(thumbnail) ? thumbnail : ThumbnailCatalog.resolveName(fields["issuer"] ?? "")
+            resolved = ThumbnailCatalog.resolveName(fields["issuer"] ?? "")
         }
         return try entry(EntryDraftCodec().submit(existingDocument: existing.map { try SharedEntryDocumentAdapter().encode([$0]) },
             kind: kind, fields: fields, thumbnail: resolved,
@@ -36,10 +38,10 @@ enum SharedEntryDraftAdapter {
                        thumbnailName: String? = nil, newEntry: Bool = false,
                        now: Int64 = EntryUsage.nowMillis()) throws -> Entry {
         let thumbnail: String
-        if kind == .sshKey {
-            thumbnail = ThumbnailCatalog.resolveName(issuer.isEmpty ? label : issuer)
-        } else if let name = thumbnailName, !name.isEmpty, ThumbnailCatalog.names.contains(name) {
+        if let name = thumbnailName, !name.isEmpty, ThumbnailCatalog.names.contains(name) {
             thumbnail = name
+        } else if kind == .sshKey {
+            thumbnail = ThumbnailCatalog.resolveName(issuer.isEmpty ? label : issuer)
         } else {
             thumbnail = ThumbnailCatalog.resolveName(issuer)
         }

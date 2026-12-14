@@ -67,6 +67,8 @@ class UnlockPresentation {
      */
     val strings: UnlockStrings = UnlockStrings()
 
+    fun localizedStrings(locale: String?): UnlockStrings = UnlockWordingResolver.of(locale)
+
     fun viewController(strings: UnlockStrings, actions: UnlockActions): UIViewController =
         ComposeUIViewController {
             ForestTheme {

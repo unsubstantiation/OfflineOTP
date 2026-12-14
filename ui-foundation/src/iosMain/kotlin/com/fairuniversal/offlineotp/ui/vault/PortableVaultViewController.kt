@@ -29,6 +29,8 @@ class PortableVaultPresentation {
     private var frameTicket by mutableStateOf(0L)
     private var vault by mutableStateOf(PortableVaultState.EMPTY)
     private var cardLayout by mutableStateOf(PortableCardLayout.DEFAULT)
+    private var cardStrings by mutableStateOf(PortableCardStrings())
+    private var screenStrings by mutableStateOf(PortableVaultScreenStrings())
     private var artwork by mutableStateOf<VaultArtwork?>(null)
     private val surfaces = PortableSurfaceStack()
     private val page get() = surfaces.page
@@ -46,6 +48,13 @@ class PortableVaultPresentation {
         if (!active) return
         frameTicket = delivery.publish()
         vault = state
+    }
+
+    /** Each presentation owns its wording; configuring one vault cannot alter another. */
+    fun updateWording(wording: VaultLocalizedWording, locale: String?) {
+        if (!active) return
+        cardStrings = wording.surface.card
+        screenStrings = PortableVaultScreenWording.of(locale)
     }
 
     /** Updates the Compose vault card density/layout (`DEFAULT`, `COMPACT`, or `FULL`). */
@@ -116,7 +125,8 @@ class PortableVaultPresentation {
                     onCard = { index, action -> if (current()) vaultActions.card(index, action) },
                     onDismissToast = { if (current()) vaultActions.tool("dismissToast") },
                     cardLayout = cardLayout,
-                    artwork = artwork
+                    artwork = artwork,
+                    strings = screenStrings, cardStrings = cardStrings
                 )
                 val openPage = page
                 val openDialog = dialog

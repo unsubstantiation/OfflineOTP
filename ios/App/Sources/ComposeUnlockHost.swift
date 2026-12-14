@@ -157,7 +157,7 @@ final class UnlockComposeViewController: UIViewController {
         let composed: UIViewController = coordinator.presentation.viewController(
             // The presentation carries the shared value's own wording: Swift cannot use Kotlin
             // default arguments, and naming members here is what broke this file twice.
-            strings: coordinator.presentation.strings,
+            strings: coordinator.presentation.localizedStrings(locale: Locale.preferredLanguages.first),
             actions: coordinator)
         addChild(composed)
         composed.view.frame = view.bounds

@@ -103,7 +103,7 @@ class SharedVaultPageTest(unittest.TestCase):
         for action in ('onTool("add")', 'onTool("sort")', 'onTool("backups")', 'onTool("settings")'):
             self.assertIn(action, portable)
         self.assertNotIn('onTool("tagRule")', portable)
-        self.assertIn("cardContent = { portableCardContent(it, state, cardLayout) }", portable)
+        self.assertIn("cardContent = { portableCardContent(it, state, cardLayout, cardStrings) }", portable)
 
         jvm = JVM_SCREEN.read_text(encoding="utf-8")
         self.assertIn("toolGroups = vaultToolGroups(actions, strings)", jvm)
