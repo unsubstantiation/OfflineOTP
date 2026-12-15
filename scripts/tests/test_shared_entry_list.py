@@ -14,11 +14,13 @@ class SharedEntryListTest(unittest.TestCase):
         for retired in ('EntryListProjection.visibleIndices(', 'EntryTagFilter.sortedNames(', 'EntryCategory.of(', 'listQuery.canReorder'):
             self.assertNotIn(retired, store)
         adapter = (APP / 'SharedEntryListAdapter.swift').read_text()
-        # Foundation primitives only: search, the device-locale collation and Unicode identity.
-        # `folding(options:)` was the third of those until the collation intent was written down — it
-        # folded accents away and compared bytes with `locale: nil` (`test_entry_collation.py`).
-        for primitive in ('.range(of: needle', 'locale: Locale.current', 'precomposedStringWithCanonicalMapping'):
+        # Foundation primitives only: search and the device-locale collation. `folding(options:)` was
+        # the third of those until the collation intent was written down — it folded accents away and
+        # compared bytes with `locale: nil` (`test_entry_collation.py`); `precomposedStringWithCanonicalMapping`
+        # lived in the retired tag-identity key.
+        for primitive in ('.range(of: needle', 'locale: Locale.current'):
             self.assertIn(primitive, adapter)
+        self.assertNotIn('precomposedStringWithCanonicalMapping', adapter)
         for forbidden in ('secretBytes', 'VaultDocument.', 'Base32.', 'entries.sorted', 'entries.filter'):
             self.assertNotIn(forbidden, adapter)
 

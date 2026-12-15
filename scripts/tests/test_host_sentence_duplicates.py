@@ -147,12 +147,33 @@ class HostSentenceDuplicateTest(unittest.TestCase):
     def test_the_sites_this_pass_moved_read_the_catalogue(self):
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt")
         text = controller.read_text(encoding="utf-8")
-        for reference in ("messages.emailEntryInvalid", "messages.emailEntrySaveFailed",
-                          "messages.emailSettingsSaveFailed", "messages.emailCredentialsRetained",
-                          "operations.chooseFieldToCopy", "operations.choosePasswordToCopy"):
+        # The controller still reads the shared catalogue values for the pickers it builds itself.
+        for reference in ("operations.chooseFieldToCopy",):
             self.assertIn(reference, text, f"the phone's controller spells {reference.split('.')[1]} again")
+        self.assertIn("private val messages: VaultControllerStrings = VaultSentences.controller", text)
+        self.assertIn("private val operations: VaultOperationStrings = VaultSentences.operations", text)
+        # The email submissions moved into the shared PortableVaultController in 0935655, so the
+        # phone's controller reads those sentences through it rather than naming its own copies.
+        shared = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt").read_text(encoding="utf-8")
+        for member in ("emailEntryInvalid", "emailEntrySaveFailed", "emailSettingsSaveFailed",
+                       "emailCredentialsRetained"):
+            self.assertIn("strings.%s" % member, shared,
+                          f"the shared controller lost strings.{member}")
+            self.assertNotIn("messages.%s" % member, text)
+        # The password-copy picker is a shared surface now (`VaultOperationSurfaces`), so the Android
+        # controller opens it from the shared surface factory's `choosePasswordToCopy` title.
+        surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt").read_text(encoding="utf-8")
+        self.assertIn("text.choosePasswordToCopy", surfaces)
+        operation_strings = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationStrings.kt").read_text(encoding="utf-8")
+        self.assertIn("val choosePasswordToCopy: String =", operation_strings)
+        # AndroidBackupDialogStrings carries the shared restore title; BackupActivity reads it
+        # through the shared `BackupDialogStrings` value, which is the only spelling left.
+        backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidBackupDialogStrings.kt").read_text(encoding="utf-8")
+        self.assertIn("restoreTitle = res.getString(R.string.compose_backup_restore_title)", backup)
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt")
-        self.assertIn("AndroidBackupDialogStrings.of(this).restoreTitle", activity.read_text(encoding="utf-8"))
+        activity_text = activity.read_text(encoding="utf-8")
+        self.assertIn("AndroidBackupDialogStrings.of(this)", activity_text)
+        self.assertNotIn("AndroidBackupDialogStrings.of(this).restoreTitle", activity_text)
 
 
 if __name__ == "__main__":

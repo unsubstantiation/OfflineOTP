@@ -92,7 +92,8 @@ NFC and USB-C are separate transport capabilities; protocol/firmware support mus
 The Nitrokey Pro native OTP protocol is not implemented. Copying an app account to a key
 sends its seed to that key, and app/key HOTP counters then advance independently.
 
-Earlier non-iOS verification is user-reported; iOS physical-key checks remain pending.
+Earlier non-iOS verification is user-reported; it does not extend to this dependency refresh
+or to later source edits, and iOS physical-key checks remain pending.
 See [iOS hardware](docs/ios-hardware.md) for SDK and transport limitations.
 
 ## Build and run

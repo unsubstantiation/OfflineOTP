@@ -91,10 +91,7 @@ DORMANT = {
     # labels, so these are translated but unread. Removing them means editing every locale family
     # at once; that is a separate slice, and reviving one is a per-name decision.
     "button_close_menu",
-    "button_no_tags",
     "empty_list_view_text",
-    "drawer_close",
-    "drawer_open",
     "menu_main_about",
     "menu_main_backup",
     "menu_main_search",
@@ -104,6 +101,10 @@ DORMANT = {
     # translation sets, the locale families stay until a screen points at them again.
     "menu_popup_remove",
     "menu_send_keystrokes",
+    # The Android settings notice titles (`showSettingsNotice`) now come from the shared
+    # `EntryDetailsComposeView` call sites, so this title is translated into every locale but
+    # unread; the notice messages it used to pair with are still mapped by the Android faces.
+    "settings_dialog_title_error",
 }
 
 # Only in the base catalogue, read by nothing.
@@ -138,6 +139,10 @@ DEAD = {
     # The dormant screen's third row summary; present only in the base catalogue, never
     # translated — unlike its siblings, it has no locale families to keep.
     "settings_desc_enable_screenshot",
+    # The pre-shared SSHBoss import asked for an inline Base64 `sessions.key`; the shared
+    # `SshBossImportStrings` flow selects the key file and words its own prompt, so this base
+    # name is read by nothing but the Kotlin sandbox stub.
+    "sshboss_master_key_prompt",
 }
 
 # Read by nothing in the production trees above, but read by the Android device suite.

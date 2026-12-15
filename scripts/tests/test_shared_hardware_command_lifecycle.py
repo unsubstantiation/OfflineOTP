@@ -77,8 +77,8 @@ class SharedHardwareCommandLifecycleTest(unittest.TestCase):
             self.assertIn('HardwareSeedCopyFlow(', host)
         for marker in ('request.flow.select(', 'request.flow.beginWrite(', 'request.flow.start(', 'request.flow.complete(', 'request.flow.close('):
             self.assertIn(marker, desktop)
-        self.assertNotIn('request.status =', desktop)
-        self.assertNotIn('request.selected =', desktop)
+        self.assertNotRegex(desktop, r'request\.status\s*=(?!=)', 'DesktopHardwareCopy assigns the shared phase')
+        self.assertNotRegex(desktop, r'request\.selected\s*=(?!=)', 'DesktopHardwareCopy assigns the shared selection')
         for marker in ('flow.select(', 'flow.beginWrite(', 'flow.start(', 'flow.complete('):
             self.assertIn(marker, android)
         self.assertIn('if (!transferred) flow.close(', android)

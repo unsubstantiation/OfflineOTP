@@ -12,7 +12,9 @@ class SwiftBridgeCompileContractsTest(unittest.TestCase):
         host = (SOURCES / 'ComposeVaultHost.swift').read_text()
         writer = (SOURCES / 'HardwareOathWriter.swift').read_text()
         self.assertIn('guard let kind = entry.kind,', host)
-        self.assertIn('let kind = store.entries[index].kind,', host)
+        # The seed-copy authority unwraps the stored entry's optional kind with `guard let ... else`,
+        # not a force unwrap, beside the same OathCopyPolicy().names call the other site makes.
+        self.assertIn('let kind = self.store.entries[index].kind else { return false }', host)
         self.assertIn('let kind = entry.kind,', writer)
         for source in [host, writer]:
             self.assertNotIn('entry.kind.rawValue', source)
@@ -89,6 +91,9 @@ class SwiftBridgeCompileContractsTest(unittest.TestCase):
         """
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertNotIn("entry.period != OtpTiming.shared.periodSeconds()", host)
-        self.assertIn("Int64(entry.period) != Int64(OtpTiming.shared.periodSeconds())", host)
+        # The custom-period comparison moved out of the host into VaultCardPolicy.showCountdown
+        # (customPeriod); the host must not compare a period against OtpTiming directly again.
+        self.assertNotIn("OtpTiming.shared.periodSeconds()", host)
+        self.assertIn("VaultCardPolicy.shared.showCountdown(kind: kind, period: Int32(entry.period),", host)
         self.assertNotIn("Int32(entry.kind == .motp ? OtpTiming.shared.motpStepSeconds()", host)
         self.assertIn("periodSeconds: entry.kind == .motp ? Int32(OtpTiming.shared.motpStepSeconds()) : Int32(max(entry.period, 1)),", host)

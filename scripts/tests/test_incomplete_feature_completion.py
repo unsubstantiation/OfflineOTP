@@ -195,10 +195,17 @@ class AndroidBiometricWordingIsTranslatableTest(unittest.TestCase):
         auth = AUTH.read_text(encoding="utf-8")
         settings = SETTINGS_ACTIVITY.read_text(encoding="utf-8")
         self.assertIn("error.message(this)", auth)
-        self.assertIn("R.string.settings_dialog_biometric_enable", settings)
-        self.assertIn("R.string.settings_toast_biometric_wrong_password", settings)
-        self.assertIn("R.string.settings_toast_biometric_locked_out", settings)
-        self.assertIn("R.string.settings_toast_biometric_cancelled", settings)
+        # Enabling quick unlock moved to the unlock screen; the settings page now only offers the
+        # shared disable confirmation, and the prompt sentences resolve through BiometricWording's
+        # resource map (the 0935655 settings-enrollment dialog is gone).
+        self.assertIn("AndroidBiometricDisable.flow(this)", settings)
+        self.assertIn("R.string.biometric_disable_setting", settings)
+        for resource in ("R.string.settings_dialog_biometric_enable",
+                         "R.string.settings_toast_biometric_wrong_password",
+                         "R.string.settings_toast_biometric_locked_out",
+                         "R.string.settings_toast_biometric_cancelled"):
+            self.assertIn(resource, self.biometric, f"BiometricWording stopped mapping {resource}")
+            self.assertNotIn(resource, settings)
 
 
 if __name__ == "__main__":

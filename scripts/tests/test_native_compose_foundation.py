@@ -16,6 +16,9 @@ def card_render_chain():
     return "\n".join((ROOT / path).read_text() for path in (
         "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
+        "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt",
+        "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt",
+        "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCodeProjection.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultRenderContract.kt",
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultRenderer.kt",
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenContent.kt"))
@@ -145,8 +148,11 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('if (requiresUnlock)', form)
         self.assertIn('it.length <= maxFieldChars', form)
         owner = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PasswordChangeSurface.kt').read_text()
-        self.assertIn('next != current && next == confirmation', owner)
         self.assertIn('PasswordChangeAdmission.canSubmit(busy, result, current, next, confirmation, maxFieldChars)', form)
+        self.assertIn('PortableRekeyInput.validationError(current, next, confirmation) == null', owner)
+        rekey = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableRekeyInput.kt').read_text()
+        self.assertIn('next != confirmation -> strings.rekeyPasswordsDiffer', rekey)
+        self.assertIn('next == current -> strings.rekeyPasswordReused', rekey)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         self.assertIn('PortableRow("passwordChange", text.changePassword)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('case "passwordChange":', swift)
@@ -174,8 +180,12 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('confirmEnabled = !busy && count != null && !failed', form)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         self.assertIn('PortableRow("prefsImport", text.prefsImport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
-        self.assertIn('case "prefsImport": kind = "preferences"', swift)
-        self.assertIn('SharedPreferences.apply(pendingImport, into: store.preferencesPort)', swift)
+        routes = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableActionNavigation.kt').read_text()
+        self.assertIn('"prefsImport" -> PortableActionRoute(picker = "preferences", closeCurrent = true)', routes)
+        self.assertIn('if let picker = route.picker { onImport(picker) }', swift)
+        transfer_port = (ROOT / 'ios/App/Sources/SharedPreferencesTransferPort.swift').read_text(encoding='utf-8')
+        self.assertIn('let result = try SharedPreferences.apply(input, into: store.preferencesPort)', transfer_port)
+        self.assertIn('let port = SharedPreferencesTransferPort(store: store, input: pendingImport, isAuthorized:', swift)
         self.assertIn('store.reloadInactivityLock()', swift)
         # The never-wired iOS bridge (`PreferencesImportViewController.kt`) was deleted (twelfth pass):
         # the Swift host drives the shared surface directly. The class must not come back.
@@ -200,7 +210,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('guard let request = submission.request else', swift)
         self.assertIn('store.remove(at: Int(request.entryIndex))', swift)
         self.assertIn('openedFields != nil && store.entries[selectedIndex].compact() == openedFields', swift)
-        self.assertIn('if store.isRevealed(entry)', swift)
+        modal = (contract / 'EntryModalPresentation.kt').read_text()
+        self.assertIn('!revealed || (action == "emailDetails" && kind != "EMAIL") -> null', modal)
+        self.assertIn('"edit" -> if (revealed) EntryModalPlan(EntryModalEffect.EDIT) else null', modal)
+        self.assertIn('revealed: store.isRevealed(entry), hasQr: store.otpUri(for: index) != nil', swift)
         # The never-wired iOS bridge (`EntryConfirmationViewController.kt`) was deleted (twelfth pass):
         # the shared confirmation surface is opened by the Swift host. The class must not come back.
         self.assertFalse((MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EntryConfirmationViewController.kt').exists())
@@ -311,7 +324,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('allowChooseBackup = false', bridge)
         store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
         self.assertIn('public func restoreNewVault(encrypted data: Data', store)
-        self.assertIn('try vault.create(password: newPassword, entries: restored)', store)
+        self.assertIn('let execution = FirstRunRestoreExecution().execute(port: port)', store)
+        self.assertIn('if execution.installed {', store)
 
     def test_foundation_forms_and_ios_vault_host_contracts(self):
         build = (MODULE / 'build.gradle').read_text()
@@ -414,8 +428,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('index: Int32(index)', host)
         self.assertIn('secondsLeft: Int32(seconds)', host)
         self.assertIn('pinRequired: pinRequired,', host)
-        self.assertIn('openSurface("pinEdit", keepDraft: true)', host)
-        self.assertIn('openSurface("counterEdit", keepDraft: true)', host)
+        modal = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/EntryModalPresentation.kt').read_text()
+        self.assertIn('"pin" -> if (kind == "MOTP") EntryModalPlan(EntryModalEffect.PIN, VaultSurfaceKeys.PIN_EDIT) else null', modal)
+        self.assertIn('"counter" -> if (kind == "HOTP" && revealed) EntryModalPlan(EntryModalEffect.COUNTER, VaultSurfaceKeys.COUNTER_EDIT) else null', modal)
+        self.assertIn('openSurface(plan.surface, keepDraft: true)', host)
         self.assertIn('private func openSurface(_ key: String, keepDraft: Bool = false)', host)
         self.assertIn('SharedEmailEntryAdapter.details(entry, revealSecrets: emailSecretsVisible)', host)
         self.assertIn('SharedEmailEntryAdapter.manualAccount(', host)
@@ -507,8 +523,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('command == "archiveExportSelect" || command == "exportArchive"', host)
         self.assertIn('PortableRow("qrImageFromTools", text.qrImage)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('count = rowValue("count").toIntOrNull(),', ios_vc)
-        self.assertIn('dismissOnConfirm = false,', ios_vc)
-        self.assertIn('allowKeyFileSelection = true', ios_vc)
+        self.assertIn('allowKeyFileSelection = false', ios_vc)
 
         unlock = (ROOT / 'ios/App/Sources/ComposeUnlockHost.swift').read_text(encoding='utf-8')
         self.assertIn('store.objectWillChange', unlock)
@@ -614,15 +629,17 @@ class NativeComposeFoundationTest(unittest.TestCase):
         page = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedVaultPage.kt').read_text(encoding='utf-8')
         self.assertNotIn('SharedVaultFilterHeader(', screen)
         self.assertEqual(1, page.count('SharedVaultFilterHeader('))
-        self.assertIn('showThumbnail = state.showThumbnails', screen)
+        projection_text = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt').read_text()
+        self.assertIn('showThumbnail = identity.showThumbnails && identity.detailsVisible', projection_text)
+        self.assertIn('showThumbnails = appearance.showThumbnails, detailsVisible = card.detailsVisible', card_render_chain())
         self.assertIn('scrollLabels = state.labelDisplay.scrollLabels', screen)
         self.assertIn('layout.effectiveThumbnailSizeDp(state.customThumbnailSizeDp)', screen)
-        self.assertIn('tileSeed = card.visibleMark(state.hiddenTitleEnabled)', screen)
+        self.assertIn('tileSeed = if (identity.fallbackBlankMark && visibleMark.isBlank()) identity.fallbackMark else visibleMark', screen)
         self.assertIn('focusSearchOnStart = state.focusSearchOnStart', screen)
-        self.assertIn('showCountdown = card.hasCode && card.showCountdown && card.secondsLeft > 0', screen)
+        self.assertIn('countdownEligible = card.hasCode && card.showCountdown && card.secondsLeft > 0', screen)
         self.assertIn('showSecondsText = content.showSecondsText', screen)
         self.assertIn('counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }', screen)
-        self.assertIn('?.let { PortableCardText.counter(PortableCardText.COUNTER, it) }', screen)
+        self.assertIn('?.let { PortableCardText.counter(strings.counter, it) }', screen)
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt").read_text()
         self.assertIn('if (facts.email) addCommand(PortableCardCommands.EMAIL_DETAILS', projection)
 
@@ -630,7 +647,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('showCountdown: showCountdown', host)
         self.assertIn('counterLabel: counterLabel', host)
         self.assertIn('isEmail: entry.kind == .email', host)
-        self.assertIn('case "emailDetails":', host)
+        self.assertIn('case "pin", "counter", "details", "emailDetails", "edit", "delete":', host)
+        self.assertIn('EntryModalPresentation.shared.handles(action: command)', host)
         self.assertIn('labelDisplayName: store.labelDisplay', host)
         self.assertIn('showThumbnails: store.showThumbnails', host)
 
@@ -647,7 +665,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('highlightExpiringTokens: store.highlightToken', host)
         self.assertIn('tapSingleName: store.tapSingle', host)
         self.assertIn('tapDoubleName: store.tapDouble', host)
-        self.assertIn('cameraSupported: true, migrationNotice: store.openMigrationImport?.message)', host)
+        self.assertIn('cameraSupported: true, migrationNotice: store.openMigrationImport?.message,', host)
+        self.assertIn('allowAdditional: draft["allowAdditional"] == "true"', host)
         # The row id is schema and stays in the surface; its word is a value a host can translate.
         contract = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable'
         self.assertIn('info("cameraSupported", text.camera, cameraSupported.toString())',
@@ -661,8 +680,11 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('SettingsSurfaceContent(SettingsSurface.CardDisplay(', ios_vc)
         owner = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SettingsSurface.kt').read_text()
         self.assertIn('onSaveSelection = surface::save', owner)
-        for field in ('labelSizeSp', 'highlightExpiringTokens', 'tapSingle', 'tapDouble'):
-            self.assertIn('selection.' + field, ios_vc)
+        for field in ('labelSizeSp = PortableTapMode.normalizeLabelSizeSp(',
+                      'highlightExpiringTokens = rowValue("highlightToken") != "false"',
+                      'tapSingle = PortableTapMode.fromName(rowValue("tapSingle"), PortableTapMode.REVEAL)',
+                      'tapDouble = PortableTapMode.fromName(rowValue("tapDouble"), PortableTapMode.NOTHING)'):
+            self.assertIn(field, ios_vc)
         self.assertIn('"usedTokensNotice" -> ConfirmationSurfaceContent(ConfirmationSurface.Hideable(', ios_vc)
         self.assertIn('onViewDetails = { onAction("details") }', ios_vc)
         self.assertIn("EntryEditorActionPolicy.manualDetails(surface.editing, surface.initial.kind, surface.busy)", ios_vc)
@@ -698,7 +720,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('customThumbnailSizeDp: Int32(store.thumbnailSizeDp)', host)
         self.assertIn('focusSearchOnStart: store.focusSearchOnStart', host)
         self.assertIn('relockOnBackground', host)
-        self.assertIn('case "backupTimestamp":', host)
+        self.assertIn('case "hideIssuer", "backupTimestamp":', host)
+        self.assertIn('PreferenceTogglePresentation.shared.plan(action: command, currentValue: current)', host)
 
         app_root = (ROOT / 'ios/App/Sources/AppRootViewController.swift').read_text(encoding='utf-8')
         self.assertIn('UIScene.didEnterBackgroundNotification', app_root)

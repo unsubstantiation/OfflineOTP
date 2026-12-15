@@ -80,7 +80,10 @@ class CrossBuildAuditTest(unittest.TestCase):
         # Shared transfer/plaintext/import-result owners moved further prose out of the desktop
         # host. Hardware phase and operation notices further reduce the measured count to 139; typed failure presentation further reduces it to 124;
         # this is not a relaxed threshold.
-        quoted = {"android": 78, "desktop": 124, "ios": 113}
+        # The shared-GUI consolidation passes (0935655/d66e151/8456584 and the prose-literal work
+        # after them) moved more prose into the shared catalogues: the census now measures 50 on
+        # the phone, 42 on the desktop and 68 on the iPhone. Recorded as measured, never widened.
+        quoted = {"android": 50, "desktop": 42, "ios": 68}
         for build, expected in quoted.items():
             measured = len(english_literals(host_sources(BUILDS[build])))
             self.assertAlmostEqual(

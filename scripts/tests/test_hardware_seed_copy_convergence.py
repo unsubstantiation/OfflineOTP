@@ -40,5 +40,12 @@ class HardwareSeedCopyConvergenceTest(unittest.TestCase):
         native = host[host.index('case "hardwareSeedNFC", "hardwareSeedUSB":'):host.index('case "hardwareEnroll", "hardwareRemove":')]
         for guard in ('surfaceEpoch == store.generation', 'store.entries[index].compact() == hardwareCopyFields',
                       'draft["hardwareSeedConsent"] == "true"', 'draft["hardwareSeedConsent"] = "false"',
-                      'draft.removeValue(forKey: "hardwareSeedPassword")', 'self.store.generation == generation'):
+                      'draft.removeValue(forKey: "hardwareSeedPassword")',
+                      'let flow = hardwareSeedCopy', 'flow.complete(port: authority, outcome: error == nil ? .copied : .uncertain)'):
             self.assertIn(guard, native)
+        # The opening generation is captured by the flow and re-checked through the authority delegate,
+        # which reads the live store generation rather than a captured local.
+        self.assertIn('HardwareSeedCopyFlow(generation: Int64(store.generation)', host)
+        authority = host.split('private func seedCopyAuthority(', 1)[1].split('private func cancelHardwareSeedCopy', 1)[0]
+        self.assertIn('Int64(self?.store.generation ?? -1)', authority)
+        self.assertNotIn('self.store.generation == generation', native)

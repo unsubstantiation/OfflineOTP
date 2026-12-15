@@ -35,7 +35,10 @@ class SharedActiveCryptoTest(unittest.TestCase):
         store = (APP / 'VaultStore.swift').read_text()
         self.assertIn('PasswordVault(crypto: SharedVaultCrypto.make(),', store)
         self.assertEqual(4, store.count('EncryptedBackup.open'))
-        self.assertEqual(4, store.count('crypto: SharedVaultCrypto.make(), documents: entryDocuments'))
+        import re
+        self.assertEqual(4, len(re.findall(
+            r'EncryptedBackup\.open(?:Selected)?\(crypto: SharedVaultCrypto\.make\(\), documents: (?:self\.)?entryDocuments',
+            store)), 'every backup open must pass explicit shared crypto and the entry documents')
         for file, call in [('VaultStore.swift', 'IosAutomaticBackupCredentials().saveConfiguration('),
                            ('HardwareFidoReader.swift', 'HardwareUnlockEnvelope.seal(crypto: SharedVaultCrypto.make(),'),
                            ('ComposeVaultHost.swift', 'IosSessionAutomaticBackup()')]:

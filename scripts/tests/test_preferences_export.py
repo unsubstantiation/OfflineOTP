@@ -147,8 +147,12 @@ class PreferencesWiringTest(unittest.TestCase):
         adapter = read(IOS_APP / "SharedPreferencesTransferPort.swift")
         self.assertIn("SharedPreferences.export(store.preferencesPort)", adapter)
         self.assertIn("PreferencesTransferSubmission.shared.submit(controller: controller, port: port)", view)
-        # The picked file is confirmed in a shared Compose surface; this adapter applies it.
-        self.assertIn('case "prefsImport": kind = "preferences"', view)
+        # The picked file is confirmed in a shared Compose surface; the shared action route owns
+        # the picker key and this file arrival destination.
+        self.assertIn('"prefsImport" -> PortableActionRoute(picker = "preferences", closeCurrent = true)',
+                      (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableActionNavigation.kt').read_text())
+        arrival = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableFileArrivalController.kt').read_text()
+        self.assertIn('"preferences" -> "prefsConfirm"', arrival)
         # `apply`, not `import`: the latter is a declaration keyword in Swift.
         self.assertIn("SharedPreferences.apply(input, into: store.preferencesPort)", adapter)
         self.assertIn("store.reloadInactivityLock()", view)

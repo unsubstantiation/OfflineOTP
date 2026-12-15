@@ -122,9 +122,12 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         bridge = read_portable_surface_chain()
         for section, end in [('"prefsExportConfirm" ->', '"prefsConfirm" ->'),
                              ('"cardLayout" ->', '"usedTokensNotice" ->'),
-                             ('"fairEmailExportSelect", "thunderbirdExportSelect" ->', '"searchIncludes" ->'),
-                             ('"searchIncludes" ->', '"backupExportDialog" ->')]:
+                             ('"fairEmailExportSelect", "thunderbirdExportSelect" ->', '"searchIncludes" ->')]:
             self.assertIn('busy = dialog.busy', bridge.split(section, 1)[1].split(end, 1)[0])
+        # The search-field checklist hands the whole dialog projection to its common renderer,
+        # which reads `state.busy` itself rather than the branch naming one field.
+        search = bridge.split('"searchIncludes" ->', 1)[1].split('"backupExportDialog" ->', 1)[0]
+        self.assertIn('PreferenceChecklistSurfaceContent(dialog, dialogKey,', search)
 
     def test_backup_export_handoff_only_occurs_after_common_completion_admission(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
@@ -204,7 +207,10 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
 
     def test_apple_navigation_uses_shared_state_and_effect_plan_before_publication(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('private let controller = VaultHostWording.shared.assignController(to: PortableVaultController())', host)
+        # The host resolves the system locale once and assigns every catalogue through it; the
+        # `wording` property is that resolver, not the English `VaultHostWording.shared` singleton.
+        self.assertIn('private lazy var controller = wording.assignController(to: PortableVaultController())', host)
+        self.assertIn('VaultWordingResolver.shared.of(locale: Locale.preferredLanguages.first)', host)
         self.assertIn('private var surfaceNavigation: PortableSurfaceNavigation { controller.navigation }', host)
         self.assertNotIn('surfaceEpoch = store.generation', host)
         self.assertNotIn('surfaceKey = key', host)
@@ -218,7 +224,11 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         for name in ['cancelMigrationImport', 'clearSshBossImport', 'clearPendingImport']:
             self.assertIn('cleanup.' + name, opening)
             self.assertIn('cleanup.' + name, closing)
-        self.assertLess(opening.index('hardwareWriter.cancel()'), opening.index('controller.open('))
+        # Hardware cancellation moved into `cancelHardwareSeedCopy()`, which the cleanup plan
+        # invokes inside the `cancelHardware` branch before the controller opens the next surface.
+        self.assertIn('cancelHardwareSeedCopy()', opening.split('if cleanup.cancelHardware {', 1)[1])
+        self.assertLess(opening.index('if cleanup.cancelHardware {'), opening.index('controller.open('))
+        self.assertIn('hardwareWriter.cancel()', host.split('private func cancelHardwareSeedCopy() {', 1)[1][:400])
         self.assertLess(closing.index('store.cancelMigrationImport()'), closing.index('controller.close()'))
         self.assertIn('nativeRequestID = UUID()', opening)
         self.assertIn('nativeRequestID = UUID()', closing)

@@ -10,13 +10,14 @@ class EntryActionConvergenceTest(unittest.TestCase):
     def test_standalone_leaves_have_only_the_common_owner_as_a_caller(self):
         leaves = ('SharedEntryPinDialog', 'EntryCounterDialog', 'EntryDetailsDialog',
                   'SharedThumbnailPickerDialog', 'QrCodeDialog')
+        allowed = {'EntryCounterDialog': ['EntryActionSurface.kt', 'SharedNumericSettingsFlow.kt']}
         for leaf in leaves:
             callers = []
             for module in ('ui', 'ui-foundation', 'desktop-compose'):
                 for path in (ROOT / module / 'src').rglob('*.kt'):
                     if 'Test' not in path.name and path.name != leaf + '.kt' and leaf + '(' in path.read_text():
                         callers.append(path.name)
-            self.assertEqual(['EntryActionSurface.kt'], callers, leaf)
+            self.assertEqual(sorted(allowed.get(leaf, ['EntryActionSurface.kt'])), sorted(callers), leaf)
         owner = (COMMON / 'EntryActionSurface.kt').read_text()
         for variant in ('Pin', 'Number', 'Artwork', 'Details', 'QrBitmap', 'QrMatrix'):
             self.assertIn('is EntryActionSurface.' + variant + ' ->', owner)

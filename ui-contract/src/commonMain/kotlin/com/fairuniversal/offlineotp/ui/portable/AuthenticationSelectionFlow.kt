@@ -2,13 +2,6 @@ package com.fairuniversal.offlineotp.ui.portable
 
 enum class AuthenticationMethod { NONE, PASSWORD, DEVICE }
 enum class AuthenticationSelectionAction { PASSWORD_ENTRY, DISABLE, DEVICE }
-enum class AuthenticationSelectionText(val fallback: String) {
-    TITLE("Authentication"), CONFIRM("OK"), CANCEL("Cancel"),
-    PASSWORD_REQUIRED("Password encryption requires password authentication."),
-    DEVICE_NOT_SECURE("Set up a secure device lock before enabling device authentication."),
-    UNAVAILABLE("Could not read authentication settings. Please try again.")
-}
-
 interface AuthenticationSelectionPort {
     fun generation(): Long
     fun authorized(): Boolean

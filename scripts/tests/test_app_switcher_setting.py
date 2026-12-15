@@ -47,10 +47,17 @@ class AppSwitcherSettingTest(unittest.TestCase):
         self.assertNotIn("settings_key_hide_in_app_switcher", about,
                          "the app switcher setting must not be offered by the hidden-features flow")
         settings = read(KOTLIN / "Activities/SettingsActivity.kt")
-        start = settings.index("about_title_special_features")
+        start = settings.index("settings_title_special_features")
         end = settings.index("showSharedKeyStoreReset")
         self.assertNotIn("hide_in_app_switcher", settings[start:end],
                          "the special-features dialog must not offer the app switcher setting")
+        # The dialog itself is the shared special-features choice: a boolean enable, not the switcher.
+        flow = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ChoiceSettingsFlow.kt")
+        self.assertIn('SPECIAL_FEATURES("Special features", listOf("false", "true"),', flow)
+        self.assertNotIn("hide_in_app_switcher", flow,
+                         "the special-features choice must not offer the app switcher setting")
+        boolean = read(KOTLIN / "ui/AndroidBooleanSettings.kt")
+        self.assertIn("BooleanSettingsText.HIDE_IN_APP_SWITCHER -> R.string.settings_title_hide_in_app_switcher", boolean)
         self.assertIn("settings_title_hide_in_app_switcher", self.strings)
         self.assertIn("settings_desc_hide_in_app_switcher", self.strings)
 

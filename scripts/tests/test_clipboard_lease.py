@@ -46,8 +46,14 @@ class ClipboardLeaseTest(unittest.TestCase):
         compose = read(COMPOSE / "ComposeMain.kt")
         self.assertNotRegex(compose, r"clears in \d+s",
                             "the desktop restated a clipboard lifetime it does not own")
-        self.assertIn("DesktopStrings.controller.copiedToClipboard", compose)
-        self.assertIn("VaultSentences.hardware.codeCopied", compose)
+        self.assertIn("EntryCopyPresentation.complete(result,", compose)
+        self.assertIn("DesktopStrings.controller)", compose)
+        self.assertIn("HardwareOperationPresentation.copied(", compose)
+        self.assertIn("VaultSentences.hardware)", compose)
+        copied = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareOperationPresentation.kt").read_text()
+        self.assertIn("-> words.codeCopied", copied)
+        copy = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/EntryCopyPresentation.kt").read_text()
+        self.assertIn("EntryCopyOutcome.COPIED -> controller.copiedToClipboard", copy)
         for path in list(APP.rglob("*.kt")) + list(DESKTOP.rglob("*.kt")):
             text = read(path)
             self.assertNotRegex(text, r"delayMillis\s*=\s*[0-9_]+L?\b",

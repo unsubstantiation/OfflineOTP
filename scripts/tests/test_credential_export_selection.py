@@ -16,7 +16,10 @@ class CredentialExportSelectionTest(unittest.TestCase):
                          'choiceRows.getOrNull(idx)?.key?.removePrefix("choice:")'):
             self.assertIn(metadata, exports)
         search = portable.split('"searchIncludes" ->', 1)[1].split('"backupExportDialog" ->', 1)[0]
-        self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(', search)
+        self.assertIn('PreferenceChecklistSurfaceContent(dialog, dialogKey,', search)
+        renderer = (COMMON / 'SharedSearchFieldsFlow.kt').read_text()
+        self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(', renderer)
+        self.assertIn('busy = state.busy', renderer)
         android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         seam = android.split('class CredentialExportSelectionComposeView(', 1)[1]
         self.assertIn('CredentialExportSelectionContent(selection)', seam)

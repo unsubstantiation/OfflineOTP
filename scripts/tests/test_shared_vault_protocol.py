@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import subprocess
 import sys
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -74,7 +75,7 @@ class SharedVaultProtocolTest(unittest.TestCase):
         store = source('ios/App/Sources/VaultStore.swift')
         self.assertIn('self.protocolPolicy = SharedVaultProtocolAdapter()', store)
         self.assertIn('settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())', store)
-        self.assertEqual(4, store.count('documents: entryDocuments,'))
+        self.assertEqual(4, len(re.findall(r'documents: (?:self\.)?entryDocuments,', store)))
         self.assertEqual(4, store.count('sshBossOpen: SharedSshBoss.openDocument'))
         self.assertIn('IosSessionAutomaticBackup()', source('ios/App/Sources/ComposeVaultHost.swift'))
         self.assertIn('VaultBackupEncryption(VaultCryptoEngine(AppleVaultCryptoPrimitives()))', source('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSessionAutomaticBackup.kt'))

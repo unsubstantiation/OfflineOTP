@@ -32,7 +32,8 @@ class EntryEditorRoutingTest(unittest.TestCase):
     def test_desktop_edit_flags_are_resolved_once_with_common_precedence(self):
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         block = desktop.split('val editRequest = editing.pending', 1)[1].split('entryActions.pending?.let { actionRequest ->', 1)[0]
-        self.assertEqual(1, block.count('EntryEditorRouting.edit('))
+        self.assertEqual(3, block.count('EntryEditorRouting.edit('))
+        self.assertEqual(1, block.count('kind = EntryEditorRouting.edit(editRequest.isEmail, editRequest.isPassword,'))
         self.assertIn('EntryEditPresentationContent(EntryEditPresentation(', block)
         for slot in ('connections', 'credentials', 'account', 'password', 'manual'):
             self.assertIn(slot + ' = {', block)

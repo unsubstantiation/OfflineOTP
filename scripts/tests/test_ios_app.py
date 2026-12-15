@@ -52,6 +52,10 @@ def card_render_chain():
     return "\n".join((ROOT / path).read_text() for path in (
         "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
+        "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt",
+        "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/CardCommandStrings.kt",
+        "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt",
+        "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCodeProjection.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultRenderContract.kt",
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultRenderer.kt",
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenContent.kt"))
@@ -454,7 +458,11 @@ class IosAppTest(unittest.TestCase):
 
     def test_the_password_rules_match_the_other_clients(self):
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
-        self.assertIn("InputPolicy.minVaultPasswordChars", store)
+        self.assertIn("SetupCredentialPolicy.shared.validationError(password: password, confirmation: confirmation,", store)
+        policy_kt = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SetupCredentialPolicy.kt").read_text()
+        self.assertIn("password.length < PortableInputBounds.MIN_PASSWORD_CHARS -> SetupCredentialProblem.TOO_SHORT", policy_kt)
+        bounds = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt").read_text()
+        self.assertIn("const val MIN_PASSWORD_CHARS: Int = 8", bounds)
         policy = (IOS / "Sources/OfflineOTPKit/InputPolicy.swift").read_text(encoding="utf-8")
         self.assertIn("minVaultPasswordChars = 8", policy)
         constants = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
@@ -562,12 +570,14 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("SharedEntryMutationAdapter.setDetailsVisible(current, visible: true)", store)
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn("let revealed = store.isRevealed(entry)", host)
-        self.assertIn('entry.kind?.isOtp == true && code != nil', host)
-        self.assertIn('subtitle: revealed && !entry.label.isEmpty', host)
+        self.assertIn('let hasCode = VaultCardPolicy.shared.hasCode(kind: kind, codeAvailable: code != nil && code != Entry.motpNoPinCode, requiresPin: pinRequired)', host)
+        self.assertIn('subtitle: VaultCardPolicy.shared.subtitle(issuer: entry.issuer, label: entry.label, revealed: revealed)', host)
+        policy = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardPolicy.kt").read_text()
+        self.assertIn("fun hasCode(kind: String, codeAvailable: Boolean, requiresPin: Boolean): Boolean = isOtp(kind) && codeAvailable && !requiresPin", policy)
         renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
         # Concealment is the render contract's: the adapter passes the code and the visibility flag.
         self.assertIn("token = card.code.takeIf { card.hasCode }", renderer)
-        self.assertIn("tokenVisible = card.revealed && card.hasCode", renderer)
+        self.assertIn("val tokenVisible: Boolean = facts.token != null && facts.revealed", renderer)
 
     def test_the_manual_form_offers_only_what_it_can_build(self):
         draft = (IOS / "Sources/OfflineOTPKit/EntryDraft.swift").read_text(encoding="utf-8")
@@ -578,7 +588,9 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn("public enum EntryDraft {", draft)
         self.assertIn('fun offerableKinds()', (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt").read_text())
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn("let offerable = SharedEntryDraftAdapter.offerableKinds", host)
+        adapter = (SOURCES / "SharedEntryDraftAdapter.swift").read_text(encoding="utf-8")
+        self.assertIn("static var offerableKinds: [EntryKind] { EntryDraftCodec().offerableKinds().compactMap(EntryKind.init(rawValue:)) }", adapter)
+        self.assertIn("controller.cycleEditorOption(action: command, fallbackKind: editorKind.rawValue,", host)
         self.assertIn("SharedEntryDraftAdapter.submit(", host)
         self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: entry, in: built)", host)
         # The shared wording for a refused number, verbatim.
@@ -927,8 +939,10 @@ class IosAppTest(unittest.TestCase):
         self.assertIn('val codeDescription: (String) -> String = { spaced -> "Code $spaced" }',
                       (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                                "SharedCodeAreaStrings.kt").read_text(encoding="utf-8"))
-        self.assertIn('if (card.hasCode) "Copy Token" else "Copy"', renderer)
-        self.assertIn('command(PortableCardCommands.EDIT, "Edit")', renderer)
+        self.assertIn('if (facts.hasCode) VaultCardCommandWord.COPY_TOKEN else VaultCardCommandWord.COPY_CONTENT, facts.copyable)', renderer)
+        self.assertIn('if (facts.editable) addCommand(PortableCardCommands.EDIT, VaultCardCommandWord.EDIT)', renderer)
+        self.assertIn('COPY_TOKEN("Copy Token"), COPY_CONTENT("Copy")', renderer)
+        self.assertIn('EDIT("Edit")', renderer)
         self.assertNotIn('onCard(card.index, "details")', renderer)
         self.assertNotIn('onCard(card.index, "more")', renderer)
         wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreenStrings.kt").read_text()
@@ -1005,7 +1019,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)", scanner)
         self.assertIn("SecureCaptureActivity::class.java", scanner)
         self.assertIn("IntentIntegrator.parseActivityResult", main)
-        self.assertIn("addQRCode(result.getContents())", main)
+        self.assertIn("addQRCode(result.getContents(), allowAdditional)", main)
 
 
 class HardwareOathDeletionTests(unittest.TestCase):
@@ -1041,7 +1055,8 @@ class HardwareOathDeletionTests(unittest.TestCase):
         selection = host[host.index('case "hardwareRenameSelect":'):host.index('case "hardwareRenameConfirm":')]
         self.assertIn('draft.removeValue(forKey: "hardwarePassword")', selection)
         self.assertIn("clearHardwareRenameDraft()", selection)
-        self.assertIn("if rename != nil { self.hardwareAccounts = [] }", host)
+        self.assertIn("if flow.retireAccounts { hardwareAccounts = [] }\n        hardwareReader.start(", host)
+        self.assertIn("val retireAccounts: Boolean get() = busy && operation != HardwareOathOperation.READ", reader if False else (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareOathCommandFlow.kt").read_text())
 
     def test_deletion_revalidates_identity_and_cancels_before_single_command(self):
         reader = (Path(__file__).resolve().parents[2] / "ios/App/Sources/HardwareOathReader.swift").read_text()
@@ -1055,7 +1070,9 @@ class HardwareOathDeletionTests(unittest.TestCase):
         self.assertIn('HardwareInteractionPolicy.shared.canDelete(busy: hardwareBusy,', host)
         selection = host[host.index('case "hardwareDeleteSelect":'):host.index('case "hardwareDeleteConfirm":')]
         self.assertIn('draft.removeValue(forKey: "hardwarePassword")', selection)
-        self.assertIn("if deleteConfirmed { self.hardwareAccounts = [] }", host)
+        flow = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareOathCommandFlow.kt").read_text()
+        self.assertIn("val retireAccounts: Boolean get() = busy && operation != HardwareOathOperation.READ", flow)
+        self.assertIn("if flow.retireAccounts { hardwareAccounts = [] }\n        hardwareReader.start(", host)
         self.assertIn("hardwareStrings().renameUncertain", reader)
         self.assertIn("hardwareStrings().deleteUncertain", reader)
 

@@ -94,8 +94,9 @@ class SharedClientLogicTest(unittest.TestCase):
         self.assertIn("OathRenamePolicy().names(", client)
         self.assertIn("OathRenamePolicy().names(",
                       text(DESKTOP / "control/DesktopHardwareOath.kt"))
+        self.assertIn("HardwareAccountMutationFlow", text(APP / "Activities/HardwareKeyActivity.kt"))
         self.assertIn("OathRenamePolicy().names(",
-                      text(APP / "Activities/HardwareKeyActivity.kt"))
+                      (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareAccountMutationFlow.kt").read_text())
         self.assertFalse((CORE / "Utilities/HardwareOathRenamePolicy.kt").exists(),
                          "the JVM rename rule belongs to shared-domain OathRenamePolicy")
         for root in (CORE, DESKTOP, APP):

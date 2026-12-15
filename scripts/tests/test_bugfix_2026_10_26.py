@@ -37,11 +37,12 @@ class IntroRotationTest(unittest.TestCase):
 
     def test_the_activity_persists_the_setup_outcome_without_credentials(self):
         text = read("Activities/IntroScreenActivity.kt")
-        saved = text.split("override fun onSaveInstanceState", 1)[1].split("override fun onDestroy", 1)[0]
+        saved = text.split("override fun onSaveInstanceState", 1)[1].split("@Suppress(\"DEPRECATION\")", 1)[0]
         self.assertIn("outState.putBoolean(STATE_SETUP_FINISHED, setupFinished)", saved)
         self.assertIn("outState.putLong(STATE_SETUP_GENERATION, setupGeneration)", saved)
         self.assertNotIn("password", saved)
         self.assertNotIn("encryptionKey", saved)
+        self.assertIn("passwordEnrollment.cancel()", text.split("override fun onStop()", 1)[1].split("super.onStop()", 1)[0])
         created = text.split("override fun onCreate(savedInstanceState: Bundle?) {", 1)[1]
         created = created.split("override fun onResume", 1)[0]
         self.assertIn("savedInstanceState?.getBoolean(STATE_SETUP_FINISHED, false) == true", created)
@@ -107,7 +108,10 @@ class ScreenshotAndCardRefreshTest(unittest.TestCase):
     def test_cancelled_encryption_auth_is_not_reported_as_failure(self):
         text = read("Activities/SettingsActivity.kt")
         auth = text.split("override fun onActivityResult", 1)[1].split("INTENT_SETTINGS_BACKUP_LOCATION", 1)[0]
-        self.assertIn("resultCode != RESULT_CANCELED && !isFinishing()", auth)
+        self.assertIn("EncryptionAuthenticationResult.CANCELED", auth)
+        flow = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/EncryptionAuthenticationFlow.kt").read_text()
+        self.assertIn("fun consume(result: EncryptionAuthenticationResult, hasData: Boolean, currentGeneration: Long,", flow)
+        self.assertIn("result == EncryptionAuthenticationResult.CANCELED)", flow)
 
 
 if __name__ == "__main__":

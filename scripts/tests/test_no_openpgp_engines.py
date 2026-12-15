@@ -76,7 +76,9 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
             self.assertIn(required, kotlin)
         for required in ('PortableArgon2id().deriveFromPassword', 'decryptWithIvBlocking', 'encryptWithIvBlocking'):
             self.assertIn(required, swift)
-        fixtures = (ROOT / 'core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/SshBossCredentialsTest.kt').read_text()
+        fixtures = ((ROOT / 'core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/SshBossCredentialsTest.kt').read_text()
+                    + (ROOT / 'shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/SshBossOwnershipTest.kt').read_text()
+                    + (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt').read_text())
         for field in ('sshboss_session_json', 'sshboss_ca_cert_b64', 'sshboss_tls_cert_b64',
                       'sshboss_tls_key_b64', 'sshboss_cached_hostkeys_b64', 'sshboss_transfer_preset_b64'):
             self.assertIn(field, fixtures)

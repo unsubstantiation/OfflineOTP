@@ -117,7 +117,8 @@ public enum BiometricWording {
         "Biometric unlock is no longer set up for this vault. Enter your password, then turn it on "
         + "again."
     public static let turnedOn = "Biometric unlock is on for this vault."
-    public static let turnedOff = "Biometric unlock is off."
+    /** The turn-off confirmation is the shared disable flow's sentence (finding 2, this pass). */
+    public static let turnedOff = BiometricDisableText.complete.fallback
 }
 
 /// The Keychain half of the quick unlock, behind a protocol so the app's tests can drive it without a

@@ -33,7 +33,8 @@ class HardwareCopyCandidatesGuardTest(unittest.TestCase):
         self.assertIn("if (candidates.isEmpty()) return OpenResult.NOTHING_TO_COPY", open_)
         self.assertIn("return OpenResult.OPENED", open_)
         # Nothing may be published before the candidate check: no empty request leaks out.
-        self.assertLess(open_.index("candidates.isEmpty()"), open_.index("pending = Request(candidates)"))
+        self.assertLess(open_.index("candidates.isEmpty()"), open_.index("pending = Request(candidates, state.generation)"))
+        self.assertIn("pending = Request(candidates, state.generation); changed()", open_)
 
     def test_the_desktop_host_reads_the_shared_catalogue_for_the_phone_sentence(self):
         # The sentence lives in VaultHardwareStrings.seedNoCandidates; the Android face is

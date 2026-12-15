@@ -1,5 +1,13 @@
 # Documentation
 
+Shared Compose presentation, the current SSHBoss importer and the shared wording
+resolvers are merged, not certified across platforms. Earlier non-iOS verification
+is user-reported; Swift host cutover work remains in progress and no iOS build
+result is established here. A later dependency refresh and source edits have not
+been validated by a native platform run. A source audit, stub compile or historical
+test count does not establish that the current app compiles, packages or works on a
+device.
+
 ## Start here
 
 - [Project overview and build commands](../README.md)
@@ -8,9 +16,11 @@
 - [Sandbox checks and their limits](../scripts/kotlin-sandbox/README.md)
 - [Draft Android store listing](../fastlane/README.md)
 
-## Status and acceptance
+## Current status and acceptance
 
 - [Shared GUI/UI ownership review: six remaining consolidation areas](shared-ui-ownership-review.md)
+- [Shared UI audit follow-up — 2026-12-14](shared-ui-audit-followup-2026-12-14.md)
+- [Shared GUI gaps audit: guard drift, wording and host adapters](gui-shared-gaps-audit.md)
 
 Shared Compose presentation and the current SSHBoss importer are merged, not
 certified across platforms. Recent inspected CI failures and unrun fixes are
@@ -22,7 +32,7 @@ establish that the current app compiles, packages or works on a device.
 - [Shared Compose device-verification checklist](shared-ui-device-checklist.md)
 - [Native validation handoff](shared-ui-native-validation.md)
 
-## Focused guides
+## Contracts and focused guides
 
 - [Feature access in the UI](ui-feature-access.md)
 - [About content and navigation](about-parity.md)
@@ -57,7 +67,7 @@ changes supersede them. In particular, tags and LinSCP are not supported feature
 - [Kotlin vault, session and task contracts](kotlin-vault-session-task-contracts.md)
 - [Kotlin pilot: a validated OTP URI boundary](kotlin-otp-parser-pilot.md)
 
-## Historical reviews, plans and migration records
+## Historical reports, reviews, plans and migration records
 
 These describe their reviewed revisions, not a current feature matrix. Preserve
 their evidence; do not treat old passes, open findings or completion claims as a

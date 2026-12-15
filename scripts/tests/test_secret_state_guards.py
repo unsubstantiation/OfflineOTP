@@ -83,7 +83,7 @@ class SecretWidgetCleanupTest(unittest.TestCase):
     def test_authentication_clears_input_on_task_handoff_and_teardown(self):
         text = self.app_source("Activities/AuthenticateActivity.kt")
         self.assertIn("startBackgroundTask(task)\n        } finally {\n            // The task owns its immutable copy; do not leave another copy in the UI widget.\n            clearPasswordInput()", text)
-        self.assertIn("override fun onDestroy() {\n        biometricAttempt.close(); hardwareAttempt.close()\n        clearPasswordInput()", text)
+        self.assertIn("override fun onDestroy() {\n        passwordEnrollment.cancel()\n        biometricAttempt.close(); hardwareAttempt.close()\n        clearPasswordInput()", text)
 
     def test_the_shared_entry_form_clears_secrets_on_dismissal(self):
         """The shared form is what holds the typed secrets now."""
@@ -116,7 +116,7 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         setup = setup.split("internal fun chooseFirstRunBackup", 1)[0]
         self.assertIn("wizard.clearCredentials()", setup)
         self.assertLess(setup.index("wizard.clearCredentials()"), setup.index("saveSettings("))
-        self.assertIn("override fun onDestroy() {\n        wizardView?.close(); wizardView = null", text)
+        self.assertIn("override fun onDestroy() {\n        passwordEnrollment.cancel()\n        wizardView?.close(); wizardView = null", text)
         # The rule is the shared state's: teardown closes and clears, and the host only forwards.
         wizard = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text()
         close = wizard.split("fun close() {", 1)[1].split("fun goBack", 1)[0]

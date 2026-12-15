@@ -20,7 +20,7 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
     def test_android_shows_a_postdecode_preview_instead_of_a_prepicker_replace_prompt(self):
         activity = source('app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt')
         self.assertNotIn('activeRestoreModeDialog', activity)
-        self.assertIn('previewRestore(result.payload!!, true)', activity)
+        self.assertIn('previewRestore(requireNotNull(result.payload), true)', activity)
         self.assertNotIn('restoreEncryptedWithPGP', activity)
         preview = activity.split('private fun previewRestore', 1)[1].split('/** Adds', 1)[0]
         for marker in ['workflow.decoded(', 'EncryptedRestorePasswordComposeView', 'workflow.beginDocumentRead(', 'workflow.beginInstall(', 'pendingRestoreDocument = null', 'decoded?.forEach { it.destroy() }']:

@@ -53,7 +53,8 @@ class CodeAreaGateGuardTest(unittest.TestCase):
     def test_the_shared_card_can_tell_an_otp_row_from_a_note(self):
         text = CARD.read_text(encoding="utf-8")
         self.assertIn("val isOtp: Boolean = false", text)
-        self.assertIn("isOtp = isOtp,", text)
+        adapter = APPLE_ADAPTER.read_text(encoding="utf-8")
+        self.assertIn("isOtp = card.isOtp,", adapter)
         host = APPLE_HOST.read_text(encoding="utf-8")
         # Last in the call, because the exported initializer declares it last and Kotlin/Native
         # matches a Swift call's labels as a sequence: named in the middle, it was "incorrect

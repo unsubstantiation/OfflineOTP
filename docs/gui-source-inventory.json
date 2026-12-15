@@ -19,7 +19,7 @@
   ],
   "limits": "Syntactic census, not resolved imports/call graph, liveness proof, dependency UI census or runtime verification. Signals can match declarations. Brace-only trailing lambda calls are not all captured. See gui-audit.md for manual review.",
   "summary": {
-    "source_files": 817,
+    "source_files": 831,
     "modules": {
       "app": 120,
       "core": 78,
@@ -28,7 +28,7 @@
       "ios": 61,
       "shared-domain": 116,
       "ui": 20,
-      "ui-contract": 135,
+      "ui-contract": 149,
       "ui-foundation": 193,
       "ui-model": 21
     },
@@ -3569,18 +3569,18 @@
     },
     {
       "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BiometricKeyStore.kt",
-      "sha256": "0a8c0c06fe62d2505c2400eefeda6212f8a90eec9219386df61c600a3951fee1",
+      "sha256": "c71155771fb8475bd5c71ffb6c5d316e806496c83f993920403fb9ce71f4b487",
       "composables": [],
       "signals": [
         {
           "name": "BiometricPrompt",
           "kind": "native_or_host",
-          "line": 322
+          "line": 324
         },
         {
           "name": "BiometricPrompt",
           "kind": "native_or_host",
-          "line": 467
+          "line": 469
         }
       ]
     },
@@ -3747,7 +3747,7 @@
     },
     {
       "path": "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt",
-      "sha256": "f697fcd81c9c43baf2cf54276226339cab6f80478b84b18a9dd19ed848cf8d93",
+      "sha256": "b33d62b2c8c1c873966ff809d2eae12acd810361db075ad44712b1ffb7ed2f30",
       "composables": [],
       "signals": []
     },
@@ -4998,7 +4998,7 @@
     },
     {
       "path": "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt",
-      "sha256": "35c485771a778b637987f511409aeb8b29ed0a1db70a3a273340911e0baae436",
+      "sha256": "8b31cea79ca9f337a0afa6c25cd19899b17ebf24ebc5dcf17fb03708120f16d5",
       "composables": [
         "ComposeVaultApp",
         "DesktopUnlockContent",
@@ -5126,129 +5126,129 @@
           "line": 1380
         },
         {
-          "name": "com.fairuniversal.offlineotp.ui.vault.EntryConfirmationDialog",
+          "name": "com.fairuniversal.offlineotp.ui.vault.ConfirmationSurfaceContent",
           "kind": "common_composable_name",
           "line": 1384
         },
         {
           "name": "UriImportFlowContent",
           "kind": "common_composable_name",
-          "line": 1391
+          "line": 1392
         },
         {
           "name": "TransferSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1426
+          "line": 1427
         },
         {
           "name": "ImportResultNoticeContent",
           "kind": "common_composable_name",
-          "line": 1438
+          "line": 1439
         },
         {
           "name": "ImportSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1442
+          "line": 1443
         },
         {
           "name": "ImportResultNoticeContent",
           "kind": "common_composable_name",
-          "line": 1495
+          "line": 1496
         },
         {
           "name": "PlaintextExportPresentationContent",
           "kind": "common_composable_name",
-          "line": 1499
+          "line": 1500
         },
         {
           "name": "PlaintextExportPresentationContent",
           "kind": "common_composable_name",
-          "line": 1520
+          "line": 1521
         },
         {
           "name": "PlaintextExportPresentationContent",
           "kind": "common_composable_name",
-          "line": 1546
+          "line": 1547
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.PreferencesExportDisclosureContent",
           "kind": "common_composable_name",
-          "line": 1571
+          "line": 1572
         },
         {
           "name": "VaultOperationNoticeContent",
           "kind": "common_composable_name",
-          "line": 1586
+          "line": 1587
         },
         {
           "name": "TransferSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1592
+          "line": 1593
         },
         {
           "name": "VaultOperationNoticeContent",
           "kind": "common_composable_name",
-          "line": 1604
+          "line": 1605
         },
         {
           "name": "TransferSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1607
+          "line": 1608
         },
         {
           "name": "VaultOperationNoticeContent",
           "kind": "common_composable_name",
-          "line": 1615
+          "line": 1616
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.SearchFieldsFlowContent",
           "kind": "common_composable_name",
-          "line": 1634
+          "line": 1635
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.AppearanceFlowContent",
           "kind": "common_composable_name",
-          "line": 1645
+          "line": 1646
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.CardDisplayFlowContent",
           "kind": "common_composable_name",
-          "line": 1661
+          "line": 1662
         },
         {
           "name": "ConfirmationSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1669
+          "line": 1670
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.AutoLockFlowContent",
           "kind": "common_composable_name",
-          "line": 1691
+          "line": 1692
         },
         {
           "name": "VaultOperationNoticeContent",
           "kind": "common_composable_name",
-          "line": 1697
+          "line": 1698
         },
         {
           "name": "ActionChooserSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1700
+          "line": 1701
         },
         {
           "name": "EntryEditPresentationContent",
           "kind": "common_composable_name",
-          "line": 1746
+          "line": 1747
         },
         {
           "name": "EntryActionPresentationContent",
           "kind": "common_composable_name",
-          "line": 1884
+          "line": 1885
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.SharedStartupFailureScreen",
           "kind": "common_composable_name",
-          "line": 1964
+          "line": 1965
         }
       ]
     },
@@ -5309,7 +5309,7 @@
     },
     {
       "path": "ios/App/Sources/BiometricUnlock.swift",
-      "sha256": "b69e4dcf4f3d7efef9fd312fa49f3b29a890c970759a05a241d6667b0fc3c75c",
+      "sha256": "0d7b1039721c17619d1bcf6328d2ec3e14f40b4e066a0bf2eb311ca7ac86efa9",
       "composables": [],
       "signals": []
     },
@@ -6403,7 +6403,7 @@
     },
     {
       "path": "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt",
-      "sha256": "862ec313113bceee5d7eec3708ed86778911c7e66b1f780bcc220c74d352552e",
+      "sha256": "4a21a82de20d7170e5c32ffeafc7f6bfc2742db5a8846b9cd3eb182858ab7b1a",
       "composables": [
         "Content",
         "Content",
@@ -6618,147 +6618,147 @@
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage",
           "kind": "common_composable_name",
-          "line": 1234
+          "line": 1235
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPageContent",
           "kind": "common_composable_name",
-          "line": 1236
+          "line": 1237
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.SharedHardwareKeysScreen",
           "kind": "common_composable_name",
-          "line": 1301
+          "line": 1302
         },
         {
           "name": "HardwareSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1346
+          "line": 1347
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.KeyStoreResetFlowContent",
           "kind": "common_composable_name",
-          "line": 1367
+          "line": 1368
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.EncryptionSelectionFlowContent",
           "kind": "common_composable_name",
-          "line": 1380
+          "line": 1381
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.AuthenticationSelectionFlowContent",
           "kind": "common_composable_name",
-          "line": 1392
+          "line": 1393
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.BiometricDisableFlowContent",
           "kind": "common_composable_name",
-          "line": 1405
+          "line": 1406
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.BackupPasswordFields",
           "kind": "common_composable_name",
-          "line": 1422
+          "line": 1423
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.BackupPasswordFlowContent",
           "kind": "common_composable_name",
-          "line": 1429
+          "line": 1430
         },
         {
           "name": "androidx.compose.ui.viewinterop.AndroidView",
           "kind": "native_or_host",
-          "line": 1430
+          "line": 1431
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.BackupSourceFlowContent",
           "kind": "common_composable_name",
-          "line": 1446
+          "line": 1447
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.ChoiceSettingsFlowContent",
           "kind": "common_composable_name",
-          "line": 1460
+          "line": 1461
         },
         {
           "name": "ConfirmationSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1488
+          "line": 1489
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.NumericSettingsFlowContent",
           "kind": "common_composable_name",
-          "line": 1507
+          "line": 1508
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.SharedCredentialInput",
           "kind": "common_composable_name",
-          "line": 1545
+          "line": 1546
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.StartupSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1585
+          "line": 1586
         },
         {
           "name": "androidx.compose.ui.viewinterop.AndroidView",
           "kind": "native_or_host",
-          "line": 1590
+          "line": 1591
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.BiometricEnrollmentOption",
           "kind": "common_composable_name",
-          "line": 1595
+          "line": 1596
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.AuthenticationPasswordFields",
           "kind": "common_composable_name",
-          "line": 1615
+          "line": 1616
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.AuthenticationPasswordEntryContent",
           "kind": "common_composable_name",
-          "line": 1623
+          "line": 1624
         },
         {
           "name": "androidx.compose.ui.viewinterop.AndroidView",
           "kind": "native_or_host",
-          "line": 1624
+          "line": 1625
         },
         {
           "name": "SettingsSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1658
+          "line": 1659
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.StartupSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1719
+          "line": 1720
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.BiometricEnrollmentOption",
           "kind": "common_composable_name",
-          "line": 1721
+          "line": 1722
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.HardwareAccountConfirmationSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1733
+          "line": 1734
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.HardwareAccountConfirmationSurfaceContent",
           "kind": "common_composable_name",
-          "line": 1746
+          "line": 1747
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.unlock.SharedStartupFailureScreen",
           "kind": "common_composable_name",
-          "line": 1765
+          "line": 1766
         },
         {
           "name": "com.fairuniversal.offlineotp.ui.vault.CredentialExportSelectionContent",
           "kind": "common_composable_name",
-          "line": 1790
+          "line": 1791
         }
       ]
     },
@@ -7017,7 +7017,13 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/AuthenticationSelectionFlow.kt",
-      "sha256": "37be79c19e402fc0a40a4cfc42ecc3ba06fedc2fe981128ba027fb4865a536dc",
+      "sha256": "b09c36fa40087a4eae39c035fc0ecc9039526548149b52b27c8bc302c56b5a5b",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/AuthenticationSelectionStrings.kt",
+      "sha256": "ba45d798b90de73f6746fa369485591770d8d511321316b0d9646245c85f8bf0",
       "composables": [],
       "signals": []
     },
@@ -7041,13 +7047,25 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupPasswordFlow.kt",
-      "sha256": "9892d12097e1a4e0332452cfce552a56afc1ccf04cf1902ca3af006809c7a365",
+      "sha256": "6f31ce7aaee27bb277a98df9009c3f369e7e6d3b03e37aeb0ffc55e7222333a4",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupPasswordStrings.kt",
+      "sha256": "218c1576587608dad169a144e5de1587ea11cc1768f9da418ad3b938419375e7",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupSourceFlow.kt",
-      "sha256": "7f8186e70fc25859ef0e040cfc33e07b9d2438b5df49314dfbe2e52c399c7a3b",
+      "sha256": "d617c08718f169a84180c704405edf6df8550403e55e89f039354d30be6437b9",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupSourceStrings.kt",
+      "sha256": "eb9a77df2d7755e180f187119db59c8460ede5ec441b1a7b2b6085d24f481bb8",
       "composables": [],
       "signals": []
     },
@@ -7059,13 +7077,31 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BiometricDisableFlow.kt",
-      "sha256": "eae78f2f6bcb0a1fce24e12d661b267ee89b7f270065b93cec3035de61e9f798",
+      "sha256": "640bb057270cd8175910d951ae6406d4c994e003c89f9df2fe11e52734df638b",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BiometricDisableStrings.kt",
+      "sha256": "d32016d4ed0ace3d4348fdca68bbf3c7419c9c4adf93c94d0f6526ad01fca355",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BooleanSettingsFlow.kt",
-      "sha256": "4fe8f80b70e3e600682383d3def1fad20233e548e36c3270f78a22ee3ae8a064",
+      "sha256": "09cba8cbfb28c81cbc9a418ede4dd1e339ef2eaee5ca79f6f88a5ee331b6a3b0",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BooleanSettingsStrings.kt",
+      "sha256": "54592043208020aca025206714e9cc9ca3f4608a545b8ab1cf20af0ee35a44f1",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/CardCommandStrings.kt",
+      "sha256": "7d7788c19f7a6d2448b0dc3b88e4542ebb755494b890a5a8d7af7dad83bdb919",
       "composables": [],
       "signals": []
     },
@@ -7076,8 +7112,20 @@
       "signals": []
     },
     {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/CardMetadataStrings.kt",
+      "sha256": "c2a0800befb762e454c7409091603c77db6a2703075885f4bb1c4c47580aa4f1",
+      "composables": [],
+      "signals": []
+    },
+    {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ChoiceSettingsFlow.kt",
-      "sha256": "26d0e1ebf38d3b0f3c7a601ed0e2dc49f40cd11aa4b1a9062779d03234d2f764",
+      "sha256": "4c6ba4b6d39de105f382ba1a2b2aa77e6e91a26cf425b7ff50340a2c3824a3d9",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ChoiceSettingsStrings.kt",
+      "sha256": "b5263aeb41c0e9ff36353c042f1f8ed4eeaa7de346d7678fe09baffd87f7d20c",
       "composables": [],
       "signals": []
     },
@@ -7143,7 +7191,13 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/EncryptionSelectionFlow.kt",
-      "sha256": "d25dd1ac5db8218332ca47cdc362e8ca053886468758db473c4cf6a4e9df1c9c",
+      "sha256": "dcf4fe1098d864a55a9a61f153306f7f7fbe6d60081f4899d42b95d7aac2cc42",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/EncryptionSelectionStrings.kt",
+      "sha256": "bfacf5842a4de37d7310e3f6770d693b17054d57a0594d85d4e0214e064daec5",
       "composables": [],
       "signals": []
     },
@@ -7185,13 +7239,19 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/FilePickerFlow.kt",
-      "sha256": "711be7666a139d1db9e391b85116b6139ae5e1ac15a8d6a87f511de72a255c0a",
+      "sha256": "63e1c56f484ba76115121acb3f78b772f604d0359effff362334a5185f7288fb",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/FilePickerPresentation.kt",
-      "sha256": "2b2bca5cb58f433f864d35835e6bb2b02a5143ed67249206bf5b7fe30e13b1c2",
+      "sha256": "fdcad3950fb8ca97e676e0853aa18873b846adabe66284dcf73f615cf99d991a",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/FilePickerStrings.kt",
+      "sha256": "cb7eaa8e1be89e86d7c425f1f4d8f813067fa1437df3b00e82c99e431cf39088",
       "composables": [],
       "signals": []
     },
@@ -7209,7 +7269,13 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareConsentFlow.kt",
-      "sha256": "92670e982cb64a6e29d8f469e4b1cc13a892ee0247d55ffa6affbe3b6c11d590",
+      "sha256": "c6e1ece816cd5e74dbaf1b63aeb789084929d22ab0e42b9b15d4cb7886dcf14d",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareConsentStrings.kt",
+      "sha256": "58743a8350bb17ea14d0ea3802a31b4f0d8112d333810459e80fb4524954c6ca",
       "composables": [],
       "signals": []
     },
@@ -7263,13 +7329,25 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/KeyStoreResetFlow.kt",
-      "sha256": "005f2527fd848bbb95fcefe2888b1ebefbfcf9384efd689e52bddc1636e7ee60",
+      "sha256": "669d4a87db7d0f6607e864525869e108639848efd2d16319d302a2d9e54490aa",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/KeyStoreResetStrings.kt",
+      "sha256": "9e101b234540f07c7ab87b9fd5874c3284536cc9ed829926fe9ceae97fc01663",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/NumericSettingsFlow.kt",
-      "sha256": "1db31b5723e66e78912644764c820ce363cf6533c4773f254a426fa0647ebe44",
+      "sha256": "8dd122b1adaaf38472ca81d21ed2dce5aa565f1ecc3ca7ac95edac6606242c74",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/NumericSettingsStrings.kt",
+      "sha256": "587a47bb9596db249d256a9c880cdf034b60dc86410f5b7c3e84c00beeddff9c",
       "composables": [],
       "signals": []
     },
@@ -7515,7 +7593,7 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PreferencesTransferSubmission.kt",
-      "sha256": "8ecd3892ede15c4c743341679ff4bb808d2581fc25f26fbd43e4d6f5326d09c2",
+      "sha256": "edb05029acdb5e3d86806c6da4ff8e5dc5bfa25a1e77a4b4968df75c75ed3f29",
       "composables": [],
       "signals": []
     },
@@ -7533,7 +7611,13 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SecurityOperationPresentation.kt",
-      "sha256": "7a253d8e76c8cbbbbcebf6051e85fe4d7ae8d34660f3d0e8609ceef4e11dbae9",
+      "sha256": "14b23676c9428f90f31c39e4c222d4727255b27a8c9e99136c97868f39e58f97",
+      "composables": [],
+      "signals": []
+    },
+    {
+      "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SecurityOperationStrings.kt",
+      "sha256": "eca3441d76d5e83a5b67824ddeb3fb46aeae3285fb464344a285f2f3f45c74ff",
       "composables": [],
       "signals": []
     },
@@ -7587,13 +7671,13 @@
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt",
-      "sha256": "9fe96b1d2bbf60cd79a57ffe87db20f43fd8243996bd320ecba8fe0c883a6832",
+      "sha256": "725ac2db987e24cf22192a99554dbfefe2c4fae4639d9e272b7be06fbc8b3db9",
       "composables": [],
       "signals": []
     },
     {
       "path": "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardPolicy.kt",
-      "sha256": "3e854deded21b00d1cdcef15e796a4c335c76408a362bfab2e5e6d7046fb123f",
+      "sha256": "5ccd8b2ba8036c4166082f024564f86afa7dbab29c96492a6361ed7251512c6e",
       "composables": [],
       "signals": []
     },
@@ -8912,7 +8996,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ArchiveExportWording.kt",
-      "sha256": "739039b6892fcfacda34522af30859dcf395be78a31172b1fe93f298c12ba612",
+      "sha256": "23fc9d38cf90b930c2c216fbfdd85408f1151ad0af65f8868f002b0fde3c33da",
       "composables": [],
       "signals": []
     },
@@ -9118,7 +9202,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/BackupDialogWording.kt",
-      "sha256": "fee66a58b0abfa6ff114fab7933ce240b8166bece9de6b8dfa7d2eb6e9544665",
+      "sha256": "e98d508170913505a0618cad53cd21ed7910edbe6246a979f3502390f7677ae1",
       "composables": [],
       "signals": []
     },
@@ -9227,7 +9311,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ConfirmationSurface.kt",
-      "sha256": "389362dc3d756c8647e9bd46ee384a4f10600cd83e24a2d8a790f9b97e83b69b",
+      "sha256": "9db16355395ff41f3c55a0e77e03888d4ed90cd559c96e0bd780370e0eaf85f4",
       "composables": [
         "ConfirmationSurfaceContent"
       ],
@@ -9235,32 +9319,32 @@
         {
           "name": "ConfirmationSurfaceContent",
           "kind": "common_composable_name",
-          "line": 89
+          "line": 91
         },
         {
           "name": "EntryConfirmationDialog",
           "kind": "common_composable_name",
-          "line": 91
+          "line": 93
         },
         {
           "name": "CheckboxConfirmationDialog",
           "kind": "common_composable_name",
-          "line": 102
+          "line": 104
         },
         {
           "name": "HideableDialog",
           "kind": "common_composable_name",
-          "line": 113
+          "line": 115
         },
         {
           "name": "MultiChoiceSelectionDialog",
           "kind": "common_composable_name",
-          "line": 123
+          "line": 125
         },
         {
           "name": "SingleChoiceSelectionDialog",
           "kind": "common_composable_name",
-          "line": 138
+          "line": 140
         }
       ]
     },
@@ -10437,7 +10521,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ImportSurface.kt",
-      "sha256": "c2fdf8bff5e28a7c3678777cd5a953c5ad522a51cab23f57d276cec79f4088da",
+      "sha256": "1896acdf5a58291df8dd780d81f6ba9fefce78557bcb6cc22479c48c5a4f93a5",
       "composables": [
         "ImportSurfaceContent"
       ],
@@ -10445,37 +10529,37 @@
         {
           "name": "ImportSurfaceContent",
           "kind": "common_composable_name",
-          "line": 122
+          "line": 123
         },
         {
           "name": "ConfirmationSurfaceContent",
           "kind": "common_composable_name",
-          "line": 124
+          "line": 125
         },
         {
           "name": "EmailImportDialog",
           "kind": "common_composable_name",
-          "line": 134
+          "line": 135
         },
         {
           "name": "SshBossImportDialog",
           "kind": "common_composable_name",
-          "line": 144
+          "line": 145
         },
         {
           "name": "UriImportDialog",
           "kind": "common_composable_name",
-          "line": 160
+          "line": 161
         },
         {
           "name": "SharedPasswordImportDialog",
           "kind": "common_composable_name",
-          "line": 177
+          "line": 178
         },
         {
           "name": "PreferencesImportDialog",
           "kind": "common_composable_name",
-          "line": 187
+          "line": 188
         }
       ]
     },
@@ -10677,7 +10761,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordExportWording.kt",
-      "sha256": "a9b2527c6f45e58d0afeb163c5b4684d804d15e2cbde53bd197246f1c1146ac6",
+      "sha256": "9cc6f07d5b9c696d610b936488bdb0ac58cff0046de84ddbb7e259246c3ff6da",
       "composables": [],
       "signals": []
     },
@@ -11097,7 +11181,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedAuthenticationSelectionFlow.kt",
-      "sha256": "f9ba91f5330bbdd1b561e5a7598a0d766b0a88f2f5151105ca361ced11135c43",
+      "sha256": "5b6f1ff9a946220db31dd8f7baa47e4b911fce5a01d0f3374c08ef64d75f2e9c",
       "composables": [
         "AuthenticationSelectionFlowContent"
       ],
@@ -11108,7 +11192,7 @@
           "line": 9
         },
         {
-          "name": "SingleChoiceSelectionDialog",
+          "name": "ConfirmationSurfaceContent",
           "kind": "common_composable_name",
           "line": 14
         }
@@ -11191,7 +11275,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedBackupSourceFlow.kt",
-      "sha256": "b0ba536f2ba616ff937776e056cce8723e5013f52bc819e15e5cd0e4243abf09",
+      "sha256": "9fc3ec4566a3f2f9479884641784d9c549e97c022db4d45a34db465b4b65688c",
       "composables": [
         "BackupSourceFlowContent"
       ],
@@ -11202,7 +11286,7 @@
           "line": 13
         },
         {
-          "name": "SingleChoiceSelectionDialog",
+          "name": "ConfirmationSurfaceContent",
           "kind": "common_composable_name",
           "line": 18
         },
@@ -11403,7 +11487,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedChoiceSettingsFlow.kt",
-      "sha256": "7cc7f356e7be5d7b2362af9cc64a053e2077b3aaa9fcfcfe4bffe349167036e5",
+      "sha256": "d985d94554938baf3f5b958db07b6206a3b20ee6693d13a49bd467b35ed61dc1",
       "composables": [
         "ChoiceSettingsFlowContent"
       ],
@@ -11419,7 +11503,7 @@
           "line": 16
         },
         {
-          "name": "SingleChoiceSelectionDialog",
+          "name": "ConfirmationSurfaceContent",
           "kind": "common_composable_name",
           "line": 22
         }
@@ -12072,7 +12156,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEncryptionSelectionFlow.kt",
-      "sha256": "21a2a37ce48f96503783e2a3394ea471b61f0cf6c5ac83e8ce4cfeacfec86775",
+      "sha256": "c03b9cadd5cd55a0ef43d430be85cf0cc7ff9b4a44a2fbfe7fa9c39eecc9f513",
       "composables": [
         "EncryptionSelectionFlowContent"
       ],
@@ -12083,7 +12167,7 @@
           "line": 7
         },
         {
-          "name": "SingleChoiceSelectionDialog",
+          "name": "ConfirmationSurfaceContent",
           "kind": "common_composable_name",
           "line": 14
         },
@@ -13062,7 +13146,7 @@
     },
     {
       "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPreferencesImportFlow.kt",
-      "sha256": "b750b48056a1797a8ec40a796440720e0f28fdae974deb1ba447283c8d8aac9d",
+      "sha256": "d295cc309039899e1b7eeb01d6a04b493545048b64d6ebc9f856b16a12e19c28",
       "composables": [
         "PreferencesImportFlowContent"
       ],
@@ -13073,7 +13157,7 @@
           "line": 8
         },
         {
-          "name": "PreferencesImportDialog",
+          "name": "ImportSurfaceContent",
           "kind": "common_composable_name",
           "line": 14
         }
@@ -13144,7 +13228,7 @@
       ]
     },
     {
-      "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedSearchFieldsDialog.kt",
+      "path": "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedSearchFieldsFlow.kt",
       "sha256": "7346bf2142f11a66b7b9ca7da76f5a01fae3ca89b32280b97c5c6aa7d9fbbc71",
       "composables": [
         "BooleanSettingsFlowContent",

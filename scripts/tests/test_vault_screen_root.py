@@ -57,11 +57,15 @@ class VaultScreenRootTest(unittest.TestCase):
     def test_only_common_assembly_chooses_screen_widgets(self):
         common = ROOT_FILE.with_name("SharedVaultScreenContent.kt").read_text()
         for widget in ("SharedVaultTopBar(", "SharedVaultGlobalProgressBar(", "SharedVaultToolsBar(",
-                       "SharedVaultSearchField(", "SharedVaultCategoryBar(", "SharedVaultTagBar(",
+                       "SharedVaultSearchField(", "SharedVaultCategoryBar(",
                        "SharedVaultSortBar(", "SharedVaultEmptyState(", "SharedVaultList(", "SharedVaultRenderedCard("):
             self.assertIn(widget, common)
             for path in (DESKTOP, IOS):
                 self.assertNotIn(widget, path.read_text(), f"{path.name} must supply values, not assemble {widget}")
+        # Entry tags were removed in 0935655; there is no tag bar to assemble on any host.
+        self.assertNotIn("SharedVaultTagBar(", common)
+        for path in (DESKTOP, IOS):
+            self.assertNotIn("SharedVaultTagBar(", path.read_text())
         self.assertIn("hasEntries = state.hasEntriesInAnyTab", IOS.read_text())
         self.assertNotIn("hasEntries = state.cards.isNotEmpty()", IOS.read_text())
         self.assertIn("onCardCommand(card, command)", common)

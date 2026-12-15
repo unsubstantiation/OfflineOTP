@@ -136,7 +136,9 @@ object BiometricKeyStore {
         const val stale =
             "Biometric unlock is no longer set up for this vault. Enter your password, then turn it on again."
         const val turnedOn = "Biometric unlock is on for this vault."
-        const val turnedOff = "Biometric unlock is off."
+        // The turn-off confirmation is the shared disable flow's sentence; the resource below stays
+        // the translated face, and a guard asserts the two still agree.
+        val turnedOff: String = com.fairuniversal.offlineotp.ui.portable.BiometricDisableText.COMPLETE.fallback
         const val confirmEnable = "Confirm biometrics to enable quick unlock"
 
         /** The localized form of [text]; falls back to the constant when the resource is missing. */

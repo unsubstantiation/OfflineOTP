@@ -111,8 +111,10 @@ class DesktopOperationHandoffTest(unittest.TestCase):
 
     def test_restore_still_runs_the_shared_workflow(self):
         source = read(CONTROL / "DesktopEncryptedRestore.kt")
-        self.assertIn("RestoreWorkflow()", source)
+        self.assertIn("RestorePreviewFlow(generation)", source)
         self.assertIn("OperationHandoff<String, ArrayList<Entry>>", source)
+        flow = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/RestorePreviewFlow.kt").read_text()
+        self.assertIn("private val workflow = RestoreWorkflow()", flow)
 
 
 if __name__ == "__main__":

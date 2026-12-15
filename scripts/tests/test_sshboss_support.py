@@ -171,7 +171,9 @@ class SshBossSupportTest(unittest.TestCase):
         self.assertLess(submission.index("guard completion.accepted"), submission.index("onExport("))
         self.assertNotIn('draft[', submission)
         self.assertIn("store.importSshBossSelection(indices.map { sshBossCandidates[$0] })", ios)
-        self.assertIn("masterKeyData: masterKey", ios)
+        # The current import is password-only; the retired master-key file input is gone from the host.
+        self.assertIn("SharedSshBoss.importData(sshBossPendingData, password: typedPassword)", ios)
+        self.assertNotIn("masterKeyData:", ios)
         self.assertIn('case "sshBossKey":', ios)
         self.assertIn("Warning: Exported secrets will be accessible by software on your device.",
                       (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSshBossStrings.kt').read_text())
@@ -189,7 +191,10 @@ class SshBossSupportTest(unittest.TestCase):
         # The session name is the shared rule's, not a second copy in `:core`.
         self.assertIn("SshBossInterchangeCodec.sessionFilename(epochMillis, plainText)", codec)
         vault = (CORE / "Utilities/SshBossVault.kt").read_text()
-        self.assertIn("importPlainDocument(trimmed)", vault)
+        # The current backup is opened by the domain reader (8456584); plain documents still go
+        # through the shared interchange codec's record interpretation, not native row rebuilds.
+        self.assertIn("backupReader.open(bytes, password)", vault)
+        self.assertIn("SshBossInterchangeCodec().importDocument(text)", vault)
         self.assertIn('if (plainText) "" else ".aes"',
                       (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt").read_text())
 
@@ -199,8 +204,12 @@ class SshBossSupportTest(unittest.TestCase):
         self.assertIn('ByteArray(tagLabel.size + cipherEnd)', shared)
         self.assertIn('blob.copyInto(message, tagLabel.size, 0, cipherEnd)', shared)
         self.assertNotIn('encoded.drop(6)', shared)
+        # The SSHBVLT2 interchange magic lives with the interchange codec; the protocol's
+        # SSHBoss prefix is the older `sshboss-` container marker, still read before the shared opener.
+        codec = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt').read_text()
+        self.assertIn('MAGIC = "SSHBVLT2".encodeToByteArray()', codec)
         policy = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt').read_text()
-        self.assertIn('SSHBOSS_MAGIC = "SSHBVLT2".encodeToByteArray()', policy)
+        self.assertIn('SSHBOSS_MAGIC = "sshboss-".encodeToByteArray()', policy)
         self.assertIn('SshBossInterchangeCodec().importDocument(text)', (CORE / 'Utilities/SshBossVault.kt').read_text())
         self.assertFalse((CORE / 'Utilities/LinScpCredentials.kt').exists())
         self.assertFalse((ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpTransport.kt').exists())

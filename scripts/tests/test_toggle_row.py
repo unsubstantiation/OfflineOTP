@@ -31,11 +31,32 @@ USERS = [
 ]
 
 
+ROWS = FOUNDATION / "vault/SharedSurfaceRows.kt"
+
+# The one control outside the vault dialog family that draws a checkbox: the opt-in quick-unlock
+# enrollment toggle on the unlock/setup screens. It is not a settings row (no detail line, label
+# under the box's own `toggleable` semantics with `role = Role.Checkbox`) and
+# `test_password_biometric_enrollment.py` pins that shape. Adding a file here is a visual decision,
+# not an escape hatch: anything else draws `SharedToggleRow`.
+ENROLLMENT_OPTION = (
+    "unlock/BiometricEnrollmentOption.kt",
+    "the opt-in quick-unlock enrollment toggle on the unlock/setup screens; pinned with "
+    "`role = Role.Checkbox` by test_password_biometric_enrollment.py",
+)
+
+
 class ToggleRowTest(unittest.TestCase):
+    def test_the_enrollment_toggle_is_the_only_other_checkbox(self):
+        path = FOUNDATION / ENROLLMENT_OPTION[0]
+        text = path.read_text(encoding="utf-8")
+        self.assertEqual(1, text.count("Checkbox("), ENROLLMENT_OPTION[0])
+        self.assertIn("role = Role.Checkbox", text)
+        self.assertIn("onCheckedChange = null", text)
+
     def test_only_the_row_renderer_draws_a_checkbox(self):
         offenders = []
         for path in FOUNDATION.rglob("*.kt"):
-            if path == ROWS:
+            if path == ROWS or str(path.relative_to(FOUNDATION)) == ENROLLMENT_OPTION[0]:
                 continue
             if "Checkbox(" in path.read_text(encoding="utf-8"):
                 offenders.append(str(path.relative_to(ROOT)))

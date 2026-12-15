@@ -14,7 +14,7 @@ class SharedAppearanceSettingsFlowTest(unittest.TestCase):
         source = (COMMON / 'ChoiceSettingsFlow.kt').read_text()
         resources = ET.parse(ROOT / 'app/src/main/res/values/settings.xml').getroot()
         for schema, catalog in (('LANGUAGE', 'lang'), ('THEME_MODE', 'theme_mode'), ('THEME', 'theme'), ('BLACK_AUTO', 'black_auto')):
-            match = re.search(r'\b' + schema + r'\("[^"]+", listOf\((.*?)\)\)', source, re.S)
+            match = re.search(r'\b' + schema + r'\((?:ChoiceSettingsDefaults\.\w+|"[^"]+"), listOf\((.*?)\)\)', source, re.S)
             self.assertIsNotNone(match, schema)
             values = re.findall(r'"([^"]+)"', match.group(1))
             array = resources.find(f"string-array[@name='settings_values_{catalog}']")

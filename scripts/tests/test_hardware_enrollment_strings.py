@@ -62,7 +62,8 @@ class HardwareEnrollmentStringsTest(unittest.TestCase):
         text = DIALOG.read_text(encoding="utf-8")
         self.assertIn("hideSecondaryWarning: Boolean = false", text)
         self.assertIn("hideSecondaryWarning -> null", text)
-        self.assertIn("hideSecondaryWarning = true", HOST_VIEWS.read_text(encoding="utf-8"))
+        consent = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedHardwareConsentFlow.kt").read_text(encoding="utf-8")
+        self.assertIn("hideSecondaryWarning = true", consent)
 
     def test_the_desktop_host_still_takes_the_defaults(self):
         host = DESKTOP_HOST.read_text(encoding="utf-8")

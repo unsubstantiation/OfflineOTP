@@ -3,13 +3,6 @@ package com.fairuniversal.offlineotp.ui.portable
 /** Semantic native operation results, without keys, credentials or Android task classes. */
 enum class SecurityOperation { CREDENTIALS, ENCRYPTION }
 enum class SecurityOperationOutcome { SUCCESS, MISSING_NEW_KEY, DECRYPTION_FAILED, TASK_CREATION_FAILED, BACKUP_FAILURE, CHANGE_FAILURE }
-enum class SecurityOperationText(val fallback: String) {
-    TITLE("Settings"), WORKING("Changing encryption…"),
-    AUTH_FAILED("Authentication failed."), NO_KEY("No encryption key was returned."),
-    SUCCESS("Encryption changed."), FAILED("Could not change encryption."),
-    BACKUP_FAILED("Could not create an internal backup. Encryption was not changed.")
-}
-
 /** Shared result-to-presentation decisions. Native session/lifetime admission precedes this projection. */
 class SecurityOperationCompletion internal constructor(
     val publishReplacementKey: Boolean,

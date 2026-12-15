@@ -86,6 +86,7 @@ sealed interface ImportSurface {
         val platformName: String = "desktop",
         val applyDetail: String? = null,
         val failureText: String? = null,
+        val retryError: String? = null,
         val strings: PreferencesImportStrings = PreferencesImportStrings()
     ) : ImportSurface
     class Thunderbird(
@@ -194,6 +195,7 @@ fun ImportSurfaceContent(surface: ImportSurface) {
             platformName = surface.platformName,
             applyDetail = surface.applyDetail,
             failureText = surface.failureText,
+            retryError = surface.retryError,
             strings = surface.strings
         )
     }

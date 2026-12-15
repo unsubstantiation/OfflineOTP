@@ -21,6 +21,30 @@ def swift_cases(text):
             for key in re.findall(r'"([\w]+)"', case)}
 
 
+PORTABLE = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable'
+
+
+def shared_routed_keys():
+    """Row keys the shared routers answer, before the host's own switch is consulted.
+
+    `PortableActionNavigation.route` opens the plain surfaces and launches the pickers, and
+    `ExportSelectionPresentation.handles` takes the three export-selection commands. The iPhone's
+    `surfaceAction` hands every command to both before its switch, so a catalog row the host does
+    not spell in a `case` arm is still dispatched — from the contract, on all three hosts.
+    """
+    keys_source = (PORTABLE / 'VaultSurfaceKeys.kt').read_text()
+    constants = dict(re.findall(r'const val (\w+) = "(\w+)"', keys_source))
+    navigation = (PORTABLE / 'PortableActionNavigation.kt').read_text()
+    plain = re.search(r'private val plainSurfaces = setOf\((.*?)\)\n', navigation, re.S).group(1)
+    plain_keys = {constants[name] for name in re.findall(r'VaultSurfaceKeys\.(\w+)', plain)}
+    routed = set()
+    for arm in re.findall(r'([^\n]*?)\s*->', navigation.split('return when (action) {', 1)[1]):
+        routed.update(re.findall(r'"(\w+)"', arm))
+    handles = (PORTABLE / 'ExportSelectionPresentation.kt').read_text().split('fun handles(action: String): Boolean = action in setOf(', 1)[1].split(')', 1)[0]
+    routed |= set(re.findall(r'"(\w+)"', handles))
+    return plain_keys | routed
+
+
 class UiFeatureReachabilityTest(unittest.TestCase):
     def test_every_optional_no_argument_vault_action_has_a_visible_route(self):
         constructor = (MODEL / 'VaultActions.kt').read_text().split(') {', 1)[0]
@@ -165,8 +189,12 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # Explicit informational rows are deliberately noninteractive, not missing features.
         information = {'info', 'info2', 'openpgpUnavailable', 'openpgpNotice'}
         handler = host.split('private func surfaceAction(', 1)[1].split('func importedQrImagePayload(', 1)[0]
+        # The host consults the shared routers before its own switch, so a row either reaches a
+        # `case` arm here or is dispatched by PortableActionNavigation/ExportSelectionPresentation.
+        self.assertIn('PortableActionNavigation.shared.route(action: command,', handler)
+        self.assertIn('ExportSelectionPresentation.shared.handles(action: command)', handler)
         self.assertGreaterEqual(len(keys), 30)
-        self.assertEqual(set(), keys - information - swift_cases(handler))
+        self.assertEqual(set(), keys - information - swift_cases(handler) - shared_routed_keys())
         self.assertIn('settingsSurfaces.toolGroups(state: settingsSnapshot()', host)
         self.assertIn('backups(appendDateTime, state.message).sections + settings(state).sections', catalogs)
         self.assertIn('interactive = row.kind != PortableRow.KIND_INFO', catalogs)
@@ -184,7 +212,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
                                for name in ['VaultSettingsSurfaces.kt', 'VaultOperationSurfaces.kt',
                                             'VaultHardwareSurfaces.kt'])
             self.assertTrue('row("' + key + '"' in host or 'PortableRow("' + key + '"' in catalogs, key)
-            self.assertIn(key, swift_cases(host.split('private func surfaceAction(', 1)[1]))
+            self.assertIn(key, swift_cases(host.split('private func surfaceAction(', 1)[1]) | shared_routed_keys())
 
     def test_informational_tools_show_details_without_becoming_buttons(self):
         renderer = (FOUNDATION / 'SharedSurfaceRows.kt').read_text()

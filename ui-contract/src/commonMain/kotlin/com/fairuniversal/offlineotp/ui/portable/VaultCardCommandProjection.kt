@@ -6,17 +6,11 @@ class VaultCardCommandFacts(
     val password: Boolean = false, val pin: Boolean = false, val counter: Boolean = false,
     val email: Boolean = false, val editable: Boolean = true
 )
-enum class VaultCardCommandWord(val fallback: String) {
-    MOVE_UP("Move up"), MOVE_DOWN("Move down"), PRIVACY_HIDE("Hide entry"), PRIVACY_REVEAL("Show entry"),
-    COPY_TOKEN("Copy Token"), COPY_CONTENT("Copy"), COPY_ACCOUNT("Copy Account"), COPY_PASSWORD("Copy Password"),
-    PIN("Enter PIN"), STEP("Next code"), HIDE("Hide"), REVEAL("Reveal"), EMAIL_DETAILS("Connection details"), EDIT("Edit")
-}
-
 /** Sole action-order/visibility owner for both portable and JVM cards. */
 object VaultCardCommandProjection {
     fun commands(facts: VaultCardCommandFacts, capabilities: Set<String>, title: String,
                  word: (VaultCardCommandWord) -> String = { it.fallback },
-                 description: (String, String) -> String = { label, name -> "$label for $name" },
+                 description: (String, String) -> String = CardCommandStrings::description,
                  specialDescription: (String) -> String? = { null }): List<VaultCardCommand> = buildList {
         fun addCommand(key: String, text: VaultCardCommandWord, enabled: Boolean = true, longPress: String? = null) {
             if (key !in capabilities) return

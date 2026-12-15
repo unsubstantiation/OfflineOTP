@@ -28,8 +28,12 @@ class ConfirmationOwnershipTest(unittest.TestCase):
         for kind in FORMS:
             self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.' + kind + '(', android)
         portable = (COMMON / 'SharedPortableSurface.kt').read_text()
-        for kind in ('Hideable', 'MultiChoice'):
-            self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.' + kind + '(', portable)
+        self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.Hideable(', portable)
+        # The search-field checklist reaches the same MultiChoice form through its one common
+        # renderer; portable names the renderer, and the renderer names the confirmation request.
+        self.assertIn('"searchIncludes" -> PreferenceChecklistSurfaceContent(', portable)
+        self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(',
+                      (COMMON / 'SharedSearchFieldsFlow.kt').read_text())
         for adapter in ('ImportResultNotice.kt', 'PlaintextExportNotice.kt', 'ImportSurface.kt', 'SharedVaultEntryDialog.kt'):
             self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.Message(', (COMMON / adapter).read_text())
 

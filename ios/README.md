@@ -6,9 +6,11 @@ their Kotlin replacement is **in progress**, not complete. Only a narrow bridge 
 the official YubiKit SDK is intended to remain in Swift.
 
 **Validation:** no successful native run of the latest changes is established here.
-Historical build/test results do not validate later Swift/Kotlin changes. A cancelled
-Swift CodeQL job reported hosted-runner allocation failure, not a compiler verdict.
-See [current status](../docs/shared-ui-migration-status.md).
+Historical build/test results do not validate later Swift/Kotlin changes.
+Earlier non-iOS verification is user-reported and does not extend to this dependency refresh.
+A cancelled Swift CodeQL job reported hosted-runner allocation failure, not a compiler
+verdict. The iOS Kotlin cutover is still in progress; see
+[current status](../docs/shared-ui-migration-status.md).
 
 ## Requirements
 
@@ -95,7 +97,8 @@ The first run with these new keys is cold; no specific runtime improvement is ye
 measured. Device Release optimization is unchanged.
 
 The job limit remains a ceiling, not expected runtime. Neither workflow runs
-standalone `swift test`, signing, notarization or release publishing. Local
+standalone `swift test` — the iOS build does **not** run standalone `swift test`,
+signing, notarization or release publishing. Local
 `scripts/ios/build-compose-framework.sh` still builds both Release slices for
 people who need a combined development XCFramework.
 

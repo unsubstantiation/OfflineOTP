@@ -54,8 +54,8 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('if (kind == "SECRET") secrets = true', shared)
         self.assertIn('key in deviceBound', shared)
         self.assertIn('value.values.all', shared)
-        host = read(IOS + 'ComposeVaultHost.swift')
-        for method in ['inspect(pendingImport', 'apply(pendingImport', 'export(store.preferencesPort']:
+        host = read(IOS + 'ComposeVaultHost.swift') + read(IOS + 'SharedPreferencesTransferPort.swift')
+        for method in ['inspect(pendingImport', 'apply(input, into: store.preferencesPort', 'export(store.preferencesPort']:
             line = next(line for line in host.splitlines() if 'SharedPreferences.' + method in line)
             self.assertNotIn('interchange:', line)
 
@@ -191,4 +191,7 @@ class SharedSshRetirementTest(unittest.TestCase):
         self.assertFalse((ROOT / KIT / 'SshBossVault.swift').exists())
         host = read(IOS + 'ComposeVaultHost.swift')
         self.assertIn('SharedSshBoss.importData(', host)
-        self.assertIn('masterKeyData: masterKey', host)
+        # The master-key file input was retired with the unreleased format: the current import takes
+        # the password only, and the engine still keeps its own optional master-key parameter.
+        self.assertNotIn('masterKeyData:', host)
+        self.assertIn('masterKeyData: Data? = nil', read(IOS + 'SharedSshBoss.swift'))

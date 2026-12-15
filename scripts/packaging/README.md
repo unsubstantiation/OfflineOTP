@@ -3,7 +3,8 @@
 Compose is the only desktop UI. `:desktop` supplies JVM engine/AWT services;
 `:desktop-compose` supplies the launcher and app image.
 Recent Debian/Windows app-image builds failed; pending fixes require new platform
-validation. See [current status](../../docs/shared-ui-migration-status.md).
+validation. Earlier non-iOS build passes do not extend to this dependency refresh.
+See [current status](../../docs/shared-ui-migration-status.md).
 
 ## Outputs and requirements
 

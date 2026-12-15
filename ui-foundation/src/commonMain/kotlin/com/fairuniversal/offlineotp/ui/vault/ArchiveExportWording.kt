@@ -13,7 +13,7 @@ object ArchiveExportWording {
             empty = t("compose_archive_export_empty", d.empty),
             archiveLine = { index, label ->
                 val p = ComposeLocales.of(locale, "compose_archive_export_line")
-                if (p != null) p.replace("%1$d", index.toString()).replace("%2$s", label)
+                if (p != null) p.replace("%1$d", index.toString()).replace("%2\$s", label)
                 else d.archiveLine(index, label)
             },
             cancel = t("compose_cancel", d.cancel)

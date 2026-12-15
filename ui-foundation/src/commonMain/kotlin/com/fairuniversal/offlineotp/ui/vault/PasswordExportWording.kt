@@ -18,7 +18,7 @@ object PasswordExportWording {
             empty = t("compose_password_export_empty", d.empty),
             groupLabel = { number, browser, records ->
                 val p = ComposeLocales.of(locale, "compose_password_export_group")
-                if (p != null) p.replace("%1$d", number.toString()).replace("%2$s", browser).replace("%3$d", records.toString())
+                if (p != null) p.replace("%1$d", number.toString()).replace("%2\$s", browser).replace("%3$d", records.toString())
                 else d.groupLabel(number, browser, records)
             },
             cancel = t("compose_cancel", d.cancel)

@@ -163,5 +163,6 @@ class CredentialReadRetirementTest(unittest.TestCase):
         self.assertIn('credentialProjection: projection', adapter)
         self.assertIn('CredentialPresentationCodec()', adapter)
         host = (APP / 'ComposeVaultHost.swift').read_text()
-        for shared in ('editInput(', 'passwordInput(', 'settingsInput(', 'portableEditInput(', 'details('):
+        for shared in ('portableEditInput(', 'passwordInput(', 'portableSettingsInput(', 'details(',
+                       'manualAccount(', 'thunderbirdExportable('):
             self.assertIn('SharedEmailEntryAdapter.' + shared, host)

@@ -24,7 +24,7 @@ class SharedEncryptionSelectionFlowTest(unittest.TestCase):
                        'port.generation() == generation', 'finally { submitting = false }'):
             self.assertIn(marker, flow)
         renderer = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedEncryptionSelectionFlow.kt').read_text()
-        for marker in ('SingleChoiceSelectionDialog(', 'ConfirmationSurface.Message(', 'onDispose { flow.close() }',
+        for marker in ('ConfirmationSurface.SingleChoice(', 'ConfirmationSurface.Message(', 'onDispose { flow.close() }',
                        'complete(flow.confirm())', 'error = flow.error.ifEmpty'):
             self.assertIn(marker, renderer)
 

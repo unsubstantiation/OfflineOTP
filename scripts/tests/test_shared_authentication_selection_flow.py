@@ -23,7 +23,7 @@ class SharedAuthenticationSelectionFlowTest(unittest.TestCase):
                        'error = text(AuthenticationSelectionText.DEVICE_NOT_SECURE)', 'finally { submitting = false }'):
             self.assertIn(marker, flow)
         renderer = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedAuthenticationSelectionFlow.kt').read_text()
-        for marker in ('SingleChoiceSelectionDialog(', 'busy = flow.submitting', 'error = flow.error.ifEmpty',
+        for marker in ('ConfirmationSurfaceContent(ConfirmationSurface.SingleChoice(', 'busy = flow.submitting', 'error = flow.error.ifEmpty',
                        'if (action != null) onSelected(action)', 'onDispose { flow.close() }'):
             self.assertIn(marker, renderer)
 

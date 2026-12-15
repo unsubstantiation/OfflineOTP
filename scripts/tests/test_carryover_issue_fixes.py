@@ -80,8 +80,9 @@ class IntroScreenOrientationTest(unittest.TestCase):
         self.assertNotIn("getCount() - 1", text)
         self.assertIn("onCreateVault = { password ->", text)
         self.assertIn("onRestore = { chooseFirstRunBackup() }", text)
-        self.assertIn("if (!setupFinished) return\n        setResult(RESULT_OK", text,
+        self.assertIn("if (!setupFinished || passwordEnrollment.pending) return", text,
                       "an unfinished setup must not finish the activity")
+        self.assertIn("private fun completeSetup() {\n        setResult(RESULT_OK", text)
         self.assertIn("if (setupFinished) wizard.render(navigationBusy(), true)", text,
                       "the restored outcome must reach the wizard after recreation")
 

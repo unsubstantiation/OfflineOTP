@@ -59,9 +59,13 @@ class VaultSearchPublicationGuardTest(unittest.TestCase):
         self.assertGreater(search.index("val matches"), search.index("synchronized(this)"))
         self.assertNotIn("synchronized(this)", search.split("val matches", 1)[1])
 
-    def test_both_consumers_publish_through_the_shared_method(self):
-        self.assertIn("presentation.search(filter.query, filter.searchIncludes)", self.frame)
-        self.assertIn("presentation.publishSearch(result)", self.frame)
+    def test_the_synchronous_frame_searches_under_the_monitor_and_android_publishes_borrowed_results(self):
+        # The frame has no asynchronous executor: it applies the filter synchronously through the
+        # presentation's guarded setters. Android's worker borrows a SearchResult off-thread and
+        # publishes it through the one admission method.
+        self.assertIn("presentation.setSearch(filter.query, filter.searchIncludes)", self.frame)
+        self.assertIn("presentation.refresh()", self.frame)
+        self.assertNotIn("presentation.search(", self.frame)
         self.assertIn("presentation.search(constraint, filterValues)", self.android)
         self.assertIn("presentation.publishSearch(projection)", self.android)
 
