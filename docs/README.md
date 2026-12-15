@@ -20,6 +20,8 @@ device.
 
 - [Shared GUI/UI ownership review: six remaining consolidation areas](shared-ui-ownership-review.md)
 - [Cross-platform code-sharing audit — 2026-12-15](cross-platform-code-sharing-audit-2026-12-15.md)
+- [Code-sharing follow-up — 2026-12-15](code-sharing-follow-up-2026-12-15.md)
+- [Unshared-code audit: what is not shared and should be — 2026-12-15](unshared-code-audit-2026-12-15.md)
 - [Shared UI audit follow-up — 2026-12-14](shared-ui-audit-followup-2026-12-14.md)
 - [Shared GUI gaps audit: guard drift, wording and host adapters](gui-shared-gaps-audit.md)
 
