@@ -136,8 +136,11 @@ class OtpTimingTest(unittest.TestCase):
     def test_the_contracts_kind_steps_read_the_clock(self):
         text = read(CODE_FORMAT)
         self.assertIn('"MOTP" -> OtpTiming.MOTP_STEP_SECONDS', text)
-        # The clipboard's 30 s is a retention timeout, not a code step; it stays its own number.
-        self.assertIn("const val expirySeconds: Double = 30.0", text)
+        # The clipboard's 30 s is a retention timeout, not a code step; it stays its own number,
+        # stated once in the shared clipboard policy and aliased by the contract.
+        self.assertIn("const val expirySeconds: Double = com.fairuniversal.offlineotp.domain.ClipboardPolicy.EXPIRY_SECONDS", text)
+        shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ClipboardPolicy.kt")
+        self.assertIn("const val EXPIRY_SECONDS: Double = 30.0", shared)
 
     def test_the_iphone_reads_the_clock(self):
         swift = read(SWIFT_HOST)

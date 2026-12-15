@@ -66,7 +66,8 @@ object PortableCodeFormat {
 
 /** Native pasteboards execute this bounded expiry policy; expired results never get copied. */
 object PortableClipboardPolicy {
-    const val expirySeconds: Double = 30.0
+    /** Alias of `ClipboardPolicy.EXPIRY_SECONDS` in `:shared-domain`; one bound for every host. */
+    const val expirySeconds: Double = com.fairuniversal.offlineotp.domain.ClipboardPolicy.EXPIRY_SECONDS
 
     /** NaN/infinite provider timestamps are refused rather than producing unbounded retention. */
     fun expiry(nowEpochSeconds: Double, requestedExpiryEpochSeconds: Double): Double? {

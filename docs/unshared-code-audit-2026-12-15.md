@@ -212,3 +212,56 @@ re-pinned to the delegation targets:
 - No Gradle, Java, Kotlin/Native, Swift, Android or iOS build/test run: this environment executed
   source inspection and Python guards only. Counts and "should be" claims are ownership findings,
   not build or device evidence.
+
+## Implementation follow-up (same day)
+
+The bounded fixes below were implemented and validated in the sandbox after the audit. They close
+S3–S7 and the guard drift; the large migrations (S1, S2 package retirement, U5/U6) remain open
+program work.
+
+- **S3 — one entry-list policy.** `EntryListPolicy` gained `compareFor(sortMode, a, b)` and now owns
+  the pairwise ordering rule its `visibleIndices` uses. `core`'s `EntryList.getFilteredEntries` and
+  `sortEntries` delegate search, ordering and stability to that policy (the four private comparator
+  classes are deleted), and `EntryListPresentation.categoryOf` delegates to `EntryListPolicy.category`.
+  The JVM supplies only `TextCollation.entryTextPolicy()`. Production Swift already routed category
+  through the shared policy (`SharedEntryListAdapter.category`); the kit's `EntryCategory.of` is a
+  legacy-test oracle only. Behavior is unchanged: the JVM suites pass against the delegation.
+- **S4 — one SSH copy-choice owner.** New `shared-domain/.../SshCopyPolicy.kt` (`SshCopyField`,
+  offer order, non-empty presence rule, value mapping), beside `EmailCopyPolicy`. The JVM
+  `View/SshCopyPolicy` is now a typealias + forwarding facade; the Android picker passes stored
+  material (its private `isNotBlank` presence rule becomes the shared `isNotEmpty` one, matching the
+  common surfaces and desktop), the desktop copy menu maps the shared choices to its own vocabulary,
+  and `VaultOperationSurfaces`' two SSH row sets derive from the policy.
+- **S5 — one clipboard-expiry bound.** New `shared-domain/.../ClipboardPolicy.kt`
+  (`EXPIRY_MILLIS`/`EXPIRY_SECONDS`); `ExpiringClipboard.DEFAULT_TIMEOUT_MILLIS` and
+  `PortableClipboardPolicy.expirySeconds` are aliases of it.
+- **S6 — one usage-stamp rule.** New `shared-domain/.../UsageStamp.kt` (`isValidStamp`,
+  `nextFrequency`); `core`'s `EntryUsage` and shared `EntryCommitAdmission` both take their
+  decisions from it. An impossible frequency now refuses the whole stamp on the JVM path too, as it
+  already did on the document path.
+- **S7 — orphaned tap state machine removed.** `core`'s `View/TapSequenceController` and its test
+  had no production caller since the Compose cutover (`combinedClickable` disambiguates taps;
+  `VaultPresenter.dispatchTap` owns the tap-mode policy). Deleted, and the issue-#39 regression
+  guard now pins the live coverage (`SharedVaultRenderer` click wiring + `VaultPresenterTest`).
+- **Guard drift fixed.** The four stale pins now check the current owners
+  (`CredentialMaterialCodec` per-kind limits, `PortableInputLimits.MAX_PIN_CHARS` alias,
+  `EntryDraftCodec.offerableKinds` allowlist, regenerated `gui-source-inventory.json`), and the
+  guards pinned to the refactored shapes (`test_android_ssh_copy`, `test_clipboard_lease`,
+  `test_entry_collation`, `test_issue39_regression_coverage`, `test_cross_app_feature_parity`,
+  `test_otp_timing`, `test_ssh_connection_fields`, `test_ios_app`) were re-pinned to delegation at
+  the boundaries and literals at their shared owners.
+
+Sandbox validation at this revision: `scripts/kotlin-sandbox/compile-core.sh` **438 passed**
+(438/438, down from 443 by exactly the five deleted tap-state-machine tests);
+`scripts/run-jvm-tests.sh` **459 passed** (464 minus the same five);
+`scripts/kotlin-sandbox/run.sh` — all phases green, **contract tests 434 ran, 0 failed** (up from
+427 by the seven new shared-policy tests), all **466** artwork marks still parse and rasterize. The
+Python guard sweep passes file by file with zero failures, and
+`check_shared_boundaries`/`check_build_inputs`/`git diff --check` pass. As above: no Gradle,
+Kotlin/Native, Xcode, Android or device run happened here; these are sandbox JVM and source-guard
+results only.
+
+Still open after this follow-up: **S1** (iOS orchestration/adapters to Kotlin — the cutover
+program), **S2** (OfflineOTPKit mirrors, including `HardwareUnlockEnvelope`, die with the package
+retirement; each remains parity-guarded until then), and **U5/U6** (hardware progress shell and
+unlock form state extraction).

@@ -131,10 +131,18 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("changing the Settings option finished the screen", settings_test)
 
     def test_entry_tap_policy_and_plaintext_restore_failures_are_covered(self):
-        taps = read(CORE_TEST / "View/TapSequenceControllerTest.kt")
+        # The delayed single/double disambiguation is the shared renderer's combinedClickable
+        # wiring plus Compose's own window; the app-level policy is the shared tap-mode dispatch,
+        # covered by the shared presenter suite (the retired TapSequenceController state machine
+        # was a View-era duplicate of both).
+        renderer = read(UI_FOUNDATION / "ui/vault/SharedVaultRenderer.kt")
+        self.assertIn("onClick = content.onTap?.let", renderer)
+        self.assertIn("onDoubleClick = content.onDoubleTap?.let", renderer)
+        presenter_test = read(ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenterTest.kt")
+        self.assertIn("fun setCompleteDisplaySettingsWiresLabelSizeExpiringHighlightAndTapModes()", presenter_test)
+        self.assertIn("actions.onCardTap?.invoke(card)", presenter_test)
+        self.assertIn("actions.onCardDoubleTap?.invoke(card)", presenter_test)
         backup = read(APP / "Activities/BackupActivity.kt")
-        self.assertIn("singleClickRunsAfterTheDoubleTapWindow", taps)
-        self.assertIn("twoClicksOnTheSameTargetCancelThePendingSingle", taps)
         self.assertNotIn("PlainTextBackupDecoder", (APP / "Tasks/PlainTextRestoreTask.kt").read_text() if (APP / "Tasks/PlainTextRestoreTask.kt").exists() else "")
         self.assertNotIn("PlainTextBackupDecoder", (CORE / "Utilities/PlainTextBackupDecoder.kt").read_text() if (CORE / "Utilities/PlainTextBackupDecoder.kt").exists() else "")
         self.assertIn("BackupTaskPresentation.complete(taskKind(result.resultType), result.success, result.payload != null)", backup)

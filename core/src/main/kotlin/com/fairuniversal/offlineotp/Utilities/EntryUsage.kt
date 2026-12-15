@@ -9,8 +9,9 @@ import com.fairuniversal.offlineotp.Database.Entry
  * must not drift: an entry copied on the phone and the same entry copied on the desktop have to end
  * up with the same last-used stamp and the same usage counter, a new entry has to start at the same
  * point, and an HOTP counter has to advance by exactly one step until it reaches the same ceiling.
- * Keeping those rules here means a change is made once, for both, and is covered by the shared
- * tests instead of two client suites.
+ * The decisions live in `:shared-domain` (`UsageStamp`, `CounterAdvance`) and are applied to the
+ * JVM model here, so a change is made once, for both, and is covered by the shared tests instead of
+ * two client suites.
  */
 object EntryUsage {
 
@@ -23,13 +24,17 @@ object EntryUsage {
     /**
      * Records one use of [entry]: the last-used stamp and the usage frequency the **Last used** and
      * **Most used** orders read. [now] is passed in so a caller that touches a display copy and the
-     * stored entry can stamp both with one instant.
+     * stored entry can stamp both with one instant. The stamp rules are `UsageStamp`'s in
+     * `:shared-domain` — the same decisions the portable document commit takes — so an impossible
+     * counter or clock refuses the whole stamp here exactly as it refuses the write there.
      */
     @JvmStatic
     @JvmOverloads
     fun recordUse(entry: Entry, now: Long = System.currentTimeMillis()) {
+        val next = com.fairuniversal.offlineotp.domain.UsageStamp.nextFrequency(entry.getUsedFrequency()) ?: return
+        if (!com.fairuniversal.offlineotp.domain.UsageStamp.isValidStamp(now)) return
         entry.setLastUsed(now)
-        entry.setUsedFrequency(entry.getUsedFrequency() + 1)
+        entry.setUsedFrequency(next)
     }
 
     /**
@@ -40,6 +45,7 @@ object EntryUsage {
     @JvmStatic
     @JvmOverloads
     fun markImported(entry: Entry, now: Long = System.currentTimeMillis()) {
+        if (!com.fairuniversal.offlineotp.domain.UsageStamp.isValidStamp(now)) return
         entry.updateOTP(false)
         entry.setLastUsed(now)
     }

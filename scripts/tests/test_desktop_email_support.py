@@ -85,10 +85,15 @@ class DesktopEmailSupportTest(unittest.TestCase):
         android_model = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text(encoding="utf-8")
         self.assertIn("EntryDraft.offerableTypes()", android_model,
                       "the form Android opens offers only the kinds a manual entry may be")
-        # The one shared list keeps both forms from offering an imported kind again.
+        # The one shared list keeps both forms from offering an imported kind again: the JVM form
+        # takes its offerable kinds from the shared draft codec's allowlist, which holds only the
+        # kinds a manual entry may be.
         draft = (CORE / "Database/EntryDraft.kt").read_text(encoding="utf-8")
-        for kind in ("PASSWORD &&", "PASSWORD_ARCHIVE &&", "EMAIL"):
-            self.assertIn(f"it != Entry.OTPType.{kind}", draft)
+        self.assertIn("EntryDraftCodec().offerableKinds()", draft,
+                      "the form's offerable kinds come from the shared draft codec")
+        codec = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt").read_text(encoding="utf-8")
+        self.assertIn('fun offerableKinds(): List<String> = listOf("TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY")',
+                      codec, "imported kinds (passwords, archives, email) never enter the shared allowlist")
 
     def test_the_feature_is_documented_for_both_clients(self):
         readme = text("README.md")

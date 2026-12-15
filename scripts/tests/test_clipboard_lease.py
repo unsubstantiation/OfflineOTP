@@ -35,9 +35,16 @@ class ClipboardLeaseTest(unittest.TestCase):
                                  f"{path.name} declares a second clipboard lease")
 
     def test_the_thirty_second_rule_is_stated_once(self):
+        # The bound is stated once, in :shared-domain; the JVM lease and the native pasteboard
+        # policy are aliases of it, so no host can hold a private lifetime.
+        shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ClipboardPolicy.kt")
+        self.assertIn("const val EXPIRY_MILLIS: Long = 30_000L", shared)
+        self.assertIn("const val EXPIRY_SECONDS: Double = 30.0", shared)
         lease = read(CORE / "ExpiringClipboard.kt")
-        self.assertIn("const val DEFAULT_TIMEOUT_MILLIS = 30_000L", lease)
+        self.assertIn("const val DEFAULT_TIMEOUT_MILLIS = com.fairuniversal.offlineotp.domain.ClipboardPolicy.EXPIRY_MILLIS", lease)
         self.assertIn("timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS", lease)
+        contract = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCodeFormat.kt")
+        self.assertIn("const val expirySeconds: Double = com.fairuniversal.offlineotp.domain.ClipboardPolicy.EXPIRY_SECONDS", contract)
         # The desktop no longer states a duration of its own: its copy notice is the phone's sentence
         # from the shared catalogue ("Copied to clipboard") and the security-key notice is the shared
         # hardware sentence, and the shared lease enforces the thirty seconds underneath both. Pin

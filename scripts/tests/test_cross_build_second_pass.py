@@ -181,10 +181,14 @@ class InputPolicyMirrorTest(unittest.TestCase):
         self.assertIn("public static let sshKey = 2 * (32 * 1024) + 8", swift)
         self.assertIn("public static let password = 4 * 1024 * 1024", swift)
         self.assertIn("public static let email = 128 * 1024", swift)
-        # The Kotlin side states the same four as one table.
+        # The Kotlin side states the same four as one table, owned by the shared material codec.
+        codec = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CredentialMaterialCodec.kt")
+        self.assertIn("const val MAX_PASSWORD_BYTES = 4 * 1024 * 1024", codec,
+                      "the shared per-kind password limit moved")
+        # The record reader applies that table rather than restating it.
         record = read(SHARED_ENTRY)
-        for expected in ("4 * 1024 * 1024",):
-            self.assertIn(expected, record, "the shared per-kind password limit moved")
+        self.assertIn("CredentialMaterialCodec.MAX_PASSWORD_BYTES", record,
+                      "the entry reader must take the per-kind limit from the material codec")
 
 
 class ExportNamesTest(unittest.TestCase):

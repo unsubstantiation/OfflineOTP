@@ -1,8 +1,11 @@
 package com.fairuniversal.offlineotp.Database
 
 import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.domain.EntryListPolicy
+import com.fairuniversal.offlineotp.domain.EntryListRow
+import com.fairuniversal.offlineotp.domain.EntryListSelection
+import com.fairuniversal.offlineotp.domain.EntryMetadata
 
-import java.text.Collator
 import java.util.ArrayList
 import java.util.Collections
 import java.util.Comparator
@@ -102,75 +105,34 @@ class EntryList {
     @Synchronized fun getEntriesSorted(sortMode: Constants.SortMode): ArrayList<Entry> = sortEntries(entries, sortMode)
 
     companion object {
-        /** Returns a copy of [unsortedEntries] sorted by [sortMode]. */
+        /**
+         * The one list policy: search semantics, category mapping and ordering rules live in
+         * `:shared-domain` (`EntryListPolicy`), shared with the iOS list projection. The JVM
+         * supplies only the platform text primitives, through [TextCollation.entryTextPolicy].
+         */
+        private val policy = EntryListPolicy(TextCollation.entryTextPolicy())
+
+        private fun metadata(entry: Entry) = EntryMetadata(
+            entry.getIssuer(), entry.getLabel(), entry.getHiddenLabel(),
+            entry.getLastUsed(), entry.getUsedFrequency(), entry.areDetailsVisible())
+
+        /** Returns a copy of [unsortedEntries] sorted by [sortMode]; the rule is the shared policy's. */
         @JvmStatic
         fun sortEntries(unsortedEntries: ArrayList<Entry>, sortMode: Constants.SortMode): ArrayList<Entry> {
             val sorted = ArrayList(unsortedEntries)
-
-            if (sortMode == Constants.SortMode.ISSUER) {
-                Collections.sort(sorted, IssuerComparator())
-            } else if (sortMode == Constants.SortMode.LABEL) {
-                Collections.sort(sorted, LabelComparator())
-            } else if (sortMode == Constants.SortMode.LAST_USED) {
-                Collections.sort(sorted, LastUsedComparator())
-            } else if (sortMode == Constants.SortMode.MOST_USED) {
-                Collections.sort(sorted, MostUsedComparator())
+            if (sortMode != Constants.SortMode.UNSORTED) {
+                Collections.sort(sorted, Comparator { first, second ->
+                    policy.compareFor(sortMode.name, metadata(first), metadata(second))
+                })
             }
-
             return sorted
         }
     }
 
     @Synchronized fun getFilteredEntries(constraint: CharSequence?, filterValues: List<Constants.SearchIncludes>, sortMode: Constants.SortMode): ArrayList<Entry> {
-        val filtered: ArrayList<Entry>
-
-        if (constraint != null && constraint.isNotBlank()) {
-            filtered = ArrayList()
-            // Locale-independent folding: lowercase(Locale.getDefault()) made the match depend on
-            // the app language (under Turkish, "I" folds to "ı", so searching "i" missed it).
-            for (i in 0 until entries.size) {
-                if (filterValues.contains(Constants.SearchIncludes.LABEL) && (entries[i].getLabel().contains(constraint, ignoreCase = true) || entries[i].getHiddenLabel().contains(constraint, ignoreCase = true))) {
-                    filtered.add(entries[i])
-                } else if (filterValues.contains(Constants.SearchIncludes.ISSUER) && entries[i].getIssuer().contains(constraint, ignoreCase = true)) {
-                    filtered.add(entries[i])
-                }
-            }
-        } else {
-            filtered = entries
-        }
-
-        return sortEntries(filtered, sortMode)
-    }
-
-    class IssuerComparator : Comparator<Entry> {
-        private val collator: Collator = TextCollation.primary()
-
-        @Synchronized
-        override fun compare(o1: Entry, o2: Entry): Int {
-            return collator.compare(o1.getIssuer(), o2.getIssuer())
-        }
-    }
-
-    class LabelComparator : Comparator<Entry> {
-        private val collator: Collator = TextCollation.primary()
-
-        @Synchronized
-        override fun compare(o1: Entry, o2: Entry): Int {
-            return collator.compare(o1.getLabel(), o2.getLabel())
-        }
-    }
-
-    class LastUsedComparator : Comparator<Entry> {
-        @Synchronized
-        override fun compare(o1: Entry, o2: Entry): Int {
-            return java.lang.Long.compare(o2.getLastUsed(), o1.getLastUsed())
-        }
-    }
-
-    class MostUsedComparator : Comparator<Entry> {
-        @Synchronized
-        override fun compare(o1: Entry, o2: Entry): Int {
-            return java.lang.Long.compare(o2.getUsedFrequency(), o1.getUsedFrequency())
-        }
+        val rows = entries.map { EntryListRow(it.getType().name, metadata(it)) }
+        val selection = EntryListSelection(null, constraint?.toString() ?: "",
+            filterValues.map { it.name }, sortMode.name)
+        return ArrayList(policy.visibleIndices(rows, selection).map { entries[it] })
     }
 }

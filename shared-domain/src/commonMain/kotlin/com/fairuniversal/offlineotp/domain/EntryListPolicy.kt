@@ -56,16 +56,22 @@ class EntryListPolicy(private val text: EntryTextPolicy) {
         }
         if (selection.sortMode == "UNSORTED") return indices
         return indices.sortedWith(Comparator { first, second ->
-            val a = rows[first].metadata; val b = rows[second].metadata
-            val compared = when (selection.sortMode) {
-                "ISSUER" -> text.comparePrimary(a.issuer, b.issuer)
-                "LABEL" -> text.comparePrimary(a.label, b.label)
-                "LAST_USED" -> b.lastUsed.compareTo(a.lastUsed)
-                "MOST_USED" -> b.usedFrequency.compareTo(a.usedFrequency)
-                else -> 0
-            }
+            val compared = compareFor(selection.sortMode, rows[first].metadata, rows[second].metadata)
             if (compared != 0) compared else first.compareTo(second)
         })
+    }
+
+    /**
+     * The pairwise ordering rule for one sort mode — stated once here so the JVM hosts' sort and
+     * this projection cannot order the same two entries differently. An unknown mode compares
+     * equal; keeping the input order is the caller's stable sort, never a guess made here.
+     */
+    fun compareFor(sortMode: String, a: EntryMetadata, b: EntryMetadata): Int = when (sortMode) {
+        "ISSUER" -> text.comparePrimary(a.issuer, b.issuer)
+        "LABEL" -> text.comparePrimary(a.label, b.label)
+        "LAST_USED" -> b.lastUsed.compareTo(a.lastUsed)
+        "MOST_USED" -> b.usedFrequency.compareTo(a.usedFrequency)
+        else -> 0
     }
     /** Destination-slot -> original-source-index permutation, or null for a rejected move.
      * Only the selected category's slots move; hidden categories retain their exact positions.

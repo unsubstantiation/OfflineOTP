@@ -134,6 +134,9 @@ CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CredentialPresentationCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDetailsPresentation.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EmailCopyPolicy.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshCopyPolicy.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ClipboardPolicy.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/UsageStamp.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/InterchangeCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BrowserCsvCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ThunderbirdCsvCodec.kt"
@@ -222,7 +225,6 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/View/EntryIndexGuard.kt"
     "$KOTLIN_CORE/View/SshCopyPolicy.kt"
     "$KOTLIN_CORE/View/EntryListPresentation.kt"
-    "$KOTLIN_CORE/View/TapSequenceController.kt"
 )
 
 # The app sources covered by this check; Checks.kt exercises selected behavior and JVM-visible
@@ -714,6 +716,9 @@ DOMAIN_OATH_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairunive
 DOMAIN_ENTRY_DRAFT_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicyTest.kt"
 DOMAIN_NOTE_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/NoteTextPolicyTest.kt"
 DOMAIN_INPUT_LIMITS_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimitsTest.kt"
+DOMAIN_SSH_COPY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/SshCopyPolicyTest.kt"
+DOMAIN_CLIPBOARD_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/ClipboardPolicyTest.kt"
+DOMAIN_USAGE_STAMP_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/UsageStampTest.kt"
 CONTRACT_TEST_CLASSES=()
 while IFS= read -r file; do
     package="$(grep -m1 '^package ' "$file" | sed 's/^package //')"
@@ -721,7 +726,7 @@ while IFS= read -r file; do
 done < <({
     find "$CONTRACT_COMMON_TEST" -name '*.kt'
     find "$DOMAIN_TASK_TEST" -name '*.kt'
-    printf '%s\n' "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST"
+    printf '%s\n' "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" "$DOMAIN_SSH_COPY_TEST" "$DOMAIN_CLIPBOARD_POLICY_TEST" "$DOMAIN_USAGE_STAMP_TEST"
 } | sort)
 
 mkdir -p "$OUT/contract"
@@ -730,7 +735,7 @@ mkdir -p "$OUT/contract"
     $(find "$ROOT/shared-domain/src/commonMain" -name '*.kt' | sort) \
     $(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort) \
     $(find "$DOMAIN_TASK_TEST" -name '*.kt' | sort) \
-    "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" \
+    "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" "$DOMAIN_SSH_COPY_TEST" "$DOMAIN_CLIPBOARD_POLICY_TEST" "$DOMAIN_USAGE_STAMP_TEST" \
     "$SANDBOX/contract-tests/kotlin/test/SandboxTest.kt" \
     "$SANDBOX/contract-tests/Runner.kt" -d "$OUT/contract"
 "$JAVA_BIN" -cp "$OUT/contract:$STDLIB" RunnerKt "${CONTRACT_TEST_CLASSES[@]}"

@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.Utilities
 
+import com.fairuniversal.offlineotp.domain.EntryTextPolicy
 import java.text.Collator
 
 /**
@@ -30,4 +31,17 @@ object TextCollation {
      * the letters themselves decide the order.
      */
     fun primary(): Collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+
+    /**
+     * The JVM implementation of the shared text policy: locale-independent substring matching and
+     * the shipping collator, synchronized because [Collator] instances are stateful. The list
+     * policy in `:shared-domain` performs every search and ordering decision through this.
+     */
+    fun entryTextPolicy(): EntryTextPolicy = object : EntryTextPolicy {
+        private val collator = primary()
+        override fun contains(haystack: String, needle: String): Boolean =
+            haystack.contains(needle, ignoreCase = true)
+        override fun comparePrimary(first: String, second: String): Int =
+            synchronized(collator) { collator.compare(first, second) }
+    }
 }

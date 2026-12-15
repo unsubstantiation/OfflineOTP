@@ -99,7 +99,7 @@ class EntryCommitExecutor {
 
     /** Stamp one use: last-used and the incremented frequency are validated together before write. */
     fun recordUse(document: String, index: Int, now: Long, port: EntryDocumentCommitPort): EntryPersistenceDecision {
-        if (now < 0L) return EntryPersistenceDecision.FAILED
+        if (!UsageStamp.isValidStamp(now)) return EntryPersistenceDecision.FAILED
         return attempt({ useBuilt(document, index, now) }, port)
     }
 
@@ -127,7 +127,7 @@ class EntryCommitExecutor {
      * the caller adopts exactly the records common published, in document order. */
     fun importEntries(document: String, incomingDocument: String, now: Long,
         port: EntryDocumentCommitPort): EntryImportOutcome {
-        if (now < 0L) return EntryImportOutcome(emptyList(), EntryPersistenceDecision.FAILED)
+        if (!UsageStamp.isValidStamp(now)) return EntryImportOutcome(emptyList(), EntryPersistenceDecision.FAILED)
         if (active) return EntryImportOutcome(emptyList(), EntryPersistenceDecision.STALE)
         return try {
             val models = codec.decode(document).models
@@ -185,9 +185,9 @@ class EntryCommitExecutor {
     private fun useBuilt(document: String, index: Int, now: Long): Built {
         val models = codec.decode(document).models ?: return Built.Invalid
         val target = models.getOrNull(index) ?: return Built.Stale
-        if (target.usedFrequency < 0L || target.usedFrequency >= Long.MAX_VALUE) return Built.Invalid
+        val next = UsageStamp.nextFrequency(target.usedFrequency) ?: return Built.Invalid
         val used = codec.replacingField(target.recordJson, "last_used", now.toString()) ?: return Built.Invalid
-        val stamped = codec.replacingField(used.recordJson, "used_frequency", (target.usedFrequency + 1).toString())
+        val stamped = codec.replacingField(used.recordJson, "used_frequency", next.toString())
             ?.recordJson ?: return Built.Invalid
         return Built.Ready(codec.encodeRecords(models.mapIndexed { position, model ->
             if (position == index) stamped else model.recordJson
