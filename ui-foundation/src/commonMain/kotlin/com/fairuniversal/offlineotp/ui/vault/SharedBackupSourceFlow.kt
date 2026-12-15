@@ -15,12 +15,12 @@ fun BackupSourceFlowContent(flow: BackupSourceFlow, onSaved: () -> Unit, onDismi
     @Suppress("UNUSED_VARIABLE") val observed = revision
     fun complete(saved: Boolean) { revision++; if (saved) onSaved() }
     when (flow.stage) {
-        BackupSourceStage.CHOOSE -> SingleChoiceSelectionDialog(
+        BackupSourceStage.CHOOSE -> ConfirmationSurfaceContent(ConfirmationSurface.SingleChoice(
             inputKey = flow, title = flow.title, message = flow.introduction,
             items = flow.items, initialSelected = flow.selectedIndex,
             confirmLabel = flow.saveLabel, dismissLabel = flow.cancelLabel,
             busy = flow.submitting, error = flow.error.ifEmpty { null },
-            onConfirm = { complete(flow.submit(it)) }, onDismiss = { flow.close(); onDismiss() })
+            onConfirm = { complete(flow.submit(it)) }, onDismiss = { flow.close(); onDismiss() }))
         BackupSourceStage.REMOVE_LEGACY -> ConfirmationSurfaceContent(ConfirmationSurface.Message(
             title = flow.title, message = flow.introduction,
             confirmLabel = flow.saveLabel, dismissLabel = flow.cancelLabel,

@@ -25,6 +25,6 @@ object VaultCardPolicy {
     fun metadata(kind: String, secondsLeft: Int, countdown: Boolean, revealed: Boolean, counter: Long): String = buildString {
         append(kind)
         if (isOtp(kind) && countdown && secondsLeft > 0) append(" · ${secondsLeft}s")
-        if (canStep(kind, revealed)) append(" · counter $counter")
+        if (canStep(kind, revealed)) append(CardMetadataStrings.counterSegment(counter))
     }
 }

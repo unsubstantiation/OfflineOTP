@@ -22,22 +22,22 @@ translation. No qualifier directory ships today — `values-night` and `values-v
 `windowLightNavigationBar` items they carried live in the base catalogue) — and the report lists a
 qualifier section only when one exists.
 
-Measured on 2026-12-10 against the working tree:
+Measured on 2026-12-14 against the working tree (after entry tags were removed):
 
 | Measure | Value |
 | --- | --- |
-| Base string names | 976 |
-| Of those, the shared Compose roster (`compose_*`) | 383 |
+| Base string names | 972 |
+| Of those, the shared Compose roster (`compose_*`) | 382 |
 | Language directories | 30 |
-| Base names a language names | 239 – 250 |
+| Base names a language names | 231 – 242 |
 | `compose_*` names every language names | 7 |
 
 Since `values-night/` was deleted (see the ninth-pass audit), the report prints
 "qualifier directories (overrides, not translations): none present" — there is no
-night overlay left to list. The per-locale base roster is 239 for `values-hu`, 250
-for `values-bg`, `values-fa`, `values-hi` and `values-sr`, and 242 everywhere else.
+night overlay left to list. The per-locale base roster is 231 for `values-hu`, 242
+for `values-bg`, `values-fa`, `values-hi` and `values-sr`, and 234 everywhere else.
 
-## The decision on the 383 `compose_*` names
+## The decision on the 382 `compose_*` names
 
 1. **They stay English in the base catalogue.** Each is the Android face of a `*Strings` default that
    the shared module already carries in English. Making one translatable means adding a
@@ -49,7 +49,8 @@ for `values-bg`, `values-fa`, `values-hi` and `values-sr`, and 242 everywhere el
    roster is enumerable by the report above.
 4. **The seven that are translated stay translated.** `compose_cancel`, `compose_auto_lock_save`,
    `compose_counter_label`, `compose_backup_mode_title`, `compose_backup_confirm_password_field`,
-   `compose_email_password_field` and `compose_linscp_confirm_field` were the first names the shared
+   `compose_email_password_field` and `compose_sshboss_confirm_field` (renamed from the LinSCP
+   name in `c38d34e`) were the first names the shared
    modules needed; thirty directories carry them. They are pinned by name in
    `scripts/tests/test_locale_coverage.py` so a translation cannot silently disappear.
 5. **The roster may only grow.** A shared surface that gains an Android face gains names here, and

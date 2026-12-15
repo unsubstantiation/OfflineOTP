@@ -1381,13 +1381,14 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onDismiss = { if (lifetime.checkActive()) passwordImporter.dismissNotice(noticeIdentity) }))
     }
     val importRequest = uriImporter.pending
-    if (importRequest?.confirmation != null) com.fairuniversal.offlineotp.ui.vault.EntryConfirmationDialog(
+    if (importRequest?.confirmation != null) com.fairuniversal.offlineotp.ui.vault.ConfirmationSurfaceContent(
+        com.fairuniversal.offlineotp.ui.vault.ConfirmationSurface.Message(
         title = com.fairuniversal.offlineotp.domain.MigrationPresentation.title,
         message = importRequest.confirmation.orEmpty(),
         confirmLabel = com.fairuniversal.offlineotp.ui.vault.UriImportStrings().importAction,
         dismissLabel = com.fairuniversal.offlineotp.ui.vault.UriImportStrings().closeCancelBatch,
         onConfirm = { uriImporter.confirm(importRequest, lifetime::checkActive); imageReader.clear(); revision++ },
-        onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); revision++ })
+        onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); revision++ }))
     else if (importRequest != null) UriImportFlowContent(ImportSurface.Uri(inputKey = importRequest, message = importRequest.message,
         collecting = importRequest.collecting,
         onSubmit = { uri, allow ->
@@ -1692,7 +1693,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onSaved = { autoLock.dismiss(timeoutRequest); revision++ },
             onDismiss = { autoLock.dismiss(timeoutRequest); revision++ },
             strings = autoLockStrings,
-            relockOnBackgroundLabel = autoLockStrings.relockOnBackground)
+            relockOnBackgroundLabel = "Lock immediately when window is minimized")
     }
     if (moveFailed) VaultOperationNoticeContent(VaultOperationNotice.Acknowledgement(
         kind = VaultAcknowledgementKind.MOVE_FAILED, onDismiss = { moveFailed = false }))

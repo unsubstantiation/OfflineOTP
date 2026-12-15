@@ -11,9 +11,10 @@ fun PreferencesImportFlowContent(flow: PreferencesImportFlow, detail: String, st
     @Suppress("UNUSED_VARIABLE") val observed = revision
     DisposableEffect(flow) { onDispose { flow.close() } }
     // Apply failure permits retry; it does not turn an already validated preview into an unreadable file.
-    PreferencesImportDialog(busy = flow.busy, count = flow.preview?.applied, skipped = flow.preview?.skipped ?: 0,
+    ImportSurfaceContent(ImportSurface.Preferences(
+        busy = flow.busy, count = flow.preview?.applied, skipped = flow.preview?.skipped ?: 0,
         failed = false, applyDetail = detail, strings = strings, platformName = "Android",
         retryError = if (flow.failure != null) strings.failureLine("Android") else null,
         onConfirm = { val applied = flow.confirm(); revision++; if (applied != null) onApplied(applied) },
-        onDismiss = { flow.close(); onDismiss() })
+        onDismiss = { flow.close(); onDismiss() }))
 }

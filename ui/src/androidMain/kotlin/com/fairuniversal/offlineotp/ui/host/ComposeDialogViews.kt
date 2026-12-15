@@ -1157,7 +1157,8 @@ class PreferencesExportComposeView(
     @Composable override fun Content() {
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.PreferencesExportDisclosureContent(
-                disclosure, onConfirm, onDismiss, exportStrings, strings)
+                disclosure, onConfirm, onDismiss, strings = exportStrings,
+                progress = strings)
         }
     }
 }

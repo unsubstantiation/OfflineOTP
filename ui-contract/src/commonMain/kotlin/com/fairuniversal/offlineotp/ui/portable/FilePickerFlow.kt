@@ -43,20 +43,3 @@ class FilePickerFlow(private val port: FilePickerAuthority) {
     }
     fun close() { closed = true }
 }
-
-class FilePickerFailureStrings(
-    val selectionFailed: String = "The selected file could not be used. No operation was retried.",
-    val backupDestination: String = "The backup destination could not be selected.",
-    val backupSource: String = "The backup source could not be selected.",
-    val passwordsSource: String = "The password file could not be selected.",
-    val emailSource: String = "The FairEmail backup could not be selected.",
-    val thunderbirdSource: String = "The Thunderbird CSV file could not be selected.",
-    val sshBossSource: String = "The SSHBoss file could not be selected.",
-    val sshBossKey: String = "The session key file could not be selected.",
-    val preferencesSource: String = "The preferences file could not be selected.",
-    val qrImage: String = "The QR image could not be selected.",
-    val passwordsDestination: String = "The password export destination could not be selected.",
-    val emailDestination: String = "The email export destination could not be selected.",
-    val thunderbirdDestination: String = "The Thunderbird export destination could not be selected.",
-    val preferencesDestination: String = "The preferences destination could not be selected."
-)

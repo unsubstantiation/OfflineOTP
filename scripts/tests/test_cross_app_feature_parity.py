@@ -118,11 +118,15 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         ios_list = ios_backup
 
         # Android/iOS surface checks remain; Compose host wiring is covered separately.
-        for text in (android_surface, ios_backup):
-            self.assertIn("FairEmail", text)
-            self.assertIn("Thunderbird", text)
-            self.assertTrue("SSHBoss" in text or "SshBoss" in text)
-            self.assertTrue("PasswordImport" in text or "importPasswordsCsv" in text)
+        self.assertIn("FairEmail", android_surface)
+        self.assertIn("Thunderbird", android_surface)
+        self.assertTrue("SSHBoss" in android_surface or "SshBoss" in android_surface)
+        self.assertTrue("PasswordImport" in android_surface or "importPasswordsCsv" in android_surface)
+        self.assertIn("FairEmail", ios_backup)
+        self.assertIn("Thunderbird", ios_backup)
+        self.assertTrue("SSHBoss" in ios_backup or "SshBoss" in ios_backup)
+        routes = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableActionNavigation.kt").read_text()
+        self.assertIn('"importPasswordsCsv" -> PortableActionRoute(picker = "passwordsCsv", closeCurrent = true)', routes)
 
         # Manual email account creation + SSH key creation + visible note display on iOS
         self.assertIn('row("add", "Add an entry"', ios_backup) if False else None

@@ -218,13 +218,17 @@ class NativePresentationFollowupOwnershipTest(unittest.TestCase):
         self.assertIn('pickerFlow.select(purpose, choose, selected, { copyNotice = it }, eligible = current)', compose)
         self.assertIn('onDispose { pickerFlow.close() }', compose)
         self.assertIn('restorePicker.select(FilePickerPurpose.OPEN_ENCRYPTED_BACKUP,', compose)
+        # OPEN_SSHBOSS_KEY left the host when SSHBoss key-file selection was retired: the shared
+        # import surface gets `allowKeyFileSelection = false` and the picker purpose is only a
+        # DesktopSavePicker request now.
         for purpose in ('EXPORT_ENCRYPTED_BACKUP', 'EXPORT_SSHBOSS', 'OPEN_ENCRYPTED_BACKUP',
                         'OPEN_PASSWORDS', 'OPEN_EMAIL', 'OPEN_THUNDERBIRD', 'OPEN_SSHBOSS',
-                        'OPEN_SSHBOSS_KEY', 'OPEN_PREFERENCES', 'OPEN_QR_IMAGE', 'EXPORT_ARCHIVE',
+                        'OPEN_PREFERENCES', 'OPEN_QR_IMAGE', 'EXPORT_ARCHIVE',
                         'EXPORT_PASSWORDS', 'EXPORT_EMAIL', 'EXPORT_THUNDERBIRD', 'EXPORT_PREFERENCES'):
             self.assertIn('selectFile(FilePickerPurpose.' + purpose + ',', compose)
+        self.assertIn('allowKeyFileSelection = false', compose)
         self.assertNotIn('could not be selected.', compose)
-        for owner in ('sshBossImporter', 'archiveExporter', 'passwordExporter', 'emailExporter', 'thunderbirdExporter'):
+        for owner in ('archiveExporter', 'passwordExporter', 'emailExporter', 'thunderbirdExporter'):
             self.assertIn('{ ' + owner + '.pending === ', compose)
         common = (PORTABLE / 'FilePickerFlow.kt').read_text()
         self.assertIn('closed || selecting', common)

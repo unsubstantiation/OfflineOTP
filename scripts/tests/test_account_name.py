@@ -146,7 +146,7 @@ class AccountNameGuardTest(unittest.TestCase):
     def test_the_archive_picker_uses_the_shared_rule(self):
         swift = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn("AccountName.shared.named(issuer: entry.issuer, account: entry.label,", swift)
-        self.assertIn('unnamed: "Password archive")', swift)
+        self.assertIn("unnamed: wording.surface.operations.passwordArchiveLabel)", swift)
         self.assertNotIn('label.isEmpty ? "Password archive" : label', swift)
 
     def test_the_no_default_entry_point_is_the_same_rule(self):

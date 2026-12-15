@@ -136,14 +136,21 @@ class HardwareOathWordingTest(unittest.TestCase):
 
     def test_the_apple_hosts_read_the_catalogue(self):
         for path, members in ((READER, ("renameUncertain", "deleteUncertain", "oathOperationFailed")),
-                              (HOST, ("seedDone",)),
                               (WRITER, ("seedUncertain", "seedUnsupported"))):
             source = path.read_text(encoding="utf-8")
             for member in members:
                 self.assertIn(f"VaultSentences.shared.hardwareStrings().{member}", source,
                               f"{path.name} does not read VaultHardwareStrings.{member}")
+        # The vault host reads its hardware words through the locale resolver (`wording.surface.hardware`),
+        # which is the same VaultHardwareStrings catalogue; the copy-done sentence is read by the shared
+        # flow from the catalogue words the host hands it.
+        host_source = HOST.read_text(encoding="utf-8")
+        self.assertIn("wording.surface.hardware", host_source)
+        self.assertIn("flow.completionMessage(nativeError: error, words: self.wording.surface.hardware)", host_source)
+        copy_flow = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareSeedCopyFlow.kt").read_text()
+        self.assertIn("words.seedDone", copy_flow)
         common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareOathCommandFlow.kt").read_text()
-        self.assertIn('flow.complete(ticket: ticket, port: authority,', HOST.read_text())
+        self.assertIn('flow.complete(ticket: ticket, port: authority,', host_source)
         for member in ("renameDone", "deleteDone", "oathEmpty", "oathReady"):
             self.assertIn(f"words.{member}", common)
         for path in (READER, HOST, WRITER):
@@ -197,10 +204,12 @@ class HardwareOathWordingTest(unittest.TestCase):
             self.assertIn(f"VaultSentences.hardware.{member}", source,
                           f"ComposeMain.kt does not read VaultHardwareStrings.{member}")
         source = HOST.read_text(encoding="utf-8")
-        for member in ("enrollDone", "enrollRecordUnsaved", "enrollFailed", "oathConsentRequired"):
-            self.assertIn(f"VaultSentences.shared.hardwareStrings().{member}", source,
-                          f"ComposeVaultHost.swift does not read VaultHardwareStrings.{member}")
-        self.assertIn("removal.message(words: VaultSentences.shared.hardwareStrings())", source)
+        self.assertIn("wording.surface.hardware.oathConsentRequired", source)
+        self.assertIn("words: self.wording.surface.hardware)", source)
+        enrollment = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareEnrollmentFlow.kt").read_text()
+        for member in ("enrollDone", "enrollRecordUnsaved", "enrollFailed"):
+            self.assertIn(f"words.{member}", enrollment, f"HardwareEnrollmentFlow does not read VaultHardwareStrings.{member}")
+        self.assertIn("removal.message(words: wording.surface.hardware)", source)
         removal = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/HardwareRemovalFlow.kt").read_text()
         self.assertIn("message(words.removeDone, words.removeRecordFailed)", removal)
         source = FIDO.read_text(encoding="utf-8")
@@ -212,7 +221,7 @@ class HardwareOathWordingTest(unittest.TestCase):
                        "renameRefused", "oathConsentRequired"):
             self.assertIn(f"VaultSentences.shared.hardwareStrings().{member}", source,
                           f"HardwareOathReader.swift does not read VaultHardwareStrings.{member}")
-        self.assertIn("VaultSentences.shared.hardwareStrings().codeCopied", HOST.read_text(encoding="utf-8"),
+        self.assertIn("wording.surface.hardware.codeCopied", HOST.read_text(encoding="utf-8"),
                       "ComposeVaultHost.swift does not read VaultHardwareStrings.codeCopied")
 
     def test_the_old_fido_wordings_are_gone_from_the_hosts(self):

@@ -8,14 +8,13 @@ enum class ChoiceSettingsKind(val title: String, val values: List<String>, val i
         "nl", "pl", "pt_BR", "sk", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "ja", "zh_CN", "zh_TW")),
     THEME_MODE("Theme mode", listOf("auto", "manual")),
     THEME("Theme", listOf("light", "dark", "black")),
-    BLACK_AUTO("Black theme in automatic mode", listOf("false", "true")),
+    BLACK_AUTO(ChoiceSettingsDefaults.BLACK_AUTO_TITLE, listOf("false", "true")),
     SINGLE_TAP("Single tap", listOf("NOTHING", "REVEAL", "COPY", "COPY_BACKGROUND", "SEND_KEYSTROKES")),
     DOUBLE_TAP("Double tap", SINGLE_TAP.values),
-    SPECIAL_FEATURES("Special features", listOf("false", "true"),
-        "Enable the special features? They add screenshot support and a KeyStore reset option."),
+    SPECIAL_FEATURES("Special features", listOf("false", "true"), ChoiceSettingsDefaults.SPECIAL_FEATURES_INTRODUCTION),
     AUTO_BACKUP_MODE("Automatic backups", listOf("off", "new_entries", "all_edits")),
-    BACKUP_RETENTION("Automatic backup retention", AutomaticBackupRetention.KEEP_CHOICES.map { it.toString() },
-        "Only this app's automatic backups are pruned. Manual exports and other files are kept.");
+    BACKUP_RETENTION(ChoiceSettingsDefaults.BACKUP_RETENTION_TITLE, AutomaticBackupRetention.KEEP_CHOICES.map { it.toString() },
+        ChoiceSettingsDefaults.BACKUP_RETENTION_INTRODUCTION);
 
     val recreatesWindow: Boolean get() = this in setOf(LANGUAGE, THEME_MODE, THEME, BLACK_AUTO)
     fun enabled(automaticThemeSupported: Boolean, themeMode: String): Boolean = when (this) {
@@ -48,15 +47,6 @@ interface ChoiceSettingsPort {
     /** Native capability snapshot only. Missing capability is fail-closed. */
     fun automaticBackupReady(): Boolean = false
 }
-
-class ChoiceSettingsStrings(
-    val title: String,
-    val introduction: String = "",
-    val save: String = "OK",
-    val cancel: String = "Cancel",
-    val saveFailed: String = "Could not save settings. Please try again.",
-    val requirements: String = "Configure an encrypted backup destination and password before enabling automatic backups."
-)
 
 /** Common option schema, draft, admission, validation, persistence failure/retry and completion. */
 class ChoiceSettingsFlow(

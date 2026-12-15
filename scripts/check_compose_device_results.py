@@ -24,6 +24,8 @@ EXPECTED = {
     (PACKAGE + "ComposeVaultDeviceTest", "confirmedSecretShellDismissalReleasesNativeInputAndRejectsReplay"),
     (PACKAGE + "ComposeVaultDeviceTest", "settingsFeedbackReplacementKeepsCurrentDismissalAndCloseClearsText"),
     (PACKAGE + "ComposeVaultDeviceTest", "biometricOperationDisablesEntryAndPublishesRetryFailureInsideSharedForm"),
+    (PACKAGE + "ComposeVaultDeviceTest", "passwordUnlockOffersExplicitBiometricOptInAndDisablesItWhileBusy"),
+    (PACKAGE + "ComposeVaultDeviceTest", "setupPasswordOffersBiometricOptInWithoutStartingEnrollmentOnTap"),
     (PACKAGE + "ComposeVaultDeviceTest", "authenticationPersistentStatusIsVisibleAndClearsOnRetryAndBackground"),
     (PACKAGE + "ComposeVaultDeviceTest", "commonAuthenticationTypingDoesNotTriggerAutofillUnlockAndHandoffClears"),
     (PACKAGE + "IssuerArtworkDeviceTest", "bundledBrandsDecodeAndUnknownNamesUseTheSharedFallback"),

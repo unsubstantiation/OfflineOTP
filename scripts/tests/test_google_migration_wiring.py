@@ -22,7 +22,8 @@ def body(text, signature):
 class GoogleMigrationWiringTest(unittest.TestCase):
     def test_scanned_image_and_external_uris_reach_the_migration_importer(self):
         main = read_main_activity()
-        self.assertIn("addQRCode(result.getContents())", body(main, "override fun onActivityResult"))
+        # The scan result carries the batch's allow-additional flag through to the importer now.
+        self.assertIn("addQRCode(result.getContents(), allowAdditional)", body(main, "override fun onActivityResult"))
         self.assertIn("ScanQRCodeFromFile.scanQRImage", body(main, "override fun onActivityResult"))
         self.assertIn("GoogleAuthenticatorMigration.isMigration(result)", body(main, "fun MainActivity.addQRCode"))
         action = body(main, "private fun checkIntent")
@@ -41,7 +42,9 @@ class GoogleMigrationWiringTest(unittest.TestCase):
         confirmation = body(main, "fun MainActivity.showMigrationConfirmation")
         self.assertIn("synchronized(VaultSession.MutationLock)", confirmation)
         self.assertIn("pending.take(VaultSession.generation(), authorized)", confirmation)
-        self.assertIn("currentAdapter.importEntries(confirmed)", confirmation)
+        # The confirmed batch is filtered through the duplicate-issuer policy before import.
+        self.assertIn("currentAdapter.importEntries(accepted)", confirmation)
+        self.assertIn("MigrationDuplicateIssuerPolicy().plan(", confirmation)
         self.assertIn("pending.close()", confirmation)
 
     def test_batch_persists_once_before_updating_the_adapter(self):

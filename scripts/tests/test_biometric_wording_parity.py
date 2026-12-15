@@ -28,8 +28,10 @@ SETTINGS_RES = ROOT / "app/src/main/res/values/strings_settings.xml"
 AUTH_RES = ROOT / "app/src/main/res/values/strings_auth.xml"
 
 # The same sentence, hand-copied, in both builds. Desktop-compose has no surface for these.
+# `turnedOff` graduated to the shared catalogue (`BiometricDisableText.COMPLETE`) in the pass that
+# closed the duplicate-sentence list; it is pinned by the catalogue-owned test below instead.
 SHARED = ("reason", "saveFailed", "unavailable", "cancelled", "lockedOut",
-          "stale", "turnedOn", "turnedOff")
+          "stale", "turnedOn")
 
 # Android constant -> the R.string face whose translated form renders for users.
 FACES = {
@@ -44,7 +46,6 @@ FACES = {
     "lockedOut": ("strings_settings.xml", "settings_toast_biometric_locked_out"),
     "stale": ("strings_settings.xml", "settings_toast_biometric_stale"),
     "turnedOn": ("strings_settings.xml", "settings_toast_biometric_turned_on"),
-    "turnedOff": ("strings_settings.xml", "settings_toast_biometric_turned_off"),
 }
 
 DIVERGENT = {
@@ -114,6 +115,24 @@ class BiometricWordingParityTest(unittest.TestCase):
                              f"{path.name} retyped the unlock-failure sentence")
         self.assertIn("enableQuickUnlockDetail", self.android)   # reads the operations catalogue
         self.assertIn("VaultSentences.shared.controllerStrings().authenticationFailed", self.ios)
+
+    def test_the_turn_off_confirmation_is_the_shared_catalogue_sentence(self):
+        """`turnedOff` is `BiometricDisableText.COMPLETE`'s sentence now, not a host constant.
+
+        Both hosts read the shared value and the phone's resource stays its translated face, so the
+        English cannot drift in three places. The Kotlin value is a plain `val` (a `const val` cannot
+        read an enum property), which is why `kotlin_constant` no longer finds it.
+        """
+        flow = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BiometricDisableStrings.kt").read_text(encoding="utf-8")
+        match = re.search(r'COMPLETE\("([^"]*)"\)', flow)
+        self.assertIsNotNone(match, "BiometricDisableText.COMPLETE disappeared")
+        self.assertEqual(match.group(1),
+                         resource(SETTINGS_RES, "settings_toast_biometric_turned_off"))
+        self.assertIn("val turnedOff: String = com.fairuniversal.offlineotp.ui.portable.BiometricDisableText.COMPLETE.fallback",
+                      self.android)
+        self.assertNotIn('const val turnedOff = "', self.android)
+        self.assertIn("public static let turnedOff = BiometricDisableText.complete.fallback", self.ios)
+        self.assertNotIn('public static let turnedOff = "', self.ios)
 
 
 if __name__ == "__main__":

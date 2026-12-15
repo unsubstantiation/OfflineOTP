@@ -11,7 +11,8 @@ fun AuthenticationSelectionFlowContent(flow: AuthenticationSelectionFlow,
     var revision by remember(flow) { mutableStateOf(0) }
     @Suppress("UNUSED_VARIABLE") val observed = revision
     DisposableEffect(flow) { onDispose { flow.close() } }
-    SingleChoiceSelectionDialog(inputKey = flow, title = flow.text(AuthenticationSelectionText.TITLE),
+    ConfirmationSurfaceContent(ConfirmationSurface.SingleChoice(
+        inputKey = flow, title = flow.text(AuthenticationSelectionText.TITLE),
         items = flow.items, initialSelected = flow.selectedIndex,
         confirmLabel = flow.text(AuthenticationSelectionText.CONFIRM), dismissLabel = flow.text(AuthenticationSelectionText.CANCEL),
         busy = flow.submitting, error = flow.error.ifEmpty { null },
@@ -19,5 +20,5 @@ fun AuthenticationSelectionFlowContent(flow: AuthenticationSelectionFlow,
             val action = flow.submit(index)
             revision++
             if (action != null) onSelected(action)
-        }, onDismiss = { flow.close(); onDismiss() })
+        }, onDismiss = { flow.close(); onDismiss() }))
 }

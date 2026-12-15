@@ -80,9 +80,13 @@ class ThunderbirdSupportTest(unittest.TestCase):
         self.assertIn("DesktopThunderbirdExport(", compose_main)
         self.assertIn("importThunderbird =", compose_main)
         self.assertIn("exportThunderbird =", compose_main)
-        self.assertIn("ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(", compose_main)
+        # The desktop's Thunderbird confirmation is the shared import surface's leaf, which draws
+        # through ConfirmationSurfaceContent (Message); the multi-choice leaf is still the one picker.
+        self.assertIn("ImportSurfaceContent(ImportSurface.Thunderbird(", compose_main)
         common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ConfirmationSurface.kt").read_text()
         self.assertIn("MultiChoiceSelectionDialog(", common)
+        surface = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ImportSurface.kt").read_text()
+        self.assertIn("is ImportSurface.Thunderbird -> ConfirmationSurfaceContent(ConfirmationSurface.Message(", surface)
 
         ios_host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn("SharedEmailEntryAdapter.thunderbirdExportable(", ios_host)

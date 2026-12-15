@@ -31,11 +31,13 @@ class EntryEditorActionPolicyTest(unittest.TestCase):
                         'onViewDetails = if (editingEntry && rowValue("type") != "NOTE")',
                         'onViewDetails = if (rowValue("archiveMode")', 'onExportArchive = if (rowValue("archiveMode")'):
                 self.assertNotIn(old, source)
-        self.assertIn('actual.isPassword() && composeRevealed(actual)', android)
-        self.assertIn('actual.isPasswordArchive() && composeRevealed(actual)', android)
+        self.assertIn('if (actual.isPassword()) openPasswordDetailsDialog(actual)', android)
+        self.assertIn('if (actual.isPasswordArchive()) (context as? MainActivity)?.requestPasswordArchiveExport(actual)', android)
+        self.assertIn('composeRevealed(actual)) show(actual)', android)
+        self.assertIn('target.resolve(entries, VaultSession.generation())?.let(::composeRevealed) == true', android)
         self.assertIn('EntryMetadataDetails.format(entry) ?: return false', android)
-        self.assertIn('presenter.isRevealed(entryId), lifetime::checkActive', desktop)
-        self.assertIn('target != null && lifetime.checkActive() && !vault.isLocked', desktop)
+        self.assertIn('presenter.isRevealed(editRequest.entryId), lifetime::checkActive', desktop)
+        self.assertIn('if (lifetime.checkActive() && archiveExporter.pending === request)', desktop)
         for action in ('details', 'exportArchive'):
             self.assertIn('onAction("' + action + '")', portable)
 

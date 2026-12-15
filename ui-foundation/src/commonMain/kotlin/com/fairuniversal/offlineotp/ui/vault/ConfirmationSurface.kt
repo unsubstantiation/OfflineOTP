@@ -75,10 +75,12 @@ sealed interface ConfirmationSurface {
         val onConfirm: (Int) -> Unit,
         val onDismiss: () -> Unit,
         val message: String = "",
-        val enabledIndices: Set<Int>? = null
+        val enabledIndices: Set<Int>? = null,
+        val busy: Boolean = false,
+        val error: String? = null
     ) : ConfirmationSurface {
         fun confirm(index: Int) {
-            if (index !in items.indices || (enabledIndices != null && index !in enabledIndices)) return
+            if (busy || index !in items.indices || (enabledIndices != null && index !in enabledIndices)) return
             onConfirm(index)
         }
     }
@@ -145,7 +147,9 @@ fun ConfirmationSurfaceContent(surface: ConfirmationSurface) {
             onConfirm = surface::confirm,
             onDismiss = surface.onDismiss,
             message = surface.message,
-            enabledIndices = surface.enabledIndices
+            enabledIndices = surface.enabledIndices,
+            busy = surface.busy,
+            error = surface.error
         )
     }
 }

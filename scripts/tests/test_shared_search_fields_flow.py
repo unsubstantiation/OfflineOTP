@@ -25,7 +25,7 @@ class SharedSearchFieldsFlowTest(unittest.TestCase):
     def test_portable_and_native_compositions_use_one_leaf(self):
         source = (FOUNDATION / 'SharedPortableSurface.kt').read_text()
         self.assertIn('"searchIncludes" -> PreferenceChecklistSurfaceContent(', source)
-        common = (FOUNDATION / 'SharedSearchFieldsDialog.kt').read_text()
+        common = (FOUNDATION / 'SharedSearchFieldsFlow.kt').read_text()
         self.assertIn('PreferenceChecklistSurfaceContent(state, flow,', common)
         self.assertIn('flow.confirm()', common)
         android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()

@@ -83,7 +83,7 @@ class SharedRestorePreviewFlowTest(unittest.TestCase):
         self.assertLess(body.index('flow.complete('), body.index('showVaultFeedback('))
         self.assertNotIn('selected.isEmpty()', body)
         self.assertNotIn('val generation = VaultSession.generation()', body)
-        self.assertIn('masterKeyBytes = keyBytes), promptGeneration)', native)
+        self.assertNotIn('masterKeyBytes', native, 'current SSHBoss backups do not use a master-key file')
         self.assertIn('password = secretText), promptGeneration)', native)
         common = source('ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/FileImportPreviewFlow.kt')
         self.assertIn('ImportSelectionPolicy.indices(selected?.toList(), size)', common)

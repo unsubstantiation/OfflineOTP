@@ -88,7 +88,7 @@ class SharedModuleTestSourceSetTest(unittest.TestCase):
     def test_the_contract_tests_use_the_multiplatform_assertions(self):
         for path in sources("ui-contract"):
             text = path.read_text(encoding="utf-8")
-            self.assertIn("import kotlin.test.*", text, "%s does not use kotlin.test" % path.name)
+            self.assertRegex(text, re.compile(r"^import kotlin\.test\.", re.M), "%s does not use kotlin.test" % path.name)
             self.assertNotIn("org.junit", text, "%s is JVM-only" % path.name)
 
     def test_every_ci_gate_that_runs_the_model_tests_runs_these_too(self):

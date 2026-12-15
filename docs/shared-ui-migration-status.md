@@ -21,9 +21,10 @@ Latest inspected failures at `e796bb5`:
   accessible annotations. Added compiler/Gradle annotations improve diagnosis, not proof of repair.
 - Swift CodeQL: hosted runner was not acquired; cancellation supplies no compilation result.
 
-No builds, tests or workflow dispatches were run for the importer/diagnostic changes
-or this documentation refresh. Earlier counts and platform passes below belong to
-their stated revisions and must not be used as current certification.
+No builds, tests or workflow dispatches were run for the importer/diagnostic changes,
+this documentation refresh or the later dependency refresh. Earlier non-iOS counts
+and platform passes below belong to their stated revisions and must not be used as
+current certification.
 
 ## Earlier migration inventory
 

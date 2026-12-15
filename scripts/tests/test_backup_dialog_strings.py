@@ -169,7 +169,7 @@ class TheHostsResolveTheStringsTest(unittest.TestCase):
         self.assertEqual(2, hosts.count("private val strings: BackupDialogStrings = BackupDialogStrings()"))
         self.assertIn("decodeDescription = decodeDescription,\n                strings = strings", hosts)
         self.assertIn("onDismiss = onDismiss, strings = strings", hosts)
-        self.assertIn("onMigrateAndSnapshot = onMigrateAndSnapshot?.let", hosts)
+        self.assertIn("onSnapshot = onSnapshot, onMigrateAndSnapshot = onMigrateAndSnapshot,", hosts)
         self.assertIn("strings = strings\n            )", hosts)
 
     def test_the_app_builds_them_from_resources(self):

@@ -117,7 +117,8 @@ def _split_top_level(text):
 def _parameter_names(parameters):
     names = []
     for parameter in _split_top_level(parameters):
-        name = re.match(r"\s*(?:@\w+\s+)*(?:val\s+|var\s+)?(\w+)\s*:(?!=)", parameter)
+        name = re.match(r"\s*(?:@\w+\s+)*(?:(?:private|internal|protected|public)\s+)*"
+                        r"(?:val\s+|var\s+)?(\w+)\s*:(?!=)", parameter)
         if name:
             names.append(name.group(1))
     return tuple(names)
@@ -241,8 +242,16 @@ class SwiftKotlinCallSiteTest(unittest.TestCase):
         shapes = exported_constructors()
         self.assertIn("PortableVaultState", shapes)
         self.assertIn("PortableCard", shapes)
-        self.assertGreaterEqual(len(shapes["PortableVaultState"]), 5,
+        # The six tag-era secondary constructors of PortableVaultState went with the tag feature
+        # in 0935655; the primary constructor is the whole exported shape now. A class that still
+        # declares several constructors (`PortableCardDisplaySelection`, `PortableToolItem`) proves
+        # the secondary-constructor scan is intact.
+        self.assertEqual(1, len(shapes["PortableVaultState"]))
+        self.assertIn("strings", shapes["PortableVaultState"][0])
+        self.assertGreaterEqual(len(shapes["PortableCardDisplaySelection"]), 3,
                                 "the secondary constructors are part of the exported surface")
+        self.assertNotIn("untaggedCount", shapes["PortableVaultState"][0],
+                         "tags were removed, and with them the untagged chip count")
         calls = swift_constructions()
         self.assertTrue(calls, "no Swift call of an exported Kotlin shape was found")
         hosts = {str(path) for path, _, _, _ in calls}

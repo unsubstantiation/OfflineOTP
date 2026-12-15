@@ -26,9 +26,16 @@ class ComposeSettingsBoundaryTest(unittest.TestCase):
                       '"encryption" -> showSharedEncryption()',
                       '"resetKeyStore" -> showSharedKeyStoreReset()'):
             self.assertIn(route, activity)
-        for marker in ('credentialsTask?.let { it.setOutcomeCallback(null); it.cancel() }',
-                       'if (!owned()) return@save'):
-            self.assertIn(marker, activity)
+        self.assertIn('credentialsTask?.let { it.setOutcomeCallback(null); it.cancel() }', activity)
+        # Every guarded prompt re-checks its ownership predicate before acting; the biometric
+        # enrollment dialog that captured `owned()` for `BiometricKeyStore.save(permitted = ...)` is
+        # gone with enrollment moving next to the unlock/setup password. The shared disable flow
+        # still threads an ownership predicate through every port call.
+        for guard in ('ownsHost() && canGoBack && overviewSessionReady()',):
+            self.assertIn(guard, activity)
+        disable = (APP / 'ui/AndroidBiometricDisable.kt').read_text()
+        self.assertIn('override fun authorized() = isAuthorized() && VaultSession.isCurrent(epoch)', disable)
+        self.assertIn('if (!authorized()) return@synchronized false', disable)
 
     def test_notification_permission_no_longer_needs_a_platform_fragment(self):
         helper = (APP / 'Utilities/NotificationHelper.kt').read_text()

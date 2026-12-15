@@ -13,23 +13,6 @@ enum class FilePickerPurpose {
  * Timestamped format names come from the native format/clock adapter, not a second UI default.
  */
 class FilePickerRequest(val title: String, val saving: Boolean, val suggestedFilename: String?)
-class FilePickerStrings(
-    val archive: String = "Export plaintext password archive",
-    val passwords: String = "Export plaintext browser passwords",
-    val email: String = "Export plaintext FairEmail accounts",
-    val thunderbird: String = "Export plaintext Thunderbird CSV",
-    val openThunderbird: String = "Open Thunderbird CSV export",
-    val openSshBoss: String = "Open SSHBoss vault, backup or sessions file",
-    val openSshBossKey: String = "Select SSHBoss sessions.key",
-    val openPreferences: String = "Import portable preferences",
-    val openEmail: String = "Open FairEmail backup",
-    val openPasswords: String = "Open browser password export",
-    val openQrImage: String = "Open QR image",
-    val openEncryptedBackup: String = "Open encrypted backup",
-    val sshBoss: String = "Export SSHBoss Key/Sessions (choose a new filename)",
-    val preferences: String = "Export portable preferences (choose a new filename)",
-    val encryptedBackup: String = "Save encrypted backup (choose a new filename)"
-)
 object FilePickerPresentation {
     fun failure(purpose: FilePickerPurpose, words: FilePickerFailureStrings = FilePickerFailureStrings()): String = when (purpose) {
         FilePickerPurpose.EXPORT_ENCRYPTED_BACKUP, FilePickerPurpose.EXPORT_SSHBOSS -> words.backupDestination

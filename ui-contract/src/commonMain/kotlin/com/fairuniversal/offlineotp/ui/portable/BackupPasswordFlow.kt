@@ -6,13 +6,6 @@ interface BackupPasswordPort {
     /** Wrap and atomically persist; an empty value clears the separate credential. */
     fun save(value: String): Boolean
 }
-
-enum class BackupPasswordText(val fallback: String) {
-    TITLE("Backup password"), DESCRIPTION("Set a separate password for backup exports."),
-    PASSWORD("Password"), CONFIRMATION("Confirm password"), SHOW("Show password"), HIDE("Hide password"),
-    SAVE("OK"), CANCEL("Cancel"), SAVE_FAILED("Could not save settings. Please try again.")
-}
-
 /** No minimum: an empty matching pair intentionally clears the separate backup password. */
 object BackupPasswordPolicy {
     fun valid(value: String, repeated: String): Boolean =

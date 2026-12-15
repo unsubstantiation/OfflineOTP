@@ -109,8 +109,10 @@ class SharedSshConnectionEditorTest(unittest.TestCase):
 
     def test_the_copy_menu_offers_the_password_only_when_it_is_stored(self):
         adapter = read(APP / "kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt")
-        self.assertIn("if (!connection?.password.isNullOrEmpty())", adapter)
-        self.assertIn("SshField.PASSWORD -> actual.getSshConnection()?.password.orEmpty()", adapter)
+        self.assertIn("hasPassword = !connection?.password.isNullOrEmpty()", adapter)
+        self.assertIn("SshCopyField.PASSWORD -> context.getString(R.string.ssh_password)", adapter)
+        self.assertIn("actual.getSshConnection()?.password.orEmpty())", adapter)
+        self.assertIn("SshCopyPolicy.value(choices[index], current.publicKey, current.privateKey,", adapter)
 
 
 

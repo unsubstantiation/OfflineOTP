@@ -44,7 +44,9 @@ EXPORT_SITES = {
                                  "ExportFileNames.PREFERENCES"),
     "ios browser csv": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.browserPasswords"),
     "ios browser csv group": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.browserPasswords"),
-    "ios compose browser csv": ("ios/App/Sources/ComposeVaultHost.swift", "ExportFileNames.browserPasswords"),
+    # The compose host asks the store for the group; the store names the file (VaultStore.swift's
+    # `ExportedBackup(name: ExportFileNames.browserPasswords)`), so the host holds no name of its own.
+    "ios compose browser csv": ("ios/App/Sources/ComposeVaultHost.swift", "store.exportBrowserPasswordsCsvGroup("),
     "ios thunderbird csv": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.thunderbirdCredentials"),
     "ios fairemail json": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.fairEmailAccounts"),
 }

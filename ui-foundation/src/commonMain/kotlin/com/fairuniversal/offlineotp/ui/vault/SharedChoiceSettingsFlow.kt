@@ -19,7 +19,7 @@ fun ChoiceSettingsFlowContent(flow: ChoiceSettingsFlow, onSaved: (recreateWindow
             onConfirm = { flow.close(); onDismiss() }, onDismiss = { flow.close(); onDismiss() }))
         return
     }
-    SingleChoiceSelectionDialog(
+    ConfirmationSurfaceContent(ConfirmationSurface.SingleChoice(
         inputKey = flow, title = flow.strings.title, items = flow.items,
         initialSelected = flow.selectedIndex, confirmLabel = flow.strings.save, dismissLabel = flow.strings.cancel,
         message = flow.introduction, enabledIndices = flow.enabledIndices, busy = flow.submitting, error = flow.error.ifEmpty { null },
@@ -27,5 +27,5 @@ fun ChoiceSettingsFlowContent(flow: ChoiceSettingsFlow, onSaved: (recreateWindow
             val saved = flow.submit(index)
             revision++
             if (saved) onSaved(flow.recreateWindowOnSave)
-        }, onDismiss = { flow.close(); onDismiss() })
+        }, onDismiss = { flow.close(); onDismiss() }))
 }

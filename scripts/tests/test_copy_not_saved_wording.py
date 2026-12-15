@@ -69,7 +69,7 @@ class CopyNotSavedWordingTest(unittest.TestCase):
     def test_android_types_the_sentence_nowhere(self):
         source = ANDROID_SRC.read_text(encoding="utf-8")
         self.assertNotIn("Not copied: the vault could not be saved", source)
-        self.assertEqual(6, source.count("R.string.toast_copy_not_saved"))
+        self.assertEqual(5, source.count("R.string.toast_copy_not_saved"))
 
     def test_the_apple_host_reads_the_catalogue(self):
         source = IOS_HOST.read_text(encoding="utf-8")

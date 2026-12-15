@@ -16,6 +16,6 @@ class DesktopPreferencesDisclosureFlowTest(unittest.TestCase):
         self.assertIn('PreferencesExportDisclosureContent(', body)
         self.assertNotIn('TransferSurface.Preferences(', body)
         for marker in ('val epoch = vault.generation', 'vault.generation == epoch',
-                       'preferencesDisclosure === activePreferencesDisclosure', 'preferencesExporter.submit(target, current)'):
+                       'preferencesDisclosure === activePreferencesDisclosure', 'preferencesExporter.submit(it, current)'):
             self.assertIn(marker, body)
         self.assertIn('onDispose { opened?.close() }', source)

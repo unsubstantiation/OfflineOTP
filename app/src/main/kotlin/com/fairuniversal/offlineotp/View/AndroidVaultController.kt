@@ -679,9 +679,7 @@ class AndroidVaultController(
                     composeEditorView?.clearEntryEditor(); composeEditTarget = null
                 }
             }
-            val selection = presentation.selection()
-            val filter = VaultFilter(query = selection.query, searchIncludes = selection.includes,
-                category = selection.category, sortMode = selection.sortMode)
+            val filter = VaultFilter.of(presentation.selection())
             val shown = (0 until presentation.size()).map { presentation.get(it) }
             val revealed = shown.filter { composeRevealed(it) }.map { it.getListId() }.toSet()
             val appearance = composeAppearance()

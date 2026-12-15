@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.portable
 
+import com.fairuniversal.offlineotp.domain.ExportFileNames
+
 /** Native transfer result only; common submission decides routing and completion. */
 class PreferencesTransferResult(val outcome: String, val importedCount: Long = 0)
 interface PreferencesTransferPort {
@@ -12,8 +14,8 @@ interface PreferencesTransferPort {
 
 /** Portable/iOS transfer executor. No Data, passwords, platform pickers or codecs enter this owner. */
 object PreferencesTransferSubmission {
-    const val EXPORT_FILENAME = "offlineotp-preferences.json"
-    fun exportFilename(): String = EXPORT_FILENAME
+    /** The save-sheet name comes from the one table, never a constant beside it. */
+    fun exportFilename(): String = ExportFileNames.PREFERENCES
     // UI-executor confined; admission must precede even native capability callbacks.
     private val executing = mutableSetOf<PortableVaultController>()
     fun submit(controller: PortableVaultController, port: PreferencesTransferPort): PortablePreferenceCompletion {

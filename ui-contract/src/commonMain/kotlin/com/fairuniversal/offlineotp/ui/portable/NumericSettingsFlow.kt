@@ -14,14 +14,6 @@ interface NumericSettingsPort {
     fun save(value: Int): Boolean
 }
 
-class NumericSettingsStrings(
-    val title: String,
-    val inputLabel: String,
-    val save: String = "OK",
-    val cancel: String = "Cancel",
-    val saveFailed: String = "Could not save settings. Please try again."
-)
-
 /** Common numeric draft, strict parsing, session admission, save failure/retry and completion. */
 class NumericSettingsFlow(
     val schema: NumericSettingsSchema,

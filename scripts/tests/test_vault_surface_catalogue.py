@@ -122,7 +122,17 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         settings = SETTINGS.read_text(encoding="utf-8")
         handler = settings.split("private fun dispatchSettingsOverviewAction", 1)[1].split(
             "private fun showSharedCardDisplay", 1)[0]
+        self.assertIn("BooleanSettingsKind.fromRoute(key)", handler)
+        self.assertIn("ChoiceSettingsKind.fromRoute(key)", handler)
+        # Rows whose route resolves through the shared boolean/choice schemas are handled by
+        # those shared forms; the `when` block below them names only the remaining routes.
         handled = set(re.findall(r'"(\w+)"\s*->', handler))
+        contract = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+        boolean = (contract / "BooleanSettingsFlow.kt").read_text(encoding="utf-8")
+        handled.update(re.findall(r'\w+\("(\w+)", BooleanSettingsText\.', boolean))
+        choice = (contract / "ChoiceSettingsFlow.kt").read_text(encoding="utf-8")
+        block = choice.split("fun fromRoute(route: String): ChoiceSettingsKind?", 1)[1]
+        handled.update(re.findall(r'"(\w+)" ->', block))
         self.assertEqual(set(self.keys_for("SETTINGS", "ANDROID")) - handled, set(),
                          "an Android settings row has no handler")
 

@@ -29,12 +29,12 @@ class SharedUriImportTest(unittest.TestCase):
 
     def test_the_parser_seeds_the_fields_the_import_writes(self):
         main = MAIN
-        self.assertIn("val entry = Entry(trimmed)", main,
+        self.assertIn("val entry = Entry(text)", main,
                       "the pasted URI is parsed by Entry, which is OtpUriParser")
         for getter in ("entry.getIssuer()", "entry.getType()", "entry.getLabel()"):
             with self.subTest(getter=getter):
                 self.assertIn(getter, main)
-        self.assertIn("GoogleAuthenticatorMigration.isMigration(trimmed)", main,
+        self.assertIn("if (GoogleAuthenticatorMigration.isMigration(text))", main,
                       "a migration URI is not an account URI and must be routed first")
 
     def test_import_errors_are_generic_and_never_render_parser_details(self):

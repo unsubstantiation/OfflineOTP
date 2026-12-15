@@ -115,7 +115,10 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn('"prefsExport" -> PortableActionRoute(surface = VaultSurfaceKeys.PREFS_EXPORT_CONFIRM)', routes)
         self.assertIn('if let surface = route.surface { openSurface(surface, keepDraft: route.keepDraft) }', swift)
         self.assertNotIn('case "prefsExport":', swift)
-        self.assertIn('"autoLock", "prefsExportConfirm", "prefsConfirm"', swift)
+        self.assertIn("controller.confirmSurfaceAdmission(sessionGeneration: Int64(store.generation))", swift)
+        controller = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt").read_text()
+        self.assertIn("VaultSurfaceKeys.PASSWORD_CHANGE, VaultSurfaceKeys.AUTO_LOCK, VaultSurfaceKeys.PREFS_EXPORT_CONFIRM,", controller)
+        self.assertIn("VaultSurfaceKeys.PREFS_CONFIRM, VaultSurfaceKeys.RESTORE, VaultSurfaceKeys.BACKUP_EXPORT_DIALOG,", controller)
 
     def test_restore_mode_selection_is_shared_and_merge_by_default(self):
         mode = (FOUNDATION / "RestoreModeSelection.kt").read_text()
@@ -133,8 +136,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("chooseRestoreSource(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)", backup)
         self.assertIn("chooseRestoreSource(requestedTool)", backup)
         self.assertNotIn("activeRestoreModeDialog", backup)
-        self.assertIn("Backup contains ${workflow.count} entries", backup)
-        self.assertIn("pendingRestoreWorkflow === workflow && workflow.confirm(ticket, VaultSession.generation(), canOperate(), replace)", backup)
+        self.assertIn("previewCount = workflow.count, strings = AndroidBackupDialogStrings.of(this)", backup)
+        self.assertIn("Backup contains $count entries.", (FOUNDATION / "BackupDialogStrings.kt").read_text())
+        self.assertIn("pendingRestoreWorkflow === workflow && workflow.beginInstall(authority, replace, workflow.count ?: 0)", backup)
 
     def test_backup_overview_is_visible_compose_with_shared_group_renderer(self):
         import xml.etree.ElementTree as ET
@@ -219,7 +223,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("returnToSettingsOverview()", settings)
         self.assertIn("overviewGeneration = VaultSession.generation()", settings)
         self.assertIn("VaultSession.getKey() === encryptionKey", settings)
-        for dialog in ("CardDisplayComposeView", "AutoLockComposeView", "MultiChoiceSelectionComposeView"):
+        for dialog in ("CardDisplayComposeView", "AutoLockComposeView", "ChoiceSettingsComposeView"):
             self.assertIn(dialog + "(", settings)
         self.assertIn("settingsOverview?.clear()", settings)
         self.assertIn("overviewPickerPending || settingsConfirmationPrompt != null", settings)
@@ -590,7 +594,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertNotIn(f"R.id.{view}", main, view)
         actions = main.split("view.render(published.state, VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
         for callback in ("onOpenSettings", "onHardwareOath", "onLock", "onQueryChange", "onSelectCategory",
-                         "onSelectSort", "onToggleTag", "onToggleUntagged", "onClearFilters"):
+                         "onSelectSort", "onClearFilters"):
             self.assertIn(callback + " =", actions)
         self.assertIn(".guarded { VaultSession.isCurrent(generation)", actions)
         self.assertNotIn("AlertDialog.Builder", main)
@@ -666,8 +670,11 @@ class SharedUiFeedbackTest(unittest.TestCase):
         confirm = settings.split("private fun confirmPreferencesImport(", 1)[1].split("private fun completeSettingsDocumentPicker(", 1)[0]
         self.assertIn("ownsHost() && overviewSessionReady() && canGoBack", confirm)
         common_import = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PreferencesImportFlow.kt").read_text()
-        self.assertLess(common_import.index("if (!live()) { close(); return null }"), common_import.index("val applying = bytes.copyOf()"))
-        self.assertIn("current == generation", common_import)
+        self.assertLess(common_import.index("if (!admission.beginApply(port))"), common_import.index("val applying = bytes.copyOf()"))
+        admission = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PreferencesImportAdmission.kt").read_text()
+        self.assertIn("port.authorized() && port.generation() == generation && generation >= 0 && phase != Phase.CLOSED", admission)
+        apply_gate = admission.split("fun beginApply(", 1)[1].split("fun complete(", 1)[0]
+        self.assertIn("if (!live(port)) { close(); return false }", apply_gate)
         for marker in ("override fun onVaultLocked() {", "override fun onDestroy() {"):
             self.assertIn("clearPreferencesExport()", settings.split(marker, 1)[1].split("\n    }", 1)[0])
 
@@ -733,7 +740,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_backup_nonclosing_failures_and_provider_errors_use_shared_banner(self):
         backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt").read_text()
-        self.assertIn("showBackupFeedback(failureMessage)", backup)
+        self.assertIn("showBackupFeedback(result.messageId.takeIf { it != 0 } ?: R.string.backup_toast_export_failed)", backup)
         self.assertIn('completedBackupNotice = "export_success"', backup)
         self.assertNotIn("notifyBackupState(successMessage, result.payload)", backup)
 
@@ -755,13 +762,14 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("if (canOperate())", finish)
         self.assertNotIn("payload", finish)
         main = read_main_activity()
-        handoff = main.split("private fun acceptBackupFeedback(", 1)[1].split("private val feedbackHandler", 1)[0]
+        handoff = main.split("private fun acceptBackupFeedback(", 1)[1].split("private var pendingBiometricNotice", 1)[0]
         self.assertIn("VaultSession.isCurrent(generation)", handoff)
         self.assertIn('"export_success" -> R.string.backup_toast_export_success', handoff)
         self.assertIn("else -> return", handoff)
-        self.assertIn("composeVaultGeneration != pending.first", handoff)
-        self.assertIn("if (!feedbackForeground) return", handoff)
-        self.assertLess(handoff.index("pendingBackupNotice = null // Consume before publishing"), handoff.index("showVaultFeedback(pending.second, pending.first)"))
+        delivery = main.split("internal fun deliverBackupFeedback() {", 1)[1].split("private var terminalAuthenticationFailure", 1)[0]
+        self.assertIn("composeVaultGeneration != pending.first", delivery)
+        self.assertIn("if (!feedbackForeground) return", delivery)
+        self.assertLess(delivery.index("pendingBackupNotice = null // Consume before publishing"), delivery.index("showVaultFeedback(pending.second, pending.first)"))
 
     def test_vault_export_results_use_original_generation_and_shared_feedback(self):
         main = read_main_activity()
@@ -789,7 +797,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         confirmation = main.split("fun MainActivity.showMigrationConfirmation(", 1)[1].split("\n    private fun ", 1)[0]
         self.assertNotIn("Toast.makeText", confirmation)
         self.assertIn("showVaultFeedback(R.string.google_import_save_failed, epoch)", confirmation)
-        self.assertIn("outcome.added, outcome.skipped), epoch)", confirmation)
+        self.assertIn("outcome.added, outcome.skipped + issuerSelection.skipped), epoch)", confirmation)
         for prefix in ("email", "thunderbird", "sshboss"):
             self.assertIn(f"showVaultFeedback(R.string.{prefix}_export_empty)", main)
             self.assertNotIn(f"Toast.makeText(this, R.string.{prefix}_export_empty", main)
@@ -798,8 +806,11 @@ class SharedUiFeedbackTest(unittest.TestCase):
         main = read_main_activity()
         batch = main.split("fun MainActivity.addMigrationQRCode(", 1)[1].split("fun MainActivity.migrationPreview(", 1)[0]
         self.assertNotIn("Toast.makeText", batch)
-        for name in ("already_scanned", "wrong_batch", "scan_failed"):
-            self.assertIn(f"showMigrationProgress(R.string.google_import_{name})", batch)
+        for key, resource in (("payloadDuplicatePart", "already_scanned"),
+                              ("payloadDifferentExport", "wrong_batch"),
+                              ("payloadExpectedMigration", "expected_qr")):
+            self.assertIn(f"{key} = getString(R.string.google_import_{resource})", batch)
+        self.assertIn("showMigrationProgress(R.string.google_import_scan_failed)", batch)
         self.assertIn('feedbackId?.let { "\\n\\n" + getString(it) }', batch)
         self.assertIn("reportFailure = false", batch)
         self.assertIn("showMigrationProgress(R.string.backup_toast_file_selection_failed)", batch)
@@ -812,7 +823,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("showVaultFeedback(R.string.toast_invalid_qr_code, epoch)", qr)
         uri = main.split("fun MainActivity.openUriImportDialog(", 1)[1].split("\n    private fun ", 1)[0]
         self.assertNotIn("Toast.makeText", uri)
-        self.assertIn("reportFailure = !collecting", uri)
+        self.assertIn("reportFailure = !handingOff", uri)
         save = main.split("fun MainActivity.saveImportedEntry(", 1)[1].split("private inner class", 1)[0]
         self.assertIn("showVaultFeedback(failureMessage, epoch)", save)
 
@@ -900,8 +911,12 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("if (!sessionReady()) return", helper)
         self.assertIn("hardwareStatus = activity.getString(message)", helper)
         self.assertIn("publishHardwarePage()", helper)
-        for name in ("copy_done", "enroll_done", "no_candidates", "enroll_password_only"):
-            self.assertIn(f"showHardwareStatus(R.string.hardware_{name})", hardware)
+        self.assertIn("activity.getString(R.string.hardware_copy_done)", hardware)
+        self.assertIn("showHardwareStatus(R.string.hardware_enroll_done)", hardware)
+        self.assertIn("showHardwareStatus(R.string.hardware_no_candidates)", hardware)
+        self.assertIn("if (result.items.isEmpty()) R.string.hardware_empty else R.string.hardware_title", hardware)
+        consent = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidHardwareConsent.kt").read_text()
+        self.assertIn("HardwareConsentText.PASSWORD_REQUIRED -> R.string.hardware_enroll_password_only", consent)
 
     def test_persistent_status_is_shared_across_tools_authentication_and_secret_forms(self):
         tools = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()

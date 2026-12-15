@@ -98,7 +98,9 @@ class SshBossImportDialogTest(unittest.TestCase):
         text = DIALOG.read_text(encoding="utf-8")
         self.assertIn("secretLabel: String? = null", text)
         self.assertIn("Text(text = secretLabel ?: strings.secretLabel)", text)
-        self.assertIn('val secretLabel: String = "Vault password (blank for unencrypted backups)"',
+        # Current SSHBoss backups are password-protected, so the common label is the backup
+        # password its Android face (compose_sshboss_import_secret_label) also states.
+        self.assertIn('val secretLabel: String = "Backup password"',
                       STRINGS.read_text(encoding="utf-8"))
         self.assertNotIn('secretLabel: String = "', text)
 

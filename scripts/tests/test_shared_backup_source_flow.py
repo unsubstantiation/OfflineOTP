@@ -37,7 +37,7 @@ class SharedBackupSourceFlowTest(unittest.TestCase):
 
     def test_shared_renderer_and_native_disposal_cover_both_stages(self):
         renderer = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedBackupSourceFlow.kt').read_text()
-        self.assertIn('BackupSourceStage.CHOOSE -> SingleChoiceSelectionDialog(', renderer)
+        self.assertIn('BackupSourceStage.CHOOSE -> ConfirmationSurfaceContent(ConfirmationSurface.SingleChoice(', renderer)
         self.assertIn('BackupSourceStage.REMOVE_LEGACY -> ConfirmationSurfaceContent(', renderer)
         self.assertIn('complete(flow.confirmLegacyRemoval())', renderer)
         views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()

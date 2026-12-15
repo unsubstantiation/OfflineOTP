@@ -46,7 +46,7 @@ SETTER_SIGNATURES = {
 
 
 def case_block(source: str, name: str) -> str:
-    match = re.search(r'case "%s":(.*?)(?=\n        case |\n        default:|\Z)' % re.escape(name), source, re.S)
+    match = re.search(r'case %s:(.*?)(?=\n        case |\n        default:|\Z)' % re.escape(name), source, re.S)
     assert match, f"ComposeVaultHost has no case {name}"
     return match.group(1)
 
@@ -72,12 +72,18 @@ class SettingsPersistFailureTest(unittest.TestCase):
 
     def test_the_hosts_announce_save_failure_from_the_catalogue(self):
         host = HOST.read_text(encoding="utf-8")
-        for name in ("hideIssuer", "backupTimestamp"):
-            block = case_block(host, name)
-            self.assertIn("settingSaveFailed", block, f"case {name} still announces success unconditionally")
-            self.assertIn("preferenceStrings().settingSaveFailed", block)
-        self.assertIn("preferenceStrings().settingSaveFailed",
-                      re.search(r"private func applySortMode.*?\n    }\n", host, re.S).group(0))
+        # Both toggle keys share one case that asks PreferenceTogglePresentation for the plan and
+        # its completion; the completion is where a failed setter becomes `settingSaveFailed`.
+        block = case_block(host, '"hideIssuer", "backupTimestamp"')
+        self.assertIn("PreferenceTogglePresentation.shared.plan(action: command, currentValue: current)", block)
+        self.assertIn("plan.completion(saved: saved, words: wording.surface.preferences)", block)
+        toggle = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PreferenceTogglePresentation.kt").read_text(encoding="utf-8")
+        self.assertIn("!saved -> words.settingSaveFailed", toggle)
+        sort_method = re.search(r"private func applySortMode.*?\n    }\n", host, re.S).group(0)
+        self.assertIn("SortPresentation.shared.completion(id: mode.rawValue, saved: saved,", sort_method)
+        self.assertIn("words: wording.surface.preferences)", sort_method)
+        sort = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SortPresentation.kt").read_text(encoding="utf-8")
+        self.assertIn("if (!saved || label == null) return SortCompletion(if (announce) words.settingSaveFailed else null, false, false)", sort)
 
     def test_the_catalogue_and_the_android_face_say_the_same_sentence(self):
         catalogue = CATALOGUE.read_text(encoding="utf-8")

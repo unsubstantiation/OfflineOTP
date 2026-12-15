@@ -42,6 +42,19 @@ ANDROID_VIEWS = ("CounterEntryComposeView", "MultiChoiceSelectionComposeView",
                  "PinEntryComposeView", "PreferencesExportComposeView")
 
 
+def balanced_call(text, open_paren):
+    """The argument list starting at `open_paren`, closing on its matching `)`."""
+    depth = 0
+    for index in range(open_paren, len(text)):
+        if text[index] == "(":
+            depth += 1
+        elif text[index] == ")":
+            depth -= 1
+            if depth == 0:
+                return text[open_paren:index + 1]
+    raise AssertionError("unbalanced call")
+
+
 def field_names():
     return {line.strip()[4:line.strip().index(":")]
             for line in STRINGS.read_text(encoding="utf-8").splitlines()
@@ -107,11 +120,29 @@ class SharedProgressDialogsTest(unittest.TestCase):
             block = hosts[hosts.index("class %s(" % view):]
             block = block[:block.index("\n}\n")]
             self.assertIn("private val strings: SharedProgressStrings", block, view)
-            self.assertRegex(block, r"\n\s+(strings|progress) = strings\n", view)
+            self.assertRegex(block, r"\n\s+(strings|progress) = strings[,\n)]", view)
 
     def test_every_android_caller_passes_it(self):
+        """Each constructor call of a progress-taking view supplies the mapper's value.
+
+        Counted structurally rather than by a fixed tally: the shared flows that replaced the
+        Android multi-choice dialogs in 0935655 took their own progress words with them, so the
+        remaining callers are the views still built directly from an Activity. Every one passes
+        `AndroidSharedProgressStrings.of(...)`; a new caller that forgets it is what this pins.
+        """
+        hosts = HOST_VIEWS.read_text(encoding="utf-8")
+        views = [match.group(1) for match in
+                 re.finditer(r"(?:open )?class (\w+)\((.*?)\)\s*(?::|\{)", hosts, re.S)
+                 if "SharedProgressStrings" in match.group(2)]
+        self.assertEqual(sorted(list(ANDROID_VIEWS) + ["CredentialExportSelectionComposeView"]), sorted(views))
         callers = "".join(path.read_text(encoding="utf-8") for path in APP.rglob("*.kt"))
-        self.assertEqual(12, callers.count("AndroidSharedProgressStrings.of("))
+        calls = []
+        for view in views:
+            for match in re.finditer(r"(?<!class )\b" + view + r"\s*\(", callers):
+                calls.append((view, balanced_call(callers, match.end() - 1)))
+        self.assertGreaterEqual(len(calls), 5)
+        missing = [view for view, block in calls if "AndroidSharedProgressStrings.of(" not in block]
+        self.assertEqual([], missing)
 
 
 if __name__ == "__main__":

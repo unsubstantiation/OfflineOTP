@@ -114,7 +114,10 @@ class TheHostsTest(unittest.TestCase):
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
         self.assertIn("private val disclosure: com.fairuniversal.offlineotp.ui.portable.PreferencesExportDisclosure,", hosts)
         self.assertIn("private val exportStrings: PreferencesExportStrings,", hosts)
-        self.assertIn("disclosure, onConfirm, onDismiss, exportStrings, strings", hosts)
+        # The shared disclosure content takes both catalogues; the view names each so the
+        # translated export words and the shared progress verb cannot be swapped.
+        self.assertIn("disclosure, onConfirm, onDismiss, strings = exportStrings,", hosts)
+        self.assertIn("progress = strings)", hosts)
         self.assertNotIn("private val backupPasswordLabel: String,", hosts)
 
     def test_the_hosts_without_resources_take_the_default(self):

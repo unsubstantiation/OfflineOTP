@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import subprocess
 import sys
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -90,7 +91,8 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
         store = (source / "VaultStore.swift").read_text()
         self.assertIn("let documents = SharedEntryDocumentAdapter()", store)
         self.assertIn("settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())", store)
-        self.assertEqual(2, store.count("openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments,"))
+        self.assertEqual(2, len(re.findall(
+            r"openSelected\(crypto: SharedVaultCrypto\.make\(\), documents: (?:self\.)?entryDocuments,", store)))
         self.assertNotIn("VaultDocument.decode(", store)
         self.assertNotIn("VaultDocument.encode(", store)
         host = (source / "ComposeVaultHost.swift").read_text()

@@ -286,3 +286,11 @@ was retained; its measured desktop reference was updated, not its tolerance wide
 The same remeasurement is **78 Android literals** and **113 iOS literals**; the
 guard references now record those actual values as well. Native verification and
 the outstanding GUI findings remain separate from this syntactic measurement.
+
+After the shared-GUI consolidation (commits 0935655, d66e151 and 8456584) and the
+prose-literal passes that followed, the same comment-stripped census measures
+**50 Android literals**, **42 desktop literals** and **68 iOS literals**. The
+guard's reference is updated to those measured values; its 10% comparison is
+unchanged. This is again a host-source census, not a screen count: remaining
+literals are the ones the catalogue does not yet name, and the ratchet
+(`scripts/tests/test_contract_prose_literals.py`) keeps them from growing.

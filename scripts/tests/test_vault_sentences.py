@@ -37,7 +37,9 @@ COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 
 PROPERTY = re.compile(r"^\s*val (\w+): (Vault\w+Strings) = (Vault\w+Strings)\(\)", re.M)
 FUNCTION = re.compile(r"^\s*fun (\w+)\(\): (Vault\w+Strings) = (\w+)\s*$", re.M)
-MEMBER = re.compile(r"^\s*(?:val|var) (\w+): String\b", re.M)
+# Members are plain sentences and formatters: `val resetTo: (String) -> String` is a sentence the
+# catalogue states with a slot in it, so the read `VaultSentences.operations.resetTo(...)` is a real one.
+MEMBER = re.compile(r"^\s*(?:val|var) (\w+): (?:String|\([^)]*\)\s*->\s*String)\b", re.M)
 KOTLIN_READ = re.compile(r"VaultSentences\.(\w+)\.(\w+)")
 SWIFT_READ = re.compile(r"VaultSentences\.shared\.(\w+)\(\)\.(\w+)")
 RESOURCE = re.compile(r'<string name="settings_dialog_biometric_enable">(.*?)</string>', re.S)

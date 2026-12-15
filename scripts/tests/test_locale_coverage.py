@@ -47,13 +47,16 @@ TRANSLATED_COMPOSE = {
 # The eighth pass deleted the backup-type string-array pair (base + 30 locales); every floor dropped by exactly one.
 # The floors rose by one on 2026-12-10 (measured against the working tree): `button_ok` joined base and
 # every locale in the thirteenth pass, so every language now names one more base key.
+# Entry tags were removed on 2026-12-14: seven tag names left base and every locale (six from
+# `strings_main.xml`, `settings_title_tag_functionality` from `strings_settings.xml`), so every floor
+# dropped by exactly seven — 242 to 234, 250 to 242, 239 to 231. They are measured again below.
 FLOORS = {
-    "values-ar": 242, "values-ast": 242, "values-bg": 250, "values-ca": 242, "values-cs": 242,
-    "values-de": 242, "values-el": 242, "values-es": 242, "values-eu": 242, "values-fa": 250,
-    "values-fr": 242, "values-gl": 242, "values-hi": 250, "values-hu": 239, "values-in": 242,
-    "values-it": 242, "values-iw": 242, "values-ja": 242, "values-nl": 242, "values-pl": 242,
-    "values-pt-rBR": 242, "values-ru": 242, "values-sk": 242, "values-sl": 242, "values-sr": 250,
-    "values-sv": 242, "values-tr": 242, "values-uk": 242, "values-zh-rCN": 242, "values-zh-rTW": 242,
+    "values-ar": 234, "values-ast": 234, "values-bg": 242, "values-ca": 234, "values-cs": 234,
+    "values-de": 234, "values-el": 234, "values-es": 234, "values-eu": 234, "values-fa": 242,
+    "values-fr": 234, "values-gl": 234, "values-hi": 242, "values-hu": 231, "values-in": 234,
+    "values-it": 234, "values-iw": 234, "values-ja": 234, "values-nl": 234, "values-pl": 234,
+    "values-pt-rBR": 234, "values-ru": 234, "values-sk": 234, "values-sl": 234, "values-sr": 242,
+    "values-sv": 234, "values-tr": 234, "values-uk": 234, "values-zh-rCN": 234, "values-zh-rTW": 234,
 }
 
 
@@ -104,7 +107,10 @@ class LocaleCoverageTest(unittest.TestCase):
         # each shared surface. Shrinking means a surface lost its Android words.
         module = report_module()
         roster = module.shared_roster(module.base_names())
-        self.assertGreaterEqual(len(roster), 383, "the shared Compose roster shrank")
+        # 383 down to 382 when entry tags were removed: seven tag names left the catalogue
+        # (`compose_tag_rule_description`, `compose_tag_chip_untagged`, `compose_tag_rule_all/any/single`,
+        # `compose_email_tags_field`, `compose_email_manage_tags`) and the backup-password pair joined.
+        self.assertGreaterEqual(len(roster), 382, "the shared Compose roster shrank")
 
     def test_the_decision_document_is_indexed(self):
         decision = ROOT / "docs/translation-coverage.md"

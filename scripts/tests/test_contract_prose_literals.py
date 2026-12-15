@@ -51,7 +51,7 @@ JUSTIFIED = {
     "PortablePresentation.kt": {
         "PortableCard(index=$index, revealed=$revealed, hasCode=$hasCode, pinRequired=$pinRequired)": (
             1, "a debug `toString` diagnostic; no host renders it"),
-        "PortableVaultState(tabs=${tabs.size}, cards=${cards.size}, hasQuery=${query.isNotEmpty()})": (
+        "PortableVaultState(tabs=${tabs.size}, cards=${cards.size}, hasQuery=$hasActiveFilter)": (
             1, "a debug `toString` diagnostic; no host renders it"),
     },
     "VaultCountLabel.kt": {

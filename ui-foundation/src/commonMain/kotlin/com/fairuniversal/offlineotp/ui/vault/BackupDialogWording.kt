@@ -30,7 +30,7 @@ object BackupDialogWording {
             formatAndOtp = t("compose_backup_format_andotp", d.formatAndOtp),
             selected = { title ->
                 val p = ComposeLocales.of(locale, "compose_backup_selected")
-                if (p != null) p.replace("%1$s", title) else d.selected(title)
+                if (p != null) p.replace("%1\$s", title) else d.selected(title)
             },
             mergeDisclosure = t("compose_backup_merge_disclosure", d.mergeDisclosure),
             mergeSelected = t("compose_backup_merge_selected", d.mergeSelected),
