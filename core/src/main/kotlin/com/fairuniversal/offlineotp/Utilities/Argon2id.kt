@@ -8,19 +8,19 @@ import java.util.concurrent.ForkJoinPool
 
 /** JVM lane-execution adapter for the Native-compatible common RFC 9106 implementation. */
 object Argon2id {
-    const val VERSION = 0x13
-    const val TYPE_ARGON2ID = 2
-    const val BLOCK_BYTES = 1024
-    const val BLOCK_QWORDS = 128
-    const val SYNC_POINTS = 4
+    const val VERSION = PortableArgon2id.VERSION
+    const val TYPE_ARGON2ID = PortableArgon2id.TYPE_ARGON2ID
+    const val BLOCK_BYTES = PortableArgon2id.BLOCK_BYTES
+    const val BLOCK_QWORDS = PortableArgon2id.BLOCK_QWORDS
+    const val SYNC_POINTS = PortableArgon2id.SYNC_POINTS
 
-    const val MIN_SALT_BYTES = 8
-    const val MIN_TAG_BYTES = 4
-    const val MAX_TAG_BYTES = 1024
-    const val MAX_PARALLELISM = com.fairuniversal.offlineotp.domain.KdfPolicy.MAX_PARALLELISM
-    const val MAX_MEMORY_KIB = com.fairuniversal.offlineotp.domain.KdfPolicy.MAX_MEMORY_KIB
-    const val MAX_ITERATIONS = com.fairuniversal.offlineotp.domain.KdfPolicy.MAX_ARGON_ITERATIONS
-    const val MAX_BLOCK_PASSES = com.fairuniversal.offlineotp.domain.KdfPolicy.MAX_BLOCK_PASSES
+    const val MIN_SALT_BYTES = PortableArgon2id.MIN_SALT_BYTES
+    const val MIN_TAG_BYTES = PortableArgon2id.MIN_TAG_BYTES
+    const val MAX_TAG_BYTES = PortableArgon2id.MAX_TAG_BYTES
+    const val MAX_PARALLELISM = PortableArgon2id.MAX_PARALLELISM
+    const val MAX_MEMORY_KIB = PortableArgon2id.MAX_MEMORY_KIB
+    const val MAX_ITERATIONS = PortableArgon2id.MAX_ITERATIONS
+    const val MAX_BLOCK_PASSES = PortableArgon2id.MAX_BLOCK_PASSES
 
     private val engine = PortableArgon2id(ArgonLaneExecutor { lanes, operation ->
         // invokeAll waits for every lane, including when another lane fails, before memory is wiped.
