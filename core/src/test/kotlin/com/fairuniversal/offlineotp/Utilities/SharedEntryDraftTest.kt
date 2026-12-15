@@ -75,7 +75,7 @@ class SharedEntryDraftTest {
         assertEquals("2222", f["ssh_port"])
         val material = org.apache.commons.codec.binary.Base32().decode(f.getValue("secret").trim('"'))
         val decoded = CredentialMaterialCodec().sshDecode(material)!!
-        assertEquals(listOf("public", "private"), decoded.values)
+        assertEquals(listOf(" public ", "private"), decoded.values)
         material.fill(0)
         assertEquals(EntryDraftFailure.INVALID_SSH_PORT, create("SSH_KEY", extra + ("sshPort" to "0")).error)
         assertEquals(EntryDraftFailure.INVALID_SSH_CONNECTION, create("SSH_KEY", extra + ("sshHost" to "bad host")).error)

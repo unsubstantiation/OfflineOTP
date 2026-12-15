@@ -297,7 +297,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
     private fun failure(error: PersistenceExecutionFailure) = PersistenceExecutionResult(error)
     private class AuthenticationFailure : Exception()
     override fun toString() = "VaultPersistenceExecutor(redacted)"
-    companion object { const val MAX_BYTES = 16 * 1024 * 1024 }
+    companion object { const val MAX_BYTES = PortableInputLimits.MAX_DOCUMENT_BYTES }
 }
 
 /** Distinguishes acknowledged metadata with unfinished vault promotion. Never carries secrets. */

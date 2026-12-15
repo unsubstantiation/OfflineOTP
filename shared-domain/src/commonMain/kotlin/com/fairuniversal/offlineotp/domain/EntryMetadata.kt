@@ -37,7 +37,7 @@ class EntryMetadata(
     override fun toString(): String = "EntryMetadata(redacted)"
 
     companion object {
-        const val MAX_TEXT_CHARS = 1024
+        const val MAX_TEXT_CHARS = PortableInputLimits.MAX_TEXT_CHARS
 
         private fun quote(text: String): String = EntryJsonText.quote(text)
     }

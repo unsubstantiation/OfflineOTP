@@ -88,5 +88,5 @@ class VaultCryptoEngine(private val primitives: VaultCryptoPrimitives) {
     private fun passwordCheck(password: String) { require(password.isNotEmpty() && password.length <= 1024) }
     private fun keyCheck(key: ByteArray) { require(key.size in listOf(16, 24, 32)) }
     override fun toString() = "VaultCryptoEngine(redacted)"
-    companion object { const val MAX_BYTES = 16 * 1024 * 1024 }
+    companion object { const val MAX_BYTES = PortableInputLimits.MAX_DOCUMENT_BYTES }
 }

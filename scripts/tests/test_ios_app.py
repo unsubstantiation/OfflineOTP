@@ -462,12 +462,14 @@ class IosAppTest(unittest.TestCase):
         policy_kt = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SetupCredentialPolicy.kt").read_text()
         self.assertIn("password.length < PortableInputBounds.MIN_PASSWORD_CHARS -> SetupCredentialProblem.TOO_SHORT", policy_kt)
         bounds = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt").read_text()
-        self.assertIn("const val MIN_PASSWORD_CHARS: Int = 8", bounds)
+        self.assertIn("MIN_PASSWORD_CHARS: Int = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS", bounds)
+        portable_limits = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt").read_text()
+        self.assertIn("MIN_VAULT_PASSWORD_CHARS = 8", portable_limits)
         policy = (IOS / "Sources/OfflineOTPKit/InputPolicy.swift").read_text(encoding="utf-8")
         self.assertIn("minVaultPasswordChars = 8", policy)
         constants = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
                      ).read_text(encoding="utf-8")
-        self.assertIn("const val AUTH_MIN_PASSWORD_LENGTH = 8", constants)
+        self.assertIn("AUTH_MIN_PASSWORD_LENGTH = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS", constants)
         # A wrong password must not be explained in terms a reader could act on.
         catalogue = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
                      / "VaultControllerStrings.kt").read_text(encoding="utf-8")
@@ -583,10 +585,11 @@ class IosAppTest(unittest.TestCase):
         draft = (IOS / "Sources/OfflineOTPKit/EntryDraft.swift").read_text(encoding="utf-8")
         shared = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/"
                   "EntryDraft.kt").read_text(encoding="utf-8")
-        self.assertIn("it != Entry.OTPType.PASSWORD && it != Entry.OTPType.PASSWORD_ARCHIVE && "
-                      "it != Entry.OTPType.EMAIL", shared)
+        self.assertIn("EntryDraftCodec().offerableKinds().map { Entry.OTPType.valueOf(it) }", shared)
         self.assertNotIn("public enum EntryDraft {", draft)
-        self.assertIn('fun offerableKinds()', (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt").read_text())
+        portable_draft = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt").read_text()
+        self.assertIn('fun offerableKinds()', portable_draft)
+        self.assertIn('listOf("TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY")', portable_draft)
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         adapter = (SOURCES / "SharedEntryDraftAdapter.swift").read_text(encoding="utf-8")
         self.assertIn("static var offerableKinds: [EntryKind] { EntryDraftCodec().offerableKinds().compactMap(EntryKind.init(rawValue:)) }", adapter)
@@ -667,7 +670,9 @@ class IosAppTest(unittest.TestCase):
 
     def test_the_link_parser_uses_the_shared_bounds_and_decodes_itself(self):
         policy = (UTILITIES / "InputPolicy.kt").read_text(encoding="utf-8")
-        self.assertIn("const val MAX_URI_CHARS = 16384", policy)
+        self.assertIn("MAX_URI_CHARS = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_URI_CHARS", policy)
+        portable_limits = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt").read_text()
+        self.assertIn("MAX_URI_CHARS = 16_384", portable_limits)
         self.assertFalse((KIT / "OtpUri.swift").exists())
         shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ProvisioningCodec.kt").read_text()
         for bound in ("MAX_SECRET_BYTES", "MAX_TEXT_CHARS"):

@@ -65,7 +65,7 @@ class RestoreWorkflow {
     }
     private fun reject(reason: RestoreFailure): Boolean { failure = reason; phase = RestorePhase.FAILED; count = 0; return false }
     override fun toString() = "RestoreWorkflow(redacted)"
-    companion object { const val MAX_ENTRIES = 2000 }
+    companion object { const val MAX_ENTRIES = PortableInputLimits.MAX_ENTRIES }
 }
 
 /** Identity comparison remains at the entry adapter; common code sees only equality outcomes,

@@ -30,6 +30,10 @@ data class EntryDraftMaterialPlan(
 )
 
 object EntryDraftEditPolicy {
+    /** Manual numeric fields use Kotlin's shared decimal parsing after the same surrounding trim. */
+    fun parseInteger(text: String): Int? = text.trim().toIntOrNull()
+    fun parseCounter(text: String): Long? = text.trim().toLongOrNull()
+
     /** OTP and mOTP editor input uses the same Unicode whitespace set on every host.
      * Notes and SSH keys are verbatim material and must never be normalized here.
      */

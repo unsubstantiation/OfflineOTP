@@ -15,6 +15,7 @@ IOS = ROOT / "ios"
 SOURCES = IOS / "Sources/OfflineOTPKit"
 TESTS = IOS / "Tests/OfflineOTPKitTests"
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+PORTABLE_LIMITS = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt"
 GOLDEN = ROOT / "desktop/src/test/resources/golden"
 
 
@@ -27,6 +28,14 @@ def kotlin_const(relative, name):
     if match is None:
         raise AssertionError(f"{name} not found in {relative}")
     return int(match.group(1).replace("_", ""))
+
+
+def portable_limit(name):
+    text = PORTABLE_LIMITS.read_text(encoding="utf-8")
+    match = re.search(rf"const val {name}\s*=\s*([0-9_ *+()]+)", text)
+    if match is None:
+        raise AssertionError(f"{name} not found in PortableInputLimits.kt")
+    return eval(match.group(1).replace("_", "").strip())
 
 
 def swift_sources():
@@ -258,17 +267,22 @@ class IosPackageTest(unittest.TestCase):
     def test_the_input_bounds_match_input_policy(self):
         policy = (SOURCES / "InputPolicy.swift").read_text(encoding="utf-8")
         expectations = {
-            "maxEntries": kotlin_const("Utilities/InputPolicy.kt", "MAX_ENTRIES"),
-            "maxJSONDepth": kotlin_const("Utilities/InputPolicy.kt", "MAX_JSON_DEPTH"),
-            "maxTextChars": kotlin_const("Utilities/InputPolicy.kt", "MAX_TEXT_CHARS"),
-            "maxSecretBytes": kotlin_const("Utilities/InputPolicy.kt", "MAX_SECRET_BYTES"),
-            "maxNoteCharacters": kotlin_const("Utilities/InputPolicy.kt", "MAX_NOTE_CHARACTERS"),
+            "maxEntries": portable_limit("MAX_ENTRIES"),
+            "maxJSONDepth": portable_limit("MAX_JSON_DEPTH"),
+            "maxTextChars": portable_limit("MAX_TEXT_CHARS"),
+            "maxSecretBytes": portable_limit("MAX_SECRET_BYTES"),
+            "maxNoteCharacters": portable_limit("MAX_NOTE_CHARACTERS"),
         }
         for name, value in expectations.items():
-            self.assertIn(f"static let {name} = {value}", policy, f"{name} drifted from :core")
-        self.assertIn("public static let maxDocumentBytes = 16 * 1024 * 1024", policy)
+            self.assertIn(f"static let {name} = {value}", policy, f"{name} drifted from :shared-domain")
+        swift_document_cap = re.search(r"public static let maxDocumentBytes = ([0-9_ *+()]+)", policy)
+        self.assertIsNotNone(swift_document_cap)
+        self.assertEqual(portable_limit("MAX_DOCUMENT_BYTES"),
+                         eval(swift_document_cap.group(1).replace("_", "").strip()))
         # The UIs enforce a minimum password length; the vault engine deliberately does not.
-        self.assertEqual(8, kotlin_const("Utilities/Constants.kt", "AUTH_MIN_PASSWORD_LENGTH"))
+        self.assertEqual(8, portable_limit("MIN_VAULT_PASSWORD_CHARS"))
+        constants = (CORE / "Utilities/Constants.kt").read_text(encoding="utf-8")
+        self.assertIn("AUTH_MIN_PASSWORD_LENGTH = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS", constants)
         self.assertIn("public static let minVaultPasswordChars = 8", policy)
 
     def test_the_per_kind_seed_limits_match_the_material_classes(self):

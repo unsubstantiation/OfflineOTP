@@ -54,9 +54,12 @@ class OathCalculationAdmissionGuardTest(unittest.TestCase):
         self.android = read(ANDROID_MAIN / "Activities/HardwareKeyActivity.kt")
         self.manager = read(DESKTOP_MAIN / "HardwareKeyManager.kt")
 
-    def test_the_shared_policy_still_defines_the_rule(self):
+    def test_the_shared_policy_still_defines_the_rules(self):
         self.assertIn("fun permitsCalculation(period: Long, counterConsent: Boolean): Boolean", self.policy)
-        self.assertIn("period in 1L..86400L || (period == 0L && counterConsent)", self.policy)
+        self.assertIn("period in 1L..PortableInputLimits.MAX_PERIOD_SECONDS.toLong() ||", self.policy)
+        self.assertIn("period == 0L && counterConsent", self.policy)
+        self.assertIn("fun validTimeBasedPeriod(periodSeconds: Double): Boolean", self.policy)
+        self.assertIn("PortableInputLimits.MAX_PERIOD_SECONDS.toDouble()", self.policy)
 
     def test_calculate_admits_through_the_policy_before_touching_the_key(self):
         calculate = self.client.split("fun calculate(", 1)[1].split("fun deleteFromKey(", 1)[0]
@@ -103,6 +106,8 @@ class OathCalculationAdmissionGuardTest(unittest.TestCase):
     def test_the_apple_reader_keeps_using_the_same_leaf(self):
         reader = read(SWIFT / "HardwareOathReader.swift")
         self.assertIn("OathOperationPolicy().permitsCalculation(", reader)
+        self.assertIn("oathPolicy.validTimeBasedPeriod(periodSeconds: period)", reader)
+        self.assertNotIn("period <= 86400", reader)
         self.assertIn("OathOperationPolicy().uniqueMatch(", reader)
         self.assertIn("OathOperationPolicy().codeValidity(", reader)
 
