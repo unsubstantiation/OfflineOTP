@@ -18,6 +18,19 @@ import com.fairuniversal.offlineotp.Utilities.OtpHashAlgorithm
 import com.fairuniversal.offlineotp.Utilities.OtpKind
 
 class EntryJsonTest {
+    @Test fun payloadLimitsMatchSharedCredentialFramingForEveryKind() {
+        val codec = com.fairuniversal.offlineotp.domain.CredentialMaterialCodec
+        for (kind in OtpKind.values()) {
+            val expected = when (kind) {
+                OtpKind.SSH_KEY -> codec.MAX_SSH_ENCODED_BYTES
+                OtpKind.PASSWORD, OtpKind.PASSWORD_ARCHIVE -> codec.MAX_PASSWORD_BYTES
+                OtpKind.EMAIL -> codec.MAX_EMAIL_BYTES
+                else -> com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_SECRET_BYTES
+            }
+            assertEquals(expected, entrySecretLimit(kind))
+        }
+    }
+
     private fun parse(json: JSONObject): EntryJsonResult = EntryJson.parse(json)
 
     private fun success(json: JSONObject, assertions: (ValidatedEntry) -> Unit) {

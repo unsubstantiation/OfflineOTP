@@ -52,9 +52,9 @@ class EntryRecord internal constructor(input: EntryObject) {
         require(metadata.validationError() == null)
         val secret = requiredText(fields, "secret")
         val limit = when (kind) {
-            EntryRecordKind.SSH_KEY -> 65544
-            EntryRecordKind.PASSWORD, EntryRecordKind.PASSWORD_ARCHIVE -> 4 * 1024 * 1024
-            EntryRecordKind.EMAIL -> 128 * 1024
+            EntryRecordKind.SSH_KEY -> CredentialMaterialCodec.MAX_SSH_ENCODED_BYTES
+            EntryRecordKind.PASSWORD, EntryRecordKind.PASSWORD_ARCHIVE -> CredentialMaterialCodec.MAX_PASSWORD_BYTES
+            EntryRecordKind.EMAIL -> CredentialMaterialCodec.MAX_EMAIL_BYTES
             else -> PortableInputLimits.MAX_SECRET_BYTES
         }
         validateBase32(secret, limit)

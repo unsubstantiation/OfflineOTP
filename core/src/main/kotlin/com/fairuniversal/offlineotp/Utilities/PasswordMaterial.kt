@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.Utilities
 
 /** Bounded PWD1 credential payload retaining source CSV columns and opaque SSHBoss metadata. */
 object PasswordMaterial {
-    const val MAX_BYTES = BrowserPasswordCsv.MAX_FILE_BYTES
+    const val MAX_BYTES = com.fairuniversal.offlineotp.domain.CredentialMaterialCodec.MAX_PASSWORD_BYTES
 
     class Fields internal constructor(private val names: List<String>, private val values: List<String>) {
         fun value(name: String): String = names.indexOfFirst { it.trim().equals(name, ignoreCase = true) }

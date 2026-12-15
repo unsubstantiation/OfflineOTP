@@ -43,14 +43,7 @@ class IosManagedBackupDirectory(private val path: String) : ManagedBackupDirecto
         try {
             // File protection must be established before any ciphertext is written.
             check(NSFileManager.defaultManager.setAttributes(mapOf<Any?, Any?>(NSFileProtectionKey to NSFileProtectionComplete), target, null))
-            var offset = 0
-            bytes.usePinned { pinned ->
-                while (offset < bytes.size) {
-                    val count = platform.posix.write(fd, pinned.addressOf(offset), (bytes.size - offset).convert())
-                    if (count < 0 && errno == EINTR) continue
-                    check(count > 0); offset += count.toInt()
-                }
-            }
+            writeAll(fd, bytes)
             check(fsync(fd) == 0)
         } finally { check(close(fd) == 0) }
         syncDirectory()

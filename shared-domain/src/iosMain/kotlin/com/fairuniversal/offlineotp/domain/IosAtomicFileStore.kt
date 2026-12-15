@@ -63,14 +63,7 @@ class IosAtomicFileStore(private val path: String) : PersistenceByteStore {
             template.usePinned { fd = mkstemp(it.addressOf(0)) }
             check(fd >= 0)
             staged = template.decodeToString(endIndex = template.indexOf(0))
-            var offset = 0
-            bytes.usePinned { pinned ->
-                while (offset < bytes.size) {
-                    val count = platform.posix.write(fd, pinned.addressOf(offset), (bytes.size - offset).convert())
-                    if (count < 0 && errno == EINTR) continue
-                    check(count > 0); offset += count.toInt()
-                }
-            }
+            writeAll(fd, bytes)
             check(fsync(fd) == 0)
             val closing = fd; fd = -1; check(close(closing) == 0)
             check(rename(staged, path) == 0)
@@ -116,4 +109,17 @@ class IosVaultPersistence {
         executor.commit(vault, backup, candidate, key, document, expectedCurrent, previousKey, keepBackup, initialize, publication)
     fun backup(vault: PersistenceByteStore, backup: PersistenceByteStore, key: ByteArray): PersistenceExecutionResult = executor.backup(vault, backup, key)
     fun restore(vault: PersistenceByteStore, backup: PersistenceByteStore, key: ByteArray): PersistenceExecutionResult = executor.restore(vault, backup, key)
+}
+
+/** Writes the full buffer, retrying interrupted system calls without owning the descriptor. */
+internal fun writeAll(fd: Int, bytes: ByteArray) {
+    var offset = 0
+    bytes.usePinned { pinned ->
+        while (offset < bytes.size) {
+            val count = platform.posix.write(fd, pinned.addressOf(offset), (bytes.size - offset).convert())
+            if (count < 0 && errno == EINTR) continue
+            check(count > 0)
+            offset += count.toInt()
+        }
+    }
 }

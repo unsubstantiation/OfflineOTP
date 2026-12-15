@@ -58,12 +58,7 @@ class ValidatedEntry private constructor(
     val sshConnection: SshConnection.Details?
 ) : AutoCloseable {
     private val seed: ByteArray = secret.also {
-        val limit = when (kind) {
-            OtpKind.SSH_KEY -> SshKeyMaterial.MAX_ENCODED_BYTES
-            OtpKind.PASSWORD, OtpKind.PASSWORD_ARCHIVE -> PasswordMaterial.MAX_BYTES
-            OtpKind.EMAIL -> EmailMaterial.MAX_BYTES
-            else -> InputPolicy.MAX_SECRET_BYTES
-        }
+        val limit = entrySecretLimit(kind)
         require(it.isNotEmpty() && it.size <= limit)
     }.copyOf()
     private var closed = false
@@ -121,4 +116,12 @@ class ValidatedEntry private constructor(
         ): ValidatedEntry = ValidatedEntry(kind, secret, period, digits, counter, issuer, label, hiddenLabel,
             algorithm, thumbnailName, lastUsed, usedFrequency, pin, detailsVisible, sshConnection)
     }
+}
+
+/** Maximum decoded payload admitted at both the JSON and owned-entry boundaries. */
+internal fun entrySecretLimit(kind: OtpKind): Int = when (kind) {
+    OtpKind.SSH_KEY -> SshKeyMaterial.MAX_ENCODED_BYTES
+    OtpKind.PASSWORD, OtpKind.PASSWORD_ARCHIVE -> PasswordMaterial.MAX_BYTES
+    OtpKind.EMAIL -> EmailMaterial.MAX_BYTES
+    else -> InputPolicy.MAX_SECRET_BYTES
 }
