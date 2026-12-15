@@ -144,9 +144,14 @@ class EntryEditor(
             CopyField.ENTRY_PASSWORD -> entry.passwordChoicesToCopy().firstOrNull()?.second.orEmpty()
             CopyField.PASSWORD -> if (entry.isPassword()) entry.getPasswordFields().value("password") else ""
             CopyField.PASSWORD_USERNAME -> if (entry.isPassword()) entry.getPasswordFields().value("username") else ""
-            CopyField.SSH_PUBLIC_KEY -> if (entry.isSshKey()) entry.getSshKeys().publicKey else ""
-            CopyField.SSH_PRIVATE_KEY -> if (entry.isSshKey()) entry.getSshKeys().privateKey else ""
-            CopyField.SSH_PASSWORD -> if (entry.isSshKey()) entry.getSshConnection()?.password.orEmpty() else ""
+            CopyField.SSH_PUBLIC_KEY, CopyField.SSH_PRIVATE_KEY, CopyField.SSH_PASSWORD ->
+                if (entry.isSshKey()) com.fairuniversal.offlineotp.domain.SshCopyPolicy.value(
+                    when (field) {
+                        CopyField.SSH_PUBLIC_KEY -> com.fairuniversal.offlineotp.domain.SshCopyField.PUBLIC_KEY
+                        CopyField.SSH_PRIVATE_KEY -> com.fairuniversal.offlineotp.domain.SshCopyField.PRIVATE_KEY
+                        else -> com.fairuniversal.offlineotp.domain.SshCopyField.PASSWORD
+                    }, entry.getSshKeys().publicKey, entry.getSshKeys().privateKey,
+                    entry.getSshConnection()?.password.orEmpty()) else ""
             CopyField.EMAIL_INCOMING_PASSWORD -> if (entry.isEmail()) entry.getEmailAccount().account.optString("password").orEmpty() else ""
             CopyField.EMAIL_OUTGOING_PASSWORD -> if (entry.isEmail()) entry.getEmailAccount().identity.optString("password").orEmpty() else ""
         }

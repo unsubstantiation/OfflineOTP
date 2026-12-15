@@ -32,8 +32,14 @@ class AndroidSshCopyTest(unittest.TestCase):
         self.assertIn('activeCopyChooserDialog?.dismiss()', helper)
 
     def test_field_policy_never_uses_integer_or_display_label_selectors(self):
-        policy = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/View/SshCopyPolicy.kt').read_text()
+        # The chooser rule lives in :shared-domain, beside the email copy policy; the JVM facade
+        # forwards to it and keeps only the Android vocabulary stable.
+        policy = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshCopyPolicy.kt').read_text()
         self.assertIn('enum class SshCopyField { PUBLIC_KEY, PRIVATE_KEY, PASSWORD }', policy)
         for field in ('SshCopyField.PUBLIC_KEY -> publicKey', 'SshCopyField.PRIVATE_KEY -> privateKey',
                       'SshCopyField.PASSWORD -> password'):
             self.assertIn(field, policy)
+        facade = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/View/SshCopyPolicy.kt').read_text()
+        self.assertIn('typealias SshCopyField = com.fairuniversal.offlineotp.domain.SshCopyField', facade)
+        self.assertIn('com.fairuniversal.offlineotp.domain.SshCopyPolicy.value(', facade)
+        self.assertIn('com.fairuniversal.offlineotp.domain.SshCopyPolicy.fields(', facade)

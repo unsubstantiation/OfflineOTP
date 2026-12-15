@@ -87,9 +87,11 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertIn("checkInactivityAutoLock", ios_store)
         self.assertIn("ScreenTimerController", android_main)
 
-        # 30s clipboard auto-clear
+        # 30s clipboard auto-clear: the contract's bound aliases the shared policy's number.
         policy = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCodeFormat.kt").read_text()
-        self.assertIn("const val expirySeconds: Double = 30.0", policy)
+        self.assertIn("const val expirySeconds: Double = com.fairuniversal.offlineotp.domain.ClipboardPolicy.EXPIRY_SECONDS", policy)
+        shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ClipboardPolicy.kt").read_text()
+        self.assertIn("const val EXPIRY_SECONDS: Double = 30.0", shared)
         self.assertIn("PortableClipboardPolicy.expiry", ios_clip)
 
     def test_otp_uri_import_multi_tag_filter_and_reordering_exist_across_clients(self):

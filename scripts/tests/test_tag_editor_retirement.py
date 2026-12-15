@@ -75,7 +75,10 @@ class TagEditorRetirementTest(unittest.TestCase):
                             'MAX_TAG', 'TOO_MANY_TAGS', '"tags"'):
                 self.assertNotIn(retired, source, name)
         pin_limit = (domain / 'OtpInputLimits.kt').read_text()
-        self.assertIn('const val MAX_PIN_CHARS = 128', pin_limit)
+        # The PIN bound is one value: the OTP input limits alias the portable input limits, where
+        # the number itself lives.
+        self.assertIn('const val MAX_PIN_CHARS = PortableInputLimits.MAX_PIN_CHARS', pin_limit)
+        self.assertIn('const val MAX_PIN_CHARS = 128', (domain / 'PortableInputLimits.kt').read_text())
         for name in ('EntryRecord.kt', 'OtpEngine.kt', 'EntryMutationCodec.kt', 'EntryCommitAdmission.kt'):
             source = (domain / name).read_text()
             self.assertIn('OtpInputLimits.MAX_PIN_CHARS', source, name)

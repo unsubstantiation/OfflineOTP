@@ -3,6 +3,8 @@ package com.fairuniversal.offlineotp.View
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryList
 import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.Utilities.TextCollation
+import com.fairuniversal.offlineotp.domain.EntryListPolicy
 
 import java.util.ArrayList
 
@@ -20,18 +22,15 @@ class EntryListPresentation(private val source: EntryList) {
 
     companion object {
         /**
-         * The tab that shows [entry]. Both clients select a tab after adding or revealing an entry
-         * and both tab strips are built from [Category], so the mapping lives here rather than once
-         * per client, where a new entry kind would silently land in the wrong tab on one side.
+         * The tab that shows [entry]. The mapping itself is `:shared-domain`'s `EntryListPolicy.category`
+         * — the same rule the iOS list projection uses — so a new entry kind lands in the right tab
+         * on every client, not just the one whose mapping someone remembered to update. The
+         * [Category] names are the policy's stored values.
          */
         @JvmStatic
-        fun categoryOf(entry: Entry): Category = when {
-            entry.isEmail() -> Category.EMAILS
-            entry.isPassword() || entry.isPasswordArchive() -> Category.PASSWORDS
-            entry.isNote() -> Category.NOTES
-            entry.isSshKey() -> Category.SSH_KEYS
-            else -> Category.OTP
-        }
+        fun categoryOf(entry: Entry): Category = Category.valueOf(policy.category(entry.getType().name))
+
+        private val policy = EntryListPolicy(TextCollation.entryTextPolicy())
     }
 
     /** Detached selection metadata for a renderer; reading it never changes the search revision. */

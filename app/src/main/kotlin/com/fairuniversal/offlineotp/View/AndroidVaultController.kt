@@ -1421,10 +1421,8 @@ class AndroidVaultController(
         showActionDialog(position, BiConsumer { target, entry ->
             val keys = entry.getSshKeys()
             val connection = entry.getSshConnection()
-            val choices = SshCopyPolicy.fields(
-                hasPublicKey = keys.publicKey.isNotBlank(),
-                hasPrivateKey = keys.privateKey.isNotBlank(),
-                hasPassword = !connection?.password.isNullOrEmpty())
+            val choices = SshCopyPolicy.fields(keys.publicKey, keys.privateKey,
+                connection?.password.orEmpty())
             if (choices.isEmpty()) return@BiConsumer
             val labels = choices.map { field -> when (field) {
                 SshCopyField.PUBLIC_KEY -> context.getString(R.string.ssh_public_key)

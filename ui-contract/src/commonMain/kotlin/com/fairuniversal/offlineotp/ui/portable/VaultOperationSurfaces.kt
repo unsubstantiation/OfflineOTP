@@ -267,9 +267,14 @@ class VaultOperationSurfaces {
         }
         if (summary.kind == "MOTP") rows += action("pin", text.setPin)
         if (summary.note.isNotEmpty()) rows += action("copyNote", text.copyNote)
-        if (summary.sshPublicKey.isNotEmpty()) rows += action("copyPublic", text.copyPublicKey)
-        if (summary.canCopySshPrivateKey) rows += action("copyPrivate", text.copyPrivateKey)
-        if (summary.canCopySshPassword) rows += action("copySshPassword", text.copySshPassword)
+        com.fairuniversal.offlineotp.domain.SshCopyPolicy.fields(summary.sshPublicKey.isNotEmpty(),
+            summary.canCopySshPrivateKey, summary.canCopySshPassword).forEach { choice ->
+            rows += when (choice) {
+                com.fairuniversal.offlineotp.domain.SshCopyField.PUBLIC_KEY -> action("copyPublic", text.copyPublicKey)
+                com.fairuniversal.offlineotp.domain.SshCopyField.PRIVATE_KEY -> action("copyPrivate", text.copyPrivateKey)
+                com.fairuniversal.offlineotp.domain.SshCopyField.PASSWORD -> action("copySshPassword", text.copySshPassword)
+            }
+        }
         if (summary.isPassword && summary.revealed && summary.exportPasswordCsvDialect.isNotEmpty()) {
             rows += action("exportPasswordCsv", text.exportPasswordCsv(summary.exportPasswordCsvDialect))
         }
@@ -359,9 +364,14 @@ class VaultOperationSurfaces {
         val rows = mutableListOf<PortableRow>()
         when {
             summary.isSsh -> {
-                if (summary.sshPublicKey.isNotEmpty()) rows += field("copyPublic", text.publicKey)
-                if (summary.canCopySshPrivateKey) rows += field("copyPrivate", text.privateKey)
-                if (summary.canCopySshPassword) rows += field("copySshPassword", text.connectionPassword)
+                com.fairuniversal.offlineotp.domain.SshCopyPolicy.fields(summary.sshPublicKey.isNotEmpty(),
+                    summary.canCopySshPrivateKey, summary.canCopySshPassword).forEach { choice ->
+                    rows += when (choice) {
+                        com.fairuniversal.offlineotp.domain.SshCopyField.PUBLIC_KEY -> field("copyPublic", text.publicKey)
+                        com.fairuniversal.offlineotp.domain.SshCopyField.PRIVATE_KEY -> field("copyPrivate", text.privateKey)
+                        com.fairuniversal.offlineotp.domain.SshCopyField.PASSWORD -> field("copySshPassword", text.connectionPassword)
+                    }
+                }
             }
             summary.isPassword -> {
                 if (summary.canCopyPassword) rows += field("copyPassword", text.password)

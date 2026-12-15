@@ -56,7 +56,16 @@ class EntryCollationTest(unittest.TestCase):
                           "TextCollation pins a locale; the device's is the intent")
         entry_list = read(ENTRY_LIST)
         self.assertNotIn("Collator.getInstance()", entry_list, "a comparator builds its own collator again")
-        self.assertEqual(2, entry_list.count("TextCollation.primary()"))
+        # Search and ordering are the shared list policy's decisions; the JVM list supplies only
+        # the platform text primitives and never reaches around the policy for its own sort rule.
+        self.assertIn("EntryListPolicy(", entry_list)
+        self.assertIn("TextCollation.entryTextPolicy()", entry_list)
+        self.assertNotIn("TextCollation.primary()", entry_list,
+                         "the list sorts through the shared policy, not its own collator")
+        collation = read(COLLATION)
+        self.assertEqual(1, len(re.findall(r"=\s*Collator\.getInstance\(\)", collation)),
+                         "the shipping collator is built in exactly one place")
+        self.assertIn("fun entryTextPolicy(): EntryTextPolicy", collation)
 
     def test_no_shipping_source_pins_a_locale_for_sorting(self):
         offenders = []

@@ -479,9 +479,10 @@ class IosAppTest(unittest.TestCase):
     def test_a_copied_code_expires(self):
         clipboard = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosClipboard.kt").read_text(encoding="utf-8")
         policy = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCodeFormat.kt").read_text()
-        match = re.search(r"expirySeconds: Double = (\d+)", policy)
-        self.assertIsNotNone(match)
-        seconds = int(match.group(1))
+        match = re.search(r"expirySeconds: Double = com\.fairuniversal\.offlineotp\.domain\.ClipboardPolicy\.EXPIRY_SECONDS", policy)
+        self.assertIsNotNone(match, "the contract's clipboard bound aliases the shared policy")
+        shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ClipboardPolicy.kt").read_text()
+        seconds = int(re.search(r"EXPIRY_SECONDS: Double = (\d+)", shared).group(1))
         self.assertGreater(seconds, 0)
         self.assertLessEqual(seconds, 60)
         self.assertIn("UIPasteboardOptionExpirationDate", clipboard)

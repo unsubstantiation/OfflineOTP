@@ -30,8 +30,12 @@ class ExpiringClipboard(
         fun clear() { write("") }
     }
     companion object {
-        /** Thirty seconds, stated once for every host that copies a secret. */
-        const val DEFAULT_TIMEOUT_MILLIS = 30_000L
+        /**
+         * Thirty seconds, stated once for every host that copies a secret: this is an alias of
+         * `ClipboardPolicy.EXPIRY_MILLIS` in `:shared-domain`, the same bound the native pasteboard
+         * bridges take from `ClipboardPolicy.EXPIRY_SECONDS`.
+         */
+        const val DEFAULT_TIMEOUT_MILLIS = com.fairuniversal.offlineotp.domain.ClipboardPolicy.EXPIRY_MILLIS
     }
     init { require(timeoutMillis > 0) }
     private var secret: String? = null

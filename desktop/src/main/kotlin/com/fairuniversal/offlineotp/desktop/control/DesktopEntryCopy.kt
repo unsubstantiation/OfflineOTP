@@ -54,12 +54,15 @@ class DesktopEntryCopy(
             return Request(target, emptyList(), choices.map { it.first }).also { pending = it }
         }
         val fields = when {
-            target.isSshKey() -> buildList {
-                val keys = target.getSshKeys()
-                if (keys.publicKey.isNotEmpty()) add(EntryEditor.CopyField.SSH_PUBLIC_KEY)
-                if (keys.privateKey.isNotEmpty()) add(EntryEditor.CopyField.SSH_PRIVATE_KEY)
-                if (!target.getSshConnection()?.password.isNullOrEmpty()) add(EntryEditor.CopyField.SSH_PASSWORD)
-            }
+            target.isSshKey() -> com.fairuniversal.offlineotp.domain.SshCopyPolicy.fields(
+                target.getSshKeys().publicKey, target.getSshKeys().privateKey,
+                target.getSshConnection()?.password.orEmpty()).map { choice ->
+                    when (choice) {
+                        com.fairuniversal.offlineotp.domain.SshCopyField.PUBLIC_KEY -> EntryEditor.CopyField.SSH_PUBLIC_KEY
+                        com.fairuniversal.offlineotp.domain.SshCopyField.PRIVATE_KEY -> EntryEditor.CopyField.SSH_PRIVATE_KEY
+                        com.fairuniversal.offlineotp.domain.SshCopyField.PASSWORD -> EntryEditor.CopyField.SSH_PASSWORD
+                    }
+                }
             target.isPassword() -> buildList {
                 if (target.getPasswordFields().value("password").isNotEmpty()) add(EntryEditor.CopyField.PASSWORD)
                 if (target.getPasswordFields().value("username").isNotEmpty()) add(EntryEditor.CopyField.PASSWORD_USERNAME)
