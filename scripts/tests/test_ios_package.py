@@ -292,7 +292,9 @@ class IosPackageTest(unittest.TestCase):
                       (CORE / "Utilities/SshKeyMaterial.kt").read_text(encoding="utf-8"))
         self.assertIn("public static let sshKey = 2 * (32 * 1024) + 8", entry)
         self.assertIn("const val MAX_FILE_BYTES = 4 * 1024 * 1024",
-                      (CORE / "Utilities/BrowserPasswordCsv.kt").read_text(encoding="utf-8"))
+                      (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BrowserCsvCodec.kt").read_text())
+        self.assertIn("MAX_FILE_BYTES = BrowserCsvCodec.MAX_FILE_BYTES",
+                      (CORE / "Utilities/BrowserPasswordCsv.kt").read_text())
         self.assertIn("public static let password = 4 * 1024 * 1024", entry)
         self.assertIn("const val MAX_BYTES = 128 * 1024",
                       (CORE / "Utilities/EmailMaterial.kt").read_text(encoding="utf-8"))

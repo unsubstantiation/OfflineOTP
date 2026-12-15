@@ -115,3 +115,26 @@ Passing checks on this revision:
 The added Swift XCTest is present but was not executed here because Swift/Xcode tooling is not
 installed. These checks do not replace Gradle, Kotlin/Native, Android/iOS builds, packaged launches,
 or device/simulator verification.
+
+## Follow-up: JVM adapter simplification
+
+Compared repeated blocks across production Kotlin modules and checked the adapter call sites.
+The following chunks had identical semantics on both sides of the boundary:
+
+- [x] **Argon2id:** expose the portable engine's format constants and parameter bounds through
+  the existing JVM names. Keep parallel lane scheduling in the JVM adapter.
+- [x] **CSV contracts:** source browser and Thunderbird bounds from their respective codecs.
+  Derive the Thunderbird export header from the shared schema, copying once so a JVM caller
+  cannot mutate the codec's header through the adapter.
+- [x] **CSV rows:** wrap each already parsed row rather than rebuilding its cell list. Keep
+  the JVM result types and redacted string representations. No repository callers construct
+  these internal rows outside the adapters.
+- [x] **Parity checks:** check wire literals at their shared owners and delegation at the JVM
+  boundary rather than checking duplicate documentation or constants.
+
+Similar Compose dialog signatures and editor field lists connect different UI and domain types;
+sharing those signatures alone would couple the domain to UI callbacks. They remain separate.
+
+Follow-up validation only: 32 Python checks (iOS package, Thunderbird, SSHBoss and cross-app
+parity), shared boundaries, build inputs and whitespace checks passed. No Java runtime was
+available for a Kotlin build or JVM tests in this pass.
