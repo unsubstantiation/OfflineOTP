@@ -11,6 +11,17 @@ class SshEntryCodecTest {
         return EntryArray(listOf(EntryObject(mapOf("type" to EntryText("SSH_KEY"), "label" to EntryText("key"),
             "secret" to EntryText(secret)) + extra))).json()
     }
+    @Test fun fullSizeCanonicalAndLegacyFramesRetainTheirDistinctLimits() {
+        val key = "x".repeat(CredentialMaterialCodec.MAX_SSH_KEY_BYTES)
+        val canonical = material.sshEncode(key, key)!!
+        val legacy = byteArrayOf(0x53, 0x53, 0x48, 0x31) + canonical
+        try {
+            assertEquals(CredentialMaterialCodec.MAX_SSH_ENCODED_BYTES, canonical.size)
+            assertEquals(listOf(key, key), material.sshDecode(canonical)!!.values)
+            assertEquals(listOf(key, key), material.sshDecode(legacy)!!.values)
+            assertNull(material.sshDecode(legacy + byteArrayOf(0)))
+        } finally { canonical.fill(0); legacy.fill(0) }
+    }
     @Test fun canonicalAndLegacyFramingPreserveDecodedTextAndBorrowedBytes() {
         val bytes = material.sshEncode("  ssh-ed25519 AAAA user@host\n", "\nPRIVATE\nKEY\n")!!
         val borrowed = bytes.copyOf()

@@ -96,12 +96,7 @@ object EntryJson {
     private fun parsed(json: JSONObject): ValidatedEntry {
         if (!json.has(JSON_SECRET)) reject(EntryJsonError.MISSING_SECRET)
         val kind = if (json.has(JSON_TYPE)) kind(json) else OtpKind.TOTP
-        val limit = when (kind) {
-            OtpKind.SSH_KEY -> SshKeyMaterial.MAX_ENCODED_BYTES
-            OtpKind.PASSWORD, OtpKind.PASSWORD_ARCHIVE -> PasswordMaterial.MAX_BYTES
-            OtpKind.EMAIL -> EmailMaterial.MAX_BYTES
-            else -> InputPolicy.MAX_SECRET_BYTES
-        }
+        val limit = entrySecretLimit(kind)
         val seed = decodeBase32Secret(text(json, JSON_SECRET), limit) ?: reject(EntryJsonError.INVALID_SECRET)
         try {
             val label = text(json, JSON_LABEL)

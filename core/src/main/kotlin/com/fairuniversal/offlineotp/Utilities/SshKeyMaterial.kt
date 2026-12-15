@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.Utilities
 
 /** Bounded, platform-independent storage for a pair of verbatim SSH key texts. */
 object SshKeyMaterial {
-    const val MAX_KEY_BYTES = 32 * 1024
+    const val MAX_KEY_BYTES = com.fairuniversal.offlineotp.domain.CredentialMaterialCodec.MAX_SSH_KEY_BYTES
     const val MAX_ENCODED_BYTES = 2 * MAX_KEY_BYTES + 8
 
     /** Not a data class: the generated toString/equals must never expose private key material. */

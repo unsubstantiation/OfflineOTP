@@ -287,17 +287,18 @@ class IosPackageTest(unittest.TestCase):
 
     def test_the_per_kind_seed_limits_match_the_material_classes(self):
         entry = (SOURCES / "Entry.swift").read_text(encoding="utf-8")
-        # SshKeyMaterial: MAX_ENCODED_BYTES = 2 * MAX_KEY_BYTES + 8, MAX_KEY_BYTES = 32 KiB.
-        self.assertIn("const val MAX_KEY_BYTES = 32 * 1024",
-                      (CORE / "Utilities/SshKeyMaterial.kt").read_text(encoding="utf-8"))
+        codec = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CredentialMaterialCodec.kt").read_text()
+        for declaration in ["MAX_SSH_KEY_BYTES = 32 * 1024", "MAX_SSH_ENCODED_BYTES = 2 * MAX_SSH_KEY_BYTES + 8",
+                            "MAX_PASSWORD_BYTES = 4 * 1024 * 1024", "MAX_EMAIL_BYTES = 128 * 1024"]:
+            self.assertIn(declaration, codec)
+        for file, name in [("SshKeyMaterial.kt", "MAX_SSH_KEY_BYTES"),
+                           ("PasswordMaterial.kt", "MAX_PASSWORD_BYTES"), ("EmailMaterial.kt", "MAX_EMAIL_BYTES")]:
+            self.assertIn("CredentialMaterialCodec." + name, (CORE / "Utilities" / file).read_text())
+        record = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryRecord.kt").read_text()
+        for name in ["MAX_SSH_ENCODED_BYTES", "MAX_PASSWORD_BYTES", "MAX_EMAIL_BYTES"]:
+            self.assertIn("CredentialMaterialCodec." + name, record)
         self.assertIn("public static let sshKey = 2 * (32 * 1024) + 8", entry)
-        self.assertIn("const val MAX_FILE_BYTES = 4 * 1024 * 1024",
-                      (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BrowserCsvCodec.kt").read_text())
-        self.assertIn("MAX_FILE_BYTES = BrowserCsvCodec.MAX_FILE_BYTES",
-                      (CORE / "Utilities/BrowserPasswordCsv.kt").read_text())
         self.assertIn("public static let password = 4 * 1024 * 1024", entry)
-        self.assertIn("const val MAX_BYTES = 128 * 1024",
-                      (CORE / "Utilities/EmailMaterial.kt").read_text(encoding="utf-8"))
         self.assertIn("public static let email = 128 * 1024", entry)
         self.assertIn("public static let otp = InputPolicy.maxSecretBytes", entry)
 

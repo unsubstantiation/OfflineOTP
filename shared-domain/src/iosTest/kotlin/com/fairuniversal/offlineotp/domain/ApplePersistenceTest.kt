@@ -29,6 +29,17 @@ class ApplePersistenceTest {
             assertFalse(live.hasPending().value); assertFalse(backup.hasPending().value)
         } finally { NSFileManager.defaultManager.removeItemAtPath(directory, null) }
     }
+    @Test fun nativeWriteAllHandlesEmptyBuffersAndReportsInvalidDescriptor() {
+        writeAll(-1, byteArrayOf())
+        assertFails { writeAll(-1, byteArrayOf(1)) }
+        val directory = NSTemporaryDirectory() + "offlineotp-write-" + NSUUID().UUIDString
+        try {
+            val store = IosAtomicFileStore("$directory/vault")
+            val data = ByteArray(131_073) { (it % 251).toByte() }
+            store.writeAtomic(data)
+            assertContentEquals(data, store.read())
+        } finally { NSFileManager.defaultManager.removeItemAtPath(directory, null) }
+    }
     @Test fun orphanIsPreservedAndBlocksInitialization() {
         val directory = NSTemporaryDirectory() + "offlineotp-" + NSUUID().UUIDString
         try {

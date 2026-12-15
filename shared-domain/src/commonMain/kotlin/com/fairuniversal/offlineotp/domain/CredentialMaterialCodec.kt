@@ -7,18 +7,22 @@ class CredentialFields(val names: List<String>, val values: List<String>) {
 /** Shared credential framing and validation. Platform engines retain only crypto and OS access. */
 class CredentialMaterialCodec {
     companion object {
+        const val MAX_PASSWORD_BYTES = 4 * 1024 * 1024
+        const val MAX_EMAIL_BYTES = 128 * 1024
+        const val MAX_SSH_KEY_BYTES = 32 * 1024
+        const val MAX_SSH_ENCODED_BYTES = 2 * MAX_SSH_KEY_BYTES + 8
         // SSHBoss embeds Base64 TLS blobs up to 384 KiB in PWD1 fields.
         const val MAX_PASSWORD_FIELD_BYTES = 512 * 1024
     }
     fun passwordEncode(names: List<String>, values: List<String>): ByteArray? = safely {
         require(names.size == values.size && names.size in 1..64)
         val fields = names.indices.flatMap { listOf(names[it], values[it]) }
-        val bytes = encode(0x50574431, names.size, fields, 4 * 1024 * 1024, MAX_PASSWORD_FIELD_BYTES)
+        val bytes = encode(0x50574431, names.size, fields, MAX_PASSWORD_BYTES, MAX_PASSWORD_FIELD_BYTES)
         if (passwordDecode(bytes) == null) { bytes.fill(0); throw IllegalArgumentException() }
         bytes
     }
     fun passwordDecode(bytes: ByteArray): CredentialFields? = safely {
-        require(bytes.size in 8..4 * 1024 * 1024)
+        require(bytes.size in 8..MAX_PASSWORD_BYTES)
         val reader = Reader(bytes); require(reader.int() == 0x50574431)
         val count = reader.int(); require(count in 1..64)
         val names = ArrayList<String>(); val values = ArrayList<String>()
@@ -34,20 +38,20 @@ class CredentialMaterialCodec {
         // not form normalization. Validate blankness without rewriting either supplied field.
         require(publicKey.isNotBlank() || privateKey.isNotBlank())
         require('\u0000' !in publicKey && '\u0000' !in privateKey)
-        encode(null, 0, listOf(publicKey, privateKey), 65544, 32768)
+        encode(null, 0, listOf(publicKey, privateKey), MAX_SSH_ENCODED_BYTES, MAX_SSH_KEY_BYTES)
     }
     fun sshDecode(bytes: ByteArray): CredentialFields? = safely {
-        require(bytes.size in 8..65548)
+        require(bytes.size in 8..MAX_SSH_ENCODED_BYTES + 4)
         val reader = Reader(bytes)
         if (bytes.size >= 12 && reader.peek() == 0x53534831) reader.int()
-        val publicKey = reader.text(32768, 32768); val privateKey = reader.text(32768, 32768)
+        val publicKey = reader.text(MAX_SSH_KEY_BYTES, MAX_SSH_KEY_BYTES); val privateKey = reader.text(MAX_SSH_KEY_BYTES, MAX_SSH_KEY_BYTES)
         require(reader.done() && (publicKey.isNotBlank() || privateKey.isNotBlank()))
         require('\u0000' !in publicKey && '\u0000' !in privateKey)
         CredentialFields(listOf("public", "private"), listOf(publicKey, privateKey))
     }
     /** FairEmail JSON preserves all native/unknown account and identity fields verbatim. */
     fun emailValid(bytes: ByteArray): Boolean = safely {
-        require(bytes.isNotEmpty() && bytes.size <= 128 * 1024)
+        require(bytes.isNotEmpty() && bytes.size <= MAX_EMAIL_BYTES)
         val root = EntryJsonText.parse(bytes.decodeToString(throwOnInvalidSequence = true)) as EntryObject
         val account = root["fairmail_account"] as EntryObject
         val identities = (root["fairmail_identities"] as? EntryArray)?.values
@@ -85,7 +89,7 @@ class CredentialMaterialCodec {
                 require(field.length <= maxChars)
                 val bytes = field.encodeToByteArray(throwOnInvalidSequence = true); encoded.add(bytes)
                 size += 4L + bytes.size; require(size <= maxBytes)
-                if (magic == null) require(bytes.size <= 32768)
+                if (magic == null) require(bytes.size <= MAX_SSH_KEY_BYTES)
                 else require(bytes.size <= MAX_PASSWORD_FIELD_BYTES)
             }
             val out = ByteArray(size.toInt()); var offset = 0

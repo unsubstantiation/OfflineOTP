@@ -17,7 +17,7 @@ import java.util.zip.GZIPInputStream
 
 /** FairEmail account transport metadata. Stored as JSON inside the encrypted vault entry. */
 object EmailMaterial {
-    const val MAX_BYTES = 128 * 1024
+    const val MAX_BYTES = com.fairuniversal.offlineotp.domain.CredentialMaterialCodec.MAX_EMAIL_BYTES
     const val MAX_CREDENTIAL_CHARS = 16 * 1024
     private const val MAX_IMPORT_BYTES = 8 * 1024 * 1024
 
