@@ -6,7 +6,7 @@ fails when a `*Strings` value is rendered by a host that passes no value". The s
 
 The audit's earlier figure — "no `values-*` directory names any `compose_*` name" — was measured against
 `strings_compose.xml` alone and is out of date: every one of the thirty language directories names the
-same seven `compose_*` names, translated. The rest of the roster (376 names) is English everywhere, and
+same seven `compose_*` names, translated. The rest of the roster (375 names) is English everywhere, and
 that is the decision `docs/translation-coverage.md` records rather than a bug this file hides.
 
 Pinned so it can only improve:

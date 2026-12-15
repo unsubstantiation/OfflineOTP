@@ -27,7 +27,7 @@ Measured on 2026-12-14 against the working tree (after entry tags were removed):
 | Measure | Value |
 | --- | --- |
 | Base string names | 972 |
-| Of those, the shared Compose roster (`compose_*`) | 382 |
+| Of those, the shared Compose roster (`compose_*`) | 382 (380 `<string>` entries + 2 plural arrays) |
 | Language directories | 30 |
 | Base names a language names | 231 – 242 |
 | `compose_*` names every language names | 7 |
@@ -36,6 +36,20 @@ Since `values-night/` was deleted (see the ninth-pass audit), the report prints
 "qualifier directories (overrides, not translations): none present" — there is no
 night overlay left to list. The per-locale base roster is 231 for `values-hu`, 242
 for `values-bg`, `values-fa`, `values-hi` and `values-sr`, and 234 everywhere else.
+
+The 382 roster names are 380 `<string>` entries plus two `<plurals>` arrays,
+`compose_auto_lock_minutes` and `compose_auto_lock_seconds`, which exist because a
+language owns the unit word and its agreement (`%1$d minute` / `%1$d minutes`).
+They belong in the roster: a locale that translates the surrounding dialog would
+otherwise leave the timeout sentences half-translated. The report's matcher counts
+`<string>`, `<string-array>` and `<plurals>` names alike, which is why it reports
+382; a scan of `<string>` elements alone reports 380. The difference is the two
+plural arrays, not a counting artefact.
+
+A separate artefact does affect the base total: the header comment of
+`strings_compose.xml` contains a literal `<string name="...">` that the naive
+matcher counts as a name, so the 972 base names are really 971. The artefact does
+not start with `compose_`, so it never enters the roster.
 
 ## The decision on the 382 `compose_*` names
 
@@ -73,12 +87,16 @@ names. They were missing from this page by omission, not by policy; this section
 
 ## The decision on the names no language carries: the rest of the base catalogue
 
-The "How to read the coverage" table above leaves one number implicit: **726 base names are absent
-from every `values-*` directory** (measured 2026-12-10 with the report's own matcher). 376 of them
-are the `compose_*` roster recorded above. The other **350** are recorded here, because until now
-they were the largest set of English-only names with no stated decision:
+The "How to read the coverage" table above leaves one number implicit: **730 base names are absent
+from every `values-*` directory** (re-measured 2026-12-15 with the report's own matcher; the
+2026-12-10 figure was 726). 375 of them are the `compose_*` roster recorded above — 382 roster names
+less the seven translated. The "376" that appeared in earlier revisions was the pre-2026-12-14 count,
+when the roster still held 383 names before the entry-tag removal (the same 383 → 382 step is
+recorded in `scripts/tests/test_locale_coverage.py`); the "350" alongside it was 726 − 376. The remaining **355** are recorded here, because until now they were the largest set of
+English-only names with no stated decision. The per-file split below is from the 2026-12-10 measurement
+and was not re-derived; its buckets overlap where one name is defined in more than one file.
 
-| File | Names |
+| File | Names (2026-12-10 split) |
 | --- | ---: |
 | `strings_main.xml` | 98 |
 | `settings.xml` | 99 |
@@ -90,15 +108,18 @@ they were the largest set of English-only names with no stated decision:
 | `strings_auth.xml` | 4 |
 | `strings_backup.xml` | 4 |
 
-Of the 350, six are the `security_*` sentences recorded above. **17 are the Android faces of the
-biometric quick-unlock wording** — `biometric_prompt_title`, `biometric_prompt_subtitle`,
+Of the 355, six are the `security_*` sentences recorded above. **20 are the Android faces of the
+biometric quick-unlock wording** — `biometric_disable_confirmation`, `biometric_disable_setting`,
+`biometric_enable_checkbox`, `biometric_prompt_title`, `biometric_prompt_subtitle`,
 `biometric_prompt_enable_subtitle`, `biometric_unlock_button`, `settings_title_biometric`,
 `settings_desc_biometric`, `settings_key_biometric_enabled`, `settings_dialog_biometric_enable`,
 and every `settings_toast_biometric_*` (turned_on/turned_off/unavailable/not_enrolled/save_failed/
 cancelled/locked_out/stale/wrong_password). They are the same class as the security six, and they
-are called out by name because they are the surface a wrong translation would mislead most.
+are called out by name because they are the surface a wrong translation would mislead most. (The
+2026-12-10 measurement counted 17; the three `biometric_disable_*` and `biometric_enable_checkbox`
+sentences account for the difference.)
 
-The remaining 327 are the English face of the settings screen, the import/export flows, the SSH and
+The remaining 329 are the English face of the settings screen, the import/export flows, the SSH and
 password surfaces and the About page. In `strings_about.xml` several are proper nouns, project names
 and URLs (author names, licence and website labels) that stay English by construction regardless of
 locale; the prose ones (`about_description`, `about_dialog_special_features`) are translatable like
