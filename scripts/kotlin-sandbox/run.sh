@@ -40,6 +40,8 @@ fi
 
 CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ImageLimits.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/NoteTextPolicy.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordPairPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/UnicodeSurrogates.kt"
     # The code clock: `Entry.EXPIRY_TIME` and `TokenCalculator`'s step constants read it.
@@ -703,10 +705,15 @@ echo "output:  $OUT"
 # compiled here inline — the previous single-file classpath silently broke the moment the contract
 # referenced a second domain symbol.
 CONTRACT_COMMON_TEST="$ROOT/ui-contract/src/commonTest"
-# Keep the portable task lifecycle specs and migration issuer-policy regression in this lane;
-# other domain tests retain their existing Gradle lanes (some require full kotlin.test/runtime support).
+# Keep portable task lifecycle specs, migration and OATH policies, manual-entry policy and the shared
+# input-policy regression cases in this lane; other domain tests retain their existing Gradle lanes
+# (some require full kotlin.test/runtime support).
 DOMAIN_TASK_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/Tasks"
 DOMAIN_MIGRATION_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/MigrationDuplicateIssuerPolicyTest.kt"
+DOMAIN_OATH_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/OathOperationPolicyTest.kt"
+DOMAIN_ENTRY_DRAFT_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicyTest.kt"
+DOMAIN_NOTE_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/NoteTextPolicyTest.kt"
+DOMAIN_INPUT_LIMITS_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimitsTest.kt"
 CONTRACT_TEST_CLASSES=()
 while IFS= read -r file; do
     package="$(grep -m1 '^package ' "$file" | sed 's/^package //')"
@@ -714,7 +721,7 @@ while IFS= read -r file; do
 done < <({
     find "$CONTRACT_COMMON_TEST" -name '*.kt'
     find "$DOMAIN_TASK_TEST" -name '*.kt'
-    printf '%s\n' "$DOMAIN_MIGRATION_POLICY_TEST"
+    printf '%s\n' "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST"
 } | sort)
 
 mkdir -p "$OUT/contract"
@@ -723,7 +730,7 @@ mkdir -p "$OUT/contract"
     $(find "$ROOT/shared-domain/src/commonMain" -name '*.kt' | sort) \
     $(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort) \
     $(find "$DOMAIN_TASK_TEST" -name '*.kt' | sort) \
-    "$DOMAIN_MIGRATION_POLICY_TEST" \
+    "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" \
     "$SANDBOX/contract-tests/kotlin/test/SandboxTest.kt" \
     "$SANDBOX/contract-tests/Runner.kt" -d "$OUT/contract"
 "$JAVA_BIN" -cp "$OUT/contract:$STDLIB" RunnerKt "${CONTRACT_TEST_CLASSES[@]}"

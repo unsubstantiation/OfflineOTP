@@ -78,7 +78,9 @@ class AddEntrySurfaceTest(unittest.TestCase):
         # The size limits the native editor spelled itself are the shared bounds now.
         bounds = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
                   "PortableInputBounds.kt").read_text(encoding="utf-8")
-        self.assertIn("MAX_NOTE_CHARACTERS: Int = 200", bounds)
+        self.assertIn("MAX_NOTE_CHARACTERS: Int = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_NOTE_CHARACTERS", bounds)
+        portable_limits = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt").read_text()
+        self.assertIn("MAX_NOTE_CHARACTERS = 200", portable_limits)
         self.assertIn("PortableInputBounds.MAX_NOTE_CHARACTERS", form)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                 "VaultComposeView.kt").read_text(encoding="utf-8")

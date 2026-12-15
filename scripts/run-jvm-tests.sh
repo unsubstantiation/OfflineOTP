@@ -106,4 +106,9 @@ trap 'rm -rf "$MODULE_API_OUT"' EXIT
     "$SCRIPTS/jvm-module-tests/VaultCapabilitiesConsumer.kt" -d "$MODULE_API_OUT"
 echo "PASS  Vault capability API is accessible from a separate Kotlin module"
 
+# Gradle adds src/test/resources to the JVM test runtime classpath. Mirror that for fixture-backed tests.
+if [[ -d "$ROOT/core/src/test/resources" ]]; then
+    cp -R "$ROOT/core/src/test/resources/." "$OUT/"
+fi
+
 "$JAVA_BIN" -cp "$OUT:$STDLIB" JvmTestRunnerKt "$OUT"

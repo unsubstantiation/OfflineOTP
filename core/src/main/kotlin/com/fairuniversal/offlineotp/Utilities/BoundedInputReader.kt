@@ -7,7 +7,7 @@ import java.io.InputStream
 /** Bounded reads of untrusted documents; does not rely on provider-reported sizes. */
 object BoundedInputReader {
     // Applies to encrypted backup and QR image bytes. Decoded-image limits are separate.
-    const val MAX_DOCUMENT_BYTES = 16 * 1024 * 1024
+    const val MAX_DOCUMENT_BYTES = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_DOCUMENT_BYTES
 
     /** Caller owns the stream. Reads at most `limit + 1` bytes to detect oversized input. */
     @JvmStatic

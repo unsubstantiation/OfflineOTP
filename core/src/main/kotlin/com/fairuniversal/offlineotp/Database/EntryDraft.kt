@@ -32,24 +32,26 @@ object EntryDraft {
      * are structured credentials that only an import can produce, so neither form may list them.
      */
     @JvmStatic
-    fun offerableTypes(): List<Entry.OTPType> = Entry.OTPType.values().filter {
-        it != Entry.OTPType.PASSWORD && it != Entry.OTPType.PASSWORD_ARCHIVE && it != Entry.OTPType.EMAIL
-    }
+    fun offerableTypes(): List<Entry.OTPType> =
+        com.fairuniversal.offlineotp.domain.EntryDraftCodec().offerableKinds().map { Entry.OTPType.valueOf(it) }
 
     /** Digits for a form that typed them in; the same wording whichever dialog asked. */
     @JvmStatic
     fun digits(text: String): Int =
-        text.trim().toIntOrNull() ?: throw IllegalArgumentException("Digits must be a number")
+        com.fairuniversal.offlineotp.domain.EntryDraftEditPolicy.parseInteger(text)
+            ?: throw IllegalArgumentException("Digits must be a number")
 
     /** Period for a form that typed it in. */
     @JvmStatic
     fun period(text: String): Int =
-        text.trim().toIntOrNull() ?: throw IllegalArgumentException("Period must be a number")
+        com.fairuniversal.offlineotp.domain.EntryDraftEditPolicy.parseInteger(text)
+            ?: throw IllegalArgumentException("Period must be a number")
 
     /** HOTP counter for a form that typed it in. */
     @JvmStatic
     fun counter(text: String): Long =
-        text.trim().toLongOrNull() ?: throw IllegalArgumentException("HOTP counter must be a number")
+        com.fairuniversal.offlineotp.domain.EntryDraftEditPolicy.parseCounter(text)
+            ?: throw IllegalArgumentException("HOTP counter must be a number")
 
     /**
      * Builds (and validates) one entry without touching its usage stamp.

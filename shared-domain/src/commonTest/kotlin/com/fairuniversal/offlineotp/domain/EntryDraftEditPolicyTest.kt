@@ -13,6 +13,16 @@ class EntryDraftEditPolicyTest {
                         ssh: String = "", clearLabel: Boolean = false, label: String = "") =
         EntryDraftEditPolicy.permits(previous, kind, secret, clearPin, pin, clearSsh, ssh, clearLabel, label)
 
+    @Test fun manualEntryKindsAndNumericParsingAreSharedAcrossAdapters() {
+        assertEquals(listOf("TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY"),
+            EntryDraftCodec().offerableKinds())
+        assertEquals(6, EntryDraftEditPolicy.parseInteger(" 6 "))
+        assertNull(EntryDraftEditPolicy.parseInteger("6.5"))
+        assertNull(EntryDraftEditPolicy.parseInteger("2147483648"))
+        assertEquals(Long.MAX_VALUE, EntryDraftEditPolicy.parseCounter(" ${Long.MAX_VALUE} "))
+        assertNull(EntryDraftEditPolicy.parseCounter("9223372036854775808"))
+    }
+
     @Test fun transitionAndRemovalAdmission() {
         assertTrue(permits(clearPin = true, clearLabel = true))
         assertFalse(permits(previous = null, clearPin = true))

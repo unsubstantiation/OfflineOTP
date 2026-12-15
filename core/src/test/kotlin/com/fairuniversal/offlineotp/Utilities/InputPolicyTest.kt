@@ -98,10 +98,32 @@ class InputPolicyTest {
     }
 
     @Test
+    fun notesUseTheSameUnicodeScalarPolicyAsPortableReaders() {
+        InputPolicy.note("🔐".repeat(com.fairuniversal.offlineotp.domain.NoteTextPolicy.MAX_CHARACTERS))
+        assertEquals("note", InputPolicy.noteFromBytes("note".toByteArray(Charsets.UTF_8)))
+        for (value in listOf("", "x".repeat(InputPolicy.MAX_NOTE_CHARACTERS + 1), "\uD800")) {
+            try {
+                InputPolicy.note(value)
+                throw AssertionError("invalid note text was accepted")
+            } catch (expected: IllegalArgumentException) {
+                // expected
+            }
+        }
+        try {
+            InputPolicy.noteFromBytes(byteArrayOf(0xc3.toByte(), 0x28))
+            throw AssertionError("malformed UTF-8 note was accepted")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals("Invalid note text", expected.message)
+        }
+    }
+
+    @Test
     fun constantsMatchTheDocumentedBounds() {
         assertEquals(16384, InputPolicy.MAX_URI_CHARS)
         assertEquals(2000, InputPolicy.MAX_ENTRIES)
         assertEquals(32, InputPolicy.MAX_JSON_DEPTH)
+        assertEquals(16 * 1024 * 1024, InputPolicy.MAX_DOCUMENT_BYTES)
+        assertEquals(128, InputPolicy.MAX_SHORT_TEXT_CHARS)
         assertEquals(2048, InputPolicy.MAX_SECRET_BYTES)
         assertEquals(86400, InputPolicy.MAX_PERIOD_SECONDS)
     }

@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.portable
 
+import com.fairuniversal.offlineotp.domain.PortableInputLimits
 import kotlin.test.*
 
 /**
@@ -45,10 +46,12 @@ class PortableContractGeometryTest {
     }
 
     @Test fun theInputCapsAreTheOnesTheFormsEnforce() {
-        assertEquals(1024, PortableInputBounds.MAX_TEXT_CHARS)
-        assertEquals(16384, PortableInputBounds.MAX_URI_CHARS)
-        assertEquals(128, PortableInputBounds.MAX_SHORT_TEXT_CHARS)
-        assertEquals(200, PortableInputBounds.MAX_NOTE_CHARACTERS)
+        assertEquals(PortableInputLimits.MIN_VAULT_PASSWORD_CHARS, PortableInputBounds.MIN_PASSWORD_CHARS)
+        assertEquals(PortableInputLimits.MAX_TEXT_CHARS, PortableInputBounds.MAX_TEXT_CHARS)
+        assertEquals(PortableInputLimits.MAX_URI_CHARS, PortableInputBounds.MAX_URI_CHARS)
+        assertEquals(PortableInputLimits.MAX_PIN_CHARS, PortableInputBounds.MAX_PIN_CHARS)
+        assertEquals(PortableInputLimits.MAX_SHORT_TEXT_CHARS, PortableInputBounds.MAX_SHORT_TEXT_CHARS)
+        assertEquals(PortableInputLimits.MAX_NOTE_CHARACTERS, PortableInputBounds.MAX_NOTE_CHARACTERS)
         assertEquals(64 * 1024, PortableInputBounds.MAX_PASSWORD_FIELD_CHARS)
         assertEquals(16 * 1024, PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS)
         assertEquals(128 * 1024, PortableInputBounds.MAX_EMAIL_BYTES)

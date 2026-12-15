@@ -35,8 +35,17 @@ class PortableEntryDocumentTest {
 
     @Test fun allKindsHavePortableDiscriminantsAndHistoricalDefaults() {
         for (kind in EntryRecordKind.entries) {
-            val extra = ",\"type\":\"${kind.name}\"" + if (kind == EntryRecordKind.HOTP) ",\"counter\":0" else ""
-            val doc = codec.decode(document(extra)).document!!
+            val text = if (kind == EntryRecordKind.SSH_KEY || kind == EntryRecordKind.NOTE) {
+                val fields = if (kind == EntryRecordKind.SSH_KEY)
+                    mapOf("label" to "synthetic", "publicKey" to "ssh-ed25519 AAAA")
+                else mapOf("label" to "synthetic", "secret" to "A valid note")
+                EntryDraftCodec().create(kind.name, fields, "Default", false, 0).json!!
+            } else {
+                val extra = ",\"type\":\"${kind.name}\"" + if (kind == EntryRecordKind.HOTP) ",\"counter\":0" else ""
+                document(extra)
+            }
+            val result = codec.decode(text)
+            val doc = checkNotNull(result.document) { "Could not decode $kind: ${result.error}" }
             try {
                 val parameters = doc.entries.single().parameters
                 assertEquals(kind, parameters.kind)

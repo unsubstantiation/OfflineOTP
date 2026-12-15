@@ -146,7 +146,7 @@ class VaultProtocol {
         ProtocolHeaderResult(ProtocolHeader(if (argon) ProtocolKdf.ARGON2ID else ProtocolKdf.PBKDF2_SHA1, memory, iterations, lanes, salt, bytes, offset, key, derived), null)
     private fun bad(error: ProtocolFailure) = ProtocolHeaderResult(null, error)
     companion object {
-        const val MAX_DOCUMENT_BYTES = 16 * 1024 * 1024
+        const val MAX_DOCUMENT_BYTES = PortableInputLimits.MAX_DOCUMENT_BYTES
         const val HEADER_BYTES = 40
         const val OVERHEAD_BYTES = 68
         const val MAX_PLAINTEXT_BYTES = MAX_DOCUMENT_BYTES - OVERHEAD_BYTES

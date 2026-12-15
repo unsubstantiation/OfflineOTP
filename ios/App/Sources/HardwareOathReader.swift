@@ -62,9 +62,10 @@ final class HardwareOathReader {
             if !password.isEmpty { try await session.unlock(password: password) }
             try Task.checkCancellation()
             let credentials = try await session.listCredentials()
+            let oathPolicy = OathOperationPolicy()
             guard credentials.count <= 1024, credentials.allSatisfy({ credential in
                 guard let period = credential.type.period else { return true }
-                return period.isFinite && period >= 1 && period <= 86400 && period.rounded() == period
+                return oathPolicy.validTimeBasedPeriod(periodSeconds: period)
             }) else { throw CocoaError(.coderInvalidValue) }
             let accounts = credentials.map { Account(credential: $0) }
             guard let selected = account else { return Result(accounts: accounts, code: nil, expires: nil) }

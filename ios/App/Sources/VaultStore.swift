@@ -1389,7 +1389,7 @@ public final class VaultStore: ObservableObject {
     /// Exports SSH keys and login sessions in SSHBoss's `SSHBVLT2` encrypted credential-vault format.
     public func exportSshBossVault(password: String, now: Date = Date(), selected: [Entry]? = nil, plainText: Bool = false) -> ExportedBackup? {
         guard isUnlocked else { return nil }
-        guard plainText || (!password.isEmpty && password.count <= InputPolicy.maxVaultPasswordChars) else {
+        guard plainText || (!password.isEmpty && password.utf16.count <= InputPolicy.maxVaultPasswordChars) else {
             message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
             return nil
         }

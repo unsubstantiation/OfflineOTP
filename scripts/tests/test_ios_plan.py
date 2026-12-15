@@ -1,7 +1,7 @@
 """Keep the iOS client plan honest about the formats it promises to implement.
 
 `docs/ios-client-plan.md` is a contract: a Swift client is only safe if it writes the same bytes the
-Android and desktop clients write. These guards fail when the document's numbers drift from `:core`,
+Android and desktop clients write. These guards fail when the document's numbers drift from `:shared-domain`,
 when the fixed-vector corpus it names disappears, and when the plan is left claiming a build that
 does not exist (or missing one that does).
 """
@@ -10,15 +10,30 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+PORTABLE_LIMITS = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt"
 PLAN = (ROOT / "docs/ios-client-plan.md").read_text(encoding="utf-8")
 GOLDEN = ROOT / "desktop/src/test/resources/golden"
 
 
+def portable_constant(name):
+    """Read one canonical integer bound from the shared portable policy."""
+    import re
+    text = PORTABLE_LIMITS.read_text(encoding="utf-8")
+    match = re.search(rf"const val {name}\s*=\s*([0-9_]+)", text)
+    if match is None:
+        raise AssertionError(f"{name} not found in PortableInputLimits.kt")
+    return int(match.group(1).replace("_", ""))
+
+
 def constant(relative, name):
-    """Read one `const val NAME = value` out of a Kotlin source file."""
+    """Read one Kotlin integer constant, resolving portable InputPolicy aliases."""
     import re
     text = (CORE / relative).read_text(encoding="utf-8")
     match = re.search(rf"const val {name}\s*=\s*([0-9_]+)", text)
+    if match is None and relative == "Utilities/InputPolicy.kt" and (
+        f"const val {name} = com.fairuniversal.offlineotp.domain.PortableInputLimits.{name}" in text
+    ):
+        return portable_constant(name)
     if match is None:
         raise AssertionError(f"{name} not found in {relative}")
     return int(match.group(1).replace("_", ""))
@@ -85,12 +100,8 @@ class IosPlanTest(unittest.TestCase):
         for name, value in (("MAX_ENTRIES", 2000), ("MAX_NOTE_CHARACTERS", 200),
                             ("MAX_SECRET_BYTES", 2048), ("MAX_TEXT_CHARS", 1024),
                             ("MAX_PERIOD_SECONDS", 86400)):
-            if name in ("MAX_TEXT_CHARS",):
-                self.assertIn(f"const val {name} = com.fairuniversal.offlineotp.domain.EntryMetadata.{name}", policy)
-                domain = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryMetadata.kt"
-                self.assertIn(f"const val {name} = {value}", domain.read_text(encoding="utf-8"))
-            else:
-                self.assertIn(f"const val {name} = {value}", policy)
+            self.assertIn(f"const val {name} = com.fairuniversal.offlineotp.domain.PortableInputLimits.{name}", policy)
+            self.assertEqual(value, portable_constant(name))
         self.assertEqual(2000, constant("Utilities/InputPolicy.kt", "MAX_ENTRIES"))
         self.assertEqual(200, constant("Utilities/InputPolicy.kt", "MAX_NOTE_CHARACTERS"))
         # The table repeats the numbers a Swift validator has to enforce.

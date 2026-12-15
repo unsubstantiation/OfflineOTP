@@ -53,9 +53,9 @@ class EntryDocumentCodec {
     }
     private fun failure(error: EntryDocumentError) = EntryDocumentResult(null, error)
     companion object {
-        const val MAX_BYTES = 16 * 1024 * 1024
-        const val MAX_DEPTH = 32
-        const val MAX_ENTRIES = 2000
+        const val MAX_BYTES = PortableInputLimits.MAX_DOCUMENT_BYTES
+        const val MAX_DEPTH = PortableInputLimits.MAX_JSON_DEPTH
+        const val MAX_ENTRIES = PortableInputLimits.MAX_ENTRIES
         const val MAX_VALUES = 200000
         internal fun utf8Size(text: String): Long {
             var bytes = 0L

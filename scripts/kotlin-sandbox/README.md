@@ -32,7 +32,7 @@ With your own toolchain, set `JAVA_HOME`, `JAVA_BIN`, `KOTLINC` and, if necessar
 | `compile-desktop.sh` | JVM engine/model and desktop sources/tests, headless AWT and third-party stubs |
 | `compile-ui.sh` | Separate domain/contract/foundation/JVM adapter boundaries, presentation tests and platform host seams |
 | `compile-android-tests.sh` | Instrumentation source type-check only; no Android tests executed |
-| `run.sh` (phase 3) | `ui-contract`'s own `commonTest`, run against a subset of `kotlin.test` in `contract-tests/` |
+| `run.sh` (phase 3) | `ui-contract`'s `commonTest` plus selected shared-domain policy regressions, run against a subset of `kotlin.test` in `contract-tests/` |
 | `run.sh` (phase 4) | The desktop's Java2D artwork rasteriser over every bundled mark, in `artwork-tests/` |
 
 Invoke the scripts from the repository root as `bash scripts/kotlin-sandbox/<name>`;
@@ -55,8 +55,10 @@ use an SDK-shaped credential fixture shared with the sandbox.
 
 `ui-contract/src/commonTest` is a real test source set — Gradle builds it for the JVM,
 Android and both iOS targets — and `run.sh`'s third phase compiles and runs it, so the
-module's rules can be checked without a native build. This does not replace the
-separate iOS simulator validation workflow.
+module's rules can be checked without a native build. That phase also runs a deliberately
+selected set of shared-domain common tests for task lifecycle, migration/OATH policy,
+manual-entry policy, and portable input limits/notes; other domain suites keep their
+existing Gradle lanes. This does not replace the separate iOS simulator validation workflow.
 
 There is no Gradle and no JUnit in the sandbox, so `contract-tests/kotlin/test/SandboxTest.kt`
 declares the slice of `kotlin.test` the tests use (`@Test`, `assertEquals` with a tolerance,

@@ -41,9 +41,9 @@ class PortableOtp(val kind: EntryRecordKind, secret: ByteArray, val period: Int,
     }
 }
 internal object InterchangeLimits {
-    const val MAX_URI_CHARS = 16384
-    const val MAX_ENTRIES = 2000
-    const val MAX_TEXT_CHARS = EntryMetadata.MAX_TEXT_CHARS
-    const val MAX_SECRET_BYTES = 2048
-    const val MAX_PERIOD_SECONDS = 86400
+    const val MAX_URI_CHARS = PortableInputLimits.MAX_URI_CHARS
+    const val MAX_ENTRIES = PortableInputLimits.MAX_ENTRIES
+    const val MAX_TEXT_CHARS = PortableInputLimits.MAX_TEXT_CHARS
+    const val MAX_SECRET_BYTES = PortableInputLimits.MAX_SECRET_BYTES
+    const val MAX_PERIOD_SECONDS = PortableInputLimits.MAX_PERIOD_SECONDS
 }

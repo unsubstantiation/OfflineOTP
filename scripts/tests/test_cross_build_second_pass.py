@@ -6,16 +6,18 @@ names, two vector-document parsers, the SSHBoss rule in two Kotlin modules, and 
 twice in Swift. A document about a tree goes stale the moment the tree moves, so each claim is checked
 here instead of trusted.
 
-The first check is the one that matters most: the iPhone's `InputPolicy.swift` is a hand-kept copy of ten
-limits that Kotlin owns, it is live on every import and unlock path, and the two agree today by care
-rather than by construction. It fails here if they stop agreeing.
+The first check is the one that matters most: the iPhone's `InputPolicy.swift` is a hand-kept copy of
+portable limits owned by `shared-domain`, it is live on import and unlock paths, and the two must agree.
+The Kotlin/JVM and Compose adapters now alias the shared policy; Swift remains a deliberately checked
+language boundary because `OfflineOTPKit` does not link the Kotlin framework.
 """
 import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-KOTLIN_POLICY = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt"
+KOTLIN_POLICY = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt"
+KOTLIN_ADAPTER_POLICY = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt"
 SWIFT_POLICY = ROOT / "ios/Sources/OfflineOTPKit/InputPolicy.swift"
 SWIFT_ENTRY = ROOT / "ios/Sources/OfflineOTPKit/Entry.swift"
 SHARED_ENTRY = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryRecord.kt"
@@ -77,20 +79,22 @@ def read(path: Path) -> str:
 
 
 def kotlin_policy():
-    """`InputPolicy`'s limits as {MAX_NAME: int}, including the three it delegates to `EntryMetadata`."""
-    found = {f"MAX_{name}": int(value.replace("_", ""))
-             for name, value in re.findall(r"const val MAX_([A-Z_0-9]+)\s*=\s*([0-9_]+)", read(KOTLIN_POLICY))}
-    metadata = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryMetadata.kt")
-    for name, value in re.findall(r"const val MAX_([A-Z_0-9]+)\s*=\s*([0-9_]+)", metadata):
-        found.setdefault(f"MAX_{name}", int(value.replace("_", "")))
+    """The canonical portable bounds as {MAX_NAME: int}."""
+    found = {}
+    for name, value in re.findall(r"const val (MAX_[A-Z_0-9]+)\s*=\s*([0-9_ *+()]+)", read(KOTLIN_POLICY)):
+        found[name] = eval(value.replace("_", "").strip())
     return found
 
 
 def swift_policy():
-    """`InputPolicy.swift`'s constants as {propertyName: int}, arithmetic evaluated."""
+    """`InputPolicy.swift`'s constants as {propertyName: int}, arithmetic and local aliases resolved."""
     found = {}
-    for name, value in re.findall(r"static let (\w+)\s*(?::\s*\w+)?\s*=\s*([0-9_ *+()]+)", read(SWIFT_POLICY)):
-        found[name] = eval(value.replace("_", "").strip())
+    for name, value in re.findall(r"static let (\w+)\s*(?::\s*\w+)?\s*=\s*([^\n]+)", read(SWIFT_POLICY)):
+        value = value.split("//", 1)[0].strip()
+        if value in found:
+            found[name] = found[value]
+        elif re.fullmatch(r"[0-9_ *+()]+", value):
+            found[name] = eval(value.replace("_", "").strip())
     return found
 
 
@@ -107,17 +111,21 @@ SWIFT_NAMES = {
 class InputPolicyMirrorTest(unittest.TestCase):
     def test_the_iphone_states_the_same_limits(self):
         kotlin, swift = kotlin_policy(), swift_policy()
+        kotlin_adapter = read(KOTLIN_ADAPTER_POLICY)
         for name, swift_name in SWIFT_NAMES.items():
-            self.assertIn(name, kotlin, f"`InputPolicy` no longer states {name}")
+            self.assertIn(name, kotlin, f"`PortableInputLimits` no longer states {name}")
+            self.assertIn(f"const val {name} = com.fairuniversal.offlineotp.domain.PortableInputLimits.{name}",
+                          kotlin_adapter, f"the JVM adapter no longer delegates {name}")
             self.assertIn(swift_name, swift, f"`InputPolicy.swift` no longer states {swift_name}")
             self.assertEqual(kotlin[name], swift[swift_name],
                              f"{name} is {kotlin[name]} in Kotlin and {swift[swift_name]} in Swift")
 
     def test_the_iphone_states_the_same_document_cap(self):
-        kotlin = re.search(r"const val MAX_DOCUMENT_BYTES = ([0-9_ *]+)",
-                           read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt"))
-        self.assertIsNotNone(kotlin, "the shared document cap moved")
-        expected = eval(kotlin.group(1).replace("_", ""))  # the cap is written as arithmetic
+        expected = kotlin_policy()["MAX_DOCUMENT_BYTES"]
+        protocol = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt")
+        self.assertIn("const val MAX_DOCUMENT_BYTES = PortableInputLimits.MAX_DOCUMENT_BYTES", protocol)
+        self.assertIn("const val MAX_DOCUMENT_BYTES = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_DOCUMENT_BYTES",
+                      read(KOTLIN_ADAPTER_POLICY))
         self.assertEqual(expected, swift_policy()["maxDocumentBytes"])
 
     def test_the_image_bounds_are_one_rule_that_three_builds_apply(self):
@@ -143,6 +151,14 @@ class InputPolicyMirrorTest(unittest.TestCase):
         ):
             self.assertIn(call, read(ROOT / path), f"{path} no longer applies the image bounds")
 
+    def test_text_bounds_count_utf16_units_on_both_language_boundaries(self):
+        swift = read(SWIFT_POLICY)
+        self.assertIn("value.utf16.count <= limit", swift)
+        store = read(ROOT / "ios/App/Sources/VaultStore.swift")
+        self.assertIn("password.utf16.count <= InputPolicy.maxVaultPasswordChars", store)
+        kotlin = read(KOTLIN_ADAPTER_POLICY)
+        self.assertIn("value.length > limit", kotlin)
+
     def test_the_password_range_agrees(self):
         # Swift states a floor and a ceiling for the vault password; Kotlin states the same two numbers
         # in two modules. The floor is the pair that would bite: a shorter password accepted on one
@@ -150,12 +166,13 @@ class InputPolicyMirrorTest(unittest.TestCase):
         swift = swift_policy()
         self.assertEqual(8, swift["minVaultPasswordChars"])
         self.assertEqual(1024, swift["maxVaultPasswordChars"])
-        self.assertIn("const val AUTH_MIN_PASSWORD_LENGTH = 8",
+        self.assertEqual(8, eval(re.search(r"const val MIN_VAULT_PASSWORD_CHARS = ([0-9_]+)", read(KOTLIN_POLICY)).group(1).replace("_", "")))
+        self.assertIn("AUTH_MIN_PASSWORD_LENGTH = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS",
                       read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"))
         rekey = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableRekeyInput.kt")
         self.assertIn("const val MIN_PASSWORD_CHARS = PortableInputBounds.MIN_PASSWORD_CHARS", rekey)
         self.assertIn("const val MAX_PASSWORD_CHARS = PortableInputBounds.MAX_TEXT_CHARS", rekey)
-        self.assertIn("const val MIN_PASSWORD_CHARS: Int = 8",
+        self.assertIn("MIN_PASSWORD_CHARS: Int = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS",
                       read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt"))
 
     def test_the_per_kind_secret_limits_match_kotlin(self):

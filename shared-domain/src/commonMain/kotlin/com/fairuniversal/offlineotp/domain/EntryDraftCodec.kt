@@ -133,9 +133,8 @@ class EntryDraftCodec {
             }
             "NOTE" -> {
                 if (label.isBlank()) reject(EntryDraftFailure.TITLE_REQUIRED)
-                // Count Unicode code points, not UTF-16 units or grapheme clusters.
-                val count = secret.indices.count { i -> i == 0 || !(secret[i].isLowSurrogate() && secret[i - 1].isHighSurrogate()) }
-                if (count !in 1..200) reject(EntryDraftFailure.INVALID_SECRET)
+                try { NoteTextPolicy.validate(secret) }
+                catch (_: IllegalArgumentException) { reject(EntryDraftFailure.INVALID_SECRET) }
                 secret.encodeToByteArray(throwOnInvalidSequence = true)
             }
             "MOTP" -> {
@@ -144,16 +143,19 @@ class EntryDraftCodec {
                 cleaned.encodeToByteArray(throwOnInvalidSequence = true)
             }
             else -> {
-                digits = text("digits", "6").trim().toIntOrNull() ?: reject(EntryDraftFailure.DIGITS_NOT_A_NUMBER)
-                val timing = text("timing", "30").trim()
-                if (kind == "HOTP") counter = timing.toLongOrNull() ?: reject(EntryDraftFailure.COUNTER_NOT_A_NUMBER)
-                else period = timing.toIntOrNull() ?: reject(EntryDraftFailure.PERIOD_NOT_A_NUMBER)
+                digits = EntryDraftEditPolicy.parseInteger(text("digits", "6"))
+                    ?: reject(EntryDraftFailure.DIGITS_NOT_A_NUMBER)
+                val timing = text("timing", "30")
+                if (kind == "HOTP") counter = EntryDraftEditPolicy.parseCounter(timing)
+                    ?: reject(EntryDraftFailure.COUNTER_NOT_A_NUMBER)
+                else period = EntryDraftEditPolicy.parseInteger(timing)
+                    ?: reject(EntryDraftFailure.PERIOD_NOT_A_NUMBER)
                 try { InterchangeEncoding.unbase32(EntryDraftEditPolicy.sanitizeSecret(kind, secret)) }
                 catch (_: IllegalArgumentException) { reject(EntryDraftFailure.INVALID_SECRET) }
             }
         }
         try {
-            if (bytes.isEmpty() || bytes.size > if (kind == "SSH_KEY") 65544 else 2048) reject(EntryDraftFailure.INVALID_SECRET)
+            if (bytes.isEmpty() || bytes.size > if (kind == "SSH_KEY") 65544 else InterchangeLimits.MAX_SECRET_BYTES) reject(EntryDraftFailure.INVALID_SECRET)
             put("secret", InterchangeEncoding.base32(bytes))
         } finally { bytes.fill(0) }
         put("issuer", issuer); put("label", label); number("digits", digits.toLong())

@@ -2,18 +2,17 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /**
  * Toolkit-free input bounds and shared warning copy across JVM, Android and Kotlin/Native Compose forms.
- *
- * Pinned to `InputPolicy`, `BrowserPasswordCsv`, and `EmailMaterial` in `PortablePresentationTest`
- * so `:ui-foundation` forms enforce the exact same length caps without importing JVM `:core`.
+ * Persisted portable-input limits alias `:shared-domain`; editor-only field and list caps stay here.
+ * Desktop parity tests pin the remaining adapter bounds against their JVM format owners.
  */
 object PortableInputBounds {
-    /** The floor `:core` enforces via `AUTH_MIN_PASSWORD_LENGTH` and the iPhone restates; all three must move together. */
-    const val MIN_PASSWORD_CHARS: Int = 8
-    const val MAX_TEXT_CHARS: Int = 1024
-    const val MAX_URI_CHARS: Int = 16384
-    const val MAX_PIN_CHARS = com.fairuniversal.offlineotp.domain.OtpInputLimits.MAX_PIN_CHARS
-    const val MAX_SHORT_TEXT_CHARS: Int = 128
-    const val MAX_NOTE_CHARACTERS: Int = 200
+    /** New-vault password floor; the JVM adapter aliases it and the standalone Swift package mirrors it. */
+    const val MIN_PASSWORD_CHARS: Int = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS
+    const val MAX_TEXT_CHARS: Int = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_TEXT_CHARS
+    const val MAX_URI_CHARS: Int = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_URI_CHARS
+    const val MAX_PIN_CHARS: Int = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_PIN_CHARS
+    const val MAX_SHORT_TEXT_CHARS: Int = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_SHORT_TEXT_CHARS
+    const val MAX_NOTE_CHARACTERS: Int = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_NOTE_CHARACTERS
     const val MAX_PASSWORD_FIELD_CHARS: Int = 64 * 1024
     const val MAX_EMAIL_CREDENTIAL_CHARS: Int = 16 * 1024
     const val MAX_EMAIL_BYTES: Int = 128 * 1024

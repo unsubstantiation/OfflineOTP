@@ -29,6 +29,15 @@ class OathOperationPolicyTest {
         }
     }
 
+    @Test fun nativeTimePeriodsUseThePortableWholeSecondRange() {
+        assertTrue(policy.validTimeBasedPeriod(1.0))
+        assertTrue(policy.validTimeBasedPeriod(86400.0))
+        for (period in listOf(0.0, 0.5, 30.5, 86401.0, Double.NaN,
+            Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            assertFalse(policy.validTimeBasedPeriod(period))
+        }
+    }
+
     @Test fun timeBasedExpiryIsBoundedAndExclusive() {
         assertEquals(1020.125, policy.codeValidity("012345", 30, 1000.125, 1020.125, 1000.125)?.expiresAtSeconds, "valid")
         assertNotNull(policy.codeValidity("1234567", 30, 1000.0, 1030.0, 1029.999))

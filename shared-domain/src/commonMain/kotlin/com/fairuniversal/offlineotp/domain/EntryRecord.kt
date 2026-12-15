@@ -12,7 +12,7 @@ class EntryParameters(val kind: EntryRecordKind, val algorithm: EntryRecordAlgor
     override fun toString() = "EntryParameters(redacted)"
     companion object {
         fun validate(period: Int, digits: Int, counter: Long) {
-            require(period in 1..86400 && digits in 1..9 && counter >= 0 && counter < Long.MAX_VALUE) { "Invalid entry parameters" }
+            require(period in 1..PortableInputLimits.MAX_PERIOD_SECONDS && digits in 1..9 && counter >= 0 && counter < Long.MAX_VALUE) { "Invalid entry parameters" }
         }
     }
 }
@@ -40,7 +40,8 @@ class EntryRecord internal constructor(input: EntryObject) {
         val kind = EntryRecordKind.entries.firstOrNull { it.name == kindText } ?: throw IllegalArgumentException()
         val algorithmText = optionalText(fields, "algorithm", "SHA1")
         val algorithm = EntryRecordAlgorithm.entries.firstOrNull { it.name == algorithmText } ?: throw IllegalArgumentException()
-        val period = if (kind == EntryRecordKind.MOTP) 30 else integer(fields, "period", 30).also { require(it in 1..86400) }.toInt()
+        val period = if (kind == EntryRecordKind.MOTP) 30 else integer(fields, "period", 30)
+            .also { require(it in 1..PortableInputLimits.MAX_PERIOD_SECONDS) }.toInt()
         val digits = integer(fields, "digits", if (kind == EntryRecordKind.STEAM) 5 else 6).also { require(it in 1..9) }.toInt()
         if (kind == EntryRecordKind.HOTP) require(fields["counter"] != null)
         val counter = integer(fields, "counter", 0)
@@ -54,9 +55,13 @@ class EntryRecord internal constructor(input: EntryObject) {
             EntryRecordKind.SSH_KEY -> 65544
             EntryRecordKind.PASSWORD, EntryRecordKind.PASSWORD_ARCHIVE -> 4 * 1024 * 1024
             EntryRecordKind.EMAIL -> 128 * 1024
-            else -> 2048
+            else -> PortableInputLimits.MAX_SECRET_BYTES
         }
         validateBase32(secret, limit)
+        if (kind == EntryRecordKind.NOTE) {
+            val noteBytes = InterchangeEncoding.unbase32(secret)
+            try { NoteTextPolicy.decode(noteBytes) } finally { noteBytes.fill(0) }
+        }
         if (kind in listOf(EntryRecordKind.NOTE, EntryRecordKind.SSH_KEY, EntryRecordKind.PASSWORD, EntryRecordKind.PASSWORD_ARCHIVE)) require(metadata.label.isNotBlank())
         if (kind == EntryRecordKind.MOTP) require(optionalText(fields, "pin", "").length <= OtpInputLimits.MAX_PIN_CHARS)
         if (kind == EntryRecordKind.SSH_KEY) {

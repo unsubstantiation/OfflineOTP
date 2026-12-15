@@ -129,6 +129,12 @@ class KotlinSandboxHarnessTest(unittest.TestCase):
         self.assertEqual(sorted(files - listed), [], "an app source is not compiled by run.sh")
         self.assertEqual(sorted(listed - files), [], "run.sh lists an app source that is not there")
 
+    def test_jvm_test_runner_includes_core_test_resources(self):
+        """Fixture-backed JVM tests need the same resource classpath Gradle supplies."""
+        script = (ROOT / "scripts/run-jvm-tests.sh").read_text(encoding="utf-8")
+        self.assertIn('"$ROOT/core/src/test/resources"', script)
+        self.assertIn('cp -R "$ROOT/core/src/test/resources/." "$OUT/"', script)
+
     def test_no_stub_shadows_production_class(self):
         """A stub must not declare a type with the same fully-qualified name as an app class."""
         import re
