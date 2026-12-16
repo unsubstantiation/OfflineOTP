@@ -75,8 +75,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # which is a layout decision rather than a missing capability. `onConfigureAppearance` is
         # the desktop's row: the shared dialog writes the portable `ui_theme` pair, the phone's
         # storage is its own (themeMode/blackAuto/theme), so the phone never offers the callback —
-        # the row stays DESKTOP-only in the shared catalogue by recorded decision (see
-        # docs/settings-feature-parity-2026-11-20.md, revision 2026-11-20). `onConfigureLanguage` is
+        # the row stays DESKTOP-only in the shared catalogue. `onConfigureLanguage` is
         # the same shape: the phone draws the language override from its settings inventory (the
         # `language` row -> `ChoiceSettingsKind.fromRoute(key)`), so the shared
         # tools-row LANGUAGE is DESKTOP-only in the catalogue too (VaultSurfaceCatalogue.kt).

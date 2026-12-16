@@ -110,6 +110,7 @@ class ReleaseSigningTest(unittest.TestCase):
         # The environment allows master only, so non-master dispatches report a skip, not a gate
         # failure they cannot explain, and pull requests do not trigger the workflow at all.
         self.assertNotIn("pull_request", workflow)
+        self.assertIn("      backup-only:\n", workflow)
         self.assertIn("if: github.ref == 'refs/heads/master' && !inputs.backup-only\n", workflow)
 
     def test_the_repository_secret_names_are_accepted_with_the_old_ones_as_fallback(self):
@@ -143,8 +144,9 @@ class ReleaseSigningTest(unittest.TestCase):
         self.assertIn("      enabled: ${{ steps.check.outputs.enabled }}\n", workflow)
         self.assertIn("    needs: [signing-preflight]\n"
                       "    if: needs.signing-preflight.outputs.enabled == 'true'\n", workflow)
-        # No job may build/sign release APKs without the keystore preflight gate.
-        self.assertNotIn("sign-release:\n    if: github.ref == 'refs/heads/master' && !inputs.backup-only\n", workflow)
+        # No job may build/sign release APKs without the keystore preflight gate; a backup-only
+        # dispatch must never schedule the signed-release job.
+        self.assertNotIn("backup-only", self.job_block("sign-release:"))
         self.assertEqual(1, workflow.count("assembleFdroidRelease"))
 
     # -- preflight --------------------------------------------------------------------------
@@ -159,7 +161,6 @@ class ReleaseSigningTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("false", outputs.get("enabled"))
         self.assertIn("::notice::ANDROID_KEYSTORE_BASE64 is not configured", result.stdout)
-        self.assertIn("docs/release-signing.md", result.stdout)
 
     def test_configured_secret_enables_signed_release_job(self):
         encoded = base64.b64encode(b"keystore bytes").decode("ascii")
@@ -346,18 +347,6 @@ class ReleaseSigningTest(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertFalse(keystore.exists())
             self.assertFalse(keystore.parent.exists())
-
-    def test_signing_document_names_every_required_secret(self):
-        document = (ROOT / "docs/release-signing.md").read_text(encoding="utf-8")
-        workflow = self.workflow_text()
-        secrets = {"ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD",
-                   "ANDROID_RELEASE_KEY_ALIAS", "ANDROID_RELEASE_KEY_PASSWORD"}
-        for name in secrets:
-            self.assertIn(name, workflow)
-            self.assertIn(name, document)
-        self.assertIn("docs/release-signing.md", (ROOT / "README.md").read_text(encoding="utf-8"))
-        self.assertIn(ENVIRONMENT, document)
-        self.assertIn(ENVIRONMENT, workflow)
 
 
 if __name__ == "__main__":

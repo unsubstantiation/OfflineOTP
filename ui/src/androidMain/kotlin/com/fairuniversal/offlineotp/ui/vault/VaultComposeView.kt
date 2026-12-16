@@ -27,7 +27,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestTheme
  * This class holds no session, key, storage or settings reference — deliberately. The Activity keeps
  * session authority and re-checks it when an action arrives, exactly as the desktop client does.
  *
- * Stage 2 usage (see docs/compose-unified-ui-plan.md):
+ * Example usage:
  *
  * ```
  * val view = VaultComposeView(context, strings = hostStrings, actions = actions)

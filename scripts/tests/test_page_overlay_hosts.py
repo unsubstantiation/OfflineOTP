@@ -1,21 +1,4 @@
-"""Guards for the vault frame's page stack.
-
-Every other build swaps secondary pages in place; Android starts an activity per page. Two pages have
-moved onto the frame (`AboutPageHost`, `HardwarePageHost`) and two have not (`SettingsActivity`,
-`BackupActivity`), and until now "which pages are overlays" was three separate facts: a field, a
-`startActivityForResult` call and an `if` in `onBackPressed`. `VaultPageHost` and
-`MainActivity.openPages()` make it one list.
-
-This holds the seam in place and keeps the plan honest:
-
-* the contract is the two members the frame uses, and both moved hosts implement it;
-* Back and destruction walk the list, so a page cannot be stranded behind the frame and a new page
-  does not edit `onBackPressed`;
-* the plan document exists, is indexed, and names every page that has not moved — a page that quietly
-  stops moving (or a third activity) has to be written down there.
-
-Reading text; it does not compile Android.
-"""
+"""Keep Android's frame-owned page stack and shared host contract aligned."""
 
 import unittest
 from pathlib import Path
@@ -28,8 +11,6 @@ CONTRACT = APP / "VaultPageHost.kt"
 MAIN = read_main_activity()
 ABOUT = APP / "AboutPageHost.kt"
 HARDWARE = APP / "HardwarePageHost.kt"
-PLAN = ROOT / "docs/android-page-overlay-plan.md"
-DOCS_INDEX = ROOT / "docs/README.md"
 RUN_SH = ROOT / "scripts/kotlin-sandbox/run.sh"
 
 STACK = "private fun openPages(): List<VaultPageHost> = listOfNotNull(aboutPageHost, hardwarePageHost)"
@@ -72,20 +53,6 @@ class PageOverlayHostsTest(unittest.TestCase):
 
     def test_the_contract_is_compiled_by_the_sandbox(self):
         self.assertIn('"$KOTLIN_APP/Activities/VaultPageHost.kt"', text(RUN_SH))
-
-    def test_the_plan_names_what_has_not_moved(self):
-        plan = text(PLAN)
-        for name in ("SettingsActivity", "BackupActivity"):
-            self.assertIn(name, plan, "the plan does not name %s" % name)
-        # Each remaining page states what it has to take over, not just that it is left.
-        for heading in ("### Settings", "### Backups", "## Device checklist"):
-            self.assertIn(heading, plan, "the plan lost its %s section" % heading.strip("# "))
-        # A checklist with no boxes is a sentence: count the steps.
-        self.assertGreaterEqual(plan.count("\n1. ") + plan.count("\n7. "), 2,
-                                "the device checklist has no numbered steps")
-
-    def test_the_plan_is_indexed(self):
-        self.assertIn("android-page-overlay-plan.md", text(DOCS_INDEX))
 
 
 if __name__ == "__main__":

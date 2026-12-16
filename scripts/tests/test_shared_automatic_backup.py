@@ -232,9 +232,8 @@ class SharedAutomaticBackupTest(unittest.TestCase):
     def test_apple_coordination_failure_probes_cannot_bypass_release_assertion(self):
         """The environment test may assert either outcome, but not nothing.
 
-        The spawned test binary cannot be served by the coordination service, so demanding success
-        there kept this suite red for weeks (see docs/shared-ui-completion-baseline.md). Both branches
-        still assert: coordination that ran must save and read back, coordination that was refused must
+        The spawned test binary cannot be served by the coordination service, so it does not require
+        success from that environment. Both branches still assert: coordination that ran must save and read back, coordination that was refused must
         fail closed and write nothing. The *required* success proof moved to the app-hosted XCTest, and
         that file is asserted here so deleting it fails this guard rather than quietly dropping coverage.
         """

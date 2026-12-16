@@ -369,9 +369,16 @@ class NativeComposeFoundationTest(unittest.TestCase):
             self.assertNotIn('rememberSaveable', form, rel)
 
         bounds = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableInputBounds.kt').read_text()
-        self.assertIn('const val MAX_TEXT_CHARS: Int = 1024', bounds)
-        self.assertIn('const val MAX_URI_CHARS: Int = 16384', bounds)
-        self.assertIn('const val MAX_SHORT_TEXT_CHARS: Int = 128', bounds)
+        for name in ('MAX_TEXT_CHARS', 'MAX_URI_CHARS', 'MAX_SHORT_TEXT_CHARS'):
+            self.assertIn(
+                f'const val {name}: Int = com.fairuniversal.offlineotp.domain.PortableInputLimits.{name}',
+                bounds,
+            )
+        limits = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt').read_text()
+        for expected in ('const val MAX_TEXT_CHARS = 1_024',
+                         'const val MAX_URI_CHARS = 16_384',
+                         'const val MAX_SHORT_TEXT_CHARS = 128'):
+            self.assertIn(expected, limits)
         self.assertIn('const val MAX_PASSWORD_FIELD_CHARS: Int = 64 * 1024', bounds)
         self.assertIn('const val MAX_EMAIL_CREDENTIAL_CHARS: Int = 16 * 1024', bounds)
 

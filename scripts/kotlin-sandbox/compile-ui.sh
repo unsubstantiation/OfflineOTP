@@ -21,7 +21,7 @@
 # behaves as asserted on a host JVM. What it does NOT mean: no composable is executed, no layout is
 # measured, no Compose runtime exists, no resource is resolved, and the Compose stub signatures are
 # approximations of the published artifacts. Gradle builds and on-device checks remain the release
-# gates; see README.md and docs/compose-unified-ui-plan.md.
+# gates; see the project and sandbox READMEs.
 set -euo pipefail
 
 SANDBOX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

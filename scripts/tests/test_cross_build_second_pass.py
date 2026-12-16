@@ -1,16 +1,4 @@
-"""The second cross-build pass, re-measured.
-
-`docs/cross-build-inconsistency-audit-2026-11-20-second-pass.md` records five things that exist more than
-once for no platform reason: the iPhone's copy of `InputPolicy`, three tables of default export file
-names, two vector-document parsers, the SSHBoss rule in two Kotlin modules, and the iPhone's list rule
-twice in Swift. A document about a tree goes stale the moment the tree moves, so each claim is checked
-here instead of trusted.
-
-The first check is the one that matters most: the iPhone's `InputPolicy.swift` is a hand-kept copy of
-portable limits owned by `shared-domain`, it is live on import and unlock paths, and the two must agree.
-The Kotlin/JVM and Compose adapters now alias the shared policy; Swift remains a deliberately checked
-language boundary because `OfflineOTPKit` does not link the Kotlin framework.
-"""
+"""Keep portable input, export and document rules aligned across platform adapters."""
 import re
 import unittest
 from pathlib import Path

@@ -11,9 +11,8 @@ pins what can be pinned from the standard library alone:
 * the SVG's embedded bitmap is still the approved master shape (IHDR 1254x1254 PNG) and
   its SHA-256 has not moved — regenerating from a new master is a deliberate change that
   must update this pin in the same commit, the same convention as `test_inter_font.py`;
-* the PNG is 1024x500 RGB and byte-identical to the fastlane listing copy (the same
-  equivalence `test_documentation_accuracy.py` pins — repeated here so this file is the
-  banner's one guard).
+* the PNG is 1024x500 RGB and byte-identical to the fastlane listing copy, so this file
+  remains the banner's single focused guard.
 
 `generate_icons.py --check` (Pillow) is the stronger pixel-level gate; this is the
 no-dependency floor that runs everywhere the suite runs.

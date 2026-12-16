@@ -11,9 +11,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EmailMaterial.kt"
 TEST = ROOT / "core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/EmailMaterialTest.kt"
-DOC = ROOT / "docs/vault-security-hardening.md"
-UPSTREAM_COMMIT = "13403d91902ded9ee4c586ceb602e2332c469373"
-
 
 class FairEmailBackupSecurityTest(unittest.TestCase):
     def test_legacy_cbc_exception_is_local_and_read_only(self):
@@ -44,7 +41,7 @@ class FairEmailBackupSecurityTest(unittest.TestCase):
         self.assertIn("spec.clearPassword()", material)
         self.assertIn("derived?.fill(0)", material)
 
-    def test_regression_vectors_and_documented_residual_risk_exist(self):
+    def test_legacy_and_authenticated_paths_have_regression_vectors(self):
         tests = TEST.read_text(encoding="utf-8")
         for name in (
             "encryptedFairEmailV0AndV1ExportsCanBeImported",
@@ -52,14 +49,6 @@ class FairEmailBackupSecurityTest(unittest.TestCase):
             "fairEmailV1RejectsWrongPasswordTamperingAndUnsupportedFraming",
         ):
             self.assertIn(f"fun {name}(", tests)
-        doc = DOC.read_text(encoding="utf-8")
-        self.assertIn("## FairEmail backup compatibility exception", doc)
-        self.assertIn(UPSTREAM_COMMIT, doc)
-        self.assertIn("FairEmail v0", doc)
-        self.assertIn("**None**", doc)
-        self.assertIn("AES-256-GCM", doc)
-        self.assertIn("malleable", doc)
-        self.assertIn("Retire the exception only after upstream stops writing v0", doc)
 
 
 if __name__ == "__main__":

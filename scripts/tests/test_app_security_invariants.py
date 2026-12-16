@@ -1,20 +1,4 @@
-"""Application security invariants the build must keep on its own, without root detection or nags.
-
-The posture (see docs/vault-security-hardening.md) is that a rooted device is the user's choice and
-is not blocked — but root is also not given any extra foothold by this application. Root can already
-read the process and the private files; what it cannot be allowed to do is reach this app's IPC
-surface without the signature, or find the app shipping a debuggable build, a network channel, or a
-backup path. These are the invariants a release must never lose, pinned here so gaining one of them
-is a deliberate, reviewable act rather than a quiet drift.
-
-* the source manifest opts out of platform backup and transfer;
-* nothing is declared that this app does not need to be: no services, no providers, and the single
-  receiver carries the signature permission;
-* the only exported activity is the launcher/import surface, and every other exported component is
-  signature-permissioned;
-* no build file turns on `debuggable`, and the release signing config stays on (v1 + v4);
-* the manifest has no network-security-config and no cleartext-traffic opt-in.
-"""
+"""Keep release manifest, component, backup, network and signing invariants explicit."""
 
 import re
 import unittest

@@ -14,9 +14,8 @@ class HardwareSeedCopyFlow(private val generation: Long, private val candidateCo
     private var checking = false
     private var closed = false
     private var started = false
-    private fun live(port: HardwareCommandAuthority): Boolean = try {
-        port.authorized() && port.generation() == generation && !closed
-    } catch (_: Exception) { false }
+    private fun live(port: HardwareCommandAuthority): Boolean =
+        HardwareCommandAdmission.current(port, generation) && !closed
 
     fun select(port: HardwareCommandAuthority, index: Int): Boolean {
         if (closed || checking || phase !in setOf(HardwareSeedCopyStage.SELECT, HardwareSeedCopyStage.CONFIRM) || index !in 0 until candidateCount) return false

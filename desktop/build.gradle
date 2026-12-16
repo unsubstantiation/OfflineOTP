@@ -27,8 +27,7 @@ tasks.named('processResources') {
     }
 }
 
-// Reproducible distribution archives: strip zip timestamps and order entries deterministically so
-// independent builds (see scripts/packaging/verify-desktop-build.sh) compare byte-for-byte.
+// Stable archive ordering and timestamps make desktop outputs deterministic.
 tasks.withType(AbstractArchiveTask).configureEach {
     preserveFileTimestamps = false
     reproducibleFileOrder = true

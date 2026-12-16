@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Fingerprint production Apple framework inputs, never unrelated Kotlin/tests.
-
-Run on the selected macOS runner so SDK/compiler upgrades cannot reuse old binaries.
-The device and simulator configurations have disjoint caches.
-"""
+"""Fingerprint production Apple inputs for the cached Release device framework."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -35,13 +31,11 @@ def input_files(root=ROOT):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('device-release', 'simulator-debug'))
-    args = parser.parse_args()
-    sdk = 'iphoneos' if args.mode == 'device-release' else 'iphonesimulator'
+    parser.parse_args()
     digest = hashlib.sha256()
-    for value in (args.mode, platform.machine(),
+    for value in ('device-release', platform.machine(),
                   subprocess.check_output(['xcodebuild', '-version'], text=True),
-                  subprocess.check_output(['xcrun', '--sdk', sdk, '--show-sdk-version'], text=True),
+                  subprocess.check_output(['xcrun', '--sdk', 'iphoneos', '--show-sdk-version'], text=True),
                   subprocess.check_output(['java', '-version'], stderr=subprocess.STDOUT, text=True)):
         digest.update(value.encode() + b'\0')
     for path in input_files():

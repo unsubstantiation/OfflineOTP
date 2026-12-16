@@ -38,7 +38,7 @@ for run in 1 2; do
     archive=$(find "$source_dir/desktop-compose/build/distributions" -maxdepth 1 -name '*.zip' -print -quit)
     test -f "$archive"
     cp "$archive" "$report/run-$run/desktop-dist.zip"
-    cp "$source_dir/build/reports/dependency-inventory.txt" "$report/run-$run/" 2>/dev/null || true
+    cp "$source_dir/build/reports/dependency-inventory.txt" "$report/run-$run/"
     (cd "$report/run-$run" && sha256sum desktop-dist.zip) > "$report/run-$run/SHA256SUMS"
 done
 

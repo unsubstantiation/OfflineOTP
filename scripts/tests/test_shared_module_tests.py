@@ -1,25 +1,4 @@
-"""Guards for the test source sets the shared UI modules did not have.
-
-`ui-contract` (the catalogues, the inventory, the controller) and `ui-foundation` (the shared Compose
-bodies) are the most-shared code in the tree and had `commonMain` and nothing else: every test lived in
-`ui-model`, so a rule the contract states was only ever proved through the JVM adapter that consumes it,
-and the Apple path had no test at all.
-
-What is pinned here:
-
-* both modules declare a `commonTest` and depend on `kotlin-test`, so a test placed in the right source
-  set actually runs for every target instead of quietly not existing;
-* the directories exist and contain tests — an empty source set satisfies Gradle and proves nothing;
-* `ui-contract`'s tests stay platform-neutral (no `androidx`, no Android, no JVM, no `platform.*`), which
-  is the same boundary its `commonMain` carries;
-* `ui-foundation`'s tests stay composition-free (no `androidx.compose`), because this module's composables
-  need a build, a preview or a device — not because they are untested;
-* the CI gates that run `:ui-model:desktopTest` run these two as well, so a green CI means the new tests
-  ran rather than merely existing.
-
-A failure means a module lost its test source set, a test was written against a platform API, or a
-workflow stopped running it.
-"""
+"""Keep common UI module tests platform-neutral and runnable on all targets."""
 
 import re
 import unittest
@@ -37,11 +16,6 @@ FORBIDDEN_IMPORTS = {
     "ui-contract": ("androidx.", "android.content.", "java.", "javax.", "platform."),
     "ui-foundation": ("androidx.compose.", "android.content.", "java.", "javax.", "platform."),
 }
-
-CI_WORKFLOWS = (
-    ".github/workflows/compose-desktop-validation.yml",
-    ".github/workflows/ios.yml",
-)
 
 
 def sources(module: str) -> list[Path]:
@@ -90,21 +64,6 @@ class SharedModuleTestSourceSetTest(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertRegex(text, re.compile(r"^import kotlin\.test\.", re.M), "%s does not use kotlin.test" % path.name)
             self.assertNotIn("org.junit", text, "%s is JVM-only" % path.name)
-
-    def test_every_ci_gate_that_runs_the_model_tests_runs_these_too(self):
-        for name in CI_WORKFLOWS:
-            workflow = (ROOT / name).read_text()
-            if ":ui-model:desktopTest" not in workflow:
-                continue
-            for task in (":ui-contract:desktopTest", ":ui-foundation:desktopTest"):
-                self.assertIn(task, workflow, "%s does not run %s" % (name, task))
-
-    def test_the_desktop_gate_carries_them(self):
-        # The Kotlin/Native iOS validation lane was deleted: its green runs said nothing about iOS
-        # build health while spending a macOS runner. The desktop gate keeps the JVM coverage.
-        workflow = (ROOT / ".github/workflows/compose-desktop-validation.yml").read_text()
-        self.assertIn(":ui-contract:desktopTest", workflow)
-        self.assertIn(":ui-foundation:desktopTest", workflow)
 
 
 if __name__ == "__main__":

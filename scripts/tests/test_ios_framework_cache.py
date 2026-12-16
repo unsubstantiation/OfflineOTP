@@ -1,4 +1,4 @@
-"""Cache scope and single-platform packaging regressions; no Apple SDK required."""
+"""Keep the cached Release device framework complete and scoped to production inputs."""
 import importlib.util
 from pathlib import Path
 import plistlib
@@ -32,7 +32,7 @@ class AppleFrameworkCacheTest(unittest.TestCase):
                         'shared-domain/src/commonTest/DomainTest.kt',
                         'shared-domain/src/iosTest/NativeTest.kt',
                         'ui-contract/src/androidMain/Android.kt',
-                        'docs/example.md', 'buildSrc/build/generated.kt')
+                        'README.md', 'buildSrc/build/generated.kt')
             for name in included + excluded:
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -43,13 +43,14 @@ class AppleFrameworkCacheTest(unittest.TestCase):
             for name in excluded:
                 self.assertNotIn(name, inputs)
 
-    def test_digest_includes_toolchain_and_mode_not_only_source(self):
+    def test_digest_includes_the_device_mode_and_toolchain(self):
         source = (ROOT / 'scripts/ios/framework-cache-key.py').read_text()
         for required in ('platform.machine()', "['xcodebuild', '-version']",
-                         "'--show-sdk-version'", "['java', '-version']", 'args.mode'):
+                         "['xcrun', '--sdk', 'iphoneos', '--show-sdk-version']",
+                         "['java', '-version']", "'device-release'"):
             self.assertIn(required, source)
 
-    def test_complete_cache_requires_correct_platform_architecture_and_headers(self):
+    def test_cache_requires_a_complete_arm64_device_framework(self):
         check = load('check-ci-framework')
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / 'Presentation.xcframework'
@@ -57,40 +58,44 @@ class AppleFrameworkCacheTest(unittest.TestCase):
             framework.mkdir(parents=True)
             library = dict(LibraryIdentifier='ios-arm64', LibraryPath='OfflineOTPPresentation.framework',
                            SupportedArchitectures=['arm64'], SupportedPlatform='ios')
+
             def write():
                 (root / 'Info.plist').write_bytes(plistlib.dumps({'AvailableLibraries': [library]}))
+
             write()
-            self.assertFalse(check.usable(root, 'device-release'))
+            self.assertFalse(check.usable(root))
             for name in ('OfflineOTPPresentation', 'Info.plist', 'Headers/OfflineOTPPresentation.h',
                          'Modules/module.modulemap'):
                 path = framework / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text('synthetic')
-            self.assertTrue(check.usable(root, 'device-release'))
-            self.assertFalse(check.usable(root, 'simulator-debug'))
+            self.assertTrue(check.usable(root))
             library['SupportedPlatformVariant'] = 'simulator'
             write()
-            self.assertTrue(check.usable(root, 'simulator-debug'))
-            self.assertFalse(check.usable(root, 'device-release'))
+            self.assertFalse(check.usable(root))
+            library.pop('SupportedPlatformVariant')
             library['SupportedArchitectures'] = ['x86_64']
             write()
-            self.assertFalse(check.usable(root, 'simulator-debug'))
+            self.assertFalse(check.usable(root))
             (root / 'Info.plist').write_bytes(b'not a plist')
-            self.assertFalse(check.usable(root, 'simulator-debug'))
+            self.assertFalse(check.usable(root))
 
-    def test_only_one_platform_link_is_selected_and_timings_are_retained(self):
+    def test_workflow_builds_only_the_release_device_framework(self):
         builder = (ROOT / 'scripts/ios/build-ci-framework.sh').read_text()
-        self.assertIn('device-release) task=linkReleaseFrameworkIosArm64', builder)
-        self.assertIn('simulator-debug) task=linkDebugFrameworkIosSimulatorArm64', builder)
+        self.assertIn(':ui-foundation:linkReleaseFrameworkIosArm64', builder)
+        self.assertIn('iosArm64/releaseFramework', builder)
         self.assertNotIn('assembleOfflineOTPPresentationReleaseXCFramework', builder)
         self.assertIn('--build-cache --info --profile', builder)
-        self.assertIn('test "$result" = \'usable=true\'', builder)
-        for workflow in ('ios.yml', 'ios-simulator.yml'):
-            source = (ROOT / '.github/workflows' / workflow).read_text()
-            self.assertIn('build/reports/profile', source)
-            self.assertIn('cache-read-only: false', source)
-            self.assertNotIn('save-always: true', source)
-            self.assertIn('name: Save the Kotlin/Native toolchain', source)
-            self.assertIn("steps.framework-build.outcome == 'success'", source)
-            self.assertIn('${{ steps.konan-restore.outputs.cache-primary-key }}', source)
-            self.assertNotIn('continue-on-error:', source)
+        self.assertIn("test \"$result\" = 'usable=true'", builder)
+        workflow = (ROOT / '.github/workflows/ios.yml').read_text()
+        self.assertIn('framework-cache-key.py >> "$GITHUB_OUTPUT"', workflow)
+        self.assertIn('check-ci-framework.py >> "$GITHUB_OUTPUT"', workflow)
+        self.assertIn('build-ci-framework.sh 2>&1', workflow)
+        self.assertIn('cache-read-only: false', workflow)
+        self.assertNotIn('save-always: true', workflow)
+        self.assertIn("steps.framework-build.outcome == 'success'", workflow)
+        self.assertNotIn('continue-on-error:', workflow)
+
+
+if __name__ == '__main__':
+    unittest.main()

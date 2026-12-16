@@ -46,10 +46,8 @@ No Swing UI fallback or obsolete table/display test suite is built.
 
 `compile-desktop.sh` also runs `desktop-tests/HardwareKeyManagerTest` (nested in
 its package directories), which requires scripted `OathSandbox`/`FidoSandbox`
-substitutes. It is not part of Gradle's real-SDK test source set. The Compose
-desktop validation workflow runs both the real Gradle matrix and this separate
-scripted suite; moving it does not drop its cases from CI. Ordinary desktop tests
-use an SDK-shaped credential fixture shared with the sandbox.
+substitutes. It is not part of Gradle's real-SDK test source set. Ordinary desktop
+tests use an SDK-shaped credential fixture shared with the sandbox.
 
 ## The contract's own tests
 
@@ -58,7 +56,7 @@ Android and both iOS targets — and `run.sh`'s third phase compiles and runs it
 module's rules can be checked without a native build. That phase also runs a deliberately
 selected set of shared-domain common tests for task lifecycle, migration/OATH policy,
 manual-entry policy, and portable input limits/notes; other domain suites keep their
-existing Gradle lanes. This does not replace the separate iOS simulator validation workflow.
+existing Gradle test sources.
 
 There is no Gradle and no JUnit in the sandbox, so `contract-tests/kotlin/test/SandboxTest.kt`
 declares the slice of `kotlin.test` the tests use (`@Test`, `assertEquals` with a tolerance,
@@ -82,7 +80,5 @@ Stub APIs can accept calls that the real SDK rejects. Handwritten Foundation, im
 pasteboard signatures are not Kotlin/Native or Apple ABI verification.
 
 These scripts perform no Gradle dependency resolution, Android manifest/resource
-processing, native compilation, APK/IPA packaging, signing or independent-build
-comparison. Native gates and validation limits are documented in
-the [project guide](../../README.md) and
-[native handoff](../../docs/shared-ui-native-validation.md).
+processing, native compilation, APK/IPA packaging, or signing. Run platform builds
+on supported hosts for those checks.

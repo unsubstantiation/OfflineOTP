@@ -8,9 +8,8 @@
  *    documents, missing documents, and pre-0.6.3 headerless backups are rejected.
   *
  * The fixtures are written to the app's private cache directory, which is the only `file:` path
- * StorageAccessHelper accepts; the encryption, bounded reads and UTF-8 handling are the real
- * Android implementations. Writing to a user-selected SAF provider still needs a provider/device
- * check (documented in docs/andotp-carryover-issue-pass-2026-10-19.md).
+ * Android implementations. Writing to a user-selected SAF provider still depends on the
+ * provider's behavior and should be verified on a device.
  */
 package com.fairuniversal.offlineotp
 

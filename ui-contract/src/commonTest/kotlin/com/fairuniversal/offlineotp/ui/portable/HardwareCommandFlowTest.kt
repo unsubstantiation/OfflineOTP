@@ -10,6 +10,20 @@ class HardwareCommandFlowTest {
         override fun authorized() = allowed
     }
     private val words = VaultHardwareStrings()
+
+    @Test fun sharedAdmissionRejectsStaleRevokedAndFailingAuthority() {
+        val port = Port()
+        assertTrue(HardwareCommandAdmission.current(port, 9))
+        port.epoch = 10
+        assertFalse(HardwareCommandAdmission.current(port, 9))
+        port.allowed = false
+        assertFalse(HardwareCommandAdmission.current(port, 10))
+        val unavailable = object : HardwareCommandAuthority {
+            override fun generation() = 9L
+            override fun authorized(): Boolean = error("authority unavailable")
+        }
+        assertFalse(HardwareCommandAdmission.current(unavailable, 9))
+    }
     @Test fun hotpRequiresFreshConsentAndMutationRetiresAccountsBeforeTransport() {
         val port = Port()
         val flow = HardwareOathCommandFlow(9)

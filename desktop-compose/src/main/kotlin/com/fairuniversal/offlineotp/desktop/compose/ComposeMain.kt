@@ -200,10 +200,8 @@ import com.fairuniversal.offlineotp.ui.portable.VaultSentences
  * unlocking/saving go through the same [VaultController] and [DesktopVaultState] shared engine,
  * preserving the existing vault format.
  *
- * Capability differences and outstanding parity work are recorded in
- * docs/cross-platform-parity-audit-2026-11-20.md. Camera capture uses an optional local FFmpeg
- * adapter. Shared email identity editing and
- * entry actions are wired.
+ * Camera capture uses an optional local FFmpeg adapter. Shared email identity editing and entry
+ * actions are wired.
  * Unsupported actions remain capability-gated rather than exposed as no-op controls.
  */
 fun main() {
