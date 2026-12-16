@@ -376,25 +376,17 @@ class IosPackageTest(unittest.TestCase):
         self.assertIn("JBSWY3DPEHPK3PXP", vectors)
         self.assertIn("KRSXG5A=", vectors)
 
-    def test_the_ios_workflow_builds_tests_and_signs_nothing(self):
+    def test_the_ios_workflow_builds_the_unsigned_device_app(self):
         workflow = (ROOT / ".github/workflows/ios.yml").read_text(encoding="utf-8")
-        simulator = (ROOT / ".github/workflows/ios-simulator.yml").read_text(encoding="utf-8")
         self.assertIn("macos-26", workflow)
         self.assertIn("Generate the app icon", workflow)
         self.assertIn("-destination 'generic/platform=iOS'", workflow)
         self.assertIn("scripts/ios/generate-token-vectors.py", workflow)
-        # The simulator lane moved to its own workflow so the device lane can stay a pure build;
-        # the Kotlin/Native domain tests and the app unit tests run there.
-        self.assertIn("Run the app unit tests against the real Kotlin framework", simulator)
-        self.assertIn("Run shared-domain tests on iOS simulator", simulator)
-        self.assertIn(":shared-domain:iosSimulatorArm64Test", simulator)
-        self.assertIn("scripts/ios/generate-token-vectors.py", simulator)
-        # No signing, no secrets, no publishing: the certificate story belongs to the app target and
-        # to the person shipping it, exactly as the other platforms keep releases manual.
+        self.assertIn("bash scripts/ios/build-ci-framework.sh 2>&1", workflow)
+        self.assertNotIn("simctl", workflow)
         for forbidden in ("secrets.", "codesign", "xcodebuild archive", "exportArchive",
                           "notarytool", "altool", "gh release", "contents: write"):
             self.assertNotIn(forbidden, workflow, f"ios.yml must not use {forbidden}")
-            self.assertNotIn(forbidden, simulator, f"ios-simulator.yml must not use {forbidden}")
 
 
 if __name__ == "__main__":

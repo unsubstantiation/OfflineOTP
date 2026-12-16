@@ -17,10 +17,9 @@ class CiMavenMirrorTest(unittest.TestCase):
                 if re.search(r'(?:\./|\.\\)gradlew(?:\.bat)?\s', line):
                     commands.append((workflow.name, line))
                     self.assertIn('--init-script gradle/ci-maven-mirror.init.gradle', line, workflow.name)
-        self.assertGreaterEqual(len(commands), 11)
+        self.assertGreaterEqual(len(commands), 9)
         self.assertEqual({name for name, _ in commands}, {
-            'android.yml', 'compose-desktop-validation.yml', 'debian.yml',
-            'ios-simulator.yml', 'macos.yml', 'windows.yml'})
+            'android.yml', 'debian.yml', 'macos.yml', 'windows.yml'})
 
     def test_routing_is_early_https_only_and_limited_to_central(self):
         script = INIT.read_text()

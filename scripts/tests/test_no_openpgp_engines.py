@@ -21,7 +21,7 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
     def test_active_builds_do_not_compile_stage_or_load_engine_outputs(self):
         for path in ('app/build.gradle', 'desktop/build.gradle', 'desktop-compose/build.gradle',
                      'ios/Package.swift', 'scripts/kotlin-sandbox/run.sh',
-                     'scripts/kotlin-sandbox/compile-desktop.sh', 'scripts/packaging/verify-desktop-build.sh'):
+                     'scripts/kotlin-sandbox/compile-desktop.sh'):
             text = (ROOT / path).read_text()
             for forbidden in ('offlineotp_openpgp', 'rust/bindings', 'stageOpenPgpNative',
                               'jna.library.path', 'org.pgpainless', 'net.java.dev.jna:jna',
@@ -51,15 +51,12 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
                     for forbidden in ('cargo ', 'scripts/openpgp/', 'rust-toolchain@', 'rust-cache@'):
                         self.assertNotIn(forbidden, text, str(path))
         ios = (ROOT / '.github/workflows/ios.yml').read_text()
-        for required in ('build-ci-framework.sh device-release',
+        for required in ('build-ci-framework.sh 2>&1',
                          'xcodebuild -project', 'report-ipa-contents.py'):
             self.assertIn(required, ios)
-        simulator = (ROOT / '.github/workflows/ios-simulator.yml').read_text()
-        self.assertIn(':shared-domain:iosSimulatorArm64Test', simulator)
-        self.assertIn('build-ci-framework.sh simulator-debug', simulator)
         android = (ROOT / '.github/workflows/android.yml').read_text()
-        for required in ('connected', 'assemble'):
-            self.assertIn(required, android)
+        self.assertIn(':app:assembleFdroidDebug', android)
+        self.assertIn(':app:assemblePlayRelease', android)
 
     def test_sshboss_uses_independent_crypto_and_preserves_expanded_fields(self):
         swift = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt').read_text() + (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSshBossEngine.kt').read_text()

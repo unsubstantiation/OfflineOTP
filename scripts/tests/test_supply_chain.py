@@ -1,23 +1,4 @@
-"""Supply-chain integrity: the checks that can run offline, pinned so they cannot drift.
-
-The trust model (in [docs/supply-chain-integrity.md](../../docs/supply-chain-integrity.md)) is: every
-input to a release — the Gradle distribution, plugins, library dependencies, and the CI actions that
-fetch them — is either pinned to immutable bytes or it does not ship. Nothing in this file is a
-substitute for Gradle's dependency verification metadata (which must be generated on a networked
-host; see the doc), and nothing here weakens a guard: each check fails only when an unpinned or
-non-canonical dependency source is introduced.
-
-Pinned so they cannot regress:
-
-* every GitHub Actions `uses:` in `.github/workflows/*.yml` is a 40-hex commit SHA, never a tag or
-  branch;
-* no Gradle build file requests a dynamic, changing, or snapshot dependency version;
-* the Gradle wrapper is pinned to an HTTPS URL with a pinned SHA-256 of the distribution;
-* repositories are the canonical ones (google/mavenCentral/gradlePluginPortal) plus the documented
-  Google storage mirror for Maven Central in the CI init script — and nowhere else;
-* no pip install without `--require-hashes`, no bare `npm install`, no `curl|bash`-style pipe-to-shell
-  in CI workflows.
-"""
+"""Keep release inputs pinned to reviewed versions and canonical sources."""
 
 import re
 import unittest
@@ -27,8 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github/workflows"
 GRADLE_FILES = sorted(ROOT.rglob("*.gradle"))
 
-# Repositories allowed anywhere in Gradle build files and init scripts. anything else is a new trust
-# decision that must land in docs/supply-chain-integrity.md in the same change.
+# Repositories allowed anywhere in Gradle build files and init scripts.
 ALLOWED_REPOSITORY_URLS = {
     "https://maven-central.storage-download.googleapis.com/maven2/",
     "https://dl.google.com/dl/android/maven2/",
@@ -111,8 +91,7 @@ class SupplyChainTest(unittest.TestCase):
             for url in re.findall(r"url\s*[=(]\s*[\"'](https?://[^\"']+)[\"']", text):
                 self.assertNotTrue(url.startswith("http://"), "%s uses a cleartext repository URL: %s" % (path, url))
                 self.assertIn(url, ALLOWED_REPOSITORY_URLS,
-                              "%s adds a repository outside the recorded allowlist: %s "
-                              "(extend docs/supply-chain-integrity.md in the same change)" % (path, url))
+                              "%s adds a repository outside the allowlist: %s" % (path, url))
 
     def test_workflows_have_no_unhashed_installs_or_pipe_to_shell(self):
         pipe_to_shell = re.compile(r"(curl|wget)[^\n]*\|\s*(sudo\s+)?(ba|z)?sh\b")
@@ -126,29 +105,26 @@ class SupplyChainTest(unittest.TestCase):
 
 
 class VerificationMetadataGuardTest(unittest.TestCase):
-    """The simple sha256 path must stay ready to use — and never appear half-written."""
+    """Keep dependency provenance coverage useful and reject incomplete verification metadata."""
 
-    def test_the_inventory_covers_the_instrumented_test_classpaths(self):
-        # The documented one-command generation reuses writeDependencyInventory's resolved set; if
-        # the inventory stops covering the AndroidTest classpaths, the metadata silently misses them.
+    def test_the_inventory_covers_android_test_classpaths(self):
         text = (ROOT / "gradle/dependency-inventory.gradle").read_text(encoding="utf-8")
         for suffix in ("AndroidTestCompileClasspath", "AndroidTestRuntimeClasspath"):
             self.assertIn(suffix, text,
-                          "dependency inventory no longer records %s; the verification bootstrap and the provenance record both depend on it" % suffix)
+                          "dependency inventory no longer records %s" % suffix)
 
     def test_no_placeholder_verification_metadata_is_committed(self):
-        # The file may only appear produced by Gradle itself: complete, sha256-shaped, non-trivial.
         path = ROOT / "gradle/verification-metadata.xml"
         if not path.is_file():
-            return  # the documented open gap; generating it needs a networked host
+            return  # Generating the complete metadata requires a networked Gradle host.
         text = path.read_text(encoding="utf-8")
         self.assertGreater(len(text), 1024,
-                           "gradle/verification-metadata.xml is too small to be complete; regenerate it, do not hand-write it")
+                           "verification metadata looks incomplete; regenerate it with Gradle")
         self.assertIn("<sha256>", text,
-                      "gradle/verification-metadata.xml carries no <sha256> entries; the simple hash path requires them")
+                      "verification metadata carries no SHA-256 entries")
         for forbidden in ("TODO", "PLACEHOLDER", "GENERIC"):
             self.assertNotIn(forbidden, text.upper(),
-                             "gradle/verification-metadata.xml looks hand-stubbed; regenerate it with --write-verification-metadata")
+                             "verification metadata looks hand-stubbed; regenerate it with Gradle")
 
 
 if __name__ == "__main__":

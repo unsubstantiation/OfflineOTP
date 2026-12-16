@@ -221,19 +221,12 @@ class IosKotlinCutoverTest(unittest.TestCase):
         stub = (ROOT / "scripts/kotlin-sandbox/stubs-compose/ios/platform/Vision/Barcode.kt").read_text()
         self.assertNotIn("StubCIImage", stub)
 
-    def test_ci_validates_shared_kotlin_and_the_app_not_retired_package_tests(self):
+    def test_ci_builds_the_shared_framework_and_unsigned_ios_app(self):
         workflow = (ROOT / ".github/workflows/ios.yml").read_text()
-        self.assertIn("build-ci-framework.sh device-release", workflow)
-        # The JVM half of the same policy runs in the workflow that is not on a scarce runner; the
-        # dispatched iOS build spends its runner on the app. The Kotlin/Native iOS validation lane was
-        # deleted: it reported green while the iOS builds kept failing and consumed a macOS runner.
-        desktop = (ROOT / ".github/workflows/compose-desktop-validation.yml").read_text()
-        self.assertIn(":ui-model:desktopTest", desktop)
-        self.assertIn(":ui-foundation:desktopTest", desktop)
-        self.assertIn("xcodebuild", workflow)
-        tests = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableCodeFormatTest.kt"
-        self.assertIn("clipboardExpiryIsBoundedByBothTimeoutAndTokenExpiry", tests.read_text())
-        self.assertFalse((ROOT / "ios/App/Tests/CodeFormatTests.swift").exists())
+        self.assertIn("bash scripts/ios/build-ci-framework.sh 2>&1", workflow)
+        self.assertIn("xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP", workflow)
+        self.assertIn("CODE_SIGNING_ALLOWED=NO", workflow)
+        self.assertNotIn("simctl", workflow)
 
     def test_swift_export_names_avoid_objc_copy_family_and_reserved_identifiers(self):
         vault = (APP / "ComposeVaultHost.swift").read_text()

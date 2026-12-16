@@ -222,7 +222,7 @@ SETTINGS_GAPS = {
     "APPEARANCE":
         "the phone keeps its own theme rows; the shared appearance switch writes the portable "
         "`ui_theme` pair, which cannot stand for `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto` "
-        "— the phone's storage stays its own by recorded decision (docs/settings-feature-parity-2026-11-20.md, `theme`).",
+        "— the phone's storage stays its own; it is not the portable theme preference.",
     "HIDE_ISSUER":
         "the phone has no hide-issuer dialog of its own: the switch is in the card-layout dialog it "
         "opens from the vault section, so a row for it would open the same window twice.",

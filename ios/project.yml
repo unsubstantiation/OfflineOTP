@@ -97,8 +97,7 @@ targets:
         # placeholder — which is what every build before this shipped.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     scheme:
-      # One shared scheme drives device delivery and the separate manual simulator validation.
-      # CI compiles app tests against the real Compose/Kotlin framework.
+      # Keep the app-test target available in the shared scheme; CI builds the device app without running XCTest.
       testTargets:
         - OfflineOTPAppTests
       gatherCoverageData: false

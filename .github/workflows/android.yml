@@ -11,7 +11,6 @@ on:
     branches: [master]
     paths-ignore:
       - '**.md'
-      - 'docs/**'
 
 permissions:
   contents: read
@@ -68,9 +67,8 @@ jobs:
           path: reports/android-debug/
 
       # The build log is an artifact, and an artifact is not readable from every sandbox or by everyone
-      # looking at the Checks tab. The Kotlin Native workflow already republishes its Gradle log as
-      # annotations; this job and the release job are where a broken resource link or a configuration
-      # error actually shows up, so they do the same.
+      # looking at the Checks tab. This job and the release job are where a broken resource link or a
+      # configuration error actually shows up, so they publish the same focused annotations.
       # One mode per step: GitHub keeps ten annotations per step, so three modes in one step published
       # ten `cause` lines and starved the compiler errors that came after them.
       - name: Report the compiler errors
@@ -248,7 +246,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$KEYSTORE_BASE64" ]]; then
-            echo "::notice::ANDROID_KEYSTORE_BASE64 is not configured; skipping the signed release build. See docs/release-signing.md to enable it."
+            echo "::notice::ANDROID_KEYSTORE_BASE64 is not configured; skipping the signed release build."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"

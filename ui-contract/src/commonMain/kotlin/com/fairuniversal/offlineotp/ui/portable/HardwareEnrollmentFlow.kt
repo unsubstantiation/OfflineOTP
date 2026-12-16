@@ -21,7 +21,7 @@ class HardwareEnrollmentFlow(private val generation: Long) {
         if (closed || checking || phase != HardwareEnrollmentStage.INPUT || pinLength !in 0..PortableInputBounds.MAX_TEXT_CHARS) return 0L
         checking = true
         try {
-            val valid = try { port.authorized() && port.generation() == generation && !closed } catch (_: Exception) { false }
+            val valid = HardwareCommandAdmission.current(port, generation) && !closed
             if (!valid) return 0L
             ticket = 1L
             phase = HardwareEnrollmentStage.WORKING
@@ -43,7 +43,7 @@ class HardwareEnrollmentFlow(private val generation: Long) {
         if (closed || checking || !started || completing || this.ticket != ticket || !busy) return false
         checking = true
         try {
-            val valid = try { port.authorized() && port.generation() == completionGeneration && !closed } catch (_: Exception) { false }
+            val valid = HardwareCommandAdmission.current(port, completionGeneration) && !closed
             if (!valid) {
                 if (!closed) phase = HardwareEnrollmentStage.FAILED
                 return false
@@ -59,8 +59,7 @@ class HardwareEnrollmentFlow(private val generation: Long) {
         if (closed || checking || !completing || this.ticket != ticket || !busy) return false
         checking = true
         try {
-            val valid = try { port.authorized() && port.generation() == completionGeneration && !closed }
-                catch (_: Exception) { false }
+            val valid = HardwareCommandAdmission.current(port, completionGeneration) && !closed
             completing = false
             if (!valid) {
                 if (!closed) phase = HardwareEnrollmentStage.FAILED

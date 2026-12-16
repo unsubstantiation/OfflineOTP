@@ -10,7 +10,7 @@ final class QrCaptureViewController: UIViewController {
     private let onPayload: (String) -> Void
     private let onUnavailable: () -> Void
     private var scanner: DataScannerViewController?
-    private var delivered = false
+    private var lifecycle = QrCaptureLifecycle()
     private let controls = ScannerControlsPresentation()
 
     init(onPayload: @escaping (String) -> Void, onUnavailable: @escaping () -> Void) {
@@ -22,10 +22,15 @@ final class QrCaptureViewController: UIViewController {
     required init?(coder: NSCoder) { fatalError("use init(onPayload:onUnavailable:)") }
 
     override func loadView() {
+        guard lifecycle.begin() else {
+            view = UIView(frame: UIScreen.main.bounds)
+            return
+        }
         guard DataScannerViewController.isSupported, DataScannerViewController.isAvailable else {
             view = UIView(frame: UIScreen.main.bounds)
             view.backgroundColor = IosHostPalette.shared.background
             DispatchQueue.main.async {
+                guard self.lifecycle.finish() else { return }
                 self.dismiss(animated: false)
                 self.onUnavailable()
             }
@@ -62,10 +67,12 @@ final class QrCaptureViewController: UIViewController {
         cancel.didMove(toParent: self)
         view = container
 
+        guard lifecycle.beginScanning() else { return }
         do {
             try scanner.startScanning()
         } catch {
             DispatchQueue.main.async {
+                guard self.lifecycle.finish() else { return }
                 self.dismiss(animated: false)
                 self.onUnavailable()
             }
@@ -73,6 +80,7 @@ final class QrCaptureViewController: UIViewController {
     }
 
     func cancel() {
+        lifecycle.cancel()
         controls.close()
         scanner?.stopScanning()
         dismiss(animated: true)
@@ -80,6 +88,7 @@ final class QrCaptureViewController: UIViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        lifecycle.cancel()
         controls.close()
         scanner?.stopScanning()
     }
@@ -88,11 +97,11 @@ final class QrCaptureViewController: UIViewController {
 extension QrCaptureViewController: ScannerControlActions, DataScannerViewControllerDelegate {
     func dataScanner(_ dataScanner: DataScannerViewController,
                      didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
-        guard !delivered else { return }
+        guard !lifecycle.closed else { return }
         for item in addedItems {
             if case .barcode(let barcode) = item, let payload = barcode.payloadStringValue,
                !payload.isEmpty {
-                delivered = true
+                guard lifecycle.finish() else { return }
                 dataScanner.stopScanning()
                 dismiss(animated: true)
                 onPayload(payload)

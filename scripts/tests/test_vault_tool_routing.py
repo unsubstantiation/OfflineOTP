@@ -1,22 +1,4 @@
-"""The desktop's tools-bar routing test, measured here instead of on a macOS runner.
-
-`VaultToolsTest` (in `ui-model`'s desktop test set) is the test that says every tool row in the
-desktop's tools bar exists once, in a stable grouped order, and routes somewhere. It says so with a
-fixture that lists the callbacks by hand, and it compares `VaultTool.available(actions)` against
-`VaultTool.values()` — so the fixture has to cover the whole enum.
-
-When `HIDE_ISSUER` became a desktop tools row (`VaultSurfaceCatalogue.kt`, "It is a row of its own
-now"), the enum grew and the fixture did not. The test went red — and nobody saw it, because that test
-set only ran in the `Kotlin Native iOS validation` workflow (since deleted, 2026-11-20), which is
-why nobody saw it go red for a stale fixture, not a product fault. The same desktop test set now
-runs in the dispatch-only `compose-desktop-validation.yml` and on the developer host, not in any
-pull-request gate.
-
-A fixture that enumerates thirty callbacks by hand is a fixture that goes stale silently. These checks
-compute the same three answers from the sources — the enum's order, the enum-to-callback map, the
-fixture's labels — and compare them with the test's own expectations, so the next row added fails here,
-in seconds, instead of on a runner in another workflow.
-"""
+"""Keep the desktop tools-bar routing fixture aligned with its tool enum."""
 import re
 import unittest
 from pathlib import Path

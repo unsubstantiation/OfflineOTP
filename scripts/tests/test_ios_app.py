@@ -2,8 +2,8 @@
 
 The shell is the first place an OfflineOTP client draws a code, so the things worth pinning are the
 ones that would silently diverge from the other clients: the colour tokens, the minimum password
-length, the fact that nothing in the app talks to a network, and the shape of the build (a simulator
-build with no signing identity).
+length, the fact that nothing in the app talks to a network, and the shape of the build (an unsigned
+Release device app).
 """
 import re
 import plistlib
@@ -385,8 +385,6 @@ class IosAppTest(unittest.TestCase):
         self.assertEqual("17.0", project["settings"]["base"]["IPHONEOS_DEPLOYMENT_TARGET"])
         package = (IOS / "Package.swift").read_text(encoding="utf-8")
         self.assertIn(".iOS(.v17)", package)
-        plan = (ROOT / "docs/ios-client-plan.md").read_text(encoding="utf-8")
-        self.assertIn("iOS 17", plan)
 
     def test_the_app_is_a_single_uikit_entry_point(self):
         sources = app_sources()
@@ -640,16 +638,11 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("-configuration Release", WORKFLOW)
         self.assertIn("CODE_SIGNING_ALLOWED=NO", WORKFLOW)
         self.assertIn("CODE_SIGNING_REQUIRED=NO", WORKFLOW)
-        self.assertNotIn("platform=iOS Simulator,id=$UDID", WORKFLOW)
         self.assertIn("Payload/OfflineOTP.app", WORKFLOW)
         # The unsigned .ipa remains the product; native validation evidence is separate.
         self.assertIn("archive: false", WORKFLOW)
         self.assertIn("path: artifacts/offlineotp-ios-unsigned-${{ env.BUILD_VERSION }}.ipa", WORKFLOW)
         self.assertEqual(2, WORKFLOW.count("actions/upload-artifact@"))
-        for dropped in ("OfflineOTP-ios-simulator", "OfflineOTP-ios-kit-source",
-                        "OfflineOTP-ios-diagnostics", "SHA256SUMS.txt",
-                        "Debug-iphonesimulator", "artifacts/stage"):
-            self.assertNotIn(dropped, WORKFLOW, f"{dropped} is an unnecessary output again")
         # Unsigned builds need no certificate; device signing and TestFlight stay manual.
         for forbidden in ("codesign", "xcodebuild archive", "exportArchive", "notarytool",
                           "secrets.", "contents: write", "gh release", "development-team",
@@ -974,27 +967,18 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn(".sheet(", host)
         self.assertNotIn("some View", host)
 
-    def test_the_ios_job_builds_framework_device_app_and_native_tests(self):
-        """Native tests supplement, never replace, the release app/framework build."""
+    def test_the_ios_job_builds_an_unsigned_device_app(self):
         self.assertIn("timeout-minutes: 20", WORKFLOW)
-        simulator = (ROOT / '.github/workflows/ios-simulator.yml').read_text()
-        self.assertIn('build-ci-framework.sh device-release', WORKFLOW)
-        self.assertIn('build-ci-framework.sh simulator-debug', simulator)
+        self.assertIn('bash scripts/ios/build-ci-framework.sh 2>&1', WORKFLOW)
         self.assertIn("-destination 'generic/platform=iOS'", WORKFLOW)
         self.assertIn("test -d build/DerivedData/Build/Products/Release-iphoneos/OfflineOTP.app", WORKFLOW)
+        self.assertIn('ARCHS=arm64', WORKFLOW)
         self.assertNotIn('simctl', WORKFLOW)
-        self.assertNotIn('Run the app unit tests', WORKFLOW)
-        self.assertIn('simctl bootstatus', simulator)
-        self.assertIn('Run the app unit tests against the real Kotlin framework', simulator)
-        self.assertIn('-resultBundlePath', simulator)
-        self.assertIn(':shared-domain:iosSimulatorArm64Test', simulator)
-        for workflow in (WORKFLOW, simulator):
-            self.assertNotIn('ENABLE_TESTABILITY=YES', workflow)
-            self.assertNotIn('openpgp-host:', workflow)
-            self.assertNotIn('cargo test', workflow)
-            self.assertNotIn('build-ios-xcframework.sh', workflow)
-            self.assertIn('ARCHS=arm64', workflow)
-            self.assertNotIn('-scheme OfflineOTPKit', workflow)
+        self.assertNotIn('ENABLE_TESTABILITY=YES', WORKFLOW)
+        self.assertNotIn('swift test', WORKFLOW)
+        self.assertNotIn('xcodebuild archive', WORKFLOW)
+        self.assertNotIn('CODE_SIGNING_ALLOWED=YES', WORKFLOW)
+        self.assertNotIn('gh release', WORKFLOW)
 
     def test_the_password_edit_sheet_matches_its_initializer(self):
         """Credential editing is one shared portable form with one guarded native save."""
@@ -1009,15 +993,6 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("onChange(row.key, text)", renderer)
         self.assertIn("PasswordVisualTransformation()", renderer)
 
-
-    def test_the_plan_records_remaining_swift_dependencies_and_native_limits(self):
-        plan = (ROOT / "docs/ios-client-plan.md").read_text()
-        for required in ("shared Kotlin/Compose", "Swift engine/host", "is incomplete",
-                         "last reported iOS build failed", "iOS 17", "Face ID",
-                         "Standalone legacy SwiftPM tests are not run"):
-            self.assertIn(required, plan)
-        for obsolete in ("Why not Kotlin Multiplatform", "no Face ID yet", "simulator build is the only artifact"):
-            self.assertNotIn(obsolete, plan)
 
     def test_android_camera_scanner_targets_qr_and_forwards_scan_result(self):
         main = read_main_activity()

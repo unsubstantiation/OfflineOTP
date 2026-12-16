@@ -205,9 +205,10 @@ class HardwareKeyWiringTest(unittest.TestCase):
         # their own callbacks: recorded as open, not claimed.
         self.assertIn("deviceBusy = true", android)
 
-    def test_documentation_names_limits_and_password_fallback(self):
+    def test_readme_names_hardware_limits_and_password_fallback(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        for text in ("alternative", "not a mandatory second factor", "Nitrokey Pro", "physical-key", "remain pending"):
+        for text in ("alternative", "not a mandatory second factor", "Nitrokey Pro",
+                     "FIDO2 PRF", "NFC and USB-C", "protocol/firmware support"):
             self.assertIn(text, readme)
 
 

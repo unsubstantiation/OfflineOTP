@@ -1,15 +1,4 @@
-"""One clipboard lease for both JVM hosts.
-
-The desktop has always expired a copied secret after thirty seconds and refused to erase a value it
-did not write. The phone wrote a clip and forgot it: a copied password, code or key stayed readable
-by other apps until the user copied something else or rebooted the device, which
-`docs/language-security-assessment.md` recorded as an open recommendation.
-
-`ExpiringClipboard` now lives in `:core` and both hosts bind to it — the desktop through its AWT
-port, the phone through `ClipboardLease`. These guards pin the single implementation and the two
-bindings; the behaviour itself is exercised by `:core` tests (which run) and by the sandbox check
-that fires the phone's armed expiry through the stub clipboard.
-"""
+"""Keep clipboard expiry shared across JVM hosts and bound to the platform ports."""
 
 import re
 import unittest
@@ -87,15 +76,6 @@ class ClipboardLeaseTest(unittest.TestCase):
         self.assertIn("fun clear() { write(\"\") }", lease)
         self.assertIn("if (clipboard.read() == expected) clipboard.clear()", lease)
         self.assertIn("// An unavailable OS clipboard cannot be reliably cleared.", lease)
-
-    def test_the_security_assessment_records_the_best_effort_limit(self):
-        doc = read(ROOT / "docs/language-security-assessment.md")
-        self.assertIn("app-managed expiration", doc)
-        self.assertIn("best-effort expiration only when the clipboard still contains this app's clip",
-                      doc)
-        lease = read(CORE / "ExpiringClipboard.kt")
-        self.assertIn("Android 10+", lease,
-                      "the lease must state the platform limit it cannot overcome")
 
 
 if __name__ == "__main__":

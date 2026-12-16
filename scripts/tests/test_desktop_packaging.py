@@ -1,9 +1,4 @@
-"""Guards for the desktop release packaging that the offline sandbox cannot execute.
-
-The Gradle ``packageDesktop`` jpackage task and the reproducible-distribution script only run on a
-real JDK 17+ host with network access, so these structural checks keep their wiring from silently
-drifting and pin the CI workflow that actually executes the headless gates.
-"""
+"""Guards for desktop package configuration and launcher wiring."""
 import os
 import struct
 import unittest
@@ -69,6 +64,8 @@ class DesktopPackagingTest(unittest.TestCase):
 
     def test_reproducibility_script_builds_twice_independently_and_compares(self):
         self.assertIn(":desktop-compose:distZip", self.script)
+        self.assertIn("writeDependencyInventory", self.script)
+        self.assertIn('build/reports/dependency-inventory.txt', self.script)
         # Parameterized per-run Gradle homes, with both run indices exercised in the loop.
         self.assertIn('GRADLE_USER_HOME="$work/gradle-home-$run"', self.script)
         self.assertIn("for run in 1 2", self.script)

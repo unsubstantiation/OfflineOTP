@@ -698,14 +698,13 @@ echo "output:  $OUT"
     -Xfriend-paths="$OUT/app" "$SANDBOX/Checks.kt" "$SANDBOX/Harness.kt" -d "$OUT/checks"
 "$JAVA_BIN" -cp "$OUT/checks:$OUT/app:$OUT/core:$STDLIB" ChecksKt
 
-# Phase 3 runs ui-contract's own commonTest — the module's real test source set, which Gradle compiles
-# for the JVM, Android and both iOS targets. Nothing local ran it before: `:ui-contract:desktopTest` is
-# only reached by the Kotlin Native workflow, so `VaultPageBodyTest` failed there for a week while every
-# gate that runs here stayed green. The classes are listed from the directory, so a new test file needs
-# no edit here; the assertions are `contract-tests/kotlin/test/SandboxTest.kt`, a deliberate subset of
-# `kotlin.test`. The Gradle edge is `ui-contract -> shared-domain`, so the whole domain source set is
-# compiled here inline — the previous single-file classpath silently broke the moment the contract
-# referenced a second domain symbol.
+# Phase 3 compiles and runs ui-contract's commonTest sources on the host JVM. Gradle also wires this
+# source set to Android and both iOS targets, but this sandbox does not compile or execute those native
+# targets; the iOS delivery workflow builds only the Release device framework. Classes are listed from
+# the directory, so a new test file needs no edit here. The assertions use the deliberate kotlin.test
+# subset in contract-tests/kotlin/test/SandboxTest.kt. The Gradle edge is `ui-contract -> shared-domain`,
+# so the whole domain source set is compiled here inline — the previous single-file classpath silently
+# broke the moment the contract referenced a second domain symbol.
 CONTRACT_COMMON_TEST="$ROOT/ui-contract/src/commonTest"
 # Keep portable task lifecycle specs, migration and OATH policies, manual-entry policy and the shared
 # input-policy regression cases in this lane; other domain tests retain their existing Gradle lanes

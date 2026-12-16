@@ -11,8 +11,7 @@ package com.fairuniversal.offlineotp.Activities
  *
  * `MainActivity` keeps the open pages in one ordered list, so Back closes the page on top and the
  * frame's own behaviour resumes once nothing covers it, and destruction closes whatever is still up.
- * A page that joins the frame implements this and nothing in `MainActivity` changes: see
- * `docs/android-page-overlay-plan.md` for the two that have not moved yet and what each needs first.
+ * A page that joins the frame implements this and nothing in `MainActivity` changes.
  *
  * The host keeps the authority its page needs — session generation, pickers, secrets, feedback — so
  * this says nothing about who may do what, only where the pixels are.

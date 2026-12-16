@@ -38,7 +38,7 @@ class SharedGuiNativeDebtTest(unittest.TestCase):
                         offenders.append(f"{relative}: {token}: {count} > {limit}")
         self.assertEqual([], offenders,
                          "Native application GUI debt grew; use the common renderer. "
-                         "See docs/shared-gui-convergence.md. This scan is intentionally narrow.")
+                         "This scan is intentionally narrow.")
 
     def test_desktop_startup_failure_uses_common_screen_and_nonzero_exit(self):
         text = (ROOT / DESKTOP_HOST).read_text(encoding="utf-8")

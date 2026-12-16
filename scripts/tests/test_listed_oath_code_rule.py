@@ -54,15 +54,11 @@ class ListedOathCodeRuleTest(unittest.TestCase):
         self.assertIn("if (!account.usableAt(now)) expiredAccounts.add(index)",
                       self.page)
 
-    def test_the_apple_reader_keeps_its_documented_per_request_shape(self):
-        # Swift's YubiKit calculates one credential per request, so the kit lists identities without
-        # codes; that is a different command, documented in ios-hardware.md, not a third rule here.
+    def test_the_apple_reader_calculates_only_the_selected_code(self):
         reader = read(ROOT / "ios/App/Sources/HardwareOathReader.swift")
         self.assertIn("listCredentials()", reader)
         self.assertIn("guard let selected = account else { return Result(accounts: accounts, code: nil",
                       reader)
-        hardware_doc = read(ROOT / "docs/ios-hardware.md")
-        self.assertIn("lists credentials without calculating codes", hardware_doc)
 
     def test_the_dialog_still_renders_a_code_cell_per_row(self):
         # The shared dialog has always had a nullable code per row; the fix is that it now receives

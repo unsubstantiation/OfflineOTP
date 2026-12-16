@@ -12,14 +12,8 @@ logic and Compose Multiplatform UI. The iOS engine/host conversion is still in p
 - **Desktop:** Compose/JVM; Debian and Windows artifacts target x86-64, macOS targets ARM64.
 - **iOS:** iOS 17 deployment minimum; shared Compose UI with remaining Swift production
   dependencies. Only a thin YubiKit SDK bridge is intended to remain in Swift.
-- **Validation:** recent Android CI failed compilation; Debian/Windows packaging also
-  failed, and Swift CodeQL could not acquire a hosted runner. Subsequent source and
-  diagnostic changes have not been validated by a successful platform run. Historical
-  passes do not certify the current revision.
 
-See the [documentation index](docs/README.md), [current migration status](docs/shared-ui-migration-status.md)
-and [iOS cutover inventory](docs/ios-kotlin-cutover.md). Do not run two clients against
-one active vault. Keep a tested backup before upgrading or migrating.
+Do not run two clients against one active vault. Keep a tested backup before upgrading or migrating.
 
 ## Features
 
@@ -50,8 +44,6 @@ login credentials through the relevant import action. CSV and QR exports can con
 plaintext secrets: transfer them privately and remove temporary copies when no longer needed.
 SSHBoss import takes sessions and SSH keys only, not host trust or application settings.
 Its existing credential exporter does not write the current SSHBoss backup format.
-See [SSHBoss interoperability](docs/sshboss-key-session-interchange.md) and
-[email compatibility](docs/email-parity-audit.md).
 
 ### Email accounts (FairEmail)
 
@@ -80,10 +72,6 @@ counters on different copies advance independently. Hardware-held accounts are n
 vault backups. Test recovery before uninstalling, clearing data or changing signing keys.
 Use a strong recovery passphrase: stolen encrypted files permit offline guessing.
 
-Details: [portable vault format](docs/portable-vault-container.md),
-[backup/restore](docs/full-backup-restore.md), [automatic backups](docs/automatic-backups.md),
-and [security boundaries](docs/vault-security-hardening.md).
-
 ## Hardware keys
 
 Compatible OATH keys support account access/provisioning; compatible FIDO2 PRF keys
@@ -91,10 +79,6 @@ can provide an **alternative**, not a mandatory second factor, to password unloc
 NFC and USB-C are separate transport capabilities; protocol/firmware support must also match.
 The Nitrokey Pro native OTP protocol is not implemented. Copying an app account to a key
 sends its seed to that key, and app/key HOTP counters then advance independently.
-
-Earlier non-iOS verification is user-reported; it does not extend to this dependency refresh
-or to later source edits, and iOS physical-key checks remain pending.
-See [iOS hardware](docs/ios-hardware.md) for SDK and transport limitations.
 
 ## Build and run
 
@@ -120,7 +104,6 @@ Use `-Dofflineotp.home=<folder>` or `OFFLINEOTP_HOME` for a different writable l
 See [desktop packaging](scripts/packaging/README.md).
 
 Build iOS on macOS with Xcode/Swift 6.2+, following [ios/README.md](ios/README.md).
-The [iOS contract](docs/ios-client-plan.md) distinguishes portable formats from legacy files.
 
 ## Tests and workflows
 
@@ -136,16 +119,14 @@ python3 scripts/check_shared_boundaries.py
 
 Python tests require PyYAML. [Sandbox checks](scripts/kotlin-sandbox/README.md) use
 substitute dependencies; they do not prove Compose rendering or native integration.
-Generate the dependency inventory with `./gradlew writeDependencyInventory`.
 
-GitHub Actions builds platform artifacts, not releases. Android/Windows/Debian have
-push and manual triggers; macOS, iOS and the separate desktop validation workflow are
-manual. iOS delivery and simulator validation are separate workflows.
-Android signed release APKs require configured signing and the permitted branch;
-missing credentials do not produce a replacement debug release. The manual Android
-device gate selects cases across the F-Droid (API 28) and Play (API 36)
-flavors; inspect `.github/workflows/android.yml` for the selection, not a historical
-case count. It is not the full device suite.
+GitHub Actions builds platform artifacts, not releases. Android, Windows and Debian
+build on pushes to `master` and can be dispatched manually; macOS and iOS builds are
+manually dispatched. Android signed release APKs require configured signing and the
+permitted branch; missing credentials do not produce a replacement debug release.
+A manual Android dispatch can run the Compose/instrumentation matrix across F-Droid
+(API 28) and Play (API 36), or select the backup-only emulator suite with `backup-only`.
+The iOS build produces an unsigned device IPA and does not run simulator tests.
 
 Artifacts use the displayed build version in their lowercase filenames:
 
@@ -160,15 +141,6 @@ Each desktop ZIP is published with a `SHA256SUMS.txt` containing its versioned
 filename. Debian ZIPs preserve Unix executable permissions and symlinks; extract
 with a tool that preserves these attributes. Each file is a direct download,
 without an additional outer archive.
-
-The iOS delivery workflow builds/packages only the Release device app. Simulator
-compilation, shared Kotlin/Native tests and the complete app XCTest target live in
-the separate manual **iOS simulator validation** workflow. A successful delivery
-is not integration-test, physical-device, signature-trust or App Store acceptance.
-
-See [release signing](docs/release-signing.md) and
-[release checklist](docs/shared-migration-release.md). Signing/distribution for iOS
-remains separate; macOS CI uses ad-hoc signing, not Developer ID notarization.
 
 ## Versioning
 

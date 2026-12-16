@@ -16,8 +16,6 @@ value verbatim. This guard holds that line.
   own name for it is the one that is defined.
 * **Placeholders survive.** A translated value must keep exactly the format handles its English has.
 
-The 348 words this cannot reach are recorded in
-`docs/incomplete-feature-audit-2026-11-20-second-pass.md`; they need a translator, not a copy.
 """
 
 import functools

@@ -1122,8 +1122,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
      * The pages drawn over the frame, top-most first.
      *
      * This list is the frame's page stack. A page that joins it is opened by its own host and closed
-     * here; nothing else in this activity needs to know which page is up. The two pages still shown
-     * as activities are listed in `docs/android-page-overlay-plan.md` with what each needs first.
+     * here; nothing else in this activity needs to know which page is up. Settings and backup
+     * flows remain separate activities.
      */
     private fun openPages(): List<VaultPageHost> = listOfNotNull(aboutPageHost, hardwarePageHost)
 

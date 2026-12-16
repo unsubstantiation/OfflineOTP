@@ -2,9 +2,6 @@
 
 Compose is the only desktop UI. `:desktop` supplies JVM engine/AWT services;
 `:desktop-compose` supplies the launcher and app image.
-Recent Debian/Windows app-image builds failed; pending fixes require new platform
-validation. Earlier non-iOS build passes do not extend to this dependency refresh.
-See [current status](../../docs/shared-ui-migration-status.md).
 
 ## Outputs and requirements
 
@@ -26,8 +23,7 @@ Gradle configuration. Dependencies resolve from configured repositories; no Rust
 
 The Windows/Debian workflows produce x86-64 images; macOS produces ARM64. They
 upload artifacts, not GitHub releases. Each desktop ZIP and its `SHA256SUMS.txt` are direct downloads, without an outer
-artifact archive. Debian extraction must preserve executable bits and symlinks. Only the separate manual
-validation workflow runs the broader desktop test matrix.
+artifact archive. Debian extraction must preserve executable bits and symlinks.
 
 ## Fresh install failures
 
@@ -107,16 +103,23 @@ Device-bound convenience grants are not a substitute for the recovery password.
 
 ## Reproducibility and checks
 
+Run the desktop reproducibility check on a host with JDK 17 and network access:
+
 ```sh
 REQUIRE_NATIVE_PACKAGE=1 scripts/packaging/verify-desktop-build.sh
 ```
 
-Run this on the equipped Linux release host. It compares two independent `distZip`
-builds with separate Gradle homes and requires jpackage when the flag is set.
-Without the flag, a missing jpackage toolchain skips the native smoke check.
-This script does not launch the GUI or certify Windows/macOS package behavior.
+It builds `:desktop-compose:distZip` twice from independent source copies and Gradle
+homes, with one shared `SOURCE_DATE_EPOCH`, and requires byte-identical archives. With
+`REQUIRE_NATIVE_PACKAGE=1`, the check also requires `jpackage` and runs the native
+app-image smoke test; without it, a missing `jpackage` only skips that smoke test. It
+does not launch the GUI or certify Windows/macOS behavior.
 
-`scripts/kotlin-sandbox/compile-desktop.sh` and Python packaging guards provide headless/stub and source
-coverage, not native package execution. `scripts/ci/desktop-ci.sh` combines broader
-local gates with a real Gradle distribution build. See the
-[release checklist](../../docs/shared-migration-release.md) for candidate evidence.
+The root Gradle build keeps `writeDependencyInventory` available. It records resolved
+graph edges and external artifact hashes in `build/reports/dependency-inventory.txt`;
+it is provenance, not a dependency lockfile. `scripts/verify_reproducible_build.sh`
+uses the same inventory while comparing independent Android release builds.
+
+`scripts/kotlin-sandbox/compile-desktop.sh` and the Python packaging guards provide
+headless/source coverage, not native package execution. `scripts/ci/desktop-ci.sh`
+combines those local gates with a real Gradle distribution build.

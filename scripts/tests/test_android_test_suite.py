@@ -1,15 +1,4 @@
-"""Guards for the instrumentation suite (app/src/androidTest + its compile check).
-
-The instrumentation sources only run on a device or emulator; this file pins the parts
-that must hold in every checkout without one:
-
-* ``ApplicationTest.kt`` exists at exactly the path docs/language-security-assessment.md links
-  to, with the byte-exact entry-document vector and RFC vectors the doc describes,
-* the vault round-trip test is assumption-guarded and wipes the vault it creates,
-* the suite compiles in the no-SDK environment (scripts/kotlin-sandbox/compile-android-tests.sh
-  reads its source list from run.sh, so it cannot drift from the sandbox check), and
-* the androidx.test compile stubs never shadow a production class.
-"""
+"""Guard the Android instrumentation sources and their no-SDK compile check."""
 import os
 import re
 import unittest
@@ -22,9 +11,7 @@ COMPILE_SCRIPT = ROOT / "scripts/kotlin-sandbox/compile-android-tests.sh"
 TEST_STUBS = ROOT / "scripts/kotlin-sandbox/stubs-android-test"
 BUILD_GRADLE = ROOT / "app/build.gradle"
 
-# The exact stored document the byte-exact testEntry vector compares (see docs/
-# kotlin-extracted-helpers.md: "compares that string exactly, so an ordering or naming change
-# fails there").
+# The exact stored document the byte-exact testEntry vector compares.
 EXPECTED_DOCUMENT = ('{"secret":"JBSWY3DPEHPK3PXP","issuer":"Example","label":"alice",'
                      '"digits":6,"type":"TOTP","algorithm":"SHA1","thumbnail":"Default",'
                      '"last_used":0,"used_frequency":0,"period":30}')
@@ -46,9 +33,8 @@ class AndroidTestSuiteStructureTest(unittest.TestCase):
         for path in (TEST_STUBS / "androidx/compose").rglob("*.kt"):
             self.assertIn('error("device-only compile stub")', path.read_text())
 
-    def test_application_test_exists_at_the_documented_path(self):
-        self.assertTrue(APPLICATION_TEST.is_file(),
-                        "docs/language-security-assessment.md links to this exact path")
+    def test_application_test_exists(self):
+        self.assertTrue(APPLICATION_TEST.is_file())
         text = APPLICATION_TEST.read_text(encoding="utf-8")
         self.assertRegex(text, r"fun testEntry\(")
         # The byte-exact vector: the expectation string must be present, allowing the Kotlin

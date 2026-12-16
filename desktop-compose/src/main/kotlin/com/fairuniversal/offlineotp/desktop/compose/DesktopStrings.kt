@@ -31,7 +31,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultStrings
  *
  * The OS locale is read once per process: the desktop has no in-app language switch, exactly as the
  * phone follows the OS language unless one is chosen (the phone's per-app locale override is an
- * Android capability; see docs/settings-feature-parity-2026-11-20.md for the recorded position).
+ * Android capability).
  */
 internal object DesktopStrings {
     /** The OS locale tag the wording resolves against, e.g. `de` or `pt-BR`. */

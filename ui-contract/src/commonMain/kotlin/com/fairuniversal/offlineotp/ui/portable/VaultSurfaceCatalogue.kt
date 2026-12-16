@@ -98,16 +98,14 @@ object VaultSurfaceCatalogue {
         // The one appearance switch, drawn by the iPhone; the desktop draws the same switch as the
         // tools-row APPEARANCE. The phone keeps its own theme rows (`themeMode`, `blackAuto`,
         // `theme`, under PREFERENCES) by recorded decision — its storage stays
-        // `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto` and the shared switch cannot write
-        // it (docs/settings-feature-parity-2026-11-20.md, `theme`).
+        // `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto`; the shared switch cannot write it.
         row("appearance", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.IOS)),
         // The per-app language override (`pref_lang`), the same key and value list on every build
         // that draws the row. Windows draws the same feature as the tools-row LANGUAGE; the row
         // itself is phone-only because the desktop reaches these rows through the tools inventory.
         row("language", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.ANDROID)),
         // The phone's own theme controls, drawn beside the shared `appearance` switch rather than
-        // inside it: their storage is `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto`, which
-        // stays its own by recorded decision (docs/settings-feature-parity-2026-11-20.md, `theme`).
+        // inside it: they use `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto`.
         // The desktop and the iPhone draw the shared switch instead, which is why these are not ALL.
         row("themeMode", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.ANDROID)),
         row("blackAuto", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.ANDROID)),

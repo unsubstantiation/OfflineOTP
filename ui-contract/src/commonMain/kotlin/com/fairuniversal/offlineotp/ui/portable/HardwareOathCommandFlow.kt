@@ -5,6 +5,13 @@ interface HardwareCommandAuthority {
     fun authorized(): Boolean
 }
 
+/** Common fail-closed check shared by hardware form owners. */
+object HardwareCommandAdmission {
+    fun current(port: HardwareCommandAuthority, expectedGeneration: Long): Boolean = try {
+        port.authorized() && port.generation() == expectedGeneration
+    } catch (_: Exception) { false }
+}
+
 class HardwareCommandCompletion(val accepted: Boolean, val clearAccounts: Boolean, val message: String?,
                                 val publishCode: Boolean = false)
 
@@ -24,9 +31,8 @@ class HardwareOathCommandFlow(private val generation: Long) {
         private set
     val retireAccounts: Boolean get() = busy && operation != HardwareOathOperation.READ
 
-    private fun live(port: HardwareCommandAuthority): Boolean = try {
-        port.authorized() && port.generation() == generation && !closed
-    } catch (_: Exception) { false }
+    private fun live(port: HardwareCommandAuthority): Boolean =
+        HardwareCommandAdmission.current(port, generation) && !closed
 
     fun begin(port: HardwareCommandAuthority, operation: HardwareOathOperation, counterBased: Boolean,
               counterConsent: Boolean, passwordLength: Int): Long {

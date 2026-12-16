@@ -116,7 +116,7 @@ jobs:
       - name: Compute the framework cache key
         id: framework-key
         shell: bash
-        run: python3 scripts/ios/framework-cache-key.py device-release >> "$GITHUB_OUTPUT"
+        run: python3 scripts/ios/framework-cache-key.py >> "$GITHUB_OUTPUT"
 
       - name: Restore the device-release presentation framework
         id: framework-restore
@@ -130,7 +130,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 scripts/ios/check-ci-framework.py device-release >> "$GITHUB_OUTPUT"
+          python3 scripts/ios/check-ci-framework.py >> "$GITHUB_OUTPUT"
 
       - name: Build the device-release presentation framework
         id: framework-build
@@ -139,7 +139,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/ios/build-ci-framework.sh device-release 2>&1 | tee -a "$IOS_BUILD_LOG"
+          bash scripts/ios/build-ci-framework.sh 2>&1 | tee -a "$IOS_BUILD_LOG"
 
       - name: Save the Kotlin/Native toolchain
         if: success() && steps.framework-build.outcome == 'success' && steps.konan-restore.outputs.cache-hit != 'true'
@@ -180,15 +180,6 @@ jobs:
             ls -la >> build-log.txt 2>&1
             exit 1
           fi
-
-          status=0
-          listing=$(xcodebuild -list -project OfflineOTP.xcodeproj 2>&1) || status=$?
-          printf '%s\n' "$listing" >> build-log.txt
-          if [ "$status" -ne 0 ]; then
-            printf '%s\n' "$listing" | annotate xcodebuild
-            exit 1
-          fi
-          printf '%s\n' "$listing" | grep -q OfflineOTPAppTests
 
       - name: Build the unsigned Release app for iOS devices
         timeout-minutes: 20

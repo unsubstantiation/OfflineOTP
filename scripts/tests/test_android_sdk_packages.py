@@ -28,11 +28,9 @@ class AndroidSdkPackagesTest(unittest.TestCase):
                         self.assertNotIn('continue-on-error', step)
                         counts[path.name] = counts.get(path.name, 0) + 1
         self.assertEqual({
-            'android.yml': 4,  # debug-build, compose-validation, backup-validation, sign-release
-            'compose-desktop-validation.yml': 1,
+            'android.yml': 4,  # debug, compose validation, backup validation, sign-release
             'debian.yml': 1,
             'ios.yml': 1,
-            'ios-simulator.yml': 1,
             'macos.yml': 1,
             'windows.yml': 1,
         }, counts)

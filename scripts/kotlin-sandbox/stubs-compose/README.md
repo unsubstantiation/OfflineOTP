@@ -28,11 +28,9 @@ Core Image rendering, CGImage ownership or QR decoding. Some service stubs throw
 if executed; none validates Swift export names, native ownership or Apple ABI.
 
 The date stub exposes `timeIntervalSince1970` as an extension property; Core Image
-exposes `CIContext.createCGImage` as an extension function. Both require explicit
-production imports, matching category bindings missed by earlier stubs. Vision has
-no compatible Core Image overload: production renders CI-backed input to CGImage. These shapes guard the
-[reported metadata errors](../../../docs/ios-kotlin-cutover.md#metadata-compilation-follow-up),
+exposes `CIContext.createCGImage` as an extension function. Production imports must
+match the published extension APIs. Vision has no compatible Core Image overload,
+so production renders CI-backed input to CGImage. These stubs check call shapes,
 not the completeness of the Apple bindings.
 
-See [sandbox limits](../README.md) and
-[native validation](../../../docs/shared-ui-native-validation.md).
+See [sandbox limits](../README.md).

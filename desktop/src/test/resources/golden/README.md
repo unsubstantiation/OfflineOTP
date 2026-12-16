@@ -67,7 +67,7 @@ not real hardware credentials. The deterministic independent generator is
 JVM `HardwareUnlockEnvelopeContractTest` checks exact seal/open bytes and tampering; Swift
 `HardwareUnlockEnvelopeTests` uses the same vectors. Added Swift tests still require macOS execution.
 These vectors are not native transport verification. The iOS PRF source route now uses the official
-successor SDK; its Xcode and physical-key acceptance remain pending (see [iOS hardware](../../../../../docs/ios-hardware.md)).
+successor SDK; its Xcode and physical-key acceptance remain pending.
 
 ## Local credential and entry-extension contracts
 
@@ -89,5 +89,4 @@ normalization/default semantics match Swift. Swift consumers have not been execu
 bounds which must be parsed without deriving keys. Regenerate with
 `python3 scripts/fixtures/generate-vault-protocol.py`; `--check` verifies reproducibility.
 The same corpus is consumed by desktop/shared-domain tests, Android instrumentation sources and
-Xcode app bridge tests. Existing encrypted vectors remain unchanged. See the [protocol contract](../../../../../docs/portable-vault-protocol.md) for
-native validation gates.
+Xcode app bridge tests. Existing encrypted vectors remain unchanged.

@@ -44,6 +44,7 @@ import com.fairuniversal.offlineotp.Utilities.LocaleContextHelper
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.ui.host.ScannerComposeView
+import com.fairuniversal.offlineotp.ui.portable.QrCaptureLifecycle
 
 /** Raw camera/decoder effect. All application controls and layout belong to common Compose.
  * Never save the preview, decoded payload or a pending result in instance state.
@@ -52,8 +53,7 @@ open class SecureCaptureActivity : AppCompatActivity() {
     private var scanner: BarcodeView? = null
     private var content: ScannerComposeView? = null
     private var foreground = false
-    private var completed = false
-    private var failed = false
+    private val lifecycle = QrCaptureLifecycle()
     private var epoch = 0L
 
     override fun attachBaseContext(newBase: Context) {
@@ -70,6 +70,7 @@ open class SecureCaptureActivity : AppCompatActivity() {
         Tools.setSecure(getWindow(), true)
         super.onCreate(savedInstanceState)
         setResult(RESULT_CANCELED)
+        lifecycle.begin()
         hideSystemBars()
         val preview = BarcodeView(this)
         preview.setDecoderFactory(DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE)))
@@ -79,7 +80,7 @@ open class SecureCaptureActivity : AppCompatActivity() {
             override fun previewStopped() {}
             override fun cameraClosed() {}
             override fun cameraError(error: Exception) {
-                if (foreground && !completed && !isFinishing()) failCapture()
+                if (foreground && !lifecycle.closed && !isFinishing()) failCapture()
             }
         })
         scanner = preview
@@ -112,7 +113,7 @@ open class SecureCaptureActivity : AppCompatActivity() {
             return
         }
         foreground = true
-        if (completed || failed) return
+        if (lifecycle.closed) return
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             startCapture()
         } else {
@@ -122,22 +123,23 @@ open class SecureCaptureActivity : AppCompatActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != CAMERA_PERMISSION || completed || isFinishing()) return
+        if (requestCode != CAMERA_PERMISSION || lifecycle.closed || isFinishing()) return
         if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED) failCapture()
         // Permission callbacks may arrive before onResume. That hook starts the camera in that case.
-        else if (foreground && !failed) startCapture()
+        else if (foreground) startCapture()
     }
 
     private fun startCapture() {
-        if (!foreground || completed || failed || isFinishing()) return
+        if (!foreground || lifecycle.closed || isFinishing()) return
         val preview = scanner ?: return
+        if (!lifecycle.beginScanning()) return
         val ticket = ++epoch
         preview.decodeSingle(object : BarcodeCallback {
             override fun barcodeResult(result: BarcodeResult) {
-                if (!foreground || completed || failed || ticket != epoch || isFinishing()) return
+                if (!foreground || lifecycle.closed || ticket != epoch || isFinishing()) return
                 val payload = result.text ?: return
                 if (payload.isEmpty()) return
-                completed = true
+                if (!lifecycle.finish()) return
                 epoch++
                 preview.stopDecoding()
                 preview.pause()
@@ -156,8 +158,7 @@ open class SecureCaptureActivity : AppCompatActivity() {
     }
 
     private fun failCapture() {
-        if (completed || isFinishing()) return
-        failed = true
+        if (isFinishing() || !lifecycle.finish()) return
         epoch++
         scanner?.stopDecoding()
         scanner?.pause()
@@ -165,8 +166,8 @@ open class SecureCaptureActivity : AppCompatActivity() {
     }
 
     private fun cancelCapture() {
-        if (completed) return
-        completed = true
+        if (isFinishing()) return
+        lifecycle.cancel()
         epoch++
         scanner?.stopDecoding()
         scanner?.pause()
@@ -176,6 +177,7 @@ open class SecureCaptureActivity : AppCompatActivity() {
 
     public override fun onPause() {
         foreground = false
+        lifecycle.pauseScanning()
         epoch++
         Tools.setSecure(getWindow(), true)
         scanner?.stopDecoding()
@@ -184,7 +186,7 @@ open class SecureCaptureActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        completed = true
+        lifecycle.cancel()
         epoch++
         scanner?.stopDecoding()
         scanner?.pause()

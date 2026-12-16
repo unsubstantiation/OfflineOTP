@@ -228,8 +228,7 @@ object EmailMaterial {
      * M66B/FairEmail commit 13403d91902ded9ee4c586ceb602e2332c469373). The file has no
      * authentication tag, so neither a padding check nor JSON validation makes it authenticated
      * encryption. Keep the exception local to this cipher factory; version 1 uses AES-GCM and
-     * OfflineOTP's own vault/backups never use this legacy construction. See
-     * docs/vault-security-hardening.md#fairemail-backup-compatibility-exception.
+     * OfflineOTP's own vault/backups never use this legacy construction.
      */
     private fun legacyFairEmailCipher(): Cipher {
         // codeql[java/weak-cryptographic-algorithm] -- Required by FairEmail's v0 wire format; this is a documented compatibility exception, not an approved construction for new data.

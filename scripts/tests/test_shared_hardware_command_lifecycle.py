@@ -35,7 +35,7 @@ class SharedHardwareCommandLifecycleTest(unittest.TestCase):
         owner = (PORTABLE / 'HardwareOathCommandFlow.kt').read_text()
         begin = owner.split('fun begin(', 1)[1].split('fun complete(', 1)[0]
         self.assertLess(begin.index('checking = true'), begin.index('live(port)'))
-        for marker in ('ticket != serial', 'port.generation() == generation',
+        for marker in ('ticket != serial', 'HardwareCommandAdmission.current(port, generation)',
                        'HardwareOathOperationPolicy.admitted(', 'HardwareOperationPresentation.interruption('):
             self.assertIn(marker, owner)
         self.assertNotIn('import java.', owner)
@@ -63,8 +63,8 @@ class SharedHardwareCommandLifecycleTest(unittest.TestCase):
         common = (PORTABLE / 'HardwareEnrollmentFlow.kt').read_text()
         complete = common.split('fun complete(ticket:', 1)[1].split('fun fail(', 1)[0]
         self.assertIn('port: HardwareCommandAuthority', complete)
-        self.assertIn('port.authorized() && port.generation() == completionGeneration && !closed', complete)
-        self.assertLess(complete.index('checking = true'), complete.index('port.authorized()'))
+        self.assertIn('HardwareCommandAdmission.current(port, completionGeneration) && !closed', complete)
+        self.assertLess(complete.index('checking = true'), complete.index('HardwareCommandAdmission.current'))
         self.assertNotIn('status = Status.', desktop)
         foundation = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareSurface.kt').read_text()
         self.assertIn('typealias HardwareEnrollmentPhase = com.fairuniversal.offlineotp.ui.portable.HardwareEnrollmentStage', foundation)
@@ -75,6 +75,8 @@ class SharedHardwareCommandLifecycleTest(unittest.TestCase):
         android = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareKeyActivity.kt').read_text()
         for host in (desktop, apple, android):
             self.assertIn('HardwareSeedCopyFlow(', host)
+        seed_flow = (PORTABLE / 'HardwareSeedCopyFlow.kt').read_text()
+        self.assertIn('HardwareCommandAdmission.current(port, generation)', seed_flow)
         for marker in ('request.flow.select(', 'request.flow.beginWrite(', 'request.flow.start(', 'request.flow.complete(', 'request.flow.close('):
             self.assertIn(marker, desktop)
         self.assertNotRegex(desktop, r'request\.status\s*=(?!=)', 'DesktopHardwareCopy assigns the shared phase')

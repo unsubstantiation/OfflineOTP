@@ -44,29 +44,3 @@ class NoOpenPgpVaultBackupTest(unittest.TestCase):
         constants = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt').read_text()
         self.assertNotIn('BACKUP_FILENAME_PGP', constants)
         self.assertNotIn('INTENT_BACKUP_SAVE_DOCUMENT_PGP', constants)
-
-    def test_active_backup_guides_describe_retirement_not_available_pgp_workflows(self):
-        guides = ('docs/automatic-backups.md', 'docs/portable-automatic-backup.md',
-                  'docs/full-backup-restore.md', 'docs/ui-feature-access.md',
-                  'docs/ios-kotlin-cutover.md', 'docs/shared-code-migration.md',
-                  'docs/shared-migration-release.md', 'docs/portable-restore-workflow.md')
-        obsolete = ('password/OpenPGP export choices', 'Both hosts now also expose an **OpenPGP**',
-                    'OpenPGP backups remain a separate restore action',
-                    'A restored signed configuration is paused', 'signing reload',
-                    'Automatic signing uses session-only private credentials',
-                    'including paused\nsession-signing requirements',
-                    'public-recipient uniqueness/size', 'no signing downgrade',
-                    'signing secrets remain session-only', 'successful OpenPGP backup output',
-                    'separately confirmed OpenPGP/import transactions')
-        for guide in guides:
-            text = (ROOT / guide).read_text()
-            for claim in obsolete:
-                self.assertNotIn(claim, text, guide)
-        automatic = (ROOT / 'docs/automatic-backups.md').read_text()
-        for required in ('version-2 OpenPGP', 'rejected visibly', 'explicit forgetting',
-                         'no conversion or migration support', 'left untouched',
-                         'Password-encrypted exports', 'Full saved vault file copies',
-                         'No locked-vault automatic backup'):
-            self.assertIn(required, automatic)
-        shared = (ROOT / 'docs/portable-automatic-backup.md').read_text()
-        self.assertIn('Version-2 OpenPGP configurations are\n  rejected', shared)

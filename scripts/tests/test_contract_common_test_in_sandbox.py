@@ -1,16 +1,10 @@
-"""`ui-contract`'s own tests run here, not only in the one workflow that never got a runner.
+"""Keep `ui-contract` common tests runnable in the dependency-light Kotlin sandbox.
 
-`ui-contract/src/commonTest` is a real test source set: Gradle compiles it for the JVM, Android and both
-iOS targets. Nothing that runs locally reached it — `:ui-contract:desktopTest` is only invoked by the
-Kotlin Native workflow — so `VaultPageBodyTest` failed on master while every gate available here stayed
-green, and the failure surfaced as "There were failing tests" with the report as an artifact nobody could
-download.
-
-`scripts/kotlin-sandbox/run.sh` compiles and runs that source set against
-`scripts/kotlin-sandbox/contract-tests/` — a deliberate subset of `kotlin.test` and a reflection runner,
-because the sandbox has neither Gradle nor JUnit. This guard keeps the wiring in place and keeps the
-subset honest: a test that asks for an assertion the sandbox does not provide fails to compile here, which
-is the signal to add it deliberately rather than discover it in CI.
+Gradle shares `ui-contract/src/commonTest` across JVM, Android and iOS targets. The
+sandbox compiles and runs that source set without Gradle or JUnit, using a deliberate
+subset of `kotlin.test` and a reflection runner. This guard keeps the directory wired
+and the subset honest: a test that uses an unavailable assertion must fail to compile
+until the sandbox supports it deliberately.
 """
 
 import re

@@ -32,7 +32,6 @@ DESKTOP_OATH = DESKTOP_CONTROL / "DesktopHardwareOath.kt"
 DESKTOP_COPY = DESKTOP_CONTROL / "DesktopHardwareCopy.kt"
 DESKTOP_EMAIL = DESKTOP_CONTROL / "DesktopEmailExport.kt"
 DESKTOP_THUNDERBIRD = DESKTOP_CONTROL / "DesktopThunderbirdExport.kt"
-INVENTORY = ROOT / "docs/ios-swift-kit-inventory.md"
 PINNED = ROOT / "scripts/tests/test_compose_ui_module.py"
 
 
@@ -155,14 +154,6 @@ class AccountNameGuardTest(unittest.TestCase):
                       self.rule)
         pinned = (ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/AccountNameTest.kt").read_text(encoding="utf-8")
         self.assertIn("fun aHostThatCannotPassTheDefaultBoundGetsTheSameRule()", pinned)
-
-    def test_the_inventory_records_no_host_side_copy(self):
-        inventory = INVENTORY.read_text()
-        self.assertIn("AccountName", inventory)
-        self.assertIn("ComposeVaultHost.swift", inventory)
-        self.assertIn("hardwareCopyName", inventory)
-        self.assertIn("None remain", inventory)
-        self.assertNotIn("`ComposeVaultHost.swift` does **not**", inventory)
 
 
 if __name__ == "__main__":
