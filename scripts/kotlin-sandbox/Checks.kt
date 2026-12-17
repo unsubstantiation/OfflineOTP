@@ -11451,6 +11451,52 @@ fun main() {
             !closed.showSort, { "the controls-hidden vault kept a region" })
     }
 
+    check("a fatal trace is kept under the app's own crash directory and never raises") {
+        val directory = java.nio.file.Files.createTempDirectory("offlineotp-crash-guard").toFile()
+        val clipboard = android.content.ClipboardManager()
+        val context = object : android.content.Context() {
+            override fun getFilesDir(): java.io.File = directory
+            override fun getSystemService(name: String): Any? =
+                if (name == android.content.Context.CLIPBOARD_SERVICE) clipboard else null
+        }
+        val crash = IllegalStateException("vault closed during handoff")
+
+        val text = com.fairuniversal.offlineotp.Utilities.CrashGuard.record(context, crash, "biometric unlock")
+        expect(text.startsWith("biometric unlock\n"), { "the trace lost the path that produced it" })
+        expect(text.contains("IllegalStateException: vault closed during handoff"),
+            { "the trace lost the exception the process died of" })
+        expect(text.lines().size >= 3, { "the trace carries no frames" })
+        val stored = java.io.File(java.io.File(directory, "crash"), "last-crash.txt")
+        expect(stored.isFile && stored.readText() == text, { "the trace was not stored privately" })
+        // A handled error keeps the app running: the person's clipboard is not touched behind them.
+        expect(clipboard.primaryClip == null, { "a handled error reached the clipboard" })
+
+        // The fatal path is the one that needs a report the person can paste.
+        com.fairuniversal.offlineotp.Utilities.CrashGuard.record(context, crash, "uncaught", clipboard = true)
+        expect(clipboard.primaryClip != null, { "the fatal path left no report to paste" })
+        expect(clipboard.primaryClip?.getItemAt(0)?.text.toString().contains("uncaught"),
+            { "the clipboard did not carry the trace" })
+
+        // Storage that refuses the write must not turn a crash report into a second crash.
+        val refusing = object : android.content.Context() {
+            override fun getFilesDir(): java.io.File = throw SecurityException("no storage")
+            override fun getSystemService(name: String): Any? = null
+        }
+        val still = com.fairuniversal.offlineotp.Utilities.CrashGuard.record(refusing, crash, "uncaught", clipboard = true)
+        expect(still.contains("uncaught"), { "a refused directory lost the trace in memory" })
+        stored.delete()
+    }
+
+    check("a crash report is bounded and carries no vault content of its own") {
+        val long = IllegalStateException("x".repeat(20_000))
+        val text = com.fairuniversal.offlineotp.Utilities.CrashGuard.describe(long, "uncaught")
+        expect(text.length <= 10_000, { "one report grew past a pasteable size: ${text.length}" })
+        expect(text.startsWith("uncaught\n"), { "the report lost its origin" })
+        // Only the throwable reaches the report: the guard adds no entry, key or file content.
+        expect(com.fairuniversal.offlineotp.Utilities.CrashGuard.describe(long, "src") ==
+            ("src\n" + long.stackTraceToString()).take(10_000), { "the report gained content of its own" })
+    }
+
     if (failures == 0) {
         println("\nAll sandbox checks passed.")
     } else {

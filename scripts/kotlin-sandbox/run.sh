@@ -274,6 +274,7 @@ APP_SOURCES=(
     "$KOTLIN_APP/Utilities/BiometricKeyStore.kt"
     "$KOTLIN_APP/Utilities/PasswordBiometricEnrollment.kt"
     "$KOTLIN_APP/Utilities/ClipboardLease.kt"
+    "$KOTLIN_APP/Utilities/CrashGuard.kt"
     "$KOTLIN_APP/Utilities/DatabaseHelper.kt"
     "$KOTLIN_APP/Utilities/DimensionConverter.kt"
     "$KOTLIN_APP/Utilities/EditorActionHelper.kt"
