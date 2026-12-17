@@ -60,6 +60,13 @@ fun StartupPresentationContent(presentation: StartupPresentation) {
 /** Sole selector/caller of the common first-run wizard and locked-vault screen. */
 @Composable
 fun StartupSurfaceContent(surface: StartupSurface) {
+    com.fairuniversal.offlineotp.ui.vault.OfflineOtpApp(
+        com.fairuniversal.offlineotp.ui.vault.AppDestination.Locked(surface)
+    )
+}
+
+@Composable
+internal fun StartupBody(surface: StartupSurface) {
     when (surface) {
         is StartupSurface.Setup -> SharedSetupWizardScreen(
             state = surface.state, strings = surface.strings, chrome = surface.chrome,

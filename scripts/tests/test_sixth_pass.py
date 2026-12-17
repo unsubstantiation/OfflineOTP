@@ -81,7 +81,7 @@ class QrContractTest(unittest.TestCase):
 class AppearanceResolutionTest(unittest.TestCase):
     def test_the_desktop_resolves_the_stored_appearance_through_the_shared_mapper(self):
         source = read("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt")
-        self.assertEqual(3, source.count("forestAppearanceFrom(controller.savedTheme())"),
+        self.assertEqual(3, source.count("applyStored(controller.savedTheme(), controller.savedThemeBlackAuto())"),
                          "one call site per appearance decision: boot, preferences import and the "
                          "settings snapshot's appearance detail")
         self.assertNotIn("ForestAppearance.Dark", source,
@@ -94,9 +94,10 @@ class AppearanceResolutionTest(unittest.TestCase):
 
     def test_the_iphone_maps_the_stored_value_onto_all_four_appearances(self):
         swift = read("ios/App/Sources/VaultStore.swift")
-        for appearance in (".light", ".dark", ".black", ".system"):
-            self.assertIn(appearance, swift, f"applySharedAppearance lost {appearance}")
-        self.assertIn("applySharedAppearance(", swift)
+        self.assertIn("ForestThemeState.shared.applyStored(theme: theme, blackAuto: blackAuto)", swift)
+        common = read("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt")
+        self.assertIn("appearance = forestAppearanceFrom(theme)", common)
+        self.assertIn("blackInAuto = blackAuto", common)
 
 
 class DeadWeightTest(unittest.TestCase):

@@ -89,6 +89,13 @@ object Assert {
     }
 
     @JvmStatic
+    fun assertEquals(expected: Float, actual: Float, delta: Float) {
+        if (expected.compareTo(actual) != 0 && !(kotlin.math.abs(expected - actual) <= delta)) {
+            failNotEquals(expected, actual)
+        }
+    }
+
+    @JvmStatic
     fun assertEquals(expected: Int, actual: Int) {
         if (expected != actual) failNotEquals(expected, actual)
     }

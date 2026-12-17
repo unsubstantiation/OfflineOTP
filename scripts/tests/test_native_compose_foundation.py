@@ -413,7 +413,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
             'SharedCardLayoutDialog(',
             'SharedEmailDetailsDialog(',
             'SharedThumbnailPickerDialog(',
-            'SharedVaultToolsScreen(',
+            'VaultWorkspacePage(',
             'PasswordExportDialog(',
         ):
             self.assertIn(shared_call, vc)
@@ -578,7 +578,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         # Settings and backups are the shared page here too, not a sheet that redrew their rows.
         self.assertNotIn('SharedVaultToolsDialog(', ios_vc)
         self.assertIn('PortableSurfaceStack()', ios_vc)
-        self.assertIn('SharedVaultToolsScreen(', ios_vc)
+        self.assertIn('VaultWorkspacePage(', ios_vc)
         self.assertIn('onSwitchToUriImport = { onAction("switchToUriImport") }', ios_vc)
         self.assertIn("onSwitchToUriImport = if (surface.switchesEnabled) surface.onSwitchToUriImport else null", ios_vc)
         self.assertIn("strings.storageDetail", ios_vc)
@@ -620,8 +620,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         portable = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt').read_text(encoding='utf-8')
         for prop in ('val cardVerticalPaddingDp: Int', 'val codeBelowIdentity: Boolean',
                      'val truncatedLabelMaxLines: Int', 'val thumbnailSizeDp: Float',
-                     'enum class PortableLabelDisplay', 'val labelDisplayName: String = "TRUNCATE"',
-                     'val showThumbnails: Boolean = true',
+                     'enum class PortableLabelDisplay', 'val labelDisplayName: String = PortableCardDisplayDefaults.labelDisplay.name',
+                     'val showThumbnails: Boolean = PortableCardDisplayDefaults.showThumbnails',
                      'val periodSeconds: Int = OtpTiming.PERIOD_SECONDS', 'val showCountdown: Boolean = true',
                      'val counterLabel: String = ""', 'val isEmail: Boolean = false'):
             self.assertIn(prop, portable)
@@ -735,8 +735,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('store.relockOnBackground', app_root)
 
         compose_main = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text(encoding='utf-8')
-        self.assertIn('showAboutPage = true', compose_main)
-        self.assertIn('SettingsSurfaceContent(SettingsSurface.AboutPage(', compose_main)
+        self.assertIn('pageNavigation.openAbout()', compose_main)
+        self.assertIn('about = { back -> SettingsSurface.AboutPage(', compose_main)
         self.assertIn('windowIconified', compose_main)
         self.assertIn('toggleBackupTimestamp', compose_main)
 

@@ -347,7 +347,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             hideGlobalTimeout: store.hideGlobalTimeout,
             customThumbnailSizeDp: Int32(store.thumbnailSizeDp),
             focusSearchOnStart: store.focusSearchOnStart,
-            toolGroups: settingsSurfaces.toolGroups(state: settingsSnapshot(), appendDateTime: store.backupAppendDateTime),
+            toolGroups: settingsSurfaces.toolGroups(state: settingsSnapshot(), appendDateTime: store.backupAppendDateTime, locale: Locale.preferredLanguages.first),
             strings: wording.surface.emptyState)
     }
 

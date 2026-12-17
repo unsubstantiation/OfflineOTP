@@ -112,9 +112,8 @@ class SharedThumbnailPickerWiringTest(unittest.TestCase):
     def test_the_host_view_passes_one_value_to_all_of_them(self):
         host = HOST_VIEW.read_text(encoding="utf-8")
         self.assertIn("private val pickerStrings: SharedThumbnailPickerStrings", host)
-        # Four forms plus the password-creation form, which drew the picker with the shared English
-        # defaults until `test_android_strings_handoff.py` named it.
-        self.assertEqual(5, host.count("pickerStrings = pickerStrings"))
+        # Manual, password and email all forward localized picker strings in create and edit mode.
+        self.assertEqual(6, host.count("pickerStrings = pickerStrings"))
         self.assertIn("pickerStrings = AndroidSharedThumbnailPickerStrings.of(this)",
                       ACTIVITY)
 

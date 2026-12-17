@@ -188,3 +188,18 @@ and Artificial Intelligence Restrictions, Version 1.0**. The complete, binding t
 
 This project is a Kotlin update of andOTP for Android 9+, originally copyright (C) 2017-2020
 Jakob Nixdorf and (C) 2015 Bruno Bierbaumer.
+
+### Comparing UI captures
+
+Use synthetic vault data only. Capture the same named PNGs in separate directories
+for each platform, excluding system chrome. Match viewport, pixel density, font
+scale, locale, theme, clock and navigation state. Include empty and populated
+vaults, settings, backups, an editor and the locked screen. With Pillow installed:
+
+```sh
+python3 scripts/compare_ui.py /tmp/android /tmp/desktop /tmp/ios
+```
+
+The comparator fails on missing or extra images, different dimensions or more
+than 1% of pixels differing by over 12 in any RGB channel. Review differences
+before changing thresholds. It does not launch apps or capture screens.

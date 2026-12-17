@@ -25,7 +25,8 @@ class VaultSecondaryPresentation(
     val onBack: () -> Unit,
     val words: VaultSettingsStrings,
     val busy: Boolean = false,
-    val locale: String? = null
+    val locale: String? = null,
+    val warning: String = ""
 ) {
     override fun toString(): String = "VaultSecondaryPresentation(redacted)"
 }
@@ -37,19 +38,39 @@ class VaultSecondaryPresentation(
 class VaultPageNavigation {
     var page by mutableStateOf<VaultSecondaryPage?>(null)
         private set
-    private var epoch = 0L
+    var aboutOpen by mutableStateOf(false)
+        private set
+    private var epoch by mutableStateOf(0L)
     var active by mutableStateOf(true)
         private set
 
     fun open(page: VaultSecondaryPage) {
         if (!active) return
         epoch++
+        aboutOpen = false
         this.page = page
+    }
+
+    /** About replaces, rather than covers, the current page. Back restores its parent. */
+    fun openAbout() {
+        if (!active || aboutOpen) return
+        epoch++
+        aboutOpen = true
+    }
+
+    fun aboutBack(): () -> Unit {
+        val ticket = epoch
+        return {
+            if (active && aboutOpen && epoch == ticket) {
+                epoch++
+                aboutOpen = false
+            }
+        }
     }
 
     /** Lazy projection: no secondary-page rows, wording or callbacks are built at the vault root. */
     fun request(project: (VaultSecondaryPage, () -> Unit) -> VaultSecondaryPresentation?): VaultSecondaryPresentation? {
-        if (!active) return null
+        if (!active || aboutOpen) return null
         val selected = page ?: return null
         val ticket = epoch
         val request = project(selected) {
@@ -58,11 +79,24 @@ class VaultPageNavigation {
                 page = null
             }
         }
-        return request.takeIf { active && epoch == ticket && page == selected }
+        val current = request.takeIf { active && epoch == ticket && page == selected } ?: return null
+        return VaultSecondaryPresentation(
+            body = current.body,
+            groups = current.groups,
+            onSelectTool = { key ->
+                if (active && epoch == ticket && page == selected) current.onSelectTool(key)
+            },
+            onBack = current.onBack,
+            words = current.words,
+            busy = current.busy,
+            locale = current.locale,
+            warning = current.warning
+        )
     }
 
     fun close() {
         active = false
+        aboutOpen = false
         epoch++
         page = null
     }
@@ -74,22 +108,85 @@ class VaultPageNavigation {
 @Composable
 fun VaultWorkspaceContent(
     navigation: VaultPageNavigation,
+    about: (() -> Unit) -> SettingsSurface.AboutPage,
+    overlays: @Composable () -> Unit = {},
     page: (VaultSecondaryPage, () -> Unit) -> VaultSecondaryPresentation?,
     vault: @Composable () -> Unit
 ) {
     if (!navigation.active) return
-    if (navigation.page == null) {
-        vault()
-    } else {
-        val request = navigation.request(page)
-        if (request != null) VaultSecondaryPageContent(
+    val aboutPage = if (navigation.aboutOpen) about(navigation.aboutBack()) else null
+    val selected = navigation.page != null
+    val request = navigation.request(page)
+    // Never fall through to the vault when a selected page cannot be authorized.
+    if (!navigation.active || (selected && request == null && aboutPage == null)) return
+    OfflineOtpWorkspace(
+        showPage = selected || aboutPage != null,
+        page = {
+            if (aboutPage != null) SettingsSurfaceContent(aboutPage)
+            else if (request != null) VaultWorkspacePage(request)
+        },
+        overlays = overlays,
+        vault = vault
+    )
+}
+
+/** Shared page root for embedded navigation and native activity windows alike. */
+@Composable
+fun VaultWorkspacePage(
+    request: VaultSecondaryPresentation,
+    notice: String = "",
+    onDismissNotice: () -> Unit = {}
+) {
+    SharedFeedbackPage(notice, onDismissNotice) {
+        VaultSecondaryPageContent(
             body = request.body,
             groups = request.groups,
             onSelectTool = request.onSelectTool,
             onBack = request.onBack,
             words = request.words,
             busy = request.busy,
-            locale = request.locale
+            locale = request.locale,
+            warning = request.warning
         )
+    }
+}
+
+/** One unlocked composition tree. Replacing the vault removes its focus targets and
+ * accessibility nodes; a dialog alone keeps the current screen mounted underneath. */
+@Composable
+fun OfflineOtpWorkspace(
+    showPage: Boolean = false,
+    page: @Composable () -> Unit = {},
+    overlays: @Composable () -> Unit = {},
+    vault: @Composable () -> Unit
+) {
+    OfflineOtpApp(AppDestination.Workspace(showPage, page, overlays, vault))
+}
+
+/** Ephemeral by construction: a locked destination cannot retain workspace callbacks.
+ * Hosts revoke the old destination on session loss; no destination is saved or restored. */
+internal sealed class AppDestination {
+    class Locked(val surface: com.fairuniversal.offlineotp.ui.unlock.StartupSurface) : AppDestination()
+    class Workspace(
+        val showPage: Boolean,
+        val page: @Composable () -> Unit,
+        val overlays: @Composable () -> Unit,
+        val vault: @Composable () -> Unit
+    ) : AppDestination()
+
+    final override fun toString() = "AppDestination(redacted)"
+}
+
+@Composable
+internal fun OfflineOtpApp(destination: AppDestination) {
+    com.fairuniversal.offlineotp.ui.theme.ForestTheme {
+        when (destination) {
+            is AppDestination.Locked ->
+                com.fairuniversal.offlineotp.ui.unlock.StartupBody(destination.surface)
+            is AppDestination.Workspace -> with(destination) {
+                if (showPage) page() else vault()
+                overlays()
+            }
+        }
     }
 }

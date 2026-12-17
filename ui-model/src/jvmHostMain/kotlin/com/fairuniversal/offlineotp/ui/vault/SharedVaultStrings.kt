@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.VaultToolHeadings
 import com.fairuniversal.offlineotp.ui.portable.ComposeLocales
 import java.util.Locale
 
@@ -35,9 +36,9 @@ object SharedVaultStrings {
     fun of(locale: String?): VaultStrings = VaultStrings(
         appTitle = t(locale, "app_name") ?: "OfflineOTP",
         tools = t(locale, "menu_main_tools") ?: "Tools",
-        importTools = t(locale, "google_import_button") ?: "Import accounts",
-        backupTools = t(locale, "compose_backup_tools") ?: "Encrypted backups",
-        settingsTools = t(locale, "compose_settings_tools") ?: "Display and security",
+        importTools = VaultToolHeadings.imports(locale),
+        backupTools = VaultToolHeadings.backups(locale),
+        settingsTools = VaultToolHeadings.settings(locale),
         closeTools = t(locale, "compose_close_tools") ?: "Close",
         addEntry = t(locale, "button_add") ?: "Add entry",
         addEmailEntry = t(locale, "email_add_title") ?: "Add email account",

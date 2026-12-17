@@ -92,7 +92,9 @@ class PortableAppearanceTest {
             words)
         val keys = groups.flatMap { it.items }.map { it.key }
         // The page's own row list decides what is drawn; a capability a portable build lacks removes a row.
-        assertEquals(VaultPageBody.SETTINGS.rows().map { it.key }.filter { it in keys.toSet() }, keys)
+        val page = VaultPageBody.SETTINGS
+        val displayedOrder = page.sections.flatMap { section -> page.rows().filter { it.section == section } }
+        assertEquals(displayedOrder.map { it.key }.filter { it in keys }, keys)
         assertEquals("word:AUTO_LOCK", groups.flatMap { it.items }.first { it.key == "autoLock" }.label)
     }
 }

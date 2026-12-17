@@ -316,7 +316,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertIn("BooleanSetting." + field, common)
         self.assertNotIn("private fun showSharedInputProtection", settings)
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class NumericPreferenceComposeView(", 1)[1]
-        self.assertIn("NumericSettingsFlowContent(flow, onSaved, onDismiss)", host)
+        self.assertIn("SettingsFlowDialog.Numeric(flow)", host)
         renderer = (FOUNDATION / "SharedNumericSettingsFlow.kt").read_text()
         self.assertIn("EntryCounterDialog(", renderer)
         self.assertIn("clearOnSubmit = false", renderer)
@@ -658,7 +658,8 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("liveRegion = LiveRegionMode.Polite", common)
         bridge = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         self.assertIn("revision == noticeRevision", bridge)
-        self.assertIn("SharedFeedbackPage(notice", bridge)
+        self.assertIn("VaultWorkspacePage(", bridge)
+        self.assertIn("onDismissNotice = { dismissNotice(revision) }", bridge)
 
     def test_settings_export_feedback_and_import_authority_are_host_guarded(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
@@ -754,7 +755,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("VaultSession.isCurrent(composeVaultGeneration)", helper)
         self.assertIn("feedbackTimer.show(page, message)", helper)
         bridge = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text()
-        self.assertIn("SharedFeedbackPage(notice", bridge)
+        self.assertNotIn("SharedFeedbackPage(", bridge)
+        self.assertIn("toast = notice", bridge)
+        self.assertIn("onDismissToast = { dismissNotice(revision) }", bridge)
         self.assertIn('notice = ""', bridge.split("fun clear()", 1)[1])
 
     def test_backup_success_result_handoff_is_allowlisted_and_session_bound(self):

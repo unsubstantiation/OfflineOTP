@@ -32,7 +32,7 @@ class SettingsSurfaceOwnershipTest(unittest.TestCase):
         # Appearance is another capability-backed flow (`AppearanceFlowContent` names the typed
         # SettingsSurface.Appearance request); About is the same AboutPage request on both hosts.
         self.assertIn('AppearanceFlowContent(', desktop)
-        self.assertIn('SettingsSurfaceContent(SettingsSurface.AboutPage(', desktop)
+        self.assertIn('about = { back -> SettingsSurface.AboutPage(', desktop)
         appearance = (UI / 'SharedAppearanceFlow.kt').read_text()
         self.assertIn('SettingsSurfaceContent(SettingsSurface.Appearance(', appearance)
 

@@ -1,5 +1,8 @@
 package com.fairuniversal.offlineotp.ui.host
 
+import com.fairuniversal.offlineotp.ui.vault.SettingsCompletion
+import com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialog
+import com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialogContent
 import com.fairuniversal.offlineotp.ui.vault.EntryActionSurface
 import com.fairuniversal.offlineotp.ui.vault.EntryActionSurfaceContent
 
@@ -567,7 +570,8 @@ class BooleanSettingsComposeView(
 
     @Composable
     override fun Content() {
-        ForestTheme { com.fairuniversal.offlineotp.ui.vault.BooleanSettingsFlowContent(flow, onSaved, onDismiss) }
+        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.BooleanSettings(flow),
+            { if (it is SettingsCompletion.BooleanSaved) onSaved(it.effects) }, onDismiss) }
     }
 }
 
@@ -1232,18 +1236,20 @@ class VaultPageComposeView(
     override fun Content() {
         ForestTheme {
             val revision = noticeRevision
-            com.fairuniversal.offlineotp.ui.vault.SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                // The shared page owns its frame, including Back; the host only supplies the on-back.
-                com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPageContent(
+            com.fairuniversal.offlineotp.ui.vault.VaultWorkspacePage(
+                request = com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation(
                     body = body,
                     groups = groups,
                     onSelectTool = ::selectTool,
                     onBack = { navigateBack() },
                     words = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.of(locale),
                     busy = busy,
-                    locale = locale
-                )
-            }
+                    locale = locale,
+                    warning = warning
+                ),
+                notice = notice,
+                onDismissNotice = { dismissNotice(revision) }
+            )
         }
     }
 }
@@ -1365,7 +1371,8 @@ class KeyStoreResetComposeView(activity: Activity,
     override fun onHostDismissed() { flow.close() }
     fun confirm() { if (flow.confirm()) onConfirmed() }
     @Composable override fun Content() {
-        ForestTheme { com.fairuniversal.offlineotp.ui.vault.KeyStoreResetFlowContent(flow, onConfirmed, onDismiss) }
+        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.KeyStoreReset(flow),
+            { if (it is SettingsCompletion.Saved) onConfirmed() }, onDismiss) }
     }
 }
 
@@ -1378,7 +1385,8 @@ class EncryptionSelectionComposeView(activity: Activity,
     fun confirmSelection(index: Int) { flow.submit(index)?.let(onSelected) }
     fun confirmChange() { flow.confirm()?.let(onSelected) }
     @Composable override fun Content() {
-        ForestTheme { com.fairuniversal.offlineotp.ui.vault.EncryptionSelectionFlowContent(flow, onSelected, onDismiss) }
+        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.Encryption(flow),
+            { if (it is SettingsCompletion.Encryption) onSelected(it.action) }, onDismiss) }
     }
 }
 
@@ -1390,7 +1398,8 @@ class AuthenticationSelectionComposeView(activity: Activity,
     override fun onHostDismissed() { flow.close() }
     fun confirmSelection(index: Int) { flow.submit(index)?.let(onSelected) }
     @Composable override fun Content() {
-        ForestTheme { com.fairuniversal.offlineotp.ui.vault.AuthenticationSelectionFlowContent(flow, onSelected, onDismiss) }
+        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.Authentication(flow),
+            { if (it is SettingsCompletion.Authentication) onSelected(it.action) }, onDismiss) }
     }
 }
 
@@ -1427,7 +1436,8 @@ class BackupPasswordComposeView(activity: Activity,
     override fun onHostDismissed() { form.close() }
     fun confirm() { if (form.confirm()) onSaved() }
     @Composable override fun Content() {
-        ForestTheme { com.fairuniversal.offlineotp.ui.vault.BackupPasswordFlowContent(form, onSaved, onDismiss) {
+        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.BackupPassword(form),
+            { if (it is SettingsCompletion.Saved) onSaved() }, onDismiss) {
             androidx.compose.ui.viewinterop.AndroidView(factory = { protectedContent })
         } }
     }
@@ -1444,7 +1454,8 @@ class BackupSourceComposeView(
     fun confirmLegacyRemoval() { if (flow.confirmLegacyRemoval()) onSaved() }
     @Composable
     override fun Content() {
-        ForestTheme { com.fairuniversal.offlineotp.ui.vault.BackupSourceFlowContent(flow, onSaved, onDismiss) }
+        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.BackupSource(flow),
+            { if (it is SettingsCompletion.Saved) onSaved() }, onDismiss) }
     }
 }
 
@@ -1458,7 +1469,8 @@ class ChoiceSettingsComposeView(
     fun confirmSelection(index: Int) { if (flow.submit(index)) onSaved(flow.recreateWindowOnSave) }
     @Composable
     override fun Content() {
-        ForestTheme { com.fairuniversal.offlineotp.ui.vault.ChoiceSettingsFlowContent(flow, onSaved, onDismiss) }
+        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.Choice(flow),
+            { if (it is SettingsCompletion.ChoiceSaved) onSaved(it.recreateWindow) }, onDismiss) }
     }
 }
 
@@ -1505,7 +1517,8 @@ class NumericPreferenceComposeView(
     fun submitValue(text: String) { if (flow.submit(text)) onSaved() }
     @Composable
     override fun Content() {
-        ForestTheme { com.fairuniversal.offlineotp.ui.vault.NumericSettingsFlowContent(flow, onSaved, onDismiss) }
+        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.Numeric(flow),
+            { if (it is SettingsCompletion.Saved) onSaved() }, onDismiss) }
     }
 }
 

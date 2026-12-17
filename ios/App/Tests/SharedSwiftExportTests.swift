@@ -49,6 +49,14 @@ final class SharedSwiftExportTests: XCTestCase {
 
     func testCardDisplayPreferenceRulesCrossGeneratedFrameworkBoundary() {
         let fields = CardDisplayFields.shared
+        let defaults = PortableCardDisplayDefaults.shared.selection()
+        XCTAssertEqual(fields.storedLayout(raw: nil), defaults.layout.name)
+        XCTAssertEqual(fields.storedLabelDisplay(raw: " multiline "), "MULTILINE")
+        XCTAssertEqual(fields.storedTapMode(raw: nil, fallback: defaults.tapSingle.name), "NOTHING")
+        XCTAssertFalse(defaults.showIndividualCountdowns)
+        XCTAssertEqual(defaults.labelSizeSp, 18)
+        XCTAssertEqual(defaults.thumbnailSizeDp, 46)
+        XCTAssertEqual(PortableAppearance.shared.value(stored: " AUTO "), "system")
         XCTAssertEqual(fields.storedTapMode(raw: " copy_background ", fallback: "REVEAL"), "COPY")
         XCTAssertEqual(fields.storedTapToken(chosen: "COPY", existing: "send_keystrokes"), "send_keystrokes")
         XCTAssertNil(fields.storedTapToken(chosen: "COPY_BACKGROUND", existing: nil))

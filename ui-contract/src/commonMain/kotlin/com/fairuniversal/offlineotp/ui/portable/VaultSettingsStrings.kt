@@ -133,3 +133,14 @@ data class VaultSettingsStrings(
     val specialFeatures: String = "Enable special features",
     val clearKeystore: String = "Clear KeyStore"
 )
+
+/** The tools menu is a shortcut list, distinct from the full settings and backup sections. */
+object VaultToolHeadings {
+    const val IMPORT = "Import accounts"
+    const val BACKUP = "Encrypted backups"
+    const val SETTINGS = "Display and security"
+
+    fun imports(locale: String?) = ComposeLocales.of(locale, "google_import_button") ?: IMPORT
+    fun backups(locale: String?) = ComposeLocales.of(locale, "compose_backup_tools") ?: BACKUP
+    fun settings(locale: String?) = ComposeLocales.of(locale, "compose_settings_tools") ?: SETTINGS
+}

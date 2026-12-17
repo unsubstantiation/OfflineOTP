@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.VaultToolHeadings
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.ui.portable.PortableCardText
 import com.fairuniversal.offlineotp.ui.portable.PortableVaultWording
@@ -17,9 +18,9 @@ import com.fairuniversal.offlineotp.View.EntryListPresentation
 data class VaultStrings(
     val appTitle: String = "OfflineOTP",
     val tools: String = "Tools",
-    val importTools: String = "Import accounts",
-    val backupTools: String = "Encrypted backups",
-    val settingsTools: String = "Display and security",
+    val importTools: String = VaultToolHeadings.IMPORT,
+    val backupTools: String = VaultToolHeadings.BACKUP,
+    val settingsTools: String = VaultToolHeadings.SETTINGS,
     val closeTools: String = "Close",
     val addEntry: String = "Add entry",
     val addEmailEntry: String = "Add email account",

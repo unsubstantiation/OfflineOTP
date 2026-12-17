@@ -84,12 +84,44 @@ class VaultSettingsSurfaces {
         )
     }
 
-    fun toolGroups(state: VaultSettingsSnapshot, appendDateTime: Boolean): List<PortableToolGroup> =
-        (backups(appendDateTime, state.message).sections + settings(state).sections)
-            .filter { it.rows.isNotEmpty() }.map { section ->
-                PortableToolGroup(section.title, section.rows.map { row ->
-                    PortableToolItem(key = row.key, label = row.title, detail = row.detail, value = row.value,
-                        enabled = row.enabled, interactive = row.kind != PortableRow.KIND_INFO)
-                })
-            }
+    fun toolGroups(state: VaultSettingsSnapshot, appendDateTime: Boolean, locale: String? = null): List<PortableToolGroup> {
+        val sections = backups(appendDateTime, state.message).sections + settings(state).sections
+        val actions = sections.flatMap { it.rows }.filter { it.kind != PortableRow.KIND_INFO }
+            .associate { it.key to PortableToolItem(it.key, it.title, enabled = it.enabled) }
+        // Full details and informational rows belong on the pages, not in the shortcut menu.
+        val entries = actions + mapOf(
+            "settings" to PortableToolItem("settings", strings.title),
+            "backups" to PortableToolItem("backups", strings.backupsTitle)
+        )
+        return VaultToolMenu.groups(
+            entries.values,
+            VaultToolHeadings.imports(locale),
+            VaultToolHeadings.backups(locale),
+            VaultToolHeadings.settings(locale)
+        )
+    }
+}
+
+/** Both native action vocabularies project to one menu. Keep the original dispatch key and
+ * enabled state; only the ordering and group membership use the catalogue identity. */
+object VaultToolMenu {
+    private val aliases = VaultSurfaceCatalogue.FEATURES + mapOf(
+        "ABOUT" to "about", "BACKUPS" to "backups", "SETTINGS" to "settings"
+    )
+    private val imports = listOf("uriImport", "qrCamera", "qrImageFromTools", "importPasswordsCsv",
+        "fairEmailImport", "thunderbirdImport", "sshBossImport")
+    private val backups = listOf("backups") + VaultSurfaceCatalogue.rows(SurfacePage.BACKUPS)
+        .map { it.key }.filterNot { it in imports || it == "backupTimestamp" }
+    private val settings = VaultSurfaceCatalogue.rows(SurfacePage.SETTINGS).map { it.key }
+        .filterNot { it == "about" } + listOf("backupTimestamp", "settings", "about")
+
+    fun groups(items: Collection<PortableToolItem>, importTitle: String, backupTitle: String,
+               settingsTitle: String): List<PortableToolGroup> {
+        val available = items.associateBy { aliases[it.key] ?: it.key }
+        fun group(title: String, keys: List<String>): PortableToolGroup? {
+            val rows = keys.mapNotNull { available[it] }
+            return if (rows.isEmpty()) null else PortableToolGroup(title, rows)
+        }
+        return listOfNotNull(group(importTitle, imports), group(backupTitle, backups), group(settingsTitle, settings))
+    }
 }

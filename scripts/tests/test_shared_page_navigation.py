@@ -42,8 +42,8 @@ def read(path):
 class OnePageTest(unittest.TestCase):
     def test_every_build_draws_the_page_and_not_a_sheet_of_its_rows(self):
         ios = read(IOS_HOST)
-        self.assertIn("PortableSurfaceLayersContent(pageRequest, dialogRequest)", ios)
-        self.assertIn("SharedVaultToolsScreen(", read(FOUNDATION / "SharedPortableSurface.kt"))
+        self.assertIn("PortableSurfaceLayersContent(pageRequest, null)", ios)
+        self.assertIn("VaultWorkspacePage(", read(FOUNDATION / "SharedPortableSurface.kt"))
         # The sheet is still the tools menu's dialog; it is not how settings or backups are shown.
         self.assertNotIn('"settings", "backups" ->', ios)
         self.assertIn("surfaces.update(state)", ios)
@@ -100,16 +100,15 @@ class OnePageTest(unittest.TestCase):
         ios = read(IOS_HOST)
         # The conversion and the description sentence are the shared layer's.
         self.assertIn("groups = openPage.asToolGroups()", read(FOUNDATION / "SharedPortableSurface.kt"))
-        self.assertIn("description = sharedToolsDescription(openPage.key)", read(FOUNDATION / "SharedPortableSurface.kt"))
+        self.assertIn("words = PortablePageChrome.of(page.locale)", read(FOUNDATION / "SharedPortableSurface.kt"))
         self.assertNotIn("PortableToolItem(", ios)
         self.assertNotIn("PortableToolGroup(", ios)
 
         page = read(PAGE)
         self.assertIn("fun PortableSurfaceState.asToolGroups(): List<PortableToolGroup>", page)
         self.assertIn("interactive = row.kind != PortableRow.KIND_INFO", page)
-        self.assertIn("fun sharedToolsDescription(key: String", page)
-        self.assertIn("VaultSurfaceKeys.SETTINGS -> strings.description", page)
-        self.assertIn("VaultSurfaceKeys.BACKUPS -> strings.backupsDescription", page)
+        self.assertIn("fun vaultSecondaryDescription(body: VaultPageBody", page)
+        self.assertIn("if (body.page == SurfacePage.SETTINGS) words.description else words.backupsDescription", page)
 
 
 if __name__ == "__main__":

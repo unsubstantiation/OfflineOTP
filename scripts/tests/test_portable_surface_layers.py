@@ -13,12 +13,12 @@ class PortableSurfaceLayersTest(unittest.TestCase):
         layers = common.split('fun PortableSurfaceLayersContent(', 1)[1].split('private val emailDetailsStrings', 1)[0]
         self.assertIn('if (page == null && dialog == null) return', layers)
         self.assertIn('Box(Modifier.fillMaxSize())', layers)
-        self.assertLess(layers.index('SharedVaultToolsScreen('), layers.index('RenderSharedSurface('))
+        self.assertLess(layers.index('VaultWorkspacePage('), layers.index('RenderSharedSurface('))
         self.assertIn('if (page != null)', layers)
         self.assertIn('if (dialog != null)', layers)
-        for field, value in (('title', 'openPage.title'), ('warning', 'openPage.message'),
+        for field, value in (('locale', 'page.locale'), ('warning', 'openPage.message'),
                              ('busy', 'openPage.busy'), ('groups', 'openPage.asToolGroups()'),
-                             ('description', 'sharedToolsDescription(openPage.key)'), ('onSelectTool', 'page.onAction')):
+                             ('words', 'PortablePageChrome.of(page.locale)'), ('onSelectTool', 'page.onAction')):
             self.assertIn(f'{field} = {value}', layers)
         self.assertIn('onBack = { page.onAction("dismiss") }', layers)
         for field in ('platformName', 'libraries', 'strings', 'dialogKey', 'artwork', 'surfaceActions', 'onAction', 'onDismiss'):
@@ -34,7 +34,9 @@ class PortableSurfaceLayersTest(unittest.TestCase):
             self.assertNotIn(forbidden, bridge)
         self.assertIn('PortablePageRequest(openPage,', bridge)
         self.assertIn('PortableDialogRequest(', bridge)
-        self.assertIn('PortableSurfaceLayersContent(pageRequest, dialogRequest)', bridge)
+        self.assertIn('PortableSurfaceLayersContent(pageRequest, null)', bridge)
+        self.assertIn("overlays = { PortableSurfaceLayersContent(null, dialogRequest) }", bridge)
+        self.assertIn("showPage = pageRequest != null", bridge)
         for policy in ('epoch == pageEpoch && page?.key == openPage.key',
                        'epoch == dialogEpoch && dialog?.key == openDialog.key',
                        'if (pageCurrent()) invokeSurfaceAction(guarded, key, PortableSurfaceSlot.PAGE)',

@@ -184,18 +184,18 @@ public final class VaultStore: ObservableObject {
     public static let defaultInactivityLockSeconds = 600
 
     @Published public private(set) var inactivityLockSeconds = VaultStore.defaultInactivityLockSeconds
-    @Published public private(set) var cardLayout = "DEFAULT"
-    @Published public private(set) var labelDisplay = "TRUNCATE"
-    @Published public private(set) var labelSizeSp = 0
+    @Published public private(set) var cardLayout = VaultStore.displayDefaults.layout.name
+    @Published public private(set) var labelDisplay = VaultStore.displayDefaults.labelDisplay.name
+    @Published public private(set) var labelSizeSp = Int(VaultStore.displayDefaults.labelSizeSp)
     @Published public private(set) var hideIssuer = false
     @Published public private(set) var showPreviousToken = true
-    @Published public private(set) var showIndividualTimeouts = true
+    @Published public private(set) var showIndividualTimeouts = VaultStore.displayDefaults.showIndividualCountdowns
     @Published public private(set) var hideGlobalTimeout = false
     @Published public private(set) var showThumbnails = true
-    @Published public private(set) var thumbnailSizeDp = 0
+    @Published public private(set) var thumbnailSizeDp = Int(VaultStore.displayDefaults.thumbnailSizeDp)
     @Published public private(set) var highlightToken = true
-    @Published public private(set) var tapSingle = "REVEAL"
-    @Published public private(set) var tapDouble = "NOTHING"
+    @Published public private(set) var tapSingle = VaultStore.displayDefaults.tapSingle.name
+    @Published public private(set) var tapDouble = VaultStore.displayDefaults.tapDouble.name
     @Published public private(set) var tapToRevealTimeoutSeconds = 0
     @Published public private(set) var focusSearchOnStart = false
     @Published public private(set) var relockOnBackground = false
@@ -299,9 +299,9 @@ public final class VaultStore: ObservableObject {
         self.highlightToken = VaultStore.storedHighlightToken(
             settings.string(VaultStore.highlightTokenSettingKey))
         self.tapSingle = VaultStore.storedTapMode(
-            settings.string(VaultStore.tapSingleSettingKey), fallback: "REVEAL")
+            settings.string(VaultStore.tapSingleSettingKey), fallback: VaultStore.displayDefaults.tapSingle.name)
         self.tapDouble = VaultStore.storedTapMode(
-            settings.string(VaultStore.tapDoubleSettingKey), fallback: "NOTHING")
+            settings.string(VaultStore.tapDoubleSettingKey), fallback: VaultStore.displayDefaults.tapDouble.name)
         self.tapToRevealTimeoutSeconds = VaultStore.storedRevealTimeoutSeconds(
             settings.integer(VaultStore.tapToRevealTimeoutSettingKey))
         self.focusSearchOnStart = settings.string(VaultStore.focusSearchOnStartSettingKey) == "true"
@@ -618,9 +618,9 @@ public final class VaultStore: ObservableObject {
         highlightToken = VaultStore.storedHighlightToken(
             settings.string(VaultStore.highlightTokenSettingKey))
         tapSingle = VaultStore.storedTapMode(
-            settings.string(VaultStore.tapSingleSettingKey), fallback: "REVEAL")
+            settings.string(VaultStore.tapSingleSettingKey), fallback: VaultStore.displayDefaults.tapSingle.name)
         tapDouble = VaultStore.storedTapMode(
-            settings.string(VaultStore.tapDoubleSettingKey), fallback: "NOTHING")
+            settings.string(VaultStore.tapDoubleSettingKey), fallback: VaultStore.displayDefaults.tapDouble.name)
         tapToRevealTimeoutSeconds = VaultStore.storedRevealTimeoutSeconds(
             settings.integer(VaultStore.tapToRevealTimeoutSettingKey))
         focusSearchOnStart = settings.string(VaultStore.focusSearchOnStartSettingKey) == "true"
@@ -640,11 +640,7 @@ public final class VaultStore: ObservableObject {
 
     /// Validates the stored appearance, falling back to `system` (follow the OS).
     private static func storedTheme(_ raw: String?) -> String {
-        guard let candidate = raw?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
-              ["system", "light", "dark", "black"].contains(candidate) else {
-            return "system"
-        }
-        return candidate
+        PortableAppearance.shared.value(stored: raw)
     }
 
     /// The sibling `ui_theme_black_auto` as a strict boolean; anything else is false.
@@ -657,60 +653,41 @@ public final class VaultStore: ObservableObject {
     /// so every mounted ForestTheme follows the selection. `blackAuto` is the stored sibling flag
     /// the shared theme honors for `system` + OS-dark.
     private static func applySharedAppearance(_ theme: String, blackAuto: Bool) {
-        let appearance: ForestAppearance
-        switch theme {
-        case "light": appearance = .light
-        case "dark": appearance = .dark
-        case "black": appearance = .black
-        default: appearance = .system
-        }
-        ForestThemeState.shared.select(appearance: appearance)
-        ForestThemeState.shared.selectBlackInAuto(enabled: blackAuto)
+        ForestThemeState.shared.applyStored(theme: theme, blackAuto: blackAuto)
     }
 
+    private static let displayDefaults = PortableCardDisplayDefaults.shared.selection()
+
     private static func storedCardLayout(_ raw: String?) -> String {
-        guard let candidate = raw?.uppercased(),
-              ["DEFAULT", "COMPACT", "FULL"].contains(candidate) else {
-            return "DEFAULT"
-        }
-        return candidate
+        CardDisplayFields.shared.storedLayout(raw: raw)
     }
 
     private static func storedLabelDisplay(_ raw: String?) -> String {
-        guard let candidate = raw?.uppercased(),
-              ["TRUNCATE", "SCROLL", "MULTILINE"].contains(candidate) else {
-            return "TRUNCATE"
-        }
-        return candidate
+        CardDisplayFields.shared.storedLabelDisplay(raw: raw)
     }
 
-
-
     private static func storedShowPreviousToken(_ raw: String?) -> Bool {
-        guard let raw else { return true }
-        return raw != "false"
+        raw.flatMap { Bool($0) } ?? displayDefaults.showPreviousToken
     }
 
     private static func storedShowIndividualTimeouts(_ raw: String?) -> Bool {
-        guard let raw else { return true }
-        return raw != "false"
+        raw.flatMap { Bool($0) } ?? displayDefaults.showIndividualCountdowns
     }
 
     private static func storedShowThumbnails(_ raw: String?) -> Bool {
-        guard let raw else { return true }
-        return raw != "false"
+        raw.flatMap { Bool($0) } ?? displayDefaults.showThumbnails
     }
 
-    /// The shared rule reads a stored label size: `0` (or a missing or negative value) means "no
+    /// The shared rule reads a stored label size: `0` (or a negative value) means "no
     /// explicit size" and anything else is clamped into the supported band of 12 to 24 sp. This used to
     /// reset an out-of-band value to 0 instead, so a size an import or an older build had left at 7 or
     /// 99 disappeared here while the phone and the desktop clamped it.
     private static func storedLabelSizeSp(_ raw: Int?) -> Int {
-        Int(PortableTapMode.companion.normalizeLabelSizeSp(value: Int32(clamping: raw ?? 0)))
+        Int(PortableTapMode.companion.normalizeLabelSizeSp(value: raw.map { Int32(clamping: $0) } ?? displayDefaults.labelSizeSp))
     }
 
     private static func storedThumbnailSizeDp(_ raw: Int?) -> Int {
-        Int(PortableCardLayout.companion.normalizeThumbnailSizeDp(value: Int32(clamping: raw ?? 0)))
+        Int(PortableCardLayout.companion.normalizeThumbnailSizeDp(value: raw.map { Int32(clamping: $0) } ?? displayDefaults.thumbnailSizeDp))
     }
 
     private static func storedBackupAppendDateTime(_ raw: String?) -> Bool {
@@ -719,8 +696,7 @@ public final class VaultStore: ObservableObject {
     }
 
     private static func storedHighlightToken(_ raw: String?) -> Bool {
-        guard let raw else { return true }
-        return raw != "false"
+        raw.flatMap { Bool($0) } ?? displayDefaults.highlightExpiringTokens
     }
 
     private static func storedTapMode(_ raw: String?, fallback: String) -> String {

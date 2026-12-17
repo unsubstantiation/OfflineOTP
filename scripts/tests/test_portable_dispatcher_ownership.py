@@ -17,7 +17,7 @@ class PortableDispatcherOwnershipTest(unittest.TestCase):
         self.assertNotIn('interface PortableSurfaceActions', bridge)
         self.assertNotIn('import platform.', common)
         self.assertNotIn('import UIKit', common)
-        self.assertIn('PortableSurfaceLayersContent(pageRequest, dialogRequest)', bridge)
+        self.assertIn('PortableSurfaceLayersContent(pageRequest, null)', bridge)
         self.assertIn('RenderSharedSurface(', common)
 
     def test_host_metadata_and_wording_are_explicit_inputs(self):
