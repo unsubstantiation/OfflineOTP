@@ -6,6 +6,35 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- The two Apple build lanes were audited, and the audit's first finding is that they have not run:
+  every iOS and macOS failure since 2026-12-14 is a queue cancellation, not a build. The annotations
+  say so — `The job was not acquired by Runner of type hosted even after multiple attempts`, beside
+  `Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue
+  times` — and those runs have zero steps recorded, so no code was visited. The last green iOS run is
+  49107019264 (`5ec3bf4`, 2026-12-13) and the last green macOS run is 49266475492 (`10202ce`,
+  2026-12-14); the tree has since taken two merges that touch 44 Swift files, so neither lane is
+  proven for it. Both stay `workflow_dispatch`-only by the recorded decision, which is why they went
+  quiet rather than red.
+- The macOS lane could not say why it failed. It ran `:desktop-compose:packageDesktop` without
+  keeping the Gradle log, so its last real failure (run 48473633825) published `Process completed with
+  exit code 1` and nothing else — the same blindness that made the Android outage of run 49967382259
+  unreadable. It now writes `reports/macos/build.log` with `--console=plain --stacktrace`, calls
+  `scripts/report-build-annotations.sh` in its three modes, and uploads the log on every outcome,
+  exactly as the Debian and Windows lanes do.
+- The iOS lane reported Xcode's diagnostics as notices but never the Gradle cause behind a failed
+  framework link; it now runs the shared reporter over `ios/build-log.txt` as `::error::`
+  annotations beside the existing Xcode-oriented step, so a Kotlin/Native link failure reads the same
+  in the Checks tab as an Android or desktop one.
+- A test target was carrying two test files less than the directory it is supposed to build:
+  `ios/Tests/OfflineOTPKitTests` holds `InputPolicyTests.swift` and `ThumbnailCatalogTests.swift`, and
+  `OfflineOTPAppTests` in `ios/project.yml` listed neither, so `xcodebuild test -scheme OfflineOTP`
+  never compiled them (`InputPolicyTests` was even edited in the last merge). Both are listed, and
+  `test_ios_app` now fails when a file in that directory is in no target, when the target names a file
+  that is not there, or when a listed path is missing — XcodeGen resolves a directory target but this
+  one is a hand-kept list, which is how the drift happened.
+  `scripts/tests/test_workflow_build_diagnostics.py` is the new guard for the rest: every lane that
+  can fail inside Gradle must keep a log, report it in the reviewed modes, and report a path it
+  actually tees. Guard suite: 2189 tests, OK. Not run: any Apple lane, Xcode, Gradle.
 - The Android build compiles again. `SecureCaptureActivity` declared `private val lifecycle =
   QrCaptureLifecycle()`, which hides `ComponentActivity.getLifecycle()` — a hard Kotlin error
   (`VIRTUAL_MEMBER_HIDDEN`, "'lifecycle' hides member of supertype 'ComponentActivity' and needs an
