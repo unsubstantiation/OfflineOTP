@@ -47,7 +47,7 @@ class VaultRenderContractTest {
                 secondsLeft = 20, revealed = revealed, canStep = false, hasCode = hasCode, mark = "Brand", canReorder = false, canCopy = false, canCopyAccount = false,
                 canCopyPassword = false, detailLabel = "", revealedContent = "", isNote = !isOtp,
                 pinRequired = pinRequired, isOtp = isOtp),
-                PortableVaultState(tabs = emptyList(), query = "", cards = emptyList(), sortLabel = "", toast = ""),
+                PortableVaultState(tabs = emptyList(), query = "", cards = emptyList(), toast = ""),
                 PortableCardLayout.DEFAULT).showCodeArea
         data class Case(val what: String, val hasCode: Boolean, val isOtp: Boolean, val revealed: Boolean,
                         val pin: Boolean, val counter: Boolean, val shown: Boolean)

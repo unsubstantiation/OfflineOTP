@@ -18,11 +18,9 @@ package com.fairuniversal.offlineotp.ui.portable
  * declarations. The iPhone is the host that builds [PortableVaultController] and answers these keys.
  */
 object VaultSurfaceKeys {
-    // Card display and sorting.
+    // Card display.
     const val CARD_LAYOUT = "cardLayout"
-    const val SORT = "sort"
     const val SEARCH_INCLUDES = "searchIncludes"
-    const val USED_TOKENS_NOTICE = "usedTokensNotice"
     const val AUTO_LOCK = "autoLock"
 
     // Settings and backup.
@@ -80,7 +78,7 @@ object VaultSurfaceKeys {
 
     /** Every surface a host may be asked to open. */
     val ALL: Set<String> = setOf(
-        CARD_LAYOUT, SORT, SEARCH_INCLUDES, USED_TOKENS_NOTICE, AUTO_LOCK,
+        CARD_LAYOUT, SEARCH_INCLUDES, AUTO_LOCK,
         SETTINGS, APPEARANCE, BACKUPS, BACKUP_EXPORT_DIALOG, AUTOMATIC_BACKUP, STORAGE_LOCATION,
         EDITOR, DELETE, PIN_EDIT, COUNTER_EDIT, THUMBNAIL_EDIT, QR, QR_FROM_EDIT,
         PASSWORD_CHANGE, PASSWORD_CREATE, PASSWORD_EXPORT, PASSWORD_IMPORT_CHOICE, ARCHIVE_EXPORT, PLAINTEXT_EXPORT_CONFIRM,

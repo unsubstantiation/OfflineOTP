@@ -3,12 +3,16 @@ package com.fairuniversal.offlineotp.ui.vault
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
@@ -59,13 +63,20 @@ fun SharedVaultRenderedCard(content: VaultCardContent, artwork: VaultArtwork?,
     )
 }
 
-/** Sole production list/drag implementation. Keys must be frame-stable identities, not visible row
+ /**
+ * Sole production list/drag implementation. Keys must be frame-stable identities, not visible row
  * positions. Filter/session changes cancel gestures. Callers own native mutation authorization.
+ *
+ * [reorder] turns on the two arrows at the left of every row — the manual-order control — and is the
+ * only difference between a list the user can reorder by hand and a plain list. Both the arrows and
+ * the long-press drag ask the same question ([movable]) before they act, so a row cannot be dropped
+ * where its own buttons would refuse to send it.
  */
 @Composable
 fun <T> SharedVaultList(
     cards: List<T>, key: (T) -> Long, filterKey: Any?,
     canMove: (T, Int) -> Boolean, onMove: (T, Int) -> Unit,
+    reorder: SharedReorderStrings? = null,
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
     spacingDp: Int = 8, shadow: Float = 8f,
     cardContent: @Composable (T) -> Unit
@@ -79,6 +90,14 @@ fun <T> SharedVaultList(
     var pointerY by remember { mutableStateOf(0f) }
     var grabOffset by remember { mutableStateOf(0f) }
     fun endDrag() { drag.cancel(); draggingId = null }
+    // One answer for the arrows and for the drag: the row may move that way only if the host authorizes
+    // it *and* there is a row to swap with. Asking the host alone would offer a first row an up arrow.
+    fun movable(item: T, direction: Int): Boolean {
+        val order = latestCards
+        val position = order.indexOfFirst { key(it) == key(item) }
+        if (position < 0 || position + direction !in order.indices) return false
+        return latestCanMove(item, direction)
+    }
     fun moveIfNeeded() {
         val id = draggingId ?: return
         val current = latestCards
@@ -89,7 +108,7 @@ fun <T> SharedVaultList(
             (info.key as? Long)?.let { PortableEntryDragBounds(it, info.offset.toFloat(), info.size.toFloat()) }
         }
         val direction = portableEntryDragDirection(id, pointerY, order, visible)
-        if (direction != 0 && latestCanMove(item, direction) && drag.request(direction, order)) latestOnMove(item, direction)
+        if (direction != 0 && movable(item, direction) && drag.request(direction, order)) latestOnMove(item, direction)
     }
     LaunchedEffect(filterKey) { endDrag() }
     LaunchedEffect(draggingId) {
@@ -106,7 +125,7 @@ fun <T> SharedVaultList(
                 onDragStart = { position ->
                     val hit = listState.layoutInfo.visibleItemsInfo.firstOrNull { position.y >= it.offset && position.y < it.offset + it.size }
                     val item = latestCards.firstOrNull { key(it) == hit?.key }
-                    if (item != null && (latestCanMove(item, -1) || latestCanMove(item, 1)) && drag.start(key(item), latestCards.map(key))) {
+                    if (item != null && (movable(item, -1) || movable(item, 1)) && drag.start(key(item), latestCards.map(key))) {
                         draggingId = key(item); pointerY = position.y; grabOffset = position.y - checkNotNull(hit).offset
                     }
                 },
@@ -118,7 +137,23 @@ fun <T> SharedVaultList(
         items(items = cards, key = key) { card ->
             SharedVaultDraggedItemBox(dragging = draggingId == key(card), pointerY = pointerY, grabOffset = grabOffset,
                 itemOffsetPx = { (listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key(card) }?.offset ?: 0).toFloat() },
-                activeShadowElevation = shadow) { cardContent(card) }
+                activeShadowElevation = shadow) {
+                if (reorder == null) {
+                    cardContent(card)
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SharedVaultReorderColumn(
+                            canMoveUp = movable(card, -1), canMoveDown = movable(card, 1),
+                            onMoveUp = { latestOnMove(card, -1) }, onMoveDown = { latestOnMove(card, 1) },
+                            strings = reorder
+                        )
+                        Box(modifier = Modifier.weight(1f)) { cardContent(card) }
+                    }
+                }
+            }
         }
     }
 }

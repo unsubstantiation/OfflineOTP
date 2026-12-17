@@ -20,6 +20,13 @@ class DesktopLayoutSettings(
         private set
     private var closed = false
 
+    /**
+     * The stored selection a session starts from — the one value the presenter and the dialog both
+     * read. Reading it here, rather than field by field in the host, is what keeps the desktop's
+     * first frame identical to the phone's.
+     */
+    fun storedSelection(): PortableCardDisplaySelection = read()
+
     fun open() {
         if (closed || state.isLocked) return
         pending?.flow?.close()

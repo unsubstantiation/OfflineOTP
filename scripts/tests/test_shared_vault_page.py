@@ -100,8 +100,11 @@ class SharedVaultPageTest(unittest.TestCase):
         """Convergence is the frame, not the features: the iOS fallback actions and the tag-rule
         action stay, and the JVM page keeps its host count label and tools bar."""
         portable = PORTABLE.read_text(encoding="utf-8")
-        for action in ('onTool("add")', 'onTool("sort")', 'onTool("backups")', 'onTool("settings")'):
+        # No `onTool("sort")`: the order menu is gone on every host, and the rows move instead.
+        for action in ('onTool("add")', 'onTool("backups")', 'onTool("settings")'):
             self.assertIn(action, portable)
+        self.assertNotIn('onTool("sort")', portable)
+        self.assertNotIn('onTool("sortIndex:', portable)
         self.assertNotIn('onTool("tagRule")', portable)
         self.assertIn("cardContent = { portableCardContent(it, state, cardLayout, cardStrings) }", portable)
 

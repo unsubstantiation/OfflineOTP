@@ -28,13 +28,11 @@ class EntryListPresentationTest {
         val presentation = EntryListPresentation(source)
         presentation.setCategory(EntryListPresentation.Category.OTP)
         presentation.refresh()
-        presentation.setSortMode(Constants.SortMode.LABEL)
         presentation.setSearch("alice", labelSearch)
         val result = presentation.search("alice", labelSearch)
         val selection = presentation.selection()
         assertEquals("alice", selection.query)
         assertEquals(EntryListPresentation.Category.OTP, selection.category)
-        assertEquals(Constants.SortMode.LABEL, selection.sortMode)
         (selection.includes as MutableList<Constants.SearchIncludes>).clear()
         assertEquals(labelSearch, presentation.selection().includes)
         assertTrue(presentation.publishSearch(result))
@@ -57,7 +55,7 @@ class EntryListPresentationTest {
     }
 
     @Test
-    fun activeSearchSurvivesSortAndEntryChangesUntilCleared() {
+    fun activeSearchSurvivesEntryChangesUntilCleared() {
         val source = EntryList()
         val first = entry("alice-work", "work")
         val second = entry("alice-home", "home")
@@ -76,18 +74,18 @@ class EntryListPresentationTest {
 
             presentation.refresh()
             assertEquals(listOf("alice-work", "alice-home"), labels(presentation))
+            // A rename does not reorder the projection: the rows keep the positions the vault holds.
             third.setLabel("alice-new")
-            presentation.setSortMode(Constants.SortMode.LABEL)
             presentation.refresh()
-            assertEquals(listOf("alice-home", "alice-new", "alice-work"), labels(presentation))
+            assertEquals(listOf("alice-work", "alice-home"), labels(presentation))
 
             second.setLabel("other")
             presentation.refresh()
-            assertEquals(listOf("alice-new", "alice-work"), labels(presentation))
+            assertEquals(listOf("alice-work"), labels(presentation))
 
             presentation.setSearch("", labelSearch)
             presentation.refresh()
-            assertEquals(listOf("alice-new", "alice-work", "other"), labels(presentation))
+            assertEquals(listOf("alice-work", "other", "alice-new"), labels(presentation))
             presentation.clear()
             assertEquals(0, presentation.size())
             assertEquals("alice-work", first.getLabel()) // the projection never owns entries

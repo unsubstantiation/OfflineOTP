@@ -35,11 +35,15 @@ class BiometricUnlockCompletionTest(unittest.TestCase):
 
     def test_a_result_that_cannot_be_delivered_stays_on_the_unlock_page(self):
         # No exception may leave this path: the person has authenticated and must not land outside
-        # the app because the result could not be handed over.
+        # the app because the result could not be handed over. A failed handoff is a failed attempt,
+        # so the page stays (the shared retry rule) instead of cancelling the unlock activity — which
+        # the frame would have read as a terminal authentication failure and closed the app.
         self.assertIn('catch (error: Throwable)', self.delivery)
         self.assertIn('CrashGuard.record(getApplicationContext(), error, "biometric unlock delivery")',
                       self.delivery)
-        self.assertIn('finishWithResult(false, null, expected)', self.delivery)
+        self.assertIn('sharedAuthentication?.showFeedback(getString(R.string.settings_toast_encryption_auth_failed))',
+                      self.delivery)
+        self.assertNotIn('finishWithResult(false', self.delivery)
         self.assertNotIn('Toast', self.delivery)
         # The handed-over key is wiped on every branch, delivered or not.
         self.assertIn('finally {', self.delivery)
@@ -47,8 +51,10 @@ class BiometricUnlockCompletionTest(unittest.TestCase):
         self.assertEqual(1, self.delivery.count('vaultKey.fill(0)'))
 
     def test_the_unlock_activity_hands_the_key_over_once(self):
-        # A second delivery would offer a wiped key and fail closed on a successful unlock.
-        self.assertEqual(2, self.delivery.count('finishWithResult('))
+        # A second delivery would offer a wiped key and fail closed on a successful unlock. Only the
+        # successful handoff finishes the activity: the failure branch keeps the page and the person
+        # on it, because one failed attempt never ends the app.
+        self.assertEqual(1, self.delivery.count('finishWithResult('))
         self.assertIn('VaultSession.offerDerivedKey(encryptionKey, expected)',
                       self.activity.split('private fun finishWithResult(success: Boolean, encryptionKey: ByteArray?, expected: Long)', 1)[1])
 

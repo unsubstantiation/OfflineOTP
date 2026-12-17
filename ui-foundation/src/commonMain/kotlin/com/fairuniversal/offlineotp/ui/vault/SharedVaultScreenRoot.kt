@@ -8,8 +8,8 @@ import androidx.compose.ui.Modifier
  *
  * `VaultScreen` (Android and desktop) and `PortableVaultScreen` (iOS) each decided this themselves,
  * and the answers differed in ways no platform asked for. One rule for every build now: hiding the
- * controls hides the whole header — top bar, countdown, tools, search, categories and sort
- * strip — and the data rules (a band with nothing in it is not drawn, progress needs entries and a
+ * controls hides the whole header — top bar, countdown, tools, search and categories — and the data
+ * rules (a band with nothing in it is not drawn, progress needs entries and a
  * running total and no hidden timeout) live here and nowhere else. A host can only supply the inputs.
  */
 data class SharedVaultHeaderPolicy(
@@ -17,14 +17,12 @@ data class SharedVaultHeaderPolicy(
     val showProgress: Boolean = false,
     val showTools: Boolean = true,
     val showSearch: Boolean = true,
-    val showCategories: Boolean = true,
-    val showSort: Boolean = true
+    val showCategories: Boolean = true
 ) {
     companion object {
         /**
          * @param showControls the host's "show controls" preference; controls hiding hides the whole header
          * @param hasTools whether this host has a tools bar to draw at all
-         * @param hasSort whether this host has any sort option to offer
          * @param hideGlobalTimeout the host's preference to hide the global countdown
          * @param hasEntries whether the vault holds anything to count down for
          * @param globalProgress the countdown's fraction, 0 when it must not be drawn
@@ -32,7 +30,6 @@ data class SharedVaultHeaderPolicy(
         fun of(
             showControls: Boolean = true,
             hasTools: Boolean = true,
-            hasSort: Boolean = true,
             hideGlobalTimeout: Boolean = false,
             hasEntries: Boolean = true,
             globalProgress: Float = 0f
@@ -42,8 +39,7 @@ data class SharedVaultHeaderPolicy(
                 !hideGlobalTimeout && hasEntries && globalProgress > 0f,
             showTools = showControls && hasTools,
             showSearch = showControls,
-            showCategories = showControls,
-            showSort = showControls && hasSort
+            showCategories = showControls
         )
     }
 }
@@ -68,7 +64,6 @@ fun SharedVaultScreenRoot(
     tools: @Composable () -> Unit,
     search: @Composable () -> Unit,
     categories: @Composable () -> Unit,
-    sort: @Composable () -> Unit,
     empty: @Composable () -> Unit,
     list: @Composable () -> Unit
 ) {
@@ -82,7 +77,6 @@ fun SharedVaultScreenRoot(
         tools = vaultPageSlot(policy.showTools, tools),
         search = vaultPageSlot(policy.showSearch, search),
         categories = vaultPageSlot(policy.showCategories, categories),
-        sort = vaultPageSlot(policy.showSort, sort),
         empty = empty,
         list = list
     )

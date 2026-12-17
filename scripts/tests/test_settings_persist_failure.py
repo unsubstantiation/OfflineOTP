@@ -25,10 +25,12 @@ HOST = ROOT / "ios/App/Sources/ComposeVaultHost.swift"
 CATALOGUE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceStrings.kt"
 ANDROID_RES = ROOT / "app/src/main/res/values/strings_settings.xml"
 
+# Two setters left this list with the features they persisted: the sort order (`setSortMode`) and
+# the token-usage notice's remembered answer (`setUsedTokensDialogShown`).
 SETTERS = (
     "setCardLayout", "setBackupAppendDateTime", "setHideIssuer", "setShowPreviousToken",
-    "setShowIndividualTimeouts", "setUsedTokensDialogShown", "setTokenGroupSize",
-    "setSearchIncludes", "setInactivityLockSeconds", "setSortMode",
+    "setShowIndividualTimeouts", "setTokenGroupSize",
+    "setSearchIncludes", "setInactivityLockSeconds",
 )
 
 SETTER_SIGNATURES = {
@@ -37,11 +39,9 @@ SETTER_SIGNATURES = {
     "setHideIssuer": r"public func setHideIssuer\(_ hidden: Bool\) -> Bool",
     "setShowPreviousToken": r"public func setShowPreviousToken\(_ show: Bool\) -> Bool",
     "setShowIndividualTimeouts": r"public func setShowIndividualTimeouts\(_ show: Bool\) -> Bool",
-    "setUsedTokensDialogShown": r"public func setUsedTokensDialogShown\(_ shown: Bool\) -> Bool",
     "setTokenGroupSize": r"public func setTokenGroupSize\(_ groupSize: Int\) -> Bool",
     "setSearchIncludes": r"public func setSearchIncludes\(_ includes: Set<SearchInclude>\) -> Bool",
     "setInactivityLockSeconds": r"public func setInactivityLockSeconds\(_ seconds: Int\) -> Bool",
-    "setSortMode": r"public func setSortMode\(_ mode: SortMode\) -> Bool",
 }
 
 
@@ -79,11 +79,10 @@ class SettingsPersistFailureTest(unittest.TestCase):
         self.assertIn("plan.completion(saved: saved, words: wording.surface.preferences)", block)
         toggle = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PreferenceTogglePresentation.kt").read_text(encoding="utf-8")
         self.assertIn("!saved -> words.settingSaveFailed", toggle)
-        sort_method = re.search(r"private func applySortMode.*?\n    }\n", host, re.S).group(0)
-        self.assertIn("SortPresentation.shared.completion(id: mode.rawValue, saved: saved,", sort_method)
-        self.assertIn("words: wording.surface.preferences)", sort_method)
-        sort = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SortPresentation.kt").read_text(encoding="utf-8")
-        self.assertIn("if (!saved || label == null) return SortCompletion(if (announce) words.settingSaveFailed else null, false, false)", sort)
+        # The order's completion (and its version of this sentence) went with the sort menu. What is
+        # left is the rule: no setter failure is announced as saved, and the sentence is shared.
+        self.assertNotIn("applySortMode", host)
+        self.assertNotIn("SortCompletion", host)
 
     def test_the_catalogue_and_the_android_face_say_the_same_sentence(self):
         catalogue = CATALOGUE.read_text(encoding="utf-8")

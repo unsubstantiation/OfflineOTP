@@ -14,13 +14,13 @@ class ApplePropertyListSettingsTest {
             val store = IosPropertyListSettings(path)
             store.setString("auth_salt", "synthetic")
             store.setInteger("ui_inactivity_lock_seconds", 45)
-            store.merge(mapOf("future_list" to listOf("a", "b"), "ui_sort_mode" to "LABEL"))
+            store.merge(mapOf("future_list" to listOf("a", "b"), "ui_card_layout" to "full"))
             val reopened = IosPropertyListSettings(path)
             assertEquals("synthetic", reopened.string("auth_salt"))
             assertEquals(45L, reopened.integer("ui_inactivity_lock_seconds"))
             assertTrue("future_list" in reopened.keys())
-            reopened.remove("ui_sort_mode")
-            assertNull(IosPropertyListSettings(path).string("ui_sort_mode"))
+            reopened.remove("ui_card_layout")
+            assertNull(IosPropertyListSettings(path).string("ui_card_layout"))
         } finally { NSFileManager.defaultManager.removeItemAtPath(root, null) }
     }
     @Test fun corruptExistingFileIsPreservedInsteadOfReplacedWithDefaults() {

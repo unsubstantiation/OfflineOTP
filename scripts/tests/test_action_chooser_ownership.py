@@ -23,8 +23,8 @@ class ActionChooserOwnershipTest(unittest.TestCase):
 
     def test_portable_sort_and_entry_actions_preserve_disabled_and_busy_state(self):
         route = (COMMON / 'SharedPortableSurface.kt').read_text()
-        self.assertEqual(2, route.count('ActionChooserSurfaceContent(ActionChooserSurface('))
-        self.assertIn('enabledIndices = sortRows.indices.filter { sortRows[it].enabled }.toSet()', route)
+        # One chooser is left: the sort menu's was the second, and it went with the menu.
+        self.assertEqual(1, route.count('ActionChooserSurfaceContent(ActionChooserSurface('))
         self.assertIn('enabledIndices = rows.indices.filter { rows[it].enabled }.toSet()', route)
         self.assertIn('busy = dialog.busy', route)
         leaf = (COMMON / 'EntryCopyDialog.kt').read_text()

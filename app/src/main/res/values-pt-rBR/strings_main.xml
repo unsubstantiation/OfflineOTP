@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Backup</string>
     <string name="menu_main_search">Buscar</string>
     <string name="menu_main_settings">Configurações</string>
-    <string name="menu_main_sort">Ordenar por</string>
-    <string name="menu_sort_none">Desordenado</string>
-    <string name="menu_sort_last_used">Usado pela última vez</string>
-    <string name="menu_sort_most_used">Mais usados</string>
     <string name="menu_popup_edit">Editar</string>
     <string name="menu_popup_change_image">Alterar imagem</string>
     <string name="menu_popup_remove">Remover</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Autenticar</string>
     <string name="dialog_title_remove">Remover</string>
     <string name="dialog_title_counter">Contador</string>
-    <string name="dialog_title_used_tokens">Uso de tokens</string>
     <string name="dialog_title_qr_code">Código QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Horário automático</string>
     <string name="dialog_msg_auth">Por favor, insira credenciais do dispositivo para iniciar OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Você tem certeza que deseja remover a conta \"%1$s\"?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP vai rastrear seu uso dos tokens (usando a ferramenta
-        \"Toque para revelar\" ou copiando para a área de transferência) para conseguir
-        classificá-los por \"Mais usados\" ou \"Usados por último\".\n\nEssa mensagem não será exibida novamente.</string>
     <string name="dialog_msg_auto_time">Ative a opção <b>Data e hora automáticas</b> nas
          <b>Configurações</b> do seu telefone para garantir a correta geração
         de senhas-de-uso-único baseadas no horário (TOTP).</string>

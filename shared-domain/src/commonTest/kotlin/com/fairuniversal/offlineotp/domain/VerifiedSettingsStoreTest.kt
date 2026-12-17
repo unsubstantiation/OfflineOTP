@@ -28,11 +28,11 @@ class VerifiedSettingsStoreTest {
     @Test fun mergePreservesUnmentionedFieldsAndReopensAndRemovePersists() {
         val file = File(); val store = VerifiedSettingsStore(file, Codec())
         store.merge(mapOf("auth_salt" to "synthetic", "future_key" to "keep"))
-        store.merge(mapOf("ui_sort_mode" to "LABEL"))
+        store.merge(mapOf("ui_card_layout" to "full"))
         assertEquals("synthetic", store.snapshot()["auth_salt"])
         assertEquals(store.snapshot(), VerifiedSettingsStore(file, Codec()).snapshot())
-        store.remove("ui_sort_mode")
-        assertFalse("ui_sort_mode" in VerifiedSettingsStore(file, Codec()).snapshot())
+        store.remove("ui_card_layout")
+        assertFalse("ui_card_layout" in VerifiedSettingsStore(file, Codec()).snapshot())
         assertEquals("keep", store.snapshot()["future_key"])
     }
     @Test fun failuresNeverPublishAndUncertainWritesQuarantineWithoutRollback() {

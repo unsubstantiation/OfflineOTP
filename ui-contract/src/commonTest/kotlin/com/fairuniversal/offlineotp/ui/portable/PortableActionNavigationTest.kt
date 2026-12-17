@@ -12,9 +12,10 @@ class PortableActionNavigationTest {
                       busy: Boolean = false, epoch: Long = 7) =
         PortableActionNavigation.route(action, current, permitted, busy, 7, epoch)
 
+    // No "sort" among them: the order menu is deleted, so its key is no longer a plain route.
     @Test fun plainRoutesOnlyOpenKnownSurfaces() {
         for (surface in listOf("about", "autoLock", "passwordChange", "settings", "backups", "uriImport",
-            "storageLocation", "cardLayout", "searchIncludes", "appearance", "automaticBackup", "sort")) {
+            "storageLocation", "cardLayout", "searchIncludes", "appearance", "automaticBackup")) {
             val plan = assertNotNull(route(surface))
             assertEquals(surface, plan.surface)
             assertTrue(VaultSurfaceKeys.isKnown(assertNotNull(plan.surface)))

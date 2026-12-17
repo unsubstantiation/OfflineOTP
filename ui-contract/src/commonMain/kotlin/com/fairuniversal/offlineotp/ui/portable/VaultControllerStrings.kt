@@ -70,7 +70,6 @@ data class VaultControllerStrings(
     val preferencesExportFailed: String = "The preferences could not be exported.",
     val preferencesImportFailed: String = "The preferences could not be saved. No settings were imported. Check available storage and try again.",
     val searchSettingsSaveFailed: String = "The search settings could not be saved.",
-    val tokenUsageSaveFailed: String = "The token usage preference could not be saved.",
     val cardLayoutUpdated: String = "Card layout updated.",
     val settingsImported: (Long) -> String = { count -> "$count settings imported." },
 

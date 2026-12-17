@@ -478,20 +478,6 @@ fun RenderSharedSurface(
             onDismiss = onDismiss
         ))
 
-        "sort" -> {
-            val sortRows = rows.filter { it.key.startsWith("sort:") }
-            ActionChooserSurfaceContent(ActionChooserSurface(
-                fields = sortRows.map { it.title },
-                busy = dialog.busy,
-                enabledIndices = sortRows.indices.filter { sortRows[it].enabled }.toSet(),
-                title = dialog.title,
-                cancelLabel = dialog.dismissLabel,
-                onSelect = { index ->
-                    sortRows.getOrNull(index)?.let { onAction(it.key) }
-                },
-                onDismiss = onDismiss
-            ))
-        }
         "cardLayout" -> {
             val current = PortableCardLayout.values().firstOrNull { it.name == rowValue("layout") }
                 ?: PortableCardLayout.DEFAULT
@@ -525,20 +511,6 @@ fun RenderSharedSurface(
             ))
         }
 
-        "usedTokensNotice" -> ConfirmationSurfaceContent(ConfirmationSurface.Hideable(
-            inputKey = dialogKey,
-            title = dialog.title,
-            message = dialog.message,
-            dontShowAgainLabel = row("dontShowAgain")?.title ?: strings.dontShowAgain,
-            confirmLabel = dialog.confirmLabel.ifEmpty { dialog.dismissLabel.ifEmpty { "OK" } },
-            initialHidden = rowValue("dontShowAgain") == "true" || row("dontShowAgain")?.checked == true,
-            onHiddenChanged = { hidden ->
-                surfaceActions.change("dontShowAgain", if (hidden) "true" else "false")
-            },
-            onDismiss = {
-                if (dialog.showConfirm) confirm() else onDismiss()
-            }
-        ))
         "passwordImportChoice" -> {
             val count = rowValue("previewCount").toIntOrNull()
             ImportSurfaceContent(ImportSurface.Password(

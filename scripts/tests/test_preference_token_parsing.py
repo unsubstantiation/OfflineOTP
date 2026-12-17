@@ -47,8 +47,8 @@ class PreferenceTokenGuardTest(unittest.TestCase):
         self.assertNotIn("Locale", self.parser)
 
     def test_android_reads_every_display_token_through_the_shared_rule(self):
-        for getter, token in (("getSortMode", "Constants.SortMode.values()"),
-                              ("getCardLayout", "Constants.CardLayouts.values()"),
+        # The stored sort token is gone with the sort menu, so four display tokens remain.
+        for getter, token in (("getCardLayout", "Constants.CardLayouts.values()"),
                               ("getLabelDisplay", "Constants.LabelDisplay.values()"),
                               ("getTapSingle", "Constants.TapMode.values()"),
                               ("getTapDouble", "Constants.TapMode.values()")):
@@ -65,8 +65,7 @@ class PreferenceTokenGuardTest(unittest.TestCase):
     def test_the_desktop_reads_its_four_settings_the_same_way(self):
         self.assertNotIn("valueOf(", self.controller,
                          "the desktop parses a stored token itself again")
-        for reader, token in (("savedSortMode", "Constants.SortMode.values()"),
-                              ("savedCardLayout", "Constants.CardLayouts.values()"),
+        for reader, token in (("savedCardLayout", "Constants.CardLayouts.values()"),
                               ("savedLabelDisplay", "Constants.LabelDisplay.values()")):
             block = " ".join(self.controller.split("fun %s(" % reader, 1)[1]
                              .split("fun ", 1)[0].split())
@@ -84,7 +83,8 @@ class PreferenceTokenGuardTest(unittest.TestCase):
     def test_the_pinned_test_proves_the_import_case_and_the_cross_locale_case(self):
         test = DESKTOP_TEST.read_text()
         self.assertIn('putString(PreferencesExport.UI_CARD_LAYOUT, "full")', test)
-        self.assertIn('putString(PreferencesExport.UI_SORT_MODE, "issuer")', test)
+        # The import case rides on the label display now that no order is stored or exported.
+        self.assertIn('putString(PreferencesExport.UI_LABEL_DISPLAY, "multiline")', test)
         self.assertIn('Locale("tr", "TR")', test)
         self.assertIn("PreferenceTokens.parseOrNull(Constants.SearchIncludes.values(), \"future\")", test)
 

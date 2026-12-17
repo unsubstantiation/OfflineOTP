@@ -33,7 +33,7 @@ public enum EntryListProjection {
         if let category = query.category {
             candidates = candidates.filter { EntryCategory.of(entries[$0]) == category }
         }
-        return ordered(candidates, entries: entries, sortMode: query.sortMode)
+        return candidates
     }
 
     /// Whether `entry` answers `text`, over the selected fields.
@@ -49,35 +49,6 @@ public enum EntryListProjection {
         }
         if includes.contains(.issuer), contains(entry.issuer, text) { return true }
         return false
-    }
-
-    /// Reorders `indices` without dropping any: the five sort modes, stable.
-    ///
-    /// `unsorted` keeps the vault's order, so choosing it again restores what the file says rather
-    /// than freezing the previous order. The comparisons mirror the JVM comparators: `issuer` and
-    /// `label` compare at collator *primary* strength (case- and accent-insensitive), `last_used`
-    /// and `most_used` are descending. Ties keep the vault order, which is what a stable
-    /// `Collections.sort` gives the other clients.
-    public static func ordered(_ indices: [Int], entries: [Entry], sortMode: SortMode) -> [Int] {
-        guard sortMode != .unsorted else { return indices }
-        return indices.sorted { first, second in
-            let a = entries[first]
-            let b = entries[second]
-            switch sortMode {
-            case .issuer:
-                return compareText(a.issuer, b.issuer, first, second)
-            case .label:
-                return compareText(a.label, b.label, first, second)
-            case .lastUsed:
-                if a.lastUsed != b.lastUsed { return a.lastUsed > b.lastUsed }
-                return first < second
-            case .mostUsed:
-                if a.usedFrequency != b.usedFrequency { return a.usedFrequency > b.usedFrequency }
-                return first < second
-            case .unsorted:
-                return first < second
-            }
-        }
     }
 
     private static func compareText(_ first: String, _ second: String,

@@ -5,17 +5,29 @@ package com.fairuniversal.offlineotp.ui.unlock
  *
  * This value already existed for the four strings the screen started with. Chunk 10z added the rest of the
  * screen's chrome here rather than starting a second value beside it: one screen, one value. The first four
- * members keep their order and defaults, so the `:ui` adapter's positional construction still binds correctly.
+ * members keep their order and defaults — the first was named `appTitle`, which is what it always held on the
+ * phone — and [message] is declared last, so a positional construction keeps meaning what it meant.
+ *
+ * [title] is the screen's heading, not the app's name. The phone always passed its own activity title here — which
+ * is `auth_activity_title`, "Authenticate" — while the desktop passed the app name and the iPhone passed the
+ * default, so the same lock screen had three headings and only one of them said what the screen wanted. The
+ * default is now that heading, and a host that translates it still passes its own value. The app's name is the
+ * window/launcher title on every host, which is where it belongs.
+ *
+ * [message] is the line under the heading. It was Android-only (a host parameter with no default), so the same
+ * locked vault showed "Authenticate to start OfflineOTP." on the phone and nothing on the desktop or the iPhone.
  *
  * [quickUnlock] is the fallback behind the screen's `quickUnlockLabel` override. A host that names its own key
  * (or deliberately shows no label) still passes one; a host that passes nothing now gets this instead of an
  * English default written into the parameter list.
  */
 data class UnlockStrings(
-    val appTitle: String = "OfflineOTP",
+    val title: String = "Authenticate",
     val passwordLabel: String = "Vault password",
     val unlockAction: String = "Unlock",
     val unlocking: String = "Unlocking…",
     val securityKeyUnlockAction: String = "Unlock with enrolled security key…",
-    val quickUnlock: String = "Unlock with security key"
+    val quickUnlock: String = "Unlock with security key",
+    /** Declared last so the four positional constructions above keep their meaning. */
+    val message: String = "Authenticate to start OfflineOTP."
 )

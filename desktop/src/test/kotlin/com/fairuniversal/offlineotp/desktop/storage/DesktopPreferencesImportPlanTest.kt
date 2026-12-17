@@ -14,7 +14,7 @@ class DesktopPreferencesImportPlanTest {
         val dir = Files.createTempDirectory("prefs-source-").toFile()
         try {
             val source = DesktopSettings(java.io.File(dir, "prefs"))
-            source.putString(PreferencesExport.UI_SORT_MODE, "LABEL")
+            source.putString(PreferencesExport.UI_LABEL_DISPLAY, "MULTILINE")
             source.putInt(PreferencesExport.UI_INACTIVITY_LOCK_SECONDS, 60)
             source.putString(PreferencesExport.UI_CARD_LAYOUT, "COMPACT")
             return PreferencesExport.export(DesktopPreferencesPort(source), false, PreferencesExport.PLATFORM_DESKTOP).bytes
@@ -35,7 +35,7 @@ class DesktopPreferencesImportPlanTest {
             plan.applyTo(target)
             assertEquals(priorWrites + 1, writes)
             val reopened = DesktopSettings(file)
-            assertEquals("LABEL", reopened.getString(PreferencesExport.UI_SORT_MODE, ""))
+            assertEquals("MULTILINE", reopened.getString(PreferencesExport.UI_LABEL_DISPLAY, ""))
             assertEquals(60, reopened.getInt(PreferencesExport.UI_INACTIVITY_LOCK_SECONDS, 0))
             assertEquals("COMPACT", reopened.getString(PreferencesExport.UI_CARD_LAYOUT, ""))
             assertEquals("keep-private", reopened.getString("auth_verifier", ""))
@@ -52,7 +52,7 @@ class DesktopPreferencesImportPlanTest {
             AtomicFiles.writeAtomic(path, bytes)
         }
         try {
-            target.putString(PreferencesExport.UI_SORT_MODE, "UNSORTED")
+            target.putString(PreferencesExport.UI_LABEL_DISPLAY, "TRUNCATE")
             target.putInt(PreferencesExport.UI_INACTIVITY_LOCK_SECONDS, 900)
             val before = file.readBytes(); val beforeKeys = target.keys(); val count = writes
             val plan = DesktopPreferencesImportPlan.prepare(document()); fail = true
@@ -60,7 +60,7 @@ class DesktopPreferencesImportPlanTest {
             try { plan.applyTo(target) } catch (_: IOException) { rejected = true }
             assertTrue(rejected); assertEquals(count + 1, writes)
             assertEquals(beforeKeys, target.keys()); assertTrue(before.contentEquals(file.readBytes()))
-            assertEquals("UNSORTED", target.getString(PreferencesExport.UI_SORT_MODE, ""))
+            assertEquals("TRUNCATE", target.getString(PreferencesExport.UI_LABEL_DISPLAY, ""))
             assertEquals(900, target.getInt(PreferencesExport.UI_INACTIVITY_LOCK_SECONDS, 0))
             assertEquals("absent", target.getString(PreferencesExport.UI_CARD_LAYOUT, "absent"))
             fail = false; plan.applyTo(target)

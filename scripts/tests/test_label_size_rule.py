@@ -25,6 +25,7 @@ DESKTOP_CONTROL = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/d
 IOS_STORE = ROOT / "ios/App/Sources/VaultStore.swift"
 APPLE_CARD = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt"
 PRESENTER = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenter.kt"
+UI_STATE = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt"
 DESKTOP_TEST = ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopCardDisplayAtomicTest.kt"
 RULE_TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/PortablePresentationTest.kt"
 
@@ -56,9 +57,13 @@ class LabelSizeRuleGuardTest(unittest.TestCase):
                          "the iPhone carries its own band test again")
 
     def test_zero_still_means_no_explicit_size_where_the_card_is_built(self):
-        # The readers normalise; the two card builders must keep treating 0 as "use the host default".
-        for path in (APPLE_CARD, PRESENTER):
+        # The readers normalise; the two card builders — the Apple card and the one mapper the JVM
+        # hosts share — must keep treating 0 as "no explicit size", not as a size of its own.
+        for path in (APPLE_CARD, UI_STATE):
             self.assertIn("takeIf { it > 0 }", path.read_text(encoding="utf-8"), path.name)
+        # The presenter applies a stored selection through that mapper instead of building the
+        # appearance field by field, so the 0 rule cannot be bypassed on either JVM host.
+        self.assertIn("appearance = VaultAppearance.from(selection", PRESENTER.read_text(encoding="utf-8"))
 
     def test_the_reading_is_pinned_by_running_tests(self):
         self.assertIn("fun aStoredLabelSizeIsReadThroughTheSharedRule()",

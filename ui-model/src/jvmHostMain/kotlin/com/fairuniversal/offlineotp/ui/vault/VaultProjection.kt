@@ -50,7 +50,6 @@ class VaultProjection(
         appliedFilter = filter
         dirty = false
         presentation.setCategory(filter.category)
-        presentation.setSortMode(filter.sortMode)
         presentation.setSearch(filter.query, filter.searchIncludes)
         presentation.refresh()
         return this
@@ -121,8 +120,6 @@ class VaultProjection(
                     selected = category == filter.category
                 )
             },
-            sortOptions = com.fairuniversal.offlineotp.ui.portable.SortPresentation.ids
-                .map { Constants.SortMode.valueOf(it) }.map { VaultSortOption(it, it == filter.sortMode) },
             cards = cards,
             emptyTitle = empty.first,
             emptyDescription = empty.second,

@@ -29,7 +29,9 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
  * container. The slot does not authorize a platform-specific field implementation. Its owner
  * clears state and handles submission; the screen's button passes an empty argument through
  * [onSubmit] because the slot owner supplies the actual credential to authentication.
- * [title] and [message] carry host context without changing the common action layout.
+ * [title] and [message] are the heading and the line under it, defaulted from [strings] so every host that
+ * does not translate them itself shows the same words the phone shows; a host that does translate them passes
+ * its own.
  */
 @Composable
 fun SharedUnlockScreen(
@@ -42,8 +44,8 @@ fun SharedUnlockScreen(
     onHardwareUnlock: (() -> Unit)? = null,
     quickUnlockLabel: String? = null,
     onSecurityKeyUnlock: (() -> Unit)? = null,
-    title: String = strings.appTitle,
-    message: String? = null,
+    title: String = strings.title,
+    message: String? = strings.message,
     credentialInput: (@Composable () -> Unit)? = null,
     hostCanSubmit: Boolean = true,
     onBiometric: (() -> Unit)? = null,

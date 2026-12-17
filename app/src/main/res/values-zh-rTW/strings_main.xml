@@ -27,10 +27,6 @@
     <string name="menu_main_backup">備份</string>
     <string name="menu_main_search">搜尋</string>
     <string name="menu_main_settings">設定</string>
-    <string name="menu_main_sort">排序</string>
-    <string name="menu_sort_none">不排序</string>
-    <string name="menu_sort_last_used">最近使用</string>
-    <string name="menu_sort_most_used">最常使用</string>
     <string name="menu_popup_edit">編輯</string>
     <string name="menu_popup_change_image">變更影像</string>
     <string name="menu_popup_remove">移除</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">身分認證</string>
     <string name="dialog_title_remove">移除</string>
     <string name="dialog_title_counter">計數器</string>
-    <string name="dialog_title_used_tokens">權杖用法</string>
     <string name="dialog_title_qr_code">QR Code</string>
     <string name="dialog_title_pin">PIN 碼</string>
     <string name="dialog_title_auto_time">自動判定時間</string>
     <string name="dialog_msg_auth">請鍵入設備憑證來開啟 OfflineOTP。</string>
     <string name="dialog_msg_confirm_delete">確認要移除帳戶「%1$s」嗎？</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP 將會追蹤您何時使用您的權杖（使用「輕點
-        以揭露」功能或複製到剪貼簿）來以「最常使用」
-        或「上次使用」。\n\n此訊息將不會再次顯示。</string>
     <string name="dialog_msg_auto_time">請在手機<b>設置</b>中啟用<b>自動日期和時間</b>選項，以確保正確生成基於時間的一次性密碼(TOTP)。</string>
     <string name="dialog_hint_dont_show_again">不要再顯示此訊息。</string>
     <string name="yes">是</string>

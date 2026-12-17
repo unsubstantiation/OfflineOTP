@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Segurtasun kopia</string>
     <string name="menu_main_search">Bilatu</string>
     <string name="menu_main_settings">Ezarpenak</string>
-    <string name="menu_main_sort">Ordenatu</string>
-    <string name="menu_sort_none">Ordenatu gabe</string>
-    <string name="menu_sort_last_used">Azken erabiltze-data</string>
-    <string name="menu_sort_most_used">Gehien erabilia</string>
     <string name="menu_popup_edit">Editatu</string>
     <string name="menu_popup_change_image">Irudia aldatu</string>
     <string name="menu_popup_remove">Ezabatu</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Autentifikatu</string>
     <string name="dialog_title_remove">Ezabatu</string>
     <string name="dialog_title_counter">Kontagailua</string>
-    <string name="dialog_title_used_tokens">Tokenen erabilera</string>
     <string name="dialog_title_qr_code">QR kodea</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Ordu automatikoa</string>
     <string name="dialog_msg_auth">Sartu zure gailuaren kredentzialak OfflineOTP hasteko.</string>
     <string name="dialog_msg_confirm_delete">\"%1$s\" ezabatu nahi duzu?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTPk zure tokean noiz erabiltzen dituzun
-        gordeko du (\"Sakatu erakusteko\" erabiltzen duzunean edo arbelera kopiatzean) horrela
-        \"Gehien erabiliak\" edo \"Azkenaldian erabiliak\" zerrendetan erabiltzeko. \n\nMezu hau ez da berriz erakutsiko.</string>
     <string name="dialog_msg_auto_time">Aktibatu <b>Data eta ordu automatikoa</b> zure telefonoaren
         <b>Ezarpenak</b> atalean OTP gakoak ondo sortzen direla
         ziurtatzeko.</string>

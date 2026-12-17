@@ -19,9 +19,9 @@ import com.fairuniversal.offlineotp.ui.theme.ForestPalette
  *
  * Every layout decision is here now: the background, the centring, the filter header's metrics and
  * the order of the header regions. A host supplies *content* through the slots and keeps every
- * feature it already had — the fallback top-bar actions, the sort strip, the
- * drag/reorder list, the card renderer, the toast — because a slot is content, not a decision about
- * where it goes or how far it is inset.
+ * feature it already had — the fallback top-bar actions, the drag/reorder list, the card
+ * renderer, the toast — because a slot is content, not a decision about where it goes or how far it
+ * is inset.
  *
  * Insets stay off the slots: the filter header owns its padding, so a host puts its chips in
  * [categories] unpadded (`horizontalPaddingDp = 0`) instead of inventing a second inset, and
@@ -38,7 +38,6 @@ fun SharedVaultPage(
     tools: (@Composable () -> Unit)? = null,
     search: (@Composable () -> Unit)? = null,
     categories: (@Composable () -> Unit)? = null,
-    sort: (@Composable () -> Unit)? = null,
     toast: String = "",
     onDismissToast: (() -> Unit)? = null
 ) {
@@ -53,14 +52,13 @@ fun SharedVaultPage(
             topBar?.invoke()
             progress?.invoke()
             tools?.invoke()
-            if (search != null || categories != null || sort != null) {
+            if (search != null || categories != null) {
                 SharedVaultFilterHeader(
                     horizontalPaddingDp = VAULT_PAGE_FILTER_HORIZONTAL_PADDING_DP,
                     verticalPaddingDp = VAULT_PAGE_FILTER_VERTICAL_PADDING_DP,
                     itemSpacingDp = VAULT_PAGE_FILTER_ITEM_SPACING_DP,
                     searchContent = search ?: {},
-                    categoryContent = categories ?: {},
-                    sortContent = sort
+                    categoryContent = categories ?: {}
                 )
             }
             Spacer(modifier = Modifier.height(2.dp))

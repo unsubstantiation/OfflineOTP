@@ -18,8 +18,9 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
 
 /**
  * Portable unlocked vault screen. It fills [SharedVaultPage]'s slots with the shared top bar,
- * search field, category/sort bars, empty state and rendered cards, so its layout is the same
- * one Android and the desktop draw and every difference left is content this host supplies.
+ * search field, category strip, empty state and rendered cards, so its layout is the same one
+ * Android and the desktop draw and every difference left is content this host supplies. The rows
+ * carry the shared up/down arrows: the list's order is the user's, on every build.
  */
 @Composable
 fun PortableVaultScreen(
@@ -35,7 +36,7 @@ fun PortableVaultScreen(
     strings: PortableVaultScreenStrings = PortableVaultScreenStrings(),
     cardStrings: PortableCardStrings = PortableCardStrings()
 ) {
-    val filterKey = listOf(state.tabs.indexOfFirst { it.selected }, state.query, state.sortLabel)
+    val filterKey = listOf(state.tabs.indexOfFirst { it.selected }, state.query)
     SharedVaultScreenContent(
         cards = state.cards, key = { it.stableId }, filterKey = filterKey,
         canMove = { card, _ -> card.canReorder },
@@ -46,7 +47,6 @@ fun PortableVaultScreen(
         lock = VaultScreenAction(strings.lock, strings.lockDescription) { onTool("lock") },
         fallbackActions = listOf(
             VaultScreenAction(strings.add, strings.addEntryDescription) { onTool("add") },
-            VaultScreenAction(strings.sort, strings.sortDescription) { onTool("sort") },
             VaultScreenAction(strings.importAction, strings.backupsDescription) { onTool("backups") },
             VaultScreenAction(strings.settings) { onTool("settings") }
         ),
@@ -64,8 +64,7 @@ fun PortableVaultScreen(
 
 
         clearFilters = if (state.hasActiveFilter) VaultScreenAction(strings.clear, strings.clearDescription, onClearFilters) else null,
-        sortLabel = strings.sort, sortOptions = state.sortOptions.map { it.label to it.selected },
-        onSort = { index -> onTool("sortIndex:$index") },
+        reorder = SharedReorderStrings(strings.moveUp, strings.moveDown),
         emptyTitle = state.emptyTitle, emptyMessage = state.emptyMessage,
         emptyAction = if (!state.hasActiveFilter)
             VaultScreenAction(state.emptyActionLabel, strings.addEntryDescription) { onTool("add") } else null,

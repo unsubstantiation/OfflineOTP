@@ -75,7 +75,6 @@ class DesktopVaultStateTest {
         state.add(first)
         state.add(second)
         val id = second.getListId()
-        state.ui().sort(Constants.SortMode.ISSUER)
         state.ui().search("alice")
         assertTrue(state.deleteEntry(id) { remaining -> remaining == arrayListOf(first) })
         assertEquals(listOf(first), state.entries())
@@ -549,40 +548,6 @@ class DesktopVaultStateTest {
     }
 
     @Test
-    fun sortModesOrderTheVisibleProjectionAndKeepTheFilters() {
-        val state = state()
-        val zeta = entry("Zeta", "charlie")
-        val beta = entry("Beta", "alice")
-        val alpha = entry("Alpha", "bob")
-        zeta.setLastUsed(3_000L); beta.setLastUsed(2_000L); alpha.setLastUsed(1_000L)
-        zeta.setUsedFrequency(2); beta.setUsedFrequency(4); alpha.setUsedFrequency(7)
-        // Vault order: charlie, alice, bob.
-        listOf(zeta, beta, alpha).forEach { assertTrue(state.add(it)) }
-
-        fun order() = (0 until state.ui().rows().size()).map { state.ui().rows().get(it).getLabel() }
-
-        // Unchanged by default: the vault order is preserved, exactly like the Android default.
-        assertEquals(listOf("charlie", "alice", "bob"), order())
-        state.ui().sort(Constants.SortMode.ISSUER)
-        assertEquals(listOf("bob", "alice", "charlie"), order()) // Alpha, Beta, Zeta
-        state.ui().sort(Constants.SortMode.LABEL)
-        assertEquals(listOf("alice", "bob", "charlie"), order())
-        state.ui().sort(Constants.SortMode.LAST_USED)
-        assertEquals(listOf("charlie", "alice", "bob"), order())
-        state.ui().sort(Constants.SortMode.MOST_USED)
-        assertEquals(listOf("bob", "alice", "charlie"), order())
-
-        // An active search survives an order change, and going back to unsorted restores the
-        // vault order instead of freezing the last sort. ("a" matches every entry here.)
-        state.ui().search("a")
-        state.ui().sort(Constants.SortMode.ISSUER)
-        assertEquals(listOf("bob", "alice", "charlie"), order())
-        state.ui().search("")
-        state.ui().sort(Constants.SortMode.UNSORTED)
-        assertEquals(listOf("charlie", "alice", "bob"), order())
-    }
-
-    @Test
     fun manualOrderMovesRowsOnlyInTheUnsortedUnfilteredView() {
         val state = state()
         val first = entry("Zeta", "charlie")
@@ -605,16 +570,13 @@ class DesktopVaultStateTest {
         assertFalse(state.move(0, 5))
         assertFalse(state.move(-1, 0))
 
-        // A search or a sort order ends the manual view.
+        // A search ends the manual view: while it narrows the list, a row's neighbours on screen are
+        // not its neighbours in the vault.
         state.ui().search("b")
         assertFalse(state.ui().rows().canDrag())
         assertFalse(state.move(0, 1))
         state.ui().search("")
-        state.ui().sort(Constants.SortMode.LABEL)
-        assertFalse(state.ui().rows().canDrag())
-        assertFalse(state.move(0, 1))
-        // Returning to the unsorted view restores the manual order, which never changed.
-        state.ui().sort(Constants.SortMode.UNSORTED)
+        // Clearing it hands the list back in the order the vault holds, which never changed.
         assertEquals(listOf("bob", "charlie", "alice"), order())
     }
 
@@ -648,12 +610,10 @@ class DesktopVaultStateTest {
         val state = state()
         state.ui().search("alice", listOf(Constants.SearchIncludes.LABEL))
         state.ui().category(EntryListPresentation.Category.NOTES)
-        state.ui().sort(Constants.SortMode.LABEL)
         val filter = state.ui().filter
         assertEquals("alice", filter.query)
         assertEquals(listOf(Constants.SearchIncludes.LABEL), filter.searchIncludes)
         assertEquals(EntryListPresentation.Category.NOTES, filter.category)
-        assertEquals(Constants.SortMode.LABEL, filter.sortMode)
 
         // A mutation refreshes the vault; the presenter keeps its selection and the next frame
         // still applies it.

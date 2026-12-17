@@ -22,8 +22,11 @@ class EntryEditorRoutingTest(unittest.TestCase):
 
     def test_apple_creation_projects_the_same_stable_category_identifier(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        block = host.split('case "add":', 1)[1].split('case "sort":', 1)[0]
-        self.assertIn('EntryEditorRouting.shared.creation(category: store.category.rawValue)', block)
+        # `case "add"` asks the shared routing for the defaults; `openCreator` projects them. With the
+        # sort menu gone this is the tool switch's only branch besides lock and the toast dismissal.
+        dispatch = host.split('case "add":', 1)[1].split('case "dismissToast":', 1)[0]
+        self.assertIn('EntryEditorRouting.shared.creation(category: store.category.rawValue)', dispatch)
+        block = host.split('private func openCreator(', 1)[1].split('private func openPasswordCreator(', 1)[0]
         self.assertIn('switch defaults.mode', block)
         self.assertIn('EntryKind(rawValue: defaults.kind) ?? .totp', block)
         self.assertNotIn('store.category ==', block)

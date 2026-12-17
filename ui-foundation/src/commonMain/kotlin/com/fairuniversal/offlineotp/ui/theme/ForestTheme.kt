@@ -270,12 +270,13 @@ object ForestThemeState {
  * the Android preference screen's `auto` as an alias for `system`. Anything unknown keeps the
  * safe default: follow the OS.
  */
-fun forestAppearanceFrom(mode: String?): ForestAppearance = when (mode?.trim()?.lowercase()) {
-    "light" -> ForestAppearance.Light
-    "dark" -> ForestAppearance.Dark
-    "black" -> ForestAppearance.Black
-    else -> ForestAppearance.System
-}
+fun forestAppearanceFrom(mode: String?): ForestAppearance =
+    when (com.fairuniversal.offlineotp.ui.portable.PortableAppearance.value(mode)) {
+        com.fairuniversal.offlineotp.ui.portable.PortableAppearance.LIGHT -> ForestAppearance.Light
+        com.fairuniversal.offlineotp.ui.portable.PortableAppearance.DARK -> ForestAppearance.Dark
+        com.fairuniversal.offlineotp.ui.portable.PortableAppearance.BLACK -> ForestAppearance.Black
+        else -> ForestAppearance.System
+    }
 
 /**
  * The stored Android combination — `pref_theme_mode` (`auto`/`manual`), `pref_theme`

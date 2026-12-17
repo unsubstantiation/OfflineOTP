@@ -20,7 +20,7 @@ class VaultSaveRevisionTest {
         try {
             val before = controller.persistedRevision
             state.add(entry)
-            controller.saveSortMode(com.fairuniversal.offlineotp.Utilities.Constants.SortMode.UNSORTED)
+            // A preference write never touches the vault's saved revision.
             assertEquals(before, controller.persistedRevision)
             assertTrue(controller.save(state.key, ArrayList(state.entries())))
             assertEquals(before + 1, controller.persistedRevision)

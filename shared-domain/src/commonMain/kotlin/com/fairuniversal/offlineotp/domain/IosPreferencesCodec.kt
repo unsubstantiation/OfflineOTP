@@ -14,7 +14,6 @@ class IosPreferencesCodec {
     val catalog: List<PreferenceRule> get() = listOf(
         PreferenceRule("ui_theme", "STRING"),
         PreferenceRule("ui_theme_black_auto", "BOOLEAN"),
-        PreferenceRule("ui_sort_mode", "STRING"),
         PreferenceRule("ui_inactivity_lock_seconds", "INTEGER"),
         PreferenceRule("ui_card_layout", "STRING"),
         PreferenceRule("ui_label_display", "STRING"),
@@ -35,7 +34,7 @@ class IosPreferencesCodec {
         PreferenceRule("ui_split_group_size", "INTEGER"),
         PreferenceRule("ui_search_includes", "STRING_SET")
     )
-    val deviceBound: List<String> get() = listOf("biometric_unlock", "ui_used_tokens_shown", "auth_method", "encryption",
+    val deviceBound: List<String> get() = listOf("biometric_unlock", "auth_method", "encryption",
         "auth_kdf", "auth_credentials", "auth_salt", "auth_iterations", "auth_memory_kib", "auth_parallelism")
     fun kind(key: String): String? = catalog.firstOrNull { it.key == key }?.kind
     fun plan(text: String): IosPreferencesPlan {

@@ -335,8 +335,7 @@ class PortableVaultController {
             submitError = strings.preferencesUnreadable
             return null
         }
-        return PortablePreferenceRequest(operation, values, selection,
-            draft["dontShowAgain"] == "true", sessionGeneration).also { pending = it }
+        return PortablePreferenceRequest(operation, values, selection, sessionGeneration).also { pending = it }
     }
 
     /** Outcome is saved, invalid or failed. Imported count is meaningful only after a successful apply. */
@@ -354,7 +353,7 @@ class PortableVaultController {
                 "prefsConfirm" -> if (outcome == "invalid") strings.preferencesUnreadable
                     else strings.preferencesImportFailed
                 "searchIncludes" -> strings.searchSettingsSaveFailed
-                else -> strings.tokenUsageSaveFailed
+                else -> strings.settingSaveFailed
             }
             return PortablePreferenceCompletion(true, false, submitError, false, false, false)
         }
@@ -1375,13 +1374,13 @@ class PortableVaultController {
             "outHost", "outPort", "outEnc", "outAuth", "outUser", "outPass")
         val EMAIL_EXPORT_OPERATIONS = setOf("fairEmailExportSelect", "thunderbirdExportSelect")
         val FILE_IMPORT_OPERATIONS = setOf("fairEmailImport", "thunderbirdConfirm", "passwordImportChoice")
-        val PREFERENCE_OPERATIONS = setOf("cardLayout", "appearance", "searchIncludes", "prefsExportConfirm", "prefsConfirm", "usedTokensNotice")
+        val PREFERENCE_OPERATIONS = setOf("cardLayout", "appearance", "searchIncludes", "prefsExportConfirm", "prefsConfirm")
         val EDITABLE = setOf(
             "editor", "appearance", "emailEditor", "emailEdit", "passwordCreate", "emailPasswordEdit", "emailSettingsEdit",
             "backups", "backupExportDialog", "biometricEnable", "restore", "hardwareOath", "hardwareSeedCopy",
             "hardwareEnroll", "automaticBackup", "autoLock", "passwordChange", "pinEdit", "counterEdit",
             "uriImport", "sshBossImport", "sshBossExport", "fairEmailImport", "fairEmailExportSelect",
-            "thunderbirdExportSelect", "cardLayout", "searchIncludes", "passwordImportChoice", "thumbnailEdit", "usedTokensNotice"
+            "thunderbirdExportSelect", "cardLayout", "searchIncludes", "passwordImportChoice", "thumbnailEdit"
         )
     }
 }
@@ -1437,9 +1436,14 @@ class PortableBackupExportRequest internal constructor(password: String?, genera
     internal override fun discard() { password = null; flow.close() }
 }
 
-/** Only whitelisted settings and selection identifiers enter this request, not arbitrary drafts. */
+/**
+ * Only whitelisted settings and selection identifiers enter this request, not arbitrary drafts.
+ *
+ * It carries no "don't show this again" answer: the one hideable surface that asked for one was the
+ * token-usage notice, deleted with the sort menu.
+ */
 class PortablePreferenceRequest internal constructor(val operation: String, val values: Map<String, String>,
-    val selection: List<String>, val rememberNotice: Boolean, generation: Long) : PortableSubmitRequest(operation, generation) {
+    val selection: List<String>, generation: Long) : PortableSubmitRequest(operation, generation) {
     /**
      * The name the settings export is saved under. A mirror of `ExportFileNames.PREFERENCES` in
      * `:shared-domain`: this module states no engine dependency, so the string is repeated here rather

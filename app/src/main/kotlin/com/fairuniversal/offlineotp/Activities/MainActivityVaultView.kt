@@ -122,13 +122,6 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             onLock = { authenticate(R.string.auth_msg_authenticate) },
             onQueryChange = { setFilterString(it) },
             onSelectCategory = { category -> controller.setCategory(category) },
-            onSelectSort = {
-                saveSortMode(it); controller.setSortMode(it)
-                if (com.fairuniversal.offlineotp.ui.portable.SortPresentation.needsUsageNotice(it.name, settings!!.getUsedTokensDialogShown())) showUsedTokensDialog()
-            },
-
-
-
             onClearFilters = { clearSharedFilters() },
             onAddEntry = { controller.openCreationForCategory() },
             onCopyToken = { published.perform(it.id, AndroidCardCommand.COPY) },

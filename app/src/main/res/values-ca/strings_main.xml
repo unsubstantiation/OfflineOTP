@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Còpia de seguretat</string>
     <string name="menu_main_search">Cerca</string>
     <string name="menu_main_settings">Configuració</string>
-    <string name="menu_main_sort">Ordena</string>
-    <string name="menu_sort_none">Sense ordenar</string>
-    <string name="menu_sort_last_used">Últimes utilitzades</string>
-    <string name="menu_sort_most_used">Més utilitzades</string>
     <string name="menu_popup_edit">Edita</string>
     <string name="menu_popup_change_image">Canvia la imatge</string>
     <string name="menu_popup_remove">Suprimeix</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Autentica</string>
     <string name="dialog_title_remove">Suprimeix</string>
     <string name="dialog_title_counter">Comptador</string>
-    <string name="dialog_title_used_tokens">Ús de testimonis</string>
     <string name="dialog_title_qr_code">Codi QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Zona horària automàtica</string>
     <string name="dialog_msg_auth">Per favor, introduïu les vostres credencials per a iniciar OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Segur que voleu suprimir el compte \"%1$s\"?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP registrarà quan feu servir els testimonis (quan feu servir
-        «Toqueu per a mostrar» o copieu al portaretalls) per tal d\'ordenar-los per nombre d\'usos o
-        últim ús.\n\nAquest missatge no tornarà a aparèixer.</string>
     <string name="dialog_msg_auto_time">Activa l\'opció<b>Zona horaria automàtica </b> a
         la <b>Configuració</b> del telèfon per assegurar que sigui correcta la generació de contrasenyes temporals 
         basades en un sol ús (TOTP).</string>

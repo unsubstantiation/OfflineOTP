@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Αντίγραφο ασφαλείας</string>
     <string name="menu_main_search">Αναζήτηση</string>
     <string name="menu_main_settings">Ρυθμίσεις</string>
-    <string name="menu_main_sort">Ταξινόμηση</string>
-    <string name="menu_sort_none">Αταξινόμητο</string>
-    <string name="menu_sort_last_used">Τελευταία χρήση</string>
-    <string name="menu_sort_most_used">Τελευταία χρήση</string>
     <string name="menu_popup_edit">Επεξεργασία</string>
     <string name="menu_popup_change_image">Αλλαγή εικόνας</string>
     <string name="menu_popup_remove">Διαγραφή</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Ταυτοποίηση</string>
     <string name="dialog_title_remove">Διαγραφή</string>
     <string name="dialog_title_counter">Μετρητής</string>
-    <string name="dialog_title_used_tokens">Χρήση tokens</string>
     <string name="dialog_title_qr_code">Κώδικας QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Αυτόματη ώρα</string>
     <string name="dialog_msg_auth">Παρακαλούμε εισαγάγετε τα διαπιστευτήριά σας για να ανοίξετε το OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Σίγουρα θέλετε να αφαιρέσετε το λογαριασμό \"%1$s\";</string>
-    <string name="dialog_msg_used_tokens">το OfflineOTP θα παρακολουθεί όταν χρησιμοποιείτε τα διακριτικά σας (χρησιμοποιώντας το \"Πατήστε
-        για να εμφανίσετε τη λειτουργία \"ή να αντιγράψετε στο πρόχειρο\") για να μπορείτε να τα ταξινομήσετε με το \"Πιο χρησιμοποιημένο\" ή
-        \"Τελευταία χρήση\". \n\nΑυτό το μήνυμα δεν θα εμφανιστεί ξανά.</string>
     <string name="dialog_msg_auto_time">Παρακαλούμε ενεργοποιήστε την επιλογή <b>Αυτόματη ημερομηνία &amp; ώρα</b> στο
         των τηλεφώνων σας <b>Ρυθμίσεις</b> για να διασφαλίσετε τη σωστή δημιουργία δεδομένων χρόνου
         κωδικούς πρόσβασης μιας ώρας (TOTP).</string>

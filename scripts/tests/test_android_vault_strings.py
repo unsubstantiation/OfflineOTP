@@ -38,11 +38,9 @@ VALUES = ROOT / "app/src/main/res/values"
 ANDROID_MAIN = ROOT / "app/src/main/kotlin"
 IOS_HOST = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPortableSurface.kt"
 
-TAB_SORT = {
+TABS = {
     "categoryOtp": "tab_otp", "categoryNotes": "tab_notes", "categoryKeys": "tab_ssh_keys",
     "categoryPasswords": "tab_passwords", "categoryEmail": "tab_email",
-    "sortUnsorted": "menu_sort_none", "sortIssuer": "label_issuer", "sortLabel": "label_label",
-    "sortLastUsed": "menu_sort_last_used", "sortMostUsed": "menu_sort_most_used",
 }
 
 
@@ -86,7 +84,8 @@ class AndroidCatalogueIsCompleteTest(unittest.TestCase):
         self.res = resources()
 
     def test_the_catalogue_has_fields_to_map(self):
-        self.assertGreater(len(self.defaults), 80, "the catalogue parser found too few fields")
+        # Five sort names left the catalogue with the sort menu they named.
+        self.assertGreater(len(self.defaults), 75, "the catalogue parser found too few fields")
 
     def test_every_catalogue_field_has_a_resource(self):
         self.assertEqual(sorted(self.defaults), sorted(self.mapped),
@@ -118,8 +117,10 @@ class AndroidCatalogueIsCompleteTest(unittest.TestCase):
         locale = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidLocale.kt"
         self.assertIn("configuration.locales?.get(0)?.toLanguageTag()", locale.read_text(encoding="utf-8"))
 
-    def test_the_tab_and_sort_labels_come_from_resources_too(self):
-        for field, name in sorted(TAB_SORT.items()):
+    def test_the_tab_labels_come_from_resources_too(self):
+        # The list has no order to name: the user moves rows by hand, so a `sortTitle` field would be
+        # a control with nothing behind it. Only the tabs reach the mapper.
+        for field, name in sorted(TABS.items()):
             self.assertEqual(name, self.mapped.get(field), field)
             self.assertEqual(self.defaults[field], self.res[name][0], field)
 

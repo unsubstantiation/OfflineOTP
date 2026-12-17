@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Reservekopie</string>
     <string name="menu_main_search">Zoeken</string>
     <string name="menu_main_settings">Instellingen</string>
-    <string name="menu_main_sort">Sorteer</string>
-    <string name="menu_sort_none">Ongesorteerd</string>
-    <string name="menu_sort_last_used">Laatst gebruikt</string>
-    <string name="menu_sort_most_used">Meest gebruikt</string>
     <string name="menu_popup_edit">Bewerken</string>
     <string name="menu_popup_change_image">Afbeelding wijzigen</string>
     <string name="menu_popup_remove">Verwijderen</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Verifiëren</string>
     <string name="dialog_title_remove">Verwijderen</string>
     <string name="dialog_title_counter">Teller</string>
-    <string name="dialog_title_used_tokens">Gebruik van tokens</string>
     <string name="dialog_title_qr_code">QR-code</string>
     <string name="dialog_title_pin">Pincode</string>
     <string name="dialog_title_auto_time">Automatische tijd</string>
     <string name="dialog_msg_auth">Voer de referenties van uw apparaat in om te beginnen met OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Weet je zeker dat je account \"%1$s\" wil verwijderen?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP zal bijhouden wanneer u uw tokens gebruikt (met behulp van de \"Tik
-        weer te geven\" functie of kopiëren naar het klembord) om ze te sorteren bij \"Meest gebruikt\" of
-        \"Laatst gebruikt\".\n\nDit bericht zal niet meer worden getoond.</string>
     <string name="dialog_msg_auto_time">Schakel de optie <b>Automatische datum &amp; tijd</b> in in de <b>Instellingen</b> van je telefoon zodat de juiste tijd wordt gebruikt bij het genereren van éénmalige wachtwoorden (TOTP).</string>
     <string name="dialog_hint_dont_show_again">Dit bericht niet meer weergeven.</string>
     <string name="yes">Ja</string>

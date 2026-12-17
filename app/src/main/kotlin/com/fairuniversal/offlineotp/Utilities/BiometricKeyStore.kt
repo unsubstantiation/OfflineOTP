@@ -41,7 +41,7 @@ object BiometricKeyStore {
     private const val PREF_ENCRYPTED_KEY = "biometric_encrypted_vault_key_v1"
     private const val MAX_ENCODED = 4096
 
-    // Preference key for the toggle — stored beside ui_sort_mode, never inside secrets.dat.
+    // Preference key for the toggle — stored beside ui_card_layout, never inside secrets.dat.
     fun prefKeyEnabled(context: Context): String =
         context.getString(R.string.settings_key_biometric_enabled)
 

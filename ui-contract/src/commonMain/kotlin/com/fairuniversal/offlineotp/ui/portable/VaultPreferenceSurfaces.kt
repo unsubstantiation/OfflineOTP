@@ -115,17 +115,6 @@ class VaultPreferenceSurfaces {
             confirmLabel = text.importConfirm, showConfirm = false)
     }
 
-    fun tokenUsageNotice(dontShowAgain: Boolean): PortableSurfaceState {
-        val text = strings
-        return PortableSurfaceState(
-            "usedTokensNotice", text.tokenUsageTitle, listOf(PortableSection("", listOf(
-                PortableRow("dontShowAgain", text.dontShowAgain, value = dontShowAgain.toString(),
-                    kind = PortableRow.KIND_TOGGLE, checked = dontShowAgain)
-            ))), confirmLabel = text.ok, dismissLabel = text.ok,
-            message = text.tokenUsageMessage
-        )
-    }
-
     fun searchFields(selected: List<String>): PortableSurfaceState {
         val text = strings
         val fields = listOf("LABEL" to text.searchAccount, "ISSUER" to text.searchIssuer)
@@ -144,16 +133,6 @@ class VaultPreferenceSurfaces {
 
     val searchSelectionError: String get() = strings.searchSelectionError
     val searchSavedMessage: String get() = strings.searchSavedMessage
-
-    fun sortEntries(selected: String): PortableSurfaceState {
-        val text = strings
-        val modes = SortPresentation.ids.map { it to requireNotNull(SortPresentation.title(it, text)) }
-        return PortableSurfaceState(
-            "sort", text.sortTitle, listOf(PortableSection(text.sortSection, modes.map { (id, title) ->
-                PortableRow("sort:$id", if (id == selected) text.sortSelected(title) else title, kind = PortableRow.KIND_ACTION)
-            })), confirmLabel = text.done, dismissLabel = text.close, showConfirm = false
-        )
-    }
 
     private companion object {
         /** Field ids only: the titles live in [VaultPreferenceStrings], one per row. */

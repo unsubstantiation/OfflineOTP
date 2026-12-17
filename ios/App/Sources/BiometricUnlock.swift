@@ -106,8 +106,11 @@ public enum BiometricKeyError: Error, Equatable {
 /// The unlock-failure sentence is the shared catalogue's, read from it rather than typed again.
 public enum BiometricWording {
     public static let reason = "Unlock your OfflineOTP vault."
-    /** The one unlock-failure sentence; the shared catalogue owns it (finding 2, tenth pass). */
-    public static let wrongPassword = VaultSentences.shared.controllerStrings().authenticationFailed
+    /// The one unlock-failure sentence; the shared retry policy owns it, so all three builds say it.
+    ///
+    /// It used to read the catalogue directly. The policy is the better source because it is also
+    /// what says a wrong password keeps the page — one value, one sentence, one decision.
+    public static let wrongPassword = UnlockRetryPolicy.companion.shared.wrongPasswordMessage()
     public static let saveFailed = "This device could not keep the unlock key. Try again."
     public static let unavailable = "This device cannot use biometric unlock."
     public static let notEnrolled = "Set up biometric unlock on this device first."

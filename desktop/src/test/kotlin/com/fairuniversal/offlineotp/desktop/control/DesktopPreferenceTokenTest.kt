@@ -29,10 +29,8 @@ class DesktopPreferenceTokenTest {
         withController { controller, vault ->
             vault.preferences.putString(PreferencesExport.UI_CARD_LAYOUT, "full")
             vault.preferences.putString(PreferencesExport.UI_LABEL_DISPLAY, "multiline")
-            vault.preferences.putString(PreferencesExport.UI_SORT_MODE, "issuer")
             assertEquals(Constants.CardLayouts.FULL, controller.savedCardLayout())
             assertEquals(Constants.LabelDisplay.MULTILINE, controller.savedLabelDisplay())
-            assertEquals(Constants.SortMode.ISSUER, controller.savedSortMode())
         }
     }
 
@@ -40,22 +38,18 @@ class DesktopPreferenceTokenTest {
         withController { controller, vault ->
             vault.preferences.putString(PreferencesExport.UI_CARD_LAYOUT, "  compact \n")
             vault.preferences.putString(PreferencesExport.UI_LABEL_DISPLAY, "future-mode")
-            vault.preferences.putString(PreferencesExport.UI_SORT_MODE, "2147483648")
             assertEquals(Constants.CardLayouts.COMPACT, controller.savedCardLayout())
             assertEquals(Constants.LabelDisplay.TRUNCATE, controller.savedLabelDisplay())
-            assertEquals(Constants.SortMode.UNSORTED, controller.savedSortMode())
         }
     }
 
     @Test fun theSharedParseDoesNotDependOnTheDefaultLocale() {
-        // Locale-sensitive uppercasing changes the i in issuer; parsing must remain locale-independent.
+        // Locale-sensitive uppercasing changes the i in "full"; parsing must remain locale-independent.
         val prior = Locale.getDefault()
         try {
             Locale.setDefault(Locale("tr", "TR"))
-            assertEquals(Constants.SortMode.ISSUER,
-                PreferenceTokens.parse(Constants.SortMode.values(), "issuer", Constants.SortMode.UNSORTED))
-            assertEquals(Constants.SortMode.MOST_USED,
-                PreferenceTokens.parse(Constants.SortMode.values(), "most_used", Constants.SortMode.UNSORTED))
+            assertEquals(Constants.CardLayouts.FULL,
+                PreferenceTokens.parse(Constants.CardLayouts.values(), "full", Constants.CardLayouts.DEFAULT))
         } finally { Locale.setDefault(prior) }
     }
 

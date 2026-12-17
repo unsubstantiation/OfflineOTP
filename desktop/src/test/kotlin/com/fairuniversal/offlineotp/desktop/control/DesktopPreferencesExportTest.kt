@@ -20,7 +20,6 @@ class DesktopPreferencesExportTest {
         val state = DesktopVaultState(loaded.key); val worker = ManualExecutor(); val ui = ManualExecutor()
         val exporter = DesktopPreferencesExport(state, worker, ui::execute, controller::exportPreferences, {})
         try {
-            controller.saveSortMode(Constants.SortMode.LABEL)
             controller.trySaveInactivityLockSeconds(60); controller.trySaveCardLayout(Constants.CardLayouts.COMPACT)
             storage.preferences.putString("secret_backup_password", "must-not-export")
             storage.preferences.putString("unknown", "also-not-exported")
@@ -41,7 +40,7 @@ class DesktopPreferencesExportTest {
                 override fun write(key: String, value: PreferencesExport.Value) { keys.add(key) }
             }, PreferencesExport.PLATFORM_DESKTOP)
             assertEquals(3, result.applied)
-            assertEquals(setOf(PreferencesExport.UI_CARD_LAYOUT, PreferencesExport.UI_SORT_MODE, PreferencesExport.UI_INACTIVITY_LOCK_SECONDS), keys.toSet())
+            assertEquals(setOf(PreferencesExport.UI_CARD_LAYOUT, PreferencesExport.UI_INACTIVITY_LOCK_SECONDS), keys.toSet())
             exporter.dismiss(); exporter.submit(target) { true }; worker.run(); ui.run()
             assertEquals(PlaintextExportStatus.EXISTS, exporter.status); assertEquals(text, target.readText())
         } finally { exporter.close(); state.lock(); dir.deleteRecursively() }

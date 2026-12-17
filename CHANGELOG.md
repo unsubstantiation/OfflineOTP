@@ -6,6 +6,128 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- Unlock: A failed attempt keeps the unlock page, and the rule that says so is one shared value. Typing
+  the wrong password — or failing, cancelling or being locked out of the fingerprint/face prompt — closed
+  the phone app: `AuthenticateActivity` finished itself on `AuthenticationOutcome.Rejected(DENIED)`, and
+  `MainActivity` read the resulting cancellation as a terminal failure, locked the session and showed
+  "Authentication failed. Closing OfflineOTP." before `finishAndRemoveTask()`, so one typo removed the
+  task; a failed biometric key handoff, and an authentication task that threw, took the same route. The
+  desktop and the iPhone already kept their page, so the three builds disagreed about the same event. It
+  is now a value: `UnlockRetryPolicy` (`:ui-contract`) maps an `UnlockFailureKind` to an
+  `UnlockPageFate` — `WRONG_PASSWORD`, `BIOMETRIC_FAILED`, `HARDWARE_FAILED` and `INTERNAL` stay (the
+  vault is untouched: nothing derived, no session started), and only `CREDENTIALS_MISSING` (no verifier
+  to type a password against) and `VAULT_UNREADABLE` end the page — with the sentence taken from the
+  shared catalogue rather than retyped per host. Android asks it and now stays: the rejected-password and
+  `onTaskFailure` branches go through `stayForFailure`, which clears the field, shows
+  `settings_toast_biometric_wrong_password` (the phone's translated face of
+  `controller.authenticationFailed`) and refocuses it, while the two terminal cases keep the terminal
+  page; only a deliberate back-out reaches the frame's terminal screen now. The desktop's `failureText`
+  reads `UnlockRetryPolicy.shared.message(failure.toUnlockFailure())`, its locked window holds the form
+  open unless the rule calls the failure terminal (`hostCanSubmit`), and its hardware failure takes the
+  policy's sentence. The iPhone's `BiometricWording.wrongPassword` is now
+  `UnlockRetryPolicy.companion.shared.wrongPasswordMessage()`, so the one sentence has one owner on all
+  three builds. `UnlockRetryPolicyTest` (`:ui-contract` commonTest) holds the table for every target, and
+  `scripts/tests/test_unlock_retry.py` holds the rule in one class plus each host's use of it — including
+  that no host closes a window, exits or tears down the page for a retryable failure.
+- UI: Delete the sort menu, and let the list's order be the user's — one control, drawn once, on every
+  client. The order was never a preference of the vault: it was a five-way menu (Unsorted, Issuer,
+  Account, Last used, Most used) that re-sorted the rows on every render, with a stored key
+  (`ui_sort_mode`) on all three clients, a `SortMode` enum in `:core`, an `EntryTextPolicy`
+  `comparePrimary` collator on the JVM, a second collation in Swift, and a one-time "OfflineOTP records
+  token usage" notice raised when someone picked Last used or Most used. All of it is gone: `SortMode`,
+  `SortPresentation`, `SharedVaultSortBar`, the `"sort"` surface, the `sortIndex:` host commands, the
+  token-usage notice and its remembered answer, the `menu_sort_*`/`menu_main_sort`/
+  `dialog_*_used_tokens` resources in all 31 locales and the `ui_sort_mode` entry in both preference
+  catalogues. The list now shows the vault's own stored order — `EntryListPolicy.visibleIndices`
+  filters and counts, and nothing compares — so the order a user gives it is the order they keep.
+  **Reordering is one shared implementation, not three.** `SharedVaultList` (`:ui-foundation`) was
+  already the only list and the only drag: a long-press now moves a row, as before, and the same list
+  draws `SharedVaultReorderColumn` — a column of ▲/▼ at the left of every row — when the screen passes
+  `reorder = SharedReorderStrings(strings.moveUp, strings.moveDown)`. Both hosts that own a screen pass
+  it (`VaultView` for Android and the desktop, `PortableVaultScreen` for the iPhone), so the phone, the
+  desktop and the iPhone move a row the same way and neither arrows nor drag can disagree: both ask the
+  same `movable(item, direction)`, which is the host's `canMove` **and** the existence of a neighbour, so
+  the first row's up arrow and the last row's down arrow are disabled rather than useless. The move
+  itself is the same call on all three: `PortableCardCommands.MOVE_UP`/`MOVE_DOWN` from the row,
+  `EntryListPolicy.reorderedIndices` computing a source-index permutation (visible slots move, hidden
+  categories keep their exact positions), and each host committing that permutation through its own
+  save path — Android's `EntryListPresentation`, the desktop's `DesktopEntryMove`, the iPhone's
+  `VaultStore.moveDisplayed`. A move is refused while a search narrows the list (the row's neighbours on
+  screen would not be its neighbours in the vault) and is allowed against a whitespace-only query.
+  `EntryListPresentation.canDrag()` stays a stored-order comparison, so a reordered list still saves as
+  the order the user sees. Preferences export/import no longer carries a list order at all: the
+  desktop's catalogue is now `ui_card_layout` + `ui_inactivity_lock_seconds`, and the tests that
+  exercised the portable string round-trip use `ui_label_display` (`multiline`/`truncate`) instead of a
+  sort name. The guards that pinned the sort wording, the collation, the notice and the surface key were
+  rewritten to pin their absence, and `scripts/tests/test_entry_collation.py` now holds the one rule
+  left — a case-blind, locale-independent substring search — with no comparator anywhere in `:core`.
+  Nothing was built with Gradle and no Kotlin/Native link or Xcode run happened here: the Kotlin edits
+  are source- and guard-verified only (`python3 -m unittest discover -s scripts/tests` — **2127 tests**,
+  0 failures, 3 skips and the 9 pre-existing `yaml`-import loader errors), and the Swift edits are
+  reviewed by hand, not compiled.
+- Two more host-shaped values on the same screens, found while fixing the cards below.
+  **The unlock screen's words.** All three hosts mount `SharedUnlockScreen`, but its heading and the
+  line under it were host arguments with no shared default: the phone passed its activity title
+  (`auth_activity_title`, "Authenticate") and a message of its own (an intent extra over
+  `auth_msg_authenticate`); the desktop
+  passed the vault screen's *app name* (`app_name`, so the heading read "OfflineOTP") and no message
+  at all; the iPhone passed neither. `UnlockStrings` now carries both — `title` (the heading; the
+  first member was named `appTitle`, which is what it always held on the phone) and `message`
+  (declared last, so existing positional constructions keep their meaning) — with the phone's
+  shipped English as the default, and `SharedUnlockScreen`/`StartupSurface.Unlock` default their
+  parameters from the value rather than from the vault screen's app title. The app name stays the
+  window/launcher title (`VaultStrings.appTitle` ← `app_name`). Android passes its own translated
+  heading and message as words, so its behavior is unchanged and the desktop and the iPhone now show
+  "Authenticate" and the line under it instead of the product name and nothing. Android's own
+  translations of those two keys live in `res/values*/strings_auth.xml`, which the shared catalogue
+  generator does not read, so the desktop and the iPhone show the shared English until they are
+  added to it.
+  **The settings page's snapshot.** Both hosts draw the same page from the same
+  `SettingsCapability.settingsPage()` and `SettingsOverviewProjection.groups`, but each assembled its
+  own `SettingsOverviewSnapshot`. The phone's is the reference, answering every fact from its
+  environment; the desktop wrote four literal `true`s (authentication, password encryption, password
+  authentication, automatic-theme support) and its own
+  `themeMode = if (savedTheme() == "system") "auto" else "manual"`. The four are properties of a
+  portable vault, not of the desktop, and the mode is a property of the stored value, so both moved
+  to `:ui-contract`: `PortableAppearance` is the stored-appearance vocabulary (`system`/`light`/
+  `dark`/`black`, with the phone's `auto`/`manual` mode derived from it) and
+  `PortableVaultOverview.snapshot(...)` is a portable vault's page snapshot. The desktop now passes
+  only what it actually knows — its theme, special features, lock and reveal timeouts, card layout
+  and search fields — and `forestAppearanceFrom`, `ChoiceSettingsKind.THEME_MODE`/`THEME` and the
+  desktop's theme-mode/theme/black-auto rows all read the same vocabulary instead of comparing
+  `"system"`/`"auto"` by hand.
+  Guards: `scripts/tests/test_unlock_screen_strings.py` (the value's field order, the heading and
+  message defaults, no app title in the JVM adapter) and `test_one_unlock_screen.py` (the phone's
+  words, and the screen still owning its frame and actions) cover the first;
+  `scripts/tests/test_settings_overview_snapshot.py` (one snapshot derivation, the desktop host's
+  arguments, no second construction outside the phone) and `test_shared_appearance_settings_flow.py`
+  (the row lists reuse the vocabulary and still match the phone's `settings.xml` arrays) cover the
+  second, with `PortableAppearanceTest` and `ForestAppearanceMappingTest` asserting at runtime that
+  the renderer, the page and the row enablement agree about every stored value.
+- The desktop and the phone drew different cards while mounting the same renderer. Both hosts render
+  `SharedVaultEntryCard` from a `VaultAppearance`, and the divergence was in the inputs: the phone's
+  defaults lived in `res/values/settings.xml` (18 sp label, 46 dp artwork, per-card countdowns off, a
+  single tap that does nothing) while the desktop kept its own fallbacks (no label size, so the
+  theme's 20/13 sp; `PortableCardLayout.DEFAULT`'s 40 dp; countdowns on; `ui_tap_single` starting at
+  `REVEAL`). Five live copies of those numbers existed: `VaultAppearance`, `PortableCardLayout`,
+  `SharedVaultEntryCard` (38 dp), `settings.xml` and `VaultController.saved*()`. A second fault was
+  wiring: `ComposeMain` seeded only `cardLayout` at construction and then pushed fourteen fields
+  through a second list, and neither host ever passed `hideCountdownWhenMasked`, so a tap-to-reveal
+  vault masked the countdown on the phone and printed the seconds on the desktop.
+  `PortableCardDisplayDefaults` (`:ui-contract`) now states the product defaults once, in the phone's
+  shipped values; `VaultAppearance.from(PortableCardDisplaySelection)` (`:ui-model`) is the only
+  mapping from a stored selection to render inputs; `AndroidVaultController.composeAppearance()` and
+  `ComposeMain` both call it (the desktop through a new `DesktopLayoutSettings.storedSelection()`
+  that also serves `refreshDisplaySettings()`), and the presenter applies a selection through one
+  writer, `setDisplaySelection`, with `setDisplaySettings` reduced to a native-typed adapter.
+  `VaultController.saved*()` returns the table, `PortableCardLayout.DEFAULT` and
+  `SharedVaultEntryCard`'s fallback read it, and `dimens`-era literals are gone.
+  Guards: `ui-model`'s `VaultAppearanceDefaultsTest` asserts a fresh `VaultAppearance` equals the
+  table and that mapping the canonical selection reproduces it; `DesktopFreshVaultAppearanceTest`
+  asserts a fresh desktop vault's first frame is that same appearance;
+  `scripts/tests/test_card_display_defaults.py` pins the phone's `settings.xml`/`Settings.kt`
+  fallbacks to the table and both hosts to the one mapper. Not verified: no JVM/Gradle build in this
+  sandbox (no `java`/`kotlinc`), so the Kotlin gates are asserted by source-level checks only.
 - The unlock crash is found and fixed, and it was neither biometric nor the vault's rendering. The
   report was "the app closes on unlock, both password and biometric, no vault ever drawn"; the trace
   the previous entry's crash guard captured named it in one line:

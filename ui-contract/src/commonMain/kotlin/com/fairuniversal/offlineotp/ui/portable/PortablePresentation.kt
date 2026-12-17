@@ -115,11 +115,9 @@ data class PortableVaultState(
     val tabs: List<PortableChip>,
     val query: String,
     val cards: List<PortableCard>,
-    val sortLabel: String,
     val toast: String,
     val hiddenTitleEnabled: Boolean = false,
     val countLabel: String = "",
-    val sortOptions: List<PortableChip> = emptyList(),
     val labelDisplayName: String = "TRUNCATE",
     val showThumbnails: Boolean = true,
     val labelSizeSp: Int = 0,
@@ -184,7 +182,7 @@ data class PortableVaultState(
     companion object {
         val EMPTY = PortableVaultState(
             tabs = emptyList(), query = "",
-            cards = emptyList(), sortLabel = "Order", toast = ""
+            cards = emptyList(), toast = ""
         )
     }
 }
@@ -395,10 +393,15 @@ enum class PortableCardLayout {
     val truncatedLabelMaxLines: Int
         get() = if (this == FULL) 2 else 1
 
+    /**
+     * The artwork size this layout draws when no explicit size is stored. Only [DEFAULT] states the
+     * product default — it reads [PortableCardDisplayDefaults], so an unset size can never be 46 dp on
+     * the phone and 40 dp here again. [COMPACT] and [FULL] are this layout's own geometry.
+     */
     val thumbnailSizeDp: Float
         get() = when (this) {
             COMPACT -> 32f
-            DEFAULT -> 40f
+            DEFAULT -> PortableCardDisplayDefaults.thumbnailSizeDp.toFloat()
             FULL -> 44f
         }
 

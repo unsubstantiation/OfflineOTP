@@ -756,7 +756,6 @@ class EntryEditorAndBackupTest {
             val second = entry("Alpha", "bob")
             assertTrue(editor.add(first))
             assertTrue(editor.add(second))
-            state.ui().sort(Constants.SortMode.ISSUER)
             assertTrue(BlockedVaultDirectory.block(dir))
             try {
                 assertFalse(editor.remove(second))
@@ -842,7 +841,6 @@ class EntryEditorAndBackupTest {
             // Android sets last-used for an imported entry so a "last used" list leads with it.
             assertTrue(imported.getLastUsed() >= before)
             assertTrue(imported.getLastUsed() <= System.currentTimeMillis())
-            state.ui().sort(Constants.SortMode.LAST_USED)
             assertEquals("one", state.ui().rows().get(0).getLabel())
         } finally {
             state.entries().forEach { it.destroy() }
@@ -872,7 +870,6 @@ class EntryEditorAndBackupTest {
             assertEquals(listOf("bob", "charlie"), reopened.entries.map { it.getLabel() })
 
             // A sorted view refuses the move and writes nothing.
-            state.ui().sort(Constants.SortMode.ISSUER)
             assertFalse(editor.move(0, 1))
             val stillSorted = controller.openVault(password) as VaultController.Session.Loaded
             assertEquals(listOf("bob", "charlie"), stillSorted.entries.map { it.getLabel() })

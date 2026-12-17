@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Sauvegarde</string>
     <string name="menu_main_search">Recherche</string>
     <string name="menu_main_settings">Paramètres</string>
-    <string name="menu_main_sort">Trier</string>
-    <string name="menu_sort_none">Non trié</string>
-    <string name="menu_sort_last_used">Dernier utilisé</string>
-    <string name="menu_sort_most_used">Les plus utilisés</string>
     <string name="menu_popup_edit">Édition</string>
     <string name="menu_popup_change_image">Modifier l\'image</string>
     <string name="menu_popup_remove">Supprimer</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Identifiez-vous</string>
     <string name="dialog_title_remove">Supprimer</string>
     <string name="dialog_title_counter">Compteur</string>
-    <string name="dialog_title_used_tokens">Utilisation des jetons</string>
     <string name="dialog_title_qr_code">QR Code</string>
     <string name="dialog_title_pin">Code PIN</string>
     <string name="dialog_title_auto_time">Heure automatique</string>
     <string name="dialog_msg_auth">Veuillez entrer les informations d\'identification du périphérique pour démarrer OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Êtes-vous sûr(e) de vouloir supprimer le compte \"%1$s\" ?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP suivra votre usage de vos jetons (via la fonction
-        \"appuyer pour révéler\" ou copie dans le presse-papier) pour être capable de les trier
-        par \"Utilisé le plus\" ou \"Dernier utilisé\".\n\nCe message ne sera pas afficher à nouveau.</string>
     <string name="dialog_msg_auto_time">Veuillez activer l\'option <b>Date &amp; heure automatique</b> dans
         vos téléphones <b>Paramètres</b> pour assurer la bonne génération de mots de passe uniques
         basés sur le temps (TOTP).</string>

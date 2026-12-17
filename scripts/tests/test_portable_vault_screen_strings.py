@@ -40,10 +40,10 @@ def field_names():
 class PortableVaultScreenStringsTest(unittest.TestCase):
     def test_the_value_covers_the_chrome_and_the_descriptions(self):
         self.assertEqual(
-            sorted(["appName", "add", "sort", "importAction", "settings", "lock", "clear", "searchHint",
-                    "addEntryLabel", "tools", "close", "addEntryDescription", "sortDescription",
+            sorted(["appName", "add", "importAction", "settings", "lock", "clear", "searchHint",
+                    "addEntryLabel", "tools", "close", "addEntryDescription",
                     "backupsDescription", "lockDescription", "toolsDescription",
-                    "clearDescription"]),
+                    "clearDescription", "moveUp", "moveDown"]),
             sorted(field_names()))
 
     def test_the_screen_has_no_visible_literal(self):

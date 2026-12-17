@@ -68,11 +68,14 @@ class PreferencesFormatTest(unittest.TestCase):
     def test_the_desktop_catalog_is_its_two_real_settings(self):
         kotlin = read(CORE / "PreferencesExport.kt")
         self.assertIn("val desktopCatalog", kotlin)
-        self.assertIn('Setting(UI_SORT_MODE, Kind.STRING)', kotlin)
+        self.assertIn('Setting(UI_CARD_LAYOUT, Kind.STRING)', kotlin)
         self.assertIn('Setting(UI_INACTIVITY_LOCK_SECONDS, Kind.INTEGER)', kotlin)
-        # The desktop's stored key names are mirrored, not invented.
+        # The list order is not a transferable preference any more: it lives in the vault itself,
+        # so neither the key nor its catalog row may come back.
+        self.assertNotIn("UI_SORT_MODE", kotlin)
         controller = read(DESKTOP / "control/VaultController.kt")
-        self.assertIn('const val SORT_MODE_KEY = "ui_sort_mode"', controller)
+        self.assertNotIn("SORT_MODE_KEY", controller)
+        self.assertIn("PreferencesExport.UI_CARD_LAYOUT", controller)
         # ...and the catalog is the only route into an import: nothing else is applied.
         port = read(DESKTOP / "storage/DesktopPreferencesPort.kt")
         self.assertIn("PreferencesExport.setting(key, PreferencesExport.PLATFORM_DESKTOP)", port)
@@ -161,7 +164,9 @@ class PreferencesWiringTest(unittest.TestCase):
         self.assertNotIn("public static func apply(_ bytes: Data", read(IOS_KIT / "PreferencesSettings.swift"))
         store = read(IOS_APP / "VaultStore.swift")
         self.assertIn("public var preferencesPort: PreferencesExport.AtomicSettingsPort", store)
-        self.assertIn("SortMode.stored(settings.string(SortMode.settingsKey))", store)
+        # An imported file re-reads the display settings, not an order: there is none stored.
+        self.assertIn("cardLayout = VaultStore.storedCardLayout(", store)
+        self.assertNotIn("SortMode", store)
         # The vault's own material is not readable through the port.
         self.assertIn("case .secret, .deviceBound:", store)
         # The port's write is non-throwing, so a port must not `throw` inside it.

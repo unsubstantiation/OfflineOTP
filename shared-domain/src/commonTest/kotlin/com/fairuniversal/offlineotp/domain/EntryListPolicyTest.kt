@@ -2,25 +2,27 @@ package com.fairuniversal.offlineotp.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Portable selection policy; Apple collation parity is separately checked in app integration tests. */
+/**
+ * Portable selection policy. The list has no order of its own any more — the user moves rows by
+ * hand — so what remains is search, category mapping and the move permutation.
+ */
 class EntryListPolicyTest {
     private val policy = EntryListPolicy(object : EntryTextPolicy {
         override fun contains(haystack: String, needle: String) = haystack.contains(needle, ignoreCase = true)
-        override fun comparePrimary(first: String, second: String) = first.compareTo(second, ignoreCase = true)
     })
     private fun row(kind: String, label: String, used: Long) =
         EntryListRow(kind, EntryMetadata("issuer", label, "", used, 0, false))
-    private fun selection(text: String = "", sort: String = "UNSORTED") =
-        EntryListSelection("OTP", text, listOf("LABEL"), sort)
+    private fun selection(text: String = "") = EntryListSelection("OTP", text, listOf("LABEL"))
+
     @Test fun searchAppliesCategoryAndRetainsSourceIndices() {
         val rows = listOf(row("NOTE", "ALICE", 0), row("TOTP", "alice", 0), row("HOTP", "bob", 0))
         assertEquals(listOf(1), policy.visibleIndices(rows, selection("alice")))
         assertEquals(listOf(1, 2), policy.visibleIndices(rows, selection()))
         assertEquals(2, policy.count(rows, "OTP"))
     }
+
     @Test fun whitespaceOnlySearchIsInactiveAcrossFilteringAndReordering() {
         val rows = listOf(row("TOTP", "alice", 0), row("HOTP", "bob", 0))
         val whitespace = selection(text = " \t\n")
@@ -28,14 +30,20 @@ class EntryListPolicyTest {
         assertTrue(policy.canReorder(whitespace))
     }
 
-    @Test fun orderingUsesFullSignedLongAndStableTies() {
-        val rows = listOf(row("TOTP", "same", Long.MIN_VALUE), row("TOTP", "same", Long.MAX_VALUE), row("TOTP", "same", Long.MAX_VALUE))
-        assertEquals(listOf(1, 2, 0), policy.visibleIndices(rows, selection(sort = "LAST_USED")))
-        assertEquals(listOf(0, 1, 2), policy.visibleIndices(rows, selection(sort = "LABEL")))
+    @Test fun theStoredOrderIsTheDisplayedOrder() {
+        // Nothing compares anymore: a row with a smaller "used" stamp, a later label or a different
+        // issuer keeps the position the vault holds it in.
+        val rows = listOf(
+            row("TOTP", "zeta", Long.MAX_VALUE),
+            row("TOTP", "alpha", Long.MIN_VALUE),
+            row("HOTP", "mid", 0)
+        )
+        assertEquals(listOf(0, 1, 2), policy.visibleIndices(rows, selection()))
+        assertEquals(listOf(1), policy.visibleIndices(rows, selection("alpha")))
         assertTrue(policy.canReorder(selection()))
         assertTrue(policy.canReorder(selection(text = " \t\n")))
-        assertFalse(policy.canReorder(selection(sort = "LAST_USED")))
     }
+
     @Test fun movingWithinCategoryLeavesOtherSlotsUntouched() {
         val rows = listOf(row("TOTP", "a", 0), row("NOTE", "note", 0),
             row("HOTP", "b", 0), row("TOTP", "c", 0))
@@ -46,8 +54,9 @@ class EntryListPolicyTest {
             Int.MIN_VALUE to Int.MAX_VALUE)) {
             assertEquals(null, policy.reorderedIndices(rows, selection(), from, to))
         }
+        // A search is the one thing that suspends moving: the row's neighbours on screen would not be
+        // its neighbours in the vault.
         assertEquals(null, policy.reorderedIndices(rows, selection(text = "a"), 0, 1))
-        assertEquals(null, policy.reorderedIndices(rows, selection(sort = "LABEL"), 0, 1))
         assertEquals(null, policy.reorderedIndices(emptyList(), selection(), 0, 1))
     }
 
@@ -66,5 +75,4 @@ class EntryListPolicyTest {
             }
         }
     }
-
 }

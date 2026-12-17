@@ -44,7 +44,6 @@ class VaultActions(
     val onQueryChange: (String) -> Unit = {},
     val onSelectCategory: (EntryListPresentation.Category) -> Unit = {},
     val onClearFilters: () -> Unit = {},
-    val onSelectSort: (Constants.SortMode) -> Unit = {},
     val onLock: () -> Unit = {},
     val onAddEntry: (() -> Unit)? = null,
     val onEditEntry: ((VaultCardState) -> Unit)? = null,
@@ -141,7 +140,6 @@ class VaultActions(
         onQueryChange = { if (isActive()) onQueryChange(it) },
         onSelectCategory = { if (isActive()) onSelectCategory(it) },
         onClearFilters = { if (isActive()) onClearFilters() },
-        onSelectSort = { if (isActive()) onSelectSort(it) },
         onLock = { if (isActive()) onLock() }
     )
 

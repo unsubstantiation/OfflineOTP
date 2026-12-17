@@ -27,6 +27,7 @@ import com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionPort
 import com.fairuniversal.offlineotp.ui.portable.KeyStoreResetFlow
 import com.fairuniversal.offlineotp.ui.portable.KeyStoreResetPort
 import com.fairuniversal.offlineotp.ui.portable.NumericSettingsFlow
+import com.fairuniversal.offlineotp.ui.portable.PortableAppearance
 import com.fairuniversal.offlineotp.ui.portable.NumericSettingsPort
 import com.fairuniversal.offlineotp.ui.portable.NumericSettingsSchema
 import com.fairuniversal.offlineotp.ui.portable.NumericSettingsStrings
@@ -295,10 +296,9 @@ internal fun desktopChoiceSettingsFlow(
 
         override fun read(kind: ChoiceSettingsKind): String = when (kind) {
             ChoiceSettingsKind.LANGUAGE -> controller.savedLanguage()
-            ChoiceSettingsKind.THEME_MODE ->
-                if (controller.savedTheme() == "system") "auto" else "manual"
-            ChoiceSettingsKind.THEME ->
-                controller.savedTheme().takeIf { it in ChoiceSettingsKind.THEME.values } ?: "dark"
+            // One stored value (`ui_theme`), read through the vocabulary the phone's mode pair also uses.
+            ChoiceSettingsKind.THEME_MODE -> PortableAppearance.mode(controller.savedTheme())
+            ChoiceSettingsKind.THEME -> PortableAppearance.theme(controller.savedTheme()) ?: PortableAppearance.DARK
             ChoiceSettingsKind.BLACK_AUTO -> controller.savedThemeBlackAuto().toString()
             ChoiceSettingsKind.SINGLE_TAP -> controller.savedTapSingle().name
             ChoiceSettingsKind.DOUBLE_TAP -> controller.savedTapDouble().name
@@ -331,16 +331,17 @@ internal fun desktopChoiceSettingsFlow(
             if (!authorized() || value !in kind.values) return false
             return when (kind) {
                 ChoiceSettingsKind.LANGUAGE -> controller.trySaveLanguage(value)
-                ChoiceSettingsKind.THEME_MODE -> if (value == "auto") {
-                    controller.trySaveAppearance("system", controller.savedThemeBlackAuto())
+                ChoiceSettingsKind.THEME_MODE -> if (value == PortableAppearance.AUTO) {
+                    controller.trySaveAppearance(PortableAppearance.SYSTEM, controller.savedThemeBlackAuto())
                 } else {
-                    val manual = controller.savedTheme().takeIf { it != "system" } ?: "dark"
+                    val manual = PortableAppearance.theme(controller.savedTheme()) ?: PortableAppearance.DARK
                     controller.trySaveAppearance(manual, false)
                 }
                 ChoiceSettingsKind.THEME -> controller.trySaveAppearance(
-                    value, controller.savedTheme() == "system" && controller.savedThemeBlackAuto())
+                    value, PortableAppearance.value(controller.savedTheme()) == PortableAppearance.SYSTEM &&
+                        controller.savedThemeBlackAuto())
                 ChoiceSettingsKind.BLACK_AUTO ->
-                    controller.trySaveAppearance("system", value == "true")
+                    controller.trySaveAppearance(PortableAppearance.SYSTEM, value == "true")
                 ChoiceSettingsKind.SINGLE_TAP -> controller.trySaveTapSingle(desktopTapMode(value))
                 ChoiceSettingsKind.DOUBLE_TAP -> controller.trySaveTapDouble(desktopTapMode(value))
                 ChoiceSettingsKind.SPECIAL_FEATURES ->

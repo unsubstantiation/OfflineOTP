@@ -8,7 +8,6 @@ import com.fairuniversal.offlineotp.domain.EntryMetadata
 
 import java.util.ArrayList
 import java.util.Collections
-import java.util.Comparator
 import java.util.HashSet
 import java.util.concurrent.atomic.AtomicLong
 import com.fairuniversal.offlineotp.Utilities.TextCollation
@@ -102,37 +101,24 @@ class EntryList {
         return entries.any { existing -> existing.getIssuer().trim().equals(candidate, ignoreCase = true) }
     }
 
-    @Synchronized fun getEntriesSorted(sortMode: Constants.SortMode): ArrayList<Entry> = sortEntries(entries, sortMode)
-
     companion object {
         /**
-         * The one list policy: search semantics, category mapping and ordering rules live in
-         * `:shared-domain` (`EntryListPolicy`), shared with the iOS list projection. The JVM
-         * supplies only the platform text primitives, through [TextCollation.entryTextPolicy].
+         * The one list policy: search semantics and category mapping live in `:shared-domain`
+         * (`EntryListPolicy`), shared with the iOS list projection. The JVM supplies only the
+         * platform text primitives, through [TextCollation.entryTextPolicy].
          */
         private val policy = EntryListPolicy(TextCollation.entryTextPolicy())
 
         private fun metadata(entry: Entry) = EntryMetadata(
             entry.getIssuer(), entry.getLabel(), entry.getHiddenLabel(),
             entry.getLastUsed(), entry.getUsedFrequency(), entry.areDetailsVisible())
-
-        /** Returns a copy of [unsortedEntries] sorted by [sortMode]; the rule is the shared policy's. */
-        @JvmStatic
-        fun sortEntries(unsortedEntries: ArrayList<Entry>, sortMode: Constants.SortMode): ArrayList<Entry> {
-            val sorted = ArrayList(unsortedEntries)
-            if (sortMode != Constants.SortMode.UNSORTED) {
-                Collections.sort(sorted, Comparator { first, second ->
-                    policy.compareFor(sortMode.name, metadata(first), metadata(second))
-                })
-            }
-            return sorted
-        }
     }
 
-    @Synchronized fun getFilteredEntries(constraint: CharSequence?, filterValues: List<Constants.SearchIncludes>, sortMode: Constants.SortMode): ArrayList<Entry> {
+    /** The entries matching [constraint], in the order the vault stores them. */
+    @Synchronized fun getFilteredEntries(constraint: CharSequence?, filterValues: List<Constants.SearchIncludes>): ArrayList<Entry> {
         val rows = entries.map { EntryListRow(it.getType().name, metadata(it)) }
         val selection = EntryListSelection(null, constraint?.toString() ?: "",
-            filterValues.map { it.name }, sortMode.name)
+            filterValues.map { it.name })
         return ArrayList(policy.visibleIndices(rows, selection).map { entries[it] })
     }
 }

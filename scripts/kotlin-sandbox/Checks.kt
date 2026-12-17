@@ -3736,7 +3736,6 @@ fun main() {
             "getScreenshotsEnabled()Z",
             "getSearchValues()Ljava/util/List;",
             "getShowPrevToken()Z",
-            "getSortMode()Lcom/fairuniversal/offlineotp/Utilities/Constants\$SortMode;",
             "getSpecialFeatures()Z",
             "getTapDouble()Lcom/fairuniversal/offlineotp/Utilities/Constants\$TapMode;",
             "getTapSingle()Lcom/fairuniversal/offlineotp/Utilities/Constants\$TapMode;",
@@ -3746,7 +3745,6 @@ fun main() {
             "getThumbnailSize()I",
             "getThumbnailVisible()Z",
             "getTokenSplitGroupSize()I",
-            "getUsedTokensDialogShown()Z",
             "isBackupLocationSet()Z",
             "isEncryptedBackupBroadcastEnabled()Z",
             "isFocusSearchOnStartEnabled()Z",
@@ -3772,9 +3770,7 @@ fun main() {
             "setIterations(I)V",
             "setLocale(Ljava/lang/String;)V",
             "setSalt([B)V",
-            "setSortMode(Lcom/fairuniversal/offlineotp/Utilities/Constants\$SortMode;)V",
             "setSpecialFeatures(Z)V",
-            "setUsedTokensDialogShown(Z)V",
             "tryAcquireBroadcastBackupSlot()Z",
             "unregisterPreferenceChangeListener(Landroid/content/SharedPreferences\$OnSharedPreferenceChangeListener;)V",
         )
@@ -3900,7 +3896,6 @@ fun main() {
                 fixture.context.resources.getInteger(R.integer.settings_default_auth_inactivity_delay),
                 { "auth inactivity delay must default to the preference resource" })
         expect(settings.getAuthInactivityDelay() == 600, { "auth inactivity delay must default to 600 seconds (10 minutes)" })
-        expect(!settings.getUsedTokensDialogShown(), { "used tokens dialog" })
         expect(!settings.getFirstTimeWarningShown(), { "first-time warning" })
         expect(!settings.getSpecialFeatures(), { "special features" })
         expect(!settings.isBackupLocationSet(), { "no backup location is configured by default" })
@@ -3937,10 +3932,8 @@ fun main() {
         fixture.store.edit().clear().commit()
         settings.setFirstTimeWarningShown(true)
         expect(settings.getFirstTimeWarningShown(), { "warning state did not round-trip" })
-        settings.setUsedTokensDialogShown(true)
         expect(fixture.store.getAll().keys == setOf(
-                settingsKey(R.string.settings_key_security_backup_warning),
-                settingsKey(R.string.settings_key_last_used_dialog_shown)),
+                settingsKey(R.string.settings_key_security_backup_warning)),
                 { "setter wrote unexpected keys: ${fixture.store.getAll().keys}" })
         settings.setIterations(42000)
         expect(settings.getIterations() == 42000, { "iterations did not round-trip" })
@@ -4957,7 +4950,7 @@ fun main() {
         }
     }
 
-    check("the adapter keeps a live search across tag and sort refreshes") {
+    check("the adapter keeps a live search across entry refreshes") {
         val fixture = SettingsFixture()
         val adapter = SandboxHarness(fixture.context)
         val field = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
@@ -4983,8 +4976,7 @@ fun main() {
             adapter.controller.refreshSearch()
             expect(adapter.getItemCount() == 2, { "refresh must not discard the active search" })
             third.setLabel("alice-new")
-            adapter.setSortMode(Constants.SortMode.LABEL)
-            expect(adapter.getItemCount() == 3, { "sort/entry refresh must rerun the active search" })
+            expect(adapter.getItemCount() == 2, { "an entry change must rerun the active search" })
             adapter.setSearchQuery("")
             expect(adapter.getItemCount() == 3, { "clearing search must restore every entry" })
         } finally {
@@ -7379,7 +7371,7 @@ fun main() {
     check("Android display settings tolerate newer tokens without crashing or changing stored values") {
         val fixture = SettingsFixture()
         val settings = fixture.settings
-        val keys = listOf(R.string.settings_key_sort_mode, R.string.settings_key_card_layout,
+        val keys = listOf(R.string.settings_key_card_layout,
             R.string.settings_key_label_display,
             R.string.settings_key_tap_single, R.string.settings_key_tap_double,
             R.string.settings_key_split_group_size)
@@ -7388,7 +7380,6 @@ fun main() {
             java.util.Locale.setDefault(java.util.Locale("tr", "TR"))
             for (unknown in listOf("future-mode", "", "2147483648", "-1")) {
                 keys.forEach { fixture.seed(it, unknown) }
-                expect(settings.getSortMode() == Constants.SortMode.UNSORTED, { "invalid sort fallback" })
                 expect(settings.getCardLayout() == Constants.CardLayouts.DEFAULT, { "invalid layout fallback" })
                 expect(settings.getLabelDisplay() == Constants.LabelDisplay.TRUNCATE, { "invalid label fallback" })
 
@@ -7881,8 +7872,6 @@ fun main() {
             } finally {
                 mailEntry.destroy()
             }
-            expect(PreferencesExport.isDeviceBound(PreferencesExport.UI_USED_TOKENS_SHOWN),
-                { "UI_USED_TOKENS_SHOWN must be listed in neverExported" })
             expect(com.fairuniversal.offlineotp.ui.portable.PortableTapMode.fromName("copy") ==
                 com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY,
                 { "expected COPY tap mode" })
@@ -10394,6 +10383,35 @@ fun main() {
             { "a key the capability snapshot did not answer became a row" })
     }
 
+    check("portable settings overview answers the portable vault's fixed facts once") {
+        // The desktop used to write this snapshot itself, with four literal `true`s and its own mode `if`.
+        // The facts it cannot vary are now stated once, where a portable vault is defined.
+        val manual = com.fairuniversal.offlineotp.ui.portable.PortableVaultOverview.snapshot(
+            appearance = "dark", specialFeaturesEnabled = true, autoLockLabel = "2 min",
+            revealTimeoutSeconds = 30, cardLayout = "SINGLE", searchFieldsLabel = "label")
+        expect(manual.authenticationRequired && manual.passwordEncryption && manual.passwordAuthentication &&
+            manual.automaticThemeSupported && manual.themeMode == "manual" && !manual.biometricEnabled &&
+            manual.appearanceValue.isEmpty() && manual.cardLayout == "SINGLE" && manual.revealTimeoutSeconds == 30,
+            { "the portable settings snapshot changed a fixed fact" })
+        expect(manual.capabilities == com.fairuniversal.offlineotp.ui.portable.SettingsCapability.settingsPage(),
+            { "the portable settings snapshot stopped publishing the page's capabilities" })
+        val followed = com.fairuniversal.offlineotp.ui.portable.PortableVaultOverview.snapshot(
+            appearance = "system", specialFeaturesEnabled = false, autoLockLabel = "never",
+            revealTimeoutSeconds = 0, cardLayout = "SINGLE", searchFieldsLabel = "")
+        expect(followed.themeMode == "auto", { "the OS-following appearance stopped reporting the automatic mode" })
+        fun rows(state: com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot) =
+            com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(state, "en") { it.name }
+                .flatMap { it.items }.associateBy { it.key }
+        val automatic = rows(followed)
+        expect(automatic.getValue("themeMode").enabled && !automatic.getValue("theme").enabled &&
+            automatic.getValue("blackAuto").enabled,
+            { "the theme rows disagree with the automatic mode the page reports" })
+        val chosen = rows(manual)
+        expect(!chosen.getValue("themeMode").enabled && chosen.getValue("theme").enabled &&
+            !chosen.getValue("blackAuto").enabled,
+            { "a manual appearance disabled its own theme row" })
+    }
+
     check("portable surface stack owns page dialog transitions, refreshes and origin-bound refusals") {
         fun surface(key: String, message: String = "") = com.fairuniversal.offlineotp.ui.portable.PortableSurfaceState(
             key, "translated-$key", emptyList(), message = message)
@@ -10518,7 +10536,7 @@ fun main() {
         val setupWords = com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings(welcomeTitle = "translated welcome")
         val setup = com.fairuniversal.offlineotp.ui.unlock.StartupSurface.Setup(state, setupWords,
             onCreate = { _, _ -> effects++ }, onRestore = { effects++ }, onFinish = { effects++ })
-        val words = com.fairuniversal.offlineotp.ui.unlock.UnlockStrings(appTitle = "translated app", passwordLabel = "translated password")
+        val words = com.fairuniversal.offlineotp.ui.unlock.UnlockStrings(title = "translated title", passwordLabel = "translated password")
         val unlock = com.fairuniversal.offlineotp.ui.unlock.StartupSurface.Unlock(
             words, { effects++ }, error = "translated error", busy = true, hint = "translated hint",
             onHardwareUnlock = { effects++ }, quickUnlockLabel = "translated quick",
@@ -10547,7 +10565,12 @@ fun main() {
             appTitle = "native title", passwordLabel = "native password", unlockAction = "native unlock", unlocking = "native busy")
         val projected = com.fairuniversal.offlineotp.ui.unlock.unlockPresentation(jvmWords, { effects++ },
             error = "native error", busy = true, hint = "native hint", onHardwareUnlock = { effects++ })
-        expect(projected.strings == com.fairuniversal.offlineotp.ui.unlock.UnlockStrings("native title", "native password", "native unlock", "native busy") &&
+        // The heading and its line are the shared value's, not the vault value's app title: the desktop used
+        // to print "OfflineOTP" where the phone printed "Authenticate", and printed no line at all.
+        expect(projected.strings == com.fairuniversal.offlineotp.ui.unlock.UnlockStrings(
+                passwordLabel = "native password", unlockAction = "native unlock", unlocking = "native busy") &&
+            projected.strings.title == "Authenticate" && projected.title == "Authenticate" &&
+            projected.message == "Authenticate to start OfflineOTP." &&
             projected.error == "native error" && projected.busy && projected.hint == "native hint" && effects == 0,
             { "JVM startup value/effect conversion changed" })
     }
@@ -11434,26 +11457,25 @@ fun main() {
         // that hid the controls, so the two per-host exceptions collapsed into the one rule: controls
         // off hides everything, on every build.
         fun p(showControls: Boolean = true, hasTools: Boolean = true,
-              hasSort: Boolean = true, hideGlobalTimeout: Boolean = false, hasEntries: Boolean = true,
+              hideGlobalTimeout: Boolean = false, hasEntries: Boolean = true,
               globalProgress: Float = 0.5f) =
-            com.fairuniversal.offlineotp.ui.vault.SharedVaultHeaderPolicy.of(showControls, hasTools, hasSort,
+            com.fairuniversal.offlineotp.ui.vault.SharedVaultHeaderPolicy.of(showControls, hasTools,
                 hideGlobalTimeout, hasEntries, globalProgress)
 
         val everything = p()
-        expect(everything.showTopBar && everything.showTools && everything.showSearch && everything.showCategories &&
-            everything.showSort && everything.showProgress, { "controls on lost a region" })
+        expect(everything.showTopBar && everything.showTools && everything.showSearch &&
+            everything.showCategories && everything.showProgress, { "controls on lost a region" })
         // Progress is about the data, not the controls: no entries or no progress means no bar.
         expect(!p(globalProgress = 0f).showProgress, { "a zero total still drew progress" })
         expect(!p(hasEntries = false).showProgress, { "an empty vault still drew progress" })
         expect(!p(hideGlobalTimeout = true).showProgress, { "a hidden global timeout still drew progress" })
         // Absent data never draws its band, even with controls on.
-        expect(!p(hasTools = false).showTools && !p(hasSort = false).showSort,
-            { "a band with nothing in it was drawn" })
+        expect(!p(hasTools = false).showTools, { "a band with nothing in it was drawn" })
         // Controls off hides the whole band, app bar and countdown included, on every build.
         val closed = p(showControls = false)
         expect(!closed.showTopBar && !closed.showProgress && !closed.showTools &&
-            !closed.showSearch && !closed.showCategories &&
-            !closed.showSort, { "the controls-hidden vault kept a region" })
+            !closed.showSearch && !closed.showCategories,
+            { "the controls-hidden vault kept a region" })
     }
 
     check("a fatal trace is kept under the app's own crash directory and never raises") {

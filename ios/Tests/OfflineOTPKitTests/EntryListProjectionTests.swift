@@ -112,56 +112,17 @@ final class EntryListProjectionTests: XCTestCase {
         XCTAssertEqual(labels(entries, query), ["alice-work", "alice-home", "bob"])
     }
 
-    // MARK: - Order
+    // MARK: - Order is the vault's
 
-    func testTheFiveOrdersMatchTheOtherClients() throws {
-        let entries = [
-            try totp("Zeta", "b", lastUsed: 100, usedFrequency: 1),
-            try totp("alpha", "c", lastUsed: 300, usedFrequency: 3),
-            try totp("Beta", "a", lastUsed: 200, usedFrequency: 2),
-        ]
-        XCTAssertEqual(labels(entries, EntryListQuery(sortMode: .unsorted)), ["b", "c", "a"])
-        // Issuer and label compare at collator primary strength: case does not decide the order.
-        XCTAssertEqual(labels(entries, EntryListQuery(sortMode: .issuer)), ["c", "a", "b"])
-        XCTAssertEqual(labels(entries, EntryListQuery(sortMode: .label)), ["a", "b", "c"])
-        XCTAssertEqual(labels(entries, EntryListQuery(sortMode: .lastUsed)), ["c", "a", "b"])
-        XCTAssertEqual(labels(entries, EntryListQuery(sortMode: .mostUsed)), ["c", "a", "b"])
-        // Choosing the vault order again restores what the file says, not the previous sort.
-        XCTAssertEqual(labels(entries, EntryListQuery(sortMode: .unsorted)), ["b", "c", "a"])
-    }
-
-    func testTiesKeepTheVaultOrder() throws {
-        // Java's `Collections.sort` is stable, so equal keys never shuffle the rows; the Swift sort
-        // is not guaranteed stable on its own, which is why the comparison falls through to the index.
-        let entries = [try totp("Same", "first"), try totp("Same", "second"),
-                       try totp("Same", "third")]
-        XCTAssertEqual(labels(entries, EntryListQuery(sortMode: .issuer)),
-                       ["first", "second", "third"])
-        let usage = [try totp("A", "x", lastUsed: 5), try totp("B", "y", lastUsed: 5)]
-        XCTAssertEqual(labels(usage, EntryListQuery(sortMode: .lastUsed)), ["x", "y"])
-    }
-
-    func testTheStoredSortValueIsTheNameTheDesktopClientWrites() {
-        XCTAssertEqual(SortMode.allCases.map(\.rawValue),
-                       ["UNSORTED", "ISSUER", "LABEL", "LAST_USED", "MOST_USED"])
-        XCTAssertEqual(SortMode.allCases.map(\.title),
-                       ["Unsorted", "Issuer", "Account", "Last used", "Most used"])
-        XCTAssertEqual(SortMode.settingsKey, "ui_sort_mode")
-        XCTAssertEqual(SortMode.stored("LAST_USED"), .lastUsed)
-        // An unreadable preference falls back to the vault order instead of failing the unlock.
-        XCTAssertEqual(SortMode.stored("nonsense"), .unsorted)
-        XCTAssertEqual(SortMode.stored(nil), .unsorted)
-    }
-
-    func testSearchAndOrderComposeWithTheTab() throws {
+    func testSearchAndTheTabCompose() throws {
         var entries: [Entry] = []
         for index in 0..<4 {
             entries.append(try totp("Issuer", "alice-\(index)",
                                     lastUsed: Int64(index)))
         }
         try entries.append(entry("NOTE", secret: Base32.encode(Array("note".utf8))))
-        let query = EntryListQuery(category: .otp, text: "alice",
-                                   sortMode: .lastUsed)
-        XCTAssertEqual(labels(entries, query), ["alice-3", "alice-2", "alice-1", "alice-0"])
+        let query = EntryListQuery(category: .otp, text: "alice")
+        // The vault's own order, filtered: nothing sorts a list any more.
+        XCTAssertEqual(labels(entries, query), ["alice-0", "alice-1", "alice-2", "alice-3"])
     }
 }

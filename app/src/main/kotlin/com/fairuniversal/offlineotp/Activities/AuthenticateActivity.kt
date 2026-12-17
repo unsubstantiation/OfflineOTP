@@ -15,6 +15,8 @@ import com.fairuniversal.offlineotp.Tasks.AuthenticationError
 import com.fairuniversal.offlineotp.Tasks.AuthenticationOutcome
 import com.fairuniversal.offlineotp.Tasks.AuthenticationTask
 import com.fairuniversal.offlineotp.Tasks.TaskFailure
+import com.fairuniversal.offlineotp.ui.portable.UnlockFailureKind
+import com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy
 import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.CrashGuard
@@ -52,6 +54,8 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     private var biometricAutoShown = false
     private val biometricAttempt = UnlockAttemptPolicy()
     private var biometricTicket = 0L
+    // One rule for a failed attempt, shared with the desktop and the iPhone (`:ui-contract`).
+    private val unlockRetry = UnlockRetryPolicy()
     private val hardwareAttempt = UnlockAttemptPolicy()
     private var hardwareTicket = 0L
 
@@ -259,7 +263,9 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     }
 
     override fun onTaskFailure(error: TaskFailure) {
-        finishWithResult(false, null)
+        // An attempt that could not even be evaluated is retryable: closing the app here turned a
+        // slow or interrupted check into an exit instead of another chance to type the password.
+        stayForFailure(UnlockFailureKind.INTERNAL, R.string.settings_toast_encryption_auth_failed)
     }
 
     override fun onTaskResult(result: AuthenticationOutcome) {
@@ -268,7 +274,14 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
             return
         }
         if (result is AuthenticationOutcome.Rejected) {
-            if (result.error == AuthenticationError.LEGACY_MIGRATION_FAILED)
+            val failure = unlockFailure(result.error)
+            if (unlockRetry.retryable(failure)) {
+                // The vault is untouched — nothing was derived and no session started — so a wrong
+                // password is another attempt, not the end of the app. This used to finish the
+                // activity, and the frame read that cancellation as a terminal failure and closed
+                // OfflineOTP on one typo.
+                stayForFailure(failure, R.string.settings_toast_biometric_wrong_password)
+            } else if (result.error == AuthenticationError.LEGACY_MIGRATION_FAILED)
                 showTerminalFailure(R.string.settings_toast_auth_upgrade_failed)
             else finishWithResult(false, null)
             return
@@ -286,6 +299,30 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         } finally {
             verified.close()
         }
+    }
+
+    /** The host's own enum mapped onto the shared decision; the rule itself lives in `:ui-contract`. */
+    private fun unlockFailure(error: AuthenticationError): UnlockFailureKind = when (error) {
+        AuthenticationError.DENIED -> UnlockFailureKind.WRONG_PASSWORD
+        AuthenticationError.LEGACY_MIGRATION_FAILED -> UnlockFailureKind.CREDENTIALS_MISSING
+        AuthenticationError.INVALID_CONFIGURATION -> UnlockFailureKind.VAULT_UNREADABLE
+    }
+
+    /**
+     * Keeps the page up after a retryable failure: the sentence, the cleared field and the focus,
+     * with no session touched. Only a failure the shared rule calls terminal leaves this page.
+     */
+    private fun stayForFailure(failure: UnlockFailureKind, messageId: Int) {
+        if (!unlockRetry.retryable(failure)) {
+            finishWithResult(false, null)
+            return
+        }
+        if (isFinishing()) return
+        authTaskRunning = false
+        clearPasswordInput()
+        sharedAuthentication?.showFeedback(getString(messageId))
+        publishAuthentication()
+        sharedAuthentication?.requestCredentialFocus()
     }
 
     /** Terminal failures have no input/action path back to authentication; only acknowledgement. */
@@ -327,7 +364,12 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
                     finishWithResult(true, vaultKey, expected)
             } catch (error: Throwable) {
                 CrashGuard.record(getApplicationContext(), error, "biometric unlock delivery")
-                if (!isFinishing()) try { finishWithResult(false, null, expected) } catch (_: Throwable) { }
+                // A key that could not be handed over is a failed *attempt*, not a verdict: the page
+                // stays and the person tries again, exactly as the shared rule says.
+                if (!isFinishing()) {
+                    sharedAuthentication?.showFeedback(getString(R.string.settings_toast_encryption_auth_failed))
+                    publishAuthentication()
+                }
             } finally {
                 try { vaultKey.fill(0) } catch (_: Exception) { }
             }

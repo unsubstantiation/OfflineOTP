@@ -45,6 +45,7 @@ import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.Utilities.RestoredEntries
 import com.fairuniversal.offlineotp.Utilities.Settings
+import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -72,7 +73,6 @@ import com.fairuniversal.offlineotp.ui.vault.VaultFilter
 import com.fairuniversal.offlineotp.ui.vault.VaultCards
 import com.fairuniversal.offlineotp.ui.vault.VaultProjection
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
-import com.fairuniversal.offlineotp.domain.OtpTiming
 import com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultOperationStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
@@ -644,26 +644,17 @@ class AndroidVaultController(
 
     fun getItemId(position: Int): Long = presentation.get(position).getListId()
 
-    /** One appearance mapping for both frame derivation and the Compose view's layout. */
-    fun composeAppearance(): VaultAppearance {
-        val density = context.resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
-        return VaultAppearance(
-            showControls = true,
-            hideGlobalTimeout = settings.isHideGlobalTimeoutEnabled(),
-            showThumbnails = settings.getThumbnailVisible(),
-            thumbnailSizeDp = (settings.getThumbnailSize() / density).coerceAtLeast(0f),
-            labelSizeSp = settings.getLabelSize().takeIf { it > 0 },
-            cardLayout = settings.getCardLayout(),
-            labelDisplay = settings.getLabelDisplay(),
-            tokenGroupSize = settings.getTokenSplitGroupSize(),
-            showIssuer = !settings.isHideIssuerEnabled(),
-            showPreviousToken = settings.getShowPrevToken(),
-            showIndividualCountdowns = settings.isShowIndividualTimeoutsEnabled(),
-            focusSearchOnStart = settings.isFocusSearchOnStartEnabled(),
-            hideCountdownWhenMasked = settings.getTapToReveal(),
-            expiringSeconds = OtpTiming.expiringSeconds(settings.isHighlightTokenOptionEnabled())
-        )
-    }
+    /**
+     * One appearance mapping for both frame derivation and the Compose view's layout.
+     *
+     * The stored preferences arrive through the same `PortableCardDisplaySelection` every host
+     * builds (this one already existed for the card display dialog) and become render inputs through
+     * the shared `VaultAppearance.from`. This used to be fourteen hand-picked fields here and a
+     * different list on the desktop, which is how the two builds came to show 18 sp labels against
+     * the theme's 20/13, 46 dp artwork against 40 dp, and countdowns against none.
+     */
+    fun composeAppearance(): VaultAppearance =
+        VaultAppearance.from(settings.currentCardDisplaySelection(context), showControls = true)
 
     /**
      * Read the already-published Android projection. Never call applyFilter here: doing so would
@@ -1409,7 +1400,8 @@ class AndroidVaultController(
                 if (result !is VaultWriteResult.Saved || !VaultSession.isCurrent(generation) ||
                     VaultSession.getKey() !== key || entries.getEntries().none { it === selected }) return false
                 EntryUsage.recordUse(selected, used)
-                if (presentation.resortAfterUsage()) notifyDataSetChanged() else notifyEntryChanged(selected)
+                // Usage no longer reorders anything: the list keeps the order the user gave it.
+                notifyEntryChanged(selected)
                 return true
             } catch (_: Exception) { return false }
             finally { candidate.forEach { it.destroy() } }
@@ -1637,12 +1629,7 @@ class AndroidVaultController(
 
         EntryUsage.recordUse(realEntry, timeStamp)
         saveEntries(false)
-
-        if (presentation.resortAfterUsage()) {
-            notifyDataSetChanged()
-            return false
-        }
-
+        // The row keeps its place — the user's order is the only order — so the frame republishes.
         return true
     }
 
@@ -1777,14 +1764,6 @@ class AndroidVaultController(
             showFeedback(R.string.toast_qr_unsupported)
         }
     }
-
-    /** Changes the sort order of the displayed entries. */
-    fun setSortMode(mode: Constants.SortMode) {
-        presentation.setSortMode(mode)
-        entriesChanged(NO_POSITION)
-    }
-
-    fun getSortMode(): Constants.SortMode = presentation.getSortMode()
 
     fun setCallback(cb: Callback?) {
         this.callback = cb

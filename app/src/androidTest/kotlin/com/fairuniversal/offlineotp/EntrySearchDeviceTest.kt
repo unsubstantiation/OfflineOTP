@@ -76,8 +76,8 @@ class EntrySearchDeviceTest {
                 current.refreshSearch()
                 assertEquals(expected, ids(current))
                 third.setLabel("alice-new")
-                current.setSortMode(Constants.SortMode.LABEL)
-                assertEquals(listOf(second.getListId(), third.getListId(), first.getListId()), ids(current))
+                // Renaming does not reorder anything: the list keeps its stored order.
+                assertEquals(listOf(first.getListId(), second.getListId(), third.getListId()), ids(current))
                 current.setSearchQuery("")
                 assertEquals(listOf(second.getListId(), third.getListId(), first.getListId()), ids(current))
                 assertTrue(notifications > 0)

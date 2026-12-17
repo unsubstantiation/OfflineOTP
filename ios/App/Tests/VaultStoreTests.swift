@@ -300,44 +300,6 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertEqual(store.entryCount(for: .notes), 1)
     }
 
-    func testTheSortModeIsRememberedBesideTheVaultAndNeverInsideIt() throws {
-        let store = unlockedStore()
-        XCTAssertTrue(store.add(try draft("bob", issuer: "Zeta")))
-        XCTAssertTrue(store.add(try draft("alice", issuer: "Alpha")))
-
-        let vaultFile = directory.appendingPathComponent(VaultStore.vaultFilename)
-        let before = try Data(contentsOf: vaultFile)
-
-        store.setSortMode(.issuer)
-        XCTAssertEqual(store.visibleIndices.map { store.entries[$0].label }, ["alice", "bob"])
-
-        // A client preference, not vault data: the vault's bytes are untouched, so an older build
-        // still opens it and sorting never rewrites the document.
-        XCTAssertEqual(try Data(contentsOf: vaultFile), before)
-        let settings = PropertyListSettings(
-            url: directory.appendingPathComponent(VaultStore.settingsFilename))
-        XCTAssertEqual(settings.string(SortMode.settingsKey), "ISSUER")
-
-        // A second session over the same folder restores the order.
-        let reopened = makeStore()
-        XCTAssertEqual(reopened.sortMode, .issuer)
-        reopened.unlock(password: "correct horse")
-        XCTAssertEqual(reopened.visibleIndices.map { reopened.entries[$0].label }, ["alice", "bob"])
-
-        store.setSortMode(.unsorted)
-        XCTAssertEqual(store.visibleIndices.map { store.entries[$0].label }, ["bob", "alice"])
-    }
-
-    func testAMissingSortPreferenceFallsBackToTheVaultOrder() throws {
-        let store = unlockedStore()
-        XCTAssertEqual(store.sortMode, .unsorted)
-        // An unreadable value must not fail the unlock — the desktop client degrades the same way.
-        let settings = PropertyListSettings(
-            url: directory.appendingPathComponent(VaultStore.settingsFilename))
-        settings.setString(SortMode.settingsKey, "nonsense")
-        XCTAssertEqual(makeStore().sortMode, .unsorted)
-    }
-
     // MARK: - Backups, restores and links
 
     func testAnExportedBackupRestoresIntoAnotherVault() throws {

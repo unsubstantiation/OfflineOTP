@@ -99,19 +99,25 @@ class NativePresentationFollowupOwnershipTest(unittest.TestCase):
         self.assertLess(submit.index('SshBossExportInput.validationError('), submit.index('candidates[it].first'))
         self.assertIn('sshBossExporter.pending === sshBossExportRequest', submit)
 
-    def test_sort_order_titles_and_notice_decisions_have_common_owner(self):
+    def test_no_host_offers_an_order_list_or_a_usage_notice(self):
+        # The sort menu and the token-usage notice it could raise were deleted outright, so no
+        # client may keep a chip row, an order index the host parses, or a remembered answer for a
+        # notice: reordering is a row move now, and its one implementation is the shared list.
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('sortOptions: SortPresentation.shared.ids.compactMap', swift)
-        self.assertIn('let boundedIndex = Int32(exactly: sortIdx)', swift)
-        self.assertIn('SortPresentation.shared.completion(id: mode.rawValue, saved: saved,', swift)
-        self.assertIn('if completion.showUsageNotice', swift)
-        self.assertIn('else if completion.closeSortSurface', swift)
-        self.assertNotIn('(mode == .lastUsed || mode == .mostUsed)', swift)
         android = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityVaultView.kt').read_text()
-        self.assertIn('SortPresentation.needsUsageNotice(it.name,', android)
         projection = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt').read_text()
-        self.assertIn('sortOptions = com.fairuniversal.offlineotp.ui.portable.SortPresentation.ids', projection)
-        self.assertIn('val modes = SortPresentation.ids.map', (PORTABLE / 'VaultPreferenceSurfaces.kt').read_text())
+        surfaces = (PORTABLE / 'VaultPreferenceSurfaces.kt').read_text()
+        for text in (swift, android, projection, surfaces):
+            for retired in ('SortPresentation', 'sortOptions', 'sortIndex', 'sortLabel',
+                            'tokenUsageNotice', 'usedTokensNotice'):
+                self.assertNotIn(retired, text)
+        self.assertNotIn('SortPresentation.kt', ' '.join(
+            p.name for p in (PORTABLE.parent).glob('*.kt')))
+        # The shared list is the one place a row is drawn with its arrows.
+        list_renderer = ((ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultRenderer.kt').read_text()
+                         + (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultComponents.kt').read_text())
+        self.assertIn('fun SharedVaultReorderColumn(', list_renderer)
+        self.assertIn('reorder: SharedReorderStrings? = null', list_renderer)
 
     def test_plain_route_and_picker_mapping_are_common_and_applied_in_order(self):
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()

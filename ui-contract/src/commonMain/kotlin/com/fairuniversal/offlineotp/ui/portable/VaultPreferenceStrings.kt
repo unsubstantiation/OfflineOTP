@@ -2,16 +2,16 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /**
  * Wording for the settings-preference screens: card layout, auto-lock, About, the password-import
- * chooser, the token-usage notice, search fields and sort order.
+ * chooser and the search fields.
  *
  * Every word on those screens used to be written here, in `:ui-contract` — the layer the prose census
  * does not scan — so a translated host could not exist. A host now assigns
  * [VaultPreferenceSurfaces.strings]; the defaults are the English these screens shipped with, so a host
  * that assigns nothing renders what it rendered before.
  *
- * Two formatters stay formatters rather than templates: [sortSelected] marks the current sort order (some
- * languages put the marker before the word, some after, some use another glyph) and the card-field titles
- * are separate values rather than one joined sentence, because a language reorders the row labels freely.
+ * The formatters stay formatters rather than templates (some languages put a marker before the word,
+ * some after, some use another glyph), and the card-field titles are separate values rather than one
+ * joined sentence, because a language reorders the row labels freely.
  */
 data class VaultPreferenceStrings(
     val cardLayoutTitle: String = "Card layout",
@@ -57,11 +57,6 @@ data class VaultPreferenceStrings(
     val items: String = "Items",
     val importConfirm: String = "Import",
 
-    val tokenUsageTitle: String = "Token usage",
-    val dontShowAgain: String = "Don't show this message again",
-    val tokenUsageMessage: String = "OfflineOTP records token usage (revealing or copying a token) so " +
-        "entries can be sorted by \"Most used\" or \"Last used\".",
-
     val searchTitle: String = "Search fields",
     val searchIntro: String = "Choose which entry fields match when searching the vault.",
     val searchAccount: String = "Account",
@@ -70,16 +65,6 @@ data class VaultPreferenceStrings(
     val searchSavedMessage: String = "Search fields updated.",
     /** The one failure sentence every preference write shows when the setting could not be persisted. */
     val settingSaveFailed: String = "Could not save settings. Please try again.",
-
-    val sortTitle: String = "Sort entries",
-    val sortSection: String = "Order",
-    val sortUnsorted: String = "Unsorted",
-    val sortIssuer: String = "Issuer",
-    val sortLabel: String = "Account",
-    val sortLastUsed: String = "Last used",
-    val sortMostUsed: String = "Most used",
-    val sortSelected: (String) -> String = { title -> "✓ $title" },
-    val sortSaved: (String) -> String = { title -> "Sorted by ${title.lowercase()}" },
 
     val done: String = "Done",
     val close: String = "Close",

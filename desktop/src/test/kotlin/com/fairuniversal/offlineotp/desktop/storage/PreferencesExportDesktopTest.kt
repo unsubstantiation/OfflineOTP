@@ -26,7 +26,7 @@ class PreferencesExportDesktopTest {
     @Test
     fun thePortableSettingsSurviveAFileAndTheVaultKeysDoNot() {
         val source = newSettings()
-        source.putString(PreferencesExport.UI_SORT_MODE, "AZ")
+        source.putString(PreferencesExport.UI_LABEL_DISPLAY, "MULTILINE")
         source.putInt(PreferencesExport.UI_INACTIVITY_LOCK_SECONDS, 120)
         // Vault material shares the same store but belongs to the vault, not to the app.
         source.putString(VaultSettingsKeys.AUTH_SALT, "AAECAwQFBgcICQoLDA0ODw==")
@@ -50,7 +50,7 @@ class PreferencesExportDesktopTest {
             val result = PreferencesExport.import(
                 export.bytes, DesktopPreferencesPort(target), PreferencesExport.PLATFORM_DESKTOP)
             assertEquals(2, result.applied)
-            assertEquals("AZ", target.getString(PreferencesExport.UI_SORT_MODE, ""))
+            assertEquals("MULTILINE", target.getString(PreferencesExport.UI_LABEL_DISPLAY, ""))
             assertEquals(120, target.getInt(PreferencesExport.UI_INACTIVITY_LOCK_SECONDS, 0))
             // The importing store's own vault keys are untouched: an import never half-converts a vault.
             assertEquals("", target.getString(VaultSettingsKeys.AUTH_SALT, ""))
@@ -62,7 +62,7 @@ class PreferencesExportDesktopTest {
     @Test
     fun aDesktopFileIsRefusedByAndroidAndViceVersa() {
         val settings = newSettings()
-        settings.putString(PreferencesExport.UI_SORT_MODE, "AZ")
+        settings.putString(PreferencesExport.UI_LABEL_DISPLAY, "MULTILINE")
         settings.putString(PreferencesExport.UI_CARD_LAYOUT, "COMPACT")
         settings.putString(PreferencesExport.UI_LABEL_DISPLAY, "SCROLL")
         settings.putString(PreferencesExport.UI_HIDE_ISSUER, "true")
@@ -120,7 +120,7 @@ class PreferencesExportDesktopTest {
     @Test
     fun theDesktopNeverClaimsToCarryASecret() {
         val settings = newSettings()
-        settings.putString(PreferencesExport.UI_SORT_MODE, "AZ")
+        settings.putString(PreferencesExport.UI_LABEL_DISPLAY, "MULTILINE")
         // Asked for secrets, there is still none to give: this client stores no backup password.
         val export = PreferencesExport.export(
             DesktopPreferencesPort(settings), includeSecrets = true,

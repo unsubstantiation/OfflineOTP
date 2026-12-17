@@ -79,16 +79,6 @@ def kotlin_label_map(constant_function):
     points at `tab_otp`. Resolving the field keeps these parity checks about the text the user sees.
     """
     source = (MODEL_MAIN / "vault/VaultStrings.kt").read_text(encoding="utf-8")
-    if constant_function == "sortTitle":
-        # Sort selection now lives in common presentation; this remains a wording-parity
-        # check over the actual JVM resource adapter, not a requirement for a native switch.
-        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SortPresentation.kt").read_text()
-        defaults = dict(re.findall(r'val (\w+): String = "([^"]*)"', source))
-        assert "SortPresentation.title(mode.name, sortWords)" in source
-        pairs = re.findall(r'"([A-Z_]+)" -> words\.(\w+)', common)
-        for _, field in pairs:
-            assert f"{field} = {field}" in source
-        return {key: defaults[field] for key, field in pairs}
     start = source.index(f"fun {constant_function}(")
     body = source[start:]
     body = body[:body.index("\n    }")]
@@ -448,7 +438,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         names = {path.name for path in kotlin_files(MODEL_TEST)}
         self.assertEqual(
             {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "PortableSurfaceNavigationTest.kt", "VaultPreferenceSurfacesTest.kt", "VaultOperationSurfacesTest.kt", "VaultPreferenceSubmissionTest.kt", "VaultFileImportSubmissionTest.kt", "VaultOtpFieldSubmissionTest.kt", "VaultPasswordSubmissionTest.kt", "VaultEmailPasswordsSubmissionTest.kt", "VaultEmailEditSubmissionTest.kt", "VaultEmailSettingsSubmissionTest.kt", "VaultEmailAccountSubmissionTest.kt", "VaultEntrySubmissionTest.kt", "VaultRekeySubmissionTest.kt", "VaultRestoreSubmissionTest.kt", "NewVaultRestoreSubmissionTest.kt", "VaultEmailExportSubmissionTest.kt", "VaultSshBossExportSubmissionTest.kt", "VaultSshBossImportSubmissionTest.kt", "VaultPayloadImportSubmissionTest.kt", "VaultFileArrivalSubmissionTest.kt", "VaultFilePreviewSubmissionTest.kt", "VaultAutomaticBackupSubmissionTest.kt", "VaultAutomaticBackupResumeSubmissionTest.kt", "VaultProjectionTest.kt", "VaultSessionStateTest.kt", "VaultFilterTest.kt",
-             "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "ManualEntryInputTest.kt", "ManualEntryParityTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt", "HardwarePageActionTest.kt", "AccountNameTest.kt", "PortableCardDetailTest.kt"}, names
+             "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "VaultAppearanceDefaultsTest.kt", "ManualEntryInputTest.kt", "ManualEntryParityTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt", "HardwarePageActionTest.kt", "AccountNameTest.kt", "PortableCardDetailTest.kt"}, names
         )
         # A host that paints one row at a time (the Swing table) asks for a single card; the same
         # per-entry rules must therefore be reachable without building a frame.
@@ -517,7 +507,11 @@ class FrameLayerBoundaryTest(unittest.TestCase):
 
 
 class VaultWordingParityTest(unittest.TestCase):
-    """The shared defaults are the Android resources' own words, so no client can relabel a tab."""
+    """The shared defaults are the Android resources' own words, so no client can relabel a tab.
+
+    There is no sort row to compare any more: the order list was deleted, so the only wording the
+    catalogue publishes for the list's order is none at all.
+    """
 
     def test_tab_labels_match_the_android_resources(self):
         strings = android_strings()
@@ -528,18 +522,6 @@ class VaultWordingParityTest(unittest.TestCase):
             "SSH_KEYS": strings["tab_ssh_keys"],
             "PASSWORDS": strings["tab_passwords"],
             "EMAILS": strings["tab_email"],
-        }
-        self.assertEqual(expected, labels)
-
-    def test_sort_labels_match_the_android_resources(self):
-        strings = android_strings()
-        labels = kotlin_label_map("sortTitle")
-        expected = {
-            "UNSORTED": strings["menu_sort_none"],
-            "ISSUER": strings["label_issuer"],
-            "LABEL": strings["label_label"],
-            "LAST_USED": strings["menu_sort_last_used"],
-            "MOST_USED": strings["menu_sort_most_used"],
         }
         self.assertEqual(expected, labels)
 
@@ -657,8 +639,12 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_android_layout_preferences_reach_the_shared_renderer(self):
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        for call in ("settings.getLabelSize()", "settings.getThumbnailSize() / density", "settings.getCardLayout()"):
-            self.assertIn(call, controller)
+        # The controller's appearance *is* the mapper applied to its stored selection; the readings
+        # themselves live in the one projection (`AndroidPreferencesPort.currentCardDisplaySelection`).
+        self.assertIn("VaultAppearance.from(settings.currentCardDisplaySelection(context), showControls = true)", controller)
+        port = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text()
+        for call in ("getLabelSize()", "R.string.settings_default_thumbnail_size", "getCardLayout()"):
+            self.assertIn(call, port)
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         shared_widgets = (UI_FOUNDATION / "vault/SharedVaultComponents.kt").read_text() + card_render_chain()
         self.assertIn("SharedVaultEntryCard(", widgets)
@@ -668,13 +654,18 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertIn(marker, widgets)
 
     def test_android_token_display_preferences_reach_the_shared_model(self):
-        controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        for expression in ("tokenGroupSize = settings.getTokenSplitGroupSize()",
-                           "showIssuer = !settings.isHideIssuerEnabled()",
-                           "showPreviousToken = settings.getShowPrevToken()",
-                           "showIndividualCountdowns = settings.isShowIndividualTimeoutsEnabled()",
-                           "hideCountdownWhenMasked = settings.getTapToReveal()"):
-            self.assertIn(expression, controller)
+        port = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text()
+        for expression in ("tokenGroupSize = groupSize",
+                           "hideIssuer = isHideIssuerEnabled()",
+                           "showPreviousToken = getShowPrevToken()",
+                           "showIndividualCountdowns = isShowIndividualTimeoutsEnabled()",
+                           "CardDisplayFields.storedGroupSize(getTokenSplitGroupSize())"):
+            self.assertIn(expression, port)
+        # Tap-to-reveal masking is the mapper's rule now (a reveal on either gesture), which is what
+        # the phone's `getTapToReveal()` reads and what the desktop never set.
+        state = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt").read_text()
+        self.assertIn("hideCountdownWhenMasked = selection.tapSingle == PortableTapMode.REVEAL ||", state)
+        self.assertIn("selection.tapDouble == PortableTapMode.REVEAL,", state)
         tools = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Tools.kt").read_text()
         self.assertIn("PortableCodeFormat.grouped(it, chunkSize)", tools)
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
@@ -920,7 +911,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("DesktopPreferencesImport(vault, exportWorker", host)
         self.assertIn("preferencesImporter.confirm(preferencesRequest, lifetime::checkActive)", host)
-        for key in ("UI_INACTIVITY_LOCK_SECONDS", "UI_CARD_LAYOUT", "UI_SORT_MODE"):
+        # A preferences file carries no list order any more: the order lives in the vault itself.
+        for key in ("UI_INACTIVITY_LOCK_SECONDS", "UI_CARD_LAYOUT"):
             self.assertIn(f"plan.contains(PreferencesExport.{key})", host)
         self.assertIn("preferencesImporter.close()", host)
         form = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PreferencesImportDialog.kt").read_text()
@@ -1014,7 +1006,12 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_layout_settings_load_persist_and_apply_without_recreating_presenter(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
-        self.assertIn("appearance = VaultAppearance(cardLayout = controller.savedCardLayout())", host)
+        # One stored selection, one mapper: the host no longer seeds the layout here and then pushes
+        # fourteen more fields through a second list (which is how the two hosts drifted apart).
+        self.assertIn("val storedDisplay = remember(vault) { layoutSettings.storedSelection() }", host)
+        self.assertIn("appearance = VaultAppearance.from(storedDisplay),", host)
+        self.assertIn("it.setDisplaySelection(storedDisplay)", host)
+        self.assertNotIn("presenter.setDisplaySettings(", host)
         self.assertIn("CardDisplayFlowContent(displayFlow,", host)
         self.assertIn("layoutSettings.flow(it, lifetime::checkActive)", host)
         self.assertIn("presenter.setDisplaySelection(displayFlow.selection)", host)
@@ -1022,6 +1019,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         adapter = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt").read_text()
         form = (UI_FOUNDATION / "vault/SharedCardLayoutDialog.kt").read_text()
         self.assertIn("PortableCardLayout.valueOf(controller.savedCardLayout().name)", adapter)
+        self.assertIn("fun storedSelection(): PortableCardDisplaySelection = read()", adapter)
         self.assertFalse((UI_MAIN / "vault/CardLayoutDialog.kt").exists())
         owner = (UI_FOUNDATION / "vault/SettingsSurface.kt").read_text()
         self.assertIn("is SettingsSurface.CardDisplay -> SharedCardLayoutDialog(", owner)
@@ -1549,8 +1547,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         for screen in (vault_screen, portable_screen):
             self.assertIn("sharedVaultViewportScroll(", screen)
             self.assertIn("SharedVaultDraggedItemBox(", screen)
-        self.assertIn("SharedVaultSortBar(", portable_screen)
-        self.assertIn('onTool("sortIndex:$index")', portable_screen)
+        # There is no sort bar and no order chip left to draw: the rows carry the arrows instead.
+        self.assertNotIn("SharedVaultSortBar(", portable_screen)
+        self.assertNotIn('onTool("sortIndex:', portable_screen)
+        self.assertIn("reorder = SharedReorderStrings(strings.moveUp, strings.moveDown)", portable_screen)
 
         for rel in (
             "vault/SharedManualEntryDialog.kt",
@@ -1585,9 +1585,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn('onAction("tags")', ios_vc)
 
         ios_host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn("sortOptions: SortPresentation.shared.ids.compactMap", ios_host)
-        self.assertIn("SortPresentation.shared.idAt(index: boundedIndex)", ios_host)
-        self.assertIn('action.hasPrefix("sortIndex:")', ios_host)
+        self.assertNotIn("sortOptions:", ios_host)
+        self.assertNotIn('action.hasPrefix("sortIndex:")', ios_host)
+        self.assertNotIn('case "sort"', ios_host)
 
     def test_shared_filter_header_and_card_label_thumbnail_display_parity(self):
         shared_components = (UI_FOUNDATION / "vault/SharedVaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
@@ -1703,7 +1703,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         desktop_settings = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopLayoutSettings.kt").read_text(encoding="utf-8")
         self.assertIn("controller.savedHideGlobalTimeout()", desktop_settings)
         self.assertIn("controller.savedTapToRevealTimeoutSeconds()", desktop_settings)
-        self.assertIn("showUsedTokensNotice", desktop_host)
+        # The hideable token-usage notice is retired with the sort menu on every host.
+        self.assertNotIn("showUsedTokensNotice", desktop_host)
 
     def test_unified_entry_creation_supports_website_passwords_artwork_and_empty_state_cta(self):
         shared_pw = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")

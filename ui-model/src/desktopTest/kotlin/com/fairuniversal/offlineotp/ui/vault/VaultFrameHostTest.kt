@@ -23,7 +23,6 @@ class VaultFrameHostTest {
         actions.onQueryChange("alice")
         actions.onSelectCategory(EntryListPresentation.Category.OTP)
         actions.onClearFilters()
-        actions.onSelectSort(Constants.SortMode.ISSUER)
         actions.onLock()
     }
 
@@ -67,7 +66,7 @@ class VaultFrameHostTest {
             onNextCounter = { calls++ }, onEntryActions = { calls++ },
             onEnterPin = { calls++ }, onDelete = { calls++ },
             onQueryChange = { calls++ }, onSelectCategory = { calls++ },
-            onClearFilters = { calls++ }, onSelectSort = { calls++ }, onLock = { calls++ }
+            onClearFilters = { calls++ }, onLock = { calls++ }
         ))
         val retained = host.actions
         invokeAll(retained)

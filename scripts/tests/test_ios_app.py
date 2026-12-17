@@ -522,8 +522,11 @@ class IosAppTest(unittest.TestCase):
             r"enum class Category \{ ([A-Z_, ]+)\}",
             presentation)]
         self.assertEqual(["OTP, NOTES, SSH_KEYS, PASSWORDS, EMAILS"], kotlin_categories)
+        # The category enum is bounded by the next declaration, not by a sort enum: `SortMode` is
+        # gone (the user's own order is the only order), so the old split ran to the end of the file
+        # and collected other enums' cases.
         category_block = projection.split("public enum EntryCategory", 1)[1].split(
-            "public enum SortMode", 1)[0]
+            "public enum ", 1)[0]
         swift_categories = re.findall(r"case (\w+) = \"([A-Z_]+)\"", category_block)
         self.assertEqual(
             [("otp", "OTP"), ("notes", "NOTES"), ("sshKeys", "SSH_KEYS"),
@@ -545,15 +548,28 @@ class IosAppTest(unittest.TestCase):
         for name in kind_names:
             self.assertIn(name, mapping, f"{name} has no tab")
 
-    def test_the_five_orders_and_the_tag_rules_match_the_shared_enums(self):
-        projection = (IOS / "Sources/OfflineOTPKit/EntryListVocabulary.swift").read_text(
-            encoding="utf-8")
+    def test_the_tag_rules_match_the_shared_enums_and_no_order_is_stored(self):
+        """The five orders and their stored key are gone; the tag rule and search scope stay.
+
+        This test used to pin `SortMode` in `Constants.kt`, five stored names in the iOS projection,
+        `SORT_MODE_KEY = "ui_sort_mode"` on the desktop and `SortMode.settingsKey` in `VaultStore`.
+        The list's order is the user's own now (the other guards pin the removal), so the order
+        half of this guard pins the absence instead of the five names.
+        """
+        projection = KIT / "EntryListVocabulary.swift"
+        projection = projection.read_text(encoding="utf-8")
         constants = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/"
                      "Constants.kt").read_text(encoding="utf-8")
-        self.assertIn("enum class SortMode {", constants)
-        self.assertIn("UNSORTED, ISSUER, LABEL, LAST_USED, MOST_USED", constants)
-        for stored in ("UNSORTED", "ISSUER", "LABEL", "LAST_USED", "MOST_USED"):
-            self.assertIn(f'= "{stored}"', projection)
+        store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
+        controller = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/"
+                      "VaultController.kt").read_text(encoding="utf-8")
+        for gone in ("SortMode", "UNSORTED", "LAST_USED", "MOST_USED", "ui_sort_mode"):
+            self.assertNotIn(gone, constants, f"{gone} came back to the shared constants")
+            self.assertNotIn(gone, projection, f"{gone} came back to the iOS projection")
+            self.assertNotIn(gone, controller, f"{gone} came back to the desktop catalogue")
+        self.assertNotIn("SortMode.settingsKey", store)
+        self.assertNotIn("ui_sort_mode", store)
+        # What is still true: the tag rule and the search scope are the shared enums.
         self.assertNotIn("TagFunctionality", constants)
         self.assertIn("enum class SearchIncludes {", constants)
         self.assertIn("LABEL, ISSUER", constants)
@@ -562,15 +578,6 @@ class IosAppTest(unittest.TestCase):
         # The tag rule itself: AND means every tag, otherwise any tag, plus the tagless switch.
         self.assertNotIn("entryTags", projection)
         self.assertNotIn("includeUntagged", projection)
-        # The sort preference is a client preference stored beside the vault, under the desktop
-        # client's key, never inside `secrets.dat`.
-        controller = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/"
-                      "VaultController.kt").read_text(encoding="utf-8")
-        self.assertIn('const val SORT_MODE_KEY = "ui_sort_mode"', controller)
-        self.assertIn('public static let settingsKey = "ui_sort_mode"', projection)
-        store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
-        self.assertIn("settings.string(SortMode.settingsKey)", store)
-        self.assertIn("settings.setString(SortMode.settingsKey", store)
 
     def test_the_usage_rules_match_the_shared_entry_usage(self):
         usage = (IOS / "Sources/OfflineOTPKit/EntryUsage.swift").read_text(encoding="utf-8")
@@ -943,7 +950,7 @@ class IosAppTest(unittest.TestCase):
         # The shared sentences are read from the catalogue, not typed again: the unlock-failure
         # sentence (finding 2) and the enable-detail sentence (finding 1).
         self.assertNotIn("Enter the vault password to turn this on.", wording)
-        self.assertIn("VaultSentences.shared.controllerStrings().authenticationFailed", wording)
+        self.assertIn("UnlockRetryPolicy.companion.shared.wrongPasswordMessage()", wording)
 
     def test_a_code_is_announced_one_character_at_a_time_and_fits_a_thumb(self):
         """TalkBack and VoiceOver read the same Compose semantics, not a SwiftUI copy."""

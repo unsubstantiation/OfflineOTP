@@ -58,14 +58,10 @@ fun VaultView(
         focusSearchOnStart = appearance.focusSearchOnStart, onQuery = actions.onQueryChange,
         tabs = state.categories.map { strings.categoryCount(it.category, it.count) to it.selected },
         onTab = { index -> state.categories.getOrNull(index)?.let { actions.onSelectCategory(it.category) } },
-
-
-
+        // The rows carry the arrows on the JVM clients too: one shared control, supplied here.
+        reorder = SharedReorderStrings(strings.moveUp, strings.moveDown),
         clearFilters = if (state.filter.hasQuery)
             VaultScreenAction(strings.clearFilters, strings.clearFiltersDescription, actions.onClearFilters) else null,
-        sortLabel = strings.sortAction,
-        sortOptions = state.sortOptions.map { strings.sortTitle(it.mode) to it.selected },
-        onSort = { index -> state.sortOptions.getOrNull(index)?.let { actions.onSelectSort(it.mode) } },
         emptyTitle = state.emptyTitle, emptyMessage = state.emptyDescription,
         emptyAction = if (!state.filter.hasQuery)
             actions.onAddEntry?.let { VaultScreenAction(addLabel, invoke = it) } else null,

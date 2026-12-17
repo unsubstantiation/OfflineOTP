@@ -594,15 +594,6 @@ open class Settings(private val context: Context) {
         setBoolean(R.string.settings_key_special_features, value)
     }
 
-    open fun getSortMode(): Constants.SortMode {
-        val modeStr = getString(R.string.settings_key_sort_mode, Constants.SortMode.UNSORTED.toString())
-        return PreferenceTokens.parse(Constants.SortMode.values(), modeStr, Constants.SortMode.UNSORTED)
-    }
-
-    open fun setSortMode(value: Constants.SortMode) {
-        setString(R.string.settings_key_sort_mode, value.toString())
-    }
-
     /**
      * The fields a search covers. A vault that has never narrowed this search covers every field the
      * settings screen offers — the same answer the desktop and the Apple host give, where this used to
@@ -736,14 +727,6 @@ open class Settings(private val context: Context) {
     /** Whether the app switcher should show a blank card instead of a screenshot of the app. */
     open fun getHideInAppSwitcher(): Boolean {
         return getBoolean(R.string.settings_key_hide_in_app_switcher, false)
-    }
-
-    open fun getUsedTokensDialogShown(): Boolean {
-        return getBoolean(R.string.settings_key_last_used_dialog_shown, false)
-    }
-
-    open fun setUsedTokensDialogShown(value: Boolean) {
-        setBoolean(R.string.settings_key_last_used_dialog_shown, value)
     }
 
     open fun getAndroidBackupServiceEnabled(): Boolean {

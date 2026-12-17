@@ -14,12 +14,12 @@ class SharedEntryListTest(unittest.TestCase):
         for retired in ('EntryListProjection.visibleIndices(', 'EntryTagFilter.sortedNames(', 'EntryCategory.of(', 'listQuery.canReorder'):
             self.assertNotIn(retired, store)
         adapter = (APP / 'SharedEntryListAdapter.swift').read_text()
-        # Foundation primitives only: search and the device-locale collation. `folding(options:)` was
-        # the third of those until the collation intent was written down — it folded accents away and
-        # compared bytes with `locale: nil` (`test_entry_collation.py`); `precomposedStringWithCanonicalMapping`
-        # lived in the retired tag-identity key.
-        for primitive in ('.range(of: needle', 'locale: Locale.current'):
-            self.assertIn(primitive, adapter)
+        # Foundation primitives only, and only the search one: the collation that used to sit beside
+        # it (`locale: Locale.current`, PRIMARY strength) went with the sort menu that read it. What
+        # must not come back is an order decided in Swift (`test_entry_collation.py`).
+        self.assertIn('.range(of: needle', adapter)
+        for retired in ('Locale.current', 'comparePrimary'):
+            self.assertNotIn(retired, adapter)
         self.assertNotIn('precomposedStringWithCanonicalMapping', adapter)
         for forbidden in ('secretBytes', 'VaultDocument.', 'Base32.', 'entries.sorted', 'entries.filter'):
             self.assertNotIn(forbidden, adapter)
@@ -30,8 +30,10 @@ class SharedEntryListTest(unittest.TestCase):
             self.assertNotIn(forbidden, policy)
         self.assertIn('EntryListRow(redacted)', policy)
         self.assertIn('EntryListSelection(redacted)', policy)
-        self.assertIn('b.lastUsed.compareTo(a.lastUsed)', policy)
-        self.assertIn('if (compared != 0) compared else first.compareTo(second)', policy)
+        # No comparator is left: usage counts and the alphabet cannot move a row, only a move can.
+        for retired in ('compareTo(', 'comparePrimary', 'lastUsed >'):
+            self.assertNotIn(retired, policy)
+        self.assertIn('fun reorderedIndices(', policy)
         self.assertTrue((ROOT / 'ios/App/Tests/SharedEntryListAdapterTests.swift').exists())
         self.assertTrue((ROOT / 'shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/EntryListPolicyTest.kt').exists())
 

@@ -60,7 +60,6 @@ data class VaultStrings(
     val editEntry: String = "Edit",
     val searchHint: String = "Search vault",
     val lockAction: String = "Lock",
-    val sortAction: String = "Sort",
     val clearFilters: String = "Clear",
     /** Screen-reader text for the clear-filters button, which shows only an icon. */
     val clearFiltersDescription: String = "Clear the search",
@@ -101,18 +100,13 @@ data class VaultStrings(
     val emptyTabDescription: String = "Entries of this kind appear here.",
     /** Noun after the entry count in the app bar. */
     val entriesSuffix: String = "entries",
-    // Tab and sort labels travel with the rest: the Android resources own the wording
-    // (`tab_*`, `menu_sort_*`), and a host that maps them translates the bar and the menu too.
+    // Tab labels travel with the rest: the Android resources own the wording (`tab_*`), and a
+    // host that maps them translates the strip too.
     val categoryOtp: String = "OTP",
     val categoryNotes: String = "Notes",
     val categoryKeys: String = "Keys",
     val categoryPasswords: String = "Passwords",
     val categoryEmail: String = "Email",
-    val sortUnsorted: String = "Unsorted",
-    val sortIssuer: String = "Issuer",
-    val sortLabel: String = "Account",
-    val sortLastUsed: String = "Last used",
-    val sortMostUsed: String = "Most used",
 
     /** Host formatting preserves localized units and number formatting (Android's existing resource). */
     val customPeriod: (Int) -> String = { seconds -> "$seconds s" }
@@ -134,13 +128,6 @@ data class VaultStrings(
         EntryListPresentation.Category.PASSWORDS -> categoryPasswords
         EntryListPresentation.Category.EMAILS -> categoryEmail
     }
-
-    /** Localized resource adapter; option selection and ordering belong to the common catalogue. */
-    private val sortWords = com.fairuniversal.offlineotp.ui.portable.VaultPreferenceStrings(
-        sortUnsorted = sortUnsorted, sortIssuer = sortIssuer, sortLabel = sortLabel,
-        sortLastUsed = sortLastUsed, sortMostUsed = sortMostUsed)
-    fun sortTitle(mode: Constants.SortMode): String = requireNotNull(
-        com.fairuniversal.offlineotp.ui.portable.SortPresentation.title(mode.name, sortWords))
 
     /** `Codes (12)` in a tab label. */
     fun categoryCount(category: EntryListPresentation.Category, count: Int): String =
