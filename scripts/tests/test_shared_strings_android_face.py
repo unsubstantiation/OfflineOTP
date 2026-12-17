@@ -119,7 +119,7 @@ ANDROID_FACE = {
         "(`PortablePageChrome.navigationBack`) in the locale it renders; the per-host mapper is gone"),
     "PortableVaultScreenStrings": (
         NOT_RENDERED,
-        "the iPhone's vault page; Android draws the shared vault screen through `VaultComposeView` "
+        "the iPhone's vault page; Android draws the shared vault screen through the shared vault view host "
         "with `VaultStrings`"),
     "AppearanceStrings": (
         NOT_RENDERED,

@@ -7,7 +7,7 @@ import com.fairuniversal.offlineotp.ui.vault.SshBossExportStrings
 /**
  * The Android face of the shared SSHBoss export prompt.
  *
- * `VaultComposeView` opens `SshBossExportDialog` from the SSH entry editor, so every message on it is
+ * the shared vault view host opens `SshBossExportDialog` from the SSH entry editor, so every message on it is
  * translated: the eleven `compose_sshboss_*` names in `values/strings_compose.xml`, with `cancel`
  * reusing `button_cancel` rather than asking a translator for the word twice.
  *

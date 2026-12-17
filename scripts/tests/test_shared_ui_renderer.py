@@ -29,7 +29,7 @@ class SharedUiRendererTest(unittest.TestCase):
         self.assertIn('SharedVaultEntryCard(', renderer)
         self.assertIn('SharedVaultCodeArea(', renderer)
         self.assertIn('detectDragGesturesAfterLongPress(', renderer)
-        for path in [UI + 'VaultScreen.kt', FOUNDATION + 'PortableVaultScreen.kt']:
+        for path in [UI + 'VaultView.kt', FOUNDATION + 'PortableVaultScreen.kt']:
             source = read(path)
             self.assertIn('SharedVaultScreenContent(', source)
             self.assertNotIn('LazyColumn(', source)

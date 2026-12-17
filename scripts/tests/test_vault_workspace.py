@@ -30,17 +30,17 @@ class VaultWorkspaceTest(unittest.TestCase):
         for page in ('SETTINGS', 'BACKUPS'):
             self.assertIn(f'if (lifetime.checkActive() && !vault.isLocked) pageNavigation.open(VaultSecondaryPage.{page})', desktop)
         self.assertIn('VaultWorkspaceContent(', desktop)
-        self.assertIn('page = { page, onBack -> vaultSecondaryPresentation(', desktop)
-        self.assertIn('body = page.body, actions = vaultActions, strings = effectiveStrings, onBack = onBack', desktop)
+        self.assertIn('page = { page, onBack ->', desktop)
+        self.assertIn('VaultSecondaryPresentation(', desktop)
+        self.assertIn('body = page.body,', desktop)
+        self.assertIn('SettingsOverviewProjection.groups(', desktop)
+        self.assertIn('BackupOverviewProjection.groups(', desktop)
         for forbidden in ('var secondaryPage', 'if (page != null)', 'VaultSecondaryScreen('):
             self.assertNotIn(forbidden, desktop)
-        adapter = (ROOT / 'ui/src/jvmHostMain' / PACKAGE / 'VaultSecondaryScreen.kt').read_text()
-        self.assertIn('fun vaultSecondaryPresentation(', adapter)
-        self.assertNotIn('@Composable', adapter)
-        self.assertNotIn('enum class VaultSecondaryPage', adapter)
-        self.assertNotIn('mutableStateOf', adapter)
-        self.assertIn('VaultTool.available(actions)', adapter)
-        self.assertIn('sharedPageGroups(body, items)', adapter)
+        # The desktop keeps no page model of its own: no row list, no section list, no projection
+        # helper in `ui`. The rows it draws are the contract's, and the values are the host's.
+        self.assertNotIn('PortableToolItem(', desktop)
+        self.assertNotIn('VaultSurfaceCatalogue.', desktop)
 
     def test_route_and_payload_diagnostics_are_redacted_and_catalogue_based(self):
         common = (COMMON / 'VaultWorkspace.kt').read_text()
@@ -48,6 +48,6 @@ class VaultWorkspaceTest(unittest.TestCase):
             self.assertIn(f'{name}(redacted)', common)
             self.assertNotIn(f'data class {name}', common)
         for page in ('SETTINGS', 'BACKUPS'):
-            self.assertIn(f'{page}(VaultPageBody.{page}_DESKTOP)', common)
+            self.assertIn(f'{page}(com.fairuniversal.offlineotp.ui.portable.VaultRoute.{page})', common)
         self.assertIn('val sections: List<String> get() = body.sections', common)
         self.assertIn('private set', common)

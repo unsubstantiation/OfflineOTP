@@ -75,6 +75,20 @@ fun Box(modifier: Modifier) {
 fun Spacer(modifier: Modifier) {
 }
 
+/** Measured-box scaffold; the stub reports the incoming constraints' maximum as the width. */
+interface BoxWithConstraintsScope {
+    val maxWidth: Dp
+    val maxHeight: Dp
+}
+
+@Composable
+fun BoxWithConstraints(
+    modifier: Modifier = Modifier,
+    contentAlignment: Alignment = Alignment.Center,
+    content: @Composable BoxWithConstraintsScope.() -> Unit
+) {
+}
+
 interface PaddingValues
 
 fun PaddingValues(all: Dp): PaddingValues = object : PaddingValues {}

@@ -22,7 +22,7 @@ class BuildUnificationTest(unittest.TestCase):
             self.assertIn(name, catalog['androidResources'])
 
     def test_password_form_is_shared_and_obsolete_forms_stay_removed(self):
-        android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt').read_text()
+        android = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text()
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         self.assertIn('PasswordEntryDialog(', android)
         self.assertIn('EntryEditPresentationContent(EntryEditPresentation(', desktop)
@@ -100,7 +100,7 @@ class BuildUnificationTest(unittest.TestCase):
         self.assertNotIn('AlertDialog', read)
         self.assertNotIn('EditText', read)
         self.assertNotIn('sshBossImportPrompt', main)
-        host = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt').read_text()
+        host = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text()
         self.assertIn('ImportSurfaceContent(ImportSurface.SshBoss(reading.key', host)
         self.assertIn('ImportSurfaceContent(ImportSurface.SshBoss(importing.key', host)
         form = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SshBossImportDialog.kt').read_text()

@@ -29,7 +29,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertIn("else errorText = error", body)
 
     def test_desktop_notice_uses_shared_banner(self):
-        screen = (UI / "VaultScreen.kt").read_text()
+        screen = (UI / "VaultView.kt").read_text()
         self.assertIn("toast = toast,", screen)
         self.assertIn("onDismissToast = onDismissToast,", screen)
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
@@ -54,7 +54,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("groups.filter { it.items.isNotEmpty() }", bar)
         self.assertNotIn("VaultToolsComposeView", (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/"
                                                           "offlineotp/ui/host/ComposeDialogViews.kt").read_text())
-        self.assertIn("vaultToolGroups(actions, strings)", (UI / "VaultScreen.kt").read_text())
+        self.assertIn("vaultToolGroups(actions, strings)", (UI / "VaultView.kt").read_text())
         main = read_main_activity()
         # The hidden toolbar menu and the tools dialog it opened are gone: the shared tools bar is
         # the only tool surface, and it dispatches the same callbacks through the guarded frame.
@@ -143,7 +143,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
     def test_backup_overview_is_visible_compose_with_shared_group_renderer(self):
         import xml.etree.ElementTree as ET
         backup = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt").read_text()
-        self.assertIn("VaultPageComposeView(this, VaultPageBody.BACKUPS_ANDROID, { key ->\n"
+        self.assertIn("VaultPageComposeView(this, VaultPageBody.BACKUPS, { key ->\n"
                       "            if (VaultSession.isCurrent(overviewGeneration)) dispatchBackupOverviewAction(key)\n"
                       "        })", backup)
         self.assertIn("VaultSession.isCurrent(overviewGeneration)", backup)
@@ -215,7 +215,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         import xml.etree.ElementTree as ET
         base = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
         settings = (base / "SettingsActivity.kt").read_text()
-        self.assertIn("VaultPageComposeView(this, VaultPageBody.SETTINGS_ANDROID, ::dispatchSettingsOverviewAction)",
+        self.assertIn("VaultPageComposeView(this, VaultPageBody.SETTINGS, ::dispatchSettingsOverviewAction)",
                       settings)
         self.assertNotIn("PreferenceFragment", settings)
         self.assertNotIn("getFragmentManager()", settings)
@@ -256,8 +256,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("values.size != labels.size", adapter)
         self.assertIn("VaultSession.isCurrent(epoch)", adapter)
         self.assertIn("settings.applyTapAction(context, kind == ChoiceSettingsKind.DOUBLE_TAP, Constants.TapMode.valueOf(value))", adapter)
+        projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
         for key in ("singleTap", "doubleTap"):
-            self.assertIn('PortableToolItem("' + key + '"', (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text())
+            self.assertIn('put("' + key + '", SettingsCapability.TAP_BEHAVIOR', projection)
         shared = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text()
         self.assertIn("fun SingleChoiceSelectionDialog(", shared)
         self.assertIn("remember(inputKey)", shared)
@@ -600,8 +601,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("AlertDialog.Builder", main)
         settings = (base / "SettingsActivity.kt").read_text()
         self.assertNotIn('PortableToolItem("advanced"', settings)
+        projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
         for key in ("authentication", "encryption"):
-            self.assertIn(f'PortableToolItem("{key}"', (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text())
+            self.assertIn(f'put("{key}",', projection)
         self.assertIn("pendingMigrationImport !== pending", main)
         about = (base / "AboutPageHost.kt").read_text()
         self.assertIn("AboutScreenComposeView(", about)
@@ -751,7 +753,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("adapter?.encryptionKey !== key", helper)
         self.assertIn("VaultSession.isCurrent(composeVaultGeneration)", helper)
         self.assertIn("feedbackTimer.show(page, message)", helper)
-        bridge = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt").read_text()
+        bridge = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text()
         self.assertIn("SharedFeedbackPage(notice", bridge)
         self.assertIn('notice = ""', bridge.split("fun clear()", 1)[1])
 
@@ -861,15 +863,16 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_android_hosts_share_one_timed_notice_helper(self):
         helper = (HOST / "TimedNotice.kt").read_text()
-        self.assertIn("interface NoticePage {", helper)
-        self.assertIn("fun showNotice(message: String): Long", helper)
-        self.assertIn("fun dismissNotice(revision: Long)", helper)
+        contract = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/host/NoticePage.kt").read_text()
+        self.assertIn("interface NoticePage {", contract)
+        self.assertIn("fun showNotice(message: String): Long", contract)
+        self.assertIn("fun dismissNotice(revision: Long)", contract)
         self.assertIn("class TimedNotice(private val handler: Handler = Handler(Looper.getMainLooper())) {", helper)
         self.assertIn("pending?.let(handler::removeCallbacks)", helper)
         self.assertIn("val revision = page.showNotice(message)", helper)
         self.assertIn("Runnable { page.dismissNotice(revision) }", helper)
         self.assertIn("handler.postDelayed(expiry, SharedFeedback.DURATION_MS)", helper)
-        for page in ("ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt",):
+        for page in ("ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt",):
             self.assertIn("NoticePage", (ROOT / page).read_text())
         dialogs = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         self.assertEqual(dialogs.count(", NoticePage {"), 2)

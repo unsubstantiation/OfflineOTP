@@ -85,9 +85,12 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         settings = SETTINGS.read_text(encoding="utf-8")
         self.assertIn("SettingsOverviewProjection.groups(state, locale)", settings)
         overview = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
-        emitted = set(re.findall(r'PortableToolItem\("(\w+)"', overview)) | {"autoLock"}
-        self.assertEqual(set(self.keys_for("SETTINGS", "ANDROID")), emitted,
-                         "the Android settings page and the inventory disagree")
+        # The projection states the whole shared page; a host's capability snapshot removes rows at
+        # render time. So the inventory is a subset of what the projection can emit, and a row the
+        # phone offers that the projection cannot draw is the failure.
+        emitted = set(re.findall(r'put\("(\w+)"', overview)) | set(re.findall(r'items\["(\w+)"\]', overview))
+        self.assertLessEqual(set(self.keys_for("SETTINGS", "ANDROID")), emitted,
+                             "the Android settings page offers a row the shared projection cannot draw")
 
     def test_the_hardware_rows_are_one_vocabulary_on_phone_and_tablet(self):
         """
@@ -140,14 +143,16 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         backup = BACKUP.read_text(encoding="utf-8")
         self.assertIn("BackupOverviewProjection.groups(", backup)
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt").read_text()
-        self.assertIn("val body = VaultPageBody.BACKUPS_ANDROID", projection)
-        self.assertIn("val items = body.rows().associate", projection)
+        self.assertIn("val body = VaultPageBody.BACKUPS", projection)
+        self.assertIn("body.rows().mapNotNull { row ->", projection)
         self.assertIn("sharedPageGroups(body, items)", projection)
-        # BACKUPS_ANDROID reads TOOLS/ANDROID, not the iOS-only BACKUPS inventory.
-        # Compare the real rows and pin each label's enum resolution, rather than comparing
-        # two empty sets of Android BACKUPS literals in a host that emits none.
-        body = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt").read_text()
-        self.assertIn("BACKUPS_ANDROID", body)
+        # One body reads the tools inventory both JVM hosts dispatch, not the iOS-only BACKUPS
+        # inventory. Compare the real rows and pin each label's enum resolution, rather than
+        # comparing two empty sets of Android BACKUPS literals in a host that emits none.
+        page_body = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt").read_text()
+        self.assertIn("BACKUPS(\n        SurfacePage.BACKUPS,", page_body,
+                      "the shared backups body is missing")
+        self.assertNotIn("BACKUPS_ANDROID", page_body)
         tool_enum = TOOLS.read_text().split("enum class VaultTool", 1)[1].split("enum class Group", 1)[0]
         tool_keys = set(re.findall(r"\b([A-Z][A-Z_]+)\(", tool_enum))
         android_backups = {key for key, page, section, hosts in self.rows
@@ -179,9 +184,11 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         # with the exclusion — rather than writing their own.
         grouping = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageGrouping.kt").read_text()
         self.assertIn("body.rows()", grouping)
-        host_page = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt").read_text()
-        self.assertIn("sharedPageGroups(", host_page)
-        self.assertNotIn("it.key !in VaultSurfaceCatalogue.NAVIGATION", host_page)
+        portable = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+        for name in ("SettingsOverviewProjection.kt", "BackupOverviewProjection.kt"):
+            projection = (portable / name).read_text()
+            self.assertIn("sharedPageGroups(", projection)
+            self.assertNotIn("it.key !in VaultSurfaceCatalogue.NAVIGATION", projection)
 
     def test_the_tools_vocabulary_is_inside_the_inventory(self):
         enum = TOOLS.read_text(encoding="utf-8").split("enum class VaultTool", 1)[1].split("enum class Group", 1)[0]
@@ -202,11 +209,6 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
 
 
 
-# The shared settings rows Android still does not draw, and the reason it does not. The desktop's
-# settings page draws fifteen rows; the phone draws eleven of the same features under the same keys after
-# adopting the vault and preferences sections. What is left is a row per reason, not a row per accident —
-# a new one fails `test_the_phone_draws_every_shared_settings_row_or_states_the_gap` until it is either
-# drawn or written down here.
 # The tools-vocabulary rows declared for the desktop alone. The Android tools bar draws the same
 # enumeration but never offers these rows: the phone draws both features from its settings page
 # instead (`appearance` and `language`, under the same keys every other build uses, backed by the
@@ -215,101 +217,95 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
 DESKTOP_ONLY_TOOLS = {"APPEARANCE", "LANGUAGE"}
 
 
-SETTINGS_GAPS = {
-    "CHANGE_PASSWORD":
-        "the phone changes the vault password from its Authentication dialog, which is one row "
-        "(`authentication`) that also carries the biometric and encryption choices.",
-    "APPEARANCE":
-        "the phone keeps its own theme rows; the shared appearance switch writes the portable "
-        "`ui_theme` pair, which cannot stand for `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto` "
-        "— the phone's storage stays its own; it is not the portable theme preference.",
-    "HIDE_ISSUER":
-        "the phone has no hide-issuer dialog of its own: the switch is in the card-layout dialog it "
-        "opens from the vault section, so a row for it would open the same window twice.",
-    "ABOUT":
-        "the phone draws About as a page over the vault, from the vault screen's top bar; "
-        "SettingsActivity is a separate activity with no route into that frame.",
-}
-
-
 def features_to_shared():
     """`FEATURES`: the desktop's tool key to the key the shared pages use for the same feature."""
     return dict(re.findall(r'"([A-Z_]+)" to "(\w+)"', CATALOGUE.read_text(encoding="utf-8")))
+
+
+BODY_ENTRY = re.compile(
+    r"([A-Z_]+)\(\s*SurfacePage\.(\w+),\s*listOf\(([^()]*)\),\s*listOf\((.*?)\)\s*\)",
+    re.S,
+)
 
 
 def page_body_sections(name):
     """The section constants one `VaultPageBody` entry draws, in order."""
     body = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
             "VaultPageBody.kt").read_text(encoding="utf-8")
-    entry = body.split("    %s(" % name, 1)[1].split("\n    ),", 1)[0]
-    return re.findall(r"VaultSurfaceCatalogue\.([A-Z_]+)", entry)
+    for match in BODY_ENTRY.finditer(body):
+        if match.group(2) == name:
+            return re.findall(r"VaultSurfaceCatalogue\.([A-Z_]+)", match.group(4))
+    raise AssertionError("no page body for %s" % name)
 
 
-class ThePhoneDrawsTheSharedSettingsRowsTest(unittest.TestCase):
+def page_body_row_pages(name):
+    """The inventory pages one `VaultPageBody` entry reads its rows from, in order."""
+    body = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+            "VaultPageBody.kt").read_text(encoding="utf-8")
+    for match in BODY_ENTRY.finditer(body):
+        if match.group(2) == name:
+            return re.findall(r"SurfacePage\.(\w+)", match.group(3))
+    raise AssertionError("no page body for %s" % name)
+
+
+class OneRowSetTest(unittest.TestCase):
     """
-    The same settings, in the same sections, under the same keys, on both builds.
+    One settings page and one backups page, for every build.
 
-    Android's settings page built its own rows for card layout, the search fields, the storage location
-    and the two preferences transfers (as `display`, `search`, `storage`, `exportPreferences`,
-    `importPreferences`) while every other build drew the shared ones — so one setting lived in the
-    appearance section here, the vault section there, and the two pages could not be compared at all.
-    They are the shared rows now. This guard keeps the mapping closed in both directions: every row the
-    desktop's settings page draws is drawn by the phone too, or is a recorded gap.
+    The pages used to be stated per host, so a row could exist on one build only, the two orders
+    could disagree, and a row the phone could not draw was listed as absent. The row set is one
+    statement now (`VaultPageBody`), and what a host does not answer is a *capability* its snapshot
+    omits — which removes the row at render time without touching the page.
     """
 
     def setUp(self):
         self.rows = catalogue_rows()
         self.features = features_to_shared()
-        self.android = {key for key, page, _, hosts in self.rows
-                        if page == "SETTINGS" and "ANDROID" in hosts_of(hosts)}
 
-    def test_the_phone_draws_every_shared_settings_row_or_states_the_gap(self):
-        desktop_sections = page_body_sections("SETTINGS_DESKTOP")
-        self.assertGreaterEqual(len(desktop_sections), 4, "the desktop page states no sections")
-        # The desktop's about section also holds the two navigation rows (`SETTINGS`, `BACKUPS`), which
-        # open a page rather than draw a setting; a page never draws a way into itself.
-        navigation = {"SETTINGS", "BACKUPS"}
-        shared_rows = [key for key, page, section, hosts in self.rows
-                       if page == "TOOLS" and section in desktop_sections
-                       and "DESKTOP" in hosts_of(hosts) and key not in navigation]
-        self.assertGreaterEqual(len(shared_rows), 12, "the desktop page census is blind")
-        missing = set()
-        for key in shared_rows:
-            shared = self.features.get(key)
-            if shared is None:
-                missing.add(key)
-            elif shared not in self.android:
-                missing.add(key)
-        self.assertEqual(set(SETTINGS_GAPS), missing,
-                         "a shared settings row is neither drawn on the phone nor a recorded gap")
+    def test_every_jvm_row_of_a_page_is_in_that_page_body(self):
+        for page in ("SETTINGS", "BACKUPS"):
+            stated = {key for key, row_page, _, _ in self.rows
+                      if row_page == page and key not in {"SETTINGS", "BACKUPS"}}
+            self.assertTrue(stated, page)
+            sections = set(page_body_sections(page))
+            for key, row_page, section, hosts in self.rows:
+                if row_page != page or key in {"SETTINGS", "BACKUPS"}:
+                    continue
+                if hosts_of(hosts) & {"ANDROID", "DESKTOP"}:
+                    self.assertIn(section, sections,
+                                  "%s offers %s in a section the page body does not draw" % (page, key))
 
-    def test_a_gap_records_which_row_it_is_and_why(self):
-        for key, reason in SETTINGS_GAPS.items():
-            self.assertGreater(len(reason.split()), 8, "%s: the reason records nothing" % key)
-            self.assertNotIn(self.features.get(key), self.android,
-                             "%s is recorded as a gap and drawn anyway" % key)
-
-    def test_the_phone_and_the_desktop_share_the_vault_and_preferences_sections(self):
-        shared = {"VAULT", "PREFERENCES"}
-        for name in ("SETTINGS_ANDROID", "SETTINGS_DESKTOP"):
-            drawn = set(page_body_sections(name))
-            self.assertTrue(shared <= drawn, "%s does not draw the shared sections" % name)
-        # And the phone's copies of those rows are the shared keys, not keys of its own. The phone's
-        # own theme rows (`themeMode`/`blackAuto`/`theme`) stay beside them by recorded decision —
-        # the shared appearance switch cannot write the phone's storage.
-        vault = {key for key, page, section, hosts in self.rows
-                 if page == "SETTINGS" and section == "VAULT" and "ANDROID" in hosts_of(hosts)}
-        self.assertEqual({"cardLayout", "searchIncludes", "storageLocation"}, vault)
-        preferences = {key for key, page, section, hosts in self.rows
-                       if page == "SETTINGS" and section == "PREFERENCES" and "ANDROID" in hosts_of(hosts)}
-        self.assertEqual({"prefsExport", "prefsImport", "language", "themeMode", "blackAuto", "theme"}, preferences)
+    def test_the_page_is_one_vocabulary(self):
+        # The settings page keys a feature once (`cardLayout`); the tools bar's `CARD_LAYOUT` stays on
+        # the bar. Stating both would draw one setting twice, which is the bug this collapse fixed.
+        page_body = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                     "VaultPageBody.kt").read_text(encoding="utf-8")
+        self.assertIn("listOf(SurfacePage.SETTINGS)", page_body,
+                      "the settings page reads more than one inventory and can draw a feature twice")
+        self.assertIn("listOf(SurfacePage.TOOLS)", page_body,
+                      "the backups page reads the tools inventory both JVM hosts dispatch")
+        for tool, shared in self.features.items():
+            if tool in {"EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED", "AUTOMATIC_BACKUP", "BACKUP_TIMESTAMP"}:
+                continue
+            self.assertNotEqual(tool, shared)
+        # And Android subtracts its bar rows through capabilities, not through a second row list.
+        settings = SETTINGS.read_text(encoding="utf-8")
+        self.assertIn("SettingsCapability.all() - setOf(", settings,
+                      "the phone states a capability gap as a row list again")
+        for capability in ("CHANGE_PASSWORD", "HIDE_ISSUER", "ABOUT", "APPEARANCE"):
+            self.assertIn("SettingsCapability." + capability, settings)
+            self.assertIn(capability, (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/"
+                                       "offlineotp/ui/portable/VaultPageBody.kt").read_text(),
+                          "the phone keeps %s on its bar and no body states the row" % capability)
 
     def test_no_row_is_one_feature_under_two_keys(self):
         # The five keys the phone used to draw beside the shared ones are gone from the inventory.
         retired = {"display", "search", "storage", "exportPreferences", "importPreferences"}
         keys = {key for key, _, _, _ in self.rows}
         self.assertEqual(set(), retired & keys, "a retired duplicate key is back in the inventory")
-        self.assertEqual(set(), retired & self.android)
+        android = {key for key, page, _, hosts in self.rows
+                   if page == "SETTINGS" and "ANDROID" in hosts_of(hosts)}
+        self.assertEqual(set(), retired & android)
 
 
 class SameOrderOnEveryBuildTest(unittest.TestCase):
@@ -383,23 +379,22 @@ class SameOrderOnEveryBuildTest(unittest.TestCase):
                 position = shared.index(key, position) + 1
 
     def test_the_page_bodies_draw_the_shared_sections_in_order(self):
-        bodies = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
-                  "VaultPageBody.kt").read_text(encoding="utf-8")
-        for name, page in (("SETTINGS_DESKTOP", "SETTINGS"), ("BACKUPS_DESKTOP", "BACKUPS")):
-            block = bodies.split(name + "(", 1)[1].split("listOf(", 1)[1].split(")", 1)[0]
-            drawn = re.findall(r"VaultSurfaceCatalogue\.([A-Z_]+)", block)
-            shared = []
-            for key in self.order(page, "IOS"):
-                section = self.section_of(page, key)
-                if section not in shared:
-                    shared.append(section)
-            # Every section the body draws is a shared section, in the shared order, and holds a row
-            # this build can answer (a section drawn empty would be a heading with nothing under it).
-            self.assertTrue(set(drawn) <= set(shared), (name, drawn, shared))
-            self.assertEqual([section for section in shared if section in drawn], drawn, name)
-            answerable = {self.section_of("TOOLS", key) for key in self.order("TOOLS", "DESKTOP")}
-            self.assertEqual(set(), set(drawn) - answerable, name)
-
+        # A body's section list is the page's own decision (security first, about last), but every
+        # section it names holds a row this build can answer, it names each one once, and the rows
+        # inside it keep catalogue order — the Kotlin guard compares that part against `rows()`.
+        for page in ("SETTINGS", "BACKUPS"):
+            drawn = page_body_sections(page)
+            self.assertEqual(len(drawn), len(set(drawn)), page)
+            answerable = {section for key, row_page, section, hosts in self.rows
+                          if row_page == page and hosts_of(hosts) & {"ANDROID", "DESKTOP"}
+                          and key not in {"SETTINGS", "BACKUPS"}}
+            self.assertEqual(set(), answerable - set(drawn),
+                             "%s names no section for a row a JVM build answers: %s"
+                             % (page, sorted(answerable - set(drawn))))
+            named = {section for key, row_page, section, _ in self.rows
+                     if row_page == page and key not in {"SETTINGS", "BACKUPS"}}
+            self.assertEqual(set(), set(drawn) - named, "%s names a section with no row" % page)
+        self.assertEqual(["BACKUP", "TRANSFER", "EMAIL_CLIENTS", "LINKS"], page_body_sections("BACKUPS"))
 
 if __name__ == "__main__":
     unittest.main()

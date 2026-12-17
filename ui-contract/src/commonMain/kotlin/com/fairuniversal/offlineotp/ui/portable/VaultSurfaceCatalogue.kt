@@ -136,7 +136,7 @@ object VaultSurfaceCatalogue {
         row("resetKeyStore", SurfacePage.SETTINGS, SPECIAL, setOf(SurfaceHost.ANDROID)),
 
         // ---- backups. iOS states the shared page's rows under its own keys; Android draws the tools
-        // rows of the same features under the same four sections (see `VaultPageBody.BACKUPS_ANDROID`),
+        // rows of the same features under the same four sections (see `VaultPageBody.BACKUPS`),
         // so it states no keys of its own here any more. Android used to draw a format picker above its
         // two actions; encrypted is the only format since the older export was dropped, so the
         // "choice" was a one-item list and is gone.

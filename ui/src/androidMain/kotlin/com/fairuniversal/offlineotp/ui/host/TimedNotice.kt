@@ -6,15 +6,6 @@ import android.os.Looper
 import com.fairuniversal.offlineotp.ui.vault.SharedFeedback
 
 /**
- * The one thing the shared notice timer needs from a host page: a revision-scoped notice it can
- * later dismiss. Implemented by every page that renders a banner (vault, settings, backup, about).
- */
-interface NoticePage {
-    fun showNotice(message: String): Long
-    fun dismissNotice(revision: Long)
-}
-
-/**
  * Single home for the timed Compose notice. Shows [message] on [page] now and dismisses it after
  * [SharedFeedback.DURATION_MS]; any pending expiry is cancelled before a new one is armed, so a
  * stale timer from an earlier message can never dismiss the current one.

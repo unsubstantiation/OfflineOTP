@@ -76,7 +76,7 @@ class PortableContractVocabularyTest {
             body.rows().forEach { row ->
                 assertFalse(
                     row.key in VaultSurfaceCatalogue.NAVIGATION,
-                    "${body.host} ${body.page} draws the way into ${row.key}"
+                    "${body.page} draws the way into ${row.key}"
                 )
             }
         }

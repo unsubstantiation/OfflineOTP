@@ -10,7 +10,7 @@ Three things this guard pins:
 * **the `(selected)` marker is a formatter**, not a suffix glued onto the name in code — a language may put
   the marker before the noun, after it, or express it with a different word;
 * **the embedding dialogs forward the value**: `EmailEditDialog`, `EmailEntryDialog`, `ManualEntryDialog` and
-  `PasswordEntryDialog` each take `pickerStrings` and pass it to `ThumbnailPicker`, and `VaultComposeView`
+  `PasswordEntryDialog` each take `pickerStrings` and pass it to `ThumbnailPicker`, and the shared vault view host
   passes one value to all four. Without that the picker would be translated inside a form that is not;
 * **the `:ui` adapter no longer says "Cancel"**: its standalone dialog takes the value and uses
   `strings.close` for the dismiss button.
@@ -30,7 +30,7 @@ CONTENT = VAULT / "SharedThumbnailPickerDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSharedThumbnailPickerStrings.kt"
 ADAPTER = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ThumbnailPicker.kt"
 EMBEDDERS = ("EmailEditDialog", "EmailEntryDialog", "ManualEntryDialog", "PasswordEntryDialog")
-HOST_VIEW = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt"
+HOST_VIEW = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt"
 ACTIVITY = read_main_activity()
 VALUES = ROOT / "app/src/main/res/values"
 

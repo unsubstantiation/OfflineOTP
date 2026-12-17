@@ -1,6 +1,6 @@
 """The shared SSHBoss import prompt takes its words from the host.
 
-`VaultComposeView` opens `SshBossImportDialog` twice — once to read a file, once to pick entries — so every
+the shared vault view host opens `SshBossImportDialog` twice — once to read a file, once to pick entries — so every
 message it decides for itself is translated: `compose_sshboss_import_*`, plus `compose_cancel` for the
 button, which is the first generic `Cancel` in the shared roster.
 
@@ -24,7 +24,7 @@ VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp
 STRINGS = VAULT / "SshBossImportStrings.kt"
 DIALOG = VAULT / "SshBossImportDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSshBossImportStrings.kt"
-HOST_VIEW = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt"
+HOST_VIEW = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt"
 ACTIVITY = read_main_activity()
 VALUES = ROOT / "app/src/main/res/values"
 

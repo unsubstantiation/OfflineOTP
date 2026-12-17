@@ -21,6 +21,7 @@ import com.fairuniversal.offlineotp.Utilities.BackupHelper
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
+import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage
 import com.fairuniversal.offlineotp.ui.host.TimedNotice
 import com.fairuniversal.offlineotp.Utilities.Constants.EncryptionType
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
@@ -223,8 +224,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         prefs = sharedPreferences
         sharedPreferences.registerOnSharedPreferenceChangeListener(this)
         overviewGeneration = VaultSession.generation()
-        val overview = VaultPageComposeView(this, VaultPageBody.SETTINGS_ANDROID, ::dispatchSettingsOverviewAction)
-        overview.onBack = { onSupportNavigateUp() }
+        val overview = VaultPageComposeView(this, VaultPageBody.SETTINGS, ::dispatchSettingsOverviewAction)
+        pageNavigation.open(VaultSecondaryPage.SETTINGS)
+        overview.onBack = { pageNavigation.close(); onSupportNavigateUp() }
         settingsOverview = overview
         // The shared page is this activity's whole content: no stub layout, no toolbar to hide.
         setContentView(overview)
@@ -243,6 +245,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         startActivity(Intent(this, HardwareKeyActivity::class.java)
             .putExtra(Constants.EXTRA_HARDWARE_PAGE_ACTION, action))
     }
+
+    /** The shared page/back state machine, the same one the desktop workspace runs. */
+    private val pageNavigation = com.fairuniversal.offlineotp.ui.vault.VaultPageNavigation()
 
     private fun overviewSessionReady(): Boolean = VaultSession.isCurrent(overviewGeneration) &&
         encryptionKey != null && VaultSession.getKey() === encryptionKey && !isFinishing()
@@ -264,7 +269,15 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             autoLockLabel = AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds()),
             revealTimeoutSeconds = s.getTapToRevealTimeout(),
             cardLayout = display.layout.name,
-            searchFieldsLabel = s.getSearchValues().joinToString { it.name.lowercase(Locale.ROOT) })
+            searchFieldsLabel = s.getSearchValues().joinToString { it.name.lowercase(Locale.ROOT) },
+            // These four are rows of the vault tools bar on this host; the settings page does not
+            // duplicate them, and the capability set says so instead of a second row list.
+            capabilities = com.fairuniversal.offlineotp.ui.portable.SettingsCapability.all() - setOf(
+                com.fairuniversal.offlineotp.ui.portable.SettingsCapability.CHANGE_PASSWORD,
+                com.fairuniversal.offlineotp.ui.portable.SettingsCapability.HIDE_ISSUER,
+                com.fairuniversal.offlineotp.ui.portable.SettingsCapability.ABOUT,
+                com.fairuniversal.offlineotp.ui.portable.SettingsCapability.APPEARANCE
+            ))
         val groups = SettingsOverviewProjection.groups(state, locale) { word ->
             getString(when (word) {
                 SettingsOverviewWord.AUTO_LOCK -> R.string.menu_main_auto_lock
@@ -300,6 +313,10 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 SettingsOverviewWord.REMOVE -> R.string.hardware_remove
                 SettingsOverviewWord.SPECIAL_FEATURES -> R.string.settings_title_special_features
                 SettingsOverviewWord.CLEAR_KEYSTORE -> R.string.settings_title_clear_keystore
+                SettingsOverviewWord.CHANGE_PASSWORD -> R.string.menu_main_change_password
+                SettingsOverviewWord.HIDE_ISSUER -> R.string.settings_title_hide_issuer
+                SettingsOverviewWord.ABOUT -> R.string.about_tab_about
+                SettingsOverviewWord.APPEARANCE -> R.string.settings_title_theme
             })
         }
         overview.render(

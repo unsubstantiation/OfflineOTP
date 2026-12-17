@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,17 +55,21 @@ fun SharedVaultScaffold(
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().background(backgroundColor)) {
-            headerContent()
-            if (isEmpty) {
-                if (centerEmpty) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // One column at every size: edge to edge on a phone, centred at a readable measure on a
+            // tablet or a resized desktop window. The host's system-bar/IME padding is outside this.
+            SharedAdaptiveContent(modifier = Modifier.weight(1f)) {
+                headerContent()
+                if (isEmpty) {
+                    if (centerEmpty) {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            emptyContent()
+                        }
+                    } else {
                         emptyContent()
                     }
                 } else {
-                    emptyContent()
+                    listContent()
                 }
-            } else {
-                listContent()
             }
         }
         SharedFeedbackBanner(toast, onDismissToast)
@@ -133,8 +138,11 @@ fun SharedPageNavigation(onBack: (() -> Unit)?, enabled: Boolean = true,
                 true
             } else false
         } else Modifier)) {
-        onBack?.let { ForestTextAction(text = strings.back, onClick = it, enabled = enabled) }
-        Box(Modifier.weight(1f)) { content() }
+        // Secondary pages follow the vault's one adaptive rule instead of each choosing an inset.
+        SharedAdaptiveContent(modifier = Modifier.weight(1f)) {
+            onBack?.let { ForestTextAction(text = strings.back, onClick = it, enabled = enabled) }
+            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+        }
     }
 }
 

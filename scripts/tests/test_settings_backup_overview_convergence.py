@@ -18,7 +18,7 @@ class SettingsBackupOverviewConvergenceTest(unittest.TestCase):
         for forbidden in ('PortableToolItem(', 'PortableToolGroup(', '.sections.map', 'else ->'):
             self.assertNotIn(forbidden, publish)
         common = (COMMON / 'SettingsOverviewProjection.kt').read_text()
-        self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS_ANDROID, items)', common)
+        self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS, items)', common)
         for rule in ('state.authenticationRequired', 'state.passwordEncryption && state.passwordAuthentication',
                      'state.automaticThemeSupported', 'ChoiceSettingsKind.BLACK_AUTO.enabled(state.automaticThemeSupported, state.themeMode)', 'state.specialFeaturesEnabled'):
             self.assertIn(rule, common)
@@ -26,7 +26,7 @@ class SettingsBackupOverviewConvergenceTest(unittest.TestCase):
         self.assertIn('!overviewSessionReady() || !canGoBack || overviewPickerPending', dispatch)
         self.assertIn('settingsConfirmationPrompt != null', dispatch)
         self.assertNotIn('biometricPrompt', source)
-        self.assertIn('if (state.biometricEnabled)', common)
+        self.assertIn('SettingsCapability.BIOMETRIC in has && state.biometricEnabled', common)
         self.assertIn('ChoiceSettingsKind.fromRoute(key)', dispatch)
         self.assertNotIn('Build.VERSION.SDK_INT', dispatch)
 
@@ -46,7 +46,8 @@ class SettingsBackupOverviewConvergenceTest(unittest.TestCase):
             self.assertIn(guard, dispatch)
         common = (COMMON / 'BackupOverviewProjection.kt').read_text()
         self.assertIn('val handedOffActions: Set<String> = handedOffActions.toSet()', common)
-        self.assertIn('enabled = state.ready && supported', common)
+        self.assertIn('enabled = state.ready && state.exportEnabled', common)
+        self.assertIn('enabled = state.ready && state.restoreEnabled', common)
         self.assertIn('sharedPageGroups(body, items)', common)
 
     def test_both_common_owners_are_platform_free_and_have_executable_matrices(self):

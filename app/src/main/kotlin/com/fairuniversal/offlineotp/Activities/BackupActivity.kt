@@ -28,6 +28,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
 import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
 import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
+import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage
 import com.fairuniversal.offlineotp.ui.portable.BackupOverviewSnapshot
 import com.fairuniversal.offlineotp.ui.portable.BackupOverviewProjection
 import com.fairuniversal.offlineotp.ui.portable.BackupTaskKind
@@ -141,10 +142,11 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         }
 
         val overviewGeneration = VaultSession.generation()
-        val overview = VaultPageComposeView(this, VaultPageBody.BACKUPS_ANDROID, { key ->
+        val overview = VaultPageComposeView(this, VaultPageBody.BACKUPS, { key ->
             if (VaultSession.isCurrent(overviewGeneration)) dispatchBackupOverviewAction(key)
         })
-        overview.onBack = { onSupportNavigateUp() }
+        pageNavigation.open(VaultSecondaryPage.BACKUPS)
+        overview.onBack = { pageNavigation.close(); onSupportNavigateUp() }
         backupOverview = overview
         // The shared page is this activity's whole content: no stub layout, no toolbar to hide.
         setContentView(overview)
@@ -160,6 +162,9 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             }
         }
     }
+
+    /** The shared page/back state machine, the same one the desktop workspace runs. */
+    private val pageNavigation = com.fairuniversal.offlineotp.ui.vault.VaultPageNavigation()
 
     /** Non-secret projection of the existing engine/provider state into the shared page. */
     private fun publishBackupOverview() {

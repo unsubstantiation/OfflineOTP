@@ -565,7 +565,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('fun SharedVaultCategoryBar(', shared_components)
         self.assertNotIn('fun SharedVaultTagBar(', shared_components)
 
-        ui_components = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
+        ui_components = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text(encoding='utf-8') + card_render_chain()
         self.assertIn('SharedVaultCategoryBar(', ui_components)
         self.assertNotIn('SharedVaultTagBar(', ui_components)
         self.assertNotIn('onCycleTagRule', ui_components)
@@ -603,7 +603,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         ui_manual = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryDialog.kt').read_text(encoding='utf-8')
         self.assertIn('onSwitchToUriImport: (() -> Unit)? = null', ui_manual)
 
-        android_vault = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt').read_text(encoding='utf-8')
+        android_vault = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text(encoding='utf-8')
         self.assertIn('var onOpenUriImport: (() -> Unit)? = null', android_vault)
         self.assertIn('onSwitchToUriImport = onOpenUriImport?.let', android_vault)
         self.assertIn("if (!ended && editor === request)", android_vault)

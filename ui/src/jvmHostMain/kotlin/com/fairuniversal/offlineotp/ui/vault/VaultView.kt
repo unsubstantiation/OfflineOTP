@@ -1,46 +1,97 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import com.fairuniversal.offlineotp.ui.host.NoticePage
-import android.content.Context
-import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asImageBitmap
-
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.AbstractComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
-
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import com.fairuniversal.offlineotp.ui.host.NoticePage
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 
 /**
- * Android host seam for the shared vault screen.
+ * The unlocked vault, one view for every JVM host.
  *
- * The Android app is built from Activities, Fragments and a RecyclerView, so the shared Compose
- * screen is reached through an [AbstractComposeView]: the host calls [VaultComposeView.render] with the frame
- * its own session produced and receives every interaction through the [VaultActions] it passed in.
- * The base view owns composition creation and disposal; only frame state changes, so a per-second refresh
- * recomposes the screen instead of rebuilding it; a lock should [clear] the frame (or drop the view)
- * so no code outlives the session that produced it.
+ * This file used to be two: `VaultScreen.kt` drew the compose screen and an Android-only
+ * `ComposeView` subclass mounted it and owned the entry editors. Both now live here. The screen is [VaultView]; the editor stack is [VaultViewHost], a plain state
+ * holder a host creates outside the composition, mounts with [VaultViewHost.Content], and drives
+ * through the same `show*`/`owns*`/`clear*` calls the Activity used to make on the View.
  *
- * This class holds no session, key, storage or settings reference — deliberately. The Activity keeps
- * session authority and re-checks it when an action arrives, exactly as the desktop client does.
- *
- * Example usage:
- *
- * ```
- * val view = VaultComposeView(context, strings = hostStrings, actions = actions)
- * view.render(projection.snapshot(filter, nowMillis, revealedIds, appearance))
- * ```
+ * The host still owns the window: Android attaches a plain `ComposeView`, the desktop window
+ * composes [VaultView] directly, and iOS keeps its portable controller. Nothing here holds a
+ * session, key, storage handle or settings object; every interaction leaves through [VaultActions]
+ * and the host re-checks its authority when it arrives.
  */
-class VaultComposeView(
-    context: Context,
+
+/** One screen assembly for JVM and portable hosts. Adapters supply translated values and stable
+ * identities; only the shared renderer chooses widgets and slot layout.
+ */
+@Composable
+fun VaultView(
+    state: VaultUiState,
+    strings: VaultStrings,
+    actions: VaultActions,
+    modifier: Modifier = Modifier,
+    appearance: VaultAppearance = VaultAppearance(),
+    artwork: VaultArtwork? = null,
+    toast: String = "",
+    onDismissToast: (() -> Unit)? = null
+) {
+    val tools = VaultTool.available(actions)
+    val addLabel = strings.addEntryTitle(state.filter.category)
+    SharedVaultScreenContent(
+        cards = state.cards, key = { it.id }, filterKey = state.filter,
+        canMove = { card, direction -> if (direction < 0) card.canMoveUp && actions.onMoveUp != null else card.canMoveDown && actions.onMoveDown != null },
+        onMove = { card, direction -> if (direction < 0) actions.onMoveUp?.invoke(card) else actions.onMoveDown?.invoke(card) },
+        cardContent = { vaultCardContent(it, strings, appearance, actions) },
+        onCardCommand = { card, command -> dispatchVaultCardCommand(card, command, actions) },
+        title = strings.appTitle, countLabel = countLabel(state, strings),
+        lock = VaultScreenAction(strings.lockAction, invoke = actions.onLock),
+        showControls = appearance.showControls, hasEntries = state.totalEntries > 0,
+        globalProgress = state.globalProgress, globalExpiring = state.globalExpiring,
+        hideGlobalTimeout = appearance.hideGlobalTimeout,
+        toolGroups = vaultToolGroups(actions, strings),
+        add = actions.onAddEntry?.let { VaultScreenAction(strings.addEntry, invoke = it) },
+        toolsLabel = strings.tools, closeToolsLabel = strings.closeTools,
+        onTool = { key -> tools.firstOrNull { it.name == key }?.invoke(actions) },
+        query = state.filter.query, searchHint = strings.searchHint,
+        focusSearchOnStart = appearance.focusSearchOnStart, onQuery = actions.onQueryChange,
+        tabs = state.categories.map { strings.categoryCount(it.category, it.count) to it.selected },
+        onTab = { index -> state.categories.getOrNull(index)?.let { actions.onSelectCategory(it.category) } },
+
+
+
+        clearFilters = if (state.filter.hasQuery)
+            VaultScreenAction(strings.clearFilters, strings.clearFiltersDescription, actions.onClearFilters) else null,
+        sortLabel = strings.sortAction,
+        sortOptions = state.sortOptions.map { strings.sortTitle(it.mode) to it.selected },
+        onSort = { index -> state.sortOptions.getOrNull(index)?.let { actions.onSelectSort(it.mode) } },
+        emptyTitle = state.emptyTitle, emptyMessage = state.emptyDescription,
+        emptyAction = if (!state.filter.hasQuery)
+            actions.onAddEntry?.let { VaultScreenAction(addLabel, invoke = it) } else null,
+        modifier = modifier, toast = toast, onDismissToast = onDismissToast, artwork = artwork,
+        codeStrings = vaultCodeAreaStrings(strings)
+    )
+}
+
+/** `12 entries` / `3 of 12` in the app bar — the rule is `VaultStrings.countLabel`, not a local one. */
+private fun countLabel(state: VaultUiState, strings: VaultStrings): String =
+    strings.countLabel(state.cards.size, state.totalEntries)
+
+/**
+ * The vault screen plus the shared entry editors, as one owned session.
+ *
+ * Android drives dialogs from Activities, so it creates this outside the composition and mounts
+ * [Content]; the desktop keeps its dialog ownership in the window and composes [VaultView]
+ * directly. The frame and callbacks are guarded exactly as before: a late frame or a callback from
+ * an older frame cannot reach a screen this host has already ended.
+ */
+class VaultViewHost(
     private val strings: VaultStrings,
     actions: VaultActions,
     private val appearance: VaultAppearance = VaultAppearance(),
-    artworkLoader: ((String) -> Bitmap?)? = null,
-    /** Wording for the shared email editor this view opens; a host with translations passes its own. */
+    artworkLoader: ((String) -> ImageBitmap?)? = null,
+    /** Wording for the shared email editor this host opens; a host with translations passes its own. */
     private val emailStrings: EmailDialogStrings = EmailDialogStrings(),
     /** Wording for the shared SSHBoss export prompt; the same rule as [emailStrings]. */
     private val sshBossStrings: SshBossExportStrings = SshBossExportStrings(),
@@ -50,18 +101,18 @@ class VaultComposeView(
     private val emailAccountStrings: SharedEmailAccountStrings = SharedEmailAccountStrings(),
     /** Wording for the shared artwork picker every entry form embeds; the same rule again. */
     private val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
-) : AbstractComposeView(context), NoticePage {
+) : NoticePage {
 
-    private val artwork: VaultArtwork? = artworkLoader?.let { loader ->
-        VaultArtwork { name -> loader(name)?.asImageBitmap() }
-    }
+    private val artwork: VaultArtwork? = artworkLoader?.let { loader -> VaultArtwork { name -> loader(name) } }
 
     private var notice by mutableStateOf("")
     private var noticeRevision by mutableStateOf(0L)
+
     override fun showNotice(message: String): Long {
         if (!ended) { noticeRevision++; notice = message }
         return noticeRevision
     }
+
     override fun dismissNotice(revision: Long) {
         if (!ended && noticeRevision == revision) notice = ""
     }
@@ -69,8 +120,8 @@ class VaultComposeView(
     /** Optional host callback opening the shared OTP URI import dialog from the creation form. */
     var onOpenUriImport: (() -> Unit)? = null
 
-    // A Compose snapshot state owned by the view: platform code writes frames, the composition reads
-    // them. The initial frame is empty, so nothing is disclosed before the host renders once.
+    // A Compose snapshot state owned by the host: platform code writes frames, the composition
+    // reads them. The initial frame is empty, so nothing is disclosed before the host renders once.
     private val host = VaultFrameHost(actions)
     private var frame by mutableStateOf(host.frame)
     private var renderedActions by mutableStateOf(host.actions)
@@ -249,21 +300,23 @@ class VaultComposeView(
 
     fun ownsEntryEditor(initial: ManualEntryInput): Boolean = !ended && editor?.initial === initial
 
-    fun clearEntryEditor() { clearSshBossImport(); editor = null; emailEditor = null; emailCreation = null; passwordCreation = null; passwordEditor = null; sshBossExport = null; editError = null }
-
-    init {
-        // The Activity's lifecycle destroys the composition; a view left in a detached hierarchy
-        // must not keep collecting state.
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+    fun clearEntryEditor() {
+        clearSshBossImport()
+        editor = null
+        emailEditor = null
+        emailCreation = null
+        passwordCreation = null
+        passwordEditor = null
+        sshBossExport = null
+        editError = null
     }
 
-    // ComposeView itself is final. Custom Compose-backed Views implement this base-class hook.
     @Composable
-    override fun Content() {
+    fun Content() {
         val revision = noticeRevision
         ForestTheme {
             SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                VaultScreenHost(
+                VaultView(
                     state = frame,
                     strings = strings,
                     actions = renderedActions,
@@ -473,7 +526,7 @@ class VaultComposeView(
         }
     }
 
-    /** Publishes the next frame. Called from the UI thread, like any View mutation. */
+    /** Publishes the next frame. Called from the UI thread, like any view mutation. */
     fun render(next: VaultUiState) {
         if (host.render(next)) frame = host.frame
     }
@@ -486,7 +539,7 @@ class VaultComposeView(
         }
     }
 
-    /** End this view's session. Late frames/callbacks are ignored; create a new view on unlock. */
+    /** End this host's session. Late frames/callbacks are ignored; create a new host on unlock. */
     fun clear() {
         ended = true
         notice = ""
@@ -495,28 +548,5 @@ class VaultComposeView(
         host.close()
         renderedActions = VaultActions()
         frame = host.frame
-    }
-}
-
-/**
- * The same screen wrapped in the shared theme, for a host that builds its own `ComposeView` or hosts
- * the screen inside a Compose hierarchy (for example a future Fragment using `ComposeView` directly).
- */
-@Composable
-fun VaultScreenHost(
-    state: VaultUiState,
-    strings: VaultStrings,
-    actions: VaultActions,
-    appearance: VaultAppearance = VaultAppearance(),
-    artwork: VaultArtwork? = null
-) {
-    ForestTheme {
-        VaultScreen(
-            state = state,
-            strings = strings,
-            actions = actions,
-            appearance = appearance,
-            artwork = artwork
-        )
     }
 }

@@ -52,7 +52,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         tools = set(re.findall(r'-> actions\.(on\w+)', (MODEL / 'VaultTools.kt').read_text()))
         # Add is primary; all other optional actions live in Tools.
         self.assertEqual(optional, tools | {'onAddEntry'})
-        screen = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultScreen.kt').read_text()
+        screen = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text()
         toolbar = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt').read_text()
         components = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComponents.kt').read_text()
         common = (FOUNDATION / 'SharedVaultScreenContent.kt').read_text()
@@ -90,8 +90,10 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # the old window, so the frame never builds the intent extra that window reads.
         self.assertIn('onHardwareOath = { openHardwarePage(HardwarePageAction.LIST) }', main)
         self.assertIn('HardwarePageHost(this, container, { settings })', main)
-        # Settings is still a page of its own, so the tools bar still starts it.
-        self.assertRegex(frame, r'onOpenSettings\s*=\s*\{[^\n]*' + re.escape('SettingsActivity::class.java'))
+        # Settings is still a page the host opens in its own window; the route table — one for both
+        # hosts — is what decides which window, so the frame names a route and nothing else.
+        self.assertIn('onOpenSettings = { openVaultRoute(', main)
+        self.assertIn('VaultRoute.SETTINGS)', main)
         publish = main.split('fun MainActivity.publishComposeVault()', 1)[1].split('fun MainActivity.toggleSharedTag', 1)[0]
         self.assertIn('.guarded { VaultSession.isCurrent(generation)', publish)
 
@@ -99,7 +101,8 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         settings = (ANDROID / 'SettingsActivity.kt').read_text()
         self.assertIn('SettingsOverviewProjection.groups(state, locale)', settings)
         overview = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt').read_text()
-        keys = set(re.findall(r'PortableToolItem\("(\w+)"', overview)) | {'autoLock'}
+        keys = (set(re.findall(r'put\("(\w+)"', overview)) | set(re.findall(r'items\["(\w+)"\]', overview))
+                | {'autoLock'})
         handler = settings.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
         handled = set(re.findall(r'"(\w+)"\s*->', handler))
         for schema in ('BooleanSettingsFlow.kt', 'ChoiceSettingsFlow.kt'):
@@ -111,7 +114,15 @@ class UiFeatureReachabilityTest(unittest.TestCase):
                 self.assertIn('BooleanSettingsKind.fromRoute(key)', handler)
                 handled.update(re.findall(r'\("(\w+)"', source))
         self.assertGreaterEqual(len(keys), 30)
-        self.assertEqual(set(), keys - handled)
+        # Four rows the phone keeps on its vault tools bar instead of its settings page: it states
+        # them as capabilities it does not claim, so the projection never draws them there. Every
+        # other row the projection can emit must have a handler.
+        bar_only = {'passwordChange', 'hideIssuer', 'about', 'appearance'}
+        self.assertEqual(bar_only, keys - handled,
+                         "a settings row the projection draws has no dispatch handler")
+        for capability in ('CHANGE_PASSWORD', 'HIDE_ISSUER', 'ABOUT', 'APPEARANCE'):
+            self.assertIn('SettingsCapability.' + capability, settings,
+                          "%s is not a capability the phone declines" % capability)
 
     def test_desktop_supplies_all_presenter_secondary_features(self):
         presenter = (MODEL / 'VaultPresenter.kt').read_text().split('fun actions(', 1)[1].split('): VaultActions', 1)[0]
@@ -125,7 +136,8 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertIn('openSettings = {', desktop)
         self.assertIn('pageNavigation.open(VaultSecondaryPage.SETTINGS)', desktop)
         self.assertIn('VaultWorkspaceContent(', desktop)
-        self.assertIn('body = page.body, actions = vaultActions, strings = effectiveStrings, onBack = onBack', desktop)
+        self.assertIn('body = page.body,', desktop)
+        self.assertIn('words = pageWords,', desktop)
         self.assertIn('navigation = pageNavigation', desktop)
         for row, page in (('openBackups = {', 'VaultSecondaryPage.BACKUPS'),
                           ('openSettings = {', 'VaultSecondaryPage.SETTINGS')):
@@ -133,20 +145,24 @@ class UiFeatureReachabilityTest(unittest.TestCase):
             self.assertIn('pageNavigation.open(' + page + ')', desktop)
         # Android answers the same row with the page it already has, from its overview.
         main = read_main_activity()
-        self.assertRegex(main, r'onOpenBackups = \{ startActivityForResult\(Intent\(this, BackupActivity::class\.java\), Constants\.INTENT_MAIN_BACKUP\) \}')
-        page = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt').read_text()
-        # Rows, sections and their order come from the inventory and the shared grouping rule, never
-        # from a list written here: the sections are `VaultPageBody`'s statement in the contract, not
-        # this file's, and the grouping/order rule is `sharedPageGroups` — the one every page uses.
-        self.assertIn('sharedPageGroups(body, items)', page)
-        self.assertIn('VaultTool.available(actions)', page)
+        self.assertIn('onOpenBackups = { openVaultRoute(', main)
+        self.assertIn('VaultRoute.BACKUPS)', main)
+        # One route table, and the Activity it names is the window the route opens in.
+        self.assertIn('VaultRoute.BACKUPS -> BackupActivity::class.java to Constants.INTENT_MAIN_BACKUP', main)
+        # Rows and sections come from the contract's body and the one grouping rule, never from a
+        # list written in a host: the desktop projects the same two bodies the phone does.
+        portable = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable'
+        self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS, items)', (portable / 'SettingsOverviewProjection.kt').read_text())
+        self.assertIn('sharedPageGroups(body, items)', (portable / 'BackupOverviewProjection.kt').read_text())
+        self.assertIn('SettingsOverviewProjection.groups(', desktop)
+        self.assertIn('BackupOverviewProjection.groups(', desktop)
         navigation = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultWorkspace.kt').read_text()
-        self.assertIn('BACKUPS(VaultPageBody.BACKUPS_DESKTOP)', navigation)
+        self.assertIn('BACKUPS(com.fairuniversal.offlineotp.ui.portable.VaultRoute.BACKUPS)', navigation)
         self.assertIn('val sections: List<String> get() = body.sections', navigation)
         body = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt').read_text()
         self.assertIn('VaultSurfaceCatalogue.BACKUP,', body)
-        self.assertNotIn('PortableToolItem(key = "', page)
-        self.assertIn('onBack = onBack', page)
+        self.assertNotIn('PortableToolItem(key = "', desktop)
+        self.assertIn('onBack = onBack', desktop)
 
     def test_every_build_draws_the_same_secondary_page_and_about(self):
         # One body, one frame: the shared composable draws the page and its Back on every host.

@@ -8,11 +8,12 @@ import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
 import com.fairuniversal.offlineotp.ui.portable.VaultSettingsStrings
 
-/** Route identity uses the common page catalogue, never translated headings. */
-enum class VaultSecondaryPage(val body: VaultPageBody) {
-    SETTINGS(VaultPageBody.SETTINGS_DESKTOP),
-    BACKUPS(VaultPageBody.BACKUPS_DESKTOP);
+/** Route identity uses the common navigation catalogue, never translated headings. */
+enum class VaultSecondaryPage(val route: com.fairuniversal.offlineotp.ui.portable.VaultRoute) {
+    SETTINGS(com.fairuniversal.offlineotp.ui.portable.VaultRoute.SETTINGS),
+    BACKUPS(com.fairuniversal.offlineotp.ui.portable.VaultRoute.BACKUPS);
 
+    val body: VaultPageBody get() = route.body
     val sections: List<String> get() = body.sections
 }
 

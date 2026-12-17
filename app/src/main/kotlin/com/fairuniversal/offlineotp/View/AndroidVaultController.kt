@@ -233,7 +233,7 @@ class AndroidVaultController(
     private var activePasswordDialog: ComposeDialogHost? = null
     private var activeEmailDialog: ComposeDialogHost? = null
 
-    private var composeEditorView: com.fairuniversal.offlineotp.ui.vault.VaultComposeView? = null
+    private var composeEditorView: com.fairuniversal.offlineotp.ui.vault.VaultViewHost? = null
     private var composeEditTarget: EntryActionTarget? = null
 
     /** Native window/identity effects only; shared navigation owns replacement and retention. */
@@ -267,7 +267,7 @@ class AndroidVaultController(
         }
     }
 
-    fun attachComposeEditor(view: com.fairuniversal.offlineotp.ui.vault.VaultComposeView) {
+    fun attachComposeEditor(view: com.fairuniversal.offlineotp.ui.vault.VaultViewHost) {
         if (composeEditorView !== view) {
             composeEditorView?.clearEntryEditor()
             composeEditTarget = null
@@ -394,7 +394,7 @@ class AndroidVaultController(
     }
 
     private fun deleteFromComposeEditor(
-        view: com.fairuniversal.offlineotp.ui.vault.VaultComposeView,
+        view: com.fairuniversal.offlineotp.ui.vault.VaultViewHost,
         target: EntryActionTarget
     ) {
         if (composeEditorView !== view) return

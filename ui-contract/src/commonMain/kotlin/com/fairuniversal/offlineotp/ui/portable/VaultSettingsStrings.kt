@@ -52,6 +52,7 @@ data class VaultSettingsStrings(
     val shownWhileConcealed: String = "Shown while concealed",
     val entries: String = "Entries",
     val storageLocation: String = "Storage location…",
+    val language: String = "Language",
 
     val hardwareOath: String = "Security-key OATH accounts…",
     val hardwareOathDetail: String = "NFC / USB-C OATH read and explicit calculation; compatible keys only",

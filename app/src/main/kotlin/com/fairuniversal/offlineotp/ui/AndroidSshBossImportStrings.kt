@@ -7,7 +7,7 @@ import com.fairuniversal.offlineotp.ui.vault.SshBossImportStrings
 /**
  * The Android face of the shared SSHBoss key/session import.
  *
- * `VaultComposeView` opens the dialog for both the read step and the choice step, so all fourteen messages
+ * the shared vault view host opens the dialog for both the read step and the choice step, so all fourteen messages
  * are translated: `compose_sshboss_import_*` in `values/strings_compose.xml`. The field label is the common
  * case — a vault password — and a host that asks for something else passes its own, because it knows whether
  * it wants a backup password or a base64 key.
