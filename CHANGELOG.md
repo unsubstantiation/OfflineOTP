@@ -6,6 +6,21 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- The Android build compiles again. `SecureCaptureActivity` declared `private val lifecycle =
+  QrCaptureLifecycle()`, which hides `ComponentActivity.getLifecycle()` — a hard Kotlin error
+  (`VIRTUAL_MEMBER_HIDDEN`, "'lifecycle' hides member of supertype 'ComponentActivity' and needs an
+  'override' modifier") that failed `:app:compilePlayDebugKotlin` and every other variant on master
+  (run 49967382259, `cfe4c5b`). The field is now `captureLifecycle`; all capture behaviour, the
+  scanner guards that name its calls, and the iOS `QrCaptureScanner.lifecycle` (a Swift class, not a
+  `ComponentActivity`) are untouched. The sandbox stayed green through the failure because
+  `FragmentActivity` — the base of the stub `AppCompatActivity` — did not inherit a lifecycle, so the
+  stub chain now implements `LifecycleOwner` and exposes `lifecycle` as the platform does (the
+  androidTest `ComponentActivity` stub too); a shadowing member is now a sandbox compile error, proven
+  by reintroducing the old declaration (`error: 'lifecycle' hides member of supertype
+  'FragmentActivity'`). `test_scanner_surface_ownership` pins the stub ownership and scans all app
+  sources for a `lifecycle` declaration. Guard suite: 2180 tests, OK; `run.sh` 436 contract tests;
+  `compile-ui.sh` frame tests and phase 7 green; `compile-android-tests.sh` COMPILE OK. Not run
+  locally: Gradle, Xcode, device.
 - One vault view for the JVM hosts. `ui/src/jvmHostMain`'s `VaultScreen.kt` and the Android-only
   `VaultComposeView` were two files for one screen: the view subclassed `AbstractComposeView` only
   to create a composition, publish frames and own the entry editors, while every pixel came from the

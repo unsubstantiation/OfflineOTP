@@ -45,11 +45,11 @@ class ScannerSurfaceOwnershipTest(unittest.TestCase):
         self.assertIn('checkSelfPermission(Manifest.permission.CAMERA)', activity)
         self.assertIn('requestPermissions(arrayOf(Manifest.permission.CAMERA)', activity)
         self.assertIn('ticket != epoch', activity)
-        self.assertIn('if (!foreground || lifecycle.closed || ticket != epoch', activity)
-        self.assertIn('if (isFinishing() || !lifecycle.finish()) return', activity)
+        self.assertIn('if (!foreground || captureLifecycle.closed || ticket != epoch', activity)
+        self.assertIn('if (isFinishing() || !captureLifecycle.finish()) return', activity)
         self.assertNotIn('failed', activity)
-        self.assertIn('lifecycle.pauseScanning()', activity)
-        self.assertIn('if (!lifecycle.finish()) return', activity)
+        self.assertIn('captureLifecycle.pauseScanning()', activity)
+        self.assertIn('if (!captureLifecycle.finish()) return', activity)
         ios = (ROOT / 'ios/App/Sources/QrCameraScanner.swift').read_text()
         self.assertIn('private var lifecycle = QrCaptureLifecycle()', ios)
         self.assertIn('guard lifecycle.finish() else { return }', ios)
@@ -60,3 +60,30 @@ class ScannerSurfaceOwnershipTest(unittest.TestCase):
         self.assertNotIn('onSaveInstanceState', activity)
         self.assertNotIn('error.message', activity)
         self.assertEqual(3, activity.count('Tools.setSecure(getWindow(), true)'))
+
+    def test_activity_members_do_not_hide_the_platform_lifecycle(self):
+        # `ComponentActivity` (through FragmentActivity) owns `getLifecycle()`, so a member named
+        # `lifecycle` in an activity hides it: a hard compile error that only the real AndroidX
+        # base classes raise. The sandbox bases model the ownership for the same reason.
+        activity = ACTIVITY.read_text()
+        for declaration in ('val lifecycle', 'var lifecycle'):
+            self.assertNotIn(declaration, activity)
+        self.assertIn('private val captureLifecycle = QrCaptureLifecycle()', activity)
+        fragment_activity = (ROOT / 'scripts/kotlin-sandbox/stubs/androidx/fragment/app/Fragment.kt').read_text()
+        self.assertIn('open class FragmentActivity : android.app.Activity(), LifecycleOwner {', fragment_activity)
+        self.assertIn('override val lifecycle: Lifecycle = Lifecycle()', fragment_activity)
+        component_activity = (ROOT / 'scripts/kotlin-sandbox/stubs-android-test/androidx/activity/ComponentActivity.kt').read_text()
+        self.assertIn('open class ComponentActivity : Activity(), LifecycleOwner {', component_activity)
+        self.assertIn('override val lifecycle: Lifecycle = Lifecycle()', component_activity)
+
+    def test_no_activity_source_shadows_an_owned_platform_member(self):
+        owned = ('lifecycle',)
+        offenders = []
+        for base in ('app/src/main/kotlin', 'app/src/androidTest/kotlin'):
+            for path in sorted((ROOT / base).rglob('*.kt')):
+                text = path.read_text()
+                for member in owned:
+                    for keyword in ('val', 'var'):
+                        if f'{keyword} {member}' in text:
+                            offenders.append(f'{path.relative_to(ROOT)}: {keyword} {member}')
+        self.assertEqual(offenders, [])

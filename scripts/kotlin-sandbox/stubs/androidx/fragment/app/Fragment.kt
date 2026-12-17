@@ -11,6 +11,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.viewpager.widget.PagerAdapter
 
 /** Stand-in for the AndroidX fragment. */
@@ -58,7 +60,15 @@ open class Fragment {
  * The activity type a fragment is attached to. The real class extends the platform activity chain;
  * this stand-in takes the stub `Activity` so a fake host inherits the recorded context surface.
  */
-open class FragmentActivity : android.app.Activity() {
+open class FragmentActivity : android.app.Activity(), LifecycleOwner {
+    /**
+     * The platform chain is `FragmentActivity -> ComponentActivity -> LifecycleOwner`, so every
+     * activity here inherits the `lifecycle` property. Declaring it is what makes a host activity
+     * that shadows the name (e.g. `private val lifecycle = ...`) fail to compile here too, instead
+     * of only in the Gradle build.
+     */
+    override val lifecycle: Lifecycle = Lifecycle()
+
     private val supportFragmentManager = FragmentManager()
 
     open fun getSupportFragmentManager(): FragmentManager = supportFragmentManager
