@@ -85,6 +85,29 @@ class IosAppTest(unittest.TestCase):
         self.assertFalse((IOS / "OfflineOTP.xcodeproj").exists(),
                          "a generated project was committed")
 
+    def test_every_shared_package_test_reaches_the_app_test_target(self):
+        """A test file no target compiles is a test nothing runs.
+
+        `ios/Tests/OfflineOTPKitTests` holds legacy Swift-package tests that the app-test target
+        compiles by an explicit file list. Two of them (`InputPolicyTests`, `ThumbnailCatalogTests`)
+        were on disk and in no list, so `xcodebuild test -scheme OfflineOTP` never compiled them —
+        the iOS workflow builds only the app, which is why nothing said so.
+        """
+        project = yaml.safe_load((IOS / "project.yml").read_text(encoding="utf-8"))
+        listed = {source["path"] for source in project["targets"]["OfflineOTPAppTests"]["sources"]}
+        on_disk = {f"Tests/OfflineOTPKitTests/{path.name}"
+                   for path in (IOS / "Tests/OfflineOTPKitTests").glob("*.swift")}
+        self.assertEqual([], sorted(on_disk - listed), "a test file is in no target")
+        self.assertEqual([], sorted(listed - on_disk - {
+            "App/Tests",
+            "../desktop/src/test/resources/golden/portable-entry-metadata.json",
+            "../desktop/src/test/resources/golden/portable-entry-documents.json",
+            "../desktop/src/test/resources/golden/portable-vault-protocol.json",
+            "../desktop/src/test/resources/golden/vault-container.json",
+        }), "the target names a file that is not there")
+        for path in listed:
+            self.assertTrue((IOS / path).exists(), path)
+
     def test_hardware_oath_has_explicit_transports_and_guarded_calculation(self):
         project = yaml.safe_load((IOS / "project.yml").read_text(encoding="utf-8"))
         sdk = project["packages"]["YubiKit"]

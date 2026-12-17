@@ -253,6 +253,21 @@ jobs:
           done <<< "$matches"
           exit 0
 
+      # The step above reports Xcode's diagnostics as notices; a Kotlin/Native link failure reaches
+      # the log as `e:` lines and Gradle's "What went wrong" block, which the shared reporter turns
+      # into the same ::error:: annotations Android, Debian and Windows publish.
+      - name: Report the Gradle cause as annotations
+        if: ${{ !success() }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ ! -f ios/build-log.txt ]; then
+            echo "::notice::No build log was produced."
+            exit 0
+          fi
+          bash scripts/report-build-annotations.sh ios/build-log.txt errors || true
+          bash scripts/report-build-annotations.sh ios/build-log.txt cause || true
+
       - name: Upload unsigned device IPA
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
