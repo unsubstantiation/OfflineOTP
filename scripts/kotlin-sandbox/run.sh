@@ -334,6 +334,7 @@ APP_SOURCES=(
     "$ROOT/ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/host/NoticePage.kt"
     "$ROOT/ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/TimedNotice.kt"
     "$ROOT/ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ScannerComposeView.kt"
+    "$ROOT/ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/VaultComposeHost.kt"
     "$ROOT/ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt"
     "$KOTLIN_APP/ui/AndroidVaultStrings.kt"
     "$KOTLIN_APP/ui/AndroidLocale.kt"

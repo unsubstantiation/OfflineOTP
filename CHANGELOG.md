@@ -6,6 +6,36 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- The unlock crash is found and fixed, and it was neither biometric nor the vault's rendering. The
+  report was "the app closes on unlock, both password and biometric, no vault ever drawn"; the trace
+  the previous entry's crash guard captured named it in one line:
+  `NoSuchMethodError: No virtual method setContent(Lkotlin/jvm/functions/Function0;)V in class
+  androidx.compose/ui/platform/ComposeView` at `MainActivityVaultViewKt.publishComposeVault`. `:app`
+  applies **no Compose compiler plugin** — it builds host views and hands them to `setContentView`,
+  and every composition belongs to `:ui`, `:ui-foundation` or `:ui-model`. `@Composable` is only a
+  Kotlin *metadata* annotation, so the app module still compiles against
+  `ComposeView.setContent { }`: without the plugin the lambda stays a `Function0` and the composable
+  it calls is invoked with no `Composer`, while the runtime class declares
+  `setContent(Function2<Composer, Integer, Unit>)`. The mismatch is invisible to every compile gate
+  this repository has — the project compiles against Compose *stubs*, whose `setContent` is itself
+  compiled without the plugin, so the stand-in agrees with the app instead of with AndroidX. It
+  surfaces as `NoSuchMethodError` at the first frame after unlock, which is why nothing drew, both
+  authentication paths died identically, and no vault code was at fault. Verified locally by
+  compiling a composable lambda with no plugin and reading the class's constant pool:
+  `setContent` + `Function0`, the descriptor from the trace.
+  The mount moved to `ui/src/androidMain/.../host/VaultComposeHost.kt` — `vaultComposeView(context,
+  host)` and `vaultArtworkLoader(load)` — and `MainActivityVaultView` now calls them like any other
+  view factory, so no composable lambda crosses the module boundary. `ComposeVaultDeviceTest` used
+  the same broken pattern in three places (`setContent { view.Content() }` from the instrumentation
+  source set, which compiles in the same plugin-less module) and now mounts through the shared
+  helper too.
+  Guards: `scripts/tests/test_compose_module_boundary.py` states the rule generally — a module that
+  declares a composable or writes `setContent { }` must apply `org.jetbrains.kotlin.plugin.compose` —
+  and specifically that the app module imports nothing from `androidx.compose`, that the vault mount
+  lives in `:ui`, that the app publishes through exactly one mount, and that the device suite uses
+  it. `scripts/kotlin-sandbox/run.sh` compiles the new host file. Not verified: no Gradle build, no
+  emulator and no device here — the fix is proven at the bytecode level and by the guard suite, not
+  by launching the app.
 - A signed Play build was reported to close the app **right after the biometric unlock** of the
   vault, with no logcat and no adb available, so the failure had to be read out of the source. The
   reading: the successful biometric path finished the unlock activity *from inside the biometric

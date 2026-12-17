@@ -60,7 +60,9 @@ class SharedVaultViewTest(unittest.TestCase):
         self.assertNotIn("VaultScreen(", desktop)
         activity = read(ACTIVITY)
         self.assertIn("VaultViewHost(", activity)
-        self.assertIn("setContent { view.Content() }", activity)
+        # Android mounts through the :ui factory (the app module has no Compose plugin).
+        self.assertIn("vaultComposeView(this, view)", activity)
+        self.assertNotIn("setContent {", activity)
         # The View subclass is gone, not renamed: Android mounts ordinary Compose content.
         self.assertNotIn("AbstractComposeView", activity)
         self.assertNotIn("VaultComposeView", activity)
