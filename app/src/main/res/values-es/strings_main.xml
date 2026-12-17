@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Copia de seguridad</string>
     <string name="menu_main_search">Buscar</string>
     <string name="menu_main_settings">Ajustes</string>
-    <string name="menu_main_sort">Ordenar</string>
-    <string name="menu_sort_none">Sin ordenar</string>
-    <string name="menu_sort_last_used">Último usado</string>
-    <string name="menu_sort_most_used">Más utilizado</string>
     <string name="menu_popup_edit">Editar</string>
     <string name="menu_popup_change_image">Cambiar imagen</string>
     <string name="menu_popup_remove">Eliminar</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Autenticar</string>
     <string name="dialog_title_remove">Eliminar</string>
     <string name="dialog_title_counter">Contador</string>
-    <string name="dialog_title_used_tokens">Uso de tokens</string>
     <string name="dialog_title_qr_code">Código QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Tiempo automático</string>
     <string name="dialog_msg_auth">Por favor, introduce los credenciales del dispositivo para iniciar OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">¿Seguro que desea eliminar la cuenta \"%1$s\"?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP hará un seguimiento cuando utilice sus tokens (usando la función \"Toque
-        para mostrar\" o copiando al portapapeles) para poder ordenarlos por \"Más usado\" o
-        \"Última utilización\".\n\nEste mensaje no se mostrará de nuevo.</string>
     <string name="dialog_msg_auto_time">Active la opción <b>Zona horaria automática </b> en
         la <b>Configuración</b> de sus teléfonos para asegurar la correcta generación de contraseñas de tiempo
         basadas en una sola vez (TOTP).</string>

@@ -112,7 +112,6 @@ object PreferencesExport {
         "auth_iterations" to "the vault's KDF parameters belong to the vault",
         "auth_memory_kib" to "the vault's KDF parameters belong to the vault",
         "auth_parallelism" to "the vault's KDF parameters belong to the vault",
-        UI_USED_TOKENS_SHOWN to "a one-install dialog acknowledgement",
 
         // The iOS client's key for the same device-bound concept. It is listed here even though the
         // iOS exchange is not implemented yet, so the shared code states the reason rather than
@@ -197,7 +196,6 @@ object PreferencesExport {
     val desktopCatalog: List<Setting> = listOf(
         Setting(UI_THEME, Kind.STRING),
         Setting(UI_THEME_BLACK_AUTO, Kind.BOOLEAN),
-        Setting(UI_SORT_MODE, Kind.STRING),
         Setting(UI_INACTIVITY_LOCK_SECONDS, Kind.INTEGER),
         Setting(UI_CARD_LAYOUT, Kind.STRING),
         Setting(UI_LABEL_DISPLAY, Kind.STRING),
@@ -266,8 +264,6 @@ object PreferencesExport {
     const val UI_RELOCK_BACKGROUND = "ui_relock_background"
     /** Desktop key for appending date and time to default exported backup filenames. */
     const val UI_BACKUP_APPEND_DATE_TIME = "ui_backup_append_date_time"
-    /** Desktop key for the one-time token-usage sort notice acknowledgement (not exported). */
-    const val UI_USED_TOKENS_SHOWN = "ui_used_tokens_shown"
     /** Desktop key for explicit OTP digit grouping (`0` ungrouped, `2` pairs, `3` triplets). */
     const val UI_SPLIT_GROUP_SIZE = "ui_split_group_size"
     /** Desktop key for which fields (`LABEL`, `ISSUER`) search matches. */
@@ -277,7 +273,6 @@ object PreferencesExport {
     /** Desktop & iOS key for "black when the system is dark", paired with [UI_THEME] = `system`. */
     const val UI_THEME_BLACK_AUTO = "ui_theme_black_auto"
     /** Desktop key for the saved list order. Mirrors `VaultController.SORT_MODE_KEY`. */
-    const val UI_SORT_MODE = "ui_sort_mode"
     /** Desktop key for the inactivity lock delay. Mirrors `VaultSettingsKeys.UI_INACTIVITY_LOCK_SECONDS`. */
     const val UI_INACTIVITY_LOCK_SECONDS = "ui_inactivity_lock_seconds"
     /** Desktop key for the per-app language override; same values as Android's `pref_lang`. */

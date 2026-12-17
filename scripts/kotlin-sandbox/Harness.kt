@@ -58,8 +58,6 @@ open class SandboxHarness(context: Context) : EntryEditorHost {
     fun changeThumbnail(position: Int) = controller.changeThumbnail(position)
     fun establishPIN(position: Int) = controller.establishPIN(position)
     fun removeItem(position: Int) = controller.removeItem(position)
-    fun setSortMode(mode: Constants.SortMode) = controller.setSortMode(mode)
-    fun getSortMode() = controller.getSortMode()
     fun clearFilter() = controller.clearFilter()
     internal fun importEntries(incoming: ArrayList<Entry>) = controller.importEntries(incoming)
 }

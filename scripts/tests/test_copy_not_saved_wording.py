@@ -91,11 +91,11 @@ class CopyNotSavedWordingTest(unittest.TestCase):
         self.assertIn("EntryCopyOutcome.SAVE_FAILED -> controller.copyNotSaved", shared)
         self.assertIn("DesktopStrings.controller", source)
         self.assertNotIn('"Nothing was copied: the vault could not be saved."', source)
-        # The used-tokens notice reads the catalogue for its title and message.
-        self.assertIn("VaultSentences.preferences.tokenUsageTitle", source)
-        self.assertIn("VaultSentences.preferences.tokenUsageMessage", source)
-        self.assertNotIn('title = "Token usage"', source)
-        self.assertNotIn('OfflineOTP records token usage (revealing or copying a token) so entries can be sorted by \\"Most used\\" or \\"Last used\\"."', source)
+        # The token-usage notice that read the catalogue for a title and a message is gone with
+        # the sort menu; there is nothing left for token usage to order, so no host may bring
+        # its copy back.
+        for text in ("tokenUsageTitle", "tokenUsageMessage", "Token usage"):
+            self.assertNotIn(text, source)
 
 
 if __name__ == "__main__":

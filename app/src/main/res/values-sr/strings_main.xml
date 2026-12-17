@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Резервна копија</string>
     <string name="menu_main_search">Претрага</string>
     <string name="menu_main_settings">Подешавања</string>
-    <string name="menu_main_sort">Сортирај</string>
-    <string name="menu_sort_none">Несортирано</string>
-    <string name="menu_sort_last_used">Последњи пут коришћен</string>
-    <string name="menu_sort_most_used">Најкоришћенији</string>
     <string name="menu_popup_edit">Уреди</string>
     <string name="menu_popup_change_image">Промени слику</string>
     <string name="menu_popup_remove">Уклони</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Аутентификација</string>
     <string name="dialog_title_remove">Уклони</string>
     <string name="dialog_title_counter">Бројач</string>
-    <string name="dialog_title_used_tokens">Употреба жетона</string>
     <string name="dialog_title_qr_code">QR кôд</string>
     <string name="dialog_title_pin">ПИН</string>
     <string name="dialog_title_auto_time">Аутоматско време</string>
     <string name="dialog_msg_auth">Унесите акредитиве уређаја да бисте покренули OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Сигурно уклонити налог „%1$s“?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP ће пратити када користите своје жетоне (помоћу функције
-        „Додирни за откривање“ или копирања у оставу) да би их могао сортирати према
-        „Најкоришћенији“ или „Последњи пут коришћени“.\n\nОва порука се неће поново приказивати.</string>
     <string name="dialog_msg_auto_time">Омогућите опцију <b>аутоматског датума и времена</b> у <b>подешавањима</b> телефона како бисте осигурали исправно генерисање временских лозинки заснованих на време (TOTP).</string>
     <string name="dialog_hint_dont_show_again">Не приказуј ову поруку поново.</string>
     <string name="yes">Да</string>

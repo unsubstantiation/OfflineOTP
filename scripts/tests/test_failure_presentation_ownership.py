@@ -18,14 +18,22 @@ class FailurePresentationOwnershipTest(unittest.TestCase):
             ('DesktopEntryCreation.Failure', 'EntryFailureKind', ('INVALID_INPUT', 'SAVE_FAILED')),
             ('DesktopEntryEditing.Failure', 'EntryFailureKind', ('INVALID_INPUT', 'SAVE_FAILED')),
             ('DesktopEncryptedExport.Failure', 'BackupExportFailureKind', ('PASSWORD', 'EXISTS', 'EXPORT')),
-            ('VaultController.Failure', 'VaultOpenFailureKind', ('MISSING', 'AUTHENTICATION_FAILED', 'CORRUPT', 'IO_FAILURE', 'ALREADY_EXISTS', 'INVALID_INPUT')),
+            ('VaultController.Failure', 'UnlockFailureKind', ('MISSING', 'AUTHENTICATION_FAILED', 'CORRUPT', 'IO_FAILURE', 'ALREADY_EXISTS', 'INVALID_INPUT')),
         ):
             for case in cases:
-                self.assertIn(engine + '.' + case + ' -> ' + target + '.' + case, host)
+                if target == 'UnlockFailureKind':
+                    # The unlock failures name the shared retry kinds, not the open-failure kind: the
+                    # same enum now decides whether the page stays (see test_unlock_retry.py).
+                    self.assertIn(engine + '.' + case + ' -> ' + target + '.', host)
+                else:
+                    self.assertIn(engine + '.' + case + ' -> ' + target + '.' + case, host)
         for request, editing in (('addRequest', 'false'), ('editRequest', 'true')):
             self.assertIn('VaultFailureStrings().entry(' + request + '.failure?.toPresentationFailure(), editing = ' + editing + ')', host)
         self.assertIn('VaultFailureStrings().backup(exportRequest.failure?.toPresentationFailure())', host)
-        self.assertIn('VaultFailureStrings().unlock(VaultOpenFailureKind.HARDWARE)', host)
+        # The unlock failures ask the shared retry policy for their sentence, so the desktop cannot
+        # word a failed attempt differently from the phone or the iPhone.
+        self.assertIn('UnlockRetryPolicy.shared.message(kind)', host)
+        self.assertIn('com.fairuniversal.offlineotp.ui.portable.UnlockFailureKind.HARDWARE_FAILED', host)
         self.assertNotIn('error = when (addRequest.failure)', host)
         self.assertNotIn('error = when (editRequest.failure)', host)
         self.assertNotIn('error = when (exportRequest.failure)', host)

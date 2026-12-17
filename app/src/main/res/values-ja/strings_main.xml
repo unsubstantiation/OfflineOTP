@@ -27,10 +27,6 @@
     <string name="menu_main_backup">バックアップ</string>
     <string name="menu_main_search">検索</string>
     <string name="menu_main_settings">設定</string>
-    <string name="menu_main_sort">並べ替え</string>
-    <string name="menu_sort_none">並び替えない</string>
-    <string name="menu_sort_last_used">使用した順</string>
-    <string name="menu_sort_most_used">使用回数順</string>
     <string name="menu_popup_edit">編集</string>
     <string name="menu_popup_change_image">画像を変更</string>
     <string name="menu_popup_remove">削除</string>
@@ -62,13 +58,11 @@
     <string name="dialog_title_auth">認証</string>
     <string name="dialog_title_remove">削除</string>
     <string name="dialog_title_counter">カウンター</string>
-    <string name="dialog_title_used_tokens">トークンの使用</string>
     <string name="dialog_title_qr_code">QR コード</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">時刻の自動設定</string>
     <string name="dialog_msg_auth">OfflineOTP を起動するためにデバイス認証情報を入力してください。</string>
     <string name="dialog_msg_confirm_delete">アカウント \"%1$s\" を削除してもよろしいですか？</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP はあなたがトークンを使用したタイミングを追跡します(「タップして表示」を使用するかクリップボードにコピーした場合)。これにより、トークンを「使用回数順」または「使用した順」で並び替えることができます。\n\nこのメッセージは再度表示されることはありません。</string>
     <string name="dialog_msg_auto_time">あなたの端末の<b>設定</b>で<b>日付と時刻の自動設定</b>を有効すると、Time-based One-time Password (TOTP) が正確に動作します。</string>
     <string name="dialog_hint_dont_show_again">このメッセージを今後表示しない。</string>
     <string name="yes">はい</string>

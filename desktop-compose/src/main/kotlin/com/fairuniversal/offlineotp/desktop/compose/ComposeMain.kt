@@ -50,7 +50,6 @@ import com.fairuniversal.offlineotp.ui.vault.ActionChooserSurfaceContent
 import com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings
 import com.fairuniversal.offlineotp.ui.portable.EntryFailureKind
 import com.fairuniversal.offlineotp.ui.portable.BackupExportFailureKind
-import com.fairuniversal.offlineotp.ui.portable.VaultOpenFailureKind
 
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeSurface
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeSurfaceContent
@@ -381,6 +380,9 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
     }
     var hardwareDialog by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
+    // Set only by a failure the shared retry policy calls terminal (no verifier, unreadable vault).
+    // A wrong password never sets it: the form stays usable and the window stays open.
+    var terminalFailure by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var restoreOpen by remember { mutableStateOf(false) }
     var restoreBusy by remember { mutableStateOf(false) }
@@ -398,7 +400,11 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             onBusy = { busy = it },
             onResult = { result -> when (result) {
                 is VaultController.Session.Loaded -> onLoaded(result)
-                is VaultController.Session.Error -> failure = failureText(result.failure)
+                is VaultController.Session.Error -> {
+                    failure = failureText(result.failure)
+                    terminalFailure = !com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy.shared
+                        .retryable(result.failure.toUnlockFailure())
+                }
             } })
     }
     val hardwareUnlock = remember(controller) { DesktopHardwareUnlock(worker, { task -> completionDelivery.dispatch(task) },
@@ -408,7 +414,12 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
         }, open = controller::unlockWithKey, onBusy = { busy = it }, onResult = { result ->
             when (result) {
                 is VaultController.Session.Loaded -> onLoaded(result)
-                is VaultController.Session.Error -> failure = com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings().unlock(VaultOpenFailureKind.HARDWARE)
+                // A hardware key that did not answer is retryable: same rule, same sentence, page stays.
+                is VaultController.Session.Error -> {
+                    val kind = com.fairuniversal.offlineotp.ui.portable.UnlockFailureKind.HARDWARE_FAILED
+                    failure = com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy.shared.message(kind)
+                    terminalFailure = !com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy.shared.retryable(kind)
+                }
             }
         }) }
     DisposableEffect(operation) {
@@ -453,8 +464,15 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             unlockPresentation(strings = DesktopStrings.vault,
                 error = if (hardwareDialog) null else failure,
                 busy = busy || hardwareDialog,
+                hostCanSubmit = !terminalFailure,
                 onHardwareUnlock = if (hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
-                onSubmit = { password -> if (!busy && !hardwareDialog && storageAvailable()) { failure = null; operation.submit(password) }; Unit })
+                onSubmit = { password ->
+                    if (!busy && !hardwareDialog && !terminalFailure && storageAvailable()) {
+                        failure = null
+                        operation.submit(password)
+                    }
+                    Unit
+                })
         }
     ))
     if (restoreOpen) TransferSurfaceContent(TransferSurface.NewVault(
@@ -552,12 +570,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val initialFilter = remember(vault) {
         VaultFilter(
             searchIncludes = controller.savedSearchIncludes(),
-
-
-            sortMode = controller.savedSortMode(),
-            category = EntryListPresentation.Category.OTP,
-
-            )
+            category = EntryListPresentation.Category.OTP)
     }
     var revision by remember(vault) { mutableStateOf(0) }
     val exportWorker = remember(vault) {
@@ -658,8 +671,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         val opened = preferencesDisclosure
         onDispose { opened?.close() }
     }
-    var showUsedTokensNotice by remember(vault) { mutableStateOf(false) }
-    var usedTokensHideForever by remember(vault) { mutableStateOf(false) }
     var moveFailed by remember(vault) { mutableStateOf(false) }
     var copyNotice by remember(vault) { mutableStateOf<String?>(null) }
     // A transient notice is transient on the desktop too: the same lifetime as the phone and the
@@ -763,11 +774,16 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     }) }
     hardwareNavigationHolder[0] = hardwareNavigation
     DisposableEffect(hardwareNavigation) { onDispose { hardwareNavigation.close(); hardwareNavigationHolder[0] = null } }
+    // The stored card display, read once per session through the one adapter that maps it to render
+    // inputs. The host used to seed `cardLayout` here and then push fourteen more fields through a
+    // second list; two lists is how the desktop and the phone came to draw different cards from the
+    // same vault.
+    val storedDisplay = remember(vault) { layoutSettings.storedSelection() }
     val presenter = remember(vault) {
         VaultPresenter(
             projection = vault.projection,
             initialFilter = initialFilter,
-            appearance = VaultAppearance(cardLayout = controller.savedCardLayout()),
+            appearance = VaultAppearance.from(storedDisplay),
             addEntry = {
                 modalNavigation.open(VaultModalKind.CREATE) { creation.open(presenterHolder[0]?.filter?.category) }
                 revision++
@@ -785,24 +801,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             advanceCounter = { card -> modalNavigation.open(VaultModalKind.CONFIRM) { dialogs.open(VaultDialogKind.COUNTER, card.id) }; Unit },
             enterPin = { card -> modalNavigation.open(VaultModalKind.CONFIRM) { dialogs.open(VaultDialogKind.PIN, card.id) }; Unit },
             deleteEntry = { card -> modalNavigation.open(VaultModalKind.CONFIRM) { dialogs.open(VaultDialogKind.DELETE, card.id) }; Unit },
-            sortSelected = { mode ->
-                controller.saveSortMode(mode)
-                if ((mode == com.fairuniversal.offlineotp.Utilities.Constants.SortMode.LAST_USED ||
-                        mode == com.fairuniversal.offlineotp.Utilities.Constants.SortMode.MOST_USED) &&
-                    !controller.savedUsedTokensShown()
-                ) {
-                    usedTokensHideForever = false
-                    showUsedTokensNotice = true
-                }
-            },
-
-
             lockVault = {
                 automaticBackup.close(); showAutomaticBackup = false
                 showStorageLocation = false
                 showSearchFields = false
-                showPreferencesExport = false; showUsedTokensNotice = false
-                usedTokensHideForever = false
+                showPreferencesExport = false
                 transactionHolder[0]?.close()
                 entryActions.close()
                 emailDetails.close()
@@ -838,23 +841,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 }
             }
         ).also {
-            it.setDisplaySettings(
-                controller.savedCardLayout(),
-                controller.savedHideIssuer(),
-                controller.savedShowPreviousToken(),
-                controller.savedTokenGroupSize(),
-                controller.savedShowIndividualTimeouts(),
-                controller.savedLabelDisplay(),
-                controller.savedShowThumbnails(),
-                controller.savedLabelSizeSp(),
-                controller.savedHighlightToken(),
-                controller.savedTapSingle(),
-                controller.savedTapDouble(),
-                controller.savedHideGlobalTimeout(),
-                controller.savedTapToRevealTimeoutSeconds(),
-                controller.savedThumbnailSizeDp(),
-                controller.savedFocusSearchOnStart()
-            )
+            it.setDisplaySelection(storedDisplay)
             presenterHolder[0] = it
         }
     }
@@ -935,26 +922,13 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         applyBackupFolder(picked.absolutePath)
     }
 
-    /** Re-read the display preferences the presenter captured at construction (tap gestures,
-     * reveal timeout, global-timeout visibility) after a settings flow rewrote them. */
+    /**
+     * Re-read the stored selection after a settings flow, a card-display save or a preference import
+     * rewrote it. It goes through the same `storedSelection()` the session started with, so a reload
+     * can never apply a different field set than a fresh launch did.
+     */
     fun refreshDisplaySettings() {
-        presenter.setDisplaySettings(
-            controller.savedCardLayout(),
-            controller.savedHideIssuer(),
-            controller.savedShowPreviousToken(),
-            controller.savedTokenGroupSize(),
-            controller.savedShowIndividualTimeouts(),
-            controller.savedLabelDisplay(),
-            controller.savedShowThumbnails(),
-            controller.savedLabelSizeSp(),
-            controller.savedHighlightToken(),
-            controller.savedTapSingle(),
-            controller.savedTapDouble(),
-            controller.savedHideGlobalTimeout(),
-            controller.savedTapToRevealTimeoutSeconds(),
-            controller.savedThumbnailSizeDp(),
-            controller.savedFocusSearchOnStart()
-        )
+        presenter.setDisplaySelection(layoutSettings.storedSelection())
     }
 
     val automaticBackupAccess = DesktopAutomaticBackupAccess(
@@ -1096,8 +1070,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     fun quiesceForTransaction() {
         automaticBackup.disable()
         showSearchFields = false
-        showPreferencesExport = false; showUsedTokensNotice = false
-        usedTokensHideForever = false
+        showPreferencesExport = false
         layoutSettings.close(); autoLock.close(); copier.close(); mover.close(); entryActions.close()
         creation.close(); editing.close(); emailDetails.close(); dialogs.close()
         sshBossImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close()
@@ -1421,19 +1394,13 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     // whose state cannot be answered (quick unlock never enrolled here) is absent by state,
     // not by a second row list.
     val settingsGroups = com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(
-        com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot(
-            authenticationRequired = true,
-            passwordEncryption = true,
-            passwordAuthentication = true,
-            automaticThemeSupported = true,
-            themeMode = if (controller.savedTheme() == "system") "auto" else "manual",
+        com.fairuniversal.offlineotp.ui.portable.PortableVaultOverview.snapshot(
+            appearance = controller.savedTheme(),
             specialFeaturesEnabled = controller.savedSpecialFeatures(),
             autoLockLabel = pageWords.timeout(controller.savedInactivityLockSeconds().toLong()),
             revealTimeoutSeconds = controller.savedTapToRevealTimeoutSeconds(),
             cardLayout = controller.savedCardLayout().name,
-            searchFieldsLabel = controller.savedSearchIncludes().joinToString { it.name.lowercase(java.util.Locale.ROOT) },
-            capabilities = com.fairuniversal.offlineotp.ui.portable.SettingsCapability.settingsPage(),
-            appearanceValue = ""
+            searchFieldsLabel = controller.savedSearchIncludes().joinToString { it.name.lowercase(java.util.Locale.ROOT) }
         ),
         DesktopStrings.locale
     ) { word -> desktopSettingsWord(word, pageWords) }
@@ -1815,23 +1782,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                     plan.contains(PreferencesExport.UI_THUMBNAIL_SIZE_DP) ||
                     plan.contains(PreferencesExport.UI_FOCUS_SEARCH_ON_START)
                 ) {
-                    presenter.setDisplaySettings(
-                        controller.savedCardLayout(),
-                        controller.savedHideIssuer(),
-                        controller.savedShowPreviousToken(),
-                        controller.savedTokenGroupSize(),
-                        controller.savedShowIndividualTimeouts(),
-                        controller.savedLabelDisplay(),
-                        controller.savedShowThumbnails(),
-                        controller.savedLabelSizeSp(),
-                        controller.savedHighlightToken(),
-                        controller.savedTapSingle(),
-                        controller.savedTapDouble(),
-                        controller.savedHideGlobalTimeout(),
-                        controller.savedTapToRevealTimeoutSeconds(),
-                        controller.savedThumbnailSizeDp(),
-                        controller.savedFocusSearchOnStart()
-                    )
+                    // One store, one adapter: the imported values are re-read exactly as a session
+                    // start reads them, so an import cannot restore half a card display.
+                    refreshDisplaySettings()
                 }
                 if (plan.contains(PreferencesExport.UI_THEME) || plan.contains(PreferencesExport.UI_THEME_BLACK_AUTO)) {
                     com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(
@@ -1839,7 +1792,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                     )
                     com.fairuniversal.offlineotp.ui.theme.ForestThemeState.selectBlackInAuto(controller.savedThemeBlackAuto())
                 }
-                if (plan.contains(PreferencesExport.UI_SORT_MODE)) presenter.applyFilter(presenter.filter.copy(sortMode = controller.savedSortMode()))
                 if (plan.contains(PreferencesExport.UI_SEARCH_INCLUDES)) presenter.applyFilter(presenter.filter.copy(searchIncludes = controller.savedSearchIncludes()))
             }
         }, onDismiss = { preferencesImporter.dismiss(preferencesRequest) }))
@@ -2017,25 +1969,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 layoutSettings.dismiss(layoutRequest)
                 revision++
             }, onDismiss = { layoutSettings.dismiss(layoutRequest); revision++ })
-    }
-    if (showUsedTokensNotice) {
-        ConfirmationSurfaceContent(ConfirmationSurface.Hideable(
-            inputKey = "usedTokensNotice",
-            title = VaultSentences.preferences.tokenUsageTitle,
-            message = VaultSentences.preferences.tokenUsageMessage,
-            dontShowAgainLabel = VaultSentences.preferences.dontShowAgain,
-            confirmLabel = "OK",
-            initialHidden = usedTokensHideForever,
-            onHiddenChanged = { hidden -> usedTokensHideForever = hidden },
-            onDismiss = {
-                if (usedTokensHideForever && lifetime.checkActive()) {
-                    controller.trySaveUsedTokensShown(true)
-                }
-                usedTokensHideForever = false
-                showPreferencesExport = false; showUsedTokensNotice = false
-                revision++
-            }
-        ))
     }
     val timeoutRequest = autoLock.pending
     val timeoutFlow = timeoutRequest?.let { autoLock.flow(it, lifetime) }

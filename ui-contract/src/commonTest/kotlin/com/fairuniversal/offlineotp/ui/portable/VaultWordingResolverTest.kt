@@ -9,7 +9,6 @@ class VaultWordingResolverTest {
         val german = VaultWordingResolver.of("de-DE")
         assertEquals("Speichern", german.surface.operations.save)
         assertEquals("Abbrechen", german.surface.operations.cancel)
-        assertEquals("Sortieren", german.surface.preferences.sortTitle)
         assertEquals("Zähler", german.surface.card.counter)
         assertEquals("Token kopieren", german.surface.card.commandWord(VaultCardCommandWord.COPY_TOKEN))
         assertEquals("Show entry", german.surface.card.commandWord(VaultCardCommandWord.PRIVACY_REVEAL))

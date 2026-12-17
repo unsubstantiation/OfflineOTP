@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Резервно копие</string>
     <string name="menu_main_search">Търсене</string>
     <string name="menu_main_settings">Настройки</string>
-    <string name="menu_main_sort">Сортиране</string>
-    <string name="menu_sort_none">Несортирани</string>
-    <string name="menu_sort_last_used">Последно използвани</string>
-    <string name="menu_sort_most_used">Най-използвани</string>
     <string name="menu_popup_edit">Редактиране</string>
     <string name="menu_popup_change_image">Промяна на изображението</string>
     <string name="menu_popup_remove">Премахване</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Удостоверяване</string>
     <string name="dialog_title_remove">Премахване</string>
     <string name="dialog_title_counter">Брояч</string>
-    <string name="dialog_title_used_tokens">Използване на токените</string>
     <string name="dialog_title_qr_code">QR код</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatic time</string>
     <string name="dialog_msg_auth">Моля, въведете идентификационните данни на устройството си, за да стартирате OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Сигурни ли сте, че искате да премахнете акаунт \"%1$s\"?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP ще проследява, когато използвате токените си (използвайки \"Докоснете, за да
-          разкриете\" функцията или копиране в клипборда), за да можете да ги сортирате по \"Най-използвани\" или
-         \"Последно използвани“.\n\nТова съобщение няма да бъде показано отново.</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
         one-time-passwords (TOTP).</string>

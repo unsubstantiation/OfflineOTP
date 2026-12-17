@@ -25,8 +25,6 @@ class VaultUiTestSupport(private val state: DesktopVaultState) {
 
     fun category(category: EntryListPresentation.Category) = apply(filter.withCategory(category))
 
-    fun sort(mode: Constants.SortMode) = apply(filter.withSortMode(mode))
-
     fun apply(next: VaultFilter) {
         presenter.applyFilter(next)
     }

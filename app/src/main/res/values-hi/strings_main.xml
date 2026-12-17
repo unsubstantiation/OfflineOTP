@@ -27,10 +27,6 @@
     <string name="menu_main_backup">बैकअप</string>
     <string name="menu_main_search">खोज</string>
     <string name="menu_main_settings">सेटिंग्स</string>
-    <string name="menu_main_sort">क्रम में लगायें</string>
-    <string name="menu_sort_none">अवर्गीकृत</string>
-    <string name="menu_sort_last_used">आखरी इस्त्तमाल किया गया</string>
-    <string name="menu_sort_most_used">सर्वाधिक इस्तेमाल किया गया</string>
     <string name="menu_popup_edit">संपादित करें</string>
     <string name="menu_popup_change_image">छवि बदलें</string>
     <string name="menu_popup_remove">हटाएं</string>
@@ -62,13 +58,11 @@
     <string name="dialog_title_auth">प्रमाणित</string>
     <string name="dialog_title_remove">हटाएं</string>
     <string name="dialog_title_counter">काउंटर</string>
-    <string name="dialog_title_used_tokens">टोकन का उपयोग</string>
     <string name="dialog_title_qr_code">क्यूआर कोड</string>
     <string name="dialog_title_pin">पिन</string>
     <string name="dialog_title_auto_time">स्वचालित समय</string>
     <string name="dialog_msg_auth">OfflineOTP शुरू करने के लिए कृपया अपनी यंत्र साख दर्ज करें।</string>
     <string name="dialog_msg_confirm_delete">क्या आप वाकई \"%1$s\" खाता हटाना चाहते हैं?</string>
-    <string name="dialog_msg_used_tokens">एंडओटीपी तब ट्रैक करेगा जब आप अपने टोकन(\"प्रकट करने के लिए टैप करें\" फ़ीचर का उपयोग करके या क्लिपबोर्ड पर कॉपी करके) का उपयोग करके उन्हें \"सबसे अधिक उपयोग\" या \"अंतिम उपयोग\" के आधार पर छाँटने में सक्षम होंगे।\n\nयह संदेश फिर से नहीं दिखाया जाएगा।</string>
     <string name="dialog_msg_auto_time">कृपया समय-आधारित वन-टाइम-पासवर्ड (टीओटीपी) की सही पीढ़ी सुनिश्चित करने के लिए <b> स्वचालित दिनांक और समय</b> विकल्प अपने फोन के <b>सेटिंग्स</b> में सक्षम करें|</string>
     <string name="dialog_hint_dont_show_again">इसे पुनः न दिखाएँ</string>
     <string name="yes">हाँ</string>

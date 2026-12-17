@@ -36,19 +36,17 @@ class EntryListPresentation(private val source: EntryList) {
     /** Detached selection metadata for a renderer; reading it never changes the search revision. */
     class Selection(
         val category: Category?,
-        val sortMode: Constants.SortMode,
         val query: String,
         val includes: List<Constants.SearchIncludes>
     )
 
     @Synchronized fun selection(): Selection =
-        Selection(category, sortMode, searchQuery, ArrayList(searchIncludes))
+        Selection(category, searchQuery, ArrayList(searchIncludes))
 
     /** Invalidates in-flight searches; caller then refreshes its current search/category projection. */
     @Synchronized fun setCategory(value: Category?) { category = value; revision++ }
 
     private var displayed: ArrayList<Entry> = ArrayList()
-    private var sortMode: Constants.SortMode = Constants.SortMode.UNSORTED
     private var searchQuery: String = ""
     private var searchIncludes: List<Constants.SearchIncludes> = emptyList()
     private var revision: Long = 0
@@ -57,13 +55,6 @@ class EntryListPresentation(private val source: EntryList) {
     @Synchronized fun get(position: Int): Entry = displayed[position]
     @Synchronized fun indexOf(entry: Entry): Int = displayed.indexOf(entry)
     @Synchronized fun sourceIndex(position: Int): Int = source.indexOf(displayed[position])
-    @Synchronized fun getSortMode(): Constants.SortMode = sortMode
-
-    @Synchronized fun setSortMode(mode: Constants.SortMode) {
-        sortMode = mode
-        revision++
-    }
-
     /** Invalidates in-flight results before a new asynchronous search is scheduled. */
     @Synchronized fun setSearch(query: String, includes: List<Constants.SearchIncludes>) {
         searchQuery = query
@@ -73,22 +64,18 @@ class EntryListPresentation(private val source: EntryList) {
 
     /** Rebuild the search/category projection without any other filtering state. */
     @Synchronized fun refresh() {
-        displayed = ArrayList(source.getFilteredEntries(searchQuery, searchIncludes, sortMode)
+        displayed = ArrayList(source.getFilteredEntries(searchQuery, searchIncludes)
             .filter { matches(it, category) })
         revision++
     }
 
-    /** Re-sort the current subset, not the complete vault, after usage changes. */
-    @Synchronized fun resortAfterUsage(): Boolean {
-        if (sortMode != Constants.SortMode.LAST_USED && sortMode != Constants.SortMode.MOST_USED)
-            return false
-        displayed = EntryList.sortEntries(displayed, sortMode)
-        revision++
-        return true
-    }
-
+    /**
+     * Whether rows may be moved by hand right now. The projection must be showing the vault's own
+     * order — no search, and the category's entries exactly as stored — because a move is applied to
+     * the stored list, and a reordered copy of it is not a list the user can point at.
+     */
     @Synchronized fun canDrag(): Boolean {
-        return sortMode == Constants.SortMode.UNSORTED && searchQuery.isBlank() &&
+        return searchQuery.isBlank() &&
             source.getEntries().filter { matches(it, category) } == displayed
     }
 
@@ -114,17 +101,15 @@ class EntryListPresentation(private val source: EntryList) {
     /** Computes a borrowed projection; callers still enforce session/generation at publication. */
     fun search(constraint: CharSequence?, includes: List<Constants.SearchIncludes>): SearchResult {
         val version: Long
-        val mode: Constants.SortMode
         val selected: Category?
         synchronized(this) {
             version = revision
-            mode = sortMode
             selected = category
         }
         // Do not hold the presentation monitor during collection work.
         val query = constraint?.toString().orEmpty()
         val fields = includes.distinct().sortedBy { it.ordinal }
-        val matches = ArrayList(source.getFilteredEntries(query, fields, mode).filter { matches(it, selected) })
+        val matches = ArrayList(source.getFilteredEntries(query, fields).filter { matches(it, selected) })
         return SearchResult(this, version, matches, query, fields)
     }
 

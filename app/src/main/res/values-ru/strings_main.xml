@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Резервная копия</string>
     <string name="menu_main_search">Поиск</string>
     <string name="menu_main_settings">Настройки</string>
-    <string name="menu_main_sort">Сортировка</string>
-    <string name="menu_sort_none">Без сортировки</string>
-    <string name="menu_sort_last_used">Последнее использование</string>
-    <string name="menu_sort_most_used">Часто используемые</string>
     <string name="menu_popup_edit">Изменить</string>
     <string name="menu_popup_change_image">Изменить изображение</string>
     <string name="menu_popup_remove">Убрать</string>
@@ -62,13 +58,11 @@
     <string name="dialog_title_auth">Проверка подлинности</string>
     <string name="dialog_title_remove">Убрать</string>
     <string name="dialog_title_counter">Счётчик</string>
-    <string name="dialog_title_used_tokens">Использование токенов</string>
     <string name="dialog_title_qr_code">QR-код</string>
     <string name="dialog_title_pin">PIN-код</string>
     <string name="dialog_title_auto_time">Автоматическое время</string>
     <string name="dialog_msg_auth">Пожалуйста, подтвердите учетные данные устройства для открытия OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Удалить учётную запись «%1$s»?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP будет отслеживать использование вами токенов (функции «Нажмите, чтобы увидеть» или копирование в буфер обмена), чтобы можно было сортировать их по частоте использования или по последнему использованию.\n\nЭто сообщение не будет показано снова.</string>
     <string name="dialog_msg_auto_time">Включите <b>Автоматическую дату и время</b> в <b>Настройках</b> телефона для правильной генерации основанных на времени одноразовых паролей (TOTP).</string>
     <string name="dialog_hint_dont_show_again">Больше не показывать это сообщение</string>
     <string name="yes">Да</string>

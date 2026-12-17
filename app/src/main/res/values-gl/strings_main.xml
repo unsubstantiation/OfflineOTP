@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Copia de seguranza</string>
     <string name="menu_main_search">Buscar</string>
     <string name="menu_main_settings">Axustes</string>
-    <string name="menu_main_sort">Ordenar</string>
-    <string name="menu_sort_none">Sen ordenar</string>
-    <string name="menu_sort_last_used">Último usado</string>
-    <string name="menu_sort_most_used">Máis utilizado</string>
     <string name="menu_popup_edit">Editar</string>
     <string name="menu_popup_change_image">Cambiar imaxe</string>
     <string name="menu_popup_remove">Eliminar</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Autenticar</string>
     <string name="dialog_title_remove">Eliminar</string>
     <string name="dialog_title_counter">Contador</string>
-    <string name="dialog_title_used_tokens">Utilizacións dos tokens</string>
     <string name="dialog_title_qr_code">Código QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Hora automática</string>
     <string name="dialog_msg_auth">Introduce as credenciais do dispositivo para iniciar OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Tes a certeza de querer quitar a conta \"%1$s\"?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP irá seguindo a utilizacións dos token (usando a función
-        \"Toca para amosar\" ou da copia ao portapapeis) para poder ordenalos por
-        \"Máis utilizados\" ou \"Último utilizado\".\n\nNon se amosará esta mensaxe outra vez.</string>
     <string name="dialog_msg_auto_time">Activa a opción <b>hora e data automáticas</b> nos <b>Axustes</b>
         do teu móbil para asegurarte da correcta creación dos contrasinais
         dun só uso (TOTP) baseados na hora.</string>

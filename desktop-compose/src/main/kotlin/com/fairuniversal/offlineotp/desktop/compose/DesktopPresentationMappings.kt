@@ -11,16 +11,32 @@ import com.fairuniversal.offlineotp.desktop.control.PlaintextExportStatus
 import com.fairuniversal.offlineotp.desktop.control.VaultController
 import com.fairuniversal.offlineotp.ui.portable.BackupExportFailureKind
 import com.fairuniversal.offlineotp.ui.portable.EntryFailureKind
-import com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings
-import com.fairuniversal.offlineotp.ui.portable.VaultOpenFailureKind
+import com.fairuniversal.offlineotp.ui.portable.UnlockFailureKind
+import com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy
 import com.fairuniversal.offlineotp.ui.vault.CopyFieldKind
 import com.fairuniversal.offlineotp.ui.vault.HardwareRemovalPhase
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangePhase
 import com.fairuniversal.offlineotp.ui.vault.SettingsExportPhase
 import com.fairuniversal.offlineotp.ui.vault.VaultTransactionOutcome
 
+/**
+ * The sentence a failed unlock shows.
+ *
+ * Its wording comes from the shared retry policy, not from this file, so the desktop says what the
+ * phone and the iPhone say — and so a wrong password is described as an attempt, never as a verdict.
+ */
 internal fun failureText(failure: VaultController.Failure): String =
-    VaultFailureStrings().unlock(failure.toPresentationFailure())
+    UnlockRetryPolicy.shared.message(failure.toUnlockFailure())
+
+/** This build's failure enum mapped onto the shared decision; the rule lives in `:ui-contract`. */
+internal fun VaultController.Failure.toUnlockFailure(): UnlockFailureKind = when (this) {
+    VaultController.Failure.AUTHENTICATION_FAILED -> UnlockFailureKind.WRONG_PASSWORD
+    VaultController.Failure.INVALID_INPUT -> UnlockFailureKind.WRONG_PASSWORD
+    VaultController.Failure.MISSING -> UnlockFailureKind.CREDENTIALS_MISSING
+    VaultController.Failure.CORRUPT -> UnlockFailureKind.VAULT_UNREADABLE
+    VaultController.Failure.IO_FAILURE -> UnlockFailureKind.INTERNAL
+    VaultController.Failure.ALREADY_EXISTS -> UnlockFailureKind.INTERNAL
+}
 
 
 internal fun DesktopHardwareRemoval.Status.toRemovalPhase(): HardwareRemovalPhase = when (this) {
@@ -69,15 +85,6 @@ internal fun DesktopEncryptedExport.Failure.toPresentationFailure(): BackupExpor
     DesktopEncryptedExport.Failure.PASSWORD -> BackupExportFailureKind.PASSWORD
     DesktopEncryptedExport.Failure.EXISTS -> BackupExportFailureKind.EXISTS
     DesktopEncryptedExport.Failure.EXPORT -> BackupExportFailureKind.EXPORT
-}
-
-internal fun VaultController.Failure.toPresentationFailure(): VaultOpenFailureKind = when (this) {
-    VaultController.Failure.MISSING -> VaultOpenFailureKind.MISSING
-    VaultController.Failure.AUTHENTICATION_FAILED -> VaultOpenFailureKind.AUTHENTICATION_FAILED
-    VaultController.Failure.CORRUPT -> VaultOpenFailureKind.CORRUPT
-    VaultController.Failure.IO_FAILURE -> VaultOpenFailureKind.IO_FAILURE
-    VaultController.Failure.ALREADY_EXISTS -> VaultOpenFailureKind.ALREADY_EXISTS
-    VaultController.Failure.INVALID_INPUT -> VaultOpenFailureKind.INVALID_INPUT
 }
 
 internal fun EntryEditor.CopyField.toCopyFieldKind(): CopyFieldKind = when (this) {

@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Cadangan</string>
     <string name="menu_main_search">Telusuri</string>
     <string name="menu_main_settings">Pengaturan</string>
-    <string name="menu_main_sort">Urutkan</string>
-    <string name="menu_sort_none">Tidak urut</string>
-    <string name="menu_sort_last_used">Terakhir digunakan</string>
-    <string name="menu_sort_most_used">Paling sering digunakan</string>
     <string name="menu_popup_edit">Sunting</string>
     <string name="menu_popup_change_image">Ubah gambar</string>
     <string name="menu_popup_remove">Hapus</string>
@@ -62,13 +58,11 @@
     <string name="dialog_title_auth">Autentikasi</string>
     <string name="dialog_title_remove">Hapus</string>
     <string name="dialog_title_counter">Penghitung</string>
-    <string name="dialog_title_used_tokens">Penggunaan token</string>
     <string name="dialog_title_qr_code">Kode QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Waktu otomatis</string>
     <string name="dialog_msg_auth">Masukkan kredensial perangkat untuk memulai OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Anda yakin ingin menghapus akun \"%1$s\"?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP akan melacak ketika Anda menggunakan token Anda (menggunakan fitur \"Tekan untuk menampilkan\" atau menyalin ke papan klip) untuk bisa mengurutkannya berdasarkan \"Paling sering digunakan\" atau \"Terakhir digunakan.\" \n\nPesan ini tidak akan ditampilkan lagi.</string>
     <string name="dialog_msg_auto_time">Mohon untuk mengaktifkan opsi <b>Tanggal dan waktu otomatis</b> di <b>Pengaturan</b> ponsel Anda untuk menjamin penghasilan TOTP (Algoritme Kata Sandi Sekali-pakai berbasis Waktu) dengan benar.</string>
     <string name="dialog_hint_dont_show_again">Jangan perlihatkan pesan ini lagi.</string>
     <string name="yes">Ya</string>

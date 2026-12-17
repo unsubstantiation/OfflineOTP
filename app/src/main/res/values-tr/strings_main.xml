@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Yedek</string>
     <string name="menu_main_search">Ara</string>
     <string name="menu_main_settings">Ayarlar</string>
-    <string name="menu_main_sort">Sırala</string>
-    <string name="menu_sort_none">Sıralanmamış</string>
-    <string name="menu_sort_last_used">Son kullanılan</string>
-    <string name="menu_sort_most_used">En çok kullanılan</string>
     <string name="menu_popup_edit">Düzenle</string>
     <string name="menu_popup_change_image">Görseli değiştir</string>
     <string name="menu_popup_remove">Kaldır</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Kimlik doğrulama</string>
     <string name="dialog_title_remove">Kaldır</string>
     <string name="dialog_title_counter">Sayaç</string>
-    <string name="dialog_title_used_tokens">Token kod kullanımı</string>
     <string name="dialog_title_qr_code">QR Kodu</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Otomatik zaman</string>
     <string name="dialog_msg_auth">Lütfen OfflineOTP\'yi başlatmak için cihaz kimlik bilgilerinizi girin.</string>
     <string name="dialog_msg_confirm_delete">\"%1$s\" Hesabını kaldırmak istiyor musunuz?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP 2fa token kodlarınızı kullanıp kullanmadığınızı
-        (\"Tıkla ve göster\" özelliği ile veya panoya kopyalarken) takip eder. Bunu da \"En sık kullanılanlar\"
-        veya \"En son kullanılan\" diye sıralayabilirsiniz.\n\nBu mesaj bir daha gösterilmeyecektir.</string>
     <string name="dialog_msg_auto_time">Lütfen <b>Otomatik tarih ve zaman</b> özelliği <b>Ayarlar</b> kısmından
         aktif edin. Bu sayede zaman temelli tek seferlik parolalarınız (TOTP)
         doğru üretilecektir.</string>

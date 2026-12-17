@@ -427,16 +427,3 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
     }
 
 
-    internal fun MainActivity.showUsedTokensDialog() {
-        showTrackedPrompt({ usedTokensPrompt }, { usedTokensPrompt = it },
-            onClose = { settings!!.setUsedTokensDialogShown(true) }) { closeHost, _ ->
-            EntryDetailsComposeView(
-            activity = this,
-            title = getString(R.string.dialog_title_used_tokens),
-            body = getString(R.string.dialog_msg_used_tokens),
-            confirmLabel = getString(R.string.button_ok),
-            onDismiss = closeHost
-            )
-        }
-    }
-

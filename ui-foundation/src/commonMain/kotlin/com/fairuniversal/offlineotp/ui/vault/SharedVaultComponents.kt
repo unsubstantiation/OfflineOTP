@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplayDefaults
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestType
@@ -156,8 +157,7 @@ fun SharedVaultFilterHeader(
     verticalPaddingDp: Int = 10,
     itemSpacingDp: Int = 10,
     searchContent: @Composable () -> Unit,
-    categoryContent: @Composable () -> Unit,
-    sortContent: (@Composable () -> Unit)? = null
+    categoryContent: @Composable () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -167,46 +167,55 @@ fun SharedVaultFilterHeader(
     ) {
         searchContent()
         categoryContent()
-        sortContent?.invoke()
     }
 }
 
-/** Shared horizontal sort-mode strip across Compose vault screens. */
+/** The two words the reorder arrows announce; a host with translated words supplies them. */
+data class SharedReorderStrings(
+    val moveUp: String = "Move up",
+    val moveDown: String = "Move down"
+)
+
+/**
+ * The manual-order control every platform draws: one column of two arrows at the left of a row.
+ *
+ * The vault has no automatic ordering any more — the sort menu is gone — so a row's place is the
+ * user's. Dragging (long-press, then move) already reorders; these buttons are the same operation
+ * made visible, and they work with a mouse, a finger and a switch: a tap moves the row one place.
+ * Both directions come from the list's own answer, never from a position this control guesses, so
+ * the first row's up arrow and the last row's down arrow are disabled rather than merely useless.
+ */
 @Composable
-fun SharedVaultSortBar(
-    label: String,
-    options: List<Pair<String, Boolean>>,
-    onSelect: (Int) -> Unit
+fun SharedVaultReorderColumn(
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    strings: SharedReorderStrings,
+    modifier: Modifier = Modifier
 ) {
-    if (options.isEmpty()) return
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Column(
+        modifier = modifier.padding(end = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = label,
-            style = ForestType.label,
-            color = ForestPalette.textHint,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 6.dp)
-        )
-        options.forEachIndexed { index, (optionLabel, selected) ->
-            Text(
-                text = optionLabel,
-                style = ForestType.label,
-                color = if (selected) ForestPalette.accent else ForestPalette.textSecondary,
-                maxLines = 1,
-                modifier = Modifier
-                    .clip(ForestShape.chip)
-                    .clickable { onSelect(index) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-            )
-        }
+        SharedReorderArrow("▲", canMoveUp, strings.moveUp, onMoveUp)
+        SharedReorderArrow("▼", canMoveDown, strings.moveDown, onMoveDown)
     }
+}
+
+@Composable
+private fun SharedReorderArrow(glyph: String, enabled: Boolean, description: String, onClick: () -> Unit) {
+    Text(
+        text = glyph,
+        style = ForestType.label,
+        color = if (enabled) ForestPalette.textSecondary else ForestPalette.textHint,
+        modifier = Modifier
+            .clip(ForestShape.chip)
+            .clickable(enabled = enabled) { onClick() }
+            .semantics { contentDescription = description }
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    )
 }
 
 /** Shared centred empty/filtered vault message across Android, Desktop and iOS. */
@@ -251,7 +260,7 @@ fun SharedVaultEntryCard(
     subtitle: String = "",
     revealed: Boolean,
     showThumbnail: Boolean = true,
-    thumbnailSizeDp: Float = 38f,
+    thumbnailSizeDp: Float = PortableCardDisplayDefaults.thumbnailSizeDp.toFloat(),
     tileSeed: String = title,
     artworkSlot: (@Composable () -> Unit)? = null,
     scrollLabels: Boolean = false,

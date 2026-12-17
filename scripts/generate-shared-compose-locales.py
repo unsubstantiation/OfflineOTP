@@ -53,7 +53,7 @@ EXTRA_KEYS = (
     "sshboss_export", "sshboss_import", "email_import", "compose_import_thunderbird",
     "compose_import_passwords", "compose_import_uri", "compose_restore_encrypted",
     "compose_export_encrypted", "menu_popup_edit", "compose_search_hint", "compose_lock_action",
-    "menu_main_sort", "compose_clear_filters", "button_all_tags",
+    "compose_clear_filters", "button_all_tags",
     "compose_tag_rule_any", "compose_tag_rule_all", "compose_tag_rule_single",
     "compose_tag_rule_description", "compose_clear_filters_description",
     "privacy_reveal", "privacy_hide", "compose_move_up", "compose_move_down",
@@ -67,7 +67,7 @@ EXTRA_KEYS = (
     "compose_no_matches_description", "compose_empty_tab_title", "compose_empty_tab_description",
     "compose_tag_chip_untagged", "compose_entries_suffix",
     "tab_otp", "tab_notes", "tab_ssh_keys", "tab_passwords", "tab_email",
-    "menu_sort_none", "label_issuer", "label_label", "menu_sort_last_used", "menu_sort_most_used",
+    "label_issuer", "label_label",
     "format_custom_period", "settings_title_lang", "settings_title_appearance",
     # non-roster keys the compose face reuses
     "button_cancel", "button_save", "toast_copied_to_clipboard",

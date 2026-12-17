@@ -321,11 +321,9 @@ class VaultPresenterTest {
         initialFilter: VaultFilter = VaultFilter(),
         copy: ((String) -> Unit)? = null,
         advance: ((VaultCardState) -> Unit)? = null,
-        sort: ((Constants.SortMode) -> Unit)? = null,
         lock: (() -> Unit)? = null
     ) {
         val copied = ArrayList<String>()
-        val sorts = ArrayList<Constants.SortMode>()
         var locks = 0
         var changes = 0
 
@@ -334,7 +332,6 @@ class VaultPresenterTest {
             initialFilter = initialFilter,
             copyCode = copy ?: { copied.add(it); Unit },
             advanceCounter = advance,
-            sortSelected = sort ?: { sorts.add(it); Unit },
             lockVault = lock ?: { locks++; Unit },
             onChange = { changes++ }
         )
@@ -426,7 +423,6 @@ class VaultPresenterTest {
             actions.onQueryChange("bank")
             actions.onSelectCategory(EntryListPresentation.Category.OTP)
             actions.onClearFilters()
-            actions.onSelectSort(Constants.SortMode.ISSUER)
             actions.onLock()
         }
         presenter.entryRemoved(card.id)
@@ -567,15 +563,6 @@ class VaultPresenterTest {
 
 
     @Test
-    fun choosingAnOrderAlsoTellsTheHostWhatToRemember() {
-        val harness = harnessOf(totp("Beta", "b"), totp("Alpha", "a"))
-        harness.actions.onSelectSort(Constants.SortMode.ISSUER)
-        assertEquals(listOf(Constants.SortMode.ISSUER), harness.sorts)
-        assertEquals(listOf("Alpha", "Beta"), harness.presenter.frame(0L).cards.map { it.issuer })
-        assertEquals(Constants.SortMode.ISSUER, harness.presenter.filter.sortMode)
-    }
-
-    @Test
     fun anHotpCounterIsForwardedOnlyWhenTheHostCanPersistIt() {
         val refusing = harnessOf(totp("Bank", "alice"))
         assertNull("a host that cannot save offers no counter action", refusing.actions.onNextCounter)
@@ -647,17 +634,10 @@ class VaultPresenterTest {
     @Test
     fun setDisplaySettingsControlsStandardIndividualCountdownsUntilLocked() {
         val harness = harnessOf(totp("GitHub", "alice"))
-        assertTrue(harness.presenter.frame(1_000L).cards.single().showCountdown)
-        harness.presenter.setDisplaySettings(
-            layout = com.fairuniversal.offlineotp.Utilities.Constants.CardLayouts.DEFAULT,
-            hideIssuer = false,
-            showPreviousToken = true,
-            tokenGroupSize = 3,
-            showIndividualCountdowns = false
-        )
+        // The product default is off (the phone's `settings_default_*` and
+        // `PortableCardDisplayDefaults`); the desktop used to start with a ring on every card.
         assertFalse(harness.presenter.appearance.showIndividualCountdowns)
         assertFalse(harness.presenter.frame(1_000L).cards.single().showCountdown)
-        harness.presenter.lock()
         harness.presenter.setDisplaySettings(
             layout = com.fairuniversal.offlineotp.Utilities.Constants.CardLayouts.DEFAULT,
             hideIssuer = false,
@@ -665,7 +645,17 @@ class VaultPresenterTest {
             tokenGroupSize = 3,
             showIndividualCountdowns = true
         )
-        assertFalse(harness.presenter.appearance.showIndividualCountdowns)
+        assertTrue(harness.presenter.appearance.showIndividualCountdowns)
+        assertTrue(harness.presenter.frame(1_000L).cards.single().showCountdown)
+        harness.presenter.lock()
+        harness.presenter.setDisplaySettings(
+            layout = com.fairuniversal.offlineotp.Utilities.Constants.CardLayouts.DEFAULT,
+            hideIssuer = false,
+            showPreviousToken = true,
+            tokenGroupSize = 3,
+            showIndividualCountdowns = false
+        )
+        assertTrue(harness.presenter.appearance.showIndividualCountdowns)
     }
 
     @Test

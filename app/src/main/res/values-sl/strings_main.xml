@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Varnostna kopija</string>
     <string name="menu_main_search">Išči</string>
     <string name="menu_main_settings">Nastavitve</string>
-    <string name="menu_main_sort">Razvrsti</string>
-    <string name="menu_sort_none">Nesortirano</string>
-    <string name="menu_sort_last_used">Nazadnje uporabljeno</string>
-    <string name="menu_sort_most_used">Most used</string>
     <string name="menu_popup_edit">Edit</string>
     <string name="menu_popup_change_image">Spremeni podobo</string>
     <string name="menu_popup_remove">Odstrani</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Preveri identiteto</string>
     <string name="dialog_title_remove">Odstrani</string>
     <string name="dialog_title_counter">Števec</string>
-    <string name="dialog_title_used_tokens">Tokens usage</string>
     <string name="dialog_title_qr_code">QR Code</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatic time</string>
     <string name="dialog_msg_auth">Prosim, vnesite podatke o napravi za zagon OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Ali res želite odstraniti %1$s?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP will track when you use your tokens (using the \"Tap
-        to reveal\" feature or copying to clipboard) to be able to sort them by \"Most used\" or
-        \"Last used\".\n\nThis message will not be shown again.</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
         one-time-passwords (TOTP).</string>

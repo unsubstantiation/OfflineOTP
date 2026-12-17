@@ -184,15 +184,6 @@ class VaultProjectionTest {
     }
 
     @Test
-    fun sortOptionsCoverEveryModeAndMarkTheSelection() {
-        val state = projectionOf(totp()).snapshot(
-            VaultFilter(sortMode = Constants.SortMode.MOST_USED), nowMillis = 0L
-        )
-        assertEquals(Constants.SortMode.entries.size, state.sortOptions.size)
-        assertEquals(Constants.SortMode.MOST_USED, state.sortOptions.single { it.selected }.mode)
-    }
-
-    @Test
     fun codesAndNoteBodiesNeverAppearInDiagnostics() {
         val plain = projectionOf(note(), totp()).snapshot(VaultFilter(), nowMillis = 0L)
         val noteId = plain.cards.single { it.kind == VaultEntryKind.NOTES }.id
@@ -261,7 +252,6 @@ class VaultProjectionTest {
             ),
             query = "",
             cards = emptyList(),
-            sortLabel = "Order",
             toast = ""
         )
         assertFalse(emptyOtp.hasActiveFilter)

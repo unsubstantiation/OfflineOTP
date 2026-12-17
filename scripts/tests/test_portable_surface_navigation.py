@@ -33,8 +33,7 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
 
     def test_replaced_dialog_definitions_do_not_remain_in_swift(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        for method in ['passwordImportChoice(previewCount:', 'tokenUsageNotice(dontShowAgain:',
-                       'sortEntries(selected:',
+        for method in ['passwordImportChoice(previewCount:',
                        'cardDisplay(current:', 'about(']:
             self.assertIn('preferenceSurfaces.' + method, host)
         for retired in ['title: "Import passwords"', 'title: "Token usage"',
@@ -118,10 +117,12 @@ class PortableSurfaceNavigationTest(unittest.TestCase):
         for retired in ['draft[', 'No changes were applied', 'settings imported.', 'Choose valid', 'The preferences could not']:
             self.assertNotIn(retired, submit)
         controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
-        self.assertIn('"thumbnailEdit", "usedTokensNotice"', controller)
+        # The hideable notice and the order list are gone from the controller's row set.
+        self.assertNotIn('usedTokensNotice', controller)
+        self.assertNotIn('sortEntries', controller)
         bridge = read_portable_surface_chain()
         for section, end in [('"prefsExportConfirm" ->', '"prefsConfirm" ->'),
-                             ('"cardLayout" ->', '"usedTokensNotice" ->'),
+                             ('"cardLayout" ->', '"searchIncludes" ->'),
                              ('"fairEmailExportSelect", "thunderbirdExportSelect" ->', '"searchIncludes" ->')]:
             self.assertIn('busy = dialog.busy', bridge.split(section, 1)[1].split(end, 1)[0])
         # The search-field checklist hands the whole dialog projection to its common renderer,

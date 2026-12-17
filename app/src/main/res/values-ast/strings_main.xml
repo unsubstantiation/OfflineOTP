@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Copia seguranza</string>
     <string name="menu_main_search">Guetar</string>
     <string name="menu_main_settings">Axustes</string>
-    <string name="menu_main_sort">Ordenar</string>
-    <string name="menu_sort_none">Ensin ordenar</string>
-    <string name="menu_sort_last_used">Últimu usu</string>
-    <string name="menu_sort_most_used">Lo más usao</string>
     <string name="menu_popup_edit">Editar</string>
     <string name="menu_popup_change_image">Camudar imaxe</string>
     <string name="menu_popup_remove">Desaniciar</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Autenticación</string>
     <string name="dialog_title_remove">Desaniciar</string>
     <string name="dialog_title_counter">Contador</string>
-    <string name="dialog_title_used_tokens">Usu de pases</string>
     <string name="dialog_title_qr_code">Códigu QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatic time</string>
     <string name="dialog_msg_auth">Introduz les credenciales del preséu p\'aniciar OfflineOTP, por favor.</string>
     <string name="dialog_msg_confirm_delete">¿De xuru que quies desaniciar la cuenta «%1$s»?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP va saber cuándo uses los pases (col usu de la
-        carauterística «Tocar p\'amosar» o copiar al cartafueyu) pa ser a ordenalos por «Más 
-        usu» o «Últimu usu».\n\nEsti mensaxe nun va amosase de nueves.</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
         one-time-passwords (TOTP).</string>

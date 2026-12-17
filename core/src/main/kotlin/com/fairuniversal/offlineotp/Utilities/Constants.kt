@@ -29,11 +29,6 @@ object Constants {
         KEYSTORE, PASSWORD
     }
 
-    /** Order of the entry list; UNSORTED keeps the manual drag & drop order. */
-    enum class SortMode {
-        UNSORTED, ISSUER, LABEL, LAST_USED, MOST_USED
-    }
-
     /** The kind of backup file; UNAVAILABLE disables the backup/restore controls. */
     enum class BackupType {
         ENCRYPTED, UNAVAILABLE

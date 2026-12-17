@@ -35,7 +35,7 @@ class DesktopPreferencesImportTest {
     }
     @Test fun boundedReadPreviewsThenAppliesAndReopensWithoutTouchingOmittedSettings() {
         val dir = Files.createTempDirectory("preferences-import-").toFile()
-        val controller = VaultController(DesktopStorage.open(dir)); controller.saveSortMode(Constants.SortMode.LABEL)
+        val controller = VaultController(DesktopStorage.open(dir))
         val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val importer = DesktopPreferencesImport(state, worker, ui::execute, {}, controller::importPreferences)
         try {
@@ -47,13 +47,11 @@ class DesktopPreferencesImportTest {
             assertEquals(Constants.CardLayouts.DEFAULT, controller.savedCardLayout())
             var refreshed = false
             assertTrue(importer.confirm(request, { true }) { plan ->
-                assertTrue(plan.contains(PreferencesExport.UI_CARD_LAYOUT))
-                assertFalse(plan.contains(PreferencesExport.UI_SORT_MODE)); refreshed = true
+                assertTrue(plan.contains(PreferencesExport.UI_CARD_LAYOUT)); refreshed = true
             })
             assertTrue(refreshed)
             val reopened = VaultController(DesktopStorage.open(dir))
             assertEquals(Constants.CardLayouts.FULL, reopened.savedCardLayout())
-            assertEquals(Constants.SortMode.LABEL, reopened.savedSortMode())
             assertFalse(importer.confirm(request, { true }) {})
         } finally { importer.close(); state.lock(); dir.deleteRecursively() }
     }

@@ -27,10 +27,6 @@
     <string name="menu_main_backup">备份</string>
     <string name="menu_main_search">搜索</string>
     <string name="menu_main_settings">设置</string>
-    <string name="menu_main_sort">排序</string>
-    <string name="menu_sort_none">无序</string>
-    <string name="menu_sort_last_used">最近使用</string>
-    <string name="menu_sort_most_used">最近使用</string>
     <string name="menu_popup_edit">编辑</string>
     <string name="menu_popup_change_image">更改图像</string>
     <string name="menu_popup_remove">移除</string>
@@ -62,13 +58,11 @@
     <string name="dialog_title_auth">验证身份</string>
     <string name="dialog_title_remove">移除</string>
     <string name="dialog_title_counter">计数器</string>
-    <string name="dialog_title_used_tokens">令牌使用情况</string>
     <string name="dialog_title_qr_code">二维码</string>
     <string name="dialog_title_pin">PIN 码</string>
     <string name="dialog_title_auto_time">自动确定时间</string>
     <string name="dialog_msg_auth">请输入您的设备凭据以启动 OfflineOTP。</string>
     <string name="dialog_msg_confirm_delete">您确定要删除账户“%1$s”吗？</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP 会跟踪您的令牌使用情况（通过 \"点击显示\"功能或复制到剪贴板），以便能够按「最常用」或「最近使用」排序。\n\n此消息将不会再次显示。</string>
     <string name="dialog_msg_auto_time">请启用<b>自动确定日期&amp; 时间</b>选项，其位于
         你手机的<b>设置</b>内，这么做是为了确保正确生成
         基于时间的一次性密码 (TOTP)</string>

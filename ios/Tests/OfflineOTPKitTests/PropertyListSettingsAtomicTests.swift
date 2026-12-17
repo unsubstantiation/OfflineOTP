@@ -11,11 +11,11 @@ final class PropertyListSettingsAtomicTests: XCTestCase {
         let settings = PropertyListSettings(url: url)
         settings.setString("auth_salt", "synthetic-vault-material")
         settings.setString("future_key", "keep")
-        try settings.mergeAtomic(["ui_sort_mode": "LABEL", "ui_inactivity_lock_seconds": 45])
+        try settings.mergeAtomic(["ui_card_layout": "full", "ui_inactivity_lock_seconds": 45])
         let reopened = PropertyListSettings(url: url)
         XCTAssertEqual("synthetic-vault-material", reopened.string("auth_salt"))
         XCTAssertEqual("keep", reopened.string("future_key"))
-        XCTAssertEqual("LABEL", reopened.string("ui_sort_mode"))
+        XCTAssertEqual("full", reopened.string("ui_card_layout"))
         XCTAssertEqual(45, reopened.integer("ui_inactivity_lock_seconds"))
     }
     func testFailedWritePreservesCacheAndRequiresReopenBeforeRetry() throws {
@@ -25,13 +25,13 @@ final class PropertyListSettingsAtomicTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let settings = PropertyListSettings(url: blocker.appendingPathComponent("settings.plist"))
         try Data([1]).write(to: blocker)
-        XCTAssertThrowsError(try settings.mergeAtomic(["ui_sort_mode": "LABEL"]))
+        XCTAssertThrowsError(try settings.mergeAtomic(["ui_card_layout": "full"]))
         XCTAssertTrue(settings.keys().isEmpty)
         try FileManager.default.removeItem(at: blocker)
-        XCTAssertThrowsError(try settings.mergeAtomic(["ui_sort_mode": "LABEL"]))
+        XCTAssertThrowsError(try settings.mergeAtomic(["ui_card_layout": "full"]))
         let recovered = PropertyListSettings(url: blocker.appendingPathComponent("settings.plist"))
-        try recovered.mergeAtomic(["ui_sort_mode": "LABEL"])
-        XCTAssertEqual("LABEL", recovered.string("ui_sort_mode"))
-        XCTAssertEqual("LABEL", PropertyListSettings(url: blocker.appendingPathComponent("settings.plist")).string("ui_sort_mode"))
+        try recovered.mergeAtomic(["ui_card_layout": "full"])
+        XCTAssertEqual("full", recovered.string("ui_card_layout"))
+        XCTAssertEqual("full", PropertyListSettings(url: blocker.appendingPathComponent("settings.plist")).string("ui_card_layout"))
     }
 }

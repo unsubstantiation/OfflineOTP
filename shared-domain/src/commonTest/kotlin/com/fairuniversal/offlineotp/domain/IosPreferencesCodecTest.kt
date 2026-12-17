@@ -8,9 +8,9 @@ class IosPreferencesCodecTest {
         """{"format":"offlineotp.preferences","version":$version,"platform":"$platform","settings":$settings$suffix}"""
     @Test fun allPortableKeysAndTypesRoundTripWhileDeviceSecretsAreNeverNamed() {
         // Pinned exactly like the 23 -> 24 bump: the catalog gains a key only by an explicit,
-        // reviewed edit. The 14th pass added `ui_theme_black_auto` (BOOLEAN) with the appearance
-        // switch and must be visible here.
-        assertEquals(25, codec.catalog.size)
+        // reviewed edit. It lost one too: `ui_sort_mode` went with the sort menu, because the list
+        // order lives in the vault now and there is nothing portable about it.
+        assertEquals(21, codec.catalog.size)
         assertEquals("BOOLEAN", codec.kind("ui_theme_black_auto"))
         val values = codec.catalog.map { rule -> when (rule.kind) {
             "BOOLEAN" -> PreferenceItem(rule.key, rule.kind, booleanValue = true)
@@ -25,7 +25,7 @@ class IosPreferencesCodecTest {
         val json = result.json!!
         codec.deviceBound.forEach { assertFalse(json.contains(it)) }
         val planned = codec.plan(json)
-        assertNull(planned.error); assertEquals(25, planned.values.size)
+        assertNull(planned.error); assertEquals(21, planned.values.size)
         for (item in values) {
             val actual = planned.values.single { it.key == item.key }
             assertEquals(item.kind, actual.kind); assertEquals(item.booleanValue, actual.booleanValue)
@@ -35,10 +35,10 @@ class IosPreferencesCodecTest {
         assertEquals("IosPreferencesPlan(redacted)", planned.toString())
     }
     @Test fun summariesAndAcceptedPlanAreSortedAndNeverContainRefusedOrUnknownValues() {
-        val settings = """{"z_unknown":{"anything":true},"auth_salt":"SECRET","biometric_unlock":true,"ui_sort_mode":"ISSUER","a_unknown":false,"ui_inactivity_lock_seconds":0}"""
+        val settings = """{"z_unknown":{"anything":true},"auth_salt":"SECRET","biometric_unlock":true,"ui_theme":"ISSUER","a_unknown":false,"ui_inactivity_lock_seconds":0}"""
         val plan = codec.plan(wire(settings, suffix = ",\"includesSecrets\":true"))
         assertNull(plan.error)
-        assertEquals(listOf("ui_inactivity_lock_seconds", "ui_sort_mode"), plan.values.map { it.key })
+        assertEquals(listOf("ui_inactivity_lock_seconds", "ui_theme"), plan.values.map { it.key })
         assertEquals(0, plan.values.first().integerValue)
         assertEquals(listOf("a_unknown", "z_unknown"), plan.unknown)
         assertEquals(listOf("auth_salt", "biometric_unlock"), plan.refused)
@@ -47,9 +47,9 @@ class IosPreferencesCodecTest {
     @Test fun malformedForeignAndPartlyInvalidDocumentsNeverYieldAnApplicablePrefix() {
         for (text in listOf("", "[]", "{", wire("{}", version = "true"), wire("{}", version = "1.0"),
             wire("[]"), wire("{}", suffix = ",\"includesSecrets\":\"true\""),
-            wire("""{"ui_sort_mode":"ISSUER","ui_inactivity_lock_seconds":true}"""),
+            wire("""{"ui_theme":"ISSUER","ui_inactivity_lock_seconds":true}"""),
             wire("""{"ui_inactivity_lock_seconds":2147483648}"""), wire("""{"ui_inactivity_lock_seconds":1.0}"""),
-            wire("""{"ui_hide_issuer":1}"""), wire("""{"ui_sort_mode":false}"""),
+            wire("""{"ui_hide_issuer":1}"""), wire("""{"ui_theme":false}"""),
             wire("""{"ui_search_includes":["valid",false]}"""))) {
             val plan = codec.plan(text)
             assertNotNull(plan.error); assertTrue(plan.values.isEmpty()); assertTrue(plan.unknown.isEmpty()); assertTrue(plan.refused.isEmpty())
@@ -58,7 +58,7 @@ class IosPreferencesCodecTest {
         assertEquals("PLATFORM", foreign.error); assertEquals("desktop", foreign.source); assertTrue(foreign.values.isEmpty())
     }
     @Test fun typeBoundsAndFileBoundsApplyToBothImportAndExport() {
-        val stringKey = "ui_sort_mode"; val setKey = "ui_search_includes"
+        val stringKey = "ui_theme"; val setKey = "ui_search_includes"
         assertNull(codec.export(listOf(PreferenceItem(stringKey, "STRING", text = "x".repeat(65536))), emptyList()).error)
         assertNotNull(codec.export(listOf(PreferenceItem(stringKey, "STRING", text = "x".repeat(65537))), emptyList()).error)
         assertNull(codec.export(listOf(PreferenceItem(setKey, "STRING_SET", items = List(256) { "x" })), emptyList()).error)
@@ -69,7 +69,7 @@ class IosPreferencesCodecTest {
         assertNotNull(codec.export(listOf(repeated, repeated), emptyList()).error)
         assertNotNull(codec.plan(wire("{" + (0..512).joinToString(",") { "\"unknown$it\":0" } + "}")).error)
         assertNotNull(codec.plan(" ".repeat(524289)).error)
-        assertNotNull(codec.plan(wire("""{"ui_sort_mode":"${"😀".repeat(32769)}"}""")).error)
+        assertNotNull(codec.plan(wire("""{"ui_theme":"${"😀".repeat(32769)}"}""")).error)
         assertNull(codec.plan(wire("""{"ui_inactivity_lock_seconds":-2147483648}""")).error)
         assertNull(codec.plan(wire("""{"ui_inactivity_lock_seconds":2147483647}""")).error)
     }

@@ -105,18 +105,6 @@ class VaultPreferenceSurfacesTest {
         assertEquals(empty.interactiveRows, preview.interactiveRows)
     }
 
-    @Test fun tokenUsageNoticeRendersBothCheckboxStatesWithoutRetainingState() {
-        for (checked in listOf(true, false, true)) {
-            val state = screens.tokenUsageNotice(checked)
-            assertEquals("OK", state.confirmLabel)
-            assertEquals("OK", state.dismissLabel)
-            assertTrue(state.showConfirm)
-            assertEquals(checked, state.interactiveRows.single().checked)
-            assertEquals(checked.toString(), state.interactiveRows.single().value)
-            assertTrue(state.message.contains("revealing or copying"))
-        }
-    }
-
     @Test fun searchFieldsUsesCanonicalIdentifiersAndOnlyMarksKnownSelections() {
         val state = screens.searchFields(listOf("ISSUER", "TAGS", "unknown"))
         assertEquals(listOf("choice:LABEL", "choice:ISSUER"), state.interactiveRows.map { it.key })
@@ -131,14 +119,4 @@ class VaultPreferenceSurfacesTest {
         assertTrue(screens.searchSelection("tags").isEmpty())
     }
 
-    @Test fun sortingOffersEveryModeInStableOrderAndMarksOnlyTheCurrentMode() {
-        val expected = listOf("UNSORTED", "ISSUER", "LABEL", "LAST_USED", "MOST_USED")
-        for (selected in expected + "unknown") {
-            val state = screens.sortEntries(selected)
-            assertEquals(expected.map { "sort:$it" }, state.interactiveRows.map { it.key })
-            assertEquals(if (selected == "unknown") 0 else 1, state.interactiveRows.count { it.title.startsWith("✓ ") })
-            assertFalse(state.showConfirm)
-            assertEquals("Close", state.dismissLabel)
-        }
-    }
 }

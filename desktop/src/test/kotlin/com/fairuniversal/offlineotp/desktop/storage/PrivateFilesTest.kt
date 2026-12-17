@@ -98,8 +98,8 @@ class PrivateFilesTest {
     fun settingsWritesAreOwnerOnly() {
         assumeTrue(posixSupported())
         val file = File(newDirectory(), DesktopStorage.SETTINGS_FILE)
-        DesktopSettings(file).putString("ui_sort_mode", "ISSUER")
-        assertEquals("ISSUER", DesktopSettings(file).getString("ui_sort_mode", ""))
+        DesktopSettings(file).putString("ui_language", "sv")
+        assertEquals("sv", DesktopSettings(file).getString("ui_language", ""))
         assertEquals("rw-------", modes(file))
     }
 

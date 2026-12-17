@@ -5,25 +5,20 @@ import com.fairuniversal.offlineotp.domain.EntryListRow
 import com.fairuniversal.offlineotp.domain.EntryListSelection
 import com.fairuniversal.offlineotp.domain.EntryMetadata
 import com.fairuniversal.offlineotp.domain.EntryTextPolicy
-import java.text.Collator
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SharedEntryListTest {
-    // The shipping collator, not a locale-pinned stand-in: pinning `Locale.ROOT` here asserted an
-    // order the desktop never ran. `theShippingOrderIsAccentBlindAndLocaleAware` states the intent.
-    private val primary = TextCollation.primary()
-    private val policy = EntryListPolicy(object : EntryTextPolicy {
-        override fun contains(haystack: String, needle: String) = haystack.contains(needle, ignoreCase = true)
-        override fun comparePrimary(first: String, second: String) = primary.compare(first, second)
-    })
+    // The shipping text policy, not a stand-in: the vault has one rule left (a case-blind substring
+    // test) and the suite asserts the rule the desktop and the phone actually run.
+    private val policy = EntryListPolicy(TextCollation.entryTextPolicy())
     private fun row(kind: String = "TOTP", label: String = "alice", issuer: String = "Issuer", used: Long = 0, frequency: Long = 0, hidden: String = "") =
         EntryListRow(kind, EntryMetadata(issuer, label, hidden, used, frequency, false))
-    private fun query(category: String? = null, text: String = "", sort: String = "UNSORTED", includes: List<String> = listOf("LABEL", "ISSUER")) =
-        EntryListSelection(category, text, includes, sort)
+    private fun query(category: String? = null, text: String = "", includes: List<String> = listOf("LABEL", "ISSUER")) =
+        EntryListSelection(category, text, includes)
     @Test fun searchAppliesCategoryAndIncludesHiddenLabels() {
         val rows = listOf(row(), row("NOTE", label = "ALICE"), row(label = "bob", hidden = "alice-secret"))
         assertEquals(listOf(0, 1, 2), policy.visibleIndices(rows, query(text = "ALICE")))
@@ -32,38 +27,46 @@ class SharedEntryListTest {
         assertEquals(listOf(2), policy.visibleIndices(rows, query(text = "secret", includes = listOf("LABEL"))))
     }
 
-    @Test fun orderingIsStableUsesExactLongsAndNeverRenumbersSourceIndices() {
+    @Test fun theStoredOrderIsTheOnlyOrder() {
+        // Nothing sorts: usage counts and the alphabet never move a row, whatever its neighbours say.
         val rows = listOf(row(label = "Ápple", used = Long.MIN_VALUE, frequency = Long.MAX_VALUE), row("NOTE", "ignored"),
             row(label = "apple", used = Long.MAX_VALUE, frequency = Long.MIN_VALUE), row(label = "banana", used = Long.MAX_VALUE))
-        assertEquals(listOf(0, 2, 3), policy.visibleIndices(rows, query("OTP", sort = "LABEL")))
-        assertEquals(listOf(2, 3, 0), policy.visibleIndices(rows, query("OTP", sort = "LAST_USED")))
-        assertEquals(listOf(0, 3, 2), policy.visibleIndices(rows, query("OTP", sort = "MOST_USED")))
         assertEquals(listOf(0, 2, 3), policy.visibleIndices(rows, query("OTP")))
-        assertEquals(listOf(0, 2, 3), policy.visibleIndices(rows, query("OTP", sort = "ISSUER")))
+        assertEquals(listOf(2, 0, 3), policy.visibleIndices(rows, query("OTP", text = "")))
     }
 
-    @Test fun theShippingOrderIsAccentBlindAndLocaleAware() {
-        // Case and accents do not reorder a vault; a stable sort keeps the source order instead.
-        assertEquals(0, primary.compare("apple", "APPLE"))
-        assertEquals(0, primary.compare("apple", "Ápple"))
-        // Where a letter sorts is the device's answer — Swedish reads å after z, German sorts ä with a
-        // — so the shipping helper must be the device's collator and not a pinned one. This asserts
-        // that identity without asserting which language the machine running the suite speaks: the
-        // JDK's own locale data, not this test, decides the answer.
-        val device = Collator.getInstance().apply { strength = Collator.PRIMARY }
-        assertEquals(device.compare("Åsa", "Zebra"), primary.compare("Åsa", "Zebra"))
-        assertEquals(device.compare("Äpfel", "Brot"), primary.compare("Äpfel", "Brot"))
-        // …and the accent-blind half is not a locale's opinion at all.
-        assertEquals(0, device.compare("Åsa", "Asa"))
-        assertEquals(0, device.compare("Äpfel", "Apfel"))
+    @Test fun aMoveIsTheOnlyWayAStoredOrderChanges() {
+        val rows = listOf(row(label = "a"), row(label = "b"), row(label = "c"))
+        // Down one slot, then up one slot: a permutation of the source indices, never a re-sort.
+        assertEquals(listOf(1, 0, 2), policy.reorderedIndices(rows, query(), origin = 0, destination = 1))
+        assertEquals(listOf(1, 2, 0), policy.reorderedIndices(rows, query(), origin = 0, destination = 2))
+        assertEquals(listOf(0, 2, 1), policy.reorderedIndices(rows, query(), origin = 2, destination = 1))
+        // A move that would land outside the list, or on its own slot, is refused.
+        assertNull(policy.reorderedIndices(rows, query(), origin = 0, destination = 3))
+        assertNull(policy.reorderedIndices(rows, query(), origin = 1, destination = 1))
+        // A hidden category keeps its exact positions while the visible slots move.
+        val mixed = listOf(row(label = "a"), row("NOTE", "note"), row(label = "b"))
+        assertEquals(listOf(2, 1, 0), policy.reorderedIndices(mixed, query("OTP"), origin = 0, destination = 1))
+    }
+
+    @Test fun theSearchIsCaseBlindAndLocaleIndependent() {
+        // The shipping primitive, not a copy: `ignoreCase` is the same rule on both JVM clients, and
+        // nothing here reads the device's language (which used to decide an order nobody kept).
+        val text = TextCollation.entryTextPolicy()
+        assertTrue(text.contains("Ápple", "ápple"))
+        assertTrue(text.contains("İstanbul", "istanbul"))
+        assertTrue(text.contains("Ａpple", "apple"))
+        assertFalse(text.contains("alice", "bob"))
     }
 
     @Test fun categoriesAndDragEligibilityRemainCapabilityIndependent() {
         assertEquals(listOf("OTP", "NOTES", "SSH_KEYS", "PASSWORDS", "PASSWORDS", "EMAILS", "OTP"),
             listOf("HOTP", "NOTE", "SSH_KEY", "PASSWORD", "PASSWORD_ARCHIVE", "EMAIL", "future").map { policy.category(it) })
         assertTrue(policy.canReorder(query("OTP")))
+        // Whitespace is not a search, so it does not take the move away.
         assertTrue(policy.canReorder(query(text = " \t\n")))
-        assertFalse(policy.canReorder(query(sort = "LABEL")))
+        // A real query does: the row's neighbours on screen would not be its neighbours in the vault.
+        assertFalse(policy.canReorder(query(text = "ali")))
         assertEquals("EntryListSelection(redacted)", query(text = "private").toString())
         assertEquals("EntryListRow(redacted)", row(label = "private").toString())
         assertEquals(emptyList<Int>(), policy.visibleIndices(emptyList(), query()))

@@ -157,7 +157,7 @@ class EntryListTest {
         val list = populatedList()
 
         fun labels(constraint: String, includes: List<Constants.SearchIncludes>): List<String> =
-            list.getFilteredEntries(constraint, includes, Constants.SortMode.UNSORTED)
+            list.getFilteredEntries(constraint, includes)
                 .map { it.getLabel() }
 
         assertEquals(listOf("github"), labels("GitH", listOf(Constants.SearchIncludes.LABEL)))
@@ -180,7 +180,7 @@ class EntryListTest {
             list.addEntry(entry("Instagram", "Istanbul"))
 
             fun labels(constraint: String, includes: List<Constants.SearchIncludes>): List<String> =
-                list.getFilteredEntries(constraint, includes, Constants.SortMode.UNSORTED)
+                list.getFilteredEntries(constraint, includes)
                     .map { it.getLabel() }
 
             assertEquals(listOf("Instagram"), labels("instagram", listOf(Constants.SearchIncludes.LABEL)))
@@ -195,7 +195,9 @@ class EntryListTest {
 
 
     @Test
-    fun sortingUsesTheSelectedMode() {
+    fun theStoredOrderIsTheOnlyOrder() {
+        // Nothing reorders a vault any more: usage stamps and labels do not move a row, and the list
+        // hands back what it holds. The user's own moves are the only ordering the vault has.
         val list = EntryList()
         val zeta = entry("zeta", "Zeta").apply { setLastUsed(30); setUsedFrequency(1) }
         val alpha = entry("alpha", "Alpha").apply { setLastUsed(10); setUsedFrequency(5) }
@@ -204,15 +206,9 @@ class EntryListTest {
         list.addEntry(alpha)
         list.addEntry(mid)
 
-        fun labels(mode: Constants.SortMode): List<String> =
-            list.getEntriesSorted(mode).map { it.getLabel() }
-
-        assertEquals(listOf("zeta", "alpha", "mid"), labels(Constants.SortMode.UNSORTED))
-        assertEquals(listOf("alpha", "mid", "zeta"), labels(Constants.SortMode.LABEL))
-        assertEquals(listOf("alpha", "mid", "zeta"), labels(Constants.SortMode.ISSUER))
-        // The usage sorts are descending: most recent / most used first.
-        assertEquals(listOf("zeta", "mid", "alpha"), labels(Constants.SortMode.LAST_USED))
-        assertEquals(listOf("alpha", "mid", "zeta"), labels(Constants.SortMode.MOST_USED))
+        assertEquals(listOf("zeta", "alpha", "mid"), list.getFilteredEntries(null, emptyList()).map { it.getLabel() })
+        list.swapEntries(0, 2)
+        assertEquals(listOf("mid", "alpha", "zeta"), list.getEntries().map { it.getLabel() })
     }
 
     @Test

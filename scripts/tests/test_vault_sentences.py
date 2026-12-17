@@ -139,18 +139,24 @@ class VaultSentencesTest(unittest.TestCase):
                          resource, re.S).group(1)
         self.assertEqual(value, face,
                          "the phone's wrong-password toast and the shared sentence must be the same words")
-        for path in ("ios/App/Sources/BiometricUnlock.swift",
-                     "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultFailureStrings.kt",
+        for path in ("ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultFailureStrings.kt",
                      "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BiometricKeyStore.kt"):
             self.assertIn("authenticationFailed", source(ROOT / path),
                           f"{path} went back to spelling its own copy")
-        # The Apple host reads it through the shared instance; the Kotlin hosts through the property.
-        self.assertIn("VaultSentences.shared.controllerStrings().authenticationFailed",
+        # The retry policy is the one place that names the sentence for an unlock page, so the Apple
+        # host reads it from there instead of reaching into the catalogue itself.
+        self.assertIn("strings.controller.authenticationFailed",
+                      source(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/UnlockRetryPolicy.kt"))
+        # The Apple host reads it through the shared retry policy, which owns the sentence and the
+        # decision; the Kotlin hosts read the catalogue property directly.
+        self.assertIn("UnlockRetryPolicy.companion.shared.wrongPasswordMessage()",
                       source(ROOT / "ios/App/Sources/BiometricUnlock.swift"))
         desktop_dir = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose"
         desktop = "\n".join(source(p) for p in sorted(desktop_dir.glob("*.kt")))
-        self.assertIn("VaultFailureStrings().unlock(failure.toPresentationFailure())", desktop)
-        self.assertIn("VaultController.Failure.AUTHENTICATION_FAILED -> VaultOpenFailureKind.AUTHENTICATION_FAILED", desktop)
+        # The desktop asks the same shared policy for the sentence, so a wrong password is described
+        # as a retryable attempt on every build rather than only on the two that kept the page.
+        self.assertIn("UnlockRetryPolicy.shared.message(failure.toUnlockFailure())", desktop)
+        self.assertIn("VaultController.Failure.AUTHENTICATION_FAILED -> UnlockFailureKind.WRONG_PASSWORD", desktop)
         failure = source(CONTRACT / "VaultFailureStrings.kt")
         self.assertIn("VaultOpenFailureKind.AUTHENTICATION_FAILED -> controller.authenticationFailed", failure)
         self.assertIn("val controller: VaultControllerStrings = VaultSentences.controller", failure)

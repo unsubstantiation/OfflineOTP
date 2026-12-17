@@ -27,10 +27,6 @@
     <string name="menu_main_backup">النسخ الإحتياطي</string>
     <string name="menu_main_search">بحث</string>
     <string name="menu_main_settings">إعدادات</string>
-    <string name="menu_main_sort">ترتيب</string>
-    <string name="menu_sort_none">بدون ترتيب</string>
-    <string name="menu_sort_last_used">آخر استخدام</string>
-    <string name="menu_sort_most_used">الأكثر استخداما</string>
     <string name="menu_popup_edit">تعديل</string>
     <string name="menu_popup_change_image">تغيير الصورة</string>
     <string name="menu_popup_remove">حذف</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">مصادقة</string>
     <string name="dialog_title_remove">حذف</string>
     <string name="dialog_title_counter">عداد</string>
-    <string name="dialog_title_used_tokens">استخدام الرموز</string>
     <string name="dialog_title_qr_code">رمز QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatic time</string>
     <string name="dialog_msg_auth">الرجاء إدخال بيانات الإعتماد الخاصة بجهازك لتشغيل التطبيق.</string>
     <string name="dialog_msg_confirm_delete">هل أنت متأكد من أنك تريد إزالة الحساب «%1$s»؟</string>
-    <string name="dialog_msg_used_tokens">سوف يتتبع OfflineOTP استخدام الرموز المميزة الخاصة بك (باستخدام خاصية \"اضغط
-        للكشف\" أو نسخ إلى الحافظة) لتتمكن من فرزها بواسطة \"الأكثر استخداما\" أو
-        \"آخر مستخدم\".\n\nلن تظهر هذه الرسالة مرة أخرى.</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
         one-time-passwords (TOTP).</string>

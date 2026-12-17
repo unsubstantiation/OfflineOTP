@@ -7,15 +7,21 @@ value instead of starting a second one beside it — one screen, one value.
 
 Two details this records:
 
-* the first four members keep their order and defaults, because the `:ui` adapter builds the value positionally
-  (`UnlockStrings(strings.appTitle, …)`); appending keeps that call valid;
+* the first four members keep their order and defaults, because other hosts build the value positionally
+  (`UnlockStrings("native title", …)` in the sandbox checks); appending keeps those calls meaning what they meant;
 * `quickUnlockLabel` was `String = "Unlock with security key"` — an English default in a parameter list, which
   neither census table can see. It is now `String? = null` and the screen falls back to `strings.quickUnlock`.
 
 Android renders this screen too, since the bare column it used to draw (`SharedAuthenticationScreen`) was
-deleted. Its words still come from its own translated resources — `AuthenticationComposeView` supplies
-`appTitle`, `unlockAction` and `unlocking` from the activity's strings — so this value gains no Android-only
+deleted. Its words still come from its own translated resources — `AuthenticationComposeView` supplies the
+title, `unlockAction` and `unlocking` from the activity's strings — so this value gains no Android-only
 member and the screen still holds no literal of its own.
+
+The heading and the line under it were the last host-shaped words on this screen: the phone passed its
+activity title (`auth_activity_title`, "Authenticate") and a message, the desktop passed the vault screen's
+app title and no message, and the iPhone passed neither. The value's first member is now that heading — the
+same words the phone has always used — and the message is a member rather than a host extra, so all three
+hosts show the same lock screen.
 
 What this does not prove: no desktop window, no iOS build, no device. The iOS host passes `quickUnlockLabel
 ?: ""`, i.e. a host that supplies no label still gets an empty button caption rather than this value's default;
@@ -23,6 +29,7 @@ that behaviour is unchanged here and left for the iOS host to decide.
 """
 import re
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,6 +39,7 @@ SCREEN = UNLOCK / "SharedUnlockScreen.kt"
 ADAPTER = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt"
 IOS = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockViewController.kt"
 DESKTOP = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
+AUTH_RESOURCES = ROOT / "app/src/main/res/values/strings_auth.xml"
 
 VISIBLE = re.compile(r'Text\(\s*(?:text\s*=\s*)?(?:if \([^)]*\) [^"]*"[^"]*" )?"[^"]*"', re.S)
 PROSE = re.compile(r'(?<![=:>] )"[A-Z][^"]{4,}"')
@@ -45,8 +53,20 @@ def field_names():
 
 class UnlockStringsTest(unittest.TestCase):
     def test_the_value_keeps_the_original_four_members_first(self):
-        self.assertEqual(["appTitle", "passwordLabel", "unlockAction", "unlocking"],
+        # The first member was `appTitle`, but it always held the screen's heading — the phone passed
+        # `auth_activity_title` ("Authenticate") through it — so it is named for what it is.
+        self.assertEqual(["title", "passwordLabel", "unlockAction", "unlocking"],
                          field_names()[:4])
+        self.assertEqual("message", field_names()[-1], "the heading's line is declared last")
+
+    def test_the_heading_and_its_line_are_the_phones_shipped_english(self):
+        # The desktop and the iPhone do not translate these two, so the default has to be the phone's own
+        # words: `auth_activity_title` and `auth_msg_authenticate` from its English resources.
+        resources = {node.get("name"): (node.text or "")
+                     for node in ET.parse(AUTH_RESOURCES).getroot()}
+        source = STRINGS.read_text(encoding="utf-8")
+        self.assertIn('title: String = "%s"' % resources["auth_activity_title"], source)
+        self.assertIn('message: String = "%s"' % resources["auth_msg_authenticate"], source)
 
     def test_the_screen_has_no_string_literal_text(self):
         text = SCREEN.read_text(encoding="utf-8")
@@ -66,11 +86,14 @@ class UnlockStringsTest(unittest.TestCase):
         self.assertIn("quickUnlockLabel: String? = null", text)
         self.assertIn("quickUnlockLabel ?: strings.quickUnlock", text)
 
-    def test_the_adapter_still_builds_the_value_positionally(self):
-        """Appending members must not renumber the first four; this is the call that would notice."""
+    def test_the_adapter_leaves_the_heading_and_its_line_to_the_value(self):
+        """The one JVM projection passes the three words it owns; the heading and message are shared."""
         adapter = ADAPTER.read_text(encoding="utf-8")
-        self.assertIn("UnlockStrings(strings.appTitle, strings.passwordLabel, strings.unlockAction, "
-                      "strings.unlocking)", adapter)
+        self.assertIn("UnlockStrings(passwordLabel = strings.passwordLabel, unlockAction = strings.unlockAction,",
+                      adapter)
+        self.assertIn("unlocking = strings.unlocking),", adapter)
+        # The app title is not the unlock heading, so it must not be passed as one.
+        self.assertNotIn("strings.appTitle", adapter)
         # The desktop no longer passes `VaultStrings.English` literally: the unlock frame gets
         # `DesktopStrings.vault`, which is `VaultStrings.English.copy(...)` — same field order,
         # one field reworded from the OS-language catalogue. The adapter's positional
@@ -85,8 +108,10 @@ class UnlockStringsTest(unittest.TestCase):
         android = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/"
                    "ComposeDialogViews.kt").read_text(encoding="utf-8")
         seam = android.split("class AuthenticationComposeView(", 1)[1].split("\n}", 1)[0]
-        self.assertIn("UnlockStrings(\n                    appTitle = title, unlockAction = unlockLabel, "
-                      "unlocking = busyLabel)", seam)
+        # The phone's heading and its line travel with the words, so a host override of its own is
+        # unnecessary; `message` used to be a separate surface argument that the desktop never passed.
+        self.assertIn("UnlockStrings(\n                    title = title, message = message, "
+                      "unlockAction = unlockLabel, unlocking = busyLabel)", seam)
         self.assertIn("credentialInput = {", seam)
         # No literal caption, and no password parameter: the field stays the host's.
         self.assertNotRegex(seam, r'UnlockStrings\([^)]*"')

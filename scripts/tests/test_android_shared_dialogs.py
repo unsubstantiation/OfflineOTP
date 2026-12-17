@@ -132,7 +132,6 @@ class AndroidSharedDialogTest(unittest.TestCase):
             "emailExportSelectionDialog?.dismiss()",
             "thunderbirdExportSelectionDialog?.dismiss()",
             "passwordExportPrompt?.dismiss()",
-            "usedTokensPrompt?.dismiss()",
             "uriImportPrompt?.dismiss()",
         ):
             self.assertIn(dismiss, main)

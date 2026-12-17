@@ -532,7 +532,7 @@ class PortableSurfaceNavigationTest {
         assertTrue(navigation.cleanup("", true).cancelRestore)
         navigation.open("automaticBackup", 1)
         assertFalse(navigation.cleanup("automaticBackup", false).clearBackupSecrets)
-        assertTrue(navigation.cleanup("sort", false).clearBackupSecrets)
+        assertTrue(navigation.cleanup("cardLayout", false).clearBackupSecrets)
         assertTrue(navigation.cleanup("", true).clearBackupSecrets)
         // Preparing effects must not publish the destination before host cleanup completes.
         assertEquals("automaticBackup", navigation.key)
@@ -543,7 +543,7 @@ class PortableSurfaceNavigationTest {
         for (key in listOf("hardwareOath", "hardwareEnroll", "hardwareRemove", "hardwareSeedCopy")) {
             navigation.open(key, 1)
             assertFalse(navigation.cleanup(key, false).cancelHardware)
-            assertTrue(navigation.cleanup("sort", false).cancelHardware)
+            assertTrue(navigation.cleanup("cardLayout", false).cancelHardware)
             assertTrue(navigation.cleanup("", true).cancelHardware)
             assertTrue(navigation.cleanup(if (key == "hardwareOath") "hardwareEnroll" else "hardwareOath", false).cancelHardware)
         }
@@ -597,7 +597,7 @@ class PortableSurfaceNavigationTest {
 
     @Test fun ordinaryAndClosedSurfacesDoNotRequestUnrelatedCleanup() {
         val navigation = PortableSurfaceNavigation()
-        for (key in listOf("", "sort", "editor", "unknown-future-form")) {
+        for (key in listOf("", "cardLayout", "editor", "unknown-future-form")) {
             navigation.open(key, 1)
             val cleanup = navigation.cleanup("", true)
             assertFalse(cleanup.cancelRestore)

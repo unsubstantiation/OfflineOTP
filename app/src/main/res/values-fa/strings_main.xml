@@ -27,10 +27,6 @@
     <string name="menu_main_backup">پشتیبان‌گیری</string>
     <string name="menu_main_search">جستجو</string>
     <string name="menu_main_settings">تنظیمات</string>
-    <string name="menu_main_sort">مرتب‌سازی</string>
-    <string name="menu_sort_none">نامرتب</string>
-    <string name="menu_sort_last_used">آخرین بار استفاده</string>
-    <string name="menu_sort_most_used">پر استفاده‌ترین</string>
     <string name="menu_popup_edit">ویرایش</string>
     <string name="menu_popup_change_image">تغییر تصویر</string>
     <string name="menu_popup_remove">حذف</string>
@@ -62,16 +58,11 @@
     <string name="dialog_title_auth">احراز هویت</string>
     <string name="dialog_title_remove">حذف</string>
     <string name="dialog_title_counter">شمارنده</string>
-    <string name="dialog_title_used_tokens">کاربرد توکن</string>
     <string name="dialog_title_qr_code">کد QR</string>
     <string name="dialog_title_pin">پین</string>
     <string name="dialog_title_auto_time">زمان خودکار</string>
     <string name="dialog_msg_auth">برای شروع OfflineOTP لطفا اعتبارنامه دستگاه خود را وارد کنید.</string>
     <string name="dialog_msg_confirm_delete">آیا مطمئن هستید که می‌خواهید حساب «%1$s» را حذف کنید؟</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP اینکه چه زمانی شما از توکن هایتان استفاده میکنید را ردیابی خواهد کرد
-(با استفاده از ویژگی \"tap
-        to reveal\" یا کپی به کلیپ بورد) تا بتواند آنان را به ترتیب \"بیشتر استفاده شده\" یا
-        \"آخرین استفاده\" مرتب کند.\n\n این پیام هرگز دوباره نمایش داده نخواهد شد.</string>
     <string name="dialog_msg_auto_time">لطفا گزینه <b>تاریخ و زمان</b> خودکار را فعال کنید تا از تولید درست رمز عبور یکبار مصرف بر پایه زمان (TOTP) مطمئن باشید.</string>
     <string name="dialog_hint_dont_show_again">این پیغام دوباره نشان داده نشود.</string>
     <string name="yes">بله</string>

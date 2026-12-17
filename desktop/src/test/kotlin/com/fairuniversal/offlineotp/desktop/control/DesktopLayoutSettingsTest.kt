@@ -165,23 +165,25 @@ class DesktopLayoutSettingsTest {
                 )
             )
             val settings = DesktopLayoutSettings.from(state, controller)
-            assertTrue(controller.savedShowIndividualTimeouts())
+            // The fresh desktop vault is the shared table now: no per-card countdown, the phone's
+            // 18 sp label, and a single tap that does nothing until the user picks otherwise.
+            assertFalse(controller.savedShowIndividualTimeouts())
             assertEquals(com.fairuniversal.offlineotp.Utilities.Constants.LabelDisplay.TRUNCATE, controller.savedLabelDisplay())
             assertTrue(controller.savedShowThumbnails())
-            assertEquals(0, controller.savedLabelSizeSp())
+            assertEquals(18, controller.savedLabelSizeSp())
             assertTrue(controller.savedHighlightToken())
-            assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL, controller.savedTapSingle())
-            assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING, controller.savedTapDouble())
+            assertEquals(PortableTapMode.NOTHING, controller.savedTapSingle())
+            assertEquals(PortableTapMode.NOTHING, controller.savedTapDouble())
             assertFalse(controller.trySaveLabelSizeSp(99))
             settings.open()
             val req = settings.pending!!
-            assertTrue(req.displaySelection.showIndividualCountdowns)
+            assertFalse(req.displaySelection.showIndividualCountdowns)
             assertEquals(PortableLabelDisplay.TRUNCATE, req.displaySelection.labelDisplay)
             assertTrue(req.displaySelection.showThumbnails)
-            assertEquals(0, req.displaySelection.labelSizeSp)
+            assertEquals(18, req.displaySelection.labelSizeSp)
             assertTrue(req.displaySelection.highlightExpiringTokens)
-            assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL, req.displaySelection.tapSingle)
-            assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING, req.displaySelection.tapDouble)
+            assertEquals(PortableTapMode.NOTHING, req.displaySelection.tapSingle)
+            assertEquals(PortableTapMode.NOTHING, req.displaySelection.tapDouble)
             var appliedPrev = true
             var appliedGroup: Int? = 99
             var appliedIndividual = true
@@ -189,8 +191,8 @@ class DesktopLayoutSettingsTest {
             var appliedThumbs = true
             var appliedSize = 0
             var appliedHighlight = true
-            var appliedSingle = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL
-            var appliedDouble = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING
+            var appliedSingle = PortableTapMode.NOTHING
+            var appliedDouble = PortableTapMode.NOTHING
             assertTrue(
                 settings.submit(req, req.displaySelection.copy(
                     layout = PortableCardLayout.FULL, hideIssuer = true, showPreviousToken = false,

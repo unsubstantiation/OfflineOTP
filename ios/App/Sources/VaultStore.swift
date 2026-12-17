@@ -64,7 +64,6 @@ public final class VaultStore: ObservableObject {
     @Published public var category: EntryCategory = .otp
     /// The live search. It survives a tab, tag or sort change, as it does on both other clients.
     @Published public var query: String = ""
-    @Published public private(set) var sortMode: SortMode = .unsorted
 
     /// The fields the search covers (`LABEL`, `ISSUER`), persisted under `ui_search_includes`.
     @Published public private(set) var searchIncludes: Set<SearchInclude> = Set(SearchInclude.allCases)
@@ -76,7 +75,7 @@ public final class VaultStore: ObservableObject {
     /// the vault, never inside `secrets.dat`.
     @Published public private(set) var biometricUnlockEnabled = false
 
-    /// The client preference key, next to `ui_sort_mode` in the settings file.
+    /// The client preference key, next to `ui_card_layout` in the settings file.
     public static let biometricSettingKey = "biometric_unlock"
     /// The portable-preferences port over this vault's plist, the peer of Android's
     /// `AndroidPreferencesPort` and the desktop's `DesktopPreferencesPort`.
@@ -175,7 +174,6 @@ public final class VaultStore: ObservableObject {
     public static let backupAppendDateTimeSettingKey = "ui_backup_append_date_time"
     public static let splitGroupSizeSettingKey = "ui_split_group_size"
     public static let searchIncludesSettingKey = "ui_search_includes"
-    public static let usedTokensShownSettingKey = "ui_used_tokens_shown"
     public static let themeSettingKey = "ui_theme"
     /// "Black when the system is dark", paired with `ui_theme = system` — the sibling the desktop and
     /// the preferences interchange carry. The iPhone honors it (it draws no control of its own).
@@ -203,7 +201,6 @@ public final class VaultStore: ObservableObject {
     @Published public private(set) var relockOnBackground = false
     @Published public private(set) var backupAppendDateTime = true
     @Published public private(set) var tokenGroupSize = 3
-    @Published public private(set) var usedTokensDialogShown = false
     @Published public private(set) var theme = "system"
     @Published public private(set) var themeBlackAuto = false
 
@@ -284,9 +281,6 @@ public final class VaultStore: ObservableObject {
         self.protocolPolicy = SharedVaultProtocolAdapter()
         self.vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: documents, vaultFile: vaultFile, backupFile: backupFile, settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())
         self.hasVault = vault.isInitialized
-        // A client preference, not vault data: it is written beside the vault, under the same key the
-        // desktop client uses, and an unreadable value falls back to the vault order.
-        self.sortMode = SortMode.stored(settings.string(SortMode.settingsKey))
         self.inactivityLockSeconds = VaultStore.storedInactivityLockSeconds(
             settings.integer(VaultStore.inactivitySettingKey))
         self.cardLayout = VaultStore.storedCardLayout(settings.string(VaultStore.cardLayoutSettingKey))
@@ -318,7 +312,6 @@ public final class VaultStore: ObservableObject {
             settings.integer(VaultStore.splitGroupSizeSettingKey))
         self.searchIncludes = VaultStore.storedSearchIncludes(
             settings.string(VaultStore.searchIncludesSettingKey))
-        self.usedTokensDialogShown = settings.string(VaultStore.usedTokensShownSettingKey) == "true"
         // Both are read before the first unlock: the lock screen has to know whether to offer the
         // quick unlock.
         self.biometricUnlockEnabled =
@@ -344,6 +337,9 @@ public final class VaultStore: ObservableObject {
             let unlocked = try vault.open(password: password)
             guard adoptUnlocked(unlocked, expected: expected) else { return }
         } catch VaultOpenError.authenticationFailed {
+            // A wrong password is another attempt, not a verdict: the shared rule keeps this page up
+            // with the field cleared and the shared sentence under it. Nothing is closed here — the
+            // desktop and Android read the same rule (`UnlockRetryPolicy` in `:ui-contract`).
             message = BiometricWording.wrongPassword
         } catch VaultOpenError.missing {
             hasVault = false
@@ -435,7 +431,7 @@ public final class VaultStore: ObservableObject {
     }
 
     /// Forgets the key and the entries; the files stay where they are. The tab, search and order are
-    /// left as they were, so unlocking again shows what was on screen (Android keeps its sort
+    /// left as they were, so unlocking again shows what was on screen (Android keeps its tab
     /// setting across a lock too).
     public func lock() {
         sessionVisibility.removeAll()
@@ -532,6 +528,9 @@ public final class VaultStore: ObservableObject {
             case .failure(let error):
                 _ = self.biometricAttempt.complete(ticket: ticket, generation: Int64(self.generation), permitted: true, authenticated: false)
                 if error == .missing { self.disableBiometricUnlock(announcing: false) }
+                // A failed, cancelled or locked-out prompt is retryable on the shared rule: this page
+                // stays, the stored key stays unless it no longer fits, and the sentence is the only
+                // thing that changes. The host has nothing to close here by design.
                 self.message = error.message
             }
         }
@@ -598,12 +597,11 @@ public final class VaultStore: ObservableObject {
         armInactivity()
     }
 
-    /// Re-reads the delay, sort mode and display preferences from the store, for a setting a
-    /// preferences import just replaced underneath the UI.
+    /// Re-reads the delay and display preferences from the store, for a setting a preferences
+    /// import just replaced underneath the UI.
     public func reloadInactivityLock() {
         inactivityLockSeconds = VaultStore.storedInactivityLockSeconds(
             settings.integer(VaultStore.inactivitySettingKey))
-        sortMode = SortMode.stored(settings.string(SortMode.settingsKey))
         cardLayout = VaultStore.storedCardLayout(settings.string(VaultStore.cardLayoutSettingKey))
         labelDisplay = VaultStore.storedLabelDisplay(settings.string(VaultStore.labelDisplaySettingKey))
         labelSizeSp = VaultStore.storedLabelSizeSp(settings.integer(VaultStore.labelSizeSpSettingKey))
@@ -633,7 +631,6 @@ public final class VaultStore: ObservableObject {
             settings.integer(VaultStore.splitGroupSizeSettingKey))
         searchIncludes = VaultStore.storedSearchIncludes(
             settings.string(VaultStore.searchIncludesSettingKey))
-        usedTokensDialogShown = settings.string(VaultStore.usedTokensShownSettingKey) == "true"
         // A preferences import may have replaced `ui_theme` underneath us; re-apply it.
         theme = VaultStore.storedTheme(settings.string(VaultStore.themeSettingKey))
         themeBlackAuto = VaultStore.storedThemeBlackAuto(settings.string(VaultStore.themeBlackAutoSettingKey))
@@ -887,15 +884,6 @@ public final class VaultStore: ObservableObject {
         return !settings.consumePersistFailure()
     }
 
-    /// Persists whether the one-time token-usage sort notice has been shown (`ui_used_tokens_shown`).
-    @discardableResult
-    public func setUsedTokensDialogShown(_ shown: Bool) -> Bool {
-        _ = settings.consumePersistFailure()
-        usedTokensDialogShown = shown
-        settings.setString(VaultStore.usedTokensShownSettingKey, shown ? "true" : "false")
-        return !settings.consumePersistFailure()
-    }
-
     /// Persists explicit OTP digit grouping (`0` ungrouped, `2` pairs, `3` triplets).
     @discardableResult
     public func setTokenGroupSize(_ groupSize: Int) -> Bool {
@@ -998,10 +986,9 @@ public final class VaultStore: ObservableObject {
 
     // MARK: - The list
 
-    /// The query the current tab, search, tag filter and order make up.
+    /// The query the current tab, search and tag filter make up.
     public var listQuery: EntryListQuery {
-        EntryListQuery(category: category, text: query, includes: searchIncludes,
-                       sortMode: sortMode)
+        EntryListQuery(category: category, text: query, includes: searchIncludes)
     }
 
     /// Source-list indices of the entries on screen, in display order. Indices, not copies, because a
@@ -1010,7 +997,7 @@ public final class VaultStore: ObservableObject {
         SharedEntryListAdapter.visibleIndices(entries, query: listQuery)
     }
 
-    /// True when manual reordering is allowed (`UNSORTED`, no active search).
+    /// True when manual reordering is allowed — which, now that nothing sorts, means no active search.
     public var canReorder: Bool {
         SharedEntryListAdapter.canReorder(listQuery)
     }
@@ -1020,16 +1007,7 @@ public final class VaultStore: ObservableObject {
         SharedEntryListAdapter.count(entries, category: category)
     }
 
-    @discardableResult
-    public func setSortMode(_ mode: SortMode) -> Bool {
-        _ = settings.consumePersistFailure()
-        sortMode = mode
-        // A write failure only loses the preference; the order still applies to this session.
-        settings.setString(SortMode.settingsKey, mode.rawValue)
-        return !settings.consumePersistFailure()
-    }
-
-    /// Clears the search while preserving the selected category and order.
+    /// Clears the search while preserving the selected category.
     public func clearFilters() {
         query = ""
     }

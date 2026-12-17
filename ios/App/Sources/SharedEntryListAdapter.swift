@@ -3,22 +3,11 @@ import OfflineOTPKit
 import OfflineOTPPresentation
 
 /// Only Foundation text primitives remain native; Kotlin owns filtering, counts and ordering.
-/// The options and the locale are the shared collation intent in `EntryTextPolicy`'s documentation:
-/// accent-, case- and width-blind, in the device's language.
+/// The list no longer sorts — the user moves rows by hand — so the only rule left here is search:
+/// a case-blind substring test, the same one the phone and the desktop apply.
 private final class FoundationEntryText: NSObject, EntryTextPolicy {
     func contains(haystack: String, needle: String) -> Bool {
         haystack.range(of: needle, options: [.caseInsensitive], range: nil, locale: nil) != nil
-    }
-    func comparePrimary(first: String, second: String) -> Int32 {
-        // Case, accents and width do not reorder anything; the *device's* language decides where a
-        // letter sorts, which is what the phone and the desktop get from `Collator.getInstance()`.
-        // `locale: nil` folded the accents away and compared bytes, so `Åsa` sorted before `Zebra`
-        // here and after it on the other two builds.
-        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
-        return sign(first.compare(second, options: options, range: nil, locale: Locale.current))
-    }
-    private func sign(_ comparison: ComparisonResult) -> Int32 {
-        comparison == .orderedSame ? 0 : (comparison == .orderedAscending ? -1 : 1)
     }
 }
 
@@ -34,8 +23,7 @@ enum SharedEntryListAdapter {
     }
     private static func selection(_ query: EntryListQuery) -> EntryListSelection {
         EntryListSelection(category: query.category?.rawValue, text: query.text,
-            includes: query.includes.map { $0.rawValue },
-            sortMode: query.sortMode.rawValue)
+            includes: query.includes.map { $0.rawValue })
     }
     static func visibleIndices(_ entries: [Entry], query: EntryListQuery) -> [Int] {
         policy.visibleIndices(rows: rows(entries), selection: selection(query)).map { Int($0.intValue) }

@@ -37,10 +37,6 @@ object VaultWordingResolver {
                 cardLayoutTitle = t("settings_title_card_layout", pref.cardLayoutTitle),
                 cardLayout = t("settings_title_card_layout", pref.cardLayout),
                 hideIssuer = t("settings_title_hide_issuer", pref.hideIssuer),
-                sortTitle = t("menu_main_sort", pref.sortTitle),
-                sortUnsorted = t("menu_sort_none", pref.sortUnsorted),
-                sortLastUsed = t("menu_sort_last_used", pref.sortLastUsed),
-                sortMostUsed = t("menu_sort_most_used", pref.sortMostUsed)
             ),
             settings = settings.copy(
                 title = t("menu_main_settings", settings.title),

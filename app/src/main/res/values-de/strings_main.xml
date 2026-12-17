@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Backup</string>
     <string name="menu_main_search">Suche</string>
     <string name="menu_main_settings">Einstellungen</string>
-    <string name="menu_main_sort">Sortieren</string>
-    <string name="menu_sort_none">Unsortiert</string>
-    <string name="menu_sort_last_used">Zuletzt verwendet</string>
-    <string name="menu_sort_most_used">Am häufigsten verwendet</string>
     <string name="menu_popup_edit">Bearbeiten</string>
     <string name="menu_popup_change_image">Bild ändern</string>
     <string name="menu_popup_remove">Entfernen</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Authentifizieren</string>
     <string name="dialog_title_remove">Entfernen</string>
     <string name="dialog_title_counter">Zähler</string>
-    <string name="dialog_title_used_tokens">Token-Verwendung</string>
     <string name="dialog_title_qr_code">QR-Code</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatische Zeit</string>
     <string name="dialog_msg_auth">Bitte gib die Anmeldeinformationen deines Gerätes ein, um OfflineOTP zu starten.</string>
     <string name="dialog_msg_confirm_delete">Möchest du das Konto »%1$s« wirklich löschen?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP wird speichern, wie oft Sie Ihre Token verwenden (wenn Sie die Funktion \"Tippen
-        um anzuzeigen\" verwenden oder die sie in die Zwischenablage kopieren), um sie nach \"meistbenutzt\" oder
-        \"zuletzt verwendet\" zu sortieren.\n\nDiese Nachricht wird nicht wieder angezeigt.</string>
     <string name="dialog_msg_auto_time">Bitte aktivieren sie die Option <b>Automatische Datum &amp; Zeit</b> in Ihren Telefon <b>Einstellungen</b>, um die korrekte Generierung von Zeitbasierten Einmal Passwörtern (TOTP) zu gewärleisten.</string>
     <string name="dialog_hint_dont_show_again">Diese Nachricht nicht mehr anzeigen.</string>
     <string name="yes">Ja</string>

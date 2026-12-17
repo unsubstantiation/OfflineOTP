@@ -114,7 +114,9 @@ class BiometricWordingParityTest(unittest.TestCase):
             self.assertNotIn('"That password does not open this vault."', source,
                              f"{path.name} retyped the unlock-failure sentence")
         self.assertIn("enableQuickUnlockDetail", self.android)   # reads the operations catalogue
-        self.assertIn("VaultSentences.shared.controllerStrings().authenticationFailed", self.ios)
+        # The sentence comes from the shared retry policy now, which reads the same catalogue entry:
+        # one value states the words and the decision (a wrong password keeps the page).
+        self.assertIn("UnlockRetryPolicy.companion.shared.wrongPasswordMessage()", self.ios)
 
     def test_the_turn_off_confirmation_is_the_shared_catalogue_sentence(self):
         """`turnedOff` is `BiometricDisableText.COMPLETE`'s sentence now, not a host constant.

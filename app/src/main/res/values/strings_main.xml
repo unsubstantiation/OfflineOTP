@@ -62,11 +62,6 @@
     <string name="menu_main_search">Search</string>
     <string name="menu_main_search_fields">Search fields</string>
     <string name="menu_main_settings">Settings</string>
-    <string name="menu_main_sort">Sort</string>
-
-    <string name="menu_sort_none">Unsorted</string>
-    <string name="menu_sort_last_used">Last used</string>
-    <string name="menu_sort_most_used">Most used</string>
 
     <string name="menu_popup_edit">Edit</string>
     <string name="menu_popup_change_image">Change image</string>
@@ -130,7 +125,6 @@
     <string name="button_add_anyway">Add anyway</string>
     <string name="dialog_title_remove">Remove</string>
     <string name="dialog_title_counter">Counter</string>
-    <string name="dialog_title_used_tokens">Token usage</string>
     <string name="dialog_title_qr_code">QR code</string>
     <string name="dialog_title_pin">PIN</string>
 
@@ -138,8 +132,6 @@
 
     <string name="dialog_msg_auth">Enter your device credentials to start OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Are you sure you want to remove the account \"%1$s\"?</string>
-
-    <string name="dialog_msg_used_tokens">OfflineOTP records token usage (revealing or copying a token) so entries can be sorted by \"Most used\" or \"Last used\".\n\nThis message will not be shown again.</string>
 
     <string name="dialog_msg_auto_time">Turn on <b>Automatic date and time</b> in your phone\'s <b>Settings</b>\nso time-based codes stay correct.</string>
 

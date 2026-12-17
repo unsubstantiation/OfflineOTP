@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Kopia zapasowa</string>
     <string name="menu_main_search">Szukaj</string>
     <string name="menu_main_settings">Ustawienia</string>
-    <string name="menu_main_sort">Sortuj</string>
-    <string name="menu_sort_none">Nieposortowane</string>
-    <string name="menu_sort_last_used">Ostatnio używane</string>
-    <string name="menu_sort_most_used">Najczęściej używane</string>
     <string name="menu_popup_edit">Edycja</string>
     <string name="menu_popup_change_image">Zmień obraz</string>
     <string name="menu_popup_remove">Usuń</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Uwierzytelnianie</string>
     <string name="dialog_title_remove">Usuń</string>
     <string name="dialog_title_counter">Licznik</string>
-    <string name="dialog_title_used_tokens">Użycie tokenów</string>
     <string name="dialog_title_qr_code">Kod QR</string>
     <string name="dialog_title_pin">Kod PIN</string>
     <string name="dialog_title_auto_time">Automatyczny czas</string>
     <string name="dialog_msg_auth">Podaj swoje dane uwierzytelniające, aby uruchomić OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Czy na pewno chcesz usunąć konto „%1$s”?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP będzie śledzić, kiedy użyjesz swoich tokenów (używając funkcji
-        \"Kliknij, aby odkryć\" lub kopiując do schowka), aby móc je posortować według \"Najczęściej
-        używanych\" lub \"Ostatnio używanych\".\n\nTa wiadomość nie będzie ponownie wyświetlana.</string>
     <string name="dialog_msg_auto_time">Proszę włączyć opcję <b>Automatyczna data i czas</b> w
         <b>Ustawieniach</b> telefonu, aby zapewnić prawidłowe generowanie
         haseł jednorazowych (TOTP).</string>

@@ -28,7 +28,8 @@ class ConfirmationOwnershipTest(unittest.TestCase):
         for kind in FORMS:
             self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.' + kind + '(', android)
         portable = (COMMON / 'SharedPortableSurface.kt').read_text()
-        self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.Hideable(', portable)
+        # The one hideable surface this file used to route — the token-usage notice — was deleted
+        # with the sort menu that raised it, so it has nothing left to enter.
         # The search-field checklist reaches the same MultiChoice form through its one common
         # renderer; portable names the renderer, and the renderer names the confirmation request.
         self.assertIn('"searchIncludes" -> PreferenceChecklistSurfaceContent(', portable)

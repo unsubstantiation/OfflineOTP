@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Biztonsági mentés</string>
     <string name="menu_main_search">Keresés</string>
     <string name="menu_main_settings">Beállítások</string>
-    <string name="menu_main_sort">Rendezés</string>
-    <string name="menu_sort_none">Rendezetlen</string>
-    <string name="menu_sort_last_used">Utoljára használt</string>
-    <string name="menu_sort_most_used">Legtöbbet használt</string>
     <string name="menu_popup_edit">Szerkesztés</string>
     <string name="menu_popup_change_image">Kép módosítása</string>
     <string name="menu_popup_remove">Eltávolítás</string>
@@ -62,16 +58,11 @@
     <string name="dialog_title_auth">Hitelesítés</string>
     <string name="dialog_title_remove">Eltávolítás</string>
     <string name="dialog_title_counter">Számláló</string>
-    <string name="dialog_title_used_tokens">Tokenhasználat</string>
     <string name="dialog_title_qr_code">QR-kód</string>
     <string name="dialog_title_pin">PIN-kód</string>
     <string name="dialog_title_auto_time">Automatikus idő</string>
     <string name="dialog_msg_auth">Kérjük, adja meg a készülék hitelesítő adatait az OfflineOTP indításához.</string>
     <string name="dialog_msg_confirm_delete">Biztosan törölni szeretné a %1$s\" fiókot?</string>
-    <string name="dialog_msg_used_tokens">Az OfflineOTP követi, hogy mikor használja a tokeneket (a „Koppintás
-        a megjelenítéshez” funkcióval vagy a vágólapra másoláskor), hogy később
-        beállíthassa a „Leggyakrabban használt” vagy „Utoljára használt”
-        rendezést.\n\nEz az üzenet többször nem fog megjelenni.</string>
     <string name="dialog_msg_auto_time">Engedélyezze az <b>Automatikus dátum és idő</b> beállítást a
         telefonja <b>Beállítások</b> menüjében, hogy biztosítja az időalapú
         egyszer használatos jelszavak (TOTP) helyes előállítását.</string>

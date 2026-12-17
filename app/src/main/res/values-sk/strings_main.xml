@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Zálohovanie</string>
     <string name="menu_main_search">Hľadať</string>
     <string name="menu_main_settings">Nastavenia</string>
-    <string name="menu_main_sort">Zoradiť</string>
-    <string name="menu_sort_none">Nezoradiť</string>
-    <string name="menu_sort_last_used">Naposledy použité</string>
-    <string name="menu_sort_most_used">Najpoužívanejšie</string>
     <string name="menu_popup_edit">Upraviť</string>
     <string name="menu_popup_change_image">Zmeniť obrázok</string>
     <string name="menu_popup_remove">Odstrániť</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Overiť</string>
     <string name="dialog_title_remove">Odstrániť</string>
     <string name="dialog_title_counter">Počítadlo</string>
-    <string name="dialog_title_used_tokens">Využitie tokenov</string>
     <string name="dialog_title_qr_code">QR kód</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatický čas</string>
     <string name="dialog_msg_auth">Prosím zadajte heslo zariadenia pre spustenie OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Ste si istý, že chcete vymazať účet \"%1$s\"?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP bude sledovať, kedy použijete svoje tokeny (pomocou funkcie \"Ťuknite
-        pre odhalenie\" alebo skopírovania do schránky), aby ste ich mohli zoradiť podľa
-        \"Najpoužívanejšie\" alebo \"Naposledy použité\".\n\nTáto správa nebude znovu zobrazená.</string>
     <string name="dialog_msg_auto_time">Prosím povoľte <b>Automatický dátum a čas</b> v <b>Nastaveniach</b> vášho telefónu aby ste zaistili správne generovanie časovo založených jednorázových hesiel (TOTP).</string>
     <string name="dialog_hint_dont_show_again">Túto správu už viac nezobrazovať.</string>
     <string name="yes">Áno</string>

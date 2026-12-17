@@ -6,6 +6,7 @@ import com.fairuniversal.offlineotp.Utilities.EmailMaterial
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.ui.portable.PortableCard
+import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplayDefaults
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.portable.PortableChip
 import com.fairuniversal.offlineotp.ui.portable.PortableVaultCategoryIds
@@ -118,7 +119,7 @@ class PortablePresentationTest {
 
         val populated = PortableVaultState(
             tabs = listOf(PortableChip("Codes", 1, true, PortableVaultCategoryIds.OTP)),
-            query = "git", cards = emptyList(), sortLabel = "Order", toast = "")
+            query = "git", cards = emptyList(), toast = "")
         assertTrue(populated.hasActiveFilter)
         assertTrue(populated.emptyMessage.contains("search"))
         assertFalse(populated.emptyMessage.contains("Add an entry"))
@@ -129,7 +130,7 @@ class PortablePresentationTest {
     fun emptyActionUsesStableCategoryIdsRatherThanTranslatedLabels() {
         val email = PortableVaultState(
             tabs = listOf(PortableChip("Courriel", 0, true, PortableVaultCategoryIds.EMAILS)),
-            query = "", cards = emptyList(), sortLabel = "Order", toast = "")
+            query = "", cards = emptyList(), toast = "")
         assertEquals("Add email account", email.emptyActionLabel)
 
         val unrecognized = email.copy(tabs = listOf(PortableChip("Emails", 0, true)))
@@ -262,17 +263,7 @@ class PortablePresentationTest {
             false,
             "1 / 2 entries"
         )
-        assertTrue(tenArg.sortOptions.isEmpty())
         assertFalse(tenArg.toString().contains("secret-query"))
-
-        val withSort = tenArg.copy(
-            sortOptions = listOf(
-                PortableChip("Order", -1, true),
-                PortableChip("Issuer", -1, false)
-            )
-        )
-        assertEquals(2, withSort.sortOptions.size)
-        assertTrue(withSort.sortOptions.first().selected)
     }
 
     @Test
@@ -298,9 +289,15 @@ class PortablePresentationTest {
         assertTrue(hotpEmail.isEmail)
         assertEquals(0f, hotpEmail.countdownProgress)
 
+        // The standard layout draws the one product default (46 dp, the phone's
+        // `settings_default_thumbnail_size`); it used to be a private 40 dp.
         assertEquals(32f, PortableCardLayout.COMPACT.thumbnailSizeDp)
-        assertEquals(40f, PortableCardLayout.DEFAULT.thumbnailSizeDp)
+        assertEquals(46f, PortableCardLayout.DEFAULT.thumbnailSizeDp)
         assertEquals(44f, PortableCardLayout.FULL.thumbnailSizeDp)
+        assertEquals(
+            PortableCardDisplayDefaults.thumbnailSizeDp.toFloat(),
+            PortableCardLayout.DEFAULT.thumbnailSizeDp
+        )
 
         val elevenArg = PortableVaultState(
             listOf(PortableChip("All", 1, true)),
@@ -434,7 +431,7 @@ class PortablePresentationTest {
         assertEquals(20, PortableCardLayout.normalizeThumbnailSizeDp(12))
         assertEquals(42, PortableCardLayout.normalizeThumbnailSizeDp(42))
         assertEquals(96, PortableCardLayout.normalizeThumbnailSizeDp(120))
-        assertEquals(40f, PortableCardLayout.DEFAULT.effectiveThumbnailSizeDp(0))
+        assertEquals(46f, PortableCardLayout.DEFAULT.effectiveThumbnailSizeDp(0))
         assertEquals(48f, PortableCardLayout.DEFAULT.effectiveThumbnailSizeDp(48))
 
         for (name in com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog.NAMES) {

@@ -9,14 +9,38 @@ COMMON = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/
 APP = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp'
 
 
+def declared_values(text: str, name: str, constants: dict):
+    """A Kotlin `val <name> ... = listOf(a, b, c)` as values: literals as written, constants by lookup."""
+    match = re.search(r'\b' + name + r'[^=]*=\s*listOf\(([^)]*)\)', text, re.S)
+    if match is None:
+        return None
+    body = match.group(1)
+    literals = re.findall(r'"([^"]*)"', body)
+    if literals:
+        return literals
+    return [constants.get(token, token) for token in re.findall(r'\b([A-Z][A-Z_]*)\b', body)]
+
+
 class SharedAppearanceSettingsFlowTest(unittest.TestCase):
     def test_native_catalog_matches_the_common_semantic_vocabulary(self):
         source = (COMMON / 'ChoiceSettingsFlow.kt').read_text()
+        vocabulary = (COMMON / 'PortableAppearance.kt').read_text()
+        constants = dict(re.findall(r'const val ([A-Z_]+) = "([^"]*)"', vocabulary))
         resources = ET.parse(ROOT / 'app/src/main/res/values/settings.xml').getroot()
-        for schema, catalog in (('LANGUAGE', 'lang'), ('THEME_MODE', 'theme_mode'), ('THEME', 'theme'), ('BLACK_AUTO', 'black_auto')):
-            match = re.search(r'\b' + schema + r'\((?:ChoiceSettingsDefaults\.\w+|"[^"]+"), listOf\((.*?)\)\)', source, re.S)
+        for schema, catalog in (('LANGUAGE', 'lang'), ('THEME_MODE', 'theme_mode'),
+                                ('THEME', 'theme'), ('BLACK_AUTO', 'black_auto')):
+            match = re.search(r'\b' + schema +
+                              r'\((?:ChoiceSettingsDefaults\.\w+|"[^"]+"),\s*'
+                              r'(listOf\([^)]*\)|PortableAppearance\.\w+)\)', source, re.S)
             self.assertIsNotNone(match, schema)
-            values = re.findall(r'"([^"]+)"', match.group(1))
+            rows = match.group(1)
+            if rows.startswith('PortableAppearance.'):
+                # The appearance vocabulary is the one statement of the stored values; a row list may
+                # reuse it but never keep a second copy the phone's arrays could drift from.
+                values = declared_values(vocabulary, rows.split('.', 1)[1], constants)
+            else:
+                values = re.findall(r'"([^"]+)"', rows)
+            self.assertTrue(values, schema)
             array = resources.find(f"string-array[@name='settings_values_{catalog}']")
             self.assertIsNotNone(array, catalog)
             self.assertEqual([item.text for item in array], values)
@@ -48,3 +72,7 @@ class SharedAppearanceSettingsFlowTest(unittest.TestCase):
         # External native changes retain the existing listener behavior.
         self.assertIn('recreate()', listener)
         self.assertIn('publishSettingsOverview()', listener)
+
+
+if __name__ == '__main__':
+    unittest.main()

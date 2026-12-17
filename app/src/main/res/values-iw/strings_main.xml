@@ -27,10 +27,6 @@
     <string name="menu_main_backup">גיבוי</string>
     <string name="menu_main_search">חפש</string>
     <string name="menu_main_settings">הגדרות</string>
-    <string name="menu_main_sort">מיון</string>
-    <string name="menu_sort_none">לא ממוין</string>
-    <string name="menu_sort_last_used">שימוש אחרון</string>
-    <string name="menu_sort_most_used">הכי משומש</string>
     <string name="menu_popup_edit">ערוך</string>
     <string name="menu_popup_change_image">שנה תמונה</string>
     <string name="menu_popup_remove">הסר</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">אימות</string>
     <string name="dialog_title_remove">הסר</string>
     <string name="dialog_title_counter">מונה</string>
-    <string name="dialog_title_used_tokens">שימוש באסימונים</string>
     <string name="dialog_title_qr_code">קוד QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatic time</string>
     <string name="dialog_msg_auth">אנא הכנס את האישורים המזהים של מכשירך כדי להפעיל את OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">האם אתה בטוח שברצונך להסיר את החשבון \"%1$s\"?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP יעקוב אחר השימוש באסימונים שלך (באמצעות הפיטצ\'ר \"הקש
-        כדי לחשוף\" או העתקה ללוח) כדי להיות מסוגל למיין אותם לפי \"הנפוץ ביותר\" או
-        \"נעשה שימוש אחרון\".\n\nהודעה זו לא תוצג שוב.</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
         one-time-passwords (TOTP).</string>

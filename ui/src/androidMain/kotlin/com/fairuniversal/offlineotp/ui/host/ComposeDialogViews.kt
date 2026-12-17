@@ -1633,10 +1633,12 @@ class AuthenticationComposeView(context: android.content.Context,
         if (closed) return
         ForestTheme {
             com.fairuniversal.offlineotp.ui.unlock.StartupSurfaceContent(com.fairuniversal.offlineotp.ui.unlock.StartupSurface.Unlock(
+                // The phone's own translated words, including its heading and the line under it; the
+                // value is the host's word channel, so the surface needs no override of its own.
                 com.fairuniversal.offlineotp.ui.unlock.UnlockStrings(
-                    appTitle = title, unlockAction = unlockLabel, unlocking = busyLabel),
+                    title = title, message = message, unlockAction = unlockLabel, unlocking = busyLabel),
                 onSubmit = { selectAction("unlock") },
-                title = title, message = message, busy = busy, error = feedback,
+                busy = busy, error = feedback,
                 credentialInput = { androidx.compose.ui.viewinterop.AndroidView(factory = { protectedContent }) },
                 quickUnlockLabel = hardwareLabel.takeIf { hardware },
                 onHardwareUnlock = if (hardware) ({ selectAction("hardware") }) else null,

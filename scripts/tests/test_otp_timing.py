@@ -106,14 +106,17 @@ class OtpTimingTest(unittest.TestCase):
         self.assertIn("const val TOTP_DEFAULT_PERIOD = OtpTiming.PERIOD_SECONDS", read(TOKEN_CALCULATOR))
         self.assertIn("const val MOTP_STEP_SECONDS = OtpTiming.MOTP_STEP_SECONDS", read(TOKEN_CALCULATOR))
         self.assertIn("private const val EXPIRY_TIME = OtpTiming.EXPIRY_WARNING_SECONDS", read(ENTRY))
-        self.assertIn("val expiringSeconds: Int = OtpTiming.EXPIRY_WARNING_SECONDS", read(UI_STATE))
+        # The appearance's own default is the shared table's highlight flag, not a second literal.
+        self.assertIn("val expiringSeconds: Int = OtpTiming.expiringSeconds(PortableCardDisplayDefaults.highlightExpiringTokens)",
+                      read(UI_STATE))
 
     def test_the_highlight_switch_is_one_rule(self):
-        # `if (highlight) 8 else -1` was written in two controllers; it is `OtpTiming.expiringSeconds`.
-        self.assertIn("expiringSeconds = OtpTiming.expiringSeconds(highlightExpiringTokens)", read(PRESENTER))
-        self.assertIn("expiringSeconds = OtpTiming.expiringSeconds(settings.isHighlightTokenOptionEnabled())",
-                      read(ANDROID_CONTROLLER))
-        for path in (PRESENTER, ANDROID_CONTROLLER):
+        # `if (highlight) 8 else -1` was written in two controllers; it is `OtpTiming.expiringSeconds`,
+        # applied once, in the mapper both hosts pass their stored selection through.
+        self.assertIn("expiringSeconds = OtpTiming.expiringSeconds(selection.highlightExpiringTokens)", read(UI_STATE))
+        self.assertIn("appearance = VaultAppearance.from(selection", read(PRESENTER))
+        self.assertIn("VaultAppearance.from(settings.currentCardDisplaySelection(context)", read(ANDROID_CONTROLLER))
+        for path in (PRESENTER, ANDROID_CONTROLLER, UI_STATE):
             self.assertIsNone(re.search(r"expiringSeconds = if \(", read(path)),
                               f"{path.name} decides the warning window itself again")
 

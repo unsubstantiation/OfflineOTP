@@ -58,7 +58,7 @@ class VaultScreenRootTest(unittest.TestCase):
         common = ROOT_FILE.with_name("SharedVaultScreenContent.kt").read_text()
         for widget in ("SharedVaultTopBar(", "SharedVaultGlobalProgressBar(", "SharedVaultToolsBar(",
                        "SharedVaultSearchField(", "SharedVaultCategoryBar(",
-                       "SharedVaultSortBar(", "SharedVaultEmptyState(", "SharedVaultList(", "SharedVaultRenderedCard("):
+                       "SharedVaultEmptyState(", "SharedVaultList(", "SharedVaultRenderedCard("):
             self.assertIn(widget, common)
             for path in (DESKTOP, IOS):
                 self.assertNotIn(widget, path.read_text(), f"{path.name} must supply values, not assemble {widget}")

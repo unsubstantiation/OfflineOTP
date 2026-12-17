@@ -1,10 +1,12 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplayDefaults
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
+import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
 import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
-import com.fairuniversal.offlineotp.domain.OtpTiming
+import kotlin.math.roundToInt
 
 /**
  * The state a vault screen keeps between frames, in one place for every host.
@@ -34,8 +36,6 @@ class VaultPresenter(
     private val enterPin: ((VaultCardState) -> Unit)? = null,
     /** Requests confirmation; persistence and live-id checks remain host responsibilities. */
     private val deleteEntry: ((VaultCardState) -> Unit)? = null,
-    /** Remembers the chosen order after the filter has changed. */
-    private val sortSelected: ((Constants.SortMode) -> Unit)? = null,
     /** Locks the vault, after the revealed rows have already been forgotten. */
     private val lockVault: (() -> Unit)? = null,
     private val onChange: (() -> Unit)? = null,
@@ -53,10 +53,15 @@ class VaultPresenter(
     var appearance: VaultAppearance = appearance
         private set
 
-    var tapSingle: PortableTapMode = PortableTapMode.REVEAL
+    /**
+     * The gestures a card binds before the host applies its stored selection: the product defaults,
+     * where a single tap does nothing. They were `REVEAL`/`NOTHING` here — the desktop's own opinion —
+     * so a host that forgot to seed the selection revealed codes on a tap the phone ignores.
+     */
+    var tapSingle: PortableTapMode = PortableCardDisplayDefaults.tapSingle
         private set
 
-    var tapDouble: PortableTapMode = PortableTapMode.NOTHING
+    var tapDouble: PortableTapMode = PortableCardDisplayDefaults.tapDouble
         private set
 
     var tapToRevealTimeoutSeconds: Int = 0
@@ -137,51 +142,67 @@ class VaultPresenter(
         )
     }
 
+    /**
+     * Native-typed adapter over [setDisplaySelection], kept for callers that hold the engine's own
+     * enums. It builds the portable selection and delegates: the mapping from a stored selection to
+     * render inputs lives once, in [VaultAppearance.from], and this method must not grow a second
+     * copy of it.
+     */
     fun setDisplaySettings(
         layout: Constants.CardLayouts,
         hideIssuer: Boolean,
         showPreviousToken: Boolean,
         tokenGroupSize: Int?,
         showIndividualCountdowns: Boolean,
-        labelDisplay: Constants.LabelDisplay,
-        showThumbnails: Boolean,
-        labelSizeSp: Int,
-        highlightExpiringTokens: Boolean,
-        tapSingle: PortableTapMode,
-        tapDouble: PortableTapMode,
+        labelDisplay: Constants.LabelDisplay = appearance.labelDisplay,
+        showThumbnails: Boolean = appearance.showThumbnails,
+        labelSizeSp: Int = appearance.labelSizeSp ?: 0,
+        highlightExpiringTokens: Boolean = appearance.expiringSeconds >= 0,
+        tapSingle: PortableTapMode = this.tapSingle,
+        tapDouble: PortableTapMode = this.tapDouble,
         hideGlobalTimeout: Boolean = appearance.hideGlobalTimeout,
         tapToRevealTimeoutSeconds: Int = this.tapToRevealTimeoutSeconds,
-        customThumbnailSizeDp: Int? = null,
+        thumbnailSizeDp: Int = appearance.thumbnailSizeDp.roundToInt(),
         focusSearchOnStart: Boolean = appearance.focusSearchOnStart
     ) {
-        if (locked) return
-        val normalizedSize = PortableTapMode.normalizeLabelSizeSp(labelSizeSp)
-        val normalizedRevealTimeout = PortableTapMode.normalizeRevealTimeoutSeconds(tapToRevealTimeoutSeconds)
-        val portableLayout = PortableCardLayout.values().firstOrNull { it.name == layout.name }
-            ?: PortableCardLayout.DEFAULT
-        val resolvedThumbnailSizeDp = if (customThumbnailSizeDp != null) {
-            portableLayout.effectiveThumbnailSizeDp(customThumbnailSizeDp)
-        } else {
-            appearance.thumbnailSizeDp
-        }
-        appearance = appearance.copy(
-            cardLayout = layout,
-            showIssuer = !hideIssuer,
-            showPreviousToken = showPreviousToken,
-            groupTokens = tokenGroupSize != 0,
-            tokenGroupSize = tokenGroupSize?.takeIf { it > 0 },
-            showIndividualCountdowns = showIndividualCountdowns,
-            hideGlobalTimeout = hideGlobalTimeout,
-            focusSearchOnStart = focusSearchOnStart,
-            labelDisplay = labelDisplay,
-            showThumbnails = showThumbnails,
-            thumbnailSizeDp = resolvedThumbnailSizeDp,
-            labelSizeSp = normalizedSize.takeIf { it > 0 },
-            expiringSeconds = OtpTiming.expiringSeconds(highlightExpiringTokens)
+        setDisplaySelection(
+            PortableCardDisplaySelection(
+                layout = PortableCardLayout.values().firstOrNull { it.name == layout.name }
+                    ?: PortableCardLayout.DEFAULT,
+                hideIssuer = hideIssuer,
+                showPreviousToken = showPreviousToken,
+                tokenGroupSize = tokenGroupSize,
+                showIndividualCountdowns = showIndividualCountdowns,
+                labelDisplay = PortableLabelDisplay.values().firstOrNull { it.name == labelDisplay.name }
+                    ?: PortableLabelDisplay.TRUNCATE,
+                showThumbnails = showThumbnails,
+                labelSizeSp = labelSizeSp,
+                highlightExpiringTokens = highlightExpiringTokens,
+                tapSingle = tapSingle,
+                tapDouble = tapDouble,
+                hideGlobalTimeout = hideGlobalTimeout,
+                tapToRevealTimeoutSeconds = tapToRevealTimeoutSeconds,
+                thumbnailSizeDp = thumbnailSizeDp,
+                focusSearchOnStart = focusSearchOnStart
+            )
         )
-        this.tapSingle = tapSingle
-        this.tapDouble = tapDouble
-        this.tapToRevealTimeoutSeconds = normalizedRevealTimeout
+    }
+
+    /**
+     * The one writer for a complete stored selection.
+     *
+     * Both hosts seed a session with it, the card display dialog saves through it, and a preference
+     * import re-reads through it. It owns the whole outcome — the rendered appearance, the tap
+     * gestures the action row binds, and the reveal timeout's clock — so no host can apply half of a
+     * selection and leave the other half at a default of its own.
+     */
+    fun setDisplaySelection(selection: PortableCardDisplaySelection) {
+        if (locked) return
+        val normalizedRevealTimeout = PortableTapMode.normalizeRevealTimeoutSeconds(selection.tapToRevealTimeoutSeconds)
+        appearance = VaultAppearance.from(selection, showControls = appearance.showControls)
+        tapSingle = selection.tapSingle
+        tapDouble = selection.tapDouble
+        tapToRevealTimeoutSeconds = normalizedRevealTimeout
         if (normalizedRevealTimeout <= 0) {
             revealedAtMillis.clear()
         } else if (lastClockMillis != Long.MIN_VALUE) {
@@ -190,30 +211,6 @@ class VaultPresenter(
             }
         }
         onChange?.invoke()
-    }
-
-    fun setDisplaySelection(selection: PortableCardDisplaySelection) {
-        val resolvedLayout = Constants.CardLayouts.values()
-            .firstOrNull { it.name == selection.layout.name } ?: Constants.CardLayouts.DEFAULT
-        val resolvedLabelDisplay = Constants.LabelDisplay.values()
-            .firstOrNull { it.name == selection.labelDisplay.name } ?: Constants.LabelDisplay.TRUNCATE
-        setDisplaySettings(
-            layout = resolvedLayout,
-            hideIssuer = selection.hideIssuer,
-            showPreviousToken = selection.showPreviousToken,
-            tokenGroupSize = selection.tokenGroupSize,
-            showIndividualCountdowns = selection.showIndividualCountdowns,
-            labelDisplay = resolvedLabelDisplay,
-            showThumbnails = selection.showThumbnails,
-            labelSizeSp = selection.labelSizeSp,
-            highlightExpiringTokens = selection.highlightExpiringTokens,
-            tapSingle = selection.tapSingle,
-            tapDouble = selection.tapDouble,
-            hideGlobalTimeout = selection.hideGlobalTimeout,
-            tapToRevealTimeoutSeconds = selection.tapToRevealTimeoutSeconds,
-            customThumbnailSizeDp = selection.thumbnailSizeDp,
-            focusSearchOnStart = selection.focusSearchOnStart
-        )
     }
 
     private val revealed = LinkedHashSet<Long>(initialRevealedIds)
@@ -423,12 +420,6 @@ class VaultPresenter(
             if (!locked) {
                 val next = filter.clearedFilters()
                 applyFilter(next)
-            }
-        },
-        onSelectSort = { mode ->
-            if (!locked) {
-                applyFilter(filter.withSortMode(mode))
-                sortSelected?.invoke(mode)
             }
         },
         onLock = { lock() }

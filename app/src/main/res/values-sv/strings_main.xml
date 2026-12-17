@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Säkerhetskopiera</string>
     <string name="menu_main_search">Sök</string>
     <string name="menu_main_settings">Inställningar</string>
-    <string name="menu_main_sort">Sortera</string>
-    <string name="menu_sort_none">Osorterade</string>
-    <string name="menu_sort_last_used">Senast använda</string>
-    <string name="menu_sort_most_used">Mest använda</string>
     <string name="menu_popup_edit">Redigera</string>
     <string name="menu_popup_change_image">Ändra bild</string>
     <string name="menu_popup_remove">Ta bort</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Autentisera</string>
     <string name="dialog_title_remove">Ta bort</string>
     <string name="dialog_title_counter">Räknare</string>
-    <string name="dialog_title_used_tokens">Tokens användning</string>
     <string name="dialog_title_qr_code">QR-kod</string>
     <string name="dialog_title_pin">PIN-kod</string>
     <string name="dialog_title_auto_time">Automatisk tid</string>
     <string name="dialog_msg_auth">Ange dina enhetsuppgifter för att starta OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Är du säker på att du vill ta bort kontot \"%1$s\"?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP kommer att spåra när du använder dina tokens (med hjälp av funktionen \"Tryck på
-        för att avslöja\" eller kopiera till urklipp) för att kunna sortera dem med \"Mest använda\" eller
-        \"Senast använda\".\n\nDetta meddelande kommer inte att visas igen.</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
         one-time-passwords (TOTP).</string>

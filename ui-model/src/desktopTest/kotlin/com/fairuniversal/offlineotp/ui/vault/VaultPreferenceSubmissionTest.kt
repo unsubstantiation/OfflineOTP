@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VaultPreferenceSubmissionTest {
-    private val operations = listOf("cardLayout", "searchIncludes", "prefsExportConfirm", "prefsConfirm", "usedTokensNotice")
+    private val operations = listOf("cardLayout", "searchIncludes", "prefsExportConfirm", "prefsConfirm")
     private fun controller(operation: String): PortableVaultController = PortableVaultController().also {
         it.open(operation, 12, false)
         it.replaceDraft(mapOf("selectedIndices" to "issuer,tags", "layout" to "COMPACT"))
@@ -71,15 +71,10 @@ class VaultPreferenceSubmissionTest {
         assertFalse(empty.searchSurface(listOf("LABEL")).sections.single().rows.any { it.checked })
     }
 
-    @Test fun importsRequireDataAndNoticeRemembersOnlyExplicitOptIn() {
+    @Test fun importsRequireData() {
         val controller = controller("prefsConfirm")
         assertEquals(null, controller.beginPreferences(12, true, false))
         assertEquals("That file is not an OfflineOTP preferences file this version can read.", controller.submitError)
-        for (raw in listOf("false", "true", "TRUE", "")) {
-            val notice = controller("usedTokensNotice")
-            assertTrue(notice.change("dontShowAgain", raw, true, false).accepted)
-            assertEquals(raw == "true", checkNotNull(notice.beginPreferences(12, true, false)).rememberNotice)
-        }
     }
 
     @Test fun busyBlocksEveryFlowAndErrorsCanBeRetriedWithoutClosing() {

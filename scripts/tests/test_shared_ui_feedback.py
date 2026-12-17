@@ -595,7 +595,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertNotIn(f"R.id.{view}", main, view)
         actions = main.split("view.render(published.state, VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
         for callback in ("onOpenSettings", "onHardwareOath", "onLock", "onQueryChange", "onSelectCategory",
-                         "onSelectSort", "onClearFilters"):
+                         "onClearFilters"):
             self.assertIn(callback + " =", actions)
         self.assertIn(".guarded { VaultSession.isCurrent(generation)", actions)
         self.assertNotIn("AlertDialog.Builder", main)

@@ -692,7 +692,6 @@ class NativeComposeFoundationTest(unittest.TestCase):
                       'tapSingle = PortableTapMode.fromName(rowValue("tapSingle"), PortableTapMode.REVEAL)',
                       'tapDouble = PortableTapMode.fromName(rowValue("tapDouble"), PortableTapMode.NOTHING)'):
             self.assertIn(field, ios_vc)
-        self.assertIn('"usedTokensNotice" -> ConfirmationSurfaceContent(ConfirmationSurface.Hideable(', ios_vc)
         self.assertIn('onViewDetails = { onAction("details") }', ios_vc)
         self.assertIn("EntryEditorActionPolicy.manualDetails(surface.editing, surface.initial.kind, surface.busy)", ios_vc)
         self.assertIn('customPeriodLabel = card.customPeriodLabel.ifEmpty { null }', screen)
@@ -702,7 +701,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('public static let tapToRevealTimeoutKey = "ui_tap_to_reveal_timeout"', ios_prefs)
         self.assertIn('hideGlobalTimeout: store.hideGlobalTimeout', host)
         self.assertIn('store.expireRevealedEntries(now: now)', host)
-        self.assertIn('openSurface("usedTokensNotice")', host)
+        # No token-usage notice is reachable: the sort menu that raised it was deleted.
+        self.assertNotIn("usedTokensNotice", host)
 
     def test_shared_vector_brand_artwork_and_portable_preferences_parity(self):
         project_yml = (ROOT / 'ios/project.yml').read_text(encoding='utf-8')
@@ -759,13 +759,14 @@ class NativeComposeFoundationTest(unittest.TestCase):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
         self.assertIn('toolGroups: settingsSurfaces.toolGroups(state: settingsSnapshot()', host)
         self.assertIn('_ = surfaceAction(action)', host)
-        self.assertIn('if request.rememberNotice { store.setUsedTokensDialogShown(true) }', host)
         controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
-        self.assertIn('draft["dontShowAgain"] == "true"', controller)
+        # The hideable notice and its "don't show again" decision are gone with the sort menu; the
+        # controller no longer offers a notice or a remembered answer for one.
+        self.assertNotIn('usedTokensNotice', controller)
 
         desktop_main = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text(encoding='utf-8')
-        self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.Hideable(', desktop_main)
-        self.assertIn('if (usedTokensHideForever && lifetime.checkActive())', desktop_main)
+        self.assertNotIn('usedTokensHideForever', desktop_main)
+        self.assertNotIn('showUsedTokensNotice', desktop_main)
 
         about_dialog = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text(encoding='utf-8')
         self.assertIn('SharedVaultTab(label = strings.aboutTab', about_dialog)

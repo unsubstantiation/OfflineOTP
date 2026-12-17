@@ -25,14 +25,12 @@ final class SharedEntryListAdapterTests: XCTestCase {
             entry(label: "İstanbul")
         ]
         let categories: [EntryCategory?] = [nil, .otp, .notes]
-        for sort in SortMode.allCases {
-            for category in categories {
-                for text in ["", " \t\n", "APPLE", "i", "note"] {
-                    let query = EntryListQuery(category: category, text: text, sortMode: sort)
-                    XCTAssertEqual(EntryListProjection.visibleIndices(rows, query: query),
-                                   SharedEntryListAdapter.visibleIndices(rows, query: query))
-                    XCTAssertEqual(query.canReorder, SharedEntryListAdapter.canReorder(query))
-                }
+        for category in categories {
+            for text in ["", " \t\n", "APPLE", "i", "note"] {
+                let query = EntryListQuery(category: category, text: text)
+                XCTAssertEqual(EntryListProjection.visibleIndices(rows, query: query),
+                               SharedEntryListAdapter.visibleIndices(rows, query: query))
+                XCTAssertEqual(query.canReorder, SharedEntryListAdapter.canReorder(query))
             }
         }
         XCTAssertEqual(4, SharedEntryListAdapter.count(rows, category: .otp))

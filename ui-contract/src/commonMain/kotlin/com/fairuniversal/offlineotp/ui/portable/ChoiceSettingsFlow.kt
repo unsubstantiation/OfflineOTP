@@ -6,8 +6,8 @@ import com.fairuniversal.offlineotp.domain.AutomaticBackupRetention
 enum class ChoiceSettingsKind(val title: String, val values: List<String>, val introduction: String = "") {
     LANGUAGE("Language", listOf("system", "ast", "in", "ca", "de", "en", "es", "eu", "fr", "gl", "it", "hu",
         "nl", "pl", "pt_BR", "sk", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "ja", "zh_CN", "zh_TW")),
-    THEME_MODE("Theme mode", listOf("auto", "manual")),
-    THEME("Theme", listOf("light", "dark", "black")),
+    THEME_MODE("Theme mode", PortableAppearance.modes),
+    THEME("Theme", PortableAppearance.themes),
     BLACK_AUTO(ChoiceSettingsDefaults.BLACK_AUTO_TITLE, listOf("false", "true")),
     SINGLE_TAP("Single tap", listOf("NOTHING", "REVEAL", "COPY", "COPY_BACKGROUND", "SEND_KEYSTROKES")),
     DOUBLE_TAP("Double tap", SINGLE_TAP.values),
@@ -19,8 +19,8 @@ enum class ChoiceSettingsKind(val title: String, val values: List<String>, val i
     val recreatesWindow: Boolean get() = this in setOf(LANGUAGE, THEME_MODE, THEME, BLACK_AUTO)
     fun enabled(automaticThemeSupported: Boolean, themeMode: String): Boolean = when (this) {
         THEME_MODE -> automaticThemeSupported
-        BLACK_AUTO -> automaticThemeSupported && themeMode == "auto"
-        THEME -> !automaticThemeSupported || themeMode != "auto"
+        BLACK_AUTO -> automaticThemeSupported && themeMode == PortableAppearance.AUTO
+        THEME -> !automaticThemeSupported || themeMode != PortableAppearance.AUTO
         else -> true
     }
     fun optionEnabled(value: String, automaticBackupReady: Boolean): Boolean =

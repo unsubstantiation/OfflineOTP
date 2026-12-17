@@ -72,7 +72,6 @@ import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
 import com.fairuniversal.offlineotp.Utilities.Constants.EncryptionType
-import com.fairuniversal.offlineotp.Utilities.Constants.SortMode
 import com.fairuniversal.offlineotp.Utilities.AuthenticationResultPolicy
 import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
@@ -144,7 +143,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     internal var thunderbirdExportSelectionDialog: ComposeDialogHost? = null
     internal var passwordExportPrompt: ComposeDialogHost? = null
     internal var storagePrompt: ComposeDialogHost? = null
-    internal var usedTokensPrompt: ComposeDialogHost? = null
     internal var uriImportPrompt: ComposeDialogHost? = null
     private var vaultUnavailablePrompt: ComposeDialogHost? = null
     internal var cardDisplayPrompt: ComposeDialogHost? = null
@@ -353,8 +351,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         passwordExportPrompt = null
         storagePrompt?.dismiss()
         storagePrompt = null
-        usedTokensPrompt?.dismiss()
-        usedTokensPrompt = null
         uriImportPrompt?.dismiss()
         uriImportPrompt = null
         cardDisplayPrompt?.dismiss()
@@ -457,19 +453,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         pendingBackupActionCode = null
         pendingBackupUri = null
         pendingBackupReplace = false
-    }
-
-    private fun restoreSortMode() {
-        val currentAdapter = adapter
-        if (settings != null && currentAdapter != null) {
-            val mode = settings!!.getSortMode()
-            currentAdapter.setSortMode(mode)
-
-        }
-    }
-
-    internal fun saveSortMode(mode: SortMode) {
-        settings?.setSortMode(mode)
     }
 
     /** Loads the entries into the adapter and refreshes the visible projection. */
@@ -588,7 +571,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         val selectedCategory = savedInstanceState?.getInt(STATE_ENTRY_CATEGORY, NO_CATEGORY) ?: NO_CATEGORY
         cardAdapter.setCategory(EntryListPresentation.Category.entries.getOrNull(selectedCategory))
         NotificationHelper.initializeNotificationChannels(this)
-        restoreSortMode()
 
         cardAdapter.setCallback(object : AndroidVaultController.Callback {
             override fun onMoveEventStart() {
@@ -771,11 +753,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         } else if (key == getString(R.string.settings_key_search_includes)) {
             adapter?.clearFilter()
             filterString?.let { setFilterString(it) }
-        } else if (key == getString(R.string.settings_key_sort_mode)) {
-            val mode = settings!!.getSortMode()
-            if (adapter?.getSortMode() != mode) {
-                adapter?.setSortMode(mode)
-                }
         } else if (key == getString(R.string.settings_key_tap_single) ||
                 key == getString(R.string.settings_key_tap_double) ||
                 key == getString(R.string.settings_key_theme) ||

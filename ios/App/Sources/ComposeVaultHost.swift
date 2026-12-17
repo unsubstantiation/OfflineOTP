@@ -333,13 +333,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             },
             query: store.query,
             cards: cards,
-            sortLabel: sortTitle(store.sortMode),
             toast: automaticBackup.failed ? automaticBackup.message : toast,
             hiddenTitleEnabled: store.hideIssuer,
             countLabel: countLabel,
-            sortOptions: SortPresentation.shared.ids.compactMap(SortMode.init(rawValue:)).map {
-                PortableChip(label: sortTitle($0), count: -1, selected: $0 == store.sortMode, categoryId: nil)
-            },
             labelDisplayName: store.labelDisplay,
             showThumbnails: store.showThumbnails,
             labelSizeSp: Int32(store.labelSizeSp),
@@ -396,31 +392,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             if automaticBackup.failed { automaticBackup.dismissNotice() } else { toast = "" }
             refresh()
         default:
-            if action.hasPrefix("sortIndex:"),
-               let sortIdx = Int(action.dropFirst("sortIndex:".count)),
-               let boundedIndex = Int32(exactly: sortIdx),
-               let modeId = SortPresentation.shared.idAt(index: boundedIndex),
-               let mode = SortMode(rawValue: modeId) {
-                applySortMode(mode, announce: false)
-                refresh()
-            } else {
-                _ = surfaceAction(action)
-            }
+            _ = surfaceAction(action)
         }
-    }
-
-    private func sortTitle(_ mode: SortMode) -> String {
-        SortPresentation.shared.title(id: mode.rawValue, words: wording.surface.preferences) ?? ""
-    }
-
-    private func applySortMode(_ mode: SortMode, announce: Bool) {
-        let saved = store.setSortMode(mode)
-        let completion = SortPresentation.shared.completion(id: mode.rawValue, saved: saved,
-            noticeShown: store.usedTokensDialogShown, sortSurfaceOpen: surfaceKey == "sort", announce: announce,
-            words: wording.surface.preferences)
-        if let text = completion.message { message(text) }
-        if completion.showUsageNotice { openSurface("usedTokensNotice") }
-        else if completion.closeSortSurface { closeSurface() }
     }
 
     func card(index: Int32, action: String) {
@@ -797,12 +770,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 "tapToRevealTimeoutSeconds": String(store.tapToRevealTimeoutSeconds),
                 "tokenGroupSize": String(store.tokenGroupSize), "focusSearchOnStart": String(store.focusSearchOnStart)
             ], draft: draft)
-        case "usedTokensNotice":
-            return preferenceSurfaces.tokenUsageNotice(dontShowAgain: draft["dontShowAgain"] == "true")
         case "searchIncludes":
             return controller.searchSurface(currentSelected: store.searchIncludes.map { $0.rawValue })
-        case "sort":
-            return preferenceSurfaces.sortEntries(selected: store.sortMode.rawValue)
         case "settings": return settingsSurfaces.settings(state: settingsSnapshot())
         case "backups": return settingsSurfaces.backups(appendDateTime: store.backupAppendDateTime, message: store.message ?? "")
         case "automaticBackup":
@@ -1214,13 +1183,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
             return confirmSurface()
         }
-        if key.hasPrefix("sort:") {
-            let raw = String(key.dropFirst("sort:".count))
-            if let mode = SortMode(rawValue: raw) {
-                applySortMode(mode, announce: true)
-            }
-            return nil
-        }
         return surfaceAction(key)
     }
 
@@ -1350,7 +1312,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return confirmPendingMigrationReview()
         case "restore":
             return submitRestore()
-        case "appearance", "cardLayout", "searchIncludes", "usedTokensNotice":
+        case "appearance", "cardLayout", "searchIncludes":
             return submitPreferences()
         case "passwordImportChoice":
             return submitFileImport()
@@ -1582,8 +1544,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             switch request.operation {
             case "searchIncludes":
                 store.setSearchIncludes(Set(request.selection.compactMap { SearchInclude(rawValue: $0) }))
-            case "usedTokensNotice":
-                if request.rememberNotice { store.setUsedTokensDialogShown(true) }
             default: throw VaultCryptoError.invalidParameters
             }
             outcome = "saved"

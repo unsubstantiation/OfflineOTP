@@ -26,8 +26,8 @@ fun <T> SharedVaultScreenContent(
     query: String, searchHint: String, focusSearchOnStart: Boolean, onQuery: (String) -> Unit,
     tabs: List<Pair<String, Boolean>>, onTab: (Int) -> Unit,
     clearFilters: VaultScreenAction?,
-    sortLabel: String, sortOptions: List<Pair<String, Boolean>>, onSort: (Int) -> Unit,
     emptyTitle: String, emptyMessage: String, emptyAction: VaultScreenAction?,
+    reorder: SharedReorderStrings? = null,
     modifier: Modifier = Modifier, toast: String = "", onDismissToast: (() -> Unit)? = null,
     artwork: VaultArtwork? = null, codeStrings: SharedCodeAreaStrings = SharedCodeAreaStrings()
 ) {
@@ -35,7 +35,7 @@ fun <T> SharedVaultScreenContent(
         isEmpty = cards.isEmpty(),
         policy = SharedVaultHeaderPolicy.of(
             showControls = showControls, hasTools = toolGroups.isNotEmpty(),
-            hasSort = sortOptions.isNotEmpty(), hideGlobalTimeout = hideGlobalTimeout,
+            hideGlobalTimeout = hideGlobalTimeout,
             hasEntries = hasEntries, globalProgress = globalProgress
         ),
         modifier = modifier, toast = toast, onDismissToast = onDismissToast,
@@ -63,15 +63,14 @@ fun <T> SharedVaultScreenContent(
             }
         },
         categories = { SharedVaultCategoryBar(tabs = tabs, onSelect = onTab, horizontalPaddingDp = 0) },
-
-        sort = { SharedVaultSortBar(label = sortLabel, options = sortOptions, onSelect = onSort) },
         empty = {
             SharedVaultEmptyState(title = emptyTitle, description = emptyMessage,
                 actionLabel = emptyAction?.label, actionDescription = emptyAction?.description.orEmpty(),
                 onAction = emptyAction?.invoke)
         },
         list = {
-            SharedVaultList(cards = cards, key = key, filterKey = filterKey, canMove = canMove, onMove = onMove) { card ->
+            SharedVaultList(cards = cards, key = key, filterKey = filterKey, canMove = canMove, onMove = onMove,
+                reorder = reorder) { card ->
                 SharedVaultRenderedCard(cardContent(card), artwork, strings = codeStrings) { command ->
                     onCardCommand(card, command)
                 }

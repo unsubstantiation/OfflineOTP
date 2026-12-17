@@ -19,7 +19,8 @@ data class PortableVaultScreenStrings(
     val appName: String = "OfflineOTP",
 
     val add: String = "Add",
-    val sort: String = "Sort",
+    val moveUp: String = "Move up",
+    val moveDown: String = "Move down",
     val importAction: String = "Import",
     val settings: String = "Settings",
     val lock: String = "Lock",
@@ -34,7 +35,6 @@ data class PortableVaultScreenStrings(
     val close: String = "Close",
 
     val addEntryDescription: String = "Add an entry",
-    val sortDescription: String = "Sort entries",
     val backupsDescription: String = "Backups and links",
     val lockDescription: String = "Lock the vault",
     val toolsDescription: String = "Tools and settings",
@@ -49,7 +49,8 @@ object PortableVaultScreenWording {
             com.fairuniversal.offlineotp.ui.portable.ComposeLocales.of(locale, key) ?: fallback
         val add = t("button_add", defaults.add)
         return defaults.copy(add = add, addEntryLabel = if (add == defaults.add) defaults.addEntryLabel else "+ $add",
-            sort = t("menu_main_sort", defaults.sort),
-            settings = t("menu_main_settings", defaults.settings))
+            settings = t("menu_main_settings", defaults.settings),
+            moveUp = t("compose_move_up", defaults.moveUp),
+            moveDown = t("compose_move_down", defaults.moveDown))
     }
 }

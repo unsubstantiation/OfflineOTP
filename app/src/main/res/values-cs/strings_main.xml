@@ -27,10 +27,6 @@
     <string name="menu_main_backup">Zálohování</string>
     <string name="menu_main_search">Hledat</string>
     <string name="menu_main_settings">Nastavení</string>
-    <string name="menu_main_sort">Řazení</string>
-    <string name="menu_sort_none">Neřadit</string>
-    <string name="menu_sort_last_used">Naposledy použité</string>
-    <string name="menu_sort_most_used">Nejpoužívanější</string>
     <string name="menu_popup_edit">Upravit</string>
     <string name="menu_popup_change_image">Změnit obrázek</string>
     <string name="menu_popup_remove">Smazat</string>
@@ -62,15 +58,11 @@
     <string name="dialog_title_auth">Ověřit</string>
     <string name="dialog_title_remove">Smazat</string>
     <string name="dialog_title_counter">Počítadlo</string>
-    <string name="dialog_title_used_tokens">Využití tokenů</string>
     <string name="dialog_title_qr_code">QR kód</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatic time</string>
     <string name="dialog_msg_auth">Prosím, zadejte heslo zařízení ke spuštění OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Jste si jistí, že chcete odebrat účet \"%1$s\"?</string>
-    <string name="dialog_msg_used_tokens">OfflineOTP bude sledovat, když použijete své tokeny (pomocí funkce \"Klepněte
-        pro odhalení\" nebo je zkopírujete do schránky), abyste je mohli řadit podle \"Nejčastěji používaných\" nebo
-        \"Naposledy použité\".\n\nTato zpráva nebude znovu zobrazena.</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
         one-time-passwords (TOTP).</string>
