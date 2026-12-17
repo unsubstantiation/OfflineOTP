@@ -1,12 +1,11 @@
 package com.fairuniversal.offlineotp.Activities
 
 import android.widget.FrameLayout
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import android.view.ViewGroup
 import com.fairuniversal.offlineotp.View.AndroidIssuerArtwork
 import com.fairuniversal.offlineotp.View.AndroidCardCommand
+import com.fairuniversal.offlineotp.ui.host.vaultArtworkLoader
+import com.fairuniversal.offlineotp.ui.host.vaultComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultViewHost
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
@@ -61,7 +60,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             val artwork = AndroidIssuerArtwork(this)
             view = VaultViewHost(
                 strings, VaultActions(), appearance,
-                artworkLoader = { name -> artwork.load(name)?.asImageBitmap() },
+                artworkLoader = vaultArtworkLoader(artwork::load),
                 emailStrings = AndroidEmailDialogStrings.of(this),
                 sshBossStrings = AndroidSshBossExportStrings.of(this),
                 sshBossImportStrings = AndroidSshBossImportStrings.of(this),
@@ -72,11 +71,13 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             composeVaultGeneration = generation
             composeVaultAppearance = appearance
             // The vault is ordinary Compose content now: no per-screen View subclass, just a
-            // ComposeView the Activity mounts and the one shared VaultView inside it.
-            container.addView(ComposeView(this).apply {
-                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-                setContent { view.Content() }
-            }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            // ComposeView the shared host builds and the one shared VaultView inside it. The mount
+            // stays in :ui because this module compiles without the Compose compiler plugin, and a
+            // composable lambda written here would link to a signature the runtime does not have.
+            container.addView(
+                vaultComposeView(this, view),
+                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
         }
         deliverBackupFeedback()
         view.onOpenUriImport = { openUriImportDialog() }

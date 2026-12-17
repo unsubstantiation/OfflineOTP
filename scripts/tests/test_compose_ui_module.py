@@ -646,11 +646,12 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("contentDescription = null", shared_artwork)
         self.assertIn("if (image == null)", shared_artwork)
         self.assertIn("VaultLetterTile(", shared_artwork)
-        self.assertIn("artwork.load(name)?.asImageBitmap()", read_main_activity())
         desktop = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("IssuerIcons.artwork(name)?.toComposeImageBitmap()", desktop)
         android = read_main_activity()
-        self.assertIn("artwork.load(name)?.asImageBitmap()", android)
+        # The bitmap adaptation is Compose API, so it crosses the same module boundary as the mount.
+        self.assertIn("vaultArtworkLoader(artwork::load)", android)
+        self.assertNotIn("asImageBitmap", android)
         for path in kotlin_files(MODEL_MAIN):
             self.assertNotIn("ImageBitmap", path.read_text(), "images must not enter the toolkit-free frame layer")
 
@@ -685,7 +686,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("RecyclerView", activity)
         self.assertNotIn("touchHelperCallback", activity)
         self.assertIn("VaultViewHost(\n                strings, VaultActions()", activity)
-        self.assertIn("setContent { view.Content() }", activity)
+        # The mount is a :ui factory: :app compiles without the Compose plugin, so a composable
+        # lambda written here would link to setContent(Function0) and die at the first frame.
+        self.assertIn("vaultComposeView(this, view)", activity)
+        self.assertNotIn("setContent {", activity)
         self.assertIn("view.render(published.state, VaultActions(", activity)
         self.assertIn("composeVaultGeneration != generation", activity)
         self.assertIn("val appearance = controller.composeAppearance()", activity)

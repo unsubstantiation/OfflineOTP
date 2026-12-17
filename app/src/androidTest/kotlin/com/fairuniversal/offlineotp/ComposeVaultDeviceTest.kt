@@ -10,11 +10,11 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.fairuniversal.offlineotp.ui.host.vaultComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultCardState
 import com.fairuniversal.offlineotp.ui.vault.VaultViewHost
-import androidx.compose.ui.platform.ComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 import com.fairuniversal.offlineotp.ui.vault.VaultUiState
@@ -87,9 +87,7 @@ class ComposeVaultDeviceTest {
                 compose.activity.getString(R.string.format_custom_period, seconds)
             })
             view = VaultViewHost(localized, VaultActions(), VaultAppearance(showControls = false))
-            compose.activity.setContentView(ComposeView(compose.activity).apply {
-                setContent { view.Content() }
-            })
+            compose.activity.setContentView(vaultComposeView(compose.activity, view))
             view.render(frame(card), VaultActions(onCopyToken = { firstCopies++ }))
         }
         compose.onNodeWithText("123 456", useUnmergedTree = true).assertExists()
@@ -122,9 +120,7 @@ class ComposeVaultDeviceTest {
             view = VaultViewHost(strings, VaultActions(),
                 VaultAppearance(showControls = false, showThumbnails = false),
                 artworkLoader = { requests++; null })
-            compose.activity.setContentView(ComposeView(compose.activity).apply {
-                setContent { view.Content() }
-            })
+            compose.activity.setContentView(vaultComposeView(compose.activity, view))
             view.render(frame(card))
         }
         compose.onNodeWithText("123 456", useUnmergedTree = true).assertExists()
@@ -147,9 +143,7 @@ class ComposeVaultDeviceTest {
                     requests.add(name)
                     Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).asImageBitmap()
                 })
-            compose.activity.setContentView(ComposeView(compose.activity).apply {
-                setContent { view.Content() }
-            })
+            compose.activity.setContentView(vaultComposeView(compose.activity, view))
             view.render(frame(concealed))
         }
         compose.onNodeWithText("alice", useUnmergedTree = true).assertExists()
