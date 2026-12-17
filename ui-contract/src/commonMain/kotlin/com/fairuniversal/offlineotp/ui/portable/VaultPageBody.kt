@@ -52,9 +52,9 @@ enum class VaultPageBody(
      * The backups page: encrypted backups, the other formats, the email clients and the OfflineOTP
      * links, from the tools inventory both JVM hosts dispatch.
      *
-     * The automatic-backup row is stated here for every build. The phone draws the same policy
-     * from its own settings rows and its backups page has no toggle, so that page's projection
-     * omits the row for Android — a capability of that projection, not a different row list here.
+     * The automatic-backup row is stated here for every build, and every build's projection
+     * answers it: the phone hands the row to its vault screen, which runs the same shared
+     * automatic-backup form the desktop runs, over the phone's own backup engine.
      */
     BACKUPS(
         SurfacePage.BACKUPS,

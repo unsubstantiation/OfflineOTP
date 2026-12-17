@@ -102,9 +102,13 @@ ANDROID_FACE = {
         CONCRETE,
         "`VaultEntryDialog` passes the PIN, counter and delete labels from `VaultStrings`"),
     "AutomaticBackupDialogStrings": (
-        NOT_RENDERED,
-        "Android schedules automatic backups from its settings page (mode, folder, retention) and has "
-        "no automatic-backup dialog; `VaultActions.onAutomaticBackup` is null on this host"),
+        CONCRETE,
+        "the shared automatic-backup form now opens on Android too (tools and backups rows); "
+        "`AndroidAutomaticBackupSettings` passes the members Android already translates "
+        "(title, policy note, folder, both password fields, the requirements sentence, close) "
+        "from its resources and the shared defaults for the rest (interval/retention field "
+        "names, the enable/disable/back-up-now actions, the encryption and destination lines), "
+        "which have no Android resource face yet"),
     "CameraCaptureStrings": (
         CONCRETE,
         "the live scanner surface passes cancelLabel from Android's translated button_cancel; "
@@ -122,10 +126,11 @@ ANDROID_FACE = {
         "the iPhone's vault page; Android draws the shared vault screen through the shared vault view host "
         "with `VaultStrings`"),
     "AppearanceStrings": (
-        NOT_RENDERED,
-        "the phone's appearance rows write its own theme keys (themeMode/blackAuto/theme) and it "
-        "opens no shared appearance dialog — the desktop renders it through `DesktopStrings`; "
-        "migrating the phone onto the portable pair is the recorded open product decision"),
+        CONCRETE,
+        "the shared appearance dialog now opens on Android too (tools row), over the phone's own "
+        "theme storage; the Activity passes the translated title, the theme entries, the "
+        "black-in-dark description and OK/Cancel from its resources, and the value's defaults "
+        "for the follow-system row and the selected line, which have no Android resource face"),
 }
 
 

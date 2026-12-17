@@ -30,9 +30,9 @@ class SettingsSurfaceOwnershipTest(unittest.TestCase):
         self.assertIn('SettingsSurfaceContent(SettingsSurface.AboutPage(', android)
         self.assertNotIn('SharedAboutScreen(', android)
         # Appearance is another capability-backed flow (`AppearanceFlowContent` names the typed
-        # SettingsSurface.Appearance request); About is still built directly by the desktop host.
+        # SettingsSurface.Appearance request); About is the same AboutPage request on both hosts.
         self.assertIn('AppearanceFlowContent(', desktop)
-        self.assertIn('SettingsSurfaceContent(SettingsSurface.About(', desktop)
+        self.assertIn('SettingsSurfaceContent(SettingsSurface.AboutPage(', desktop)
         appearance = (UI / 'SharedAppearanceFlow.kt').read_text()
         self.assertIn('SettingsSurfaceContent(SettingsSurface.Appearance(', appearance)
 

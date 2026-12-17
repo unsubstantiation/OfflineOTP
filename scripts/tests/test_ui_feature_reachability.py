@@ -71,16 +71,12 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         secondary = set(re.findall(r'-> actions\.(on\w+)', (MODEL / 'VaultTools.kt').read_text()))
         provided = set(re.findall(r'\b(on\w+)\s*=', frame)) & secondary
         # The three hardware rows are wired: the bar opens the hardware page on the command it
-        # names. `onAutomaticBackup` configures itself in the settings page instead of the bar,
-        # which is a layout decision rather than a missing capability. `onConfigureAppearance` is
-        # the desktop's row: the shared dialog writes the portable `ui_theme` pair, the phone's
-        # storage is its own (themeMode/blackAuto/theme), so the phone never offers the callback —
-        # the row stays DESKTOP-only in the shared catalogue. `onConfigureLanguage` is
-        # the same shape: the phone draws the language override from its settings inventory (the
-        # `language` row -> `ChoiceSettingsKind.fromRoute(key)`), so the shared
-        # tools-row LANGUAGE is DESKTOP-only in the catalogue too (VaultSurfaceCatalogue.kt).
-        # Pinned as a set, so either change is noticed.
-        known_android_gaps = {'onAutomaticBackup', 'onConfigureAppearance', 'onConfigureLanguage'}
+        # names. The set is empty since the GUI unification: `onConfigureAppearance` (the shared
+        # appearance switch over the phone's own theme storage), `onConfigureLanguage` (the shared
+        # language choice) and `onAutomaticBackup` (the shared form over the phone's backup
+        # engine) are all supplied by this frame now, as they are on the desktop. Pinned as a set,
+        # so a callback going missing is noticed.
+        known_android_gaps = set()
         self.assertEqual(known_android_gaps, secondary - provided)
         for row, action in (('onEnrollHardwareUnlock', 'ENROLL'), ('onRemoveHardwareUnlock', 'REMOVE'),
                             ('onHardwareCopy', 'COPY')):
@@ -120,8 +116,12 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         bar_only = {'passwordChange', 'hideIssuer', 'about', 'appearance'}
         self.assertEqual(bar_only, keys - handled,
                          "a settings row the projection draws has no dispatch handler")
+        # The phone declines exactly its bar rows, through the one capability set every build
+        # publishes for the settings page (stated once, in the shared projection).
+        self.assertIn('SettingsCapability.settingsPage()', settings)
+        projection = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt').read_text()
         for capability in ('CHANGE_PASSWORD', 'HIDE_ISSUER', 'ABOUT', 'APPEARANCE'):
-            self.assertIn('SettingsCapability.' + capability, settings,
+            self.assertIn(capability, projection.split('fun settingsPage()', 1)[1].split('setOf(', 1)[1].split(')', 1)[0],
                           "%s is not a capability the phone declines" % capability)
 
     def test_desktop_supplies_all_presenter_secondary_features(self):
@@ -193,7 +193,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         settings_owner = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SettingsSurface.kt').read_text()
         self.assertIn('SharedAboutScreen(', settings_owner)
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        self.assertIn('SettingsSurfaceContent(SettingsSurface.About(', desktop)
+        self.assertIn('SettingsSurfaceContent(SettingsSurface.AboutPage(', desktop)
         ios = read_portable_surface_chain()
         self.assertIn('AboutDialog(', ios)
 

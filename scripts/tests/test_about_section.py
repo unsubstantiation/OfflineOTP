@@ -65,7 +65,11 @@ class AboutSectionTest(unittest.TestCase):
     def test_desktop_and_ios_render_catalog_without_help_submenu(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         self.assertNotIn('Menu("Help")', host)
-        self.assertIn('AboutNavigation(onAbout = { showAbout = true })', host)
+        # About is a page over the vault on the desktop too, opened from the bar and reached with
+        # the same frame as every other secondary page; only catalog-declared links may leave.
+        self.assertIn('showAboutPage = true', host)
+        self.assertIn('SettingsSurfaceContent(SettingsSurface.AboutPage(', host)
+        self.assertIn('AboutLinkTrust.isKnownLink(url)', host)
         self.assertIn('desktop.browse(java.net.URI(url))', host)
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt").read_text()
         self.assertIn('verticalScroll(rememberScrollState())', dialog)

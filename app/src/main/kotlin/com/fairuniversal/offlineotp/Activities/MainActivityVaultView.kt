@@ -111,6 +111,9 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             // The backups row opens the page BackupActivity already is; a launch without a tool
             // action lands on its overview rather than on a picker.
             onOpenBackups = { openVaultRoute(com.fairuniversal.offlineotp.ui.portable.VaultRoute.BACKUPS) },
+            onConfigureAppearance = { openAppearanceDialog() },
+            onConfigureLanguage = { openLanguageDialog() },
+            onAutomaticBackup = { openAutomaticBackupDialog() },
             onHardwareOath = { openHardwarePage(HardwarePageAction.LIST) },
             // The hardware page performs these; the bar opens it on the command it names.
             onEnrollHardwareUnlock = { openHardwarePage(HardwarePageAction.ENROLL) },

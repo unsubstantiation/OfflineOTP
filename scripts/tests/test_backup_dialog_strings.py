@@ -183,10 +183,13 @@ class TheHostsResolveTheStringsTest(unittest.TestCase):
         self.assertNotIn("Enter the password used to encrypt this backup", text)
 
     def test_no_android_source_constructs_the_value_by_hand(self):
+        # Word-boundary match: `AutomaticBackupDialogStrings(` contains this value's name as a
+        # substring and is a different value, constructed by the automatic-backup adapter.
+        hand = re.compile(r"(?<![A-Za-z0-9_])BackupDialogStrings\(")
         for path in sorted((ROOT / "app/src/main/kotlin").rglob("*.kt")):
             if path == MAPPER:
                 continue
-            self.assertNotIn("BackupDialogStrings(", path.read_text(encoding="utf-8"), path)
+            self.assertIsNone(hand.search(path.read_text(encoding="utf-8")), path)
 
 
 if __name__ == "__main__":

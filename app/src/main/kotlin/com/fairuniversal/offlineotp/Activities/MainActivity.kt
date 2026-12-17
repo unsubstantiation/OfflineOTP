@@ -151,6 +151,9 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     internal var searchFieldsPrompt: ComposeDialogHost? = null
     internal var autoLockPrompt: ComposeDialogHost? = null
     internal var passwordChangePrompt: ComposeDialogHost? = null
+    internal var appearancePrompt: ComposeDialogHost? = null
+    internal var languagePrompt: ComposeDialogHost? = null
+    internal var automaticBackupPrompt: ComposeDialogHost? = null
     internal var activePasswordChangeTask: UiBasedBackgroundTask<*>? = null
     internal var sshBossPendingUri: Uri? = null
     internal var sshBossExportPending: ByteArray? = null
@@ -363,6 +366,12 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         cancelActivePasswordChangeTask()
         passwordChangePrompt?.dismiss()
         passwordChangePrompt = null
+        appearancePrompt?.dismiss()
+        appearancePrompt = null
+        languagePrompt?.dismiss()
+        languagePrompt = null
+        automaticBackupPrompt?.dismiss()
+        automaticBackupPrompt = null
     }
 
     override fun onVaultLocked() {
@@ -828,6 +837,19 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                     )
                 }
             }
+        } else if (requestCode == Constants.INTENT_MAIN_BACKUP_FOLDER) {
+            // The automatic-backup form's destination pick: persist the grant, then re-aim the
+            // open form at the chosen tree. Canceling simply keeps the previous destination.
+            val pickedUri = if (resultCode == RESULT_OK) intent?.data else null
+            if (pickedUri != null && pickedUri.scheme == "content") {
+                val uri = pickedUri
+                try {
+                    contentResolver.takePersistableUriPermission(uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                } catch (_: SecurityException) { }
+                (automaticBackupPrompt as? com.fairuniversal.offlineotp.ui.host.AutomaticBackupComposeView)
+                    ?.chooseFolderResult(uri.toString())
+            }
         } else if (requestCode == Constants.INTENT_MAIN_SETTINGS && resultCode == RESULT_OK) {
             vaultPageNavigation.close()
             val encryptionChanged = intent != null &&
@@ -1033,7 +1055,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
      * Runs a backups-page row whose flow is this screen's, on the page's request.
      *
      * The page states the row and its words; the pickers, dialogs and preferences behind these
-     * twelve are the tools bar's, so the page hands the key back instead of growing a second copy.
+     * rows are the tools bar's, so the page hands the key back instead of growing a second copy.
      * The page's session generation travels with the key: a result that outlives its session is
      * dropped rather than run against whatever vault is open now.
      */
@@ -1054,6 +1076,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             VaultTool.IMPORT_THUNDERBIRD.name -> chooseThunderbirdImport()
             VaultTool.IMPORT_SSHBOSS.name -> chooseSshBossImport()
             VaultTool.BACKUP_TIMESTAMP.name -> toggleBackupTimestamp()
+            VaultTool.AUTOMATIC_BACKUP.name -> openAutomaticBackupDialog()
         }
     }
 

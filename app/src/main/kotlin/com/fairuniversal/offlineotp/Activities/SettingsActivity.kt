@@ -270,14 +270,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             revealTimeoutSeconds = s.getTapToRevealTimeout(),
             cardLayout = display.layout.name,
             searchFieldsLabel = s.getSearchValues().joinToString { it.name.lowercase(Locale.ROOT) },
-            // These four are rows of the vault tools bar on this host; the settings page does not
-            // duplicate them, and the capability set says so instead of a second row list.
-            capabilities = com.fairuniversal.offlineotp.ui.portable.SettingsCapability.all() - setOf(
-                com.fairuniversal.offlineotp.ui.portable.SettingsCapability.CHANGE_PASSWORD,
-                com.fairuniversal.offlineotp.ui.portable.SettingsCapability.HIDE_ISSUER,
-                com.fairuniversal.offlineotp.ui.portable.SettingsCapability.ABOUT,
-                com.fairuniversal.offlineotp.ui.portable.SettingsCapability.APPEARANCE
-            ))
+            // The one page capability set every build publishes: these four features are rows of
+            // the vault tools bar on every host, so the page does not duplicate them.
+            capabilities = com.fairuniversal.offlineotp.ui.portable.SettingsCapability.settingsPage())
         val groups = SettingsOverviewProjection.groups(state, locale) { word ->
             getString(when (word) {
                 SettingsOverviewWord.AUTO_LOCK -> R.string.menu_main_auto_lock

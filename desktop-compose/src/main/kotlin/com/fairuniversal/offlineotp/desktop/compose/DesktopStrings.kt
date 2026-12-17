@@ -20,7 +20,7 @@ import com.fairuniversal.offlineotp.ui.vault.StorageLocationWording
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 
 /**
- * The desktop's wording: the shared Compose roster, in the OS language.
+ * The desktop's wording: the shared Compose roster, in the chosen language.
  *
  * The `*Strings` values carry English defaults so previews, tests and hosts without resources render
  * complete sentences. On the phone every field is resolved from the string resources; here the same
@@ -29,19 +29,31 @@ import com.fairuniversal.offlineotp.ui.vault.VaultStrings
  * same languages instead of hard English. A key the catalogue does not carry falls back to the English
  * default, which is what every locale shows on the phone for the untranslated keys.
  *
- * The OS locale is read once per process: the desktop has no in-app language switch, exactly as the
- * phone follows the OS language unless one is chosen (the phone's per-app locale override is an
- * Android capability).
+ * The per-app language override is the shared settings choice (`ui_language`, the desktop twin of
+ * the phone's `pref_lang`): `system` follows the OS locale, any other stored value wins. The faces
+ * below resolve on each read, so saving a language rewords the open window without restarting it,
+ * exactly as the phone recreates its activity for the same choice.
  */
 internal object DesktopStrings {
-    /** The OS locale tag the wording resolves against, e.g. `de` or `pt-BR`. */
-    val locale: String get() = java.util.Locale.getDefault().toLanguageTag()
+    /** The stored override's tag, or null when the wording follows the OS locale. Compose state,
+     * so a composition that reads [locale] rewords itself when the choice is saved. */
+    var localeOverride: String? by androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    /** The effective locale tag the wording resolves against, e.g. `de` or `pt-BR`. */
+    val locale: String get() = localeOverride ?: java.util.Locale.getDefault().toLanguageTag()
+
+    /** Record the settings choice: `system` clears the override; anything else is normalized to a
+     * BCP-47 tag (the stored values are the phone's tags, `pt_BR`/`in`/`iw` included). */
+    fun applyLanguageChoice(value: String) {
+        localeOverride = if (value == "system") null
+            else java.util.Locale.forLanguageTag(value.replace('_', '-')).toLanguageTag()
+    }
 
     /** The translated face of [key], or null when the catalogue has none. */
     fun t(key: String): String? = ComposeLocales.of(locale, key)
 
     /** The vault screen's wording: every field the translated catalogue covers, over the English defaults. */
-    val vault: VaultStrings = vaultFor(locale)
+    val vault: VaultStrings get() = vaultFor(locale)
 
     /** Resolve a complete vault wording value for the host's effective locale. */
     internal fun vaultFor(locale: String?): VaultStrings = SharedVaultStrings.of(locale)
@@ -52,16 +64,16 @@ internal object DesktopStrings {
     )
 
     /** The auto-lock dialog: the phone resolves `cancel`/`save` from the same keys. */
-    val autoLock: AutoLockStrings = AutoLockStrings(
+    val autoLock: AutoLockStrings get() = AutoLockStrings(
         save = t("compose_auto_lock_save") ?: AutoLockStrings().save,
         cancel = t("compose_cancel") ?: AutoLockStrings().cancel
     )
 
     /** The browser-password export chooser. */
-    val passwordExport: PasswordExportStrings = PasswordExportWording.of(locale)
+    val passwordExport: PasswordExportStrings get() = PasswordExportWording.of(locale)
 
     /** The restore/export dialogs. */
-    val backup: BackupDialogStrings = BackupDialogWording.of(locale)
+    val backup: BackupDialogStrings get() = BackupDialogWording.of(locale)
 
     /** The PIN/counter/delete dialogs: the buttons the shared dialogs reuse, in the OS language. */
     val cancel: String = t("compose_cancel") ?: "Cancel"
@@ -79,8 +91,8 @@ internal object DesktopStrings {
      * the app today (the phone falls back to English for them too), so the defaults are the words on
      * both builds. They are named here so this stays the one place a future translated face lands.
      */
-    val emailDetails: SharedEmailDetailsStrings = SharedEmailDetailsWording.of(locale)
-    val hardwareCopy: HardwareCopyStrings = HardwareCopyWording.of(locale)
-    val storageLocation: StorageLocationStrings = StorageLocationWording.of(locale)
-    val hardwareUnlock: HardwareUnlockStrings = HardwareUnlockWording.of(locale)
+    val emailDetails: SharedEmailDetailsStrings get() = SharedEmailDetailsWording.of(locale)
+    val hardwareCopy: HardwareCopyStrings get() = HardwareCopyWording.of(locale)
+    val storageLocation: StorageLocationStrings get() = StorageLocationWording.of(locale)
+    val hardwareUnlock: HardwareUnlockStrings get() = HardwareUnlockWording.of(locale)
 }

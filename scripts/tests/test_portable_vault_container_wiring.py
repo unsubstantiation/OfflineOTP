@@ -126,7 +126,7 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
 
     def test_paused_export_mode_is_not_defaulted_to_snapshot_mode(self):
         desktop = source("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt")
-        self.assertIn('automaticVaultCopyMode = config.vaultCopy', desktop)
+        self.assertIn('automaticVaultCopyMode = loaded.vaultCopy', desktop)
         self.assertIn('initialVaultCopy = automaticVaultCopyMode', desktop)
         swift = source("ios/App/Sources/ComposeVaultHost.swift")
         self.assertIn('guard let config = try store.loadAutomaticBackupConfiguration()', swift)

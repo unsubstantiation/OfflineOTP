@@ -100,40 +100,42 @@ object VaultSurfaceCatalogue {
         // `theme`, under PREFERENCES) by recorded decision — its storage stays
         // `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto`; the shared switch cannot write it.
         row("appearance", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.IOS)),
-        // The per-app language override (`pref_lang`), the same key and value list on every build
-        // that draws the row. Windows draws the same feature as the tools-row LANGUAGE; the row
-        // itself is phone-only because the desktop reaches these rows through the tools inventory.
-        row("language", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.ANDROID)),
-        // The phone's own theme controls, drawn beside the shared `appearance` switch rather than
-        // inside it: they use `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto`.
-        // The desktop and the iPhone draw the shared switch instead, which is why these are not ALL.
-        row("themeMode", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.ANDROID)),
-        row("blackAuto", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.ANDROID)),
-        row("theme", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.ANDROID)),
+        // The per-app language override, the same key and value list on every build that draws
+        // the row: the phone stores it as `pref_lang`, the desktop as its `ui_language` twin.
+        row("language", SurfacePage.SETTINGS, PREFERENCES, JVM),
+        // The theme controls, drawn beside the shared `appearance` switch rather than inside it:
+        // the phone stores `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto`, the desktop the
+        // `ui_theme`/`ui_theme_black_auto` pair the same choices resolve through. The iPhone draws
+        // the shared switch instead, which is why these are not ALL.
+        row("themeMode", SurfacePage.SETTINGS, PREFERENCES, JVM),
+        row("blackAuto", SurfacePage.SETTINGS, PREFERENCES, JVM),
+        row("theme", SurfacePage.SETTINGS, PREFERENCES, JVM),
         row("about", SurfacePage.SETTINGS, ABOUT, setOf(SurfaceHost.IOS)),
 
-        // ---- settings: the Android preference page. These are app preferences (OS surfaces,
-        // backup policy); no other build has an equivalent row yet, so they are Android-only by
-        // fact, not by preference.
-        row("authentication", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
-        row("encryption", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
-        row("biometricUnlock", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
-        row("panicActions", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
-        row("screenPrivacy", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
-        row("inputProtection", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
-        row("revealTimeout", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.ANDROID)),
-        row("vaultBehavior", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
-        row("singleTap", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
-        row("doubleTap", SurfacePage.SETTINGS, APPEARANCE, setOf(SurfaceHost.ANDROID)),
-        row("backupBroadcasts", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
-        row("separateBackupPassword", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
-        row("backupPasswordSource", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
-        row("autoBackupMode", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
-        row("backupFiles", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
-        row("backupRetention", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
-        row("backupFolder", SurfacePage.SETTINGS, BACKUP_POLICY, setOf(SurfaceHost.ANDROID)),
-        row("specialFeatures", SurfacePage.SETTINGS, SPECIAL, setOf(SurfaceHost.ANDROID)),
-        row("resetKeyStore", SurfacePage.SETTINGS, SPECIAL, setOf(SurfaceHost.ANDROID)),
+        // ---- settings: the preference page both JVM builds draw. These are app preferences
+        // (authentication, privacy toggles, backup policy); every row is answered on the phone
+        // and on the desktop from the same shared flows over each host's own storage, so the
+        // page is one row list. The biometric row is state-gated in the projection (it exists
+        // only while quick unlock is enrolled), which is a snapshot fact, not a host list.
+        row("authentication", SurfacePage.SETTINGS, SECURITY, JVM),
+        row("encryption", SurfacePage.SETTINGS, SECURITY, JVM),
+        row("biometricUnlock", SurfacePage.SETTINGS, SECURITY, JVM),
+        row("panicActions", SurfacePage.SETTINGS, SECURITY, JVM),
+        row("screenPrivacy", SurfacePage.SETTINGS, SECURITY, JVM),
+        row("inputProtection", SurfacePage.SETTINGS, SECURITY, JVM),
+        row("revealTimeout", SurfacePage.SETTINGS, SECURITY, JVM),
+        row("vaultBehavior", SurfacePage.SETTINGS, APPEARANCE, JVM),
+        row("singleTap", SurfacePage.SETTINGS, APPEARANCE, JVM),
+        row("doubleTap", SurfacePage.SETTINGS, APPEARANCE, JVM),
+        row("backupBroadcasts", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
+        row("separateBackupPassword", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
+        row("backupPasswordSource", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
+        row("autoBackupMode", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
+        row("backupFiles", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
+        row("backupRetention", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
+        row("backupFolder", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
+        row("specialFeatures", SurfacePage.SETTINGS, SPECIAL, JVM),
+        row("resetKeyStore", SurfacePage.SETTINGS, SPECIAL, JVM),
 
         // ---- backups. iOS states the shared page's rows under its own keys; Android draws the tools
         // rows of the same features under the same four sections (see `VaultPageBody.BACKUPS`),
@@ -192,11 +194,11 @@ object VaultSurfaceCatalogue {
         row("REMOVE_HARDWARE_UNLOCK", SurfacePage.TOOLS, HARDWARE, JVM),
         row("EXPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES, JVM),
         row("IMPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES, JVM),
-        // The desktop draws the appearance switch and the language override as settings rows; the
-        // phone draws the same two features from the settings inventory (`appearance`, `language`),
-        // which is why these two rows are desktop-only here and paired in FEATURES.
-        row("APPEARANCE", SurfacePage.TOOLS, PREFERENCES, setOf(SurfaceHost.DESKTOP)),
-        row("LANGUAGE", SurfacePage.TOOLS, PREFERENCES, setOf(SurfaceHost.DESKTOP)),
+        // The appearance switch and the language override are tools rows on both JVM hosts now:
+        // the phone opens the same dialogs the desktop opens instead of sending the user to its
+        // settings page for them. They stay paired in FEATURES with the page rows above.
+        row("APPEARANCE", SurfacePage.TOOLS, PREFERENCES, JVM),
+        row("LANGUAGE", SurfacePage.TOOLS, PREFERENCES, JVM),
         row("SETTINGS", SurfacePage.TOOLS, ABOUT, JVM),
         row("ABOUT", SurfacePage.TOOLS, ABOUT, JVM)
     )

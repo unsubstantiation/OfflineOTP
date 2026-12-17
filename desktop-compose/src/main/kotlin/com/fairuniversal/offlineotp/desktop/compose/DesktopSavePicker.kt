@@ -18,16 +18,31 @@ internal object DesktopSavePicker {
     private fun pick(owner: Window, purpose: FilePickerPurpose, generatedFilename: String? = null): File? =
         pick(owner, FilePickerPresentation.request(purpose, generatedFilename))
 
-    private fun pick(owner: Window, request: FilePickerRequest): File? {
+    private fun pick(owner: Window, request: FilePickerRequest): File? =
+        pick(owner, request, initialFolder = null, directoryMode = false)
+
+    private fun pick(
+        owner: Window,
+        request: FilePickerRequest,
+        initialFolder: File?,
+        directoryMode: Boolean
+    ): File? {
         val parent = Dialog(owner)
         var picker: FileDialog? = null
         try {
             val native = FileDialog(parent, request.title, if (request.saving) FileDialog.SAVE else FileDialog.LOAD)
             picker = native
             request.suggestedFilename?.let { native.file = it }
+            if (initialFolder != null && initialFolder.isDirectory) native.directory = initialFolder.absolutePath
             native.isVisible = true
-            val name = native.file ?: return null
-            return File(native.directory, name)
+            val directory = native.directory ?: return null
+            val name = native.file
+            if (directoryMode) {
+                val chosen = if (name.isNullOrEmpty()) File(directory) else File(directory, name)
+                return if (chosen.isDirectory) chosen else chosen.parentFile
+            }
+            if (name.isNullOrEmpty()) return null
+            return File(directory, name)
         } finally { picker?.dispose(); parent.dispose() }
     }
 
@@ -47,4 +62,17 @@ internal object DesktopSavePicker {
     fun preferencesExport(owner: Window): File? = pick(owner, FilePickerPurpose.EXPORT_PREFERENCES)
     fun encryptedBackup(owner: Window, appendTimestamp: Boolean = true): File? =
         pick(owner, FilePickerPurpose.EXPORT_ENCRYPTED_BACKUP, BackupFileNames.encrypted(Date(), appendTimestamp))
+
+    /** The encrypted-backup file a remembered destination folder implies, without asking again. */
+    fun encryptedBackupFile(folder: File, appendTimestamp: Boolean = true): File =
+        File(folder, BackupFileNames.encrypted(Date(), appendTimestamp))
+
+    /**
+     * Asks for an existing directory (the automatic-backup destination), or null when canceled.
+     * AWT has no directory mode, so the load dialog stands in: picking a folder yields that
+     * folder, picking a file inside one yields its parent — both name the destination folder.
+     */
+    fun chooseFolder(owner: Window, initialFolder: File?): File? =
+        pick(owner, FilePickerRequest("Choose backup folder", saving = false, suggestedFilename = null),
+            initialFolder = initialFolder, directoryMode = true)
 }

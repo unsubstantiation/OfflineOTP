@@ -54,6 +54,11 @@ class AutomaticBackupSurface(
     fun disable() { if (active && !submitting && (enabled || remembered)) onDisable() }
     fun runNow() { if (active && enabled && !busy && !submitting) onRunNow() }
     fun dismiss() { if (active) { active = false; onDismiss() } }
+    /**
+     * Retire this surface without asking the host to close: a rebuilt surface (for example after
+     * the destination folder changed) supersedes the old one, and the host stays open for the new.
+     */
+    fun supersede() { active = false }
     override fun toString(): String = "AutomaticBackupSurface(redacted)"
 }
 

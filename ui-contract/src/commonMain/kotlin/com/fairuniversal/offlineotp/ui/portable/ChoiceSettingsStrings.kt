@@ -7,7 +7,7 @@ class ChoiceSettingsStrings(
     val save: String = "OK",
     val cancel: String = "Cancel",
     val saveFailed: String = "Could not save settings. Please try again.",
-    val requirements: String = "Configure an encrypted backup destination and password before enabling automatic backups."
+    val requirements: String = ChoiceSettingsDefaults.AUTO_BACKUP_REQUIREMENTS
 )
 
 /** Default English wording of the choice-settings schemas themselves, held where a host can replace it. */
@@ -18,4 +18,6 @@ object ChoiceSettingsDefaults {
     const val BACKUP_RETENTION_TITLE: String = "Automatic backup retention"
     const val BACKUP_RETENTION_INTRODUCTION: String =
         "Only this app's automatic backups are pruned. Manual exports and other files are kept."
+    const val AUTO_BACKUP_REQUIREMENTS: String =
+        "Configure an encrypted backup destination and password before enabling automatic backups."
 }
