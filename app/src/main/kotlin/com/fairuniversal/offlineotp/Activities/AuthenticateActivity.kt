@@ -3,6 +3,8 @@ package com.fairuniversal.offlineotp.Activities
 import com.fairuniversal.offlineotp.domain.UnlockAttemptPolicy
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager.LayoutParams
 
 
@@ -15,6 +17,7 @@ import com.fairuniversal.offlineotp.Tasks.AuthenticationTask
 import com.fairuniversal.offlineotp.Tasks.TaskFailure
 import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
 import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.Utilities.CrashGuard
 import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockStore
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -182,8 +185,12 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
                     // Hand the vault key to the session; the GCM tag is the real gate, not the
                     // biometric — a key that was re-encrypted after a password change will fail
                     // to open the file and the load path will have already cleared the stale item.
-                    finishWithResult(true, vaultKey, expected)
-                    try { vaultKey.fill(0) } catch (_: Exception) { }
+                    //
+                    // The prompt is still dismissing itself inside this callback, so finishing the
+                    // activity here would tear its window state out from under it and take the
+                    // process down right after the unlock. The result travels on the next
+                    // main-loop turn instead, once the prompt has gone.
+                    deliverBiometricKey(vaultKey, expected)
                 } else {
                     try { vaultKey?.fill(0) } catch (_: Exception) { }
                     biometricPending = false
@@ -301,6 +308,31 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
 
     private fun finishWithResult(success: Boolean, encryptionKey: ByteArray?) {
         finishWithResult(success, encryptionKey, VaultSession.generation())
+    }
+
+    /**
+     * Delivers a successful biometric unlock after the provider's callback has returned.
+     *
+     * A biometric result arrives inside the provider's own success callback; finishing the activity
+     * there makes the provider dismiss into an activity that is already going away, and the process
+     * dies right after the unlock instead of opening the vault. Posting the delivery separates the
+     * two, and every failure on the way is recorded rather than raised: the person has already
+     * authenticated, so a result that cannot be delivered must leave them on the unlock page, never
+     * outside the app.
+     */
+    private fun deliverBiometricKey(vaultKey: ByteArray, expected: Long) {
+        val deliver = Runnable {
+            try {
+                if (!isFinishing() && !isDestroyed())
+                    finishWithResult(true, vaultKey, expected)
+            } catch (error: Throwable) {
+                CrashGuard.record(getApplicationContext(), error, "biometric unlock delivery")
+                if (!isFinishing()) try { finishWithResult(false, null, expected) } catch (_: Throwable) { }
+            } finally {
+                try { vaultKey.fill(0) } catch (_: Exception) { }
+            }
+        }
+        if (!Handler(Looper.getMainLooper()).post(deliver)) deliver.run()
     }
 
     private fun finishWithResult(success: Boolean, encryptionKey: ByteArray?, expected: Long) {

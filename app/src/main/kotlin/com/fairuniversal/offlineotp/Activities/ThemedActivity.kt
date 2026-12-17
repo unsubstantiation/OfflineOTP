@@ -26,6 +26,7 @@ import android.content.Context
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 
+import com.fairuniversal.offlineotp.Utilities.CrashGuard
 import com.fairuniversal.offlineotp.Utilities.LocaleContextHelper
 import com.fairuniversal.offlineotp.Utilities.Settings
 
@@ -43,6 +44,9 @@ abstract class ThemedActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // First app code on every screen: a signed build has no readable log, so the only chance
+        // to keep a fatal trace is before anything here can fail.
+        CrashGuard.install(this)
         val current = Settings(this)
         settings = current
 

@@ -6,6 +6,39 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- A signed Play build was reported to close the app **right after the biometric unlock** of the
+  vault, with no logcat and no adb available, so the failure had to be read out of the source. The
+  reading: the successful biometric path finished the unlock activity *from inside the biometric
+  provider's own success callback*. `BiometricKeyStore.load`'s callback ran `finishWithResult` →
+  `finish()` while `androidx.biometric` was still dismissing its prompt, so the provider's dismissal
+  ran into an activity that was already going away — the one shape the password and hardware paths
+  never have, because their results arrive from a background task rather than from inside a library
+  callback. The result now travels one main-loop turn later through `deliverBiometricKey`, after the
+  prompt is gone; it re-checks `isFinishing()`/`isDestroyed()`, falls back to inline delivery if the
+  looper refuses the post (a quitting looper must not silently drop a successful unlock), records a
+  throwable instead of raising it, finishes as cancelled rather than dying, and wipes the handed-over
+  key in `finally` on the delivered and undelivered branches alike. Password, hardware and
+  cancellation keep finishing inline.
+- That crash also left nothing to report, which is what made an ordinary bug look unreproducible: a
+  release build ships no readable log, and the person holding the phone has neither a cable nor adb.
+  `CrashGuard` now installs the process uncaught-exception handler as the first statement of
+  `ThemedActivity.onCreate`, before `Settings` or `super.onCreate` can fail. It keeps the trace
+  bounded (10 000 characters, origin line first) at `filesDir/crash/last-crash.txt` and — only on
+  the fatal path, never for a handled error that leaves the app running — puts it on the clipboard so
+  it can be pasted into a report from any chat app. It chains to the previous handler so the system's
+  own crash handling still runs, captures no entry, key or password, writes nothing to the system log
+  (production code logs nothing here), and swallows every storage, clipboard and formatting failure,
+  because a report that cannot be stored must not become the second crash.
+- Guards: `scripts/tests/test_biometric_unlock_completion.py` (10 tests) pins the deferred delivery,
+  the wipe on both branches, the single hand-off, the untouched password/hardware paths, the
+  first-statement install, the handler chain, the bounded private report and the clipboard's fatal-only
+  rule; `scripts/kotlin-sandbox/Checks.kt` runs the guard for real against a temporary directory and a
+  recording clipboard, including a context that refuses `getFilesDir()`; `CrashGuard.kt` joins
+  `run.sh`'s app source list so the sandbox keeps compiling it. Guard suite: 2199 tests, OK.
+  Not verified: no device, no Android SDK/Gradle in this environment — the sandbox compiles the app
+  sources against stubs and runs its harness, which is not native behaviour. If the crash turns out
+  to live elsewhere (for example in the vault render that follows the unlock), the next build keeps
+  the trace and the diagnosis stops being blind.
 - The two Apple build lanes were audited, and the audit's first finding is that they have not run:
   every iOS and macOS failure since 2026-12-14 is a queue cancellation, not a build. The annotations
   say so — `The job was not acquired by Runner of type hosted even after multiple attempts`, beside
