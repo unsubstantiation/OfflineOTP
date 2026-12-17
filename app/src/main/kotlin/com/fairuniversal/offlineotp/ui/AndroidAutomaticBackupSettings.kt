@@ -99,7 +99,7 @@ object AndroidAutomaticBackupSettings {
         if (!isAuthorized()) return@synchronized false
         if (minutes !in 1..1440 || keep !in 1..100) return@synchronized false
         val uri = runCatching { Uri.parse(folder) }.getOrNull() ?: return@synchronized false
-        if (uri.scheme != "content") return@synchronized false
+        if (uri.getScheme() != "content") return@synchronized false
         if (snapshots) {
             if (!settings.applyVaultCopyBackupSource(context)) return@synchronized false
         } else {

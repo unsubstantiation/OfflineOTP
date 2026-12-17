@@ -841,10 +841,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             // The automatic-backup form's destination pick: persist the grant, then re-aim the
             // open form at the chosen tree. Canceling simply keeps the previous destination.
             val pickedUri = if (resultCode == RESULT_OK) intent?.data else null
-            if (pickedUri != null && pickedUri.scheme == "content") {
+            if (pickedUri != null && pickedUri.getScheme() == "content") {
                 val uri = pickedUri
                 try {
-                    contentResolver.takePersistableUriPermission(uri,
+                    getContentResolver().takePersistableUriPermission(uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                 } catch (_: SecurityException) { }
                 (automaticBackupPrompt as? com.fairuniversal.offlineotp.ui.host.AutomaticBackupComposeView)

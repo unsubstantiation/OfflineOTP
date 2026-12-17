@@ -1,5 +1,8 @@
 package com.fairuniversal.offlineotp.desktop.compose
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.fairuniversal.offlineotp.ui.portable.ComposeLocales
 import com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings
 import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
@@ -37,7 +40,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 internal object DesktopStrings {
     /** The stored override's tag, or null when the wording follows the OS locale. Compose state,
      * so a composition that reads [locale] rewords itself when the choice is saved. */
-    var localeOverride: String? by androidx.compose.runtime.mutableStateOf<String?>(null)
+    var localeOverride: String? by mutableStateOf<String?>(null)
 
     /** The effective locale tag the wording resolves against, e.g. `de` or `pt-BR`. */
     val locale: String get() = localeOverride ?: java.util.Locale.getDefault().toLanguageTag()

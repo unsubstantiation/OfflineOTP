@@ -149,8 +149,6 @@ import com.fairuniversal.offlineotp.ui.vault.EntryCreationMode
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryDialog
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -678,8 +676,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     // special-features confirmation keep the phone's counters and words.
     var showAboutPage by remember(vault) { mutableStateOf(false) }
     var aboutNotice by remember(vault) { mutableStateOf("") }
-    var aboutTaps by remember(vault) { mutableIntStateOf(0) }
-    var aboutLastTap by remember(vault) { mutableLongStateOf(0L) }
+    var aboutTaps by remember(vault) { mutableStateOf(0) }
+    var aboutLastTap by remember(vault) { mutableStateOf(0L) }
     var showSpecialFeaturesConfirm by remember(vault) { mutableStateOf(false) }
     val buildVersion = remember(vault) {
         object {}.javaClass.getResourceAsStream("/offlineotp-build-version.txt")
@@ -1058,7 +1056,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 desktopKeyStoreResetFlow(controller, vault, isCurrent))
             "backupFolder" -> { pickBackupFolder(); null }
             else -> com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.fromRoute(key)?.let { kind ->
-                DesktopSettingsDialog.BooleanSettings(
+                DesktopSettingsDialog.BooleanSettings(kind,
                     desktopBooleanSettingsFlow(controller, vault, kind, isCurrent))
             } ?: com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.fromRoute(key)?.let { kind ->
                 DesktopSettingsDialog.Choice(
@@ -1521,7 +1519,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 // Tap gestures and the reveal timeout are presenter-captured; re-read them live.
                 when (activeSettingsDialog) {
                     is DesktopSettingsDialog.BooleanSettings ->
-                        if (activeSettingsDialog.flow.kind ==
+                        if (activeSettingsDialog.kind ==
                             com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.VAULT_BEHAVIOR)
                             refreshDisplaySettings()
                     is DesktopSettingsDialog.Choice ->

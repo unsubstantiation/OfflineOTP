@@ -58,7 +58,9 @@ import com.fairuniversal.offlineotp.ui.vault.NumericSettingsFlowContent
 
 /** One open settings dialog: its flow/form plus the single close that retires it. */
 internal sealed interface DesktopSettingsDialog {
-    class BooleanSettings(val flow: BooleanSettingsFlow) : DesktopSettingsDialog
+    // The flow keeps its kind private; the wrapper [kind] is the host's own record of it, for the
+    // save follow-ups that depend on which settings form just completed.
+    class BooleanSettings(val kind: BooleanSettingsKind, val flow: BooleanSettingsFlow) : DesktopSettingsDialog
     class Choice(val flow: ChoiceSettingsFlow) : DesktopSettingsDialog
     class Numeric(val flow: NumericSettingsFlow) : DesktopSettingsDialog
     class Authentication(val flow: AuthenticationSelectionFlow) : DesktopSettingsDialog
