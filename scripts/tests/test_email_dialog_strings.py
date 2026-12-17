@@ -14,7 +14,7 @@ mapping whole and keep the literals out:
   sentence to a translator);
 * the two dialogs must contain no `Text("…")` or `ForestTextAction("…")` literal — a word that is not
   a `strings.*` value is a word no host can translate;
-* the hosts that show these dialogs must pass a resolved value: `VaultComposeView` →
+* the hosts that show these dialogs must pass a resolved value: the shared vault view host →
   `emailStrings`, `EmailPasswordComposeView` → `strings`, and the app must build both from
   `AndroidEmailDialogStrings`.
 
@@ -34,7 +34,7 @@ STRINGS = FOUNDATION / "EmailDialogStrings.kt"
 PASSWORD_DIALOG = FOUNDATION / "SharedEmailPasswordDialog.kt"
 EDIT_DIALOG = FOUNDATION / "SharedEmailEditDialog.kt"
 UI_WRAPPERS = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
-VAULT_VIEW = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt"
+VAULT_VIEW = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt"
 HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidEmailDialogStrings.kt"
 ACTIVITY = read_main_activity()

@@ -38,17 +38,17 @@ class CommonPagePolicyTest(unittest.TestCase):
 
     def test_secondary_page_leaf_projection_is_common_for_all_hosts(self):
         common = (BASE / 'commonMain' / PACKAGE / 'SharedVaultToolsScreen.kt').read_text()
-        jvm = (ROOT / 'ui/src/jvmHostMain' / PACKAGE / 'VaultSecondaryScreen.kt').read_text()
         for declaration in ('fun vaultSecondaryTitle(', 'fun vaultSecondaryDescription(', 'fun VaultSecondaryPageContent('):
             self.assertIn(declaration, common)
-            self.assertNotIn(declaration, jvm)
-        self.assertIn('fun vaultSecondaryPresentation(', jvm)
-        self.assertNotIn('@Composable', jvm)
-        self.assertNotIn('SharedVaultToolsScreen(', jvm)
+        # The projections that fill a page are common too, and a host keeps none of its own.
+        portable = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable'
+        self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS, items)', (portable / 'SettingsOverviewProjection.kt').read_text())
+        self.assertIn('sharedPageGroups(body, items)', (portable / 'BackupOverviewProjection.kt').read_text())
+        self.assertFalse((ROOT / 'ui/src/jvmHostMain' / PACKAGE / 'VaultSecondaryScreen.kt').exists(),
+                         'a jvm page projection came back')
         content = common.split('fun VaultSecondaryPageContent(', 1)[1]
         for forwarding in ('title = vaultSecondaryTitle(body, words)', 'description = vaultSecondaryDescription(body, words)',
                            'groups = groups', 'busy = busy', 'onSelectTool = onSelectTool', 'onBack = onBack',
                            'back = PortablePageChrome.navigationBack(locale)'):
             self.assertIn(forwarding, content)
-        self.assertIn('sharedPageGroups(body, items)', jvm)
-        self.assertIn('VaultTool.available(actions)', jvm)
+

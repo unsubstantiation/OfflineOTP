@@ -26,7 +26,8 @@ object PortablePageChrome {
         encryptedBackupSection = t(locale, "settings_category_title_backup") ?: "Backup",
         otherFormatsSection = t(locale, "backups_section_other_formats") ?: "Other formats",
         emailClientsSection = t(locale, "backups_section_email_clients") ?: "Email clients",
-        linksSection = t(locale, "backups_section_links") ?: "OfflineOTP links"
+        linksSection = t(locale, "backups_section_links") ?: "OfflineOTP links",
+        language = t(locale, "settings_title_lang") ?: "Language"
     )
 
     /** The heading above one section of a page; a section no build shows a heading for resolves to "". */

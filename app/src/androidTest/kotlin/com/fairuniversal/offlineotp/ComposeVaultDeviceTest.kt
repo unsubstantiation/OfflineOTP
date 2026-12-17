@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp
 
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -12,7 +13,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultCardState
-import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
+import com.fairuniversal.offlineotp.ui.vault.VaultViewHost
+import androidx.compose.ui.platform.ComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 import com.fairuniversal.offlineotp.ui.vault.VaultUiState
@@ -77,15 +79,17 @@ class ComposeVaultDeviceTest {
 
     @Test
     fun frameReplacementUsesCurrentActionsAndClearIsTerminal() {
-        lateinit var view: VaultComposeView
+        lateinit var view: VaultViewHost
         var firstCopies = 0
         var secondCopies = 0
         compose.runOnIdle {
             val localized = strings.copy(customPeriod = { seconds ->
                 compose.activity.getString(R.string.format_custom_period, seconds)
             })
-            view = VaultComposeView(compose.activity, localized, VaultActions(), VaultAppearance(showControls = false))
-            compose.activity.setContentView(view)
+            view = VaultViewHost(localized, VaultActions(), VaultAppearance(showControls = false))
+            compose.activity.setContentView(ComposeView(compose.activity).apply {
+                setContent { view.Content() }
+            })
             view.render(frame(card), VaultActions(onCopyToken = { firstCopies++ }))
         }
         compose.onNodeWithText("123 456", useUnmergedTree = true).assertExists()
@@ -112,13 +116,15 @@ class ComposeVaultDeviceTest {
 
     @Test
     fun disablingThumbnailsSkipsTheHostArtworkLoader() {
-        lateinit var view: VaultComposeView
+        lateinit var view: VaultViewHost
         var requests = 0
         compose.runOnIdle {
-            view = VaultComposeView(compose.activity, strings, VaultActions(),
+            view = VaultViewHost(strings, VaultActions(),
                 VaultAppearance(showControls = false, showThumbnails = false),
                 artworkLoader = { requests++; null })
-            compose.activity.setContentView(view)
+            compose.activity.setContentView(ComposeView(compose.activity).apply {
+                setContent { view.Content() }
+            })
             view.render(frame(card))
         }
         compose.onNodeWithText("123 456", useUnmergedTree = true).assertExists()
@@ -130,18 +136,20 @@ class ComposeVaultDeviceTest {
 
     @Test
     fun concealedFramesHaveNoProtectedTextOrArtworkRequests() {
-        lateinit var view: VaultComposeView
+        lateinit var view: VaultViewHost
         val requests = ArrayList<String>()
         // Mirrors the controller's redacted frame, not an entry with secrets merely hidden by styling.
         val concealed = card.copy(detailsVisible = false, revealed = false, copyable = false,
             token = null, previousToken = null, thumbnailName = "", customPeriodSeconds = null)
         compose.runOnIdle {
-            view = VaultComposeView(compose.activity, strings, VaultActions(), VaultAppearance(showControls = false),
+            view = VaultViewHost(strings, VaultActions(), VaultAppearance(showControls = false),
                 artworkLoader = { name ->
                     requests.add(name)
-                    Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+                    Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).asImageBitmap()
                 })
-            compose.activity.setContentView(view)
+            compose.activity.setContentView(ComposeView(compose.activity).apply {
+                setContent { view.Content() }
+            })
             view.render(frame(concealed))
         }
         compose.onNodeWithText("alice", useUnmergedTree = true).assertExists()
@@ -185,7 +193,7 @@ class ComposeVaultDeviceTest {
         compose.runOnIdle {
             view = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(
                 compose.activity,
-                com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS_ANDROID) { selections++ }
+                com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS) { selections++ }
             view.onBack = { backs++ }
             view.render(groups, "", busy = false)
             compose.activity.setContentView(view)
@@ -286,30 +294,46 @@ class ComposeVaultDeviceTest {
     @Test
     fun confirmedSecretShellDismissalReleasesNativeInputAndRejectsReplay() {
         lateinit var view: com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
-        lateinit var state: com.fairuniversal.offlineotp.ui.unlock.CredentialPairState
+        lateinit var form: com.fairuniversal.offlineotp.ui.vault.AuthenticationPasswordForm
         var saves = 0
         compose.runOnIdle {
+            // The shell owns no wording of its own: every word comes from the portable entry, which
+            // is what these fixtures stand in for. The port is the admission gate, not the policy.
+            val entry = com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntry(
+                object : com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryPort {
+                    override fun generation() = 1L
+                    override fun authorized() = true
+                }
+            ) { word ->
+                when (word) {
+                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.TITLE -> "Credential fixture"
+                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.DESCRIPTION -> "Shared protected fields"
+                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.PASSWORD -> "Password fixture"
+                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.CONFIRMATION -> "Confirm fixture"
+                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.SHOW -> "Show fixture"
+                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.HIDE -> "Hide fixture"
+                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.CONFIRM -> "Save fixture"
+                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.CANCEL -> "Cancel fixture"
+                }
+            }
             view = com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView(
-                compose.activity, "Credential fixture", "Shared protected fields", "Save fixture", "Cancel fixture",
-                passwordLabel = "Password fixture", confirmationLabel = "Confirm fixture",
-                showLabel = "Show fixture", hideLabel = "Hide fixture",
-                blockAccessibility = false, blockAutofill = true,
-                canConfirm = { a, b -> a.isNotEmpty() && a == b },
+                compose.activity, entry, blockAccessibility = false, blockAutofill = true,
                 onSave = { saves++ }, onDismiss = { view.dismiss() })
-            view.setOnDismissListener { view.releaseInput() }
-            state = view.javaClass.getDeclaredField("state").apply { isAccessible = true }.get(view) as com.fairuniversal.offlineotp.ui.unlock.CredentialPairState
+            form = view.javaClass.getDeclaredField("form").apply { isAccessible = true }
+                .get(view) as com.fairuniversal.offlineotp.ui.vault.AuthenticationPasswordForm
             view.show()
         }
         compose.onNodeWithText("Credential fixture").assertExists()
         compose.onNodeWithText("Password fixture").performTextInput("fixture-not-a-vault-secret")
         compose.onNodeWithText("Confirm fixture").performTextInput("fixture-not-a-vault-secret")
         compose.onNodeWithText("Show fixture").performClick()
-        compose.runOnIdle { assertEquals(true, state.valid); assertEquals(true, state.revealed) }
+        compose.runOnIdle { assertEquals(true, form.input.valid); assertEquals(true, form.input.revealed) }
         compose.onNodeWithText("Cancel fixture").performClick()
         compose.runOnIdle {
-            assertEquals("", state.password)
-            assertEquals("", state.confirmation)
-            assertEquals(false, state.revealed)
+            // Dismissal closes the form: the fields this shell held are gone with it.
+            assertEquals("", form.input.password)
+            assertEquals("", form.input.confirmation)
+            assertEquals(false, form.input.revealed)
             view.confirm()
             assertEquals(0, saves)
         }
@@ -323,7 +347,7 @@ class ComposeVaultDeviceTest {
         compose.runOnIdle {
             page = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(
                 compose.activity,
-                com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS_ANDROID) { }
+                com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS) { }
             page.render(emptyList(), "", busy = false)
             compose.activity.setContentView(page)
             first = page.showNotice("Fixture save failed")

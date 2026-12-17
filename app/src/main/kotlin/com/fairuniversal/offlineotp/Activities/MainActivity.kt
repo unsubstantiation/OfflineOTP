@@ -7,7 +7,7 @@ import android.widget.FrameLayout
 import android.view.ViewGroup
 import com.fairuniversal.offlineotp.View.AndroidIssuerArtwork
 import com.fairuniversal.offlineotp.View.AndroidCardCommand
-import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
+import com.fairuniversal.offlineotp.ui.vault.VaultViewHost
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultTool
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
@@ -155,7 +155,9 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     internal var sshBossPendingUri: Uri? = null
     internal var sshBossExportPending: ByteArray? = null
     internal var sshBossExportGeneration: Long = -1L
-    internal var composeVaultView: VaultComposeView? = null
+    internal var composeVaultView: VaultViewHost? = null
+    /** One navigation state machine for the vault and its pages, shared with the desktop host. */
+    internal val vaultPageNavigation = com.fairuniversal.offlineotp.ui.vault.VaultPageNavigation()
     /** The hardware page, drawn over this frame instead of in a window of its own. */
     private var hardwarePageHost: HardwarePageHost? = null
     /** The About page, drawn over this frame instead of in a window of its own. */
@@ -797,6 +799,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 showMigrationProgress()
             }
         } else if (requestCode == Constants.INTENT_MAIN_BACKUP) {
+            vaultPageNavigation.close()
             if (resultCode == RESULT_OK && intent != null) {
                 if (intent.hasExtra(Constants.EXTRA_BACKUP_PENDING_ACTION)) {
                     val actionCode = intent.getIntExtra(Constants.EXTRA_BACKUP_PENDING_ACTION, INVALID_BACKUP_ACTION)
@@ -826,6 +829,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 }
             }
         } else if (requestCode == Constants.INTENT_MAIN_SETTINGS && resultCode == RESULT_OK) {
+            vaultPageNavigation.close()
             val encryptionChanged = intent != null &&
                     intent.getBooleanExtra(Constants.EXTRA_SETTINGS_ENCRYPTION_CHANGED, false)
             if (encryptionChanged) {

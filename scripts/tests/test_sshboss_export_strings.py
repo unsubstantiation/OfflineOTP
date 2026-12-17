@@ -1,6 +1,6 @@
 """The SSHBoss export prompt takes its words from the host.
 
-`SshBossExportDialog` is reached from the SSH entry editor on Android (`VaultComposeView`), so every
+`SshBossExportDialog` is reached from the SSH entry editor on Android (the shared vault view host), so every
 message on it — the plaintext opt-in, the write-format notes, the "Writing…" caveat — was English
 while the app shipped thirty-two translations. `:ui-foundation` cannot import `:ui-model`, so the
 messages are declared beside the dialog as `SshBossExportStrings` and resolved by the host; Android
@@ -13,7 +13,7 @@ These guards keep the mapping whole and the literals out:
 * `plainWarning` keeps the `SSHBOSS_PLAIN_WARNING` constant as its default instead of restating the
   sentence, so there is still one copy of the warning in the module;
 * the dialog and `SshBossChoices` contain no visible literal and reference every field;
-* `VaultComposeView` forwards a value and the Activity resolves one, and no other Android source
+* the shared vault view host forwards a value and the Activity resolves one, and no other Android source
   constructs the value by hand.
 
 What this does not prove: no Android build, no device. The wording is checked as text and as resource
@@ -30,8 +30,8 @@ STRINGS = VAULT / "SshBossExportStrings.kt"
 DIALOG = VAULT / "SshBossExportDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSshBossExportStrings.kt"
 ACTIVITY = read_main_activity()
-HOST_VIEW = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
-             / "VaultComposeView.kt")
+HOST_VIEW = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+             / "VaultView.kt")
 VALUES = ROOT / "app/src/main/res/values"
 
 

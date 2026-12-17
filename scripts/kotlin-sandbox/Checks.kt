@@ -5025,8 +5025,7 @@ fun main() {
     check("Android SSHBoss read uses the shared form with retry and secret cleanup") {
         val fixture = SettingsFixture()
         val activity = MainActivity()
-        val view = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
-            com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
+        val view = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("composeVaultView").apply { isAccessible = true }.set(activity, view)
         val prompt = findHostMethod("promptSshBossSecret", ByteArray::class.java,
             INT_TYPE, Function1::class.java).apply { isAccessible = true }
@@ -5077,8 +5076,7 @@ fun main() {
         val fixture = SettingsFixture()
         val activity = MainActivity()
         val controller = SandboxHarness(fixture.context).controller
-        val view = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
-            com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
+        val view = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         MainActivity::class.java.getDeclaredField("composeVaultView").apply { isAccessible = true }.set(activity, view)
         val open = findHostMethod("finishSshBossImport", ArrayList::class.java, LONG_TYPE).apply { isAccessible = true }
@@ -5128,8 +5126,7 @@ fun main() {
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         source.addEntry(Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "secret")))
-        val view = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
-            com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
+        val view = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(com.fairuniversal.offlineotp.ui.vault.VaultStrings.English, com.fairuniversal.offlineotp.ui.vault.VaultActions())
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
         MainActivity::class.java.getDeclaredField("composeVaultView").apply { isAccessible = true }.set(activity, view)
         val open = findHostMethod("chooseSshBossExport").apply { isAccessible = true }
@@ -5201,7 +5198,10 @@ fun main() {
             controller.encryptionKey = key
             publish.invokeFor(activity)
             val first = viewField.get(activity)
-            expect(first is com.fairuniversal.offlineotp.ui.vault.VaultComposeView, { "Activity did not create Compose host" })
+            expect(first is com.fairuniversal.offlineotp.ui.vault.VaultViewHost, { "Activity did not create the vault host" })
+            expect(container.childCount == 1 &&
+                container.getChildAt(0) is androidx.compose.ui.platform.ComposeView,
+                { "Activity did not mount a ComposeView" })
             publish.invokeFor(activity)
             expect(viewField.get(activity) === first, { "a token tick rebuilt the Compose view" })
             controller.lockEntries()
@@ -5235,7 +5235,7 @@ fun main() {
         controller.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.NOTES)
         controller.setSearchQuery("")
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
-        val view = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context, strings,
+        val view = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(strings,
             com.fairuniversal.offlineotp.ui.vault.VaultActions())
         controller.attachComposeEditor(view)
         try {
@@ -5370,7 +5370,7 @@ fun main() {
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
         controller.encryptionKey = key; source.addEntry(password); source.addEntry(keyEntry)
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
-        val view = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context, strings,
+        val view = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(strings,
             com.fairuniversal.offlineotp.ui.vault.VaultActions())
         controller.attachComposeEditor(view)
         try {
@@ -7243,13 +7243,12 @@ fun main() {
         controller.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.OTP)
         controller.setSearchQuery("")
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
-        val composeView = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(
-            activity, strings, com.fairuniversal.offlineotp.ui.vault.VaultActions()
+        val composeView = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(strings, com.fairuniversal.offlineotp.ui.vault.VaultActions()
         )
         controller.attachComposeEditor(composeView)
-        val editorField = com.fairuniversal.offlineotp.ui.vault.VaultComposeView::class.java
+        val editorField = com.fairuniversal.offlineotp.ui.vault.VaultViewHost::class.java
             .getDeclaredField("editor\$delegate").apply { isAccessible = true }
-        val pwEditorField = com.fairuniversal.offlineotp.ui.vault.VaultComposeView::class.java
+        val pwEditorField = com.fairuniversal.offlineotp.ui.vault.VaultViewHost::class.java
             .getDeclaredField("passwordEditor\$delegate").apply { isAccessible = true }
         try {
             // Reveal HOTP and open Edit: editor provides QR, Share as keystrokes, and Delete.
@@ -7480,13 +7479,12 @@ fun main() {
         source.addEntry(email)
         controller.refreshSearch()
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
-        val composeView = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(
-            activity, strings, com.fairuniversal.offlineotp.ui.vault.VaultActions()
+        val composeView = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(strings, com.fairuniversal.offlineotp.ui.vault.VaultActions()
         )
         controller.attachComposeEditor(composeView)
-        val emailEditorField = com.fairuniversal.offlineotp.ui.vault.VaultComposeView::class.java
+        val emailEditorField = com.fairuniversal.offlineotp.ui.vault.VaultViewHost::class.java
             .getDeclaredField("emailEditor\$delegate").apply { isAccessible = true }
-        val pwEditorField = com.fairuniversal.offlineotp.ui.vault.VaultComposeView::class.java
+        val pwEditorField = com.fairuniversal.offlineotp.ui.vault.VaultViewHost::class.java
             .getDeclaredField("passwordEditor\$delegate").apply { isAccessible = true }
         val activeEmailField = AndroidVaultController::class.java
             .getDeclaredField("activeEmailDialog").apply { isAccessible = true }
@@ -7755,8 +7753,7 @@ fun main() {
         }
         val controller = adapter.controller
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
-        val composeView = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(
-            activity, strings, com.fairuniversal.offlineotp.ui.vault.VaultActions()
+        val composeView = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(strings, com.fairuniversal.offlineotp.ui.vault.VaultActions()
         )
         controller.attachComposeEditor(composeView)
         val entries = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
@@ -7774,7 +7771,7 @@ fun main() {
         controller.refreshSearch()
         controller.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.PASSWORDS)
         controller.setSearchQuery("")
-        val pwEditorField = com.fairuniversal.offlineotp.ui.vault.VaultComposeView::class.java
+        val pwEditorField = com.fairuniversal.offlineotp.ui.vault.VaultViewHost::class.java
             .getDeclaredField("passwordEditor\$delegate").apply { isAccessible = true }
         try {
             val frame1 = controller.composeFrame(60_000L, strings)!!
@@ -8065,9 +8062,7 @@ fun main() {
         val controller = adapter.controller
         MainActivity::class.java.getDeclaredField("adapter").apply { isAccessible = true }.set(activity, controller)
 
-        val composeView = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(
-            fixture.context,
-            com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
+        val composeView = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
             com.fairuniversal.offlineotp.ui.vault.VaultActions()
         )
         var uriImportOpened = 0
@@ -8311,7 +8306,7 @@ fun main() {
         val fixture = SettingsFixture()
         val selected = arrayListOf<String>()
         val view = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(fixture.context,
-            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS_ANDROID, { selected.add(it) })
+            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS, { selected.add(it) })
         val groups = listOf(com.fairuniversal.offlineotp.ui.portable.PortableToolGroup("Backup", listOf(
             com.fairuniversal.offlineotp.ui.portable.PortableToolItem(key = "backup", label = "Backup"),
             com.fairuniversal.offlineotp.ui.portable.PortableToolItem(key = "restore", label = "Restore", enabled = false),
@@ -8335,7 +8330,7 @@ fun main() {
         val type = com.fairuniversal.offlineotp.Activities.BackupActivity::class.java
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
         val frameView = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(fixture.context,
-            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS_ANDROID, {})
+            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS, {})
         field("backupOverview").set(activity, frameView)
         val publish = type.getDeclaredMethod("publishBackupOverview").apply { isAccessible = true }
         val dispatch = type.getDeclaredMethod("dispatchBackupOverviewAction", String::class.java).apply { isAccessible = true }
@@ -8358,12 +8353,18 @@ fun main() {
             expect(rendered.map { it.items.firstOrNull()?.key } == listOf(
                 "EXPORT_ENCRYPTED", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_SSHBOSS"),
                 { "the page draws the four sections the body states, in its order" })
-            expect(rendered.flatMap { it.items }.map { it.key } ==
-                com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS_ANDROID.rows().map { it.key },
-                { "every row the body states is drawn once, in inventory order" })
-            expect(rendered.flatMap { it.items }.none { it.key == "AUTOMATIC_BACKUP" },
-                { "the page draws a row the body states it lacks" })
-            val pageKeys = com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS_ANDROID.rows().map { it.key }
+            expect(rendered.flatMap { it.items }.single { it.key == "RESTORE_ENCRYPTED" }.enabled,
+                { "an available restore stays enabled while its provider is on" })
+            // The body states every row once. The page draws the rows this host answers, and the only
+            // one the phone does not is the automatic-backup toggle: that is the desktop's tools row,
+            // and the phone sets the same policy from its own settings rows. A row going missing for
+            // any other reason fails here instead of quietly shrinking the page.
+            val pageKeys = com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS.rows().map { it.key }
+            val renderedKeys = rendered.flatMap { it.items }.map { it.key }
+            expect(pageKeys.toSet() - renderedKeys.toSet() == setOf("AUTOMATIC_BACKUP"),
+                { "the page draws every row it answers, and only the toggle the phone lacks" })
+            expect(renderedKeys == pageKeys.filter { it != "AUTOMATIC_BACKUP" },
+                { "every answered row is drawn once, in inventory order" })
             val expectedHandedOff = pageKeys.filter { it in handedOff }
             expect(expectedHandedOff.isNotEmpty() &&
                 rendered.flatMap { it.items }.filter { it.key in handedOff }.map { it.key } == expectedHandedOff &&
@@ -8571,7 +8572,7 @@ fun main() {
         val dispatch = type.getDeclaredMethod("dispatchSettingsOverviewAction", String::class.java).apply { isAccessible = true }
         val publish = type.getDeclaredMethod("publishSettingsOverview").apply { isAccessible = true }
         val overview = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(activity,
-            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS_ANDROID, { dispatch.invoke(activity, it) })
+            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS, { dispatch.invoke(activity, it) })
         field("settingsOverview").set(activity, overview)
         val key = SecretKeySpec(ByteArray(32) { 12 }, "AES")
         val unlock = VaultSession.beginUnlock()
@@ -9086,8 +9087,7 @@ fun main() {
         val type = MainActivity::class.java
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
         val adapter = SandboxHarness(activity)
-        val page = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(app,
-            com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
+        val page = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
             com.fairuniversal.offlineotp.ui.vault.VaultActions())
         val key = SecretKeySpec(ByteArray(32) { 87 }, "AES")
         val attempt = VaultSession.beginUnlock()
@@ -9138,8 +9138,7 @@ fun main() {
         val deliver = findHostMethod("deliverBackupFeedback").apply { isAccessible = true }
         val adapter = SandboxHarness(fixture.context)
         field("adapter").set(activity, adapter.controller)
-        val page = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(fixture.context,
-            com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
+        val page = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
             com.fairuniversal.offlineotp.ui.vault.VaultActions())
         val key = SecretKeySpec(ByteArray(32) { 41 }, "AES")
         val unlock = VaultSession.beginUnlock()
@@ -9625,8 +9624,7 @@ fun main() {
     }
 
     check("Vault host feedback expires by revision and cannot survive session close") {
-        val page = com.fairuniversal.offlineotp.ui.vault.VaultComposeView(Context(),
-            com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
+        val page = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
             com.fairuniversal.offlineotp.ui.vault.VaultActions())
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message() = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
@@ -9643,7 +9641,7 @@ fun main() {
 
     check("Backup feedback rejects stale dismissals and closed-host publication") {
         val page = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(Context(),
-            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS_ANDROID, {})
+            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS, {})
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message() = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
         val first = page.showNotice("Picker failed")
@@ -9660,7 +9658,7 @@ fun main() {
 
     check("Shared Settings feedback rejects stale expiry, repeated-message dismissals and closed updates") {
         val page = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(Context(),
-            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS_ANDROID, { })
+            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS, { })
         val field = page.javaClass.getDeclaredField("notice\$delegate").apply { isAccessible = true }
         fun message(): String = (field.get(page) as androidx.compose.runtime.MutableState<String>).value
         val old = page.showNotice("Save failed")
@@ -10363,17 +10361,32 @@ fun main() {
             reentrant.open(com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage.BACKUPS)
             com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation(page.body, emptyList(), {}, back, words)
         } == null, { "projection that replaced its own route returned a stale page" })
-        val actions = com.fairuniversal.offlineotp.ui.vault.VaultActions(onChangePassword = { effects++ })
         val back: () -> Unit = { effects++ }
-        val jvm = com.fairuniversal.offlineotp.ui.vault.vaultSecondaryPresentation(
-            com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS_DESKTOP, actions,
-            com.fairuniversal.offlineotp.ui.vault.VaultStrings(), back, words, "fr")
+        // The page a route carries and the projection that fills it are two statements now: the body
+        // says the rows, the host's capability snapshot says which of them it answers. This asserts
+        // the frame carries the projection's identity through untouched, and that a key the page did
+        // not draw is not a row the frame could have emitted.
+        val snapshot = com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot(
+            authenticationRequired = true, passwordEncryption = true, passwordAuthentication = true,
+            automaticThemeSupported = false, themeMode = "", specialFeaturesEnabled = false,
+            autoLockLabel = "2 min", revealTimeoutSeconds = 30, cardLayout = "SINGLE",
+            searchFieldsLabel = "label",
+            capabilities = setOf(com.fairuniversal.offlineotp.ui.portable.SettingsCapability.CHANGE_PASSWORD))
+        val groups = com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(snapshot, "fr") { it.name }
+        val dispatched = arrayListOf<String>()
+        val jvm = com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation(
+            body = com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS, groups = groups,
+            onSelectTool = { key -> dispatched.add(key) },
+            onBack = back, words = words, locale = "fr")
         expect(jvm.onBack === back && jvm.words === words && jvm.locale == "fr" &&
-            jvm.groups == com.fairuniversal.offlineotp.ui.vault.vaultSecondaryGroups(jvm.body, actions,
-                com.fairuniversal.offlineotp.ui.vault.VaultStrings(), words, "fr"), { "JVM route projection changed rows or native callback identity" })
-        val before = effects
-        jvm.onSelectTool("CHANGE_PASSWORD"); jvm.onSelectTool("UNKNOWN_TOOL")
-        expect(effects == before + 1, { "JVM tool projection invoked an unknown effect or lost a real effect" })
+            jvm.body === com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS &&
+            jvm.groups.flatMap { it.items }.map { it.key } == listOf("passwordChange"),
+            { "JVM route projection changed rows or native callback identity" })
+        jvm.onSelectTool("passwordChange")
+        expect(dispatched == listOf("passwordChange") && effects > 0,
+            { "the frame dropped a row's key" })
+        expect(groups.flatMap { it.items }.none { it.key == "UNKNOWN_TOOL" },
+            { "a key the capability snapshot did not answer became a row" })
     }
 
     check("portable surface stack owns page dialog transitions, refreshes and origin-bound refusals") {

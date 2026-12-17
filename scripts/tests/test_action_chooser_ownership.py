@@ -35,7 +35,8 @@ class ActionChooserOwnershipTest(unittest.TestCase):
         host = '\n'.join(p.read_text() for p in sorted(desktop.glob('*.kt')))
         for field in ('TOKEN_OR_NOTE', 'ACCOUNT', 'ENTRY_PASSWORD', 'PASSWORD', 'PASSWORD_USERNAME', 'SSH_PUBLIC_KEY', 'SSH_PRIVATE_KEY', 'SSH_PASSWORD', 'EMAIL_INCOMING_PASSWORD', 'EMAIL_OUTGOING_PASSWORD'):
             self.assertIn('EntryEditor.CopyField.' + field + ' -> CopyFieldKind.' + field, host)
-        self.assertIn('CopyFieldStrings().label(field.toCopyFieldKind())', host)
+        self.assertIn('CopyFieldWording.of(DesktopStrings.locale).label(field.toCopyFieldKind())', host)
+        self.assertNotIn('CopyFieldStrings().label(', host)
         self.assertIn('copier.copyPasswordChoice(copyRequest, index, lifetime::checkActive)', host)
         self.assertIn('performCopy(copyRequest, it)', host)
         self.assertIn('copier.dismiss(copyRequest)', host)

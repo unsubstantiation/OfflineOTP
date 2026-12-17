@@ -6,6 +6,79 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- One vault view for the JVM hosts. `ui/src/jvmHostMain`'s `VaultScreen.kt` and the Android-only
+  `VaultComposeView` were two files for one screen: the view subclassed `AbstractComposeView` only
+  to create a composition, publish frames and own the entry editors, while every pixel came from the
+  shared renderer. Both are now `VaultView.kt` in the shared source set — `VaultView` is the screen
+  and `VaultViewHost` is the same state holder without being a View. Android mounts it in a plain
+  `ComposeView` with the same composition strategy, the desktop composes `VaultView` directly, and
+  the `NoticePage` contract moved to the shared host package so the notice timer no longer names an
+  Android-only type. Frame generation, action guarding and every `owns*`/`clear*` editor check are
+  unchanged.
+- One adaptive rule for the vault and secondary pages. `SharedAdaptiveContent`
+  (`ui-foundation/…/SharedAdaptiveLayout.kt`) is the only place width is decided: below 600 dp the
+  column fills the viewport as before, wider viewports centre it at a 720 dp measure (600/840 dp
+  breakpoints). Both the vault scaffold and the shared page frame use it. Mobile system-bar and IME
+  padding stays host-side — Android's `ActivityContentInsets` still applies it before the frame
+  measures — so the phone keeps its safe-area inset and no build gained a second layout. The Compose
+  sandbox stub gained the `BoxWithConstraints` surface this uses.
+- Desktop wording resolves through the shared catalogue again. The secondary-page projection was
+  called without `locale`, so page chrome and section titles fell back to English inside translated
+  vaults; the backup-timestamp row called `VaultSettingsStrings()` with no locale and stayed English
+  everywhere; and the PIN/counter dialogs were constructed in the desktop host with their own English
+  literals. The page now receives `locale`/`PortablePageChrome.of(locale)`, the timestamp row uses the
+  same resolver, and the two duplicated sentences were deleted in favour of the shared
+  `VaultDialogStrings` defaults (which adopted the more explicit desktop wording). New guards:
+  `test_shared_vault_view.py`, `test_shared_adaptive_layout.py`, `test_shared_wording_locale.py`.
+  Verified by `scripts/kotlin-sandbox/compile-ui.sh` (411 presentation tests, 7 platform tests, all
+  phases type-check) and the Python guard suite (2089 tests, only the pre-existing PyYAML import
+  errors). No device, Gradle build or desktop window was run, so the adaptive column is not measured
+  at runtime.
+
+- One row set for the settings and backups pages, on every build. `VaultPageBody` states two bodies —
+  `SETTINGS` (eight sections, from the settings inventory) and `BACKUPS` (four sections, from the tools
+  inventory) — and both JVM hosts project those same bodies; the per-host names (`SETTINGS_ANDROID`,
+  `SETTINGS_DESKTOP`, `BACKUPS_ANDROID`, `BACKUPS_DESKTOP`) and the `absent` list are gone rather than
+  aliased. A row a host cannot answer now disappears because a capability is missing
+  (`SettingsCapability` for the settings page, `BackupOverviewSnapshot.handedOffActions` for backups),
+  never because a host listed a different row set; the phone's four bar-only rows (change password, hide
+  issuer, about, appearance) are stated as capabilities it does not claim, and the automatic-backup row
+  is stated on every build with the phone's backups projection simply not answering it. Guards:
+  `test_vault_page_bodies.py`, `test_vault_surface_catalogue.py`, plus the contract's own
+  `VaultPageBodyTest`/`OverviewProjectionTest` capability matrices.
+- One navigation for settings and backups. `VaultRoute` names the two pages once, `VaultSecondaryPage`
+  wraps a route (identity, body and back policy in common), and Android reaches both through
+  `MainActivity.openVaultRoute` and its `VaultPageNavigation` instead of two hand-written
+  `startActivityForResult` call sites — the host still supplies the window, which is the only platform
+  difference left. `BackupActivity` and `SettingsActivity` open their page through the same
+  `VaultPageNavigation` the desktop workspace runs, and the unused `ui`-side page projection
+  (`VaultSecondaryScreen.kt`) was deleted with its import.
+- Desktop wording for the remaining dialogs resolves through the catalogue. `PreferencesExportWording`,
+  `SharedProgressWording` and `CopyFieldWording` (`ui-foundation/…/WordingResolvers.kt`) resolve each
+  field's declared Android key for the host locale and fall back to the class's English default, so the
+  desktop no longer constructs `PreferencesExportStrings()`, `SharedProgressStrings()` or
+  `CopyFieldStrings()` bare; fields with no translated face on any build (five copy labels and every
+  `VaultFailureStrings` sentence) stay at the shared English default and say so in the resolver. What
+  this does not prove: the catalogue carries faces for only part of this wording, so a language switch
+  is still unmeasured for it, and no desktop window or Android device was run.
+- The instrumentation suite compiles against the shared view again. `ComposeVaultDeviceTest` still
+  built `VaultViewHost(activity, …)` and drove `ConfirmedSecretPreferenceComposeView` with the
+  pre-migration literal-string constructor, so `compile-android-tests.sh` reported 30 errors in a file
+  no sandbox gate compiled. It now constructs `VaultViewHost(strings, actions, appearance, …)` with no
+  activity argument, returns `asImageBitmap()` from its artwork loader (the loader's type is the shared
+  `ImageBitmap`, not Android `Bitmap`), and drives the shared authentication entry the way the app does:
+  a portable `AuthenticationPasswordEntry` with a fixture port supplies every word, the view is built as
+  `ConfirmedSecretPreferenceComposeView(activity, entry, blockAccessibility, blockAutofill, onSave,
+  onDismiss)`, and dismissal is asserted through the form's own `CredentialPairState` rather than a
+  removed `releaseInput()`. Replay is still refused: `confirm()` after dismissal saves nothing.
+- Verified after these changes: `scripts/kotlin-sandbox/run.sh` exit 0 (436 contract tests, 271 sandbox
+  marks, all artwork checks passed), `scripts/kotlin-sandbox/compile-ui.sh` exit 0 (411 presentation
+  tests, 7 platform tests), and `scripts/kotlin-sandbox/compile-android-tests.sh` exit 0 (`COMPILE OK`,
+  24 instrumentation files). The Python guard suite is **2178 tests, OK** — the eight modules that only
+  reported import errors before load and pass once PyYAML is installed, which `README.md` already names
+  as the requirement; they are not excluded. Still unproven: no Gradle build, no emulator or device, and
+  no desktop window, so the instrumentation assertions and the adaptive column are compiled, not run.
+
 - Support current encrypted SSHBoss category-backup import for sessions and SSH keys
   only; exclude host trust/settings and reject legacy import formats. Existing
   credential export remains separate. Add synthetic fixtures and unrun specifications.

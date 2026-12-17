@@ -19,7 +19,7 @@ VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp
 JVM_VAULT = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 PAGE = VAULT / "SharedVaultPage.kt"
 PORTABLE = VAULT / "PortableVaultScreen.kt"
-JVM_SCREEN = JVM_VAULT / "VaultScreen.kt"
+JVM_SCREEN = JVM_VAULT / "VaultView.kt"
 
 
 def call_arguments(text, call):

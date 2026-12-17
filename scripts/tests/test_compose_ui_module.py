@@ -424,7 +424,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
 
     def test_drag_reordering_replaces_move_buttons_and_rechecks_current_frame(self):
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
-        screen = (UI_MAIN / "vault/VaultScreen.kt").read_text() + card_render_chain()
+        screen = (UI_MAIN / "vault/VaultView.kt").read_text() + card_render_chain()
         self.assertNotIn("text = strings.moveUp", components)
         self.assertNotIn("text = strings.moveDown", components)
         for guard in ("SharedVaultList(", "detectDragGesturesAfterLongPress", "rememberUpdatedState(cards)",
@@ -623,7 +623,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_host_renders_the_shared_screen_instead_of_reimplementing_it(self):
         text = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
-        self.assertIn("VaultScreen(", text)
+        self.assertIn("        VaultView(", text)
         self.assertIn("StartupPresentationContent(StartupPresentation(", text)
         # Rows come from the state's shared projection, not a host-built second one.
         self.assertIn("projection = vault.projection,", text)
@@ -646,12 +646,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("contentDescription = null", shared_artwork)
         self.assertIn("if (image == null)", shared_artwork)
         self.assertIn("VaultLetterTile(", shared_artwork)
-        seam = (UI_ANDROID / "vault/VaultComposeView.kt").read_text()
-        self.assertIn("loader(name)?.asImageBitmap()", seam)
+        self.assertIn("artwork.load(name)?.asImageBitmap()", read_main_activity())
         desktop = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("IssuerIcons.artwork(name)?.toComposeImageBitmap()", desktop)
         android = read_main_activity()
-        self.assertIn("AndroidIssuerArtwork(this)::load", android)
+        self.assertIn("artwork.load(name)?.asImageBitmap()", android)
         for path in kotlin_files(MODEL_MAIN):
             self.assertNotIn("ImageBitmap", path.read_text(), "images must not enter the toolkit-free frame layer")
 
@@ -685,7 +684,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("EntriesCardAdapter", activity)
         self.assertNotIn("RecyclerView", activity)
         self.assertNotIn("touchHelperCallback", activity)
-        self.assertIn("VaultComposeView(\n                this, strings, VaultActions()", activity)
+        self.assertIn("VaultViewHost(\n                strings, VaultActions()", activity)
+        self.assertIn("setContent { view.Content() }", activity)
         self.assertIn("view.render(published.state, VaultActions(", activity)
         self.assertIn("composeVaultGeneration != generation", activity)
         self.assertIn("val appearance = controller.composeAppearance()", activity)
@@ -742,7 +742,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn('Button("Copy code")', host)
 
     def test_android_otp_notes_share_desktop_edit_form_and_validation(self):
-        view = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt").read_text()
+        view = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text()
         self.assertIn("ManualEntryDialog(inputKey = request, initial = request.initial, editing = request.editing", view)
         self.assertIn("if (editor === request)", view)
         self.assertIn("clearEntryEditor()", view)
@@ -962,10 +962,12 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("quiesceForTransaction()", host)
         self.assertIn("dialogs.close()", host)
         self.assertIn("copier.close(); mover.close()", host)
-        self.assertIn("unlock again afterwards", host)
+        # The consequence sentence belongs to the shared delete prompt now, not to one host.
+        dialogs = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultDialogs.kt").read_text()
+        self.assertIn("unlock again afterwards", dialogs)
         busy = host.index("    if (transactionMode) {")
         self.assertLess(host.index("    DisposableEffect(presenter)"), busy)
-        self.assertLess(busy, host.index("    VaultScreen("))
+        self.assertLess(busy, host.index("    VaultView("))
         self.assertIn("return", host[busy:host.index("    val artwork", busy)])
 
 
@@ -978,7 +980,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("sshBossExporter.submit(sshBossExportRequest, password, confirmation, plainText)", host)
 
     def test_secondary_tools_are_grouped_scrolled_and_closed_before_dispatch(self):
-        screen = (UI_MAIN / "vault/VaultScreen.kt").read_text() + card_render_chain()
+        screen = (UI_MAIN / "vault/VaultView.kt").read_text() + card_render_chain()
         self.assertIn("toolGroups = vaultToolGroups(actions, strings)", screen)
         self.assertNotIn("actions.onImportSshBoss", screen)
         tools = (UI_MAIN / "vault/VaultToolsBar.kt").read_text()
@@ -1307,22 +1309,25 @@ class ComposeUiWiringTest(unittest.TestCase):
         gate = (ROOT / "scripts/kotlin-sandbox/compile-ui.sh").read_text()
         self.assertIn('JvmTestRunnerKt "$OUT/host-tests"', gate)
 
-    def test_android_seam_is_a_thin_view_and_holds_no_session(self):
-        """Stage 2 uses the supported AbstractComposeView extension point."""
-        seam = UI_ANDROID / "vault/VaultComposeView.kt"
-        self.assertTrue(seam.is_file(), "missing the Android ComposeView seam")
+    def test_one_shared_vault_view_and_no_android_subclass(self):
+        """The vault is one shared file; Android mounts it in a plain ComposeView."""
+        seam = UI_MAIN / "vault/VaultView.kt"
+        self.assertTrue(seam.is_file(), "missing the shared vault view")
+        self.assertFalse((UI_ANDROID / "vault/VaultView.kt").exists(),
+                         "the vault view must not live in androidMain")
+        self.assertFalse((UI_MAIN / "vault/VaultScreen.kt").exists(),
+                         "VaultScreen must not exist beside VaultView")
         text = seam.read_text(encoding="utf-8")
-        self.assertIn("class VaultComposeView(", text)
-        self.assertIn(") : AbstractComposeView(context)", text)
-        self.assertIn("override fun Content()", text)
-        self.assertNotIn("setContent {", text)
+        self.assertIn("fun VaultView(", text)
+        self.assertIn("class VaultViewHost(", text)
+        self.assertIn(") : NoticePage {", text)
+        self.assertIn("    fun Content() {", text)
+        self.assertNotIn("AbstractComposeView", text)
         self.assertIn("fun render(next: VaultUiState)", text)
         self.assertIn("fun clear()", text)
         self.assertIn("host.close()", text)
         self.assertIn("if (host.render(next))", text)
         self.assertIn("actions = renderedActions", text)
-        self.assertIn("DisposeOnViewTreeLifecycleDestroyed", text)
-        self.assertIn("VaultScreenHost(", text)
         for forbidden in ("SecretKey", "VaultSession", "DesktopVaultState", "PasswordVault",
                           "SharedPreferences", "Settings"):
             self.assertNotIn(forbidden, text)
@@ -1376,7 +1381,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("saveTagFunctionality", host)
 
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
-        self.assertNotIn("onCycleTagRule", (UI_MAIN / "vault/VaultScreen.kt").read_text())
+        self.assertNotIn("onCycleTagRule", (UI_MAIN / "vault/VaultView.kt").read_text())
 
     def test_cross_platform_credential_copy_and_desktop_hide_issuer_parity(self):
         prefs = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
@@ -1484,7 +1489,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             ("vault/PasswordImportDialog.kt", ("ImportSurfaceContent(ImportSurface.Password(",)),
             ("vault/ThumbnailPicker.kt", ("EntryActionSurfaceContent(EntryActionSurface.Artwork(",)),
             ("vault/VaultEntryDialog.kt", ("SharedVaultEntryDialog(",)),
-            ("vault/VaultScreen.kt", ("SharedVaultScreenContent(",)),
+            ("vault/VaultView.kt", ("SharedVaultScreenContent(",)),
         ):
             adapter_text = (UI_MAIN / adapter_rel).read_text(encoding="utf-8") + (card_render_chain() if adapter_rel == "vault/VaultComponents.kt" else "")
             for call in shared_calls:
@@ -1535,7 +1540,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("fun sharedVaultViewportScroll(", shared_screen)
         self.assertIn("fun SharedVaultDraggedItemBox(", shared_screen)
 
-        vault_screen = (UI_MAIN / "vault/VaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
+        vault_screen = (UI_MAIN / "vault/VaultView.kt").read_text(encoding="utf-8") + card_render_chain()
         portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
         for screen in (vault_screen, portable_screen):
             self.assertIn("sharedVaultViewportScroll(", screen)
@@ -1588,7 +1593,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertEqual(1, page.count("SharedVaultFilterHeader("),
                          "the one vault page owns the only filter band")
         for name, screen in (
-            ("vault/VaultScreen.kt", UI_MAIN / "vault/VaultScreen.kt"),
+            ("vault/VaultView.kt", UI_MAIN / "vault/VaultView.kt"),
             ("vault/PortableVaultScreen.kt", UI_FOUNDATION / "vault/PortableVaultScreen.kt"),
         ):
             text = screen.read_text(encoding="utf-8") + card_render_chain()
@@ -1669,7 +1674,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         shared_components = (UI_FOUNDATION / "vault/SharedVaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
         self.assertIn("fun SharedVaultGlobalProgressBar(", shared_components)
 
-        vault_screen = (UI_MAIN / "vault/VaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
+        vault_screen = (UI_MAIN / "vault/VaultView.kt").read_text(encoding="utf-8") + card_render_chain()
         portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
         self.assertIn("SharedVaultGlobalProgressBar(", vault_screen)
         self.assertIn("SharedVaultGlobalProgressBar(", portable_screen)
@@ -1718,7 +1723,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("enum class EntryCreationMode", manual_adapter)
         self.assertIn("onPasswordSubmit: ((PasswordEntryInput) -> Unit)? = null", manual_adapter)
 
-        vault_screen = (UI_MAIN / "vault/VaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
+        vault_screen = (UI_MAIN / "vault/VaultView.kt").read_text(encoding="utf-8") + card_render_chain()
         self.assertIn("val addLabel = strings.addEntryTitle(state.filter.category)", vault_screen)
         self.assertIn("actions.onAddEntry?.let { VaultScreenAction(addLabel, invoke = it) } else null", vault_screen)
         self.assertIn("actionLabel = emptyAction?.label", vault_screen)
@@ -1753,9 +1758,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
         # Both screen-reader descriptions come from the value, so a translated vault reads its controls
         # aloud in its own language. They were English literals in this adapter until the R1 slice.
-        self.assertNotIn("strings.tagRuleDescription", (UI_MAIN / "vault/VaultScreen.kt").read_text())
+        self.assertNotIn("strings.tagRuleDescription", (UI_MAIN / "vault/VaultView.kt").read_text())
         self.assertIn("contentDescription = action.description", components)
-        self.assertIn("strings.clearFiltersDescription", (UI_MAIN / "vault/VaultScreen.kt").read_text())
+        self.assertIn("strings.clearFiltersDescription", (UI_MAIN / "vault/VaultView.kt").read_text())
         self.assertNotIn("card.tags", components)
         # The description is a formatter in the shared value, not a prefix glued on in the renderer.
         self.assertIn("strings.codeDescription(token.toCharArray().joinToString(\" \"))", components)
@@ -1771,11 +1776,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("class PasswordChangeComposeView(", compose_views)
         self.assertIn("PasswordChangeSurfaceContent(PasswordChangeSurface.Form(", compose_views)
 
-        android_vault = (UI_ANDROID / "vault/VaultComposeView.kt").read_text(encoding="utf-8")
-        self.assertIn("onSwitchToManual = creatingEmail.onSwitchToManual", android_vault)
-        self.assertIn("onSwitchToPassword = creatingEmail.onSwitchToPassword", android_vault)
-        self.assertIn("onSwitchToManual = creatingPassword.onSwitchToManual", android_vault)
-        self.assertIn("onSwitchToEmail = creatingPassword.onSwitchToEmail", android_vault)
+        android_vault = (UI_MAIN / "vault/VaultView.kt").read_text(encoding="utf-8")
+        self.assertIn("onSwitchToManual = creatingEmail.onSwitchToManual?.let", android_vault)
+        self.assertIn("onSwitchToPassword = creatingEmail.onSwitchToPassword?.let", android_vault)
+        self.assertIn("onSwitchToManual = creatingPassword.onSwitchToManual?.let", android_vault)
+        self.assertIn("onSwitchToEmail = creatingPassword.onSwitchToEmail?.let", android_vault)
 
         main_activity = read_main_activity()
         self.assertIn("onAddEntry = { controller.openCreationForCategory() }", main_activity)

@@ -177,9 +177,8 @@ import com.fairuniversal.offlineotp.ui.vault.VaultClock
 import com.fairuniversal.offlineotp.ui.vault.VaultPresenter
 import com.fairuniversal.offlineotp.ui.vault.VaultFilter
 import com.fairuniversal.offlineotp.ui.vault.VaultProjection
-import com.fairuniversal.offlineotp.ui.vault.VaultScreen
+import com.fairuniversal.offlineotp.ui.vault.VaultView
 import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage
-import com.fairuniversal.offlineotp.ui.vault.vaultSecondaryPresentation
 import com.fairuniversal.offlineotp.ui.vault.VaultPageNavigation
 import com.fairuniversal.offlineotp.ui.vault.VaultWorkspaceContent
 import com.fairuniversal.offlineotp.ui.vault.rememberNowMillis
@@ -421,7 +420,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
         }, open = controller::unlockWithKey, onBusy = { busy = it }, onResult = { result ->
             when (result) {
                 is VaultController.Session.Loaded -> onLoaded(result)
-                is VaultController.Session.Error -> failure = VaultFailureStrings().unlock(VaultOpenFailureKind.HARDWARE)
+                is VaultController.Session.Error -> failure = com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings().unlock(VaultOpenFailureKind.HARDWARE)
             }
         }) }
     DisposableEffect(operation) {
@@ -973,8 +972,10 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
 
     val effectiveStrings = remember(revision, strings) {
         strings.copy(
-            backupTimestamp = com.fairuniversal.offlineotp.ui.portable.VaultSettingsStrings().timestampLabel(
-                controller.savedBackupAppendDateTime())
+            // The page's own locale resolver, not a bare default: the row used to stay English in
+            // every language because this call skipped the catalogue.
+            backupTimestamp = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
+                .of(DesktopStrings.locale).timestampLabel(controller.savedBackupAppendDateTime())
         )
     }
 
@@ -1185,12 +1186,57 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onOpenAbout()
         }
     })
+    val pageWords = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.of(DesktopStrings.locale)
+    // One settings projection and one backups projection for every build. The snapshot says which
+    // capabilities this window has; a row it cannot answer is absent, not drawn dead.
+    val settingsGroups = com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(
+        com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot(
+            authenticationRequired = true,
+            passwordEncryption = true,
+            passwordAuthentication = true,
+            automaticThemeSupported = false,
+            themeMode = "",
+            specialFeaturesEnabled = false,
+            autoLockLabel = pageWords.timeout(controller.savedInactivityLockSeconds().toLong()),
+            revealTimeoutSeconds = 0,
+            cardLayout = controller.savedCardLayout().name,
+            searchFieldsLabel = controller.savedSearchIncludes().joinToString { it.name.lowercase(java.util.Locale.ROOT) },
+            capabilities = DesktopSettingsCapabilities,
+            appearanceValue = ""
+        ),
+        DesktopStrings.locale
+    ) { word -> desktopSettingsWord(word, pageWords) }
+    val backupGroups = com.fairuniversal.offlineotp.ui.portable.BackupOverviewProjection.groups(
+        com.fairuniversal.offlineotp.ui.portable.BackupOverviewSnapshot(
+            ready = true,
+            exportEnabled = vaultActions.onExportEncrypted != null,
+            restoreEnabled = vaultActions.onRestoreEncrypted != null,
+            handedOffActions = com.fairuniversal.offlineotp.ui.vault.VaultTool.available(vaultActions).map { it.name }.toSet()
+        ),
+        DesktopStrings.locale
+    ) { key -> com.fairuniversal.offlineotp.ui.vault.VaultTool.valueOf(key).label(effectiveStrings) }
     VaultWorkspaceContent(
         navigation = pageNavigation,
-        page = { page, onBack -> vaultSecondaryPresentation(
-            body = page.body, actions = vaultActions, strings = effectiveStrings, onBack = onBack) }
+        page = { page, onBack ->
+            val route = page.route
+            com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation(
+                body = page.body,
+                groups = if (route == com.fairuniversal.offlineotp.ui.portable.VaultRoute.SETTINGS) settingsGroups else backupGroups,
+                onSelectTool = { key ->
+                    if (route == com.fairuniversal.offlineotp.ui.portable.VaultRoute.SETTINGS) {
+                        desktopSettingsAction(key, vaultActions)
+                    } else {
+                        com.fairuniversal.offlineotp.ui.vault.VaultTool.values()
+                            .firstOrNull { it.name == key }?.invoke(vaultActions)
+                    }
+                },
+                onBack = onBack,
+                words = pageWords,
+                locale = DesktopStrings.locale
+            )
+        }
     ) {
-        VaultScreen(
+        VaultView(
             state = state,
             strings = effectiveStrings,
             actions = vaultActions,
@@ -1383,8 +1429,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         com.fairuniversal.offlineotp.ui.vault.ConfirmationSurface.Message(
         title = com.fairuniversal.offlineotp.domain.MigrationPresentation.title,
         message = importRequest.confirmation.orEmpty(),
-        confirmLabel = com.fairuniversal.offlineotp.ui.vault.UriImportStrings().importAction,
-        dismissLabel = com.fairuniversal.offlineotp.ui.vault.UriImportStrings().closeCancelBatch,
+        confirmLabel = com.fairuniversal.offlineotp.ui.vault.UriImportWording.of(DesktopStrings.locale).importAction,
+        dismissLabel = com.fairuniversal.offlineotp.ui.vault.UriImportWording.of(DesktopStrings.locale).closeCancelBatch,
         onConfirm = { uriImporter.confirm(importRequest, lifetime::checkActive); imageReader.clear(); revision++ },
         onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); revision++ }))
     else if (importRequest != null) UriImportFlowContent(ImportSurface.Uri(inputKey = importRequest, message = importRequest.message,
@@ -1579,8 +1625,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                     selectFile(FilePickerPurpose.EXPORT_PREFERENCES, { DesktopSavePicker.preferencesExport(window) },
                         current) { preferencesExporter.submit(it, current) }
                 }
-            }, strings = com.fairuniversal.offlineotp.ui.vault.PreferencesExportStrings(),
-            progress = com.fairuniversal.offlineotp.ui.vault.SharedProgressStrings())
+            }, strings = com.fairuniversal.offlineotp.ui.vault.PreferencesExportWording.of(DesktopStrings.locale),
+            progress = com.fairuniversal.offlineotp.ui.vault.SharedProgressWording.of(DesktopStrings.locale))
     }
     preferencesExporter.status?.let { status -> VaultOperationNoticeContent(VaultOperationNotice.SettingsExport(
         phase = status.toSettingsExportPhase(), count = preferencesExporter.count,
@@ -1606,7 +1652,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     if (exportRequest != null) TransferSurfaceContent(TransferSurface.BackupExport(inputKey = exportRequest, busy = exportRequest.busy,
         onSnapshot = { if (lifetime.checkActive()) exporter.submitSnapshot(exportRequest) },
         onMigrateAndSnapshot = { password -> if (lifetime.checkActive()) exporter.submitMigration(exportRequest, password) },
-        error = VaultFailureStrings().backup(exportRequest.failure?.toPresentationFailure()),
+        error = com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings().backup(exportRequest.failure?.toPresentationFailure()),
         onSubmit = { password, confirmation ->
             if (lifetime.checkActive()) exporter.submit(exportRequest, password, confirmation)
         },
@@ -1698,7 +1744,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val copyRequest = copier.pending
     if (copyRequest != null) ActionChooserSurfaceContent(ActionChooserSurface(
         fields = if (copyRequest.passwordChoiceLabels.isNotEmpty()) copyRequest.passwordChoiceLabels
-        else copyRequest.fields.map { field -> CopyFieldStrings().label(field.toCopyFieldKind()) },
+        else copyRequest.fields.map { field -> com.fairuniversal.offlineotp.ui.vault.CopyFieldWording.of(DesktopStrings.locale).label(field.toCopyFieldKind()) },
         onSelect = { index ->
             if (copyRequest.passwordChoiceLabels.isNotEmpty()) {
                 reportCopyOutcome(copier.copyPasswordChoice(copyRequest, index, lifetime::checkActive))
@@ -1716,7 +1762,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             inputKey = addRequest, artwork = artwork,
             initial = ManualEntryInput(type = addInitialType),
             initialCreationMode = addMode,
-            submitNotice = VaultFailureStrings().creationSubmitNotice,
+            submitNotice = com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings().creationSubmitNotice,
             onModeChanged = { creation.clearFailure(addRequest); revision++ },
             onPasswordSubmit = { input ->
                 creation.preparePassword(addRequest, input, lifetime::checkActive, ::beginCreation)
@@ -1726,7 +1772,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 creation.prepareEmail(addRequest, input, lifetime::checkActive, ::beginCreation)
                 revision++
             },
-            error = VaultFailureStrings().entry(addRequest.failure?.toPresentationFailure(), editing = false),
+            error = com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings().entry(addRequest.failure?.toPresentationFailure(), editing = false),
             onDismiss = { creation.dismiss(addRequest); revision++ },
             onSwitchToUriImport = {
                 creation.dismiss(addRequest)
@@ -1843,7 +1889,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             val showQr = editing.canShowQr(editRequest)
             if (initial != null) manualEditPresentation(
                 inputKey = editRequest, initial = initial, artwork = artwork,
-                error = VaultFailureStrings().entry(editRequest.failure?.toPresentationFailure(), editing = true),
+                error = com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings().entry(editRequest.failure?.toPresentationFailure(), editing = true),
                 onDismiss = { modalNavigation.dismissEditor { editing.pending === editRequest }; revision++ },
                 onShowQrCode = if (showQr) ({
                     modalNavigation.fromEditor(EntryEditKind.MANUAL, EntryEditorAction.QR,
@@ -1912,11 +1958,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     if (request != null) {
         VaultEntryDialog(
             request = request,
+            // Only the per-entry sentence is host input; the PIN and counter wording is the shared
+            // default, so both builds show the same text.
             strings = com.fairuniversal.offlineotp.ui.vault.VaultDialogStrings(
-                pinTitle = "Enter PIN (unlock again after saving)",
-                counterMessage = "Advance the counter only when the service asks for the next code. Unnecessary advances can put the account out of sync. Confirming dismisses other forms and saves in the background; unlock again afterwards to continue.",
-                // The entry the request names, not "this account": the confirm handler deletes by the
-                // same id, so the prompt and the write agree on what disappears.
                 deleteMessage = deleteConfirmationMessage(vault.entryById(request.entryId)?.privacyTitle().orEmpty())),
             onDismiss = { dialogs.dismiss(request) },
             onConfirm = {
@@ -1969,3 +2013,63 @@ private fun showStartupFailure(message: String) {
 }
 
 /** Wording for the controller's failure enum; the controller itself carries no UI strings. */
+
+
+/** The capabilities this window answers on the shared settings page. */
+private val DesktopSettingsCapabilities: Set<com.fairuniversal.offlineotp.ui.portable.SettingsCapability> = setOf(
+    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.AUTO_LOCK,
+    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.CHANGE_PASSWORD,
+    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.CARD_LAYOUT,
+    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.SEARCH_FIELDS,
+    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.HIDE_ISSUER,
+    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.STORAGE_LOCATION,
+    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.LANGUAGE,
+    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.APPEARANCE,
+    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.PREFERENCES,
+    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.HARDWARE,
+    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.ABOUT
+)
+
+/** The shared settings row words, from the page's own resolver. */
+private fun desktopSettingsWord(
+    word: com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord,
+    words: com.fairuniversal.offlineotp.ui.portable.VaultSettingsStrings
+): String = when (word) {
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.AUTO_LOCK -> words.autoLock
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.CHANGE_PASSWORD -> words.changePassword
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.CARD_LAYOUT -> words.cardLayout
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.SEARCH_INCLUDES -> words.searchFields
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.HIDE_ISSUER -> words.hideIssuer
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.STORAGE_LOCATION -> words.storageLocation
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.PREFERENCES_EXPORT -> words.prefsExport
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.PREFERENCES_IMPORT -> words.prefsImport
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.LIST -> words.hardwareOath
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.COPY -> words.hardwareSeedCopy
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.ENROLL -> words.hardwareEnroll
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.REMOVE -> words.hardwareRemove
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.APPEARANCE -> words.appearance
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.LANG -> words.language
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.ABOUT -> words.about
+    else -> ""
+}
+
+/** Dispatch for the lowercase keys the shared settings projection emits. */
+private fun desktopSettingsAction(key: String, actions: com.fairuniversal.offlineotp.ui.vault.VaultActions) {
+    when (key) {
+        "autoLock" -> actions.onConfigureAutoLock?.invoke()
+        "passwordChange" -> actions.onChangePassword?.invoke()
+        "cardLayout" -> actions.onConfigureLayout?.invoke()
+        "searchIncludes" -> actions.onConfigureSearchFields?.invoke()
+        "hideIssuer" -> actions.onToggleHideIssuer?.invoke()
+        "storageLocation" -> actions.onStorageLocation?.invoke()
+        "hardwareOath" -> actions.onHardwareOath?.invoke()
+        "hardwareSeedCopy" -> actions.onHardwareCopy?.invoke()
+        "hardwareEnroll" -> actions.onEnrollHardwareUnlock?.invoke()
+        "hardwareRemove" -> actions.onRemoveHardwareUnlock?.invoke()
+        "prefsExport" -> actions.onExportPreferences?.invoke()
+        "prefsImport" -> actions.onImportPreferences?.invoke()
+        "appearance" -> com.fairuniversal.offlineotp.ui.vault.VaultTool.APPEARANCE.invoke(actions)
+        "language" -> com.fairuniversal.offlineotp.ui.vault.VaultTool.LANGUAGE.invoke(actions)
+        "about" -> actions.onOpenAbout?.invoke()
+    }
+}

@@ -7,7 +7,7 @@ import com.fairuniversal.offlineotp.ui.vault.SharedEmailAccountStrings
 /**
  * The Android face of the shared ephemeral email-account form.
  *
- * `VaultComposeView` opens it through the `:ui` adapter `EmailEntryDialog`, so the whole form is
+ * the shared vault view host opens it through the `:ui` adapter `EmailEntryDialog`, so the whole form is
  * translated: `compose_email_account_*` for what this form alone says, plus names that already existed for
  * the email settings and details dialogs where the English is identical (
  * `compose_email_artwork`, `compose_email_keep_current`, `compose_email_keep_current_artwork`,

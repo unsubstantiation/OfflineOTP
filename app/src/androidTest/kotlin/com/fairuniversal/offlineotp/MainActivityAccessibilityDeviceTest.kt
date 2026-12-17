@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 import com.fairuniversal.offlineotp.Activities.MainActivity
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.VaultSession
-import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
+import androidx.compose.ui.platform.ComposeView
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityAccessibilityDeviceTest {
@@ -53,7 +53,7 @@ class MainActivityAccessibilityDeviceTest {
                 val container = requireNotNull(activity.findViewById<ViewGroup>(R.id.cardList))
                 assertEquals("the vault frame holds more than the shared screen", 1, container.childCount)
                 val host = container.getChildAt(0)
-                assertTrue("the vault frame is not hosting the shared screen", host is VaultComposeView)
+                assertTrue("the vault frame is not hosting the shared screen", host is ComposeView)
                 assertTrue("the shared screen is not accessible",
                     host.getImportantForAccessibility() != View.IMPORTANT_FOR_ACCESSIBILITY_NO)
                 // The native shell that used to sit beside it is gone, not merely hidden: the

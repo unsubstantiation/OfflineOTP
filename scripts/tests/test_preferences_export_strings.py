@@ -120,11 +120,12 @@ class TheHostsTest(unittest.TestCase):
         self.assertIn("progress = strings)", hosts)
         self.assertNotIn("private val backupPasswordLabel: String,", hosts)
 
-    def test_the_hosts_without_resources_take_the_default(self):
-        """Neither host can resolve resources, so neither names the value: both render the English defaults."""
+    def test_the_hosts_without_resources_resolve_the_shared_catalogue(self):
+        """The desktop names no value of its own: it resolves the same catalogue through its locale."""
         desktop = DESKTOP.read_text(encoding="utf-8")
         self.assertIn("PreferencesExportDisclosureContent(", desktop)
-        self.assertIn("strings = com.fairuniversal.offlineotp.ui.vault.PreferencesExportStrings()", desktop)
+        self.assertIn("PreferencesExportWording.of(DesktopStrings.locale)", desktop)
+        self.assertNotIn("PreferencesExportStrings()", desktop)
         text = IOS.read_text(encoding="utf-8")
         self.assertIn("TransferSurface.Preferences(", text)
         owner = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TransferSurface.kt").read_text()

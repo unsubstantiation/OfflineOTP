@@ -1,10 +1,13 @@
 package com.fairuniversal.offlineotp.Activities
 
 import android.widget.FrameLayout
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import android.view.ViewGroup
 import com.fairuniversal.offlineotp.View.AndroidIssuerArtwork
 import com.fairuniversal.offlineotp.View.AndroidCardCommand
-import com.fairuniversal.offlineotp.ui.vault.VaultComposeView
+import com.fairuniversal.offlineotp.ui.vault.VaultViewHost
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
@@ -55,8 +58,10 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
         if (view == null || composeVaultGeneration != generation || composeVaultAppearance != appearance) {
             view?.clear()
             container.removeAllViews()
-            view = VaultComposeView(
-                this, strings, VaultActions(), appearance, AndroidIssuerArtwork(this)::load,
+            val artwork = AndroidIssuerArtwork(this)
+            view = VaultViewHost(
+                strings, VaultActions(), appearance,
+                artworkLoader = { name -> artwork.load(name)?.asImageBitmap() },
                 emailStrings = AndroidEmailDialogStrings.of(this),
                 sshBossStrings = AndroidSshBossExportStrings.of(this),
                 sshBossImportStrings = AndroidSshBossImportStrings.of(this),
@@ -66,7 +71,12 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             composeVaultView = view
             composeVaultGeneration = generation
             composeVaultAppearance = appearance
-            container.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            // The vault is ordinary Compose content now: no per-screen View subclass, just a
+            // ComposeView the Activity mounts and the one shared VaultView inside it.
+            container.addView(ComposeView(this).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                setContent { view.Content() }
+            }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
         deliverBackupFeedback()
         view.onOpenUriImport = { openUriImportDialog() }
@@ -96,10 +106,10 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             onChangePassword = { openPasswordChangeDialog() },
             onToggleBackupTimestamp = { toggleBackupTimestamp() },
             onOpenAbout = { openAboutPage() },
-            onOpenSettings = { startActivityForResult(Intent(this, SettingsActivity::class.java), Constants.INTENT_MAIN_SETTINGS) },
+            onOpenSettings = { openVaultRoute(com.fairuniversal.offlineotp.ui.portable.VaultRoute.SETTINGS) },
             // The backups row opens the page BackupActivity already is; a launch without a tool
             // action lands on its overview rather than on a picker.
-            onOpenBackups = { startActivityForResult(Intent(this, BackupActivity::class.java), Constants.INTENT_MAIN_BACKUP) },
+            onOpenBackups = { openVaultRoute(com.fairuniversal.offlineotp.ui.portable.VaultRoute.BACKUPS) },
             onHardwareOath = { openHardwarePage(HardwarePageAction.LIST) },
             // The hardware page performs these; the bar opens it on the command it names.
             onEnrollHardwareUnlock = { openHardwarePage(HardwarePageAction.ENROLL) },
@@ -148,3 +158,20 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
         adapter?.setCategory(EntryListPresentation.categoryOf(entry))
     }
 
+
+
+/** One route table for both hosts; this Activity supplies the window a route opens in. */
+internal fun MainActivity.openVaultRoute(route: com.fairuniversal.offlineotp.ui.portable.VaultRoute) {
+    if (isFinishing() || VaultSession.getKey() == null) return
+    vaultPageNavigation.open(
+        when (route) {
+            com.fairuniversal.offlineotp.ui.portable.VaultRoute.SETTINGS -> com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage.SETTINGS
+            com.fairuniversal.offlineotp.ui.portable.VaultRoute.BACKUPS -> com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage.BACKUPS
+        }
+    )
+    val (destination, request) = when (route) {
+        com.fairuniversal.offlineotp.ui.portable.VaultRoute.SETTINGS -> SettingsActivity::class.java to Constants.INTENT_MAIN_SETTINGS
+        com.fairuniversal.offlineotp.ui.portable.VaultRoute.BACKUPS -> BackupActivity::class.java to Constants.INTENT_MAIN_BACKUP
+    }
+    startActivityForResult(Intent(this, destination), request)
+}

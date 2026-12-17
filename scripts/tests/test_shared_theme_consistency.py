@@ -128,7 +128,7 @@ class SharedThemeConsistencyTest(unittest.TestCase):
 
     def test_every_compose_host_mounts_the_shared_theme(self):
         for path, marker in (
-            ("ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComposeView.kt", "ForestTheme {"),
+            ("ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt", "ForestTheme {"),
             ("ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt", "ForestTheme {"),
             ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt", "ForestTheme {"),
         ):

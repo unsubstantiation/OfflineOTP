@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 IOS_HOST = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt"
 ANDROID_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
-DESKTOP = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSecondaryScreen.kt"
+DESKTOP = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
 PAGE = FOUNDATION / "SharedVaultToolsScreen.kt"
 STACK = FOUNDATION / "PortableSurfaceStack.kt"
 
@@ -60,7 +60,7 @@ class OnePageTest(unittest.TestCase):
             self.assertIn("VaultPageComposeView(this", body, activity)
             self.assertIn("setContentView(overview)", body, activity)
 
-        self.assertIn("fun vaultSecondaryPresentation(", read(DESKTOP))
+        self.assertIn("VaultSecondaryPresentation(", read(DESKTOP))
         self.assertIn("VaultSecondaryPageContent(", read(FOUNDATION / "VaultWorkspace.kt"))
         self.assertIn("SharedVaultToolsScreen(", read(PAGE))
 

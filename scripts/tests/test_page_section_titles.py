@@ -30,11 +30,9 @@ CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineot
 SETTINGS_STRINGS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsStrings.kt"
 RES = ROOT / "app/src/main/res"
 
-BODY = re.compile(
-    r"([A-Z_]+)\(\s*SurfaceHost\.(ANDROID),\s*SurfacePage\.(\w+),\s*"
-    r"SurfacePage\.(\w+),\s*listOf\((.*?)\)\s*",
-    re.S,
-)
+# A body states its sections as a `listOf(VaultSurfaceCatalogue.X, ...)`; every build draws the same
+# bodies, so the census no longer filters by a host.
+BODY = re.compile(r"listOf\(\s*((?:VaultSurfaceCatalogue\.[A-Z_]+,?\s*)+)\)", re.S)
 
 # The three headings the shared page gives the backups sections, in the order it gives them, and the
 # Android resource each one reads. The first (`BACKUP`) reuses the settings page's own category word.
@@ -46,11 +44,12 @@ SHARED_HEADINGS = {
 
 
 def android_sections():
-    """Every section constant an Android body draws."""
+    """Every section constant a shared body draws."""
     text = CONTRACT.read_text(encoding="utf-8")
     drawn = set()
     for match in BODY.finditer(text):
-        drawn.update(re.findall(r"VaultSurfaceCatalogue\.([A-Z_]+)", match.group(5)))
+        drawn.update(re.findall(r"VaultSurfaceCatalogue\.([A-Z_]+)", match.group(1)))
+    drawn.discard("NAVIGATION")
     return drawn
 
 
