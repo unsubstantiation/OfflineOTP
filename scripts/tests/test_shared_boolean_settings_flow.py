@@ -42,7 +42,7 @@ class SharedBooleanSettingsFlowTest(unittest.TestCase):
         source = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         block = source.split('class BooleanSettingsComposeView(', 1)[1].split('/** Shared multi-choice', 1)[0]
         self.assertIn('override fun onHostDismissed() { flow.close() }', block)
-        self.assertIn('BooleanSettingsFlowContent(flow, onSaved, onDismiss)', block)
+        self.assertIn('SettingsFlowDialog.BooleanSettings(flow)', block)
         self.assertNotIn('ConfirmationSurface.MultiChoice(', block)
 
     def test_policy_schemas_and_effects_are_not_native_dialog_decisions(self):

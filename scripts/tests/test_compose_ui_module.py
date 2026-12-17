@@ -1443,7 +1443,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertTrue(shared_file.is_file(), f"missing {shared_name} in :ui-foundation")
 
         for adapter_name, shared_call in (
-            ("EmailEditDialog.kt", "EmailEditorSurfaceContent(emailEditPresentation("),
+            ("EmailEditDialog.kt", "fun emailEditPresentation("),
             ("EmailPasswordDialog.kt", "EmailEditorSurfaceContent(emailPasswordPresentation("),
             ("EmailSettingsDialog.kt", "EmailEditorSurfaceContent(emailSettingsPresentation("),
         ):
@@ -1482,7 +1482,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         for adapter_rel, shared_calls in (
             ("unlock/UnlockScreen.kt", ("StartupSurface.Unlock(",)),
             ("vault/EmailDetailsDialog.kt", ("EmailEditorSurfaceContent(EmailEditorSurface.Details(",)),
-            ("vault/EmailEditDialog.kt", ("EmailEditorSurfaceContent(emailEditPresentation(",)),
+            ("vault/EmailEditDialog.kt", ("fun emailEditPresentation(",)),
             ("vault/EmailEntryDialog.kt", ("EntryEditorSurfaceContent(EntryEditorSurface.Email(",)),
             ("vault/EmailPasswordDialog.kt", ("EmailEditorSurfaceContent(emailPasswordPresentation(",)),
             ("vault/EmailSettingsDialog.kt", ("EmailEditorSurfaceContent(emailSettingsPresentation(",)),
@@ -1629,10 +1629,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         portable = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt").read_text(encoding="utf-8")
         self.assertIn("enum class PortableTapMode", portable)
         self.assertIn("val customPeriodLabel: String", portable)
-        self.assertIn("val labelSizeSp: Int = 0", portable)
-        self.assertIn("val highlightExpiringTokens: Boolean = true", portable)
-        self.assertIn("val tapSingleName: String = \"REVEAL\"", portable)
-        self.assertIn("val tapDoubleName: String = \"NOTHING\"", portable)
+        self.assertIn("val labelSizeSp: Int = PortableCardDisplayDefaults.labelSizeSp", portable)
+        self.assertIn("val highlightExpiringTokens: Boolean = PortableCardDisplayDefaults.highlightExpiringTokens", portable)
+        self.assertIn("val tapSingleName: String = PortableCardDisplayDefaults.tapSingle.name", portable)
+        self.assertIn("val tapDoubleName: String = PortableCardDisplayDefaults.tapDouble.name", portable)
 
         shared_layout = (UI_FOUNDATION / "vault/SharedCardLayoutDialog.kt").read_text(encoding="utf-8")
         self.assertIn("labelSizeSp: Int? = null", shared_layout)

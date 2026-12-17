@@ -204,12 +204,11 @@ open class VaultSessionState<K : Any>(
         return true
     }
 
-    /** Stamps a use through the common proposal path; the usage order changes only on adoption. */
+    /** Stamps usage metadata on adoption without changing manual order. */
     fun recordUse(id: Long, now: Long, persist: (ArrayList<Entry>) -> Boolean): Boolean =
         editEntry(id, persist, { document, index, port -> entryCommits.recordUse(document, index, now, port) }) { live, proposed ->
             live.setLastUsed(proposed.getLastUsed())
             live.setUsedFrequency(proposed.getUsedFrequency())
-            presentation.resortAfterUsage()
         }
 
     /** Stages one validated record append; the live list changes only after accepted persistence. */

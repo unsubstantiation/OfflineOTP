@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.EntryEditorRouting
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,7 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import com.fairuniversal.offlineotp.ui.host.NoticePage
-import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 
 /**
  * The unlocked vault, one view for every JVM host.
@@ -310,19 +310,23 @@ class VaultViewHost(
     @Composable
     fun Content() {
         val revision = noticeRevision
-        ForestTheme {
-            SharedFeedbackPage(notice, { dismissNotice(revision) }) {
-                VaultView(
-                    state = frame,
-                    strings = strings,
-                    actions = renderedActions,
-                    appearance = appearance,
-                    artwork = artwork
-                )
-            }
+        OfflineOtpWorkspace(overlays = { EntryEditors() }) {
+            VaultView(
+                state = frame,
+                strings = strings,
+                actions = renderedActions,
+                appearance = appearance,
+                artwork = artwork,
+                toast = notice,
+                onDismissToast = { dismissNotice(revision) }
+            )
         }
+    }
+
+    @Composable
+    private fun EntryEditors() {
         val reading = sshBossRead
-        if (reading != null) ForestTheme {
+        if (reading != null) {
             ImportSurfaceContent(ImportSurface.SshBoss(reading.key, busy = false, count = null, failed = editError != null,
                 keySelected = false, onChooseKey = {}, onClearKey = {}, onConfirm = {}, choices = emptyList(),
                 secretLabel = reading.secretLabel, allowKeyFileSelection = false,
@@ -337,7 +341,7 @@ class VaultViewHost(
                 }, onDismiss = { if (sshBossRead === reading) clearEntryEditor() }))
         }
         val importing = sshBossImport
-        if (importing != null) ForestTheme {
+        if (importing != null) {
             ImportSurfaceContent(ImportSurface.SshBoss(importing.key, busy = false, count = importing.choices.size, failed = editError != null,
                 keySelected = false, onChooseKey = {}, onClearKey = {}, onRead = {}, choices = importing.choices,
                 onConfirm = { selected ->
@@ -351,7 +355,7 @@ class VaultViewHost(
                 strings = sshBossImportStrings))
         }
         val export = sshBossExport
-        if (export != null) ForestTheme {
+        if (export != null) {
             TransferSurfaceContent(TransferSurface.SshBoss(export.key, export.choices, busy = false, error = editError, strings = sshBossStrings,
                 onSubmit = { selected, plainText, password, confirmation ->
                     if (ownsSshBossExport(export.key)) {
@@ -363,7 +367,7 @@ class VaultViewHost(
                 }, onDismiss = { if (sshBossExport === export) clearEntryEditor() }))
         }
         val creatingEmail = emailCreation
-        if (creatingEmail != null) ForestTheme {
+        if (creatingEmail != null) {
             EmailEntryDialog(
                 inputKey = creatingEmail.key,
                 error = editError,
@@ -400,13 +404,13 @@ class VaultViewHost(
                         }
                     }
                 },
-                onDismiss = { clearEntryEditor() },
+                onDismiss = { if (emailCreation === creatingEmail) clearEntryEditor() },
                 strings = emailAccountStrings,
                 pickerStrings = pickerStrings
             )
         }
         val creatingPassword = passwordCreation
-        if (creatingPassword != null) ForestTheme {
+        if (creatingPassword != null) {
             PasswordEntryDialog(
                 inputKey = creatingPassword.key,
                 initial = PasswordEntryInput(),
@@ -446,36 +450,43 @@ class VaultViewHost(
                         }
                     }
                 },
-                onDismiss = { clearEntryEditor() },
+                onDismiss = { if (passwordCreation === creatingPassword) clearEntryEditor() },
                 pickerStrings = pickerStrings
             )
         }
         val email = emailEditor
-        if (email != null) ForestTheme {
-            EmailEditDialog(email, email.initial, editError, pickerStrings = pickerStrings, onSubmit = { input ->
-                if (ownsEmailEditor(email.initial)) {
-                    val failure = email.submit(input)
-                    if (emailEditor === email) {
-                        if (failure == null) clearEntryEditor() else editError = failure
-                    }
-                }
-            }, onDismiss = { clearEntryEditor() }, artwork = artwork,  onViewDetails = email.onViewDetails, onDelete = email.onDelete, strings = emailStrings)
-        }
         val password = passwordEditor
-        if (password != null) ForestTheme {
-            PasswordEntryDialog(password, password.initial, editError != null, onSubmit = { input ->
-                if (ownsPasswordEditor(password.initial)) {
-                    val failure = password.submit(input)
-                    if (passwordEditor === password) {
-                        if (failure == null) clearEntryEditor() else editError = failure
-                    }
-                }
-            }, onDismiss = { clearEntryEditor() }, errorText = editError, artwork = artwork, pickerStrings = pickerStrings,  onViewDetails = password.onViewDetails, onExportArchive = password.onExportArchive, onDelete = password.onDelete)
-        }
         val request = editor
-        if (request != null) ForestTheme {
+        if (email != null || password != null || request?.editing == true) {
+            EntryEditPresentationContent(EntryEditPresentation(
+                kind = EntryEditorRouting.edit(email != null, password != null),
+                account = { email?.let { current ->
+                    emailEditPresentation(current, current.initial, editError,
+                        pickerStrings = pickerStrings, artwork = artwork, strings = emailStrings,
+                        onViewDetails = current.onViewDetails, onDelete = current.onDelete,
+                        onDismiss = { if (emailEditor === current) clearEntryEditor() },
+                        onSubmit = { input -> submitEditor({ emailEditor === current }) { current.submit(input) } })
+                } },
+                password = { password?.let { current ->
+                    passwordEntryPresentation(current, current.initial, editError != null,
+                        errorText = editError, artwork = artwork, pickerStrings = pickerStrings,
+                        onViewDetails = current.onViewDetails, onExportArchive = current.onExportArchive,
+                        onDelete = current.onDelete,
+                        onDismiss = { if (passwordEditor === current) clearEntryEditor() },
+                        onSubmit = { input -> submitEditor({ passwordEditor === current }) { current.submit(input) } })
+                } },
+                manual = { request?.let { current ->
+                    manualEditPresentation(current, current.initial, editError,
+                        artwork = artwork, pickerStrings = pickerStrings,
+                        onShowQrCode = current.onShowQrCode, onShareKeystrokes = current.onShareKeystrokes,
+                        onViewDetails = current.onViewDetails, onDelete = current.onDelete,
+                        onDismiss = { if (editor === current) clearEntryEditor() },
+                        onSubmit = { input -> submitEditor({ editor === current }) { current.submit(input) } })
+                } }
+            ))
+        } else if (request != null) {
             ManualEntryDialog(inputKey = request, initial = request.initial, editing = request.editing,
-                artwork = artwork, error = editError, onDismiss = { clearEntryEditor() },
+                artwork = artwork, error = editError, onDismiss = { if (editor === request) clearEntryEditor() },
                 pickerStrings = pickerStrings,
                 onModeChanged = { editError = null },
                 onShowQrCode = request.onShowQrCode,
@@ -519,6 +530,15 @@ class VaultViewHost(
                         }
                     }
                 })
+        }
+    }
+
+    /** Submitting may synchronously replace the editor or end this session. */
+    private fun submitEditor(current: () -> Boolean, submit: () -> String?) {
+        if (ended || !current()) return
+        val failure = submit()
+        if (!ended && current()) {
+            if (failure == null) clearEntryEditor() else editError = failure
         }
     }
 

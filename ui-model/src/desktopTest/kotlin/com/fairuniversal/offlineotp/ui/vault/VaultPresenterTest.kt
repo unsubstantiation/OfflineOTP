@@ -359,7 +359,6 @@ class VaultPresenterTest {
             projection = VaultProjection(list, EntryListPresentation(list)),
             initialFilter = VaultFilter(),
             copyCode = { },
-            sortSelected = { },
             lockVault = { },
             onChange = { },
             revealChanged = { id, visible ->
@@ -404,7 +403,7 @@ class VaultPresenterTest {
             VaultFilter(),
             copyCode = { calls++ }, advanceCounter = { calls++ },
             entryActions = { calls++ }, enterPin = { calls++ }, deleteEntry = { calls++ },
-            sortSelected = { calls++ }, lockVault = { locks++ }, onChange = { changes++ }
+            lockVault = { locks++ }, onChange = { changes++ }
         )
         val card = presenter.frame(1_000L).cards.single()
         val old = presenter.actions()

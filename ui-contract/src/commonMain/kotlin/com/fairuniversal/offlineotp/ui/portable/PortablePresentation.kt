@@ -116,32 +116,32 @@ data class PortableVaultState(
     val query: String,
     val cards: List<PortableCard>,
     val toast: String,
-    val hiddenTitleEnabled: Boolean = false,
+    val hiddenTitleEnabled: Boolean = PortableCardDisplayDefaults.hideIssuer,
     val countLabel: String = "",
-    val labelDisplayName: String = "TRUNCATE",
-    val showThumbnails: Boolean = true,
-    val labelSizeSp: Int = 0,
-    val highlightExpiringTokens: Boolean = true,
-    val tapSingleName: String = "REVEAL",
-    val tapDoubleName: String = "NOTHING",
+    val labelDisplayName: String = PortableCardDisplayDefaults.labelDisplay.name,
+    val showThumbnails: Boolean = PortableCardDisplayDefaults.showThumbnails,
+    val labelSizeSp: Int = PortableCardDisplayDefaults.labelSizeSp,
+    val highlightExpiringTokens: Boolean = PortableCardDisplayDefaults.highlightExpiringTokens,
+    val tapSingleName: String = PortableCardDisplayDefaults.tapSingle.name,
+    val tapDoubleName: String = PortableCardDisplayDefaults.tapDouble.name,
     val globalProgress: Float = 0f,
     val globalExpiring: Boolean = false,
-    val hideGlobalTimeout: Boolean = false,
-    val customThumbnailSizeDp: Int = 0,
-    val focusSearchOnStart: Boolean = false,
+    val hideGlobalTimeout: Boolean = PortableCardDisplayDefaults.hideGlobalTimeout,
+    val customThumbnailSizeDp: Int = PortableCardDisplayDefaults.thumbnailSizeDp,
+    val focusSearchOnStart: Boolean = PortableCardDisplayDefaults.focusSearchOnStart,
     val toolGroups: List<PortableToolGroup> = emptyList(),
     /** The words the empty state shows. A host assigns its own value to translate them. */
     val strings: PortableEmptyStateStrings = PortableEmptyStateStrings()
 ) {
     val labelDisplay: PortableLabelDisplay
         get() = PortableLabelDisplay.values().firstOrNull { it.name == labelDisplayName }
-            ?: PortableLabelDisplay.TRUNCATE
+            ?: PortableCardDisplayDefaults.labelDisplay
 
     val tapSingle: PortableTapMode
-        get() = PortableTapMode.fromName(tapSingleName, fallback = PortableTapMode.REVEAL)
+        get() = PortableTapMode.fromName(tapSingleName, fallback = PortableCardDisplayDefaults.tapSingle)
 
     val tapDouble: PortableTapMode
-        get() = PortableTapMode.fromName(tapDoubleName, fallback = PortableTapMode.NOTHING)
+        get() = PortableTapMode.fromName(tapDoubleName, fallback = PortableCardDisplayDefaults.tapDouble)
 
     val hasActiveFilter: Boolean
         get() = query.isNotBlank()

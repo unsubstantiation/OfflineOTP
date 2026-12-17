@@ -6,6 +6,23 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CardDisplayFlowTest {
+    @Test fun storedDisplayTokensUseTheSameFallbacksAsAFreshVault() {
+        val defaults = PortableCardDisplayDefaults.selection()
+        val frame = PortableVaultState(emptyList(), "", emptyList(), "")
+        assertEquals(defaults.tapSingle, frame.tapSingle)
+        assertEquals(defaults.tapDouble, frame.tapDouble)
+        assertEquals(defaults.labelSizeSp, frame.labelSizeSp)
+        assertEquals(defaults.thumbnailSizeDp, frame.customThumbnailSizeDp)
+        assertEquals(defaults.tapSingle, frame.copy(tapSingleName = "unknown").tapSingle)
+        for (token in listOf(null, "", "unknown")) {
+            assertEquals(defaults.layout.name, CardDisplayFields.storedLayout(token))
+            assertEquals(defaults.labelDisplay.name, CardDisplayFields.storedLabelDisplay(token))
+            assertEquals(defaults.tapSingle.name, CardDisplayFields.storedTapMode(token, defaults.tapSingle.name))
+        }
+        assertEquals("FULL", CardDisplayFields.storedLayout(" full "))
+        assertEquals("MULTILINE", CardDisplayFields.storedLabelDisplay("multiline"))
+    }
+
     private fun initial() = PortableCardDisplaySelection(
         PortableCardLayout.DEFAULT, false, true, 3, true, PortableLabelDisplay.TRUNCATE,
         true, 0, true, PortableTapMode.REVEAL, PortableTapMode.NOTHING)

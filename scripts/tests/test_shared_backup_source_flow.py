@@ -43,4 +43,4 @@ class SharedBackupSourceFlowTest(unittest.TestCase):
         views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         block = views.split('class BackupSourceComposeView(', 1)[1].split('class ChoiceSettingsComposeView(', 1)[0]
         self.assertIn('override fun onHostDismissed() { flow.close() }', block)
-        self.assertIn('BackupSourceFlowContent(flow, onSaved, onDismiss)', block)
+        self.assertIn('SettingsFlowDialog.BackupSource(flow)', block)

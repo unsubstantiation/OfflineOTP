@@ -563,14 +563,11 @@ open class Settings(private val context: Context) {
      */
     open fun selectComposeAppearance() {
         val themeMode = getString(R.string.settings_key_theme_mode, R.string.settings_default_theme_mode)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && themeMode == "auto") {
-            com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(com.fairuniversal.offlineotp.ui.theme.ForestAppearance.System)
-            com.fairuniversal.offlineotp.ui.theme.ForestThemeState.selectBlackInAuto(getBoolean(R.string.settings_key_theme_black_auto, false))
-            return
-        }
-        com.fairuniversal.offlineotp.ui.theme.ForestThemeState.selectBlackInAuto(false)
-        val themeName = getString(R.string.settings_key_theme, R.string.settings_default_theme)
-        com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(themeName))
+        val automatic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && themeMode == "auto"
+        com.fairuniversal.offlineotp.ui.theme.ForestThemeState.applyStored(
+            if (automatic) themeMode else getString(R.string.settings_key_theme, R.string.settings_default_theme),
+            automatic && getBoolean(R.string.settings_key_theme_black_auto, false)
+        )
     }
 
     open fun getLabelSize(): Int {

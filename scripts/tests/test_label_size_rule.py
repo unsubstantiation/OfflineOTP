@@ -52,7 +52,7 @@ class LabelSizeRuleGuardTest(unittest.TestCase):
     def test_the_iphone_reads_a_stored_size_through_the_rule(self):
         text = IOS_STORE.read_text(encoding="utf-8")
         self.assertIn(
-            "Int(PortableTapMode.companion.normalizeLabelSizeSp(value: Int32(clamping: raw ?? 0)))", text)
+            "Int(PortableTapMode.companion.normalizeLabelSizeSp(value: raw.map { Int32(clamping: $0) } ?? displayDefaults.labelSizeSp))", text)
         self.assertNotIn("guard let raw, raw == 0 || (12...24).contains(raw) else { return 0 }", text,
                          "the iPhone carries its own band test again")
 

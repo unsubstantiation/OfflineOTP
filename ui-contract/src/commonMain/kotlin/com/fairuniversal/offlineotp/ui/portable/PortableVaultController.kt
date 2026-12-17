@@ -353,7 +353,7 @@ class PortableVaultController {
                 "prefsConfirm" -> if (outcome == "invalid") strings.preferencesUnreadable
                     else strings.preferencesImportFailed
                 "searchIncludes" -> strings.searchSettingsSaveFailed
-                else -> strings.settingSaveFailed
+                else -> surfaceStrings.preferences.settingSaveFailed
             }
             return PortablePreferenceCompletion(true, false, submitError, false, false, false)
         }

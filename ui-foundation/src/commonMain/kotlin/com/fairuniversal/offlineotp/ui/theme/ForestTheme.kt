@@ -256,12 +256,10 @@ object ForestThemeState {
     var blackInAuto by mutableStateOf(false)
         private set
 
-    fun select(appearance: ForestAppearance) {
-        this.appearance = appearance
-    }
-
-    fun selectBlackInAuto(enabled: Boolean) {
-        this.blackInAuto = enabled
+    /** All application hosts publish the stored pair through this mapping. */
+    fun applyStored(theme: String?, blackAuto: Boolean) {
+        appearance = forestAppearanceFrom(theme)
+        blackInAuto = blackAuto
     }
 }
 

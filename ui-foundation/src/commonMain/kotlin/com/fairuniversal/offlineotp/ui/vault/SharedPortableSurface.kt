@@ -21,7 +21,7 @@ interface PortableSurfaceActions {
 }
 
 /** Page/dialog projection only. Native adapters retain slot lifetimes and validate every action. */
-class PortablePageRequest(val state: PortableSurfaceState, val onAction: (String) -> Unit) {
+class PortablePageRequest(val state: PortableSurfaceState, val onAction: (String) -> Unit, val locale: String? = null) {
     override fun toString(): String = "PortablePageRequest(redacted)"
 }
 
@@ -50,15 +50,21 @@ fun PortableSurfaceLayersContent(page: PortablePageRequest?, dialog: PortableDia
     Box(Modifier.fillMaxSize()) {
         if (page != null) {
             val openPage = page.state
-            SharedVaultToolsScreen(
-                title = openPage.title,
-                description = sharedToolsDescription(openPage.key),
+            val body = when (openPage.key) {
+                VaultSurfaceKeys.SETTINGS -> VaultPageBody.SETTINGS
+                VaultSurfaceKeys.BACKUPS -> VaultPageBody.BACKUPS
+                else -> null
+            }
+            if (body != null) VaultWorkspacePage(VaultSecondaryPresentation(
+                body = body,
+                words = PortablePageChrome.of(page.locale),
+                locale = page.locale,
                 groups = openPage.asToolGroups(),
                 warning = openPage.message,
                 busy = openPage.busy,
                 onSelectTool = page.onAction,
                 onBack = { page.onAction("dismiss") }
-            )
+            ))
         }
         if (dialog != null) RenderSharedSurface(
             dialog = dialog.state,

@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.PortableRow
 import com.fairuniversal.offlineotp.ui.portable.VaultPreferenceSurfaces
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -82,17 +83,18 @@ class VaultPreferenceSurfacesTest {
         }
     }
 
-    @Test fun toolsUseTheSameCatalogAndPreserveDisabledAndInformationalRows() {
+    @Test fun toolsKeepAvailableActionsAndLeaveInformationOnTheFullPages() {
         val state = snapshot(available = false)
         val groups = menus.toolGroups(state, false)
         val expected = (menus.backups(false, state.message).sections + menus.settings(state).sections)
             .filter { it.rows.isNotEmpty() }
-        assertEquals(expected.map { it.title }, groups.map { it.title })
+        assertEquals(listOf("Import accounts", "Encrypted backups", "Display and security"), groups.map { it.title })
         val items = groups.flatMap { it.items }
-        assertFalse(items.single { it.key == "info" }.interactive)
+        assertFalse(items.any { it.key == "info" || it.key == "info2" })
         assertFalse(items.single { it.key == "hardwareRemove" }.enabled)
         assertFalse(items.any { it.key == "biometric" })
-        assertEquals(expected.flatMap { it.rows }.map { it.key }, items.map { it.key })
+        val actions = expected.flatMap { it.rows }.filter { it.kind != PortableRow.KIND_INFO }.map { it.key }
+        assertEquals((actions + listOf("settings", "backups")).sorted(), items.map { it.key }.sorted())
     }
 
     @Test fun passwordImportOffersExplicitModesAndOptionalReadOnlyPreview() {

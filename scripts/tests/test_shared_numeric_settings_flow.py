@@ -30,7 +30,7 @@ class SharedNumericSettingsFlowTest(unittest.TestCase):
         source = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         block = source.split('class NumericPreferenceComposeView(', 1)[1].split('/** Single-use bridge', 1)[0]
         self.assertIn('override fun onHostDismissed() { flow.close() }', block)
-        self.assertIn('NumericSettingsFlowContent(flow, onSaved, onDismiss)', block)
+        self.assertIn('SettingsFlowDialog.Numeric(flow)', block)
         self.assertNotIn('toIntOrNull', block)
         renderer = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedNumericSettingsFlow.kt').read_text()
         for required in ('initialCounter = flow.draft', 'isValid = flow::valid', 'clearOnSubmit = false', 'flow.error.ifEmpty { null }'):

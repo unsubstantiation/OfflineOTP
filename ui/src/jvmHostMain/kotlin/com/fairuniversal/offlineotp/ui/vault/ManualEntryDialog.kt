@@ -102,11 +102,13 @@ fun manualEditPresentation(
     onShowQrCode: (() -> Unit)? = null,
 
     onViewDetails: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null
+    onDelete: (() -> Unit)? = null,
+    onShareKeystrokes: (() -> Unit)? = null,
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
 ): EntryEditorSurface.Manual = EntryEditorSurface.Manual(
     inputKey = inputKey, initial = initial.toPortable(), editing = true, error = error,
     onSubmit = { onSubmit(it.toModel()) }, onDismiss = onDismiss,
     thumbnailNames = ThumbnailCatalog.NAMES, artwork = artwork,
-    onShowQrCode = onShowQrCode,
+    onShowQrCode = onShowQrCode, onShareKeystrokes = onShareKeystrokes, pickerStrings = pickerStrings,
     onViewDetails = onViewDetails, onDelete = onDelete
 )

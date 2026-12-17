@@ -33,6 +33,14 @@ object CardDisplaySubmission {
 
 /** One field vocabulary for native typed snapshots and the portable preference operation. */
 object CardDisplayFields {
+    fun storedLayout(raw: String?): String = PortableCardLayout.values()
+        .firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) }?.name
+        ?: PortableCardDisplayDefaults.layout.name
+
+    fun storedLabelDisplay(raw: String?): String = PortableLabelDisplay.values()
+        .firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) }?.name
+        ?: PortableCardDisplayDefaults.labelDisplay.name
+
     /** Native hosts retain their own storage, but interpret stored display values identically. */
     fun storedTapMode(raw: String?, fallback: String): String =
         PortableTapMode.fromName(raw, PortableTapMode.fromName(fallback)).name

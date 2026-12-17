@@ -39,7 +39,13 @@ class EntryEditPresentationTest(unittest.TestCase):
             ('PasswordEntryDialog', 'passwordEntryPresentation', 'EntryEditorSurface.Password', 'EntryEditorSurfaceContent'),
         ):
             adapter = (JVM / (form + '.kt')).read_text()
-            self.assertIn(renderer + '(' + factory + '(', adapter)
+            if form == 'EmailEditDialog':
+                host = (JVM / 'VaultView.kt').read_text()
+                self.assertIn('EntryEditPresentationContent(EntryEditPresentation(', host)
+                self.assertIn(factory + '(', host)
+                self.assertNotIn('@Composable', adapter)
+            else:
+                self.assertIn(renderer + '(' + factory + '(', adapter)
             self.assertIn('return ' + surface + '(', adapter)
             self.assertIn(factory + '(', block)
             projection = adapter.split('fun ' + factory + '(', 1)[1]

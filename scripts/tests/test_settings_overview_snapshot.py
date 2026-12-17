@@ -59,7 +59,7 @@ class PortableVaultOverviewTest(unittest.TestCase):
     def test_the_desktop_passes_the_state_it_actually_has(self):
         source = read(DESKTOP_HOST)
         call = source[source.index('PortableVaultOverview.snapshot('):]
-        call = call[:call.index('\n        ),')]
+        call = call[:call.index('VaultSecondaryPage.BACKUPS ->')]
         for fact in ('controller.savedTheme()', 'controller.savedSpecialFeatures()',
                      'controller.savedInactivityLockSeconds()', 'controller.savedTapToRevealTimeoutSeconds()',
                      'controller.savedCardLayout()', 'controller.savedSearchIncludes()'):

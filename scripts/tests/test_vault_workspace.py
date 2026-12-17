@@ -11,17 +11,20 @@ class VaultWorkspaceTest(unittest.TestCase):
     def test_common_root_selects_lazily_without_engine_or_platform_authority(self):
         common = (COMMON / 'VaultWorkspace.kt').read_text()
         self.assertIn('if (!navigation.active) return', common)
-        self.assertIn('if (navigation.page == null)', common)
+        self.assertIn('val selected = navigation.page != null', common)
+        self.assertIn('if (showPage) page() else vault()', common)
         self.assertIn('vault()', common)
         self.assertIn('val request = navigation.request(page)', common)
-        self.assertIn('if (request != null) VaultSecondaryPageContent(', common)
+        self.assertIn('if (request != null) VaultWorkspacePage(request)', common)
+        self.assertIn('SharedFeedbackPage(notice, onDismissNotice)', common)
+        self.assertIn('VaultSecondaryPageContent(', common)
         for field in ('body', 'groups', 'onSelectTool', 'onBack', 'words', 'busy', 'locale'):
             self.assertIn(f'{field} = request.{field}', common)
         for forbidden in ('import java.', 'import android.', 'import platform.', 'VaultController', 'VaultActions', 'DesktopVaultState'):
             self.assertNotIn(forbidden, common)
         self.assertIn('val selected = page ?: return null', common)
         self.assertIn('active && epoch == ticket && page == selected', common)
-        self.assertIn('return request.takeIf { active && epoch == ticket && page == selected }', common)
+        self.assertIn('val current = request.takeIf { active && epoch == ticket && page == selected }', common)
 
     def test_desktop_has_only_native_admission_and_common_navigation_projection(self):
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()

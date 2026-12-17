@@ -253,12 +253,11 @@ class PortablePresentationTest {
     }
 
     @Test
-    fun portableVaultStateDefaultsAndSortOptionsProjection() {
+    fun portableVaultStateRedactsQuery() {
         val tenArg = PortableVaultState(
             listOf(PortableChip("All", 2, true)),
             "secret-query",
             listOf(card(revealed = false)),
-            "Order",
             "",
             false,
             "1 / 2 entries"
@@ -303,11 +302,9 @@ class PortablePresentationTest {
             listOf(PortableChip("All", 1, true)),
             "",
             listOf(legacy21),
-            "Order",
             "",
             false,
             "1 entries",
-            listOf(PortableChip("Order", -1, true))
         )
         assertEquals(PortableLabelDisplay.TRUNCATE, elevenArg.labelDisplay)
         assertTrue(elevenArg.showThumbnails)
@@ -334,18 +331,16 @@ class PortablePresentationTest {
             listOf(PortableChip("All", 1, true)),
             "",
             listOf(legacy25),
-            "Order",
             "",
             false,
             "1 entries",
-            listOf(PortableChip("Order", -1, true)),
             "SCROLL",
             false
         )
-        assertEquals(0, thirteenArg.labelSizeSp)
+        assertEquals(PortableCardDisplayDefaults.labelSizeSp, thirteenArg.labelSizeSp)
         assertTrue(thirteenArg.highlightExpiringTokens)
         assertEquals(
-            com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL,
+            PortableCardDisplayDefaults.tapSingle,
             thirteenArg.tapSingle
         )
         assertEquals(
@@ -385,7 +380,7 @@ class PortablePresentationTest {
         // The state a host renders reads the same token the same way, on both gestures.
         val state = PortableVaultState(
             listOf(PortableChip("All", -1, true)),
-            "", emptyList(), "", "",
+            "", emptyList(), "",
             tapSingleName = "copy_background", tapDoubleName = "send_keystrokes")
         assertEquals(PortableTapMode.COPY, state.tapSingle)
         assertEquals(PortableTapMode.COPY, state.tapDouble)
@@ -484,11 +479,9 @@ class PortablePresentationTest {
             listOf(PortableChip("OTP", 1, true)),
             "",
             listOf(card(revealed = false)),
-            "Order",
             "",
             false,
             "1 entries",
-            emptyList(),
             "TRUNCATE",
             true,
             0,

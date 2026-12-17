@@ -18,7 +18,13 @@ class ImportedEmailEditorOwnershipTest(unittest.TestCase):
             adapter = (JVM / (form + '.kt')).read_text()
             factory = {'Account': 'emailEditPresentation', 'Credentials': 'emailPasswordPresentation',
                        'Connections': 'emailSettingsPresentation'}[kind]
-            self.assertIn('EmailEditorSurfaceContent(' + factory + '(', adapter)
+            if form == 'EmailEditDialog':
+                host = (JVM / 'VaultView.kt').read_text()
+                self.assertIn('EntryEditPresentationContent(EntryEditPresentation(', host)
+                self.assertIn(factory + '(', host)
+                self.assertNotIn('@Composable', adapter)
+            else:
+                self.assertIn('EmailEditorSurfaceContent(' + factory + '(', adapter)
             self.assertIn('return EmailEditorSurface.' + kind + '(', adapter)
             self.assertIn(call, portable)
             self.assertIn('Shared' + form + '(', owner)

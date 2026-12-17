@@ -171,7 +171,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # One view mounts the page for both activities, so the shared Back is wired once: the host
         # passes `{ navigateBack() }` down to the shared page content, which owns the Back row.
         self.assertEqual(1, views.count('onBack = { navigateBack() },'))
-        self.assertEqual(1, views.count('VaultSecondaryPageContent('))
+        self.assertEqual(1, views.count('VaultWorkspacePage('))
         self.assertEqual(1, views.count('class VaultPageComposeView('))
         self.assertNotIn('class SettingsOverviewComposeView(', views)
         self.assertNotIn('class BackupOverviewComposeView(', views)
@@ -193,7 +193,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         settings_owner = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SettingsSurface.kt').read_text()
         self.assertIn('SharedAboutScreen(', settings_owner)
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        self.assertIn('SettingsSurfaceContent(SettingsSurface.AboutPage(', desktop)
+        self.assertIn('about = { back -> SettingsSurface.AboutPage(', desktop)
         ios = read_portable_surface_chain()
         self.assertIn('AboutDialog(', ios)
 
@@ -212,7 +212,8 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertEqual(set(), keys - information - swift_cases(handler) - shared_routed_keys())
         self.assertIn('settingsSurfaces.toolGroups(state: settingsSnapshot()', host)
         self.assertIn('backups(appendDateTime, state.message).sections + settings(state).sections', catalogs)
-        self.assertIn('interactive = row.kind != PortableRow.KIND_INFO', catalogs)
+        self.assertIn('filter { it.kind != PortableRow.KIND_INFO }', catalogs)
+        self.assertIn('VaultToolMenu.groups(', catalogs)
         self.assertIn('_ = surfaceAction(action)', host)
 
     def test_nested_import_and_backup_features_remain_visible(self):

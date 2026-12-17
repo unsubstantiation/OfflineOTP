@@ -9,7 +9,6 @@ import com.fairuniversal.offlineotp.ui.portable.PortableSurfaceState
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
 import com.fairuniversal.offlineotp.ui.portable.VaultSettingsStrings
-import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceKeys
 
 /**
  * Shared full-page grouped settings/tools surface; format and platform policy stay in the host.
@@ -42,20 +41,6 @@ fun SharedVaultToolsScreen(
         navigation = navigation
     )
 }
-
-/**
- * The catalogue's own sentence under a page's title.
- *
- * The words a page opens with are the contract's, so a host that draws the page asks for them by key
- * instead of holding its own copy. Android passes its Android-specific wording (its page has extra
- * rows) through the same `description` parameter; every other build reads this.
- */
-fun sharedToolsDescription(key: String, strings: VaultSettingsStrings = VaultSettingsStrings()): String =
-    when (key) {
-        VaultSurfaceKeys.SETTINGS -> strings.description
-        VaultSurfaceKeys.BACKUPS -> strings.backupsDescription
-        else -> ""
-    }
 
 /**
  * A surface's sections as the page's groups.
@@ -96,13 +81,14 @@ fun VaultSecondaryPageContent(
     onBack: () -> Unit,
     words: VaultSettingsStrings,
     busy: Boolean = false,
-    locale: String? = null
+    locale: String? = null,
+    warning: String = ""
 ) {
     SharedVaultToolsScreen(
         title = vaultSecondaryTitle(body, words),
         description = vaultSecondaryDescription(body, words),
         groups = groups,
-        warning = "",
+        warning = warning,
         busy = busy,
         onSelectTool = onSelectTool,
         onBack = onBack,

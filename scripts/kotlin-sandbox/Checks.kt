@@ -10325,6 +10325,8 @@ fun main() {
                 { "page catalogue or redacted presentation diagnostics changed" })
             // A second explicit opening of even the same page is a different navigation lifetime.
             navigation.open(page)
+            request.onSelectTool("stale")
+            expect(effects == beforeEffects, { "stale row invoked a later visit" })
             request.onBack()
             expect(navigation.page === page, { "stale back closed a later visit to the same page" })
             val current = navigation.request(project)!!
@@ -10337,7 +10339,20 @@ fun main() {
             val live = navigation.request(project)!!
             live.onSelectTool("test")
             expect(effects > 0, { "workspace dropped native tool callback" })
-            live.onBack(); live.onBack()
+            navigation.openAbout()
+            val backFromAbout = navigation.aboutBack()
+            live.onBack()
+            expect(navigation.aboutOpen && navigation.request(project) == null, { "About exposed its parent" })
+            backFromAbout()
+            navigation.openAbout()
+            backFromAbout()
+            expect(navigation.aboutOpen, { "stale back closed a later About visit" })
+            navigation.aboutBack()()
+            expect(navigation.page === other, { "About lost its parent" })
+            navigation.request(project)!!.onBack()
+            live.onBack()
+            live.onSelectTool("closed")
+            expect(effects == beforeEffects + 1, { "row survived navigation back" })
             val before = reads
             expect(navigation.page == null && navigation.request(project) == null && before == reads,
                 { "back did not return to the vault without projecting page values" })

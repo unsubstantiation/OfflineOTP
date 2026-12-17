@@ -1,40 +1,9 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.runtime.Composable
 import com.fairuniversal.offlineotp.Utilities.EmailFieldInput
 import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailEditDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailField
-
-/** Thin `:ui` adapter mapping [EmailEditInput] onto [SharedEmailEditDialog] in `:ui-foundation`. */
-@Composable
-fun EmailEditDialog(
-    inputKey: Any,
-    initial: EmailEditInput,
-    error: String?,
-    onSubmit: (EmailEditInput) -> Unit,
-    onDismiss: () -> Unit,
-    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
-    artwork: VaultArtwork? = null,
-
-    onViewDetails: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null,
-    strings: EmailDialogStrings = EmailDialogStrings()
-) {
-    EmailEditorSurfaceContent(emailEditPresentation(
-        inputKey = inputKey,
-        initial = initial,
-        error = error,
-        onSubmit = onSubmit,
-        onDismiss = onDismiss,
-        pickerStrings = pickerStrings,
-        artwork = artwork,
-
-        onViewDetails = onViewDetails,
-        onDelete = onDelete,
-        strings = strings
-    ))
-}
 
 private fun EmailFieldInput.toPortable(): PortableEmailField = PortableEmailField(
     name = name,

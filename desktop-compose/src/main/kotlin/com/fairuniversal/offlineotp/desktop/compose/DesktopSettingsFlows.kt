@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.desktop.compose
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import com.fairuniversal.offlineotp.ui.vault.SettingsCompletion
+import com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopVaultState
 import com.fairuniversal.offlineotp.desktop.control.VaultController
 import com.fairuniversal.offlineotp.desktop.storage.DesktopAutomaticBackupStore
@@ -36,18 +36,9 @@ import com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
 import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
 import com.fairuniversal.offlineotp.ui.portable.VaultEncryptionMethod
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
-import com.fairuniversal.offlineotp.ui.vault.AuthenticationSelectionFlowContent
-import com.fairuniversal.offlineotp.ui.vault.BackupPasswordFlowContent
-import com.fairuniversal.offlineotp.ui.vault.BackupPasswordForm
-import com.fairuniversal.offlineotp.ui.vault.BackupSourceFlowContent
-import com.fairuniversal.offlineotp.ui.vault.BooleanSettingsFlowContent
-import com.fairuniversal.offlineotp.ui.vault.ChoiceSettingsFlowContent
-import com.fairuniversal.offlineotp.ui.vault.EncryptionSelectionFlowContent
-import com.fairuniversal.offlineotp.ui.vault.KeyStoreResetFlowContent
-import com.fairuniversal.offlineotp.ui.vault.NumericSettingsFlowContent
 
 /**
- * The desktop ports of the shared settings flows, and the one dialog family that renders them.
+ * Storage and native completion ports for the shared settings dialogs.
  *
  * The phone reaches these rows through `AndroidBooleanSettings`/`AndroidChoiceSettings` over its
  * `Settings` store; this file is the same construction over [VaultController] and the desktop's
@@ -56,33 +47,6 @@ import com.fairuniversal.offlineotp.ui.vault.NumericSettingsFlowContent
  * the session that opened the dialog is still the live one. Wording resolves through the shared
  * catalogue with the flows' English fallbacks, exactly as the desktop's other untranslated faces.
  */
-
-/** One open settings dialog: its flow/form plus the single close that retires it. */
-internal sealed interface DesktopSettingsDialog {
-    // The flow keeps its kind private; the wrapper [kind] is the host's own record of it, for the
-    // save follow-ups that depend on which settings form just completed.
-    class BooleanSettings(val kind: BooleanSettingsKind, val flow: BooleanSettingsFlow) : DesktopSettingsDialog
-    class Choice(val flow: ChoiceSettingsFlow) : DesktopSettingsDialog
-    class Numeric(val flow: NumericSettingsFlow) : DesktopSettingsDialog
-    class Authentication(val flow: AuthenticationSelectionFlow) : DesktopSettingsDialog
-    class Encryption(val flow: EncryptionSelectionFlow) : DesktopSettingsDialog
-    class BackupPassword(val form: BackupPasswordForm) : DesktopSettingsDialog
-    class BackupSource(val flow: BackupSourceFlow) : DesktopSettingsDialog
-    class KeyStoreReset(val flow: KeyStoreResetFlow) : DesktopSettingsDialog
-
-    fun close() {
-        when (this) {
-            is BooleanSettings -> flow.close()
-            is Choice -> flow.close()
-            is Numeric -> flow.close()
-            is Authentication -> flow.close()
-            is Encryption -> flow.close()
-            is BackupPassword -> form.close()
-            is BackupSource -> flow.close()
-            is KeyStoreReset -> flow.close()
-        }
-    }
-}
 
 /** Host effects a completed flow may ask for; the flows themselves never invoke them. */
 internal class DesktopSettingsHostActions(
@@ -122,103 +86,6 @@ internal class DesktopAutomaticBackupAccess(
     /** Persist a configuration built by a settings flow. */
     val save: (DesktopAutomaticBackupStore.Configuration) -> Boolean
 )
-
-/** Renders the one open settings dialog through the shared flow surfaces every host renders. */
-@Composable
-internal fun DesktopSettingsDialogContent(
-    dialog: DesktopSettingsDialog,
-    actions: DesktopSettingsHostActions,
-    onDismiss: () -> Unit,
-    onSaved: () -> Unit
-) {
-    fun done() {
-        dialog.close()
-        onSaved()
-    }
-    when (dialog) {
-        is DesktopSettingsDialog.BooleanSettings -> {
-            DisposableEffect(dialog.flow) { onDispose { dialog.flow.close() } }
-            BooleanSettingsFlowContent(
-                flow = dialog.flow,
-                // Screen-privacy refresh and notification permission are phone effects; the desktop
-                // reads these values where it acts, so a saved form needs no follow-up here.
-                onSaved = { done() },
-                onDismiss = { dialog.flow.close(); onDismiss() }
-            )
-        }
-        is DesktopSettingsDialog.Choice -> {
-            DisposableEffect(dialog.flow) { onDispose { dialog.flow.close() } }
-            ChoiceSettingsFlowContent(
-                flow = dialog.flow,
-                onSaved = {
-                    when (dialog.flow.kind) {
-                        ChoiceSettingsKind.LANGUAGE ->
-                            actions.onLanguageChosen(dialog.flow.kind.values[dialog.flow.selectedIndex])
-                        ChoiceSettingsKind.THEME_MODE,
-                        ChoiceSettingsKind.THEME,
-                        ChoiceSettingsKind.BLACK_AUTO -> actions.onAppearancePersisted()
-                        else -> Unit
-                    }
-                    done()
-                },
-                onDismiss = { dialog.flow.close(); onDismiss() }
-            )
-        }
-        is DesktopSettingsDialog.Numeric -> {
-            DisposableEffect(dialog.flow) { onDispose { dialog.flow.close() } }
-            NumericSettingsFlowContent(
-                flow = dialog.flow,
-                onSaved = { done() },
-                onDismiss = { dialog.flow.close(); onDismiss() }
-            )
-        }
-        is DesktopSettingsDialog.Authentication -> AuthenticationSelectionFlowContent(
-            flow = dialog.flow,
-            onSelected = { action ->
-                dialog.flow.close()
-                when (action) {
-                    com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionAction.PASSWORD_ENTRY,
-                    com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionAction.DISABLE ->
-                        actions.onPasswordEntry()
-                    com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionAction.DEVICE ->
-                        actions.onDeviceAuthentication()
-                }
-                onSaved()
-            },
-            onDismiss = { dialog.flow.close(); onDismiss() }
-        )
-        is DesktopSettingsDialog.Encryption -> EncryptionSelectionFlowContent(
-            flow = dialog.flow,
-            onSelected = { action ->
-                dialog.flow.close()
-                when (action) {
-                    com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.AUTHENTICATE_PASSWORD ->
-                        actions.onPasswordEntry()
-                    com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.DEVICE_KEY ->
-                        actions.onDeviceAuthentication()
-                    com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.UNCHANGED -> Unit
-                }
-                onSaved()
-            },
-            onDismiss = { dialog.flow.close(); onDismiss() }
-        )
-        is DesktopSettingsDialog.BackupPassword -> BackupPasswordFlowContent(
-            form = dialog.form,
-            onSaved = { done(); actions.onAutomaticBackupSaved() },
-            onDismiss = { dialog.form.close(); onDismiss() }
-        )
-        is DesktopSettingsDialog.BackupSource -> BackupSourceFlowContent(
-            flow = dialog.flow,
-            onSaved = { done(); actions.onAutomaticBackupSaved() },
-            onDismiss = { dialog.flow.close(); onDismiss() }
-        )
-        is DesktopSettingsDialog.KeyStoreReset -> KeyStoreResetFlowContent(
-            flow = dialog.flow,
-            onConfirmed = { dialog.flow.close(); actions.onClearDeviceCredential(); onSaved() },
-            onDismiss = { dialog.flow.close(); onDismiss() }
-        )
-    }
-}
 
 internal fun desktopBooleanSettingsFlow(
     controller: VaultController,
@@ -555,3 +422,31 @@ private val TAP_LABELS: Map<String, String> = mapOf(
     "COPY_BACKGROUND" to "Copy and go to background",
     "SEND_KEYSTROKES" to "Share as keystrokes"
 )
+
+/** Translate a committed operation to native effects, never to a host-specific dialog. */
+internal fun DesktopSettingsHostActions.complete(dialog: SettingsFlowDialog, result: SettingsCompletion) {
+    when (result) {
+        is SettingsCompletion.Authentication -> when (result.action) {
+            com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionAction.DEVICE -> onDeviceAuthentication()
+            else -> onPasswordEntry()
+        }
+        is SettingsCompletion.Encryption -> when (result.action) {
+            com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.AUTHENTICATE_PASSWORD -> onPasswordEntry()
+            com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.DEVICE_KEY -> onDeviceAuthentication()
+            com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.UNCHANGED -> Unit
+        }
+        is SettingsCompletion.ChoiceSaved -> if (dialog is SettingsFlowDialog.Choice) {
+            when (dialog.flow.kind) {
+                ChoiceSettingsKind.LANGUAGE -> onLanguageChosen(dialog.flow.kind.values[dialog.flow.selectedIndex])
+                ChoiceSettingsKind.THEME_MODE, ChoiceSettingsKind.THEME, ChoiceSettingsKind.BLACK_AUTO -> onAppearancePersisted()
+                else -> Unit
+            }
+        }
+        SettingsCompletion.Saved -> when (dialog) {
+            is SettingsFlowDialog.BackupPassword, is SettingsFlowDialog.BackupSource -> onAutomaticBackupSaved()
+            is SettingsFlowDialog.KeyStoreReset -> onClearDeviceCredential()
+            else -> Unit
+        }
+        is SettingsCompletion.BooleanSaved -> Unit
+    }
+}

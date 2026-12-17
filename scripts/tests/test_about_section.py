@@ -67,8 +67,8 @@ class AboutSectionTest(unittest.TestCase):
         self.assertNotIn('Menu("Help")', host)
         # About is a page over the vault on the desktop too, opened from the bar and reached with
         # the same frame as every other secondary page; only catalog-declared links may leave.
-        self.assertIn('showAboutPage = true', host)
-        self.assertIn('SettingsSurfaceContent(SettingsSurface.AboutPage(', host)
+        self.assertIn('pageNavigation.openAbout()', host)
+        self.assertIn('about = { back -> SettingsSurface.AboutPage(', host)
         self.assertIn('AboutLinkTrust.isKnownLink(url)', host)
         self.assertIn('desktop.browse(java.net.URI(url))', host)
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt").read_text()

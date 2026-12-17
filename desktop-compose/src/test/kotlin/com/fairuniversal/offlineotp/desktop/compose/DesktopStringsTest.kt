@@ -17,7 +17,7 @@ class DesktopStringsTest {
     @Test fun translatedVaultFieldsAndEnglishFallbackComeFromSharedResolver() {
         val german = DesktopStrings.vaultFor("de")
         assertEquals("Token kopieren", german.copyAction)
-        assertEquals("Sortieren", german.sortAction)
+        assertEquals("Zähler", german.counterLabel)
         assertEquals(SharedVaultStrings.of("de").searchHint, german.searchHint)
         assertEquals(SharedVaultStrings.of(null).copyAction, DesktopStrings.vaultFor("missing").copyAction)
     }

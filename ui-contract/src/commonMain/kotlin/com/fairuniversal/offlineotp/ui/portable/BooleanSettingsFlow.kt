@@ -40,7 +40,7 @@ class BooleanSettingsEffects(val refreshScreenPrivacy: Boolean, val requestNotif
 
 /** Whole-form validation, failure retention and single-use completion are shared, not Activity logic. */
 class BooleanSettingsFlow(
-    private val kind: BooleanSettingsKind,
+    val kind: BooleanSettingsKind,
     private val port: BooleanSettingsPort,
     private val words: (BooleanSettingsText) -> String = { it.fallback }
 ) {
