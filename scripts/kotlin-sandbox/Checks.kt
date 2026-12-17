@@ -7839,9 +7839,14 @@ fun main() {
                 { "onVaultLocked did not clear migrationCollector and awaitingMigrationQr" })
 
             // Verify PortableTapMode, reveal-timeout normalization, and the desktop preferences catalog parity
-            // The three retired tag preferences are no longer part of the portable catalog.
-            expect(PreferencesExport.desktopCatalog.size == 23,
-                { "expected 23 desktop preferences keys, got ${PreferencesExport.desktopCatalog.size}" })
+            // The three retired tag preferences are no longer part of the portable catalog. The ten
+            // keys past the original twenty-three are the desktop twins of the phone's settings-page
+            // preferences, added when the desktop grew the same settings rows (language, special
+            // features, panic, backup broadcasts, the privacy toggles and the backup-file prompt).
+            expect(PreferencesExport.desktopCatalog.size == 33,
+                { "expected 33 desktop preferences keys, got ${PreferencesExport.desktopCatalog.size}" })
+            expect(PreferencesExport.setting(PreferencesExport.UI_LANGUAGE, PreferencesExport.PLATFORM_DESKTOP) != null,
+                { "expected ui_language in desktopCatalog" })
             expect(PreferencesExport.setting(PreferencesExport.UI_THEME_BLACK_AUTO, PreferencesExport.PLATFORM_DESKTOP) != null,
                 { "expected the ui_theme_black_auto sibling in desktopCatalog" })
             expect(PreferencesExport.setting(PreferencesExport.UI_MINIMIZE_ON_COPY, PreferencesExport.PLATFORM_DESKTOP) != null,
@@ -8336,7 +8341,7 @@ fun main() {
         val dispatch = type.getDeclaredMethod("dispatchBackupOverviewAction", String::class.java).apply { isAccessible = true }
         val handedOff = com.fairuniversal.offlineotp.ui.vault.VaultTool.values()
             .map { it.name }
-            .filter { it !in setOf("EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED", "BACKUPS", "AUTOMATIC_BACKUP") }
+            .filter { it !in setOf("EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED", "BACKUPS") }
         val key = SecretKeySpec(ByteArray(32) { 14 }, "AES")
         val unlock = VaultSession.beginUnlock()
         VaultSession.activate(key, unlock.generation)
@@ -8355,15 +8360,15 @@ fun main() {
                 { "the page draws the four sections the body states, in its order" })
             expect(rendered.flatMap { it.items }.single { it.key == "RESTORE_ENCRYPTED" }.enabled,
                 { "an available restore stays enabled while its provider is on" })
-            // The body states every row once. The page draws the rows this host answers, and the only
-            // one the phone does not is the automatic-backup toggle: that is the desktop's tools row,
-            // and the phone sets the same policy from its own settings rows. A row going missing for
-            // any other reason fails here instead of quietly shrinking the page.
+            // The body states every row once, and the page draws every row it answers — the
+            // automatic-backup row included since the GUI unification: this host hands it to the
+            // vault screen, which runs the same shared form the desktop runs. A row going missing
+            // for any reason fails here instead of quietly shrinking the page.
             val pageKeys = com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS.rows().map { it.key }
             val renderedKeys = rendered.flatMap { it.items }.map { it.key }
-            expect(pageKeys.toSet() - renderedKeys.toSet() == setOf("AUTOMATIC_BACKUP"),
-                { "the page draws every row it answers, and only the toggle the phone lacks" })
-            expect(renderedKeys == pageKeys.filter { it != "AUTOMATIC_BACKUP" },
+            expect(pageKeys.toSet() - renderedKeys.toSet() == emptySet<String>(),
+                { "the page draws every row it answers" })
+            expect(renderedKeys == pageKeys,
                 { "every answered row is drawn once, in inventory order" })
             val expectedHandedOff = pageKeys.filter { it in handedOff }
             expect(expectedHandedOff.isNotEmpty() &&

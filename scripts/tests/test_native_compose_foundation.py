@@ -735,7 +735,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('store.relockOnBackground', app_root)
 
         compose_main = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text(encoding='utf-8')
-        self.assertIn('onOpenAbout = { showAbout = true }', compose_main)
+        self.assertIn('showAboutPage = true', compose_main)
+        self.assertIn('SettingsSurfaceContent(SettingsSurface.AboutPage(', compose_main)
         self.assertIn('windowIconified', compose_main)
         self.assertIn('toggleBackupTimestamp', compose_main)
 

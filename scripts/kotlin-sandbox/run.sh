@@ -341,6 +341,8 @@ APP_SOURCES=(
     "$KOTLIN_APP/ui/AndroidSearchFields.kt"
     "$KOTLIN_APP/ui/AndroidBooleanSettings.kt"
     "$KOTLIN_APP/ui/AndroidChoiceSettings.kt"
+    "$KOTLIN_APP/ui/AndroidAppearanceSettings.kt"
+    "$KOTLIN_APP/ui/AndroidAutomaticBackupSettings.kt"
     "$KOTLIN_APP/ui/AndroidKeyStoreReset.kt"
     "$KOTLIN_APP/ui/AndroidEncryptionSelection.kt"
     "$KOTLIN_APP/ui/AndroidPreferencesImportFlow.kt"

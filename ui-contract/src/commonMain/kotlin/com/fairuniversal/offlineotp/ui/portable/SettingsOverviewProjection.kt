@@ -45,6 +45,20 @@ enum class SettingsCapability {
     companion object {
         /** Every capability: the phone's set, and the default for a host that has not opted out. */
         fun all(): Set<SettingsCapability> = entries.toSet()
+
+        /**
+         * The one settings-page capability set every build publishes.
+         *
+         * Four features — password change, hide-issuer, about and the appearance switch — are rows
+         * of the vault's tools list on every host, so the settings page does not duplicate them;
+         * stating that subtraction once, here, is what keeps the page's row set identical on the
+         * phone and on the desktop. A host with no answer for a remaining row says so through its
+         * snapshot values (the biometric row, for instance, exists only while quick unlock is
+         * enrolled), never by publishing a second row list.
+         */
+        fun settingsPage(): Set<SettingsCapability> = all() - setOf(
+            CHANGE_PASSWORD, HIDE_ISSUER, ABOUT, APPEARANCE
+        )
     }
 }
 

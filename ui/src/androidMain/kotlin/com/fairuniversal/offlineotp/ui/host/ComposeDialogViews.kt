@@ -1509,6 +1509,55 @@ class NumericPreferenceComposeView(
     }
 }
 
+/** The shared appearance switch, the same dialog the desktop tools row opens. */
+class AppearanceComposeView(
+    activity: Activity,
+    private val flow: com.fairuniversal.offlineotp.ui.portable.AppearanceFlow,
+    private val onSaved: () -> Unit,
+    private val onDismiss: () -> Unit,
+    private val strings: com.fairuniversal.offlineotp.ui.vault.AppearanceStrings =
+        com.fairuniversal.offlineotp.ui.vault.AppearanceStrings()
+) : ComposeDialogHost(activity) {
+    override fun onHostDismissed() { flow.close() }
+    fun save(theme: String, blackInAuto: Boolean) { if (flow.submit(theme, blackInAuto)) onSaved() }
+    @Composable
+    override fun Content() {
+        ForestTheme {
+            com.fairuniversal.offlineotp.ui.vault.AppearanceFlowContent(flow, onSaved, onDismiss, strings)
+        }
+    }
+}
+
+/**
+ * The shared automatic-backup form. The folder is host state: the dialog's picker button asks the
+ * Activity for a destination and [chooseFolderResult] rebuilds the surface around the answer, so
+ * the form the user typed into (password fields included) survives the pick.
+ */
+class AutomaticBackupComposeView(
+    activity: Activity,
+    initialFolder: String,
+    private val surfaceForFolder: (String) -> com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurface
+) : ComposeDialogHost(activity) {
+    private var folder by mutableStateOf(initialFolder)
+    private var current: com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurface? = null
+    override fun onHostDismissed() { current?.supersede() }
+    /** The SAF picker answered; re-aim the form at the chosen destination. */
+    fun chooseFolderResult(newFolder: String) { folder = newFolder }
+    @Composable
+    override fun Content() {
+        ForestTheme {
+            val surface = remember(folder) {
+                surfaceForFolder(folder).also { created ->
+                    // Supersede, never dismiss: the old surface's dismiss callback closes this host.
+                    current?.supersede()
+                    current = created
+                }
+            }
+            com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurfaceContent(surface)
+        }
+    }
+}
+
 /** Single-use bridge for provider options. Resolution and signature enforcement stay native. */
 
 /** Android authentication effects and protection policy; all credential rendering is common. */

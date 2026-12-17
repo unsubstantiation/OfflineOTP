@@ -105,5 +105,31 @@ data class VaultSettingsStrings(
     val sshBossImport: String = "Import from SSHBoss vault…",
 
     val done: String = "Done",
-    val close: String = "Close"
+    val close: String = "Close",
+
+    // The settings-page rows the phone's preference page has always drawn and the desktop now
+    // draws beside it: the same words, so the same page reads the same on both builds. The keys
+    // are the phone's resource names; a locale without a face falls back to these defaults.
+    val authentication: String = "Authentication",
+    val encryption: String = "Database encryption",
+    val biometric: String = "Disable Biometric Unlock",
+    val panic: String = "Panic actions",
+    val screenPrivacy: String = "Screen privacy",
+    val inputProtection: String = "Accessibility and autofill",
+    val tapToRevealTimeout: String = "Tap-to-reveal timeout",
+    val themeMode: String = "Theme mode",
+    val themeBlackAuto: String = "Black theme",
+    val theme: String = "Theme",
+    val vaultBehavior: String = "Vault behavior",
+    val tapSingle: String = "Single-tap",
+    val tapDouble: String = "Double-tap",
+    val backupBroadcasts: String = "Backup broadcasts",
+    val backupPassword: String = "Separate backup password",
+    val backupPasswordSource: String = "Encrypted backup password source",
+    val autoBackupMode: String = "Automatic backup",
+    val backupFiles: String = "Backup files and destination",
+    val backupRetention: String = "Keep automatic backups",
+    val backupLocation: String = "Default backup location",
+    val specialFeatures: String = "Enable special features",
+    val clearKeystore: String = "Clear KeyStore"
 )

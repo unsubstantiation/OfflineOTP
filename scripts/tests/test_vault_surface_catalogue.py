@@ -209,12 +209,12 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
 
 
 
-# The tools-vocabulary rows declared for the desktop alone. The Android tools bar draws the same
-# enumeration but never offers these rows: the phone draws both features from its settings page
-# instead (`appearance` and `language`, under the same keys every other build uses, backed by the
-# portable `ui_theme` pair and the shared `pref_lang` override), which is exactly why they are
-# DESKTOP-only here rather than JVM rows.
-DESKTOP_ONLY_TOOLS = {"APPEARANCE", "LANGUAGE"}
+# The tools-vocabulary rows declared for the desktop alone. Empty since the GUI unification:
+# `appearance` and `language` are JVM rows now — the phone draws both from its tools bar (the shared
+# appearance switch over its own theme storage, and the shared language choice), so every tool in
+# the enumeration is declared for the Android inventory too. The set stays as the recorded place a
+# future desktop-only row would be named, so it cannot join quietly.
+DESKTOP_ONLY_TOOLS = set()
 
 
 def features_to_shared():
@@ -288,15 +288,20 @@ class OneRowSetTest(unittest.TestCase):
             if tool in {"EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED", "AUTOMATIC_BACKUP", "BACKUP_TIMESTAMP"}:
                 continue
             self.assertNotEqual(tool, shared)
-        # And Android subtracts its bar rows through capabilities, not through a second row list.
+        # And Android subtracts its bar rows through capabilities, not through a second row list:
+        # the one capability set every build publishes (`settingsPage`) states the subtraction once,
+        # in the shared projection, and both hosts' settings pages publish it.
         settings = SETTINGS.read_text(encoding="utf-8")
-        self.assertIn("SettingsCapability.all() - setOf(", settings,
+        self.assertIn("SettingsCapability.settingsPage()", settings,
                       "the phone states a capability gap as a row list again")
+        projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/"
+                    "offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text(encoding="utf-8")
+        self.assertIn("fun settingsPage(): Set<SettingsCapability> = all() - setOf(", projection)
         for capability in ("CHANGE_PASSWORD", "HIDE_ISSUER", "ABOUT", "APPEARANCE"):
-            self.assertIn("SettingsCapability." + capability, settings)
+            self.assertIn(capability, projection.split("fun settingsPage()", 1)[1].split("setOf(", 1)[1].split(")", 1)[0])
             self.assertIn(capability, (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/"
                                        "offlineotp/ui/portable/VaultPageBody.kt").read_text(),
-                          "the phone keeps %s on its bar and no body states the row" % capability)
+                          "every build keeps %s on its bar and no body states the row" % capability)
 
     def test_no_row_is_one_feature_under_two_keys(self):
         # The five keys the phone used to draw beside the shared ones are gone from the inventory.

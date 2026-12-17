@@ -876,6 +876,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
          * growing a second copy of the picker, dialog or preference behind it.
          */
         private val HANDED_OFF_TOOLS = setOf(
+            VaultTool.AUTOMATIC_BACKUP.name,
             VaultTool.EXPORT_ARCHIVES.name, VaultTool.EXPORT_PASSWORDS.name,
             VaultTool.EXPORT_EMAIL.name, VaultTool.EXPORT_THUNDERBIRD.name,
             VaultTool.EXPORT_SSHBOSS.name, VaultTool.BACKUP_TIMESTAMP.name,

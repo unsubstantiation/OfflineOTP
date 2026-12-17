@@ -81,8 +81,9 @@ class QrContractTest(unittest.TestCase):
 class AppearanceResolutionTest(unittest.TestCase):
     def test_the_desktop_resolves_the_stored_appearance_through_the_shared_mapper(self):
         source = read("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt")
-        self.assertEqual(2, source.count("forestAppearanceFrom(controller.savedTheme())"),
-                         "one call site per appearance decision: boot and preferences import")
+        self.assertEqual(3, source.count("forestAppearanceFrom(controller.savedTheme())"),
+                         "one call site per appearance decision: boot, preferences import and the "
+                         "settings snapshot's appearance detail")
         self.assertNotIn("ForestAppearance.Dark", source,
                          "the desktop grew its own dark-pin again instead of the shared mapper")
         self.assertNotIn("savedTheme().trim().lowercase()", source)

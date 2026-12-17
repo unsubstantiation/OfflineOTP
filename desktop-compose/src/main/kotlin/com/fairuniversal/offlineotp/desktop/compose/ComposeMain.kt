@@ -62,6 +62,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultTransactionOutcome
 import com.fairuniversal.offlineotp.ui.vault.SettingsExportPhase
 import com.fairuniversal.offlineotp.ui.vault.VaultAcknowledgementKind
 
+import com.fairuniversal.offlineotp.ui.vault.BackupPasswordForm
 import com.fairuniversal.offlineotp.ui.vault.ConfirmationSurface
 import com.fairuniversal.offlineotp.ui.vault.ConfirmationSurfaceContent
 
@@ -223,6 +224,8 @@ fun main() {
             com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(controller.savedTheme())
         )
         com.fairuniversal.offlineotp.ui.theme.ForestThemeState.selectBlackInAuto(controller.savedThemeBlackAuto())
+        // The stored per-app language, resolved before the first frame like the theme above.
+        DesktopStrings.applyLanguageChoice(controller.savedLanguage())
         ComposeVaultApp(controller, DesktopStorageLocation(directory))
     }
 }
@@ -232,23 +235,18 @@ fun main() {
  * defaults exactly as a locale without a resource falls back on the phone. [DesktopStrings] is the one
  * place the wording resolves, so the wording has one home and the OS locale is read once.
  */
-private val passwordExportStrings = DesktopStrings.passwordExport
-private val backupStrings = DesktopStrings.backup
+private val passwordExportStrings get() = DesktopStrings.passwordExport
+private val backupStrings get() = DesktopStrings.backup
 
-/** The rest of the shared dialogue wording; none of it is translated anywhere in the app today. */
-private val emailDetailsStrings = DesktopStrings.emailDetails
-private val autoLockStrings = DesktopStrings.autoLock
-private val hardwareCopyStrings = DesktopStrings.hardwareCopy
-private val storageLocationStrings = DesktopStrings.storageLocation
-private val hardwareUnlockStrings = DesktopStrings.hardwareUnlock
+/** The rest of the shared dialogue wording; getters so a language choice rewords open dialogs. */
+private val emailDetailsStrings get() = DesktopStrings.emailDetails
+private val autoLockStrings get() = DesktopStrings.autoLock
+private val hardwareCopyStrings get() = DesktopStrings.hardwareCopy
+private val storageLocationStrings get() = DesktopStrings.storageLocation
+private val hardwareUnlockStrings get() = DesktopStrings.hardwareUnlock
 
 @Composable
 private fun ApplicationScope.ComposeVaultApp(controller: VaultController, location: DesktopStorageLocation) {
-    var showAbout by remember { mutableStateOf(false) }
-    val buildVersion = remember {
-        object {}.javaClass.getResourceAsStream("/offlineotp-build-version.txt")
-            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText().trim() } ?: VaultSentences.preferences.buildUnavailable
-    }
     val completionDelivery = rememberCompletionDelivery(controller)
     var session by remember { mutableStateOf<DesktopVaultState?>(null) }
     var closing by remember { mutableStateOf(false) }
@@ -305,18 +303,9 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
         state = rememberWindowState(width = 520.dp, height = 820.dp)
     ) {
         ForestTheme {
-            com.fairuniversal.offlineotp.ui.vault.AboutNavigation(onAbout = { showAbout = true }) {
-                if (showAbout) SettingsSurfaceContent(SettingsSurface.About(
-                    version = buildVersion, onDismiss = { showAbout = false },
-                    libraries = com.fairuniversal.offlineotp.ui.vault.AboutLibraries.desktop, onOpenLink = { url ->
-                        // Only a link the catalog itself declares may leave the app. Nothing opens on load.
-                        com.fairuniversal.offlineotp.ui.vault.AboutLinkTrust.isKnownLink(url) && runCatching {
-                            check(java.awt.Desktop.isDesktopSupported())
-                            val desktop = java.awt.Desktop.getDesktop()
-                            check(desktop.isSupported(java.awt.Desktop.Action.BROWSE))
-                            desktop.browse(java.net.URI(url))
-                        }.isSuccess
-                    }))
+            // About is a page over the vault now (see VaultContent), not a dialog over the window:
+            // the same surface the phone draws, version-tap easter egg included.
+            run {
                 @Suppress("UNUSED_VARIABLE") val observedRekeyRevision = rekeyRevision
                 val vault = session
                 if (vault == null && rekey.canUnlock && enrollment == null) {
@@ -347,8 +336,7 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
                             if (enrollment?.status == HardwareEnrollmentPhase.INPUT) {
                                 enrollment?.close(); enrollment = null; enrollmentActive = null
                             }
-                        },
-                        onOpenAbout = { showAbout = true }
+                        }
                     )
                 }
                 enrollment?.let { owner ->
@@ -558,7 +546,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
 }
 
 @Composable
-private fun VaultContent(controller: VaultController, vault: DesktopVaultState, window: java.awt.Window, location: DesktopStorageLocation, onEnrollHardware: (() -> Boolean, () -> Unit, java.util.concurrent.Executor) -> Unit, onChangePassword: (() -> Boolean, () -> Unit) -> Unit, onLock: () -> Unit, onOpenAbout: () -> Unit = {}) {
+private fun VaultContent(controller: VaultController, vault: DesktopVaultState, window: java.awt.Window, location: DesktopStorageLocation, onEnrollHardware: (() -> Boolean, () -> Unit, java.util.concurrent.Executor) -> Unit, onChangePassword: (() -> Boolean, () -> Unit) -> Unit, onLock: () -> Unit) {
     val completionDelivery = rememberCompletionDelivery(vault)
     val strings = DesktopStrings.vault
     val initialFilter = remember(vault) {
@@ -684,6 +672,19 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     }
     val pageNavigation = remember(vault) { VaultPageNavigation() }
     DisposableEffect(pageNavigation) { onDispose { pageNavigation.close() } }
+    // About is a page over the vault, as on the phone; the version-tap celebration and its
+    // special-features confirmation keep the phone's counters and words.
+    var showAboutPage by remember(vault) { mutableStateOf(false) }
+    var aboutNotice by remember(vault) { mutableStateOf("") }
+    var aboutTaps by remember(vault) { mutableStateOf(0) }
+    var aboutLastTap by remember(vault) { mutableStateOf(0L) }
+    var showSpecialFeaturesConfirm by remember(vault) { mutableStateOf(false) }
+    val buildVersion = remember(vault) {
+        object {}.javaClass.getResourceAsStream("/offlineotp-build-version.txt")
+            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText().trim() } ?: VaultSentences.preferences.buildUnavailable
+    }
+    // The one settings dialog (the shared flows the phone's settings page opens), or null.
+    var settingsDialog by remember(vault) { mutableStateOf<DesktopSettingsDialog?>(null) }
     var appearanceFlow by remember(vault) { mutableStateOf<com.fairuniversal.offlineotp.ui.portable.AppearanceFlow?>(null) }
     val creation = remember(vault) { DesktopEntryCreation(vault) }
     val emailDetails = remember(vault) { DesktopEmailDetails(vault) }
@@ -862,6 +863,230 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             presenter.lock() // Invalidates callbacks and dialogs before destroying the owned vault.
         }.also { lifetimeHolder[0] = it }
     }
+
+    /** Resume the stored automatic-backup configuration into the live session (unlock, re-enable,
+     * or after a settings flow rewrote the record). False when nothing is configured or resumable. */
+    fun resumeAutomaticBackup(): Boolean {
+        if (vault.isLocked) return false
+        val config = runCatching { automaticBackupStore.load(vault.key) }.getOrNull() ?: return false
+        return config.use { loaded ->
+            automaticBackupFolder = loaded.folder
+            automaticBackupMinutes = loaded.minutes
+            automaticBackupRetention = loaded.keep
+            automaticVaultCopyMode = loaded.vaultCopy
+            when {
+                loaded.vaultCopy -> automaticBackup.configureSnapshots(
+                    java.io.File(loaded.folder), loaded.minutes, loaded.keep)
+                loaded.password.isEmpty() -> false
+                else -> automaticBackup.configure(java.io.File(loaded.folder),
+                    loaded.password.copyOf(), loaded.password.copyOf(), loaded.minutes, loaded.keep)
+            }
+        }
+    }
+
+    /** Rebuild the live backup session from the stored record after a settings flow changed it. */
+    fun refreshAutomaticBackupSession() {
+        if (!lifetime.checkActive() || vault.isLocked || !automaticBackup.enabled) return
+        automaticBackup.disable()
+        resumeAutomaticBackup()
+    }
+
+    /** Persist a new separate backup password into the stored configuration. */
+    fun saveSeparateBackupPassword(value: String): Boolean {
+        if (!lifetime.checkActive() || vault.isLocked) return false
+        return try {
+            val config = automaticBackupStore.load(vault.key) ?: return false
+            config.use { loaded ->
+                automaticBackupStore.save(vault.key,
+                    com.fairuniversal.offlineotp.desktop.storage.DesktopAutomaticBackupStore.Configuration(
+                        loaded.folder, value.toCharArray(), loaded.minutes, loaded.keep, vaultCopy = false))
+            }
+            true
+        } catch (_: Exception) { false }
+    }
+
+    /** Point automatic backups at [folder]: the stored configuration when there is one, else the
+     * remembered default the configuration dialog starts from. */
+    fun applyBackupFolder(folder: String) {
+        if (!lifetime.checkActive() || vault.isLocked) return
+        var applied = false
+        try {
+            val config = automaticBackupStore.load(vault.key)
+            if (config == null) {
+                applied = controller.trySaveBackupFolder(folder)
+            } else config.use { loaded ->
+                automaticBackupStore.save(vault.key,
+                    com.fairuniversal.offlineotp.desktop.storage.DesktopAutomaticBackupStore.Configuration(
+                        folder, loaded.password.copyOf(), loaded.minutes, loaded.keep, loaded.vaultCopy))
+                applied = true
+            }
+        } catch (_: Exception) { applied = false }
+        if (applied && lifetime.checkActive() && !vault.isLocked) {
+            automaticBackupFolder = folder
+            if (automaticBackup.enabled) refreshAutomaticBackupSession()
+            revision++
+        }
+    }
+
+    fun pickBackupFolder() {
+        if (!lifetime.checkActive() || vault.isLocked) return
+        val picked = DesktopSavePicker.chooseFolder(window,
+            java.io.File(automaticBackupFolder).takeIf { it.isDirectory }) ?: return
+        applyBackupFolder(picked.absolutePath)
+    }
+
+    /** Re-read the display preferences the presenter captured at construction (tap gestures,
+     * reveal timeout, global-timeout visibility) after a settings flow rewrote them. */
+    fun refreshDisplaySettings() {
+        presenter.setDisplaySettings(
+            controller.savedCardLayout(),
+            controller.savedHideIssuer(),
+            controller.savedShowPreviousToken(),
+            controller.savedTokenGroupSize(),
+            controller.savedShowIndividualTimeouts(),
+            controller.savedLabelDisplay(),
+            controller.savedShowThumbnails(),
+            controller.savedLabelSizeSp(),
+            controller.savedHighlightToken(),
+            controller.savedTapSingle(),
+            controller.savedTapDouble(),
+            controller.savedHideGlobalTimeout(),
+            controller.savedTapToRevealTimeoutSeconds(),
+            controller.savedThumbnailSizeDp(),
+            controller.savedFocusSearchOnStart()
+        )
+    }
+
+    val automaticBackupAccess = DesktopAutomaticBackupAccess(
+        ready = { automaticBackupStore.exists },
+        mode = { if (automaticBackup.enabled) "all_edits" else "off" },
+        applyMode = { word ->
+            if (!lifetime.checkActive() || vault.isLocked) false
+            else if (word == "off") { automaticBackup.disable(); true }
+            else if (automaticBackup.enabled) true
+            else if (!automaticBackupStore.exists) false
+            else resumeAutomaticBackup()
+        },
+        keep = {
+            val stored = runCatching { automaticBackupStore.load(vault.key) }.getOrNull()?.use { it.keep }
+            stored ?: controller.savedBackupRetentionDefault().takeIf { it > 0 } ?: automaticBackupRetention
+        },
+        applyKeep = { keep ->
+            if (!lifetime.checkActive() || vault.isLocked) false
+            else {
+                val config = runCatching { automaticBackupStore.load(vault.key) }.getOrNull()
+                if (config == null) {
+                    val saved = controller.trySaveBackupRetentionDefault(keep)
+                    if (saved) automaticBackupRetention = keep
+                    saved
+                } else config.use { loaded ->
+                    val saved = runCatching {
+                        automaticBackupStore.save(vault.key,
+                            com.fairuniversal.offlineotp.desktop.storage.DesktopAutomaticBackupStore.Configuration(
+                                loaded.folder, loaded.password.copyOf(), loaded.minutes, keep, loaded.vaultCopy))
+                        true
+                    }.getOrDefault(false)
+                    if (saved) {
+                        automaticBackupRetention = keep
+                        if (automaticBackup.enabled) refreshAutomaticBackupSession()
+                    }
+                    saved
+                }
+            }
+        },
+        defaultFolder = { automaticBackupFolder.ifBlank { location.dataDirectory } },
+        load = { runCatching { automaticBackupStore.load(vault.key) }.getOrNull() },
+        save = { config ->
+            runCatching {
+                automaticBackupStore.save(vault.key, config); true
+            }.getOrDefault(false)
+        }
+    )
+
+    val settingsHostActions = DesktopSettingsHostActions(
+        onPasswordEntry = {
+            if (lifetime.checkActive() && !vault.isLocked) onChangePassword(lifetime::checkActive, presenter::lock)
+        },
+        onDeviceAuthentication = {
+            hardwareNavigation.launch(HardwareLaunchRoute.ENROLL) {
+                onEnrollHardware(lifetime::checkActive, presenter::lock, exportWorker)
+            }
+        },
+        onLanguageChosen = { value -> DesktopStrings.applyLanguageChoice(value) },
+        onAppearancePersisted = {
+            com.fairuniversal.offlineotp.ui.theme.ForestThemeState.select(
+                com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(controller.savedTheme()))
+            com.fairuniversal.offlineotp.ui.theme.ForestThemeState.selectBlackInAuto(controller.savedThemeBlackAuto())
+        },
+        onAutomaticBackupSaved = { refreshAutomaticBackupSession() },
+        onClearDeviceCredential = {
+            com.fairuniversal.offlineotp.desktop.storage.DesktopHardwareUnlockStore(
+                java.io.File(location.dataDirectory)).removeEnvelope()
+            revision++
+        }
+    )
+
+    /** Opens the shared settings flow a settings-page row names, mirroring the phone's dispatch:
+     * boolean/choice kinds by route, then the page's own editors. */
+    fun openSettingsFlow(key: String) {
+        if (!lifetime.checkActive() || vault.isLocked) return
+        // The holder lets the flow factories below capture identity before the dialog exists;
+        // the flows read storage at construction but only ask authorization for a save.
+        val opened = arrayOfNulls<DesktopSettingsDialog>(1)
+        val isCurrent = {
+            settingsDialog === opened[0] && lifetime.checkActive() && !vault.isLocked
+        }
+        val dialog: DesktopSettingsDialog? = when (key) {
+            "revealTimeout" -> DesktopSettingsDialog.Numeric(
+                desktopRevealTimeoutFlow(controller, vault, isCurrent))
+            "authentication" -> DesktopSettingsDialog.Authentication(
+                desktopAuthenticationFlow(vault, isCurrent))
+            "encryption" -> DesktopSettingsDialog.Encryption(
+                desktopEncryptionFlow(vault, isCurrent))
+            "separateBackupPassword" -> {
+                // With no configuration there is no record to hold a password yet; the shared
+                // automatic-backup form is where one is set up whole.
+                if (!automaticBackupStore.exists) { showAutomaticBackup = true; null }
+                else DesktopSettingsDialog.BackupPassword(BackupPasswordForm(
+                    desktopBackupPasswordFlow(vault, isCurrent, ::saveSeparateBackupPassword)))
+            }
+            "backupPasswordSource" -> DesktopSettingsDialog.BackupSource(
+                desktopBackupSourceFlow(vault, isCurrent, automaticBackupAccess))
+            "resetKeyStore" -> DesktopSettingsDialog.KeyStoreReset(
+                desktopKeyStoreResetFlow(controller, vault, isCurrent))
+            "backupFolder" -> { pickBackupFolder(); null }
+            else -> com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.fromRoute(key)?.let { kind ->
+                DesktopSettingsDialog.BooleanSettings(kind,
+                    desktopBooleanSettingsFlow(controller, vault, kind, isCurrent))
+            } ?: com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.fromRoute(key)?.let { kind ->
+                DesktopSettingsDialog.Choice(
+                    desktopChoiceSettingsFlow(controller, vault, kind, isCurrent, automaticBackupAccess))
+            }
+        }
+        if (dialog != null) {
+            opened[0] = dialog
+            settingsDialog = dialog
+        }
+    }
+
+    /** The phone's version-tap celebration: three taps count aloud, seven ask for special features. */
+    fun aboutVersionTap() {
+        if (!lifetime.checkActive() || vault.isLocked) return
+        val now = System.currentTimeMillis()
+        aboutTaps = if (now - aboutLastTap < 500) aboutTaps + 1 else 0
+        aboutLastTap = now
+        aboutNotice = ""
+        when {
+            aboutTaps == 7 -> {
+                aboutTaps = 0
+                if (controller.savedSpecialFeatures()) {
+                    aboutNotice = DesktopStrings.t("about_toast_special_features_enabled")
+                        ?: "Special features already enabled"
+                } else showSpecialFeaturesConfirm = true
+            }
+            aboutTaps >= 3 -> aboutNotice = aboutTaps.toString()
+        }
+    }
     val transaction = remember(vault, lifetime) {
         DesktopEntryTransaction(vault, controller.detachedSave(exportWorker) { task -> completionDelivery.dispatch(task) }, presenter::lock)
             .also { transactionHolder[0] = it }
@@ -891,16 +1116,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         revision++
     }
     DisposableEffect(presenter) {
-        if (automaticBackupStore.exists && !vault.isLocked) {
-            try {
-                automaticBackupStore.load(vault.key)?.use { config ->
-                    automaticBackupFolder = config.folder; automaticBackupMinutes = config.minutes; automaticBackupRetention = config.keep
-                    automaticVaultCopyMode = config.vaultCopy
-                    val resumed = if (config.vaultCopy) automaticBackup.configureSnapshots(java.io.File(config.folder), config.minutes, config.keep)
-                        else automaticBackup.configure(java.io.File(config.folder), config.password.copyOf(), config.password.copyOf(), config.minutes, config.keep)
-                    if (!resumed) automaticBackup.reportRestoreFailure()
-                }
-            } catch (_: Exception) { automaticBackup.reportRestoreFailure() }
+        if (automaticBackupStore.exists && !vault.isLocked && !resumeAutomaticBackup()) {
+            automaticBackup.reportRestoreFailure()
         }
         lifetime.start()
         val listener = AWTEventListener { event ->
@@ -1020,8 +1237,18 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         revision++
     }, exportEncrypted = {
         transferNavigation.launch(VaultTransferRoute.BACKUP_EXPORT) {
-            selectFile(FilePickerPurpose.EXPORT_ENCRYPTED_BACKUP,
-                { DesktopSavePicker.encryptedBackup(window, controller.savedBackupAppendDateTime()) }) { exporter.open(it) }
+            // "Ask for destination" off writes into the remembered backup folder without asking,
+            // the same choice the phone's backup-files settings name.
+            val rememberedFolder = automaticBackupFolder.takeIf {
+                !controller.savedBackupAsk() && it.isNotBlank()
+            }
+            if (rememberedFolder != null) {
+                exporter.open(DesktopSavePicker.encryptedBackupFile(
+                    java.io.File(rememberedFolder), controller.savedBackupAppendDateTime()))
+            } else {
+                selectFile(FilePickerPurpose.EXPORT_ENCRYPTED_BACKUP,
+                    { DesktopSavePicker.encryptedBackup(window, controller.savedBackupAppendDateTime()) }) { exporter.open(it) }
+            }
             revision++
         }
     }, exportSshBoss = {
@@ -1087,6 +1314,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             appearanceFlow = opened
             revision++
         }
+    }, configureLanguage = {
+        openSettingsFlow("language")
     }, configureLayout = {
         modalNavigation.open(VaultModalKind.LAYOUT) {
             layoutSettings.open(); revision++
@@ -1183,25 +1412,27 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         if (lifetime.checkActive() && !vault.isLocked) pageNavigation.open(VaultSecondaryPage.BACKUPS)
     }, openAbout = {
         if (lifetime.checkActive() && !vault.isLocked) {
-            onOpenAbout()
+            showAboutPage = true
         }
     })
     val pageWords = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.of(DesktopStrings.locale)
-    // One settings projection and one backups projection for every build. The snapshot says which
-    // capabilities this window has; a row it cannot answer is absent, not drawn dead.
+    // One settings projection and one backups projection for every build, over the one page
+    // capability set every build publishes. The snapshot carries this window's facts; a row
+    // whose state cannot be answered (quick unlock never enrolled here) is absent by state,
+    // not by a second row list.
     val settingsGroups = com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(
         com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot(
             authenticationRequired = true,
             passwordEncryption = true,
             passwordAuthentication = true,
-            automaticThemeSupported = false,
-            themeMode = "",
-            specialFeaturesEnabled = false,
+            automaticThemeSupported = true,
+            themeMode = if (controller.savedTheme() == "system") "auto" else "manual",
+            specialFeaturesEnabled = controller.savedSpecialFeatures(),
             autoLockLabel = pageWords.timeout(controller.savedInactivityLockSeconds().toLong()),
-            revealTimeoutSeconds = 0,
+            revealTimeoutSeconds = controller.savedTapToRevealTimeoutSeconds(),
             cardLayout = controller.savedCardLayout().name,
             searchFieldsLabel = controller.savedSearchIncludes().joinToString { it.name.lowercase(java.util.Locale.ROOT) },
-            capabilities = DesktopSettingsCapabilities,
+            capabilities = com.fairuniversal.offlineotp.ui.portable.SettingsCapability.settingsPage(),
             appearanceValue = ""
         ),
         DesktopStrings.locale
@@ -1215,7 +1446,29 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         ),
         DesktopStrings.locale
     ) { key -> com.fairuniversal.offlineotp.ui.vault.VaultTool.valueOf(key).label(effectiveStrings) }
-    VaultWorkspaceContent(
+    if (showAboutPage) {
+        SettingsSurfaceContent(SettingsSurface.AboutPage(
+            version = buildVersion,
+            onOpenLink = { url ->
+                // Only a link the catalog itself declares may leave the app. Nothing opens on load.
+                com.fairuniversal.offlineotp.ui.vault.AboutLinkTrust.isKnownLink(url) && runCatching {
+                    check(java.awt.Desktop.isDesktopSupported())
+                    val desktop = java.awt.Desktop.getDesktop()
+                    check(desktop.isSupported(java.awt.Desktop.Action.BROWSE))
+                    desktop.browse(java.net.URI(url))
+                }.isSuccess
+            },
+            libraries = com.fairuniversal.offlineotp.ui.vault.AboutLibraries.desktop,
+            extraLinks = emptyList(),
+            onVersionTap = ::aboutVersionTap,
+            onBack = { showAboutPage = false },
+            notice = aboutNotice,
+            onDismissNotice = { aboutNotice = "" },
+            strings = com.fairuniversal.offlineotp.ui.vault.AboutStrings(),
+            navigation = com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings(
+                back = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.navigationBack(DesktopStrings.locale))
+        ))
+    } else VaultWorkspaceContent(
         navigation = pageNavigation,
         page = { page, onBack ->
             val route = page.route
@@ -1224,7 +1477,15 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 groups = if (route == com.fairuniversal.offlineotp.ui.portable.VaultRoute.SETTINGS) settingsGroups else backupGroups,
                 onSelectTool = { key ->
                     if (route == com.fairuniversal.offlineotp.ui.portable.VaultRoute.SETTINGS) {
-                        desktopSettingsAction(key, vaultActions)
+                        // The tool-backed rows keep their presenter callbacks; every other row is
+                        // a shared settings flow, dispatched by route exactly as on the phone.
+                        when (key) {
+                            "autoLock", "passwordChange", "cardLayout", "searchIncludes", "hideIssuer",
+                            "storageLocation", "hardwareOath", "hardwareSeedCopy", "hardwareEnroll",
+                            "hardwareRemove", "prefsExport", "prefsImport", "appearance", "language",
+                            "about" -> desktopSettingsAction(key, vaultActions)
+                            else -> openSettingsFlow(key)
+                        }
                     } else {
                         com.fairuniversal.offlineotp.ui.vault.VaultTool.values()
                             .firstOrNull { it.name == key }?.invoke(vaultActions)
@@ -1245,6 +1506,48 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             toast = if (automaticBackup.failed) automaticBackup.message else copyNotice.orEmpty(),
             onDismissToast = { if (automaticBackup.failed) automaticBackup.dismissNotice() else copyNotice = null }
         )
+    }
+    val activeSettingsDialog = settingsDialog
+    if (activeSettingsDialog != null) {
+        DesktopSettingsDialogContent(activeSettingsDialog, settingsHostActions,
+            onDismiss = {
+                if (settingsDialog === activeSettingsDialog) settingsDialog = null
+                revision++
+            },
+            onSaved = {
+                if (settingsDialog === activeSettingsDialog) settingsDialog = null
+                // Tap gestures and the reveal timeout are presenter-captured; re-read them live.
+                when (activeSettingsDialog) {
+                    is DesktopSettingsDialog.BooleanSettings ->
+                        if (activeSettingsDialog.kind ==
+                            com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.VAULT_BEHAVIOR)
+                            refreshDisplaySettings()
+                    is DesktopSettingsDialog.Choice ->
+                        if (activeSettingsDialog.flow.kind == com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.SINGLE_TAP ||
+                            activeSettingsDialog.flow.kind == com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.DOUBLE_TAP)
+                            refreshDisplaySettings()
+                    is DesktopSettingsDialog.Numeric -> refreshDisplaySettings()
+                    else -> Unit
+                }
+                revision++
+            })
+    }
+    if (showSpecialFeaturesConfirm) {
+        ConfirmationSurfaceContent(ConfirmationSurface.Message(
+            title = DesktopStrings.t("about_title_special_features") ?: "Special features",
+            message = DesktopStrings.t("about_dialog_special_features")
+                ?: com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsDefaults.SPECIAL_FEATURES_INTRODUCTION,
+            confirmLabel = DesktopStrings.t("button_ok") ?: "OK",
+            dismissLabel = DesktopStrings.t("button_cancel") ?: "Cancel",
+            onConfirm = {
+                showSpecialFeaturesConfirm = false
+                if (lifetime.checkActive() && !vault.isLocked && controller.trySaveSpecialFeatures(true)) {
+                    aboutNotice = DesktopStrings.t("about_toast_special_features") ?: "Special features enabled"
+                }
+                revision++
+            },
+            onDismiss = { showSpecialFeaturesConfirm = false }
+        ))
     }
     if (showAutomaticBackup) com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurfaceContent(
         com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurface(
@@ -1280,6 +1583,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             }
             catch (_: Exception) { automaticBackup.reportRestoreFailure() }
         }, onRunNow = { if (lifetime.checkActive()) automaticBackup.runNow() },
+        onChooseFolder = {
+            val picked = DesktopSavePicker.chooseFolder(window,
+                java.io.File(automaticBackupFolder).takeIf { it.isDirectory })
+            if (picked != null) automaticBackupFolder = picked.absolutePath
+        },
         onDismiss = { showAutomaticBackup = false }, remembered = rememberedAutomaticBackup))
     hardwareRemoval.pending?.let { request ->
         HardwareSurfaceContent(HardwareSurface.Removal(
@@ -2015,21 +2323,6 @@ private fun showStartupFailure(message: String) {
 /** Wording for the controller's failure enum; the controller itself carries no UI strings. */
 
 
-/** The capabilities this window answers on the shared settings page. */
-private val DesktopSettingsCapabilities: Set<com.fairuniversal.offlineotp.ui.portable.SettingsCapability> = setOf(
-    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.AUTO_LOCK,
-    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.CHANGE_PASSWORD,
-    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.CARD_LAYOUT,
-    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.SEARCH_FIELDS,
-    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.HIDE_ISSUER,
-    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.STORAGE_LOCATION,
-    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.LANGUAGE,
-    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.APPEARANCE,
-    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.PREFERENCES,
-    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.HARDWARE,
-    com.fairuniversal.offlineotp.ui.portable.SettingsCapability.ABOUT
-)
-
 /** The shared settings row words, from the page's own resolver. */
 private fun desktopSettingsWord(
     word: com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord,
@@ -2050,6 +2343,28 @@ private fun desktopSettingsWord(
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.APPEARANCE -> words.appearance
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.LANG -> words.language
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.ABOUT -> words.about
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.AUTH -> words.authentication
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.ENCRYPTION -> words.encryption
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BIOMETRIC -> words.biometric
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.PANIC -> words.panic
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.SCREEN_PRIVACY -> words.screenPrivacy
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.INPUT_PROTECTION -> words.inputProtection
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.TAP_TO_REVEAL_TIMEOUT -> words.tapToRevealTimeout
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.THEME_MODE -> words.themeMode
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.THEME_BLACK_AUTO -> words.themeBlackAuto
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.THEME -> words.theme
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.VAULT_BEHAVIOR -> words.vaultBehavior
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.TAP_SINGLE -> words.tapSingle
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.TAP_DOUBLE -> words.tapDouble
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BACKUP_BROADCASTS -> words.backupBroadcasts
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BACKUP_PASSWORD -> words.backupPassword
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BACKUP_PASSWORD_SOURCE -> words.backupPasswordSource
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.AUTO_BACKUP_PASSWORD_ENC -> words.autoBackupMode
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BACKUP_FILES -> words.backupFiles
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.AUTO_BACKUP_KEEP -> words.backupRetention
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BACKUP_LOCATION -> words.backupLocation
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.SPECIAL_FEATURES -> words.specialFeatures
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.CLEAR_KEYSTORE -> words.clearKeystore
     else -> ""
 }
 

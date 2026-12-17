@@ -94,6 +94,8 @@ object PreferencesExport {
         "pref_auth_parallelism" to "KDF parameters belong to this vault, not to the app",
         "pref_hardware_unlock" to "the hardware-unlock envelope is bound to this security key",
         "pref_backup_location" to "a SAF tree URI is only meaningful on the device that granted it",
+        UI_BACKUP_FOLDER to "a desktop folder path is only meaningful on the machine that chose it",
+        UI_BACKUP_RETENTION to "only a pre-configuration default on this machine; a configured backup keeps its own retention",
         "pref_openpgp_recipient_files" to "SAF recipient key-file grants belong to the granting device",
         "pref_openpgp_secret_file" to "a SAF secret key-file grant belongs to the granting device",
         "pref_dialog_hide_auto_time" to "a one-session dialog acknowledgement",
@@ -215,7 +217,19 @@ object PreferencesExport {
         Setting(UI_RELOCK_BACKGROUND, Kind.BOOLEAN),
         Setting(UI_BACKUP_APPEND_DATE_TIME, Kind.BOOLEAN),
         Setting(UI_SPLIT_GROUP_SIZE, Kind.INTEGER),
-        Setting(UI_SEARCH_INCLUDES, Kind.STRING_SET)
+        Setting(UI_SEARCH_INCLUDES, Kind.STRING_SET),
+        // The desktop twins of the phone's settings-page preferences, added when the desktop
+        // settings page grew the same rows: same value shapes, same meanings, `ui_` keys.
+        Setting(UI_LANGUAGE, Kind.STRING),
+        Setting(UI_SPECIAL_FEATURES, Kind.BOOLEAN),
+        Setting(UI_PANIC, Kind.STRING_SET),
+        Setting(UI_BACKUP_BROADCASTS, Kind.BOOLEAN),
+        Setting(UI_ALLOW_SCREENSHOTS, Kind.BOOLEAN),
+        Setting(UI_HIDE_IN_APP_SWITCHER, Kind.BOOLEAN),
+        Setting(UI_BLOCK_ACCESSIBILITY, Kind.BOOLEAN),
+        Setting(UI_BLOCK_AUTOFILL, Kind.BOOLEAN),
+        Setting(UI_AUTO_UNLOCK_AFTER_AUTOFILL, Kind.BOOLEAN),
+        Setting(UI_BACKUP_ASK, Kind.BOOLEAN)
     )
 
     /** Desktop key for the Compose card layout; ignored by the shipping Swing renderer. */
@@ -266,6 +280,30 @@ object PreferencesExport {
     const val UI_SORT_MODE = "ui_sort_mode"
     /** Desktop key for the inactivity lock delay. Mirrors `VaultSettingsKeys.UI_INACTIVITY_LOCK_SECONDS`. */
     const val UI_INACTIVITY_LOCK_SECONDS = "ui_inactivity_lock_seconds"
+    /** Desktop key for the per-app language override; same values as Android's `pref_lang`. */
+    const val UI_LANGUAGE = "ui_language"
+    /** Desktop key for the special-features opt-in (screenshot/KeyStore-reset options). */
+    const val UI_SPECIAL_FEATURES = "ui_special_features"
+    /** Desktop key for the configured panic actions (`accounts`/`settings` tokens). */
+    const val UI_PANIC = "ui_panic"
+    /** Desktop key for the encrypted-backup broadcast opt-in, mirroring `pref_backup_broadcasts`. */
+    const val UI_BACKUP_BROADCASTS = "ui_backup_broadcasts"
+    /** Desktop key for allowing screenshots of the window. */
+    const val UI_ALLOW_SCREENSHOTS = "ui_allow_screenshots"
+    /** Desktop key for hiding the window from the OS task switcher. */
+    const val UI_HIDE_IN_APP_SWITCHER = "ui_hide_in_app_switcher"
+    /** Desktop key for blocking accessibility-service inspection of credential fields. */
+    const val UI_BLOCK_ACCESSIBILITY = "ui_block_accessibility"
+    /** Desktop key for blocking autofill access to credential fields. */
+    const val UI_BLOCK_AUTOFILL = "ui_block_autofill"
+    /** Desktop key for unlocking automatically after an autofill. */
+    const val UI_AUTO_UNLOCK_AFTER_AUTOFILL = "ui_auto_unlock_after_autofill"
+    /** Desktop key for asking for a destination on manual backup export. */
+    const val UI_BACKUP_ASK = "ui_backup_ask"
+    /** Desktop key for the default backup folder; a machine path, never exported. */
+    const val UI_BACKUP_FOLDER = "ui_backup_folder"
+    /** Desktop key for the automatic-backup retention chosen before any configuration exists. */
+    const val UI_BACKUP_RETENTION = "ui_backup_retention"
 
     /** The iOS client's quick-unlock flag (`VaultStore.biometricSettingKey`); device-bound. */
     const val IOS_QUICK_UNLOCK = "biometric_unlock"

@@ -18,8 +18,21 @@ ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt"
 IOS = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/IosPreferencesCodec.kt"
 
-# Recorded difference: the iPhone stores no such preference, so it neither exports nor imports one.
-DESKTOP_ONLY = {"ui_minimize_on_copy"}
+# Recorded differences: the iPhone stores none of these preferences, so it neither exports nor
+# imports one. `ui_minimize_on_copy` predates the unified settings page; the rest arrived with it.
+DESKTOP_ONLY = {
+    "ui_minimize_on_copy",
+    "ui_language",
+    "ui_special_features",
+    "ui_panic",
+    "ui_backup_broadcasts",
+    "ui_allow_screenshots",
+    "ui_hide_in_app_switcher",
+    "ui_block_accessibility",
+    "ui_block_autofill",
+    "ui_auto_unlock_after_autofill",
+    "ui_backup_ask",
+}
 
 ENTRY = re.compile(r"Setting\(\s*([A-Z_0-9]+|\"[^\"]+\")\s*,\s*Kind\.(\w+)\)")
 CONSTANT = re.compile(r'const val ([A-Z_0-9]+) = "([^"]+)"')

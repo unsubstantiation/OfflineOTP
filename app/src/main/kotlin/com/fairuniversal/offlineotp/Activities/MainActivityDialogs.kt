@@ -326,6 +326,107 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
     }
 
 
+    /** The appearance tools row: the shared appearance switch, over this host's stored choices. */
+    internal fun MainActivity.openAppearanceDialog() {
+        if (VaultSession.getKey() == null || isFinishing()) return
+        showTrackedPrompt({ appearancePrompt }, { appearancePrompt = it }) { closeHost, isOwned ->
+            com.fairuniversal.offlineotp.ui.host.AppearanceComposeView(this,
+                flow = com.fairuniversal.offlineotp.ui.AndroidAppearanceSettings.flow(this, settings!!) {
+                    if (inactivityRelockExpired()) VaultSession.lock()
+                    isOwned() && !isFinishing()
+                },
+                onSaved = { closeHost(); publishComposeVault() },
+                onDismiss = closeHost,
+                strings = com.fairuniversal.offlineotp.ui.vault.AppearanceStrings(
+                    title = getString(R.string.settings_title_theme),
+                    light = resources.getStringArray(R.array.settings_entries_theme)[0],
+                    dark = resources.getStringArray(R.array.settings_entries_theme)[1],
+                    black = resources.getStringArray(R.array.settings_entries_theme)[2],
+                    blackInSystemDark = getString(R.string.settings_desc_theme_black_auto),
+                    save = getString(R.string.button_ok),
+                    cancel = getString(R.string.button_cancel)))
+        }
+    }
+
+
+    /** The language tools row: the shared language choice; saving recreates the activity, as the
+     * settings page's own language row does. */
+    internal fun MainActivity.openLanguageDialog() {
+        if (VaultSession.getKey() == null || isFinishing()) return
+        showTrackedPrompt({ languagePrompt }, { languagePrompt = it }) { closeHost, isOwned ->
+            com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView(this,
+                flow = com.fairuniversal.offlineotp.ui.AndroidChoiceSettings.flow(this, settings!!,
+                    com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.LANGUAGE,
+                    isAuthorized = {
+                        if (inactivityRelockExpired()) VaultSession.lock()
+                        isOwned() && !isFinishing()
+                    }),
+                onSaved = { recreateWindow ->
+                    closeHost()
+                    if (recreateWindow) recreate()
+                },
+                onDismiss = closeHost)
+        }
+    }
+
+
+    /** The automatic-backup tools row and backups-page row: the shared form over this host's
+     * backup engine (see AndroidAutomaticBackupSettings). */
+    internal fun MainActivity.openAutomaticBackupDialog() {
+        if (VaultSession.getKey() == null || isFinishing()) return
+        val store = settings ?: return
+        val inputKey = Any()
+        showTrackedPrompt({ automaticBackupPrompt }, { automaticBackupPrompt = it }) { closeHost, isOwned ->
+            com.fairuniversal.offlineotp.ui.host.AutomaticBackupComposeView(this,
+                initialFolder = if (store.isBackupLocationSet()) store.getBackupLocation().toString() else "",
+                surfaceForFolder = { folder ->
+                    com.fairuniversal.offlineotp.ui.AndroidAutomaticBackupSettings.surface(this, store, inputKey, folder,
+                        isAuthorized = {
+                            if (inactivityRelockExpired()) VaultSession.lock()
+                            isOwned() && !isFinishing() && VaultSession.getKey() != null
+                        },
+                        onChooseFolder = { requestAutomaticBackupFolder() },
+                        onRunNow = { runAutomaticBackupNow() },
+                        onDismiss = closeHost)
+                })
+        }
+    }
+
+
+    /** "Run now" on the shared form: stage a fresh pending marker past any reverted-change drop
+     * and let the same retry path that completes save-triggered backups run it now. */
+    internal fun MainActivity.runAutomaticBackupNow() {
+        if (VaultSession.getKey() == null || isFinishing()) return
+        try {
+            com.fairuniversal.offlineotp.Utilities.PendingAutomaticBackup.clear(this)
+            com.fairuniversal.offlineotp.Utilities.PendingAutomaticBackup.stage(this, null)
+        } catch (_: Exception) { }
+        adapter?.retryPendingAutomaticBackup()
+    }
+
+
+    /** Asks for a folder (Storage Access Framework) for the automatic-backup form. */
+    internal fun MainActivity.requestAutomaticBackupFolder() {
+        if (isFinishing()) return
+        val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE)
+        intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                or android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                or android.content.Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
+        val store = settings
+        if (store != null && store.isBackupLocationSet()) {
+            intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, store.getBackupLocation())
+        }
+        try {
+            startActivityForResult(intent, Constants.INTENT_MAIN_BACKUP_FOLDER)
+        } catch (_: android.content.ActivityNotFoundException) {
+            showVaultFeedback(R.string.backup_toast_file_selection_failed)
+        } catch (_: SecurityException) {
+            showVaultFeedback(R.string.backup_toast_location_access_failed)
+        }
+    }
+
+
     internal fun MainActivity.showUsedTokensDialog() {
         showTrackedPrompt({ usedTokensPrompt }, { usedTokensPrompt = it },
             onClose = { settings!!.setUsedTokensDialogShown(true) }) { closeHost, _ ->

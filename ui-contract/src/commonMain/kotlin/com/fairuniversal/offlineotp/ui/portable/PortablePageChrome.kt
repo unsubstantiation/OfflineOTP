@@ -14,6 +14,10 @@ package com.fairuniversal.offlineotp.ui.portable
 object PortablePageChrome {
     private fun t(locale: String?, key: String): String? = ComposeLocales.of(locale, key)
 
+    // The English defaults of the rows this file added beside the original page chrome; they live
+    // on VaultSettingsStrings, so a locale without a face falls back to the one copy of the words.
+    private val english = VaultSettingsStrings()
+
     /** The page chrome, in [locale]'s face (or the English default). */
     fun of(locale: String?): VaultSettingsStrings = VaultSettingsStrings(
         title = t(locale, "settings_activity_title") ?: "Settings",
@@ -27,7 +31,29 @@ object PortablePageChrome {
         otherFormatsSection = t(locale, "backups_section_other_formats") ?: "Other formats",
         emailClientsSection = t(locale, "backups_section_email_clients") ?: "Email clients",
         linksSection = t(locale, "backups_section_links") ?: "OfflineOTP links",
-        language = t(locale, "settings_title_lang") ?: "Language"
+        language = t(locale, "settings_title_lang") ?: "Language",
+        authentication = t(locale, "settings_title_auth") ?: english.authentication,
+        encryption = t(locale, "settings_title_encryption") ?: english.encryption,
+        biometric = t(locale, "biometric_disable_setting") ?: english.biometric,
+        panic = t(locale, "settings_title_panic") ?: english.panic,
+        screenPrivacy = t(locale, "settings_title_screen_privacy") ?: english.screenPrivacy,
+        inputProtection = t(locale, "settings_title_input_protection") ?: english.inputProtection,
+        tapToRevealTimeout = t(locale, "settings_title_tap_to_reveal_timeout") ?: english.tapToRevealTimeout,
+        themeMode = t(locale, "settings_title_theme_mode") ?: english.themeMode,
+        themeBlackAuto = t(locale, "settings_title_theme_black_auto") ?: english.themeBlackAuto,
+        theme = t(locale, "settings_title_theme") ?: english.theme,
+        vaultBehavior = t(locale, "settings_title_vault_behavior") ?: english.vaultBehavior,
+        tapSingle = t(locale, "settings_title_tap_single") ?: english.tapSingle,
+        tapDouble = t(locale, "settings_title_tap_double") ?: english.tapDouble,
+        backupBroadcasts = t(locale, "settings_title_backup_broadcasts") ?: english.backupBroadcasts,
+        backupPassword = t(locale, "settings_title_backup_password") ?: english.backupPassword,
+        backupPasswordSource = t(locale, "settings_title_backup_password_source") ?: english.backupPasswordSource,
+        autoBackupMode = t(locale, "settings_title_auto_backup_password_enc") ?: english.autoBackupMode,
+        backupFiles = t(locale, "settings_title_backup_files") ?: english.backupFiles,
+        backupRetention = t(locale, "settings_title_auto_backup_keep") ?: english.backupRetention,
+        backupLocation = t(locale, "settings_title_backup_location") ?: english.backupLocation,
+        specialFeatures = t(locale, "settings_title_special_features") ?: english.specialFeatures,
+        clearKeystore = t(locale, "settings_title_clear_keystore") ?: english.clearKeystore
     )
 
     /** The heading above one section of a page; a section no build shows a heading for resolves to "". */

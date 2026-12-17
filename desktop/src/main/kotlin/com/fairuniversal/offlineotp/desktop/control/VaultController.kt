@@ -575,6 +575,150 @@ class VaultController(private val vault: PasswordVault) {
         } catch (_: Exception) { false }
     }
 
+    // ---- The settings-page preferences the desktop shares with the phone ---------------------
+    // Same value shapes and defaults as the Android keys they mirror; the `ui_` storage is this
+    // host's own spelling. Persisting a choice never executes it: panic actions, broadcasts and
+    // the privacy toggles are recorded here and take effect through each host's own machinery.
+
+    /** The per-app language override (`system`, `de`, `pt_BR`, …); `system` follows the OS. */
+    fun savedLanguage(): String {
+        val stored = try {
+            vault.preferences.getString(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LANGUAGE, "system")
+        } catch (_: RuntimeException) { "system" }
+        return stored.takeIf {
+            it in com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.LANGUAGE.values
+        } ?: "system"
+    }
+
+    fun trySaveLanguage(value: String): Boolean {
+        if (value !in com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.LANGUAGE.values) return false
+        return try {
+            vault.preferences.putString(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LANGUAGE, value)
+            true
+        } catch (_: Exception) { false }
+    }
+
+    fun savedSpecialFeatures(): Boolean = try {
+        vault.preferences.getString(
+            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SPECIAL_FEATURES,
+            "false"
+        ).toBooleanStrictOrNull() ?: false
+    } catch (_: RuntimeException) { false }
+
+    fun trySaveSpecialFeatures(enabled: Boolean): Boolean = try {
+        vault.preferences.putString(
+            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SPECIAL_FEATURES,
+            enabled.toString()
+        )
+        true
+    } catch (_: Exception) { false }
+
+    /** The configured panic actions (tokens `accounts`/`settings`); empty until chosen. */
+    fun savedPanicActions(): Set<String> = try {
+        vault.preferences.getString(
+            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_PANIC, ""
+        ).split('\n').map { it.trim() }.filter { it in PANIC_TOKENS }.toSet()
+    } catch (_: RuntimeException) { emptySet() }
+
+    fun trySavePanicActions(actions: Set<String>): Boolean {
+        if (actions.any { it !in PANIC_TOKENS }) return false
+        return try {
+            vault.preferences.putString(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_PANIC,
+                actions.sorted().joinToString("\n")
+            )
+            true
+        } catch (_: Exception) { false }
+    }
+
+    /** Whether encrypted-backup broadcasts are configured on. Stored as a boolean, the shape the
+     * desktop catalog declares for this key (the phone's `pref_backup_broadcasts` set is its own
+     * key and spelling). */
+    fun savedBackupBroadcasts(): Boolean = savedDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_BROADCASTS, false)
+
+    fun trySaveBackupBroadcasts(enabled: Boolean): Boolean = trySaveDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_BROADCASTS, enabled)
+
+    fun savedAllowScreenshots(): Boolean = savedDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_ALLOW_SCREENSHOTS, false)
+
+    fun trySaveAllowScreenshots(enabled: Boolean): Boolean = trySaveDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_ALLOW_SCREENSHOTS, enabled)
+
+    fun savedHideInAppSwitcher(): Boolean = savedDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIDE_IN_APP_SWITCHER, false)
+
+    fun trySaveHideInAppSwitcher(enabled: Boolean): Boolean = trySaveDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIDE_IN_APP_SWITCHER, enabled)
+
+    fun savedBlockAccessibility(): Boolean = savedDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BLOCK_ACCESSIBILITY, false)
+
+    fun trySaveBlockAccessibility(enabled: Boolean): Boolean = trySaveDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BLOCK_ACCESSIBILITY, enabled)
+
+    fun savedBlockAutofill(): Boolean = savedDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BLOCK_AUTOFILL, false)
+
+    fun trySaveBlockAutofill(enabled: Boolean): Boolean = trySaveDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BLOCK_AUTOFILL, enabled)
+
+    fun savedAutoUnlockAfterAutofill(): Boolean = savedDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_AUTO_UNLOCK_AFTER_AUTOFILL, false)
+
+    fun trySaveAutoUnlockAfterAutofill(enabled: Boolean): Boolean = trySaveDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_AUTO_UNLOCK_AFTER_AUTOFILL, enabled)
+
+    /** Whether manual backup exports ask for a destination (the default). */
+    fun savedBackupAsk(): Boolean = savedDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_ASK, true)
+
+    fun trySaveBackupAsk(ask: Boolean): Boolean = trySaveDesktopBoolean(
+        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_ASK, ask)
+
+    /** The default backup folder chosen on this machine; empty until one is picked. */
+    fun savedBackupFolder(): String = try {
+        vault.preferences.getString(
+            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_FOLDER, "")
+    } catch (_: RuntimeException) { "" }
+
+    fun trySaveBackupFolder(folder: String): Boolean {
+        if (folder.isBlank() || folder.length > 4096) return false
+        return try {
+            vault.preferences.putString(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_FOLDER, folder)
+            true
+        } catch (_: Exception) { false }
+    }
+
+    /** The retention chosen in settings before an automatic-backup configuration exists to hold it. */
+    fun savedBackupRetentionDefault(): Int = try {
+        vault.preferences.getInt(
+            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_RETENTION, 0)
+            .takeIf { it in 0..100 } ?: 0
+    } catch (_: RuntimeException) { 0 }
+
+    fun trySaveBackupRetentionDefault(keep: Int): Boolean {
+        if (keep !in 0..100) return false
+        return try {
+            vault.preferences.putInt(
+                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_RETENTION, keep)
+            true
+        } catch (_: Exception) { false }
+    }
+
+    private fun savedDesktopBoolean(key: String, default: Boolean): Boolean = try {
+        vault.preferences.getString(key, default.toString()).toBooleanStrictOrNull() ?: default
+    } catch (_: RuntimeException) { default }
+
+    private fun trySaveDesktopBoolean(key: String, value: Boolean): Boolean = try {
+        vault.preferences.putString(key, value.toString())
+        true
+    } catch (_: Exception) { false }
+
     /** Portable allowlisted preferences only; never export vault auth state or backup passwords. */
     fun exportPreferences(): com.fairuniversal.offlineotp.Utilities.PreferencesExport.Export =
         com.fairuniversal.offlineotp.Utilities.PreferencesExport.export(
@@ -591,6 +735,9 @@ class VaultController(private val vault: PasswordVault) {
     private companion object {
         /** Key used in the client settings file; never part of the encrypted vault document. */
         const val SORT_MODE_KEY = "ui_sort_mode"
+
+        /** The panic-action tokens the shared settings form can store. */
+        val PANIC_TOKENS = setOf("accounts", "settings")
     }
 
     private fun mapRead(error: VaultReadError): Failure = when (error) {
