@@ -2,6 +2,8 @@ package com.fairuniversal.offlineotp.ui.portable
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class PasswordCopyPresentationTest {
     @Test fun noValueNeverOffersAnAction() {
@@ -17,5 +19,15 @@ class PasswordCopyPresentationTest {
     @Test fun distinctValuesAlwaysRequireChoice() {
         assertEquals(PasswordCopyRoute.CHOOSE, PasswordCopyPresentation.route(2, false))
         assertEquals(PasswordCopyRoute.CHOOSE, PasswordCopyPresentation.route(10, false))
+    }
+
+    /** The iOS host asks this instead of comparing the enum, whose `copyFirst` entry Swift cannot name. */
+    @Test fun theHostCopiesWithoutAskingOnlyForOneOrForEqualValues() {
+        assertTrue(PasswordCopyPresentation.copiesFirstValue(1, false))
+        assertTrue(PasswordCopyPresentation.copiesFirstValue(3, true))
+        assertFalse(PasswordCopyPresentation.copiesFirstValue(2, false))
+        assertFalse(PasswordCopyPresentation.copiesFirstValue(10, false))
+        assertFalse(PasswordCopyPresentation.copiesFirstValue(0, true))
+        assertFalse(PasswordCopyPresentation.copiesFirstValue(-1, true))
     }
 }

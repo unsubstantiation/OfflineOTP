@@ -6,6 +6,20 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Fix: the iOS build on `master`.** `ios.yml` has been red since the 2026-12-14 merge of #272 and
+  the reason is exactly three lines of Swift in `ios/App/Sources/ComposeVaultHost.swift`, all of them
+  first compiled by that run because pull requests only get CodeQL: `.route(…) == .copyFirst` twice
+  and `case .pin, .counter, .thumbnail, .delete:`. Neither entry can be named from Swift.
+  `PasswordCopyRoute.COPY_FIRST` exports as a member of Objective-C's `copy` family — the same rename
+  that once cost `copySelectSurface` its selector — so the call came back with its type erased and
+  xcodebuild said *"type 'NSObject' has no member 'copyFirst'"*; `EntryModalEffect.DELETE` exports as
+  `delete`, a C++ keyword the Objective-C++ framework header cannot offer, so the pattern was
+  rejected as *"reference to member 'delete' cannot be resolved without a contextual type"*. Both
+  questions are now answered by `:ui-contract`: `PasswordCopyPresentation.copiesFirstValue` and
+  `EntryModalPlan.effectWord`, so the host never names an exported entry. Guard:
+  `test_swift_bridge_compile_contracts.py` pins both call shapes and both Kotlin answers. Not
+  verified: Xcode. There is no macOS here, so the lane itself is the only compiler that can say so.
+
 - **Fix: the iOS lane reported the wrong ten lines.** `ios.yml`'s "Report diagnostics" step grepped
   the whole build log and wrote up to forty notices, but GitHub keeps only the first ten annotations a
   step writes, and the log *opens* with the source sets this repo does not have —

@@ -472,8 +472,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         guard store.entries.indices.contains(index) else { return }
         let choices = store.entries[index].passwordChoicesToCopy
         guard !choices.isEmpty else { return }
-        if PasswordCopyPresentation.shared.route(choiceCount: Int32(choices.count),
-            allValuesEqual: choices.allSatisfy { $0.secret == choices.first?.secret }) == .copyFirst,
+        // The route enum stays Kotlin's: its `copyFirst` entry is in Objective-C's `copy` family, so
+        // Kotlin/Native exports it under a different Swift name than the source spelling.
+        if PasswordCopyPresentation.shared.copiesFirstValue(choiceCount: Int32(choices.count),
+            allValuesEqual: choices.allSatisfy { $0.secret == choices.first?.secret }),
            let first = choices.first {
             copySecret(first.secret, label: wording.surface.operations.password, at: index)
             return
@@ -1123,26 +1125,28 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             kind: entry.kind?.rawValue ?? "", revealed: store.isRevealed(entry), hasQr: store.otpUri(for: index) != nil,
             inEditor: controller.activeEditorKind != nil, authorized: active && foreground && store.isUnlocked,
             submitting: controller.submitting) else { return false }
-        switch plan.effect {
-        case .editorChild:
+        // `EntryModalEffect.DELETE` exports as `delete`, a C++ keyword the Objective-C++ framework
+        // header cannot offer Swift, so the host reads `effectWord` instead of the entry names.
+        switch plan.effectWord {
+        case "editorChild":
             guard let child = plan.childAction else { return false }
             return openEditorChild(child, index: index)
-        case .edit:
+        case "edit":
             openEntryEdit(at: index)
-        case .details:
+        case "details":
             emailSecretsVisible = false
             passwordEditIndex = nil
             openSurface(plan.surface)
-        case .qr:
+        case "qr":
             editorIndex = index
             openSurface(plan.surface, keepDraft: true)
-        case .pin, .counter, .thumbnail, .delete:
+        case "pin", "counter", "thumbnail", "delete":
             editorIndex = index
             openedFields = entry.compact()
-            switch plan.effect {
-            case .pin: draft = ["pin": entry.pin]
-            case .counter: draft = ["counter": String(entry.counter)]
-            case .thumbnail: draft = ["thumbnail": entry.thumbnail]
+            switch plan.effectWord {
+            case "pin": draft = ["pin": entry.pin]
+            case "counter": draft = ["counter": String(entry.counter)]
+            case "thumbnail": draft = ["thumbnail": entry.thumbnail]
             default: break
             }
             openSurface(plan.surface, keepDraft: true)
@@ -2053,8 +2057,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             guard store.entries.indices.contains(index) else { return wording.surface.operations.entryChanged }
             let choices = store.entries[index].passwordChoicesToCopy
             guard !choices.isEmpty else { return wording.surface.operations.noPasswordToCopy }
-            if PasswordCopyPresentation.shared.route(choiceCount: Int32(choices.count),
-                allValuesEqual: choices.allSatisfy { $0.secret == choices.first?.secret }) == .copyFirst,
+            if PasswordCopyPresentation.shared.copiesFirstValue(choiceCount: Int32(choices.count),
+                allValuesEqual: choices.allSatisfy { $0.secret == choices.first?.secret }),
                let first = choices.first {
                 copySecret(first.secret, label: wording.surface.operations.password, at: index)
                 closeSurface()

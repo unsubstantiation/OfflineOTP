@@ -1016,7 +1016,11 @@ class IosAppTest(unittest.TestCase):
         """Credential editing is one shared portable form with one guarded native save."""
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn('EntryModalPresentation.shared.plan(action: action,', host)
-        self.assertIn('case .edit:', host)
+        # The plan's effect is switched on its word: `EntryModalEffect.DELETE` exports as `delete`, a
+        # C++ keyword the Objective-C++ framework header cannot offer Swift (see
+        # test_swift_bridge_compile_contracts.py), so no entry name is named here.
+        self.assertIn('case "edit":', host)
+        self.assertNotIn('case .edit:', host)
         self.assertIn('openEditor(index: index, kind: entry.kind ?? .totp)', host)
         self.assertIn("private func submitEntry() -> String?", host)
         self.assertIn("saved = store.update(at: Int(request.entryIndex), with: built)", host)

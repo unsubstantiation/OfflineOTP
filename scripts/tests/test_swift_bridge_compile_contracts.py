@@ -97,3 +97,30 @@ class SwiftBridgeCompileContractsTest(unittest.TestCase):
         self.assertIn("VaultCardPolicy.shared.showCountdown(kind: kind, period: Int32(entry.period),", host)
         self.assertNotIn("Int32(entry.kind == .motp ? OtpTiming.shared.motpStepSeconds()", host)
         self.assertIn("periodSeconds: entry.kind == .motp ? Int32(OtpTiming.shared.motpStepSeconds()) : Int32(max(entry.period, 1)),", host)
+
+    def test_the_ios_host_never_names_an_exported_enum_entry_swift_cannot_see(self):
+        """`type 'NSObject' has no member 'copyFirst'` and `reference to member 'delete'` — xcodebuild.
+
+        Two Kotlin enum entries cannot be named from Swift. `PasswordCopyRoute.COPY_FIRST` exports as
+        a member of Objective-C's `copy` family, and `EntryModalEffect.DELETE` exports as `delete`,
+        which is a C++ keyword the Objective-C++ framework header cannot offer. The first surfaced as
+        *"type 'NSObject' has no member 'copyFirst'"* — the route came back with its type erased,
+        because Swift had no name for the entry at all — and the second as *"reference to member
+        'delete' cannot be resolved without a contextual type"*, which reads like a missing case
+        rather than a missing name. Neither line had ever been compiled: pull requests run CodeQL
+        only, so `ios.yml` compiles Swift for the first time on `master`, and both arrived in the
+        2026-12-14 merge of #272.
+
+        Both questions are answered in Kotlin now, so no entry name crosses the bridge.
+        """
+        host = (SOURCES / 'ComposeVaultHost.swift').read_text()
+        self.assertIn('PasswordCopyPresentation.shared.copiesFirstValue(', host)
+        self.assertNotIn('== .copyFirst', host)
+        self.assertIn('switch plan.effectWord {', host)
+        self.assertNotIn('case .pin, .counter, .thumbnail, .delete:', host)
+        copy = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/'
+                'PasswordCopyPresentation.kt').read_text()
+        self.assertIn('fun copiesFirstValue(choiceCount: Int, allValuesEqual: Boolean): Boolean', copy)
+        modal = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/'
+                 'EntryModalPresentation.kt').read_text()
+        self.assertIn('val effectWord: String get() = effect.name', modal)
