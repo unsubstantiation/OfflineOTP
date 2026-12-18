@@ -32,6 +32,28 @@ class BackupExportLifecycleOwnershipTest(unittest.TestCase):
         self.assertLess(start.index('request.flow.prepared('), start.index('val task = Work('))
         self.assertIn('input.close(); return false', start)
 
+    def test_android_backup_activity_adopts_the_shared_export_flow(self):
+        host = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt').read_text()
+        self.assertIn('EncryptedBackupExportFlow(VaultSession.generation())', host)
+        open_export = host.split('private fun doBackupCrypt(', 1)[1].split('private fun abandonEncryptedExport(', 1)[0]
+        # Admission precedes the password form, so a re-entrant submission cannot start a second
+        # export onto the document this one already created.
+        self.assertLess(open_export.index('flow.begin(encryptedExportAuthority)'),
+                        open_export.index('EncryptedExportComposeView('))
+        self.assertEqual(open_export.count('flow.prepared(encryptedExportAuthority)'), 3,
+                         'confirm, snapshot and migrate-and-snapshot must each admit through the flow')
+        # Abandonment never deletes a document a running write owns.
+        abandon = host.split('private fun abandonEncryptedExport(', 1)[1].split('private fun doBackupCryptWithPassword(', 1)[0]
+        self.assertIn('val writing = flow.phase == EncryptedBackupExportPhase.WRITING', abandon)
+        self.assertIn('if (!writing && canOperate()) discardActiveBackupDocument()', abandon)
+        self.assertLess(abandon.index('flow.close()'), abandon.index('discardActiveBackupDocument()'))
+        # Terminal outcome and every abandonment close the flow.
+        self.assertIn('flow.complete(encryptedExportAuthority,', host)
+        clear = host.split('private fun clearActiveAction(', 1)[1].split('private fun clearPendingResumeAction(', 1)[0]
+        self.assertIn('encryptedExport?.close()', clear)
+        destroy = host.split('public override fun onDestroy(', 1)[1].split('override fun requiresVaultSession(', 1)[0]
+        self.assertIn('encryptedExport?.close()', destroy)
+
     def test_android_host_delegates_form_state_and_validation(self):
         host = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         export = host.split('class EncryptedExportComposeView(', 1)[1].split('/** Shared OTP/migration', 1)[0]

@@ -61,7 +61,6 @@ fi
 
 TEST_STUBS=("$SANDBOX"/stubs-android-test/android/content/*.kt
     "$SANDBOX"/stubs-android-test/android/database/*.kt
-    "$SANDBOX"/stubs-android-test/androidx/activity/*.kt
     "$SANDBOX"/stubs-android-test/androidx/compose/ui/test/*.kt
     "$SANDBOX"/stubs-android-test/androidx/compose/ui/test/junit4/*.kt
     "$SANDBOX"/stubs-android-test/android/app/*.kt

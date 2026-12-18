@@ -1,6 +1,20 @@
 package com.fairuniversal.offlineotp.ui.portable
 
-enum class VaultModalKind { CREATE, EDIT, DETAILS, COPY, ACTIONS, CONFIRM, AUTO_LOCK, LAYOUT, SEARCH, APPEARANCE, TRANSFER, HARDWARE }
+/**
+ * Every mutually exclusive form a vault host can put in front of the list.
+ *
+ * The catalogue is one list for every build, not one list per build: a host that has no form of a
+ * given kind dismisses nothing for it, and [VaultModalNavigation] still retires the kinds it does
+ * have. `STORAGE`, `LANGUAGE` and `BACKUP` were Android-only prompts while the desktop reached the
+ * same settings through its page, which is how the phone could stack a card-display dialog on top of
+ * an auto-lock one where the desktop replaced it.
+ */
+enum class VaultModalKind {
+    CREATE, EDIT, DETAILS, COPY, ACTIONS, CONFIRM, AUTO_LOCK, LAYOUT, SEARCH, APPEARANCE, TRANSFER,
+    HARDWARE, STORAGE, LANGUAGE, BACKUP,
+    /** The settings page's own flows (authentication, encryption, reveal timeout, …). */
+    SETTINGS_FLOW
+}
 
 interface VaultModalPort {
     fun generation(): Long

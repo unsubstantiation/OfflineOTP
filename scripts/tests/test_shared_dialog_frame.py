@@ -35,6 +35,39 @@ class SharedDialogFrameTest(unittest.TestCase):
                     offenders.append(f"{path.relative_to(ROOT)}: {stripped}")
         self.assertEqual([], offenders, "dialogs must go through SharedDialogFrame")
 
+    def test_the_frame_draws_its_own_scrim_and_card(self):
+        """Material's `AlertDialog` is a window on Android and in-window on the desktop."""
+        frame = COMPONENTS.read_text()
+        self.assertNotIn("import androidx.compose.material3.AlertDialog", frame)
+        self.assertNotIn("AlertDialog(", frame)
+        body = frame.split("fun SharedDialogFrame(", 1)[1]
+        for marker in ("background(ForestPalette.scrim)", "clip(ForestShape.dialog)",
+                       "background(ForestPalette.surfaceElevated)",
+                       "widthIn(max = SurfaceRowMetrics.DIALOG_MAX_WIDTH_DP.dp)",
+                       "combinedClickable(onClick = onDismiss)"):
+            self.assertIn(marker, body, f"the frame stopped drawing {marker}")
+        # The card swallows the scrim's tap, or every tap inside a dialog would close it.
+        card = body.split("Column(", 1)[1]
+        self.assertLess(card.index("combinedClickable(onClick = {})"), card.index("Text(text = title"))
+        metrics = (VAULT / "SharedSurfaceRows.kt").read_text()
+        for constant in ("DIALOG_MAX_WIDTH_DP", "DIALOG_CARD_PADDING_DP", "DIALOG_INSET_DP",
+                         "DIALOG_ACTION_SPACING_DP"):
+            self.assertIn(f"const val {constant}", metrics)
+
+    def test_the_android_host_puts_the_back_button_back(self):
+        """No platform dialog window means nothing answers back unless the host registers."""
+        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        self.assertIn("object : OnBackPressedCallback(false)", host)
+        self.assertIn("override fun handleOnBackPressed() { dismiss() }", host)
+        show = host.split("fun show() {", 1)[1].split("protected open fun onHostDismissed", 1)[0]
+        dismiss = host.split("fun dismiss() {", 1)[1].split("abstract class", 1)[0]
+        self.assertIn("backDispatcher?.addCallback(backDismissal)", show)
+        self.assertIn("backDismissal.isEnabled = true", show)
+        self.assertIn("backDismissal.isEnabled = false", dismiss)
+        self.assertIn("backDismissal.remove()", dismiss)
+        # A stale host must not swallow a back press meant for the screen behind it.
+        self.assertLess(dismiss.index("backDismissal.remove()"), dismiss.index("onHostDismissed()"))
+
     def test_no_shared_dialog_uses_the_material_button(self):
         offenders = []
         for path in kotlin_sources():

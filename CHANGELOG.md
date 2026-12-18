@@ -6,6 +6,208 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- Row 1 is closed by decision, and the decision is recorded at the code rather than left as an open
+  "Android adopts `VaultPresenter`" task that a future session would try to execute. Reading the two
+  against each other, the presenter cannot carry three things this path must do: (1) Android's reveal
+  is **per entry and persisted** — an override map, then the stored per-entry key, then the entry type
+  and the tap-to-reveal setting, with a hide task per entry — where the presenter keeps one reveal set
+  against a global clock and one normalised timeout, which is the desktop's model; adopting it would
+  drop stored per-entry visibility and the path that lets a user recover an entry the retired privacy
+  button concealed. (2) The remaining gate is not a phase check: non-reveal commands need the entry's
+  details visible *now*, and row rules decide the rest (MOTP needs a PIN, email entries open a
+  different editor, Copy refuses a live token that is not copyable). (3) A frame is untrusted, so
+  every command re-resolves the target and re-checks the session generation inside `MutationLock`; a
+  presenter hands back `VaultCardState` snapshots and would have to carry that generation into every
+  callback to be equivalent. What is shared already and stays: `EntryActionTarget.resolve`,
+  `EntryListPresentation`, `VaultFilter`, `VaultProjection`, `VaultAppearance`, the digits-only copy
+  rule and `PortableTapMode.normalizeRevealTimeoutSeconds`. The delta left is the reveal model itself:
+  the presenter would have to grow per-entry persisted reveal plus the Android privacy-recovery path
+  before it could take this over.
+
+  **Bucket 2 as a whole:** rows 2 and 3 are closed in code (row 2 pending a device pass on the dialog
+  chrome, which no sandbox can perform); row 1 is closed by the decision above; row 4 is subsumed by
+  row 2's modal ownership. The one item left open from the original list is the second-priority
+  `VaultActions` capability set: a host still nulls callbacks by hand and `VaultTool.available(actions)`
+  cannot tell an intended absence from a forgotten one.
+
+- Rows 2 and 3 closed out, with one caveat and one decision stated rather than assumed.
+  **Row 3's inventory is now a fact, not a list.** `test_portable_symbol_ownership.py` computes which
+  host can reach each of the 352 symbols in `ui-contract`'s `portable` package and asserts three
+  things: no symbol is reached by no host at all (it is **zero** — there is no dead shared flow left
+  to adopt), the desktop-only set is exactly the 17 recorded symbols (the filesystem pickers, the
+  desktop transfer and hardware-launch routes, preferences write recovery, and the overview snapshot
+  it renders), and the iOS-only set is exactly the 16 recorded ones (automatic-backup resume, a file
+  arriving from the document picker, the editor drafts an iPhone seeds, and preferences transfer,
+  all driven from Swift). The earlier "ten shared flows Android never adopted" reading was wrong: it
+  counted direct mentions in `app/src/main` and missed one hop — `HardwareOathOperationPolicy` is
+  reached through `HardwareOathCommandFlow`, `PortableAppearance` through the settings projection,
+  and so on. A host-only symbol is not drift; it is a capability the other host answers differently
+  (SAF and intents instead of a file picker). What row 3 changed in the app stands on its own:
+  `PendingPlaintextExport` for the four plaintext families, `EncryptedBackupExportFlow` for
+  `BackupActivity`, plus the flows Android already drove (`AppearanceFlow`, `HardwareOathCommandFlow`,
+  `RestorePreviewFlow`, `PlaintextExportFlow`, `PreferencesImportFlow`).
+  **Row 2's remaining host classes are retained deliberately.** 57 `*ComposeView` classes are the
+  Android seam between an Activity and a shared dialog: 10-20 lines each, holding the Activity, the
+  host's strings and a small named constructor. The duplication row 2 was about was the *chrome*,
+  and that is gone (one frame draws one scrim and one card). Deleting the classes would move the same
+  argument lists to call sites, break the reflection `Checks.kt` uses to assert what those dialogs
+  do, and require rewriting 55 guard references — line-count churn with no behaviour gained. The
+  desktop side needs nothing: its remaining `show*` flags are slot state, opened and closed by the
+  shared `VaultModalNavigation` (`VaultModalKind.STORAGE -> showStorageLocation = false`), not
+  parallel modal owners. The one thing still outstanding for row 2 is the **device pass** on the
+  frame's chrome: the sandbox type-checks it and pins its structure, but cannot render it.
+
+- Desktop tests: retired `exportedFileContainsOnlyPortableCataloguedPreferences`, which asserted that
+  a vault created, then given an inactivity delay and a card layout, exports exactly three settings.
+  The third was never written by anything: `PreferencesExport.export` writes the catalogued keys the
+  store actually holds (`DesktopPreferencesPort.read` answers null for an absent or empty value, and
+  creating a vault seeds no preference), so two is the whole of it — the count was wrong, not the
+  export, and the round-trip half of the same test carried the same wrong number. The one assertion
+  in it that nothing else makes — that a file the desktop exporter really wrote carries no `auth_*`
+  line, no vault password and no key the catalogue does not name — is now
+  `anExportedFileCarriesNoSecretsOrUncataloguedKeys`, which reads the file without borrowing a count
+  from the catalogue. `core`'s `PreferencesExportTest` keeps the rule itself (secrets omitted unless
+  asked for, device-bound keys refused, an absent setting never written as its default). Desktop
+  suite: **503 tests, 499 passed, 2 failed** — down from 3 failures, both remaining ones unrelated to
+  this change and still unexamined: `EntryEditorAndBackupTest.theManualOrderIsPersistedAndRefusedOutsideTheUnsortedView`
+  and `PreferencesExportDesktopTest.aDesktopFileIsRefusedByAndroidAndViceVersa`.
+
+- Shared UI: `SharedDialogFrame` now draws the dimming scrim and the card itself instead of
+  deferring to Material's `AlertDialog`. That call was the last place the two builds' dialogs stopped
+  looking alike — `AlertDialog` is a window of its own on Android and an in-window composition on the
+  desktop, so one shared form arrived with two dimmings, two elevations, two widths and two back
+  behaviours. The card's reading width (480 dp), inset (24 dp), padding (20 dp) and action spacing are
+  now stated once in `SurfaceRowMetrics` instead of being inherited from a window that has none of
+  its own, and the action row is the app's `ForestTextAction` pair pinned to one edge; a tap on the
+  scrim still closes the dialog and a tap on the card no longer does. Because nothing opens a dialog
+  window any more, Android's back button needed an owner: `ComposeDialogHost` registers an
+  `OnBackPressedCallback` when its composition attaches and removes it when it detaches, so back
+  dismisses exactly as the window's cancel did and a stale host cannot swallow a back press meant for
+  the screen behind it. The desktop's dialogs were already in-window and had no window of their own
+  to answer back; their dismissal paths are unchanged. The sandbox now carries `androidx.activity`
+  stand-ins for that seam (`stubs/androidx/activity`, `stubs-compose/android/androidx/activity`), and
+  the retired `stubs-android-test` copy is gone so each phase sees one definition. **The visible
+  result — dimming, elevation, card width, back and outside-tap behaviour on 58 dialogs — needs a
+  device pass; the sandbox only type-checks it.** Guards: `test_shared_dialog_frame.py` pins the
+  scrim/card/tap-swallow order and the host's back registration and removal.
+
+- Android: `BackupActivity` drives its encrypted exports through the shared
+  `EncryptedBackupExportFlow`, which the desktop adopted in the same role. The Activity had no phase
+  owner at all — `waitingForPassword`, `activeActionRequestCode`/`activeActionUri` and `currentTask`
+  each held a piece of the same request, and nothing tied them to the generation that authorized it.
+  The flow now owns admission (`begin`, before the password form can reenter), the write hand-off
+  (`prepared`, before a task starts) and the terminal phase (`complete`, at the task outcome); the
+  Activity supplies only the authority, which is the question it already asked before every native
+  call. Two behaviours are deliberate and follow the desktop's rule that a write cannot be cancelled
+  mid-flight: a request that reached WRITING keeps its document when the presentation is abandoned,
+  and only a request still preparing deletes the file it created. Message routing is unchanged —
+  `BackupTaskPresentation` still chooses what the user sees. Guard:
+  `test_backup_export_lifecycle_ownership.py` pins the ordering and the abandon rule. Not verified:
+  any of this on a device; the sandbox only type-checks it.
+
+- Sandbox: the last two failing checks were stale expectations, not product bugs, and are now
+  green — `run.sh` exits 0 with `All sandbox checks passed`, `contract tests: 451 ran, 0 failed` and
+  every bundled mark rasterised. (1) `expected 33 desktop preferences keys` was an off-by-one from
+  the exclusion of `ui_backup_folder` and `ui_backup_retention`: the catalog states 32 keys, and no
+  desktop source references a `ui_*` key that is neither catalogued nor excluded, so 32 is complete.
+  The count is the list's own size; `scripts/tests/test_preferences_catalogs.py` is what ties its
+  keys to the iPhone's catalog. The assertion also sat inside the unrelated "shared URI import
+  camera action" check, which is why a catalog drift surfaced as an import failure. (2) `a manual
+  appearance disabled its own theme row` asserted the opposite of the rule: a manual appearance
+  keeps the theme-*mode* row enabled, because that row is the way back to following the OS, while
+  black-auto belongs to the automatic mode and the chosen theme to the manual one. The expectation
+  and its message now say that. No product behaviour changed for either.
+
+- Sandbox: `run.sh` no longer lets a failing check hide the lanes below it. The script runs under
+  `set -e`, and the `ChecksKt` invocation was a bare command, so the two pre-existing Checks failures
+  (`expected 33 desktop preferences keys, got 32` and `a manual appearance disabled its own theme
+  row`) ended the script before phase 3 — which meant `ui-contract`'s whole `commonTest` source set
+  and the artwork lane silently did not run on any sandbox run. The run reported "2 sandbox check(s)
+  failed" and looked complete while 451 contract tests and 466 bundled marks went unchecked. The
+  check status is now carried in `CHECKS_STATUS`, the contract and artwork phases run regardless, and
+  the exit status is still non-zero when Checks failed. This is not a fix for those two failures —
+  they remain, and remain the reason the script exits 1 — but the run now says what it actually
+  checked: `contract tests: 451 ran, 0 failed` and `all 466 bundled marks parse and rasterise`. The
+  newly-reachable lane is what proves `PendingPlaintextExportTest` (and every other `:ui-contract`
+  rule) on this host. Guard suite: **2243 tests** — OK. Not run: Gradle, Xcode, aapt, a device or
+  emulator.
+
+- Android: The four plaintext export families share one staged-payload owner instead of four
+  hand-copied `ByteArray?`/`Long` pairs. Browser CSV, Thunderbird, SSH-BOSS and email exports each
+  carried `...ExportPending` beside `...ExportGeneration`, staged one into it, reset both when a
+  picker was cancelled and wiped again on lock — and the copies did not agree: only the SSH-BOSS one
+  wiped the payload it replaced, so exporting twice in one session left the first payload in memory
+  until a lock. `PendingPlaintextExport` (`:ui-contract`) is one class with the rules that drifted:
+  `stage(bytes, generation)` wipes what it replaces, `take()` hands ownership out exactly once
+  together with the generation that produced it (so a host cannot pair one family's bytes with
+  another's generation), and `clear()` wipes and is idempotent, which is what both the lock and the
+  destroy path want. The phone's four families now hold one `PendingPlaintextExport` each; the
+  staging, picker-cancelled and lock/destroy sites call `stage`/`clear`, and the four
+  `completePendingExport` call sites take `staged.bytes`/`staged.generation` instead of restating the
+  two-field dance. A staged payload is still never authorization — the host re-checks the session the
+  generation names and wipes the bytes once written, unchanged. `PendingPlaintextExportTest`
+  (`:ui-contract` commonTest, 5 cases: take-once, replace-wipes, clear-is-idempotent, taken bytes stay
+  the caller's, redacted diagnostics) holds the rules; the sandbox's SSH-BOSS export check reads the
+  new owner through `staged`/`take()` rather than the retired field, and
+  `test_retention_and_password_export.py`, `test_sshboss_support.py` and `test_shared_ui_feedback.py`
+  pin the new call sites. Guard suite: **2243 tests** — OK; `compile-ui` 411 + 7; `compile-desktop`
+  498/503 (the same three pre-existing failures); `compile-android-tests` COMPILE OK; sandbox `run.sh`
+  at its two pre-existing failures. Not run: Gradle, aapt, a device or emulator — the export paths
+  above are source-, sandbox- and unit-tested only.
+
+- Android: The settings screen's prompt scaffold joins the same shared modal owner, so no Activity
+  keeps a bespoke one any more. `SettingsActivity` already replaced rather than stacked — it has one
+  `settingsConfirmationPrompt` slot and `showSettingsPrompt` dismissed the previous host — but that
+  rule was its own: no generation check, no authorization question, and nothing in common with the
+  vault's. Its 27 call sites now go through `settingsModalNavigation`
+  (`VaultModalNavigation` over a `VaultModalPort` whose `dismiss(kind)` clears the one visible slot),
+  with `showTrackedSettingsPrompt` taking a `kind` that defaults to the new
+  `VaultModalKind.SETTINGS_FLOW`; the desktop maps that kind to its own `settingsDialog`
+  (`SettingsFlowDialog.close()` plus a revision bump), so the settings-flow family is described once
+  for both hosts. Two details the sandbox gate caught and fixed before this landed: the port must not
+  add a session-key gate the scaffold never had (every flow on that screen already authorizes itself
+  with `isOwned() && canGoBack && overviewSessionReady()`, so a blunter rule refused prompts the
+  screen still admits), and `dismissSettingsPrompts()` is not terminal — the screen dismisses and
+  reopens prompts as the session changes, so the owner is closed in `onDestroy()` instead. Behaviour
+  is otherwise unchanged: same slot, same identity-checked `closeHost`/`isOwned`, same single-use
+  callbacks. `scripts/tests/test_shared_modal_navigation.py` gains a case pinning the screen's use of
+  the shared owner and the two lifecycle facts above. Guard suite: **2243 tests** — OK; `compile-ui`
+  411 + 7; `compile-desktop` 498/503 (the same three pre-existing failures); `compile-android-tests`
+  COMPILE OK; sandbox `run.sh` at its two pre-existing failures. Not run: Gradle, aapt, a device or
+  emulator.
+
+- Android: The Activity's dialog prompts share the desktop's replacement rule, so the phone stops
+  stacking modals the desktop replaces. Android had grown two independent modal owners: the vault
+  controller's `editorNavigation` (entry editors, QR, entry details) and a set of per-slot tracked
+  prompts on `MainActivity` (storage location, card display, search fields, auto-lock, appearance,
+  language, automatic backup), and nothing retired one owner's form when the other opened — so a
+  card-display dialog could sit on top of an auto-lock one, and open-in-order left three prompts
+  live at once. The desktop has had one owner for all of them (`VaultModalNavigation` over
+  `VaultModalPort`, from `:ui-contract`) since it moved onto the shared sequence. `MainActivity` now
+  carries the same `vaultModalNavigation`: its port answers `generation()`/`authorized()` from
+  `VaultSession`, `dismiss(kind)` forwards to a new `dismissModal(kind)` extension that names the
+  slot a catalogue kind lives in, and the seven settings prompt openers ask
+  `vaultModalNavigation.open(VaultModalKind.X) { ... }` before they build their host, so opening one
+  retires the others exactly as the desktop does. Kinds the vault owns are forwarded to
+  `AndroidVaultController.dismissModal(kind)` rather than dismissed twice, and the controller now
+  retires the Activity's settings prompts through `retireActivityPrompts` at each site where it
+  installs an editor, QR or details overlay — the same rule in the other direction, so neither owner
+  can leave a form behind the other. `VaultModalKind` grew `STORAGE`, `LANGUAGE` and `BACKUP`: those
+  forms existed only on the phone, which is why the shared catalogue could not describe them; the
+  desktop's port answers for all three (its storage and automatic-backup flags clear, and its
+  language choice is a settings-page row rather than a vault modal, which the branch says).
+  `TRANSFER` and `HARDWARE` stay out of ephemeral form cleanup on both hosts — the desktop already
+  said so, and Android now does too, so opening a settings prompt cannot drop a pending export or a
+  running password change. `dismissTransientPrompts()` keeps its single teardown list (now
+  `dismissPromptSlots()` plus the terminal `vaultModalNavigation.close()`), so the lock and destroy
+  paths still clear every slot exactly once. The sandbox check that asserted three Android prompts
+  could be open together now asserts the replacement instead, and
+  `scripts/tests/test_shared_modal_navigation.py` gains a case pinning each host's use of the shared
+  owner. Guard suite: **2242 tests** — OK; `compile-ui` 411 + 7, `compile-desktop` 498/503 (the same
+  three pre-existing preference/order failures as before this change), `compile-android-tests`
+  COMPILE OK, sandbox `run.sh` at its two pre-existing failures. Not run: Gradle, aapt, a device or
+  emulator — the Android behaviour above is source- and sandbox-verified only.
+
 - Unlock: A failed attempt keeps the unlock page, and the rule that says so is one shared value. Typing
   the wrong password — or failing, cancelling or being locked out of the fingerprint/face prompt — closed
   the phone app: `AuthenticateActivity` finished itself on `AuthenticationOutcome.Rejected(DENIED)`, and

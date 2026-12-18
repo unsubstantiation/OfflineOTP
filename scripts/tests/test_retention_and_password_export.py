@@ -159,7 +159,10 @@ class BrowserPasswordExportTest(unittest.TestCase):
         main = read_main_activity()
         self.assertIn("Constants.INTENT_MAIN_PASSWORD_CSV_EXPORT", main)
         self.assertIn("fun MainActivity.requestPasswordCsvExport(", main)
-        self.assertIn("passwordCsvExportPending?.fill(0)", main)
+        # The staged bytes and the wipe rule are one shared owner now.
+        self.assertIn("passwordCsvExport.stage(bytes, generation)", main)
+        self.assertIn("passwordCsvExport.clear()", main)
+        self.assertIn("passwordCsvExport.take()", main)
         self.assertIn("PasswordCsvExport.exportCsv(chosen, dialect)", main)
         constants = read(CORE / "Constants.kt")
         self.assertIn("INTENT_MAIN_PASSWORD_CSV_EXPORT = 113", constants)

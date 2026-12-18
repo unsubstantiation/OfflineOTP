@@ -21,6 +21,9 @@ import com.fairuniversal.offlineotp.ui.vault.ImportSurfaceContent
 import android.app.Activity
 import android.graphics.Bitmap
 import android.view.ViewGroup
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -101,9 +104,22 @@ import com.fairuniversal.offlineotp.ui.vault.VaultArtwork
  */
 abstract class ComposeDialogHost(private val activity: Activity) : AbstractComposeView(activity) {
 
-    init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+    /**
+     * Puts the back button back.
+     *
+     * Until the shared frame drew its own scrim and card, every dialog was a Material `AlertDialog`,
+     * which is a window of its own on Android — and a dialog window is what answers back. This host
+     * composes into the Activity window instead, so the answer has to be registered here or a modal
+     * card would sit in front of a screen that back could still leave. It is added when the
+     * composition attaches and removed when it detaches, so a stale host cannot swallow a back press
+     * meant for the screen behind it. The desktop needs nothing: its overlays already live in the
+     * composition that owns them.
+     */
+    private val backDismissal = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() { dismiss() }
     }
+    private val backDispatcher: OnBackPressedDispatcher? =
+        (activity as? ComponentActivity)?.onBackPressedDispatcher
 
     private var attachedTo: ViewGroup? = null
     private var dismissListener: (() -> Unit)? = null
@@ -124,6 +140,8 @@ abstract class ComposeDialogHost(private val activity: Activity) : AbstractCompo
                 ViewGroup.LayoutParams.MATCH_PARENT
             ))
             attachedTo = decor
+            backDismissal.isEnabled = true
+            backDispatcher?.addCallback(backDismissal)
         }
     }
 
@@ -132,6 +150,8 @@ abstract class ComposeDialogHost(private val activity: Activity) : AbstractCompo
 
     /** Removes the composition, which also closes the shared dialog's own window. */
     fun dismiss() {
+        backDismissal.isEnabled = false
+        backDismissal.remove()
         onHostDismissed()
         dismissals++
         val hadAttachment = attachedTo != null

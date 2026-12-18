@@ -5147,8 +5147,11 @@ fun main() {
             val currentSubmit = current.javaClass.getDeclaredField("submit").apply { isAccessible = true }.get(current)
                 as (Set<Int>, Boolean, String, String) -> String?
             expect(currentSubmit(setOf(0), true, "", "") == null, { "explicit plain export failed" })
-            val pending = MainActivity::class.java.getDeclaredField("sshBossExportPending").apply { isAccessible = true }
-            val bytes = pending.get(activity) as ByteArray
+            // The staged payload is one shared owner now; `staged` is its only public state.
+            val pending = MainActivity::class.java.getDeclaredField("sshBossExport").apply { isAccessible = true }
+            val pendingOwner = pending.get(activity) as com.fairuniversal.offlineotp.ui.portable.PendingPlaintextExport
+            expect(pendingOwner.staged, { "plain selection staged nothing" })
+            val bytes = requireNotNull(pendingOwner.take()).bytes
             expect(!com.fairuniversal.offlineotp.Utilities.SshBossCredentials.isEncryptedVault(bytes), { "plain selection emitted encrypted bytes" })
             val importedDocument = com.fairuniversal.offlineotp.domain.SshBossInterchangeCodec()
                 .importDocument(bytes.toString(Charsets.UTF_8))
@@ -5157,7 +5160,7 @@ fun main() {
                 imported.single().getLabel() == "alice" &&
                 imported.single().getPasswordFields().value("password") == "secret",
                 { "wrong selection exported" })
-            imported.forEach { it.destroy() }; bytes.fill(0); pending.set(activity, null)
+            imported.forEach { it.destroy() }; bytes.fill(0); pendingOwner.clear()
             val removed = source.getEntries().single()
             source.removeEntry(0)
             expect(currentSubmit(setOf(0), true, "", "") != null, { "removed entry still exported" })
@@ -7830,12 +7833,17 @@ fun main() {
                 { "onVaultLocked did not clear migrationCollector and awaitingMigrationQr" })
 
             // Verify PortableTapMode, reveal-timeout normalization, and the desktop preferences catalog parity
-            // The three retired tag preferences are no longer part of the portable catalog. The ten
-            // keys past the original twenty-three are the desktop twins of the phone's settings-page
-            // preferences, added when the desktop grew the same settings rows (language, special
-            // features, panic, backup broadcasts, the privacy toggles and the backup-file prompt).
-            expect(PreferencesExport.desktopCatalog.size == 33,
-                { "expected 33 desktop preferences keys, got ${PreferencesExport.desktopCatalog.size}" })
+            // The desktop catalog states 32 keys: the portable settings it stores beside the vault,
+            // including the ten twins of the phone's settings-page rows (language, special features,
+            // panic, backup broadcasts, the privacy toggles and the backup-file prompt) that arrived
+            // when the desktop grew those rows. `ui_backup_folder` and `ui_backup_retention` are
+            // deliberately absent — a folder path is meaningful only on the machine that chose it,
+            // and a retention is only a pre-configuration default — so the count is 32, not 33: this
+            // number is the size of the list above, and `scripts/tests/test_preferences_catalogs.py`
+            // is what ties its *keys* to the iPhone's catalog. Asserting the size here would have
+            // caught a key added to one list and not the other; the key-level guard already does.
+            expect(PreferencesExport.desktopCatalog.size == 32,
+                { "expected 32 desktop preferences keys, got ${PreferencesExport.desktopCatalog.size}" })
             expect(PreferencesExport.setting(PreferencesExport.UI_LANGUAGE, PreferencesExport.PLATFORM_DESKTOP) != null,
                 { "expected ui_language in desktopCatalog" })
             expect(PreferencesExport.setting(PreferencesExport.UI_THEME_BLACK_AUTO, PreferencesExport.PLATFORM_DESKTOP) != null,
@@ -8021,18 +8029,24 @@ fun main() {
                 !fixture.settings.getRelockOnBackground(),
                 { "disabling auto-lock should turn off auth_inactivity while preserving stored delay" })
 
-            // Vault lock dismisses all three prompts and ignores stale session callbacks.
+            // The shared modal owner replaces instead of stacking, exactly as the desktop retires
+            // its forms: each open retires the previous prompt, so only the newest one is live.
             openCardDisplay.invokeFor(activity)
-            openSearchFields.invokeFor(activity)
-            openAutoLock.invokeFor(activity)
             val openCard = cardDisplayField.get(activity) as com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
+            openSearchFields.invokeFor(activity)
+            expect(cardDisplayField.get(activity) == null && openCard.dismissals > 0,
+                { "opening the search-fields prompt did not retire the card-display prompt" })
             val openSearch = searchFieldsField.get(activity) as com.fairuniversal.offlineotp.ui.host.SearchFieldsComposeView
+            openAutoLock.invokeFor(activity)
+            expect(searchFieldsField.get(activity) == null && openSearch.dismissals > 0,
+                { "opening the auto-lock prompt did not retire the search-fields prompt" })
             val openLock = autoLockField.get(activity) as com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
+            // Vault lock dismisses the remaining prompt and ignores stale session callbacks.
             lockUi.invoke(activity)
-            expect(openCard.dismissals > 0 && openSearch.dismissals > 0 && openLock.dismissals > 0 &&
+            expect(openLock.dismissals > 0 &&
                 cardDisplayField.get(activity) == null && searchFieldsField.get(activity) == null &&
                 autoLockField.get(activity) == null,
-                { "onVaultLocked did not dismiss CardDisplay, SearchFields, and AutoLock prompts" })
+                { "onVaultLocked did not dismiss the AutoLock prompt" })
             VaultSession.lock()
             openLock.saveTimeout(120)
             expect(fixture.settings.currentAutoLockSeconds() == 0,
@@ -10422,9 +10436,11 @@ fun main() {
             automatic.getValue("blackAuto").enabled,
             { "the theme rows disagree with the automatic mode the page reports" })
         val chosen = rows(manual)
-        expect(!chosen.getValue("themeMode").enabled && chosen.getValue("theme").enabled &&
+        // A manual appearance keeps the mode row open — it is the way back to following the OS —
+        // while black-auto belongs to the automatic mode and the chosen theme belongs to this one.
+        expect(chosen.getValue("themeMode").enabled && chosen.getValue("theme").enabled &&
             !chosen.getValue("blackAuto").enabled,
-            { "a manual appearance disabled its own theme row" })
+            { "a manual appearance closed the wrong theme row" })
     }
 
     check("portable surface stack owns page dialog transitions, refreshes and origin-bound refusals") {

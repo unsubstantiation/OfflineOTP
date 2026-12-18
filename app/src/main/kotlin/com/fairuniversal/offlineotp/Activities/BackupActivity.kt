@@ -37,6 +37,10 @@ import com.fairuniversal.offlineotp.ui.portable.BackupTaskPresentation
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
 import com.fairuniversal.offlineotp.ui.AndroidBackupDialogStrings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
+import com.fairuniversal.offlineotp.ui.portable.BackupExportAuthority
+import com.fairuniversal.offlineotp.ui.portable.EncryptedBackupExportFailure
+import com.fairuniversal.offlineotp.ui.portable.EncryptedBackupExportFlow
+import com.fairuniversal.offlineotp.ui.portable.EncryptedBackupExportPhase
 import com.fairuniversal.offlineotp.ui.portable.RestorePreviewFlow
 import com.fairuniversal.offlineotp.ui.portable.RestorePreviewAuthority
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
@@ -77,6 +81,23 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private var activeActionUri: Uri? = null
     private var activeActionReplace = false
     private var waitingForPassword = false
+
+    /**
+     * One encrypted export's lifecycle, from the save-picker result to the terminal task outcome.
+     *
+     * The phases, the single-use rule and the generation check are the desktop's now
+     * (`EncryptedBackupExportFlow`); this Activity supplies only the authority, which is the same
+     * question it already asks before every native call — the finish flag, this Activity's key, and
+     * that the key is the live session's. Drive it as the desktop does: `begin` before the password
+     * form can reenter, `prepared` before the task starts, `complete` at the terminal outcome, and
+     * `close` on any abandonment. The flow never authorizes a write by itself; the task's own
+     * currency checks are unchanged.
+     */
+    private var encryptedExport: EncryptedBackupExportFlow? = null
+    private val encryptedExportAuthority = object : BackupExportAuthority {
+        override fun generation(): Long = VaultSession.generation()
+        override fun authorized(): Boolean = canOperate()
+    }
 
     private var currentTask: BackupTaskResult.ResultType = BackupTaskResult.ResultType.NONE
 
@@ -257,6 +278,8 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     }
 
     private fun clearActiveAction() {
+        encryptedExport?.close()
+        encryptedExport = null
         pendingRestoreDocument = null
         pendingRestoreWorkflow?.close(); pendingRestoreWorkflow = null
         activeActionRequestCode = null
@@ -408,6 +431,8 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     }
 
     public override fun onDestroy() {
+        encryptedExport?.close()
+        encryptedExport = null
         pendingRestoreDocument = null
         pendingRestoreWorkflow?.close(); pendingRestoreWorkflow = null
         clearBackupFeedback()
@@ -499,6 +524,16 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
 
     override fun onTaskResult(result: BackupTaskResult) {
         if (!canOperate()) return
+        // The terminal outcome belongs to the export the flow admitted. The routing below stays with
+        // `BackupTaskPresentation`: the flow states the phase, it does not choose the message.
+        if (result.resultType == BackupTaskResult.ResultType.BACKUP) {
+            encryptedExport?.let { flow ->
+                encryptedExport = null
+                flow.complete(encryptedExportAuthority,
+                    if (result.success) null else EncryptedBackupExportFailure.EXPORT)
+                flow.close()
+            }
+        }
         when (BackupTaskPresentation.complete(taskKind(result.resultType), result.success, result.payload != null)) {
             BackupTaskRoute.IGNORE -> Unit
             BackupTaskRoute.EXPORT_SAVED -> {
@@ -768,6 +803,15 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
 
     private fun doBackupCrypt(uri: Uri?) {
         if (!canOperate()) return
+        // The shared flow reserves preparation before the password form exists, so a re-entrant
+        // submission cannot start a second export onto the document this one already created.
+        val flow = EncryptedBackupExportFlow(VaultSession.generation())
+        if (!flow.begin(encryptedExportAuthority)) {
+            discardActiveBackupDocument()
+            return
+        }
+        encryptedExport?.close()
+        encryptedExport = flow
         // Manual full-file copies and independently password-encrypted exports are distinct actions.
         run {
             waitingForPassword = true
@@ -786,22 +830,29 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
                 strings = AndroidBackupDialogStrings.of(this),
                 words = AndroidBackupDialogStrings.exportWords(this),
                 onConfirm = { newPassword ->
-                    passwordSubmitted = true
-                    waitingForPassword = false
-                    closeDialog()
-                    doBackupCryptWithPassword(uri, newPassword)
+                    if (flow.prepared(encryptedExportAuthority)) {
+                        passwordSubmitted = true
+                        waitingForPassword = false
+                        closeDialog()
+                        doBackupCryptWithPassword(uri, newPassword)
+                    } else {
+                        closeDialog()
+                        abandonEncryptedExport(flow)
+                    }
                     null
                 },
                 onDismiss = closeDialog,
                 onSnapshot = {
-                    if (activePasswordDialog === pwDialog && canOperate()) {
+                    if (activePasswordDialog === pwDialog && canOperate() &&
+                        flow.prepared(encryptedExportAuthority)) {
                         passwordSubmitted = true; waitingForPassword = false
                         closeDialog()
                         startBackgroundTask(com.fairuniversal.offlineotp.Tasks.VaultSnapshotBackupTask(this, uri), BackupTaskResult.ResultType.BACKUP)
                     }
                 },
                 onMigrateAndSnapshot = { currentPassword ->
-                    if (activePasswordDialog === pwDialog && canOperate()) {
+                    if (activePasswordDialog === pwDialog && canOperate() &&
+                        flow.prepared(encryptedExportAuthority)) {
                         passwordSubmitted = true; waitingForPassword = false
                         closeDialog()
                         startBackgroundTask(com.fairuniversal.offlineotp.Tasks.VaultSnapshotBackupTask(this, uri, currentPassword), BackupTaskResult.ResultType.BACKUP)
@@ -810,14 +861,29 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
             )
             pwDialog.setOnDismissListener {
                 if (!passwordSubmitted) {
-                    waitingForPassword = false
                     if (activePasswordDialog === pwDialog) activePasswordDialog = null
-                    if (canOperate()) discardActiveBackupDocument()
+                    abandonEncryptedExport(flow)
                 }
             }
             activePasswordDialog = pwDialog
             pwDialog.show()
         }
+    }
+
+    /**
+     * Gives up on one encrypted export.
+     *
+     * The flow decides whether the request still owned the document. One that reached WRITING owns
+     * it: a write cannot be cancelled mid-flight without risking a truncated export, so the document
+     * stays and the terminal outcome clears the action — the desktop's session documents the same
+     * rule. One that is still preparing leaves a file it just created, and that file is removed.
+     */
+    private fun abandonEncryptedExport(flow: EncryptedBackupExportFlow) {
+        waitingForPassword = false
+        if (encryptedExport === flow) encryptedExport = null
+        val writing = flow.phase == EncryptedBackupExportPhase.WRITING
+        flow.close()
+        if (!writing && canOperate()) discardActiveBackupDocument()
     }
 
     private fun doBackupCryptWithPassword(uri: Uri?, password: String) {

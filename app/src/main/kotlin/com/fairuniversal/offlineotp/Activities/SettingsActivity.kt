@@ -12,6 +12,9 @@ import android.view.View
 
 
 import com.fairuniversal.offlineotp.R
+import com.fairuniversal.offlineotp.ui.portable.VaultModalKind
+import com.fairuniversal.offlineotp.ui.portable.VaultModalNavigation
+import com.fairuniversal.offlineotp.ui.portable.VaultModalPort
 import com.fairuniversal.offlineotp.Utilities.AndroidPreferencesPort
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
@@ -92,6 +95,26 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
 
     internal var inProgress: ComposeDialogHost? = null
     internal var settingsConfirmationPrompt: ComposeDialogHost? = null
+    /**
+     * This screen's form slot, governed by the same shared replacement rule as the vault's: one
+     * prompt at a time, retired by generation and authorization rather than by slot habit.
+     */
+    private val settingsModalNavigation = VaultModalNavigation(
+        object : VaultModalPort {
+            override fun generation() = VaultSession.generation()
+            // No session-key gate here beyond the window's own: every flow on this screen already
+            // authorizes itself (`isOwned() && canGoBack && overviewSessionReady()`), and adding a
+            // second, blunter rule would refuse prompts the screen still admits.
+            override fun authorized() = !isFinishing()
+            // One visible form slot: whichever kind the policy retires, this is the prompt it means.
+            override fun dismiss(kind: VaultModalKind) {
+                val host = settingsConfirmationPrompt
+                settingsConfirmationPrompt = null
+                host?.dismiss()
+            }
+            override fun clearFeedback() = Unit
+        }
+    )
     private var canGoBack = true
     private val securityProgress = com.fairuniversal.offlineotp.ui.portable.SecurityTaskProgress()
 
@@ -118,23 +141,28 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
      * the slot is cleared — for callers whose dialog owns bytes that must not outlive dismissal.
      */
     private fun <T : ComposeDialogHost> showTrackedSettingsPrompt(
+        kind: VaultModalKind = VaultModalKind.SETTINGS_FLOW,
         onDismiss: (() -> Unit)? = null,
         onCreate: (closeHost: () -> Unit, isOwned: () -> Boolean) -> T
     ) {
-        var host: T? = null
-        val closeHost = {
-            val h = host
-            if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
-            h?.dismiss()
-            Unit
-        }
-        val isOwned = { settingsConfirmationPrompt === host }
-        val created = onCreate(closeHost, isOwned)
-        host = created
-        showSettingsPrompt(created)
-        created.setOnDismissListener {
-            if (settingsConfirmationPrompt === created) settingsConfirmationPrompt = null
-            onDismiss?.invoke()
+        // Replacement is the shared policy's, not this scaffold's: a prompt only exists if the
+        // session still authorizes it, and building one retires whatever the slot held before.
+        settingsModalNavigation.open(kind) {
+            var host: T? = null
+            val closeHost = {
+                val h = host
+                if (settingsConfirmationPrompt === h) settingsConfirmationPrompt = null
+                h?.dismiss()
+                Unit
+            }
+            val isOwned = { settingsConfirmationPrompt === host }
+            val created = onCreate(closeHost, isOwned)
+            host = created
+            showSettingsPrompt(created)
+            created.setOnDismissListener {
+                if (settingsConfirmationPrompt === created) settingsConfirmationPrompt = null
+                onDismiss?.invoke()
+            }
         }
     }
 
@@ -1017,6 +1045,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         inProgress?.dismiss()
         inProgress = null
         dismissSettingsPrompts()
+        settingsModalNavigation.close()
         prefs?.unregisterOnSharedPreferenceChangeListener(this)
         encryptionKey = null
         prefs = null

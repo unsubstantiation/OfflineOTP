@@ -29,6 +29,19 @@ class ContractCommonTestInSandboxTest(unittest.TestCase):
         self.assertIn("-Xallow-kotlin-package", script,
                       "a `kotlin.test` package outside the standard library needs the flag")
 
+    def test_a_failing_check_cannot_skip_the_contract_lane(self):
+        """The script runs under `set -e`; a bare failing command ended it before phase 3."""
+        run = RUN.read_text()
+        self.assertIn("set -euo pipefail", run)
+        self.assertIn("CHECKS_STATUS=0", run)
+        self.assertIn('ChecksKt || CHECKS_STATUS=$?', run)
+        contract = run.index('RunnerKt "${CONTRACT_TEST_CLASSES[@]}"')
+        self.assertLess(run.index("CHECKS_STATUS=0"), contract,
+                        "the check status must be captured before the contract lane")
+        self.assertIn('exit "$CHECKS_STATUS"', run)
+        self.assertLess(contract, run.index('exit "$CHECKS_STATUS"'),
+                        "the contract lane must run before the status is reported")
+
     def test_the_subset_and_the_runner_exist(self):
         self.assertTrue(STUB.is_file(), "the sandbox has no kotlin.test subset")
         self.assertTrue(RUNNER.is_file(), "the sandbox has no contract test runner")

@@ -592,6 +592,7 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
     "$SANDBOX"/stubs/androidx/appcompat/app/*.kt
     "$SANDBOX"/stubs/androidx/appcompat/widget/*.kt
     "$SANDBOX"/stubs/androidx/fragment/app/*.kt
+    "$SANDBOX"/stubs/androidx/activity/*.kt
     "$SANDBOX"/stubs/androidx/viewpager/widget/*.kt
     "$SANDBOX"/stubs/androidx/appcompat/content/res/*.kt
     "$SANDBOX"/stubs/androidx/core/app/*.kt
@@ -702,7 +703,12 @@ echo "output:  $OUT"
 # Compile the checks separately: production cannot accidentally depend on legacy fixtures.
 "$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/app:$OUT/core:$STDLIB" \
     -Xfriend-paths="$OUT/app" "$SANDBOX/Checks.kt" "$SANDBOX/Harness.kt" -d "$OUT/checks"
-"$JAVA_BIN" -cp "$OUT/checks:$OUT/app:$OUT/core:$STDLIB" ChecksKt
+# A failing check must not hide the phases below it: under `set -e` this exit used to end the
+# script, so a single pre-existing failure silently skipped the contract and artwork lanes and the
+# run looked like "2 checks failed" instead of "2 checks failed, and nothing else ran". The status
+# is carried to the end instead, after the other phases have reported.
+CHECKS_STATUS=0
+"$JAVA_BIN" -cp "$OUT/checks:$OUT/app:$OUT/core:$STDLIB" ChecksKt || CHECKS_STATUS=$?
 
 # Phase 3 compiles and runs ui-contract's commonTest sources on the host JVM. Gradle also wires this
 # source set to Android and both iOS targets, but this sandbox does not compile or execute those native
@@ -755,3 +761,8 @@ mkdir -p "$ARTWORK_OUT"
     "$ROOT/desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/ui/VectorArtwork.kt" \
     "$SANDBOX/artwork-tests/ArtworkChecks.kt" -d "$ARTWORK_OUT"
 "$JAVA_BIN" -cp "$ARTWORK_OUT:$OUT/contract:$STDLIB" ArtworkChecksKt "$ROOT/app/src/main/res/drawable"
+
+if [[ "$CHECKS_STATUS" -ne 0 ]]; then
+    echo "sandbox Checks failed (exit $CHECKS_STATUS); the contract and artwork lanes above still ran." >&2
+    exit "$CHECKS_STATUS"
+fi
