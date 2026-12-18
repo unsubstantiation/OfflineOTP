@@ -6,6 +6,26 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Fix: the Android build on `master`.** Row 2's dialog host asked `androidx.activity` for the
+  Activity's back dispatcher, and `:ui` does not depend on `androidx.activity` — so
+  `ui/src/androidMain/.../host/ComposeDialogViews.kt` failed to resolve `ComponentActivity`,
+  `OnBackPressedCallback` and `OnBackPressedDispatcher` in the real Gradle build, for both flavors.
+  The sandbox said this compiled because *I had added stubs for those three classes in the same
+  commit*: the gate was satisfied by a stub I wrote, which is the one thing a sandbox must never be
+  allowed to do. Back routing now lives in the host layer, where the Activities already own it:
+  `ComposeDialogHost` publishes the composition it attached through `ComposeDialogHostStack`
+  (register on `show`, unregister on `dismiss`, `dismissTop` calls the host's own `dismiss` so
+  listeners still run), and `app/.../Activities/DialogBackRouting.kt`'s `dismissComposeDialogOnBack`
+  asks it. `BaseActivity` gained the override, and the Activities that override back themselves
+  (`MainActivity`, `SettingsActivity`, `BackupActivity`, `IntroScreenActivity`,
+  `AuthenticateActivity`, `SecureCaptureActivity`) ask first and return — without that, back closed
+  the page, finished settings or left the vault *underneath* a dialog that was still covering the
+  screen. `HardwareKeyActivity` and `HardwareUnlockActivity` inherit the base rule and deliberately do
+  not override back. No new Gradle dependency, and the `androidx.activity` stubs are deleted, so the
+  seam now compiles in the sandbox only because the dependency is genuinely gone. Guard:
+  `test_shared_dialog_frame.py` pins the stack, the routing helper and every Activity's obligation.
+  Not verified: a device. The build itself still cannot be run here (no Gradle, no Maven access).
+
 - Row 1 is closed by decision, and the decision is recorded at the code rather than left as an open
   "Android adopts `VaultPresenter`" task that a future session would try to execute. Reading the two
   against each other, the presenter cannot carry three things this path must do: (1) Android's reveal

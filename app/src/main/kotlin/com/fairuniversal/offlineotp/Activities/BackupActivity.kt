@@ -423,6 +423,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
+        if (dismissComposeDialogOnBack()) return
         if (allowExit) {
             discardActiveBackupDocument()
             finishWithResult()

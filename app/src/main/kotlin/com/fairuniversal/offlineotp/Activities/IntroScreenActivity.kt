@@ -364,6 +364,8 @@ open class IntroScreenActivity : ThemedActivity() {
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
+        // A dialog on top takes the press; the screen itself still refuses to be left.
+        if (dismissComposeDialogOnBack()) return
         // Prevent leaving the intro screen before initial setup completes.
     }
 

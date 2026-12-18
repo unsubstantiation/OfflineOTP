@@ -202,4 +202,10 @@ open class SecureCaptureActivity : AppCompatActivity() {
     }
 
     private companion object { const val CAMERA_PERMISSION = 6420 }
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (dismissComposeDialogOnBack()) return
+        super.onBackPressed()
+    }
+
 }

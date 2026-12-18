@@ -72,7 +72,7 @@ class ScannerSurfaceOwnershipTest(unittest.TestCase):
         fragment_activity = (ROOT / 'scripts/kotlin-sandbox/stubs/androidx/fragment/app/Fragment.kt').read_text()
         self.assertIn('open class FragmentActivity : android.app.Activity(), LifecycleOwner {', fragment_activity)
         self.assertIn('override val lifecycle: Lifecycle = Lifecycle()', fragment_activity)
-        component_activity = (ROOT / 'scripts/kotlin-sandbox/stubs/androidx/activity/ComponentActivity.kt').read_text()
+        component_activity = (ROOT / 'scripts/kotlin-sandbox/stubs-android-test/androidx/activity/ComponentActivity.kt').read_text()
         self.assertIn('open class ComponentActivity : Activity(), LifecycleOwner {', component_activity)
         self.assertIn('override val lifecycle: Lifecycle = Lifecycle()', component_activity)
 

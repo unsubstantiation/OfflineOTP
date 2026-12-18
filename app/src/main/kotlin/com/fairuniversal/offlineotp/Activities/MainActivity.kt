@@ -1156,6 +1156,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     /** Back closes the page on top first; the frame keeps its own behaviour once nothing covers it. */
     override fun onBackPressed() {
+        if (dismissComposeDialogOnBack()) return
         if (terminalAuthenticationFailure) { finishAndRemoveTask(); return }
         val top = openPages().firstOrNull { it.isOpen }
         if (top != null) {

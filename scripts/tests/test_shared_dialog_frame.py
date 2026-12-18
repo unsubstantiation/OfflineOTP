@@ -55,18 +55,40 @@ class SharedDialogFrameTest(unittest.TestCase):
             self.assertIn(f"const val {constant}", metrics)
 
     def test_the_android_host_puts_the_back_button_back(self):
-        """No platform dialog window means nothing answers back unless the host registers."""
+        """No platform dialog window means nothing answers back unless the host and its Activity do.
+
+        The composable layer must not grow an `androidx.activity` dependency for this: `:ui`'s
+        androidMain does not declare one, so a callback there fails the real Gradle build even though
+        the sandbox stubs answer it. Back is routed from the Activities, which already own it.
+        """
         host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
-        self.assertIn("object : OnBackPressedCallback(false)", host)
-        self.assertIn("override fun handleOnBackPressed() { dismiss() }", host)
+        self.assertNotIn("import androidx.activity", host)
+        self.assertIn("object ComposeDialogHostStack", host)
         show = host.split("fun show() {", 1)[1].split("protected open fun onHostDismissed", 1)[0]
         dismiss = host.split("fun dismiss() {", 1)[1].split("abstract class", 1)[0]
-        self.assertIn("backDispatcher?.addCallback(backDismissal)", show)
-        self.assertIn("backDismissal.isEnabled = true", show)
-        self.assertIn("backDismissal.isEnabled = false", dismiss)
-        self.assertIn("backDismissal.remove()", dismiss)
-        # A stale host must not swallow a back press meant for the screen behind it.
-        self.assertLess(dismiss.index("backDismissal.remove()"), dismiss.index("onHostDismissed()"))
+        self.assertIn("ComposeDialogHostStack.register(this)", show)
+        self.assertIn("ComposeDialogHostStack.unregister(this)", dismiss)
+        stack = host.split("object ComposeDialogHostStack", 1)[1]
+        self.assertIn("val host = shown.lastOrNull() ?: return false", stack)
+        self.assertIn("host.dismiss()", stack)
+        routing = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/DialogBackRouting.kt").read_text()
+        self.assertIn("internal fun dismissComposeDialogOnBack(): Boolean", routing)
+        self.assertIn("ComposeDialogHostStack.dismissTop()", routing)
+        # Every Activity that shows a shared dialog asks the stack first, either in its own override
+        # or through BaseActivity, which every Activity extending it inherits.
+        activities = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
+        base = (activities / "BaseActivity.kt").read_text()
+        self.assertIn("override fun onBackPressed()", base)
+        self.assertIn("if (dismissComposeDialogOnBack()) return", base)
+        for activity in ("MainActivity", "SettingsActivity", "BackupActivity", "IntroScreenActivity",
+                         "AuthenticateActivity", "SecureCaptureActivity"):
+            text = (activities / f"{activity}.kt").read_text()
+            self.assertIn("if (dismissComposeDialogOnBack()) return", text, f"{activity} drops the back press")
+        # These extend BaseActivity and do not override back, so the base's rule is the one that runs.
+        for activity in ("HardwareKeyActivity", "HardwareUnlockActivity"):
+            text = (activities / f"{activity}.kt").read_text()
+            self.assertNotIn("override fun onBackPressed", text,
+                             f"{activity} must not override back without asking the stack first")
 
     def test_no_shared_dialog_uses_the_material_button(self):
         offenders = []

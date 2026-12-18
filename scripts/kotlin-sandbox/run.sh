@@ -238,6 +238,7 @@ APP_SOURCES=(
     "$KOTLIN_APP/Activities/BackgroundTaskActivity.kt"
     "$KOTLIN_APP/Activities/BackupActivity.kt"
     "$KOTLIN_APP/Activities/BaseActivity.kt"
+    "$KOTLIN_APP/Activities/DialogBackRouting.kt"
     "$KOTLIN_APP/Activities/HardwareKeyActivity.kt"
     "$KOTLIN_APP/Activities/HardwarePageHost.kt"
     "$KOTLIN_APP/Activities/HardwareUnlockActivity.kt"
@@ -592,7 +593,6 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
     "$SANDBOX"/stubs/androidx/appcompat/app/*.kt
     "$SANDBOX"/stubs/androidx/appcompat/widget/*.kt
     "$SANDBOX"/stubs/androidx/fragment/app/*.kt
-    "$SANDBOX"/stubs/androidx/activity/*.kt
     "$SANDBOX"/stubs/androidx/viewpager/widget/*.kt
     "$SANDBOX"/stubs/androidx/appcompat/content/res/*.kt
     "$SANDBOX"/stubs/androidx/core/app/*.kt

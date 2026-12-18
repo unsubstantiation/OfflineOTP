@@ -21,9 +21,6 @@ import com.fairuniversal.offlineotp.ui.vault.ImportSurfaceContent
 import android.app.Activity
 import android.graphics.Bitmap
 import android.view.ViewGroup
-import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedCallback
-import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,23 +101,6 @@ import com.fairuniversal.offlineotp.ui.vault.VaultArtwork
  */
 abstract class ComposeDialogHost(private val activity: Activity) : AbstractComposeView(activity) {
 
-    /**
-     * Puts the back button back.
-     *
-     * Until the shared frame drew its own scrim and card, every dialog was a Material `AlertDialog`,
-     * which is a window of its own on Android — and a dialog window is what answers back. This host
-     * composes into the Activity window instead, so the answer has to be registered here or a modal
-     * card would sit in front of a screen that back could still leave. It is added when the
-     * composition attaches and removed when it detaches, so a stale host cannot swallow a back press
-     * meant for the screen behind it. The desktop needs nothing: its overlays already live in the
-     * composition that owns them.
-     */
-    private val backDismissal = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() { dismiss() }
-    }
-    private val backDispatcher: OnBackPressedDispatcher? =
-        (activity as? ComponentActivity)?.onBackPressedDispatcher
-
     private var attachedTo: ViewGroup? = null
     private var dismissListener: (() -> Unit)? = null
     var dismissals: Int = 0
@@ -140,8 +120,7 @@ abstract class ComposeDialogHost(private val activity: Activity) : AbstractCompo
                 ViewGroup.LayoutParams.MATCH_PARENT
             ))
             attachedTo = decor
-            backDismissal.isEnabled = true
-            backDispatcher?.addCallback(backDismissal)
+            ComposeDialogHostStack.register(this)
         }
     }
 
@@ -150,8 +129,7 @@ abstract class ComposeDialogHost(private val activity: Activity) : AbstractCompo
 
     /** Removes the composition, which also closes the shared dialog's own window. */
     fun dismiss() {
-        backDismissal.isEnabled = false
-        backDismissal.remove()
+        ComposeDialogHostStack.unregister(this)
         onHostDismissed()
         dismissals++
         val hadAttachment = attachedTo != null
@@ -1873,5 +1851,49 @@ class CredentialExportSelectionComposeView(
     override fun confirmSelection(selected: Set<Int>) = selection.confirm(selected)
     @Composable override fun Content() {
         ForestTheme { com.fairuniversal.offlineotp.ui.vault.CredentialExportSelectionContent(selection) }
+    }
+}
+
+/**
+ * The dialog hosts attached to a window, most recent last.
+ *
+ * The shared frame draws its scrim and card inside the Activity window instead of opening a Material
+ * `AlertDialog` window — which is what used to answer the back button on Android. So back now travels
+ * past the dialog to the Activity, and the Activity has to know what is covering it. This is that
+ * answer: `show` registers, `dismiss` unregisters, and an Activity's own `onBackPressed` asks for the
+ * composition on top. One line per Activity instead of a field per dialog, and it cannot drift the
+ * way fifty-seven fields would.
+ *
+ * Nothing here reaches for a toolkit: it is a list and two lookups, so the module keeps no
+ * `androidx.activity` dependency and the desktop target is unaffected.
+ */
+object ComposeDialogHostStack {
+    private val shown = ArrayList<ComposeDialogHost>()
+
+    @Synchronized
+    fun register(host: ComposeDialogHost) {
+        if (shown.none { it === host }) shown.add(host)
+    }
+
+    @Synchronized
+    fun unregister(host: ComposeDialogHost) {
+        shown.removeAll { it === host }
+    }
+
+    /** True while any composition is attached; the Activity can skip work when nothing covers it. */
+    @Synchronized
+    fun isEmpty(): Boolean = shown.isEmpty()
+
+    /**
+     * Dismisses the composition on top and reports whether there was one, so the Activity can return
+     * without running its own back behaviour. This runs the host's dismiss listeners, exactly as the
+     * platform dialog's cancel did.
+     */
+    @Synchronized
+    fun dismissTop(): Boolean {
+        val host = shown.lastOrNull() ?: return false
+        shown.remove(host)
+        host.dismiss()
+        return true
     }
 }
