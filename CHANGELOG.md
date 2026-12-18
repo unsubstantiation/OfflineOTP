@@ -6,6 +6,54 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Fix: the iOS build on `master`.** `ios.yml` has been red since the 2026-12-14 merge of #272 and
+  the reason is exactly three lines of Swift in `ios/App/Sources/ComposeVaultHost.swift`, all of them
+  first compiled by that run because pull requests only get CodeQL: `.route(…) == .copyFirst` twice
+  and `case .pin, .counter, .thumbnail, .delete:`. Neither entry can be named from Swift.
+  `PasswordCopyRoute.COPY_FIRST` exports as a member of Objective-C's `copy` family — the same rename
+  that once cost `copySelectSurface` its selector — so the call came back with its type erased and
+  xcodebuild said *"type 'NSObject' has no member 'copyFirst'"*; `EntryModalEffect.DELETE` exports as
+  `delete`, a C++ keyword the Objective-C++ framework header cannot offer, so the pattern was
+  rejected as *"reference to member 'delete' cannot be resolved without a contextual type"*. Both
+  questions are now answered by `:ui-contract`: `PasswordCopyPresentation.copiesFirstValue` and
+  `EntryModalPlan.effectWord`, so the host never names an exported entry. Guard:
+  `test_swift_bridge_compile_contracts.py` pins both call shapes and both Kotlin answers. Not
+  verified: Xcode. There is no macOS here, so the lane itself is the only compiler that can say so.
+
+- **Fix: the iOS lane reported the wrong ten lines.** `ios.yml`'s "Report diagnostics" step grepped
+  the whole build log and wrote up to forty notices, but GitHub keeps only the first ten annotations a
+  step writes, and the log *opens* with the source sets this repo does not have —
+  `ui-contract/src/iosArm64Main`, `shared-domain/src/nativeMain`, `.../appleMain`, `.../iosArm64Main` —
+  each reported as `file or directory …, not found` by the tool that walks the tree. On the 2026-12-18
+  dispatch of `32bbfbe` all ten slots went to those notices, so the run published ten lines that say
+  nothing plus `Process completed with exit code 65`, and no annotation named a file, a symbol or a
+  message. The step now drops the source-set noise, spends the budget on error-shaped lines first
+  (`error:`, `e:`, `BUILD FAILED`, `The following build commands failed`, `failed with a nonzero exit
+  code`, `Undefined symbols`, `has no member`, `does not conform`) and only then on the newest
+  warnings, escaping `%` so a runner command cannot be broken by a log line. Guard:
+  `test_workflow_build_diagnostics.py` still requires both diagnostics steps, their `!success()`
+  condition and the dispatch-only trigger.
+
+- **Fix: the Android build on `master`.** Row 2's dialog host asked `androidx.activity` for the
+  Activity's back dispatcher, and `:ui` does not depend on `androidx.activity` — so
+  `ui/src/androidMain/.../host/ComposeDialogViews.kt` failed to resolve `ComponentActivity`,
+  `OnBackPressedCallback` and `OnBackPressedDispatcher` in the real Gradle build, for both flavors.
+  The sandbox said this compiled because *I had added stubs for those three classes in the same
+  commit*: the gate was satisfied by a stub I wrote, which is the one thing a sandbox must never be
+  allowed to do. Back routing now lives in the host layer, where the Activities already own it:
+  `ComposeDialogHost` publishes the composition it attached through `ComposeDialogHostStack`
+  (register on `show`, unregister on `dismiss`, `dismissTop` calls the host's own `dismiss` so
+  listeners still run), and `app/.../Activities/DialogBackRouting.kt`'s `dismissComposeDialogOnBack`
+  asks it. `BaseActivity` gained the override, and the Activities that override back themselves
+  (`MainActivity`, `SettingsActivity`, `BackupActivity`, `IntroScreenActivity`,
+  `AuthenticateActivity`, `SecureCaptureActivity`) ask first and return — without that, back closed
+  the page, finished settings or left the vault *underneath* a dialog that was still covering the
+  screen. `HardwareKeyActivity` and `HardwareUnlockActivity` inherit the base rule and deliberately do
+  not override back. No new Gradle dependency, and the `androidx.activity` stubs are deleted, so the
+  seam now compiles in the sandbox only because the dependency is genuinely gone. Guard:
+  `test_shared_dialog_frame.py` pins the stack, the routing helper and every Activity's obligation.
+  Not verified: a device. The build itself still cannot be run here (no Gradle, no Maven access).
+
 - Row 1 is closed by decision, and the decision is recorded at the code rather than left as an open
   "Android adopts `VaultPresenter`" task that a future session would try to execute. Reading the two
   against each other, the presenter cannot carry three things this path must do: (1) Android's reveal

@@ -652,6 +652,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
+        if (dismissComposeDialogOnBack()) return
         if (canGoBack) {
             finishWithResult()
             super.onBackPressed()

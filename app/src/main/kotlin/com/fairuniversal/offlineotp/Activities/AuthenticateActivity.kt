@@ -396,6 +396,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
+        if (dismissComposeDialogOnBack()) return
         passwordEnrollment.cancel()
         finishWithResult(false, null)
         super.onBackPressed()

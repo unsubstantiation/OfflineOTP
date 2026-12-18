@@ -2,7 +2,17 @@ package com.fairuniversal.offlineotp.ui.portable
 
 enum class EntryModalEffect { PIN, COUNTER, THUMBNAIL, DETAILS, QR, EDIT, DELETE, EDITOR_CHILD }
 class EntryModalPlan internal constructor(val effect: EntryModalEffect, val surface: String = "",
-                                         val childAction: EntryEditorAction? = null)
+                                         val childAction: EntryEditorAction? = null) {
+    /** The effect as a stable word, for the host whose Swift cannot name the exported entries.
+     *
+     * `EntryModalEffect.DELETE` exports as `delete`, which is a C++ keyword, so the Objective-C++
+     * framework header cannot offer it under that name; the iOS host's `case .delete` was rejected
+     * with *"reference to member 'delete' cannot be resolved without a contextual type"* and failed
+     * the whole lane. The host switches on this word instead, which keeps the entry names a Kotlin
+     * detail rather than part of the Swift contract.
+     */
+    val effectWord: String get() = effect.name
+}
 
 /** Shared entry-modal routing. Hosts supply live metadata and retain entry identity/secret-value
  * extraction; a rendered row is not permission to open an editor for a different or concealed entry.

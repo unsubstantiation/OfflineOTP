@@ -1508,7 +1508,10 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         ios_host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn('EntryModalPresentation.shared.plan(action: action,', ios_host)
-        self.assertIn('case .counter: draft = ["counter": String(entry.counter)]', ios_host)
+        # The effect word, not the enum: `EntryModalEffect.DELETE` exports as `delete`, a C++ keyword
+        # the framework header cannot offer Swift, so the host switches on `plan.effectWord`.
+        self.assertIn('case "counter": draft = ["counter": String(entry.counter)]', ios_host)
+        self.assertIn('switch plan.effectWord {', ios_host)
         self.assertIn("revealedContent: revealedContent", ios_host)
         self.assertIn("detailLabel: detailLabel", ios_host)
         self.assertIn("countLabel: countLabel", ios_host)

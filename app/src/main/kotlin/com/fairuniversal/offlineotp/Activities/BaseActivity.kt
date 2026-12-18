@@ -49,6 +49,20 @@ abstract class BaseActivity : ThemedActivity() {
         }
     }
 
+    /**
+     * A shared dialog on top of this screen takes the back press before the screen does.
+     *
+     * The shared dialog frame draws its own scrim and card inside this window rather than opening a
+     * Material dialog window, so back reaches the Activity where it used to stop. Subclasses that
+     * override this must ask [dismissComposeDialogOnBack] first, or their own back behaviour would
+     * run underneath a dialog that is still covering the screen.
+     */
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (dismissComposeDialogOnBack()) return
+        super.onBackPressed()
+    }
+
     private fun rearmSessionInactivityTimer() {
         inactivityHandler.removeCallbacks(inactivityLockTask)
         if (!requiresVaultSession() || VaultSession.getKey() == null) return
