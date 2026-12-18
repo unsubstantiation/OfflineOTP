@@ -238,19 +238,49 @@ jobs:
             echo "::notice::No build log was produced."
             exit 0
           fi
-          pattern=': (error|warning): |error:|^e: |FAILURE:|spec validation|damaged|cannot be opened|'
-          pattern="${pattern}unable to (read|write|parse)|invalid (value|type)|not found"
-          matches=$(grep -E -i "$pattern" ios/build-log.txt || true)
-          if [ -z "$matches" ] && grep -E -qi '\b(error|failed|cannot|unable)\b' ios/build-log.txt; then
-            matches=$(tail -30 ios/build-log.txt)
-          fi
-          count=0
-          while IFS= read -r line; do
-            count=$((count + 1))
-            [ "$count" -le 40 ] || break
-            [ -n "$line" ] || continue
-            echo "::notice title=Build log::${line}"
-          done <<< "$matches"
+          # GitHub keeps only the first ten annotations a step writes, and this log opens with the
+          # source sets this repo does not have — `ui-contract/src/iosArm64Main`,
+          # `shared-domain/src/nativeMain`, `.../appleMain`, `.../iosArm64Main` — each reported as
+          # "file or directory … not found" by the tool that walked the tree. Those lines say
+          # nothing about a failure, yet on 2026-12-18 they filled all ten slots and the real Xcode
+          # error was dropped: the run showed ten notices and "Process completed with exit code 65"
+          # and nothing named a file. So the noise is removed and the compiler's own sentence wins
+          # the budget.
+          export LOG=ios/build-log.txt
+          python3 - <<'PYTHON'
+          import os
+          import re
+
+          lines = open(os.environ["LOG"], encoding="utf-8", errors="replace").read().splitlines()
+          noise = re.compile(r"src/(?:iosArm64Main|nativeMain|appleMain|commonMain)/\S*,? not found",
+                             re.I)
+          strong = re.compile(
+              r"error:|^e: |FAILURE:|BUILD FAILED|The following build commands failed|"
+              r"failed with a nonzero exit code|Undefined symbols|has no member|does not conform",
+              re.I)
+          weak = re.compile(
+              r": (?:error|warning): |cannot be opened|damaged|spec validation|"
+              r"unable to (?:read|write|parse)|invalid (?:value|type)|not found", re.I)
+
+          def emit(level, line):
+              # `::` and `%` are command syntax for the runner, not text.
+              message = line.strip().replace("%", "%25")
+              print(f"::{level} title=Build log::{message[:900]}")
+
+          signal = [line for line in lines if line.strip() and not noise.search(line)]
+          errors = [line for line in signal if strong.search(line)][:10]
+          # The first errors are the root cause; anything else is fallout from them.
+          for line in errors:
+              emit("error", line)
+          notices = [line for line in reversed(signal)
+                     if weak.search(line) and line not in errors]
+          for line in notices[: max(0, 10 - len(errors))]:
+              emit("notice", line)
+          if not errors and not notices:
+              # No diagnostic shaped like one: the tail is all that is left to show.
+              for line in lines[-10:]:
+                  emit("notice", line)
+          PYTHON
           exit 0
 
       # The step above reports Xcode's diagnostics as notices; a Kotlin/Native link failure reaches

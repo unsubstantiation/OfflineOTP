@@ -6,6 +6,20 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Fix: the iOS lane reported the wrong ten lines.** `ios.yml`'s "Report diagnostics" step grepped
+  the whole build log and wrote up to forty notices, but GitHub keeps only the first ten annotations a
+  step writes, and the log *opens* with the source sets this repo does not have —
+  `ui-contract/src/iosArm64Main`, `shared-domain/src/nativeMain`, `.../appleMain`, `.../iosArm64Main` —
+  each reported as `file or directory …, not found` by the tool that walks the tree. On the 2026-12-18
+  dispatch of `32bbfbe` all ten slots went to those notices, so the run published ten lines that say
+  nothing plus `Process completed with exit code 65`, and no annotation named a file, a symbol or a
+  message. The step now drops the source-set noise, spends the budget on error-shaped lines first
+  (`error:`, `e:`, `BUILD FAILED`, `The following build commands failed`, `failed with a nonzero exit
+  code`, `Undefined symbols`, `has no member`, `does not conform`) and only then on the newest
+  warnings, escaping `%` so a runner command cannot be broken by a log line. Guard:
+  `test_workflow_build_diagnostics.py` still requires both diagnostics steps, their `!success()`
+  condition and the dispatch-only trigger.
+
 - **Fix: the Android build on `master`.** Row 2's dialog host asked `androidx.activity` for the
   Activity's back dispatcher, and `:ui` does not depend on `androidx.activity` — so
   `ui/src/androidMain/.../host/ComposeDialogViews.kt` failed to resolve `ComponentActivity`,
