@@ -108,6 +108,10 @@ import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
 import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.setSearchValues
 import com.fairuniversal.offlineotp.View.AndroidVaultController
+import com.fairuniversal.offlineotp.ui.portable.PendingPlaintextExport
+import com.fairuniversal.offlineotp.ui.portable.VaultModalKind
+import com.fairuniversal.offlineotp.ui.portable.VaultModalNavigation
+import com.fairuniversal.offlineotp.ui.portable.VaultModalPort
 
 import java.util.Arrays
 import java.util.HashMap
@@ -133,13 +137,11 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
      * serialised bytes: several entries are exported together, so there is no single entry to
      * re-authorise against, and re-serialising would read every secret a second time.
      */
-    internal var passwordCsvExportPending: ByteArray? = null
-    internal var passwordCsvExportGeneration: Long = -1L
+    internal val passwordCsvExport = PendingPlaintextExport()
     internal var thunderbirdPendingUri: Uri? = null
     internal var thunderbirdImportPrompt: ComposeDialogHost? = null
     internal var thunderbirdImportPreview: List<Entry>? = null
-    internal var thunderbirdExportPending: ByteArray? = null
-    internal var thunderbirdExportGeneration: Long = -1L
+    internal val thunderbirdExport = PendingPlaintextExport()
     internal var thunderbirdExportSelectionDialog: ComposeDialogHost? = null
     internal var passwordExportPrompt: ComposeDialogHost? = null
     internal var storagePrompt: ComposeDialogHost? = null
@@ -154,11 +156,24 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     internal var automaticBackupPrompt: ComposeDialogHost? = null
     internal var activePasswordChangeTask: UiBasedBackgroundTask<*>? = null
     internal var sshBossPendingUri: Uri? = null
-    internal var sshBossExportPending: ByteArray? = null
-    internal var sshBossExportGeneration: Long = -1L
+    internal val sshBossExport = PendingPlaintextExport()
     internal var composeVaultView: VaultViewHost? = null
     /** One navigation state machine for the vault and its pages, shared with the desktop host. */
     internal val vaultPageNavigation = com.fairuniversal.offlineotp.ui.vault.VaultPageNavigation()
+    /**
+     * One replacement rule for the Activity's prompts, on the same shared state machine the desktop
+     * applies to every form. Before this, each prompt owned a slot of its own and nothing retired a
+     * sibling, so the phone could stack a card-display dialog on an auto-lock one where the desktop
+     * replaced it. Kinds the vault controller owns are retired through its own [dismissModal].
+     */
+    internal val vaultModalNavigation = VaultModalNavigation(
+        object : VaultModalPort {
+            override fun generation() = VaultSession.generation()
+            override fun authorized() = !isFinishing() && VaultSession.getKey() != null
+            override fun dismiss(kind: VaultModalKind) = dismissModal(kind)
+            override fun clearFeedback() = Unit
+        }
+    )
     /** The hardware page, drawn over this frame instead of in a window of its own. */
     private var hardwarePageHost: HardwarePageHost? = null
     /** The About page, drawn over this frame instead of in a window of its own. */
@@ -341,6 +356,14 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
      * run the same list; neither may grow a second copy of it.
      */
     private fun dismissTransientPrompts() {
+        dismissPromptSlots()
+        // The shared modal owner is terminal once the session it governed is gone.
+        vaultModalNavigation.close()
+    }
+
+    /** The Activity's prompt slots, dismissed without retiring the shared modal owner. */
+    private fun dismissPromptSlots() {
+        cancelActivePasswordChangeTask()
         autoTimePrompt?.dismiss()
         autoTimePrompt = null
         emailExportSelectionDialog?.dismiss()
@@ -359,7 +382,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         searchFieldsPrompt = null
         autoLockPrompt?.dismiss()
         autoLockPrompt = null
-        cancelActivePasswordChangeTask()
         passwordChangePrompt?.dismiss()
         passwordChangePrompt = null
         appearancePrompt?.dismiss()
@@ -375,23 +397,15 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         pendingBackupNotice = null
         pendingBiometricNotice = null
         clearVaultFeedbackTimer()
-        thunderbirdExportPending?.fill(0)
-        thunderbirdExportPending = null
-        thunderbirdExportGeneration = -1L
+        thunderbirdExport.clear()
         thunderbirdPendingUri = null
         clearThunderbirdImportState()
         dismissTransientPrompts()
-        passwordCsvExportPending?.fill(0)
-        passwordCsvExportPending = null
-        passwordCsvExportGeneration = -1L
+        passwordCsvExport.clear()
         composeVaultView?.clearSshBossImport()
         sshBossPendingUri = null
-        sshBossExportPending?.fill(0)
-        sshBossExportPending = null
-        sshBossExportGeneration = -1L
-        emailExportPending?.fill(0)
-        emailExportPending = null
-        emailExportGeneration = -1L
+        sshBossExport.clear()
+        emailExport.clear()
         clearEmailImportState()
         clearPasswordImportState()
         authenticationPending = false
@@ -872,7 +886,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             }
         } else if (requestCode == Constants.INTENT_MAIN_EMAIL_EXPORT) {
             if (resultCode == RESULT_OK && intent?.data?.getScheme() == "content") saveEmailExport(intent.data!!)
-            else { emailExportPending?.fill(0); emailExportPending = null; emailExportGeneration = -1L }
+            else emailExport.clear()
         } else if (requestCode == Constants.INTENT_MAIN_PASSWORD_IMPORT) {
             if (resultCode == RESULT_OK && passwordImportPending && intent?.data?.getScheme() == "content") {
                 passwordPendingUri = intent.data
@@ -892,7 +906,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             }
         } else if (requestCode == Constants.INTENT_MAIN_PASSWORD_CSV_EXPORT) {
             if (resultCode == RESULT_OK && intent?.data?.getScheme() == "content") savePasswordCsvExport(intent.data!!)
-            else { passwordCsvExportPending?.fill(0); passwordCsvExportPending = null; passwordCsvExportGeneration = -1L }
+            else passwordCsvExport.clear()
         } else if (requestCode == Constants.INTENT_MAIN_THUNDERBIRD_IMPORT) {
             if (resultCode == RESULT_OK && intent?.data?.getScheme() == "content") {
                 thunderbirdPendingUri = intent.data
@@ -900,7 +914,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             }
         } else if (requestCode == Constants.INTENT_MAIN_THUNDERBIRD_EXPORT) {
             if (resultCode == RESULT_OK && intent?.data?.getScheme() == "content") saveThunderbirdExport(intent.data!!)
-            else { thunderbirdExportPending?.fill(0); thunderbirdExportPending = null; thunderbirdExportGeneration = -1L }
+            else thunderbirdExport.clear()
         } else if (requestCode == Constants.INTENT_MAIN_SSHBOSS_IMPORT) {
             if (resultCode == RESULT_OK && intent?.data?.getScheme() == "content") {
                 sshBossPendingUri = intent.data
@@ -908,7 +922,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             }
         } else if (requestCode == Constants.INTENT_MAIN_SSHBOSS_EXPORT) {
             if (resultCode == RESULT_OK && intent?.data?.getScheme() == "content") saveSshBossExport(intent.data!!)
-            else { sshBossExportPending?.fill(0); sshBossExportPending = null; sshBossExportGeneration = -1L }
+            else sshBossExport.clear()
         } else if (requestCode == Constants.INTENT_MAIN_QR_OPEN_IMAGE) {
             val wasAwaiting = awaitingMigrationQr
             val allowAdditional = migrationScanAllowAdditional ?: false
@@ -1103,8 +1117,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         return timers.hasInactivityExpired()
     }
 
-    internal var emailExportPending: ByteArray? = null
-    internal var emailExportGeneration: Long = -1L
+    internal val emailExport = PendingPlaintextExport()
     internal var emailImportPendingUri: Uri? = null
     internal var emailImportPrompt: ComposeDialogHost? = null
     internal var passwordImportPrompt: ComposeDialogHost? = null
@@ -1177,10 +1190,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         if (isFinishing()) {
             if (passwordExportDigest != null && passwordPendingUri != null)
                 StorageAccessHelper.deleteContentFile(this, passwordPendingUri)
-            if (thunderbirdExportPending != null && thunderbirdPendingUri != null)
+            if (thunderbirdExport.staged && thunderbirdPendingUri != null)
                 StorageAccessHelper.deleteContentFile(this, thunderbirdPendingUri)
             composeVaultView?.clearSshBossImport()
-            sshBossExportPending?.fill(0)
+            sshBossExport.clear()
             VaultSession.lock()
         }
         super.onDestroy()

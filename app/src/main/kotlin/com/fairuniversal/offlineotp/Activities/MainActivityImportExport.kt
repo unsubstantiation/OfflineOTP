@@ -114,11 +114,10 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
                 val uriIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/json").putExtra(Intent.EXTRA_TITLE, ExportFileNames.FAIR_EMAIL_ACCOUNTS)
                 try {
-                    emailExportPending = file
-                    emailExportGeneration = VaultSession.generation()
+                    emailExport.stage(file, VaultSession.generation())
                     startActivityForResult(uriIntent, Constants.INTENT_MAIN_EMAIL_EXPORT)
                 } catch (_: Exception) {
-                    file.fill(0); emailExportPending = null; emailExportGeneration = -1L
+                    file.fill(0); emailExport.clear()
                     showVaultFeedback(R.string.email_export_failed, selectionGeneration)
                 }
             },
@@ -226,11 +225,9 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
 
 
     internal fun MainActivity.saveEmailExport(uri: Uri) {
-        val bytes = emailExportPending ?: return
-        emailExportPending = null
-        val generation = emailExportGeneration
-        emailExportGeneration = -1L
-        completePendingExport(uri, bytes, generation, R.string.email_export_success, R.string.email_export_failed)
+        val staged = emailExport.take() ?: return
+        completePendingExport(uri, staged.bytes, staged.generation,
+            R.string.email_export_success, R.string.email_export_failed)
     }
 
 
@@ -508,11 +505,10 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
                 val uriIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("text/csv").putExtra(Intent.EXTRA_TITLE, ExportFileNames.THUNDERBIRD_CREDENTIALS)
                 try {
-                    thunderbirdExportPending = file
-                    thunderbirdExportGeneration = VaultSession.generation()
+                    thunderbirdExport.stage(file, VaultSession.generation())
                     startActivityForResult(uriIntent, Constants.INTENT_MAIN_THUNDERBIRD_EXPORT)
                 } catch (_: Exception) {
-                    file.fill(0); thunderbirdExportPending = null; thunderbirdExportGeneration = -1L
+                    file.fill(0); thunderbirdExport.clear()
                     showVaultFeedback(R.string.thunderbird_export_failed, selectionGeneration)
                 }
             },
@@ -524,11 +520,9 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
 
 
     internal fun MainActivity.saveThunderbirdExport(uri: Uri) {
-        val bytes = thunderbirdExportPending ?: return
-        thunderbirdExportPending = null
-        val generation = thunderbirdExportGeneration
-        thunderbirdExportGeneration = -1L
-        completePendingExport(uri, bytes, generation, R.string.thunderbird_export_success, R.string.thunderbird_export_failed)
+        val staged = thunderbirdExport.take() ?: return
+        completePendingExport(uri, staged.bytes, staged.generation,
+            R.string.thunderbird_export_success, R.string.thunderbird_export_failed)
     }
 
 
@@ -688,23 +682,20 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
             .setType(if (plainText) "application/json" else "application/octet-stream")
             .putExtra(Intent.EXTRA_TITLE, SshBossCredentials.exportFilename(plainText = plainText))
         try {
-            sshBossExportPending?.fill(0); sshBossExportPending = bytes
-            sshBossExportGeneration = generation
+            sshBossExport.stage(bytes, generation)
             startActivityForResult(intent, Constants.INTENT_MAIN_SSHBOSS_EXPORT)
             return true
         } catch (_: Exception) {
-            bytes.fill(0); sshBossExportPending = null; sshBossExportGeneration = -1L
+            bytes.fill(0); sshBossExport.clear()
             return false
         }
     }
 
 
     internal fun MainActivity.saveSshBossExport(uri: Uri) {
-        val bytes = sshBossExportPending ?: return
-        sshBossExportPending = null
-        val generation = sshBossExportGeneration
-        sshBossExportGeneration = -1L
-        completePendingExport(uri, bytes, generation, R.string.sshboss_export_success, R.string.sshboss_export_failed)
+        val staged = sshBossExport.take() ?: return
+        completePendingExport(uri, staged.bytes, staged.generation,
+            R.string.sshboss_export_success, R.string.sshboss_export_failed)
     }
 
 
@@ -780,13 +771,11 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
                         .setType("text/csv")
                         .putExtra(Intent.EXTRA_TITLE, if (entry != null) "${entry.getLabel()}.csv" else ExportFileNames.BROWSER_PASSWORDS)
                     try {
-                        passwordCsvExportPending = bytes
-                        passwordCsvExportGeneration = generation
+                        passwordCsvExport.stage(bytes, generation)
                         startActivityForResult(intent, Constants.INTENT_MAIN_PASSWORD_CSV_EXPORT)
                     } catch (_: Exception) {
                         bytes.fill(0)
-                        passwordCsvExportPending = null
-                        passwordCsvExportGeneration = -1L
+                        passwordCsvExport.clear()
                         showVaultFeedback(R.string.password_export_csv_failed, generation)
                     }
                 },
@@ -824,11 +813,9 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
 
 
     internal fun MainActivity.savePasswordCsvExport(uri: Uri) {
-        val bytes = passwordCsvExportPending ?: return
-        passwordCsvExportPending = null
-        val generation = passwordCsvExportGeneration
-        passwordCsvExportGeneration = -1L
-        completePendingExport(uri, bytes, generation, R.string.password_export_csv_success, R.string.password_export_csv_failed)
+        val staged = passwordCsvExport.take() ?: return
+        completePendingExport(uri, staged.bytes, staged.generation,
+            R.string.password_export_csv_success, R.string.password_export_csv_failed)
     }
 
     @Suppress("SameParameterValue")

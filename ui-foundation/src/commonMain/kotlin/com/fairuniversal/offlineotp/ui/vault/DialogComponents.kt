@@ -1,15 +1,21 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -48,7 +54,7 @@ fun ForestTextAction(
 }
 
 /**
- * The one dialog frame: title, bounded scrolling body, status line, one action row.
+ * The one dialog frame: scrim, card, title, bounded scrolling body, status line, one action row.
  *
  * Forty-seven shared dialogs each spelled this out, and the differences were visible: twenty-two
  * scrolled their body, four capped its height and the rest had no scroll at all (so a long warning
@@ -62,6 +68,22 @@ fun ForestTextAction(
  *
  * A dialog that needs something a frame cannot express — a camera preview, a QR matrix, a spinner —
  * still passes it through [content]; the frame owns the chrome, never the content.
+ *
+ * The frame draws that chrome itself — the dimming scrim and the card — instead of asking Material
+ * for an `AlertDialog`. That call was the last place the builds' dialogs stopped looking alike:
+ * it puts the dialog in a window of its own on Android and draws it inside the existing window on
+ * the desktop, so one shared form arrived with two dimmings, two elevations, two widths and two
+ * back behaviours. The content above it was already one implementation for every build, and both
+ * hosts already compose their surfaces inside the same `OfflineOtpWorkspace` pass, so drawing the
+ * card here is what makes the two dialogs the same dialog. The card's width and padding are stated
+ * in [SurfaceRowMetrics] rather than inherited from a window that has none of its own.
+ *
+ * Back is the host's to route, because a window was what used to route it. Android's
+ * `ComposeDialogHost` registers an `OnBackPressedCallback` while its composition is attached and
+ * removes it when it detaches, so a modal card is no longer in front of a screen that back can still
+ * leave. The desktop's dialogs were already drawn inside the existing window, so they never had a
+ * window of their own to answer back; their dismissal paths (the scrim, the cancel action) are
+ * unchanged. The frame's own scrim answers taps, which is what Material's scrim did.
  */
 @Composable
 fun SharedDialogFrame(
@@ -75,10 +97,26 @@ fun SharedDialogFrame(
     dismissEnabled: Boolean = true,
     message: String? = null
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary) },
-        text = {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(ForestPalette.scrim)
+            // A tap outside the card closes the dialog, exactly as the platform scrim did. The card
+            // below swallows its own taps, so a tap inside a dialog is never a request to close it.
+            .combinedClickable(onClick = onDismiss),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            Modifier
+                .padding(SurfaceRowMetrics.DIALOG_INSET_DP.dp)
+                .widthIn(max = SurfaceRowMetrics.DIALOG_MAX_WIDTH_DP.dp)
+                .clip(ForestShape.dialog)
+                .background(ForestPalette.surfaceElevated)
+                .combinedClickable(onClick = {})
+                .padding(SurfaceRowMetrics.DIALOG_CARD_PADDING_DP.dp),
+            verticalArrangement = Arrangement.spacedBy(SurfaceRowMetrics.DIALOG_CONTENT_SPACING_DP.dp)
+        ) {
+            Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
             Column(
                 Modifier
                     .heightIn(max = SurfaceRowMetrics.DIALOG_MAX_HEIGHT_DP.dp)
@@ -93,16 +131,19 @@ fun SharedDialogFrame(
                 // layout and outside another's.
                 SharedStatusMessage(message)
             }
-        },
-        confirmButton = {
-            if (confirmLabel != null && onConfirm != null) {
-                ForestTextAction(text = confirmLabel, enabled = confirmEnabled, onClick = onConfirm)
-            }
-        },
-        dismissButton = {
-            if (dismissLabel != null) {
-                ForestTextAction(text = dismissLabel, enabled = dismissEnabled, onClick = onDismiss)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    SurfaceRowMetrics.DIALOG_ACTION_SPACING_DP.dp, Alignment.End
+                )
+            ) {
+                if (dismissLabel != null) {
+                    ForestTextAction(text = dismissLabel, enabled = dismissEnabled, onClick = onDismiss)
+                }
+                if (confirmLabel != null && onConfirm != null) {
+                    ForestTextAction(text = confirmLabel, enabled = confirmEnabled, onClick = onConfirm)
+                }
             }
         }
-    )
+    }
 }

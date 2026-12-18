@@ -236,23 +236,39 @@ class AndroidVaultController(
     private var composeEditorView: com.fairuniversal.offlineotp.ui.vault.VaultViewHost? = null
     private var composeEditTarget: EntryActionTarget? = null
 
+    /**
+     * Activity-owned prompt slots, retired whenever this controller installs an overlay of its own.
+     *
+     * The desktop has one modal owner; Android grew two (the vault's editors here, the Activity's
+     * settings prompts) and nothing retired one when the other opened. The Activity wires this to
+     * its own shared navigation so both halves apply the same replacement rule.
+     */
+    internal var retireActivityPrompts: (() -> Unit)? = null
+
     /** Native window/identity effects only; shared navigation owns replacement and retention. */
     private val editorNavigation = VaultModalNavigation(object : VaultModalPort {
         override fun generation() = VaultSession.generation()
         override fun authorized() = encryptionKey != null && VaultSession.getKey() === encryptionKey
-        override fun dismiss(kind: VaultModalKind) {
-            when (kind) {
-                VaultModalKind.EDIT -> { composeEditorView?.clearEntryEditor(); composeEditTarget = null }
-                VaultModalKind.ACTIONS -> { activeQrDialog?.dismiss(); activeQrDialog = null }
-                VaultModalKind.DETAILS -> {
-                    activePasswordDialog?.dismiss(); activePasswordDialog = null
-                    activeEmailDialog?.dismiss(); activeEmailDialog = null
-                }
-                else -> Unit // These modal families have separate native owners on Android.
-            }
-        }
+        override fun dismiss(kind: VaultModalKind) = dismissModal(kind)
         override fun clearFeedback() = Unit
     })
+
+    /**
+     * Dismisses the families this controller owns. Shared navigation decides *when*; this is the
+     * native half, and the same entry point the Activity's modal owner calls so a settings prompt
+     * and a card editor can no longer be open at once.
+     */
+    internal fun dismissModal(kind: VaultModalKind) {
+        when (kind) {
+            VaultModalKind.EDIT -> { composeEditorView?.clearEntryEditor(); composeEditTarget = null }
+            VaultModalKind.ACTIONS -> { activeQrDialog?.dismiss(); activeQrDialog = null }
+            VaultModalKind.DETAILS -> {
+                activePasswordDialog?.dismiss(); activePasswordDialog = null
+                activeEmailDialog?.dismiss(); activeEmailDialog = null
+            }
+            else -> Unit // Families this controller does not own: the Activity's prompts.
+        }
+    }
 
     private fun navigateFromEditor(target: EntryActionTarget, kind: EntryEditKind, action: EntryEditorAction,
                                    show: (Entry) -> Unit) {
@@ -427,6 +443,7 @@ class AndroidVaultController(
             }
         )
         pending.host = view
+        retireActivityPrompts?.invoke()
         activePasswordDialog = view
         view.show()
         return true
@@ -451,6 +468,7 @@ class AndroidVaultController(
             }
         )
         pending.host = view
+        retireActivityPrompts?.invoke()
         activePasswordDialog = view
         view.show()
         return true
@@ -461,6 +479,7 @@ class AndroidVaultController(
         if (!entry.isEmail() || !composeRevealed(entry)) return false
         val initial = com.fairuniversal.offlineotp.ui.vault.EmailEditInput.fromEntry(entry)
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
+        retireActivityPrompts?.invoke()
         composeEditTarget = target
         view.showEmailEditor(
             initial = initial,
@@ -484,6 +503,7 @@ class AndroidVaultController(
         activeEmailDialog = null
         val initial = com.fairuniversal.offlineotp.ui.vault.EmailSettingsInput.fromEntry(entry)
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
+        retireActivityPrompts?.invoke()
         composeEditTarget = target
         val pending = object { var host: ComposeDialogHost? = null }
         val dialog = EmailSettingsComposeView(
@@ -499,6 +519,7 @@ class AndroidVaultController(
             }
         )
         pending.host = dialog
+        retireActivityPrompts?.invoke()
         activeEmailDialog = dialog
         dialog.show()
         return true
@@ -511,6 +532,7 @@ class AndroidVaultController(
         activeEmailDialog = null
         val initial = com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput.fromEntry(entry)
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
+        retireActivityPrompts?.invoke()
         composeEditTarget = target
         val pending = object { var host: ComposeDialogHost? = null }
         val dialog = EmailPasswordComposeView(
@@ -526,6 +548,7 @@ class AndroidVaultController(
             }
         )
         pending.host = dialog
+        retireActivityPrompts?.invoke()
         activeEmailDialog = dialog
         dialog.show()
         return true
@@ -573,6 +596,7 @@ class AndroidVaultController(
             }
         )
         pending.host = view
+        retireActivityPrompts?.invoke()
         activeEmailDialog = view
         view.show()
         return true
@@ -583,6 +607,7 @@ class AndroidVaultController(
         if (!composeRevealed(entry) || !com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.supportsAny(entry)) return false
         val initial = com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.fromAnyEntry(entry)
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
+        retireActivityPrompts?.invoke()
         composeEditTarget = target
         view.showPasswordEditor(
             initial = initial,
@@ -608,6 +633,7 @@ class AndroidVaultController(
         val view = composeEditorView ?: return false
         if (!composeRevealed(entry) || (entry.getType() !in com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.otpTypes && !entry.isNote() && !entry.isSshKey())) return false
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
+        retireActivityPrompts?.invoke()
         composeEditTarget = target
         val initial = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(entry)
         val canShowQr = entry.hasOtpUri()
@@ -690,6 +716,36 @@ class AndroidVaultController(
         }
     }
 
+    /**
+     * One card command from a frame that may already be stale.
+     *
+     * This is the piece of the vault screen Android does not share, and the reason is behavioural
+     * rather than accidental. `VaultPresenter` in `:ui-model` owns selection, the reveal set and the
+     * product tap defaults for the desktop and the iPhone; three of its decisions cannot express what
+     * this path must do:
+     *
+     *  * **Reveal is per entry and persisted.** `composeRevealed` reads an override map, then the
+     *    per-entry stored key (`persistComposeRevealKey`), then the entry type and the user's
+     *    tap-to-reveal setting, and each reveal carries its own hide task. The presenter keeps one
+     *    reveal set against a global clock with a single normalised timeout, which is the desktop's
+     *    model; adopting it here would drop stored per-entry visibility and the recovery path that
+     *    lets a user bring back an entry the retired privacy button concealed.
+     *  * **The remaining gate is not a phase check.** Non-reveal commands require the entry's details
+     *    to be visible *now*, and row-specific rules decide the rest: MOTP needs a PIN (`ENTER_PIN`),
+     *    email entries open a different editor, and Copy refuses an entry whose live token is not
+     *    copyable. Those are Android's card vocabulary, not a shared flow's phases.
+     *  * **The frame is untrusted.** Every command re-resolves the target and re-checks the session
+     *    generation inside `MutationLock` before touching the vault, because a queued frame can
+     *    outlive the session that produced it. A presenter hands back `VaultCardState` snapshots and
+     *    would have to carry that generation into every callback to be equivalent.
+     *
+     * What *is* shared here, and stays: `EntryActionTarget.resolve` (the identity rule),
+     * `EntryListPresentation`, `VaultFilter`, `VaultProjection`, `VaultAppearance`, the digits-only
+     * copy rule and `PortableTapMode.normalizeRevealTimeoutSeconds`. The delta left for row 1 is the
+     * reveal model above — either the presenter grows per-entry persisted reveal with the Android
+     * privacy-recovery path, or this path stays Android's. It is recorded here rather than left as an
+     * open "adopt VaultPresenter" task, because the task as written would lose behaviour.
+     */
     private fun dispatchFrameCommand(
         target: EntryActionTarget, generation: Long, command: AndroidCardCommand
     ): Boolean {
@@ -1758,6 +1814,7 @@ class AndroidVaultController(
                 confirmLabel = context.getString(R.string.button_ok),
                 onDismiss = closeHost
             )
+        retireActivityPrompts?.invoke()
             activeQrDialog = host
             host.show()
         } else {

@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.Activities
 
 import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
+import com.fairuniversal.offlineotp.ui.portable.VaultModalKind
 import com.fairuniversal.offlineotp.ui.AndroidArchiveExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedCardLayoutStrings
@@ -58,18 +59,77 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
     }
 
 
+    /**
+     * The native half of the shared modal policy: which slot a catalogue kind belongs to here.
+     *
+     * [com.fairuniversal.offlineotp.ui.portable.VaultModalNavigation] decides *when* a form is
+     * retired; this says *what* on Android carries it. The editor families belong to the vault
+     * controller, so they are forwarded to it instead of being dismissed twice.
+     */
+    internal fun MainActivity.dismissModal(kind: VaultModalKind) {
+        when (kind) {
+            VaultModalKind.AUTO_LOCK ->
+                dismissSlot({ autoLockPrompt }, { autoLockPrompt = it })
+            VaultModalKind.LAYOUT ->
+                dismissSlot({ cardDisplayPrompt }, { cardDisplayPrompt = it })
+            VaultModalKind.SEARCH ->
+                dismissSlot({ searchFieldsPrompt }, { searchFieldsPrompt = it })
+            VaultModalKind.APPEARANCE ->
+                dismissSlot({ appearancePrompt }, { appearancePrompt = it })
+            VaultModalKind.LANGUAGE ->
+                dismissSlot({ languagePrompt }, { languagePrompt = it })
+            VaultModalKind.STORAGE ->
+                dismissSlot({ storagePrompt }, { storagePrompt = it })
+            VaultModalKind.BACKUP ->
+                dismissSlot({ automaticBackupPrompt }, { automaticBackupPrompt = it })
+            // Workers and the hardware page are not ephemeral forms on either host: the desktop
+            // says the same, and transfer/hardware admission has its own owner.
+            VaultModalKind.TRANSFER,
+            VaultModalKind.HARDWARE -> Unit
+            else -> adapter?.dismissModal(kind)
+        }
+    }
+
+    /**
+     * The Activity's settings prompts, retired when the vault raises an overlay of its own.
+     *
+     * Transfer and teardown slots are deliberately not part of it: a pending export and a running
+     * password change are not ephemeral settings forms on either host, so neither is dropped just
+     * because an entry editor opened.
+     */
+    internal fun MainActivity.retireSettingsPrompts() {
+        dismissModal(VaultModalKind.AUTO_LOCK)
+        dismissModal(VaultModalKind.LAYOUT)
+        dismissModal(VaultModalKind.SEARCH)
+        dismissModal(VaultModalKind.APPEARANCE)
+        dismissModal(VaultModalKind.LANGUAGE)
+        dismissModal(VaultModalKind.STORAGE)
+        dismissModal(VaultModalKind.BACKUP)
+    }
+
+
+    /** Clears the slot before dismissing, so the host's own dismiss listener cannot re-clear it. */
+    private fun <T : ComposeDialogHost> MainActivity.dismissSlot(get: () -> T?, set: (T?) -> Unit) {
+        val host = get()
+        set(null)
+        host?.dismiss()
+    }
+
+
     internal fun MainActivity.openStorageLocationDialog() {
         if (VaultSession.getKey() == null || isFinishing()) return
-        showTrackedPrompt({ storagePrompt }, { storagePrompt = it }) { closeHost, _ ->
-            StorageLocationComposeView(
-            activity = this,
-            directory = getFilesDir().absolutePath,
-            filenames = listOf(Constants.FILENAME_ENCRYPTED_KEY, Constants.FILENAME_DATABASE,
-                Constants.FILENAME_DATABASE_BACKUP),
-            title = getString(R.string.settings_title_storage_location),
-            onDismiss = closeHost,
-            strings = AndroidStorageLocationStrings.of(this)
-            )
+        vaultModalNavigation.open(VaultModalKind.STORAGE) {
+            showTrackedPrompt({ storagePrompt }, { storagePrompt = it }) { closeHost, _ ->
+                StorageLocationComposeView(
+                activity = this,
+                directory = getFilesDir().absolutePath,
+                filenames = listOf(Constants.FILENAME_ENCRYPTED_KEY, Constants.FILENAME_DATABASE,
+                    Constants.FILENAME_DATABASE_BACKUP),
+                title = getString(R.string.settings_title_storage_location),
+                onDismiss = closeHost,
+                strings = AndroidStorageLocationStrings.of(this)
+                )
+            }
         }
     }
 
@@ -102,19 +162,21 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
 
     internal fun MainActivity.openCardDisplayDialog() {
         if (VaultSession.getKey() == null || isFinishing()) return
-        showTrackedPrompt({ cardDisplayPrompt }, { cardDisplayPrompt = it }) { closeHost, isOwned ->
-            CardDisplayComposeView(this,
-                flow = com.fairuniversal.offlineotp.ui.AndroidCardDisplaySettings.flow(this, settings!!,
-                    isAuthorized = {
-                        if (inactivityRelockExpired()) VaultSession.lock()
-                        isOwned() && !isFinishing()
-                    }),
-                onSaved = {
-                    recreateActivity = false
-                    closeHost()
-                    renderTokenTick()
-                    adapter?.notifyDataSetChanged()
-                }, onDismiss = closeHost, strings = AndroidSharedCardLayoutStrings.of(this))
+        vaultModalNavigation.open(VaultModalKind.LAYOUT) {
+            showTrackedPrompt({ cardDisplayPrompt }, { cardDisplayPrompt = it }) { closeHost, isOwned ->
+                CardDisplayComposeView(this,
+                    flow = com.fairuniversal.offlineotp.ui.AndroidCardDisplaySettings.flow(this, settings!!,
+                        isAuthorized = {
+                            if (inactivityRelockExpired()) VaultSession.lock()
+                            isOwned() && !isFinishing()
+                        }),
+                    onSaved = {
+                        recreateActivity = false
+                        closeHost()
+                        renderTokenTick()
+                        adapter?.notifyDataSetChanged()
+                    }, onDismiss = closeHost, strings = AndroidSharedCardLayoutStrings.of(this))
+            }
         }
     }
 
@@ -129,33 +191,37 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
 
     internal fun MainActivity.openSearchFieldsDialog() {
         if (VaultSession.getKey() == null || isFinishing()) return
-        showTrackedPrompt({ searchFieldsPrompt }, { searchFieldsPrompt = it }) { closeHost, isOwned ->
-            com.fairuniversal.offlineotp.ui.host.SearchFieldsComposeView(this,
-                flow = com.fairuniversal.offlineotp.ui.AndroidSearchFields.flow(this, settings!!) {
-                    isOwned() && !isFinishing()
-                },
-                onSaved = {
-                    closeHost()
-                    adapter?.clearFilter()
-                    setFilterString(currentFilterText())
-                },
-                onDismiss = closeHost)
+        vaultModalNavigation.open(VaultModalKind.SEARCH) {
+            showTrackedPrompt({ searchFieldsPrompt }, { searchFieldsPrompt = it }) { closeHost, isOwned ->
+                com.fairuniversal.offlineotp.ui.host.SearchFieldsComposeView(this,
+                    flow = com.fairuniversal.offlineotp.ui.AndroidSearchFields.flow(this, settings!!) {
+                        isOwned() && !isFinishing()
+                    },
+                    onSaved = {
+                        closeHost()
+                        adapter?.clearFilter()
+                        setFilterString(currentFilterText())
+                    },
+                    onDismiss = closeHost)
+            }
         }
     }
 
 
     internal fun MainActivity.openAutoLockDialog() {
         if (VaultSession.getKey() == null || isFinishing() || settings!!.getAuthMethod() == AuthMethod.NONE) return
-        showTrackedPrompt({ autoLockPrompt }, { autoLockPrompt = it }) { closeHost, isOwned ->
-            AutoLockComposeView(this,
-                flow = com.fairuniversal.offlineotp.ui.AndroidAutoLockSettings.flow(this, settings!!,
-                    isAuthorized = {
-                        if (inactivityRelockExpired()) VaultSession.lock()
-                        isOwned() && !isFinishing()
-                    },
-                    activateTimer = { restartInactivityTimer(); true }),
-                onSaved = closeHost, onDismiss = closeHost,
-                strings = AndroidAutoLockStrings.of(this))
+        vaultModalNavigation.open(VaultModalKind.AUTO_LOCK) {
+            showTrackedPrompt({ autoLockPrompt }, { autoLockPrompt = it }) { closeHost, isOwned ->
+                AutoLockComposeView(this,
+                    flow = com.fairuniversal.offlineotp.ui.AndroidAutoLockSettings.flow(this, settings!!,
+                        isAuthorized = {
+                            if (inactivityRelockExpired()) VaultSession.lock()
+                            isOwned() && !isFinishing()
+                        },
+                        activateTimer = { restartInactivityTimer(); true }),
+                    onSaved = closeHost, onDismiss = closeHost,
+                    strings = AndroidAutoLockStrings.of(this))
+            }
         }
     }
 
@@ -329,22 +395,24 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
     /** The appearance tools row: the shared appearance switch, over this host's stored choices. */
     internal fun MainActivity.openAppearanceDialog() {
         if (VaultSession.getKey() == null || isFinishing()) return
-        showTrackedPrompt({ appearancePrompt }, { appearancePrompt = it }) { closeHost, isOwned ->
-            com.fairuniversal.offlineotp.ui.host.AppearanceComposeView(this,
-                flow = com.fairuniversal.offlineotp.ui.AndroidAppearanceSettings.flow(this, settings!!) {
-                    if (inactivityRelockExpired()) VaultSession.lock()
-                    isOwned() && !isFinishing()
-                },
-                onSaved = { closeHost(); publishComposeVault() },
-                onDismiss = closeHost,
-                strings = com.fairuniversal.offlineotp.ui.vault.AppearanceStrings(
-                    title = getString(R.string.settings_title_theme),
-                    light = resources.getStringArray(R.array.settings_entries_theme)[0],
-                    dark = resources.getStringArray(R.array.settings_entries_theme)[1],
-                    black = resources.getStringArray(R.array.settings_entries_theme)[2],
-                    blackInSystemDark = getString(R.string.settings_desc_theme_black_auto),
-                    save = getString(R.string.button_ok),
-                    cancel = getString(R.string.button_cancel)))
+        vaultModalNavigation.open(VaultModalKind.APPEARANCE) {
+            showTrackedPrompt({ appearancePrompt }, { appearancePrompt = it }) { closeHost, isOwned ->
+                com.fairuniversal.offlineotp.ui.host.AppearanceComposeView(this,
+                    flow = com.fairuniversal.offlineotp.ui.AndroidAppearanceSettings.flow(this, settings!!) {
+                        if (inactivityRelockExpired()) VaultSession.lock()
+                        isOwned() && !isFinishing()
+                    },
+                    onSaved = { closeHost(); publishComposeVault() },
+                    onDismiss = closeHost,
+                    strings = com.fairuniversal.offlineotp.ui.vault.AppearanceStrings(
+                        title = getString(R.string.settings_title_theme),
+                        light = resources.getStringArray(R.array.settings_entries_theme)[0],
+                        dark = resources.getStringArray(R.array.settings_entries_theme)[1],
+                        black = resources.getStringArray(R.array.settings_entries_theme)[2],
+                        blackInSystemDark = getString(R.string.settings_desc_theme_black_auto),
+                        save = getString(R.string.button_ok),
+                        cancel = getString(R.string.button_cancel)))
+            }
         }
     }
 
@@ -353,19 +421,21 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
      * settings page's own language row does. */
     internal fun MainActivity.openLanguageDialog() {
         if (VaultSession.getKey() == null || isFinishing()) return
-        showTrackedPrompt({ languagePrompt }, { languagePrompt = it }) { closeHost, isOwned ->
-            com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView(this,
-                flow = com.fairuniversal.offlineotp.ui.AndroidChoiceSettings.flow(this, settings!!,
-                    com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.LANGUAGE,
-                    isAuthorized = {
-                        if (inactivityRelockExpired()) VaultSession.lock()
-                        isOwned() && !isFinishing()
-                    }),
-                onSaved = { recreateWindow ->
-                    closeHost()
-                    if (recreateWindow) recreate()
-                },
-                onDismiss = closeHost)
+        vaultModalNavigation.open(VaultModalKind.LANGUAGE) {
+            showTrackedPrompt({ languagePrompt }, { languagePrompt = it }) { closeHost, isOwned ->
+                com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView(this,
+                    flow = com.fairuniversal.offlineotp.ui.AndroidChoiceSettings.flow(this, settings!!,
+                        com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.LANGUAGE,
+                        isAuthorized = {
+                            if (inactivityRelockExpired()) VaultSession.lock()
+                            isOwned() && !isFinishing()
+                        }),
+                    onSaved = { recreateWindow ->
+                        closeHost()
+                        if (recreateWindow) recreate()
+                    },
+                    onDismiss = closeHost)
+            }
         }
     }
 
@@ -376,19 +446,21 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
         if (VaultSession.getKey() == null || isFinishing()) return
         val store = settings ?: return
         val inputKey = Any()
-        showTrackedPrompt({ automaticBackupPrompt }, { automaticBackupPrompt = it }) { closeHost, isOwned ->
-            com.fairuniversal.offlineotp.ui.host.AutomaticBackupComposeView(this,
-                initialFolder = if (store.isBackupLocationSet()) store.getBackupLocation().toString() else "",
-                surfaceForFolder = { folder ->
-                    com.fairuniversal.offlineotp.ui.AndroidAutomaticBackupSettings.surface(this, store, inputKey, folder,
-                        isAuthorized = {
-                            if (inactivityRelockExpired()) VaultSession.lock()
-                            isOwned() && !isFinishing() && VaultSession.getKey() != null
-                        },
-                        onChooseFolder = { requestAutomaticBackupFolder() },
-                        onRunNow = { runAutomaticBackupNow() },
-                        onDismiss = closeHost)
-                })
+        vaultModalNavigation.open(VaultModalKind.BACKUP) {
+            showTrackedPrompt({ automaticBackupPrompt }, { automaticBackupPrompt = it }) { closeHost, isOwned ->
+                com.fairuniversal.offlineotp.ui.host.AutomaticBackupComposeView(this,
+                    initialFolder = if (store.isBackupLocationSet()) store.getBackupLocation().toString() else "",
+                    surfaceForFolder = { folder ->
+                        com.fairuniversal.offlineotp.ui.AndroidAutomaticBackupSettings.surface(this, store, inputKey, folder,
+                            isAuthorized = {
+                                if (inactivityRelockExpired()) VaultSession.lock()
+                                isOwned() && !isFinishing() && VaultSession.getKey() != null
+                            },
+                            onChooseFolder = { requestAutomaticBackupFolder() },
+                            onRunNow = { runAutomaticBackupNow() },
+                            onDismiss = closeHost)
+                    })
+            }
         }
     }
 

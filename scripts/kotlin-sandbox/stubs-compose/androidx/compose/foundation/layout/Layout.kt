@@ -23,6 +23,10 @@ interface Arrangement {
         val SpaceEvenly: Horizontal = object : Horizontal {}
 
         fun spacedBy(space: Dp): HorizontalOrVertical = object : HorizontalOrVertical {}
+
+        /** The aligned overload the frame's action row uses: chips packed to one edge. */
+        fun spacedBy(space: Dp, alignment: Alignment.Horizontal): HorizontalOrVertical =
+            object : HorizontalOrVertical {}
     }
 }
 

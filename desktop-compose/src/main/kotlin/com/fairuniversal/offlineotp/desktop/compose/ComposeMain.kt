@@ -729,6 +729,14 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 VaultModalKind.TRANSFER, VaultModalKind.HARDWARE -> Unit // Native workers are not ephemeral form cleanup.
                 VaultModalKind.SEARCH -> showSearchFields = false
                 VaultModalKind.APPEARANCE -> { appearanceFlow?.close(); appearanceFlow = null }
+                VaultModalKind.STORAGE -> showStorageLocation = false
+                // The desktop reaches the language choice through the settings page's rows, not a
+                // vault modal, so there is no window of its own to retire here.
+                VaultModalKind.LANGUAGE -> Unit
+                VaultModalKind.BACKUP -> { automaticBackup.close(); showAutomaticBackup = false }
+                VaultModalKind.SETTINGS_FLOW -> {
+                    settingsDialog?.close(); settingsDialog = null; revision++
+                }
             }
         }
         override fun clearFeedback() { copyNotice = null; moveFailed = false }

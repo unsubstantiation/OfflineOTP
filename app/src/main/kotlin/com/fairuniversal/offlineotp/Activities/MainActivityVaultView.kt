@@ -82,6 +82,9 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
         deliverBackupFeedback()
         view.onOpenUriImport = { openUriImportDialog() }
         controller.attachComposeEditor(view)
+        // One modal owner per app: an editor the vault raises retires the Activity's prompts
+        // instead of leaving a settings dialog behind it, exactly as the desktop form does.
+        controller.retireActivityPrompts = { retireSettingsPrompts() }
         view.render(published.state, VaultActions(
             onImportUri = { openUriImportDialog() },
             onImportPasswords = { choosePasswordImport() },

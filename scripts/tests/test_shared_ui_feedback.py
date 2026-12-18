@@ -780,7 +780,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
         main = read_main_activity()
         self.assertIn("if (!feedbackForeground || !VaultSession.isCurrent(expectedGeneration)) return false", main)
         for prefix in ("email_export", "thunderbird_export", "sshboss_export", "password_export_csv"):
-            self.assertIn(f"completePendingExport(uri, bytes, generation, R.string.{prefix}_success, R.string.{prefix}_failed)", main)
+            # The staged payload and its generation travel as one shared take, not two fields.
+            self.assertIn("completePendingExport(uri, staged.bytes, staged.generation,", main)
+            self.assertIn(f"R.string.{prefix}_success, R.string.{prefix}_failed)", main)
             self.assertNotIn(f"Toast.makeText(this, if (saved) R.string.{prefix}_success", main)
         self.assertIn("showVaultFeedback(if (saved) successToast else failureToast, generation)", main)
         self.assertIn("showVaultFeedback(if (saved) R.string.password_export_success else R.string.password_export_failed, generation)", main)

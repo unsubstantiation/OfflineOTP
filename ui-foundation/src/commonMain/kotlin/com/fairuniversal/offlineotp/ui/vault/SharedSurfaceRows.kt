@@ -132,6 +132,22 @@ object SurfaceRowMetrics {
 
     /** Between a dialog body's own elements: a paragraph, then the field or row under it. */
     const val DIALOG_CONTENT_SPACING_DP = 8
+
+    /** Between the scrim and the card, and around the card's own content. */
+    const val DIALOG_INSET_DP = 24
+
+    /** The card's padding. Material's dialog uses the same 24 dp; the frame states it once. */
+    const val DIALOG_CARD_PADDING_DP = 20
+
+    /**
+     * The card's reading width. Material's dialog grew to whatever the window allowed, so the same
+     * warning wrapped on a phone and ran as one long line on a desktop; a shared card stops at a
+     * width a paragraph can be read at and lets the body scroll instead.
+     */
+    const val DIALOG_MAX_WIDTH_DP = 480
+
+    /** Between the two dialog actions, which are chips rather than Material buttons. */
+    const val DIALOG_ACTION_SPACING_DP = 8
 }
 
 /**

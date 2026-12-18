@@ -106,7 +106,8 @@ class SshBossSupportTest(unittest.TestCase):
             "SshBossCredentials.importBytes(",
             "SshBossCredentials.exportVault(",
             "dispose = { bytes.fill(0) }",
-            "sshBossExportPending?.fill(0)",
+            "sshBossExport.stage(bytes, generation)",
+            "sshBossExport.clear()",
             "isSaveEnabled = false",
         ):
             self.assertIn(token, main)
