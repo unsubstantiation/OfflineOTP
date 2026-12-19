@@ -6,6 +6,27 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Mouse support joins touch in the shared sources, and Android's auto-lock hears the wheel.**
+  Touch already ran through one shared stack; what a mouse lacked was the affordance touch gets
+  for free. `SharedPointerAffordances.kt` now owns it in `ui-foundation` commonMain —
+  `rememberForestHover()` plus `Modifier.forestHover(...)`: a `ForestPalette.selection` wash while
+  the pointer rests inside, `hoverable` tracking for the state, and `pointerHoverIcon(PointerIcon.Hand)`
+  so a desktop user can see what a touch user feels — and every shared click target applies it in
+  the same slot: `ForestTextAction` (the only button style, so every dialog action), the vault
+  tabs, the reorder arrows, the entry card (only when it actually clicks), the TOGGLE and ACTION
+  surface rows and the thumbnail-picker rows. A touch-only device never emits hover, so the same
+  code costs one remembered interaction source and changes nothing there. The other half was the
+  inactivity timer: a hovering pointer or scroll wheel reaches Android as a generic motion event
+  and never crosses `dispatchTouchEvent`, so `BaseActivity.onGenericMotionEvent` now rearms the
+  session timer the way the desktop AWT listener (`MOUSE_MOTION`/`MOUSE_WHEEL`) and the iOS event
+  window (`.touches`/`.presses`/`.scroll`) already did — previously a desktop-style user could
+  scroll the vault straight into the lock screen. Guard:
+  `test_shared_pointer_affordances.py` pins the single shared implementation (no platform may grow
+  its own `pointerHoverIcon`), the helper's registration in `run.sh`, the sandbox stubs that
+  compile it, and the three-host rearm parity. Not verified: a real Gradle or Xcode build — the
+  sandbox gates (`compile-ui.sh`, `compile-android-tests.sh`, `run.sh`, the 2257-test Python
+  suite) are what ran here.
+
 - **Fix: the iOS build on `master`.** `ios.yml` has been red since the 2026-12-14 merge of #272 and
   the reason is exactly three lines of Swift in `ios/App/Sources/ComposeVaultHost.swift`, all of them
   first compiled by that run because pull requests only get CodeQL: `.route(…) == .copyFirst` twice

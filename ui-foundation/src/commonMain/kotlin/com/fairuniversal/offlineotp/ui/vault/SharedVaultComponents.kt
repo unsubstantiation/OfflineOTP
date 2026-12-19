@@ -104,9 +104,11 @@ fun SharedVaultSearchField(
 @Composable
 fun SharedVaultTab(label: String, selected: Boolean, onClick: () -> Unit) {
     val color = if (selected) ForestPalette.accent else ForestPalette.textSecondary
+    val hover = rememberForestHover()
     Column(
         modifier = Modifier
             .clip(ForestShape.chip)
+            .forestHover(hover)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -206,12 +208,14 @@ fun SharedVaultReorderColumn(
 
 @Composable
 private fun SharedReorderArrow(glyph: String, enabled: Boolean, description: String, onClick: () -> Unit) {
+    val hover = rememberForestHover()
     Text(
         text = glyph,
         style = ForestType.label,
         color = if (enabled) ForestPalette.textSecondary else ForestPalette.textHint,
         modifier = Modifier
             .clip(ForestShape.chip)
+            .forestHover(hover, enabled = enabled)
             .clickable(enabled = enabled) { onClick() }
             .semantics { contentDescription = description }
             .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -284,6 +288,7 @@ fun SharedVaultEntryCard(
 ) {
     val shape = ForestShape.card
     val textModifier = if (scrollLabels) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier
+    val hover = rememberForestHover()
     val clickMod = when {
         interactionModifier != null -> interactionModifier
         onClick != null && onDoubleClick != null -> Modifier.combinedClickable(
@@ -299,6 +304,7 @@ fun SharedVaultEntryCard(
             .padding(vertical = outerVerticalPaddingDp.dp)
             .clip(shape)
             .background(if (revealed) ForestPalette.surfaceElevated else ForestPalette.surface)
+            .forestHover(hover, enabled = clickMod !== Modifier)
             .border(1.dp, ForestPalette.divider, shape)
             .let { base -> if (clickMod === Modifier) base else base.then(clickMod) }
             .padding(horizontal = 14.dp, vertical = verticalPaddingDp.dp)

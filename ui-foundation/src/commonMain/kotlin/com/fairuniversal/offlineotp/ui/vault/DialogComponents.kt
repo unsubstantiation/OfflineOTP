@@ -38,6 +38,7 @@ fun ForestTextAction(
     contentDescription: String? = null,
     style: TextStyle = ForestType.label
 ) {
+    val hover = rememberForestHover()
     Text(
         text = text,
         style = style,
@@ -45,6 +46,7 @@ fun ForestTextAction(
         maxLines = 1,
         modifier = Modifier
             .clip(ForestShape.chip)
+            .forestHover(hover, enabled = enabled)
             .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .then(if (contentDescription == null) Modifier else Modifier.semantics {

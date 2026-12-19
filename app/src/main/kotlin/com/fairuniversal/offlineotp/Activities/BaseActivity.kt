@@ -137,6 +137,16 @@ abstract class BaseActivity : ThemedActivity() {
         rearmSessionInactivityTimer()
     }
 
+    /**
+     * A hovering pointer or scroll wheel reaches the activity as a generic motion event and never
+     * through [dispatchTouchEvent], so a desktop-style user could scroll the vault and be locked
+     * out mid-gesture. Rearm here the way the desktop AWT listener and the iOS event window do.
+     */
+    public override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        rearmSessionInactivityTimer()
+        return super.onGenericMotionEvent(event)
+    }
+
     public override fun onResume() {
         super.onResume()
         // Coming back from the background re-arms screenshot blocking; the pause below may have

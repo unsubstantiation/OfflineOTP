@@ -258,6 +258,7 @@ fun SharedSurfaceRow(
     onAction: (String) -> Unit = {}
 ) {
     val active = enabled && row.enabled
+    val hover = rememberForestHover()
     when (row.kind) {
         SurfaceRowKind.INFO -> Column(
             modifier = Modifier.fillMaxWidth().padding(vertical = SurfaceRowMetrics.INFO_VERTICAL_PADDING_DP.dp)
@@ -272,7 +273,8 @@ fun SharedSurfaceRow(
         }
 
         SurfaceRowKind.TOGGLE -> Row(
-            modifier = Modifier.fillMaxWidth().clickable(active) { if (active) onAction(row.key) },
+            modifier = Modifier.fillMaxWidth().forestHover(hover, enabled = active)
+                .clickable(active) { if (active) onAction(row.key) },
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -299,7 +301,8 @@ fun SharedSurfaceRow(
             ForestTextAction(text = row.title, enabled = active, onClick = { if (active) onAction(row.key) })
         } else {
             Row(
-                modifier = Modifier.fillMaxWidth().clickable(active) { if (active) onAction(row.key) }
+                modifier = Modifier.fillMaxWidth().forestHover(hover, enabled = active)
+                    .clickable(active) { if (active) onAction(row.key) }
                     .padding(vertical = SurfaceRowMetrics.ROW_VERTICAL_PADDING_DP.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween

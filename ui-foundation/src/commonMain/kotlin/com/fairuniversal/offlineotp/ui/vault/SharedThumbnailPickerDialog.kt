@@ -69,9 +69,11 @@ fun SharedThumbnailPickerContent(
         // Explicit height avoids nesting an unbounded scrollable inside AlertDialog content.
         LazyColumn(modifier = Modifier.height(240.dp)) {
             items(filtered, key = { it }) { name ->
+                val hover = rememberForestHover()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .forestHover(hover, enabled = enabled)
                         .clickable(enabled = enabled) { onSelect(name) }
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
