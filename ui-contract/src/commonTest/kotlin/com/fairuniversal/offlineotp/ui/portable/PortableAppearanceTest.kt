@@ -29,21 +29,11 @@ class PortableAppearanceTest {
         assertNull(PortableAppearance.theme(""))
     }
 
-    @Test fun theRowsEnableThemselvesFromTheSameModeThePageReports() {
-        // Terminal: the phone enables exactly the theme rows its mode allows, so the desktop's theme-mode
-        // row cannot disagree with the theme row beside it.
-        assertTrue(ChoiceSettingsKind.THEME_MODE.enabled(automaticThemeSupported = true,
-            themeMode = PortableAppearance.AUTO))
-        assertTrue(ChoiceSettingsKind.BLACK_AUTO.enabled(true, PortableAppearance.AUTO))
-        assertEquals(false, ChoiceSettingsKind.THEME.enabled(true, PortableAppearance.AUTO))
-        assertTrue(ChoiceSettingsKind.THEME.enabled(true, PortableAppearance.MANUAL))
-        assertEquals(false, ChoiceSettingsKind.BLACK_AUTO.enabled(true, PortableAppearance.MANUAL))
-        // Without an automatic theme the mode row and the OS choice are gone, the theme row stays.
-        assertEquals(false, ChoiceSettingsKind.THEME_MODE.enabled(false, PortableAppearance.AUTO))
-        assertTrue(ChoiceSettingsKind.THEME.enabled(false, PortableAppearance.AUTO))
-        // The vocabulary the rows offer is the vocabulary `value`/`theme` answer with.
-        assertEquals(listOf("light", "dark", "black"), ChoiceSettingsKind.THEME.values)
-        assertEquals(listOf("auto", "manual"), ChoiceSettingsKind.THEME_MODE.values)
+    @Test fun theAppearanceRowIsTheOnlyThemeControl() {
+        // The one appearance switch is the page's only theme control; the stored vocabulary is the
+        // shared `ui_theme`/`ui_theme_black_auto` pair, and the renderer's rule reads it the same way.
+        assertEquals(listOf("light", "dark", "black"), PortableAppearance.themes)
+        assertEquals(listOf("auto", "manual"), PortableAppearance.modes)
     }
 
     @Test fun aPortableVaultAnswersThePageWithItsRealState() {
@@ -55,25 +45,19 @@ class PortableAppearanceTest {
             cardLayout = "STANDARD",
             searchFieldsLabel = "issuer,label"
         )
-        // A portable vault is password-authenticated and password-encrypted by construction, and renders
-        // its own theme, so the automatic choice always exists.
+        // A portable vault is password-authenticated and password-encrypted by construction.
         assertTrue(state.authenticationRequired)
         assertTrue(state.passwordEncryption)
         assertTrue(state.passwordAuthentication)
-        assertTrue(state.automaticThemeSupported)
-        assertEquals(PortableAppearance.MANUAL, state.themeMode)
         assertTrue(state.specialFeaturesEnabled)
         assertEquals("5 minutes", state.autoLockLabel)
         assertEquals(23, state.revealTimeoutSeconds)
         assertEquals("STANDARD", state.cardLayout)
         assertEquals("issuer,label", state.searchFieldsLabel)
-        assertEquals(SettingsCapability.settingsPage(), state.capabilities)
-        // Nothing is invented for the row a portable vault cannot answer.
+        assertEquals(PortableAppearance.DARK, state.appearanceValue)
+        // Nothing is invented for the rows a portable vault cannot answer.
         assertEquals(false, state.biometricEnabled)
-        assertEquals("", state.appearanceValue)
-        assertEquals(PortableAppearance.AUTO, PortableVaultOverview.snapshot(
-            appearance = PortableAppearance.SYSTEM, specialFeaturesEnabled = false, autoLockLabel = "Never",
-            revealTimeoutSeconds = 0, cardLayout = "STANDARD", searchFieldsLabel = "").themeMode)
+        assertEquals(0, state.entryCount)
     }
 
     @Test fun thePageDrawsTheSameRowsForTheSameFacts() {
@@ -82,19 +66,11 @@ class PortableAppearanceTest {
             PortableVaultOverview.snapshot(PortableAppearance.SYSTEM, false, "Never", 0, "STANDARD", ""),
             "en"
         ) { words.add(it); "word:" + it.name }
-        // The settings page asks for every word its own capabilities carry; the four this build cannot
-        // answer (no change-password row, no issuer, no about, no appearance row) and the quick-unlock row
-        // (this vault has no enrolment) are the only words it must not ask for.
-        assertEquals(
-            SettingsOverviewWord.entries.toSet() - setOf(SettingsOverviewWord.CHANGE_PASSWORD,
-                SettingsOverviewWord.HIDE_ISSUER, SettingsOverviewWord.ABOUT,
-                SettingsOverviewWord.APPEARANCE, SettingsOverviewWord.BIOMETRIC),
-            words)
+        // The page asks for every word once; every row is drawn on every build.
+        assertEquals(SettingsOverviewWord.entries.toSet(), words)
         val keys = groups.flatMap { it.items }.map { it.key }
-        // The page's own row list decides what is drawn; a capability a portable build lacks removes a row.
         val page = VaultPageBody.SETTINGS
-        val displayedOrder = page.sections.flatMap { section -> page.rows().filter { it.section == section } }
-        assertEquals(displayedOrder.map { it.key }.filter { it in keys }, keys)
+        assertEquals(page.rows().map { it.key }, keys)
         assertEquals("word:AUTO_LOCK", groups.flatMap { it.items }.first { it.key == "autoLock" }.label)
     }
 }

@@ -173,5 +173,7 @@ internal fun MainActivity.openVaultRoute(route: com.fairuniversal.offlineotp.ui.
         com.fairuniversal.offlineotp.ui.portable.VaultRoute.SETTINGS -> SettingsActivity::class.java to Constants.INTENT_MAIN_SETTINGS
         com.fairuniversal.offlineotp.ui.portable.VaultRoute.BACKUPS -> BackupActivity::class.java to Constants.INTENT_MAIN_BACKUP
     }
-    startActivityForResult(Intent(this, destination), request)
+    val launch = Intent(this, destination)
+    adapter?.let { launch.putExtra(Constants.EXTRA_VAULT_ENTRY_COUNT, it.totalEntryCount()) }
+    startActivityForResult(launch, request)
 }

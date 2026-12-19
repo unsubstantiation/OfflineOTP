@@ -30,8 +30,8 @@ class VaultPreferenceSurfaces {
 
     /** The appearance pair is validated whole; anything outside the vocabulary is refused. */
     fun appearanceChanges(draft: Map<String, String>): Map<String, String>? {
-        val theme = (draft["theme"] ?: "system").trim().lowercase()
-        if (theme !in setOf("system", "light", "dark", "black")) return null
+        val theme = (draft["theme"] ?: PortableAppearance.SYSTEM).trim().lowercase()
+        if (theme !in setOf(PortableAppearance.SYSTEM, *PortableAppearance.themes.toTypedArray())) return null
         val blackAuto = draft["blackInAuto"] ?: "false"
         if (blackAuto !in setOf("true", "false")) return null
         return mapOf("theme" to theme, "blackInAuto" to (theme == "system" && blackAuto == "true").toString())

@@ -28,7 +28,7 @@ class VaultSettingsSurfaces {
 
     fun settings(state: VaultSettingsSnapshot): PortableSurfaceState {
         val text = strings
-        val quick = if (state.biometricAvailable) listOf(PortableRow("biometric",
+        val quick = if (state.biometricAvailable) listOf(PortableRow("biometricUnlock",
             if (state.biometricEnabled) text.disableQuickUnlock else text.enableQuickUnlock,
             detail = text.quickUnlockDetail(state.biometricTitle))) else emptyList()
         val timeout = text.timeout(state.inactivitySeconds)

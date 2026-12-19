@@ -1451,6 +1451,12 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             // whose state cannot be answered (quick unlock never enrolled here) is absent by state,
             // not by a second row list.
             val route = page.route
+            val quickUnlockEnrolled = remember(vault.generation) {
+                runCatching {
+                    com.fairuniversal.offlineotp.desktop.storage.DesktopHardwareUnlockStore(
+                        java.io.File(location.dataDirectory)).readEnvelope()?.let { it.fill(0); true } ?: false
+                }.getOrDefault(false)
+            }
             val groups = when (page) {
                 VaultSecondaryPage.SETTINGS ->
                     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(
@@ -1460,7 +1466,10 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                             autoLockLabel = pageWords.timeout(controller.savedInactivityLockSeconds().toLong()),
                             revealTimeoutSeconds = controller.savedTapToRevealTimeoutSeconds(),
                             cardLayout = controller.savedCardLayout().name,
-                            searchFieldsLabel = controller.savedSearchIncludes().joinToString { it.name.lowercase(java.util.Locale.ROOT) }
+                            searchFieldsLabel = controller.savedSearchIncludes().joinToString { it.name.lowercase(java.util.Locale.ROOT) },
+                            biometricEnabled = quickUnlockEnrolled,
+                            entryCount = vault.size(),
+                            entryFolderPath = location.dataDirectory
                         ),
                         DesktopStrings.locale
                     ) { word -> desktopSettingsWord(word, pageWords) }
@@ -1469,11 +1478,14 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                         com.fairuniversal.offlineotp.ui.portable.BackupOverviewSnapshot(
                             ready = true,
                             exportEnabled = vaultActions.onExportEncrypted != null,
-                            restoreEnabled = vaultActions.onRestoreEncrypted != null,
-                            handedOffActions = com.fairuniversal.offlineotp.ui.vault.VaultTool.available(vaultActions).map { it.name }.toSet()
+                            restoreEnabled = vaultActions.onRestoreEncrypted != null
                         ),
                         DesktopStrings.locale
-                    ) { key -> com.fairuniversal.offlineotp.ui.vault.VaultTool.valueOf(key).label(effectiveStrings) }
+                    ) { key ->
+                        com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue.toolKey(key)
+                            ?.let { tool -> com.fairuniversal.offlineotp.ui.vault.VaultTool.valueOf(tool).label(effectiveStrings) }
+                            ?: key
+                    }
             }
             com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation(
                 body = page.body,
@@ -2283,9 +2295,6 @@ private fun desktopSettingsWord(
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.SCREEN_PRIVACY -> words.screenPrivacy
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.INPUT_PROTECTION -> words.inputProtection
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.TAP_TO_REVEAL_TIMEOUT -> words.tapToRevealTimeout
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.THEME_MODE -> words.themeMode
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.THEME_BLACK_AUTO -> words.themeBlackAuto
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.THEME -> words.theme
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.VAULT_BEHAVIOR -> words.vaultBehavior
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.TAP_SINGLE -> words.tapSingle
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.TAP_DOUBLE -> words.tapDouble
@@ -2298,7 +2307,7 @@ private fun desktopSettingsWord(
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BACKUP_LOCATION -> words.backupLocation
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.SPECIAL_FEATURES -> words.specialFeatures
     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.CLEAR_KEYSTORE -> words.clearKeystore
-    else -> ""
+    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.INFO -> words.entries
 }
 
 /** Dispatch for the lowercase keys the shared settings projection emits. */

@@ -49,12 +49,11 @@ class PortableContractVocabularyTest {
         assertTrue(VaultSurfaceKeys.IMPORTS.isNotEmpty())
     }
 
-    @Test fun everyPageRowIsShownByAtLeastOneBuild() {
+    @Test fun everyPageRowIsDrawnOnEveryBuild() {
         SurfacePage.values().forEach { page ->
             val rows = VaultSurfaceCatalogue.rows(page)
             assertTrue(rows.isNotEmpty(), "$page has no rows")
             rows.forEach { row ->
-                assertTrue(row.hosts.isNotEmpty(), "${row.key} is shown by no build")
                 assertEquals(page, row.page)
                 assertTrue(row.key.isNotEmpty())
                 assertTrue(row.section.isNotEmpty())
@@ -82,18 +81,11 @@ class PortableContractVocabularyTest {
         }
     }
 
-    @Test fun theHostsOfAPageTogetherKeepEveryRowOfThatPage() {
+    @Test fun everyPageKeepsExactlyItsDeclaredRows() {
         SurfacePage.values().forEach { page ->
-            val all = VaultSurfaceCatalogue.rows(page)
-            val perHost = SurfaceHost.values().flatMap { host -> VaultSurfaceCatalogue.rows(page, host) }
-            assertEquals(all.toSet(), perHost.toSet(), "$page loses a row when filtered by host")
-            SurfaceHost.values().forEach { host ->
-                assertTrue(
-                    VaultSurfaceCatalogue.keys(page, host) ==
-                        VaultSurfaceCatalogue.rows(page, host).map { it.key },
-                    "$page's $host keys are not that host's rows in order"
-                )
-            }
+            val rows = VaultSurfaceCatalogue.rows(page)
+            assertEquals(rows.map { it.key }, VaultSurfaceCatalogue.keys(page),
+                "$page's keys are not its rows in order")
         }
     }
 
@@ -101,10 +93,23 @@ class PortableContractVocabularyTest {
         SurfacePage.values().forEach { page ->
             VaultSurfaceCatalogue.rows(page).forEach { row ->
                 assertEquals(row.section, VaultSurfaceCatalogue.section(page, row.key))
-                assertEquals(row.hosts, VaultSurfaceCatalogue.hosts(page, row.key))
             }
             assertNull(VaultSurfaceCatalogue.section(page, "noSuchRow"))
-            assertNull(VaultSurfaceCatalogue.hosts(page, "noSuchRow"))
+        }
+    }
+
+    @Test fun theTwoVocabulariesNameTheSameFeatures() {
+        // One feature, one order, two vocabularies: the pages' rows and the tools bar's rows pair
+        // through FEATURES, and every pair names a row that exists.
+        VaultSurfaceCatalogue.FEATURES.forEach { (tool, page) ->
+            assertTrue(VaultSurfaceCatalogue.rows(SurfacePage.TOOLS).any { it.key == tool },
+                "$tool is not on the tools list")
+            assertTrue(
+                VaultSurfaceCatalogue.rows(SurfacePage.SETTINGS).any { it.key == page } ||
+                    VaultSurfaceCatalogue.rows(SurfacePage.BACKUPS).any { it.key == page },
+                "$page is not on a page")
+            assertEquals(tool, VaultSurfaceCatalogue.toolKey(page))
+            assertEquals(page, VaultSurfaceCatalogue.pageKey(tool))
         }
     }
 

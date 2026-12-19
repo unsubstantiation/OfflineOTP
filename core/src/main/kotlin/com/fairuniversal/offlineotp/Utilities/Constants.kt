@@ -92,6 +92,8 @@ object Constants {
     // Shared-tools host handoff: action identifiers only, never secret data or authority.
     const val EXTRA_VAULT_TOOL_ACTION = "vault_tool_action"
     const val EXTRA_VAULT_TOOL_GENERATION = "vault_tool_generation"
+    /** How many entries the vault held when the settings page was opened; display information only. */
+    const val EXTRA_VAULT_ENTRY_COUNT = "vault_entry_count"
     /** Starts the hardware page on one of its own commands (enroll, remove, copy). */
     const val EXTRA_HARDWARE_PAGE_ACTION = "hardware_page_action"
 
@@ -106,9 +108,9 @@ object Constants {
     const val EXTRA_BACKUP_PENDING_REPLACE = "backup_pending_replace"
 
     /**
-     * A row of the backups page whose flow lives in the vault screen (`VaultTool` name). The page
-     * finishes with this key instead of implementing the flow, and the vault screen answers it
-     * exactly as it answers the same tools-bar entry.
+     * A row of the backups page whose flow lives in the vault screen (the page's own key). The
+     * page finishes with this key instead of implementing the flow, and the vault screen answers it
+     * exactly as it answers the tools-bar entry the row maps to.
      */
     const val EXTRA_BACKUP_PAGE_TOOL = "backup_page_tool"
 
@@ -117,6 +119,10 @@ object Constants {
 
     const val EXTRA_SETTINGS_ENCRYPTION_CHANGED = "encryption_changed"
     const val EXTRA_SETTINGS_ENCRYPTION_KEY = "encryption_key"
+    /** The settings page's About row asks the vault screen to open its About overlay. */
+    const val EXTRA_SETTINGS_OPEN_ABOUT = "settings_open_about"
+    /** The settings page's password-change row asks the vault screen to open its rekey dialog. */
+    const val EXTRA_SETTINGS_OPEN_PASSWORD_CHANGE = "settings_open_password_change"
 
     // Encryption algorithms and definitions
     internal const val ALGORITHM_SYMMETRIC = "AES/GCM/NoPadding"

@@ -6,9 +6,6 @@ import com.fairuniversal.offlineotp.domain.AutomaticBackupRetention
 enum class ChoiceSettingsKind(val title: String, val values: List<String>, val introduction: String = "") {
     LANGUAGE("Language", listOf("system", "ast", "in", "ca", "de", "en", "es", "eu", "fr", "gl", "it", "hu",
         "nl", "pl", "pt_BR", "sk", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "ja", "zh_CN", "zh_TW")),
-    THEME_MODE("Theme mode", PortableAppearance.modes),
-    THEME("Theme", PortableAppearance.themes),
-    BLACK_AUTO(ChoiceSettingsDefaults.BLACK_AUTO_TITLE, listOf("false", "true")),
     SINGLE_TAP("Single tap", listOf("NOTHING", "REVEAL", "COPY", "COPY_BACKGROUND", "SEND_KEYSTROKES")),
     DOUBLE_TAP("Double tap", SINGLE_TAP.values),
     SPECIAL_FEATURES("Special features", listOf("false", "true"), ChoiceSettingsDefaults.SPECIAL_FEATURES_INTRODUCTION),
@@ -16,19 +13,14 @@ enum class ChoiceSettingsKind(val title: String, val values: List<String>, val i
     BACKUP_RETENTION(ChoiceSettingsDefaults.BACKUP_RETENTION_TITLE, AutomaticBackupRetention.KEEP_CHOICES.map { it.toString() },
         ChoiceSettingsDefaults.BACKUP_RETENTION_INTRODUCTION);
 
-    val recreatesWindow: Boolean get() = this in setOf(LANGUAGE, THEME_MODE, THEME, BLACK_AUTO)
-    fun enabled(automaticThemeSupported: Boolean, themeMode: String): Boolean = when (this) {
-        THEME_MODE -> automaticThemeSupported
-        BLACK_AUTO -> automaticThemeSupported && themeMode == PortableAppearance.AUTO
-        THEME -> !automaticThemeSupported || themeMode != PortableAppearance.AUTO
-        else -> true
-    }
+    /** Only the language choice requires a host recreation. */
+    val recreatesWindow: Boolean get() = this == LANGUAGE
     fun optionEnabled(value: String, automaticBackupReady: Boolean): Boolean =
         value in values && (this != AUTO_BACKUP_MODE || value == "off" || automaticBackupReady)
 
     companion object {
         fun fromRoute(route: String): ChoiceSettingsKind? = when (route) {
-            "language" -> LANGUAGE; "themeMode" -> THEME_MODE; "theme" -> THEME; "blackAuto" -> BLACK_AUTO
+            "language" -> LANGUAGE
             "singleTap" -> SINGLE_TAP; "doubleTap" -> DOUBLE_TAP; "backupRetention" -> BACKUP_RETENTION
             "autoBackupMode" -> AUTO_BACKUP_MODE
             "specialFeatures" -> SPECIAL_FEATURES

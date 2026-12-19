@@ -2316,7 +2316,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "toggleEmailSecrets":
             emailSecretsVisible.toggle()
             return nil
-        case "biometric":
+        case "biometricUnlock":
             if store.biometricUnlockEnabled { store.disableBiometricUnlock(); closeSurface() }
             else { openSurface("biometricEnable") }
             return nil

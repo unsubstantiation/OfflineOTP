@@ -22,8 +22,6 @@ import com.fairuniversal.offlineotp.Utilities.PolicyChecklist
 import com.fairuniversal.offlineotp.Utilities.applyPolicyChecklist
 import com.fairuniversal.offlineotp.Utilities.applyAutoBackupMode
 import com.fairuniversal.offlineotp.Utilities.applyBackupRetention
-import com.fairuniversal.offlineotp.Utilities.applyAppearanceValue
-import com.fairuniversal.offlineotp.Utilities.AppearancePreference
 import com.fairuniversal.offlineotp.Tasks.AuthenticationError
 import com.fairuniversal.offlineotp.Tasks.AuthenticationOutcome
 import com.fairuniversal.offlineotp.Tasks.AuthenticationTask
@@ -99,6 +97,8 @@ import com.fairuniversal.offlineotp.Utilities.SessionRejection
 import com.fairuniversal.offlineotp.Utilities.SessionState
 import com.fairuniversal.offlineotp.Utilities.ValidatedOtp
 import com.fairuniversal.offlineotp.Utilities.VaultSession
+import com.fairuniversal.offlineotp.Utilities.applyPortableAppearance
+import com.fairuniversal.offlineotp.Utilities.getPortableAppearanceBlackAuto
 import com.fairuniversal.offlineotp.Utilities.ScreenTimerController
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.AndroidPreferencesPort
@@ -4292,36 +4292,38 @@ fun main() {
         expect(fixture.store.getAll() == untouched, { "a non-consenting upgrade must not write preferences" })
     }
 
-    check("theme and locale selection follow the stored mode, the night configuration and the defaults") {
+    check("theme selection follows the stored portable appearance pair, the night configuration and the defaults") {
         val fixture = SettingsFixture()
         val settings = fixture.settings
 
-        expect(settings.getTheme() == R.style.AppTheme_NoActionBar, { "the default theme must be light" })
-        fixture.seed(R.string.settings_key_theme, "dark")
+        expect(settings.getTheme() == R.style.AppTheme_NoActionBar, { "the default appearance must follow the OS (light in this harness)" })
+        fixture.store.edit().putString(PreferencesExport.UI_THEME, "dark").commit()
         expect(settings.getTheme() == R.style.AppTheme_Dark_NoActionBar, { "the dark theme" })
-        fixture.seed(R.string.settings_key_theme, "black")
+        fixture.store.edit().putString(PreferencesExport.UI_THEME, "black").commit()
         expect(settings.getTheme() == R.style.AppTheme_Black_NoActionBar, { "the black theme" })
-        fixture.seed(R.string.settings_key_theme, "green")
+        fixture.store.edit().putString(PreferencesExport.UI_THEME, "purple").commit()
         expect(settings.getTheme() == R.style.AppTheme_NoActionBar,
-                { "an unknown theme name must keep the initial light theme" })
+                { "an unknown stored value must fall back to following the OS" })
 
-        // "auto" (the XML default) needs API 29+ and reads the night mode from the configuration.
+        // Follow-the-OS (`system`) needs API 29+ and reads the night mode from the configuration.
         val previousSdk = Build.VERSION.SDK_INT
         try {
+            fixture.store.edit().putString(PreferencesExport.UI_THEME, "system").commit()
+            fixture.store.edit().putBoolean(PreferencesExport.UI_THEME_BLACK_AUTO, false).commit()
             Build.VERSION.SDK_INT = Build.VERSION_CODES.Q - 1
             expect(settings.getTheme() == R.style.AppTheme_NoActionBar,
-                    { "below API 29 the stored theme name decides" })
+                    { "below API 29 the stored system theme follows the light default" })
 
             Build.VERSION.SDK_INT = Build.VERSION_CODES.Q
             fixture.context.config.uiMode = Configuration.UI_MODE_NIGHT_YES
             expect(settings.getTheme() == R.style.AppTheme_Dark_NoActionBar,
-                    { "night mode with the auto setting must use the dark theme" })
-            fixture.seed(R.string.settings_key_theme_black_auto, true)
+                    { "night mode following the OS must use the dark theme" })
+            fixture.store.edit().putBoolean(PreferencesExport.UI_THEME_BLACK_AUTO, true).commit()
             expect(settings.getTheme() == R.style.AppTheme_Black_NoActionBar,
-                    { "the black-auto preference must select the black theme" })
+                    { "the black-in-auto flag must select the black theme in night mode" })
             fixture.context.config.uiMode = Configuration.UI_MODE_NIGHT_NO
             expect(settings.getTheme() == R.style.AppTheme_NoActionBar,
-                    { "light night mode with the auto setting must use the light theme" })
+                    { "a non-night configuration following the OS must use the light theme" })
             fixture.context.config.uiMode = Configuration.UI_MODE_NIGHT_UNDEFINED
             expect(settings.getTheme() == R.style.AppTheme_NoActionBar,
                     { "an undefined night mode must fall back to the light theme" })
@@ -4329,6 +4331,27 @@ fun main() {
             Build.VERSION.SDK_INT = previousSdk
             fixture.context.config.uiMode = Configuration.UI_MODE_NIGHT_UNDEFINED
         }
+
+        // One-shot migration from the retired pref_theme_* keys: manual + named theme derives
+        // the portable pair, the retired keys are removed, and a stored portable value wins.
+        val migrated = SettingsFixture()
+        migrated.seed(R.string.settings_key_theme_mode, "manual")
+        migrated.seed(R.string.settings_key_theme, "black")
+        expect(migrated.settings.getTheme() == R.style.AppTheme_Black_NoActionBar,
+                { "a vault from before the appearance switch must migrate its stored theme" })
+        expect(migrated.store.getString(PreferencesExport.UI_THEME, "") == "black",
+                { "migration must write the portable key" })
+        expect(migrated.store.getString(settingsKey(R.string.settings_key_theme_mode), null) == null &&
+                migrated.store.getString(settingsKey(R.string.settings_key_theme), null) == null,
+                { "migration must remove the retired keys" })
+
+        val autoMigrated = SettingsFixture()
+        autoMigrated.seed(R.string.settings_key_theme_mode, "auto")
+        autoMigrated.seed(R.string.settings_key_theme_black_auto, true)
+        expect(autoMigrated.settings.getPortableAppearanceBlackAuto(autoMigrated.context),
+                { "automatic mode must carry the black-in-auto flag forward" })
+        expect(autoMigrated.store.getString(PreferencesExport.UI_THEME, "") == "system",
+                { "automatic mode must derive the system appearance" })
     }
 
     check("settings never re-enable the platform backup service, whatever the stored value says") {
@@ -8342,9 +8365,8 @@ fun main() {
         field("backupOverview").set(activity, frameView)
         val publish = type.getDeclaredMethod("publishBackupOverview").apply { isAccessible = true }
         val dispatch = type.getDeclaredMethod("dispatchBackupOverviewAction", String::class.java).apply { isAccessible = true }
-        val handedOff = com.fairuniversal.offlineotp.ui.vault.VaultTool.values()
-            .map { it.name }
-            .filter { it !in setOf("EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED", "BACKUPS") }
+        val handedOff = com.fairuniversal.offlineotp.ui.portable.VaultPageBody.BACKUPS.rows().map { it.key }
+            .filter { it !in setOf("backupExport", "backupImport") }
         val key = SecretKeySpec(ByteArray(32) { 14 }, "AES")
         val unlock = VaultSession.beginUnlock()
         VaultSession.activate(key, unlock.generation)
@@ -8356,12 +8378,12 @@ fun main() {
             val readGroups = frameView.javaClass.getDeclaredMethod("getGroups").apply { isAccessible = true }
             @Suppress("UNCHECKED_CAST")
             val rendered = readGroups.invoke(frameView) as List<com.fairuniversal.offlineotp.ui.portable.PortableToolGroup>
-            expect(!rendered.flatMap { it.items }.single { it.key == "EXPORT_ENCRYPTED" }.enabled,
+            expect(!rendered.flatMap { it.items }.single { it.key == "backupExport" }.enabled,
                 { "native provider availability must reach shared frame" })
             expect(rendered.map { it.items.firstOrNull()?.key } == listOf(
-                "EXPORT_ENCRYPTED", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_SSHBOSS"),
+                "backupExport", "csvExport", "fairEmailExport", "sshBossExport"),
                 { "the page draws the four sections the body states, in its order" })
-            expect(rendered.flatMap { it.items }.single { it.key == "RESTORE_ENCRYPTED" }.enabled,
+            expect(rendered.flatMap { it.items }.single { it.key == "backupImport" }.enabled,
                 { "an available restore stays enabled while its provider is on" })
             // The body states every row once, and the page draws every row it answers — the
             // automatic-backup row included since the GUI unification: this host hands it to the
@@ -8379,21 +8401,21 @@ fun main() {
                 rendered.flatMap { it.items }.filter { it.key in handedOff }.all { it.enabled },
                 { "every handed-off row is drawn enabled while the session is live" })
             val handOff = com.fairuniversal.offlineotp.Activities.BackupActivity
-                .backupPageToolHandOff("EXPORT_PASSWORDS", true)
-            expect(handOff.getStringExtra(Constants.EXTRA_BACKUP_PAGE_TOOL) == "EXPORT_PASSWORDS" &&
+                .backupPageToolHandOff("csvExport", true)
+            expect(handOff.getStringExtra(Constants.EXTRA_BACKUP_PAGE_TOOL) == "csvExport" &&
                 handOff.getBooleanExtra("reload", false) &&
                 handOff.getStringExtra(Constants.EXTRA_VAULT_TOOL_GENERATION) == VaultSession.generation().toString(),
                 { "the handoff names the row and the session it was drawn for" })
-            dispatch.invoke(activity, "EXPORT_ENCRYPTED")
+            dispatch.invoke(activity, "backupExport")
             expect(pickers == 0, { "disabled backup dispatched" })
-            dispatch.invoke(activity, "RESTORE_ENCRYPTED")
+            dispatch.invoke(activity, "backupImport")
             expect(pickers == 1, { "enabled restore must open a read-only picker before preview" })
             field("pendingPickerRequestCode").set(activity, Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)
-            dispatch.invoke(activity, "RESTORE_ENCRYPTED")
+            dispatch.invoke(activity, "backupImport")
             expect(pickers == 1, { "pending picker must block duplicate actions" })
             field("pendingPickerRequestCode").set(activity, null)
             field("allowExit").set(activity, false)
-            dispatch.invoke(activity, "RESTORE_ENCRYPTED")
+            dispatch.invoke(activity, "backupImport")
             expect(pickers == 1, { "running task must block actions" })
             field("allowExit").set(activity, true)
             VaultSession.lock()
@@ -8636,25 +8658,24 @@ fun main() {
             dismissed.dismiss()
             dismissed.confirmSelection(0)
             expect(fixture.settings.getTapSingle() == Constants.TapMode.COPY, { "dismissed tap form committed" })
-            expect(!fixture.settings.applyAppearanceValue(activity, AppearancePreference.THEME, "invalid"),
+            expect(!fixture.settings.applyPortableAppearance(activity, "purple", false),
                 { "appearance adapter accepted unknown wire value" })
-            expect(fixture.settings.applyAppearanceValue(activity, AppearancePreference.BLACK_AUTO, "true") &&
-                fixture.store.getBoolean(activity.getString(R.string.settings_key_theme_black_auto), false),
-                { "automatic black theme must be stored as boolean, not text" })
+            expect(fixture.settings.applyPortableAppearance(activity, "system", true) &&
+                fixture.store.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME, "") == "system" &&
+                fixture.store.getBoolean(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO, false),
+                { "automatic black theme must be stored under the portable keys as a boolean, not text" })
             overview.selectTool("language")
             val language = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             language.confirmSelection(com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.LANGUAGE.values.indexOf("en"))
             expect(fixture.store.getString(activity.getString(R.string.settings_key_lang), "") == "en",
                 { "shared language choice did not preserve resource wire value" })
             expect(recreations == 1, { "accepted language save must close and recreate exactly once" })
-            overview.selectTool("themeMode")
-            val mode = field("settingsConfirmationPrompt").get(activity) as? com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
-            mode?.confirmSelection(1)
-            overview.selectTool("theme")
-            val theme = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
-            theme.confirmSelection(2)
-            expect(fixture.store.getString(activity.getString(R.string.settings_key_theme), "") == "black",
-                { "shared theme choice did not persist" })
+            overview.selectTool("appearance")
+            val appearance = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.AppearanceComposeView
+            appearance.save("black", false)
+            expect(fixture.store.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME, "") == "black" &&
+                !fixture.store.getBoolean(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO, true),
+                { "shared appearance switch did not persist" })
             overview.selectTool("language")
             val canceledLanguage = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
             canceledLanguage.dismiss()
@@ -10386,30 +10407,33 @@ fun main() {
         } == null, { "projection that replaced its own route returned a stale page" })
         val back: () -> Unit = { effects++ }
         // The page a route carries and the projection that fills it are two statements now: the body
-        // says the rows, the host's capability snapshot says which of them it answers. This asserts
-        // the frame carries the projection's identity through untouched, and that a key the page did
-        // not draw is not a row the frame could have emitted.
+        // says the rows; the host's snapshot states the facts those rows read. This asserts the
+        // frame carries the projection's identity through untouched, that every inventory row is
+        // drawn, and that a row the snapshot cannot back is present but not enabled.
         val snapshot = com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot(
-            authenticationRequired = true, passwordEncryption = true, passwordAuthentication = true,
-            automaticThemeSupported = false, themeMode = "", specialFeaturesEnabled = false,
+            authenticationRequired = true, passwordEncryption = true, passwordAuthentication = false,
+            specialFeaturesEnabled = false,
             autoLockLabel = "2 min", revealTimeoutSeconds = 30, cardLayout = "SINGLE",
-            searchFieldsLabel = "label",
-            capabilities = setOf(com.fairuniversal.offlineotp.ui.portable.SettingsCapability.CHANGE_PASSWORD))
+            searchFieldsLabel = "label")
         val groups = com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(snapshot, "fr") { it.name }
         val dispatched = arrayListOf<String>()
         val jvm = com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation(
             body = com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS, groups = groups,
             onSelectTool = { key -> dispatched.add(key) },
             onBack = back, words = words, locale = "fr")
+        val drawn = jvm.groups.flatMap { it.items }.map { it.key }
         expect(jvm.onBack === back && jvm.words === words && jvm.locale == "fr" &&
             jvm.body === com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS &&
-            jvm.groups.flatMap { it.items }.map { it.key } == listOf("passwordChange"),
+            drawn == com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS.rows().map { it.key },
             { "JVM route projection changed rows or native callback identity" })
         jvm.onSelectTool("passwordChange")
         expect(dispatched == listOf("passwordChange") && effects > 0,
             { "the frame dropped a row's key" })
-        expect(groups.flatMap { it.items }.none { it.key == "UNKNOWN_TOOL" },
-            { "a key the capability snapshot did not answer became a row" })
+        val rows = jvm.groups.flatMap { it.items }.associateBy { it.key }
+        expect(!rows.getValue("resetKeyStore").enabled && !rows.getValue("biometricUnlock").enabled,
+            { "a row the snapshot cannot back came up reachable" })
+        expect(rows.getValue("autoLock").enabled,
+            { "a row the snapshot backs did not come up reachable" })
     }
 
     check("portable settings overview answers the portable vault's fixed facts once") {
@@ -10419,28 +10443,22 @@ fun main() {
             appearance = "dark", specialFeaturesEnabled = true, autoLockLabel = "2 min",
             revealTimeoutSeconds = 30, cardLayout = "SINGLE", searchFieldsLabel = "label")
         expect(manual.authenticationRequired && manual.passwordEncryption && manual.passwordAuthentication &&
-            manual.automaticThemeSupported && manual.themeMode == "manual" && !manual.biometricEnabled &&
-            manual.appearanceValue.isEmpty() && manual.cardLayout == "SINGLE" && manual.revealTimeoutSeconds == 30,
+            !manual.biometricEnabled && manual.appearanceValue == "dark" &&
+            manual.cardLayout == "SINGLE" && manual.revealTimeoutSeconds == 30,
             { "the portable settings snapshot changed a fixed fact" })
-        expect(manual.capabilities == com.fairuniversal.offlineotp.ui.portable.SettingsCapability.settingsPage(),
-            { "the portable settings snapshot stopped publishing the page's capabilities" })
-        val followed = com.fairuniversal.offlineotp.ui.portable.PortableVaultOverview.snapshot(
-            appearance = "system", specialFeaturesEnabled = false, autoLockLabel = "never",
-            revealTimeoutSeconds = 0, cardLayout = "SINGLE", searchFieldsLabel = "")
-        expect(followed.themeMode == "auto", { "the OS-following appearance stopped reporting the automatic mode" })
         fun rows(state: com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot) =
             com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(state, "en") { it.name }
                 .flatMap { it.items }.associateBy { it.key }
-        val automatic = rows(followed)
-        expect(automatic.getValue("themeMode").enabled && !automatic.getValue("theme").enabled &&
-            automatic.getValue("blackAuto").enabled,
-            { "the theme rows disagree with the automatic mode the page reports" })
         val chosen = rows(manual)
-        // A manual appearance keeps the mode row open — it is the way back to following the OS —
-        // while black-auto belongs to the automatic mode and the chosen theme belongs to this one.
-        expect(chosen.getValue("themeMode").enabled && chosen.getValue("theme").enabled &&
-            !chosen.getValue("blackAuto").enabled,
-            { "a manual appearance closed the wrong theme row" })
+        expect(chosen.getValue("appearance").value == "dark",
+            { "the appearance row stopped reporting the stored appearance" })
+        expect(chosen.getValue("resetKeyStore").enabled,
+            { "the reset row closed while special features are on" })
+        val plain = rows(com.fairuniversal.offlineotp.ui.portable.PortableVaultOverview.snapshot(
+            appearance = "system", specialFeaturesEnabled = false, autoLockLabel = "never",
+            revealTimeoutSeconds = 0, cardLayout = "SINGLE", searchFieldsLabel = ""))
+        expect(!plain.getValue("resetKeyStore").enabled,
+            { "the reset row opened while special features are off" })
     }
 
     check("portable surface stack owns page dialog transitions, refreshes and origin-bound refusals") {

@@ -51,7 +51,7 @@ class AndroidThemeDeviceTest {
                         val field = SettingsActivity::class.java.getDeclaredField("settingsConfirmationPrompt")
                             .apply { isAccessible = true }
                         val before = requireNotNull(preferences.getAll()).mapValues { (_, value) -> if (value is Set<*>) value.toSet() else value }
-                        for (route in listOf("singleTap", "search", "revealTimeout", "authentication")) {
+                        for (route in listOf("singleTap", "searchIncludes", "revealTimeout", "authentication")) {
                             dispatch.invoke(activity, route)
                             val host = field.get(activity) as com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
                             assertNotNull("$route did not attach a shared settings form", host.parent)

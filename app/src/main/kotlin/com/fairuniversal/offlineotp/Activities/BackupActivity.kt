@@ -194,7 +194,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         val words = AndroidVaultStrings.of(this)
         val locale = com.fairuniversal.offlineotp.ui.AndroidLocale.of(this)
         val groups = BackupOverviewProjection.groups(
-            BackupOverviewSnapshot(ready, backupEnabled, restoreEnabled, HANDED_OFF_TOOLS),
+            BackupOverviewSnapshot(ready, backupEnabled, restoreEnabled),
             locale, { key -> pageLabel(key, words) })
         view.render(
             groups = groups,
@@ -205,35 +205,32 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     }
 
     /** Localized words only; capability, row ordering and grouping belong to common code. */
-    private fun pageLabel(key: String, words: VaultStrings): String {
-        val tool = VaultTool.valueOf(key)
-        return when (tool) {
-            // The page's own two actions keep the words this screen has always used — translated
-            // in every locale — rather than the tools bar's longer "Export encrypted backup…".
-            VaultTool.EXPORT_ENCRYPTED -> getString(R.string.backup_button_backup)
-            VaultTool.RESTORE_ENCRYPTED -> getString(R.string.backup_button_restore)
-            // The tools entry carries its stored state in the label, as it does in the tools bar.
-            VaultTool.BACKUP_TIMESTAMP -> AndroidVaultStrings.backupTimestamp(
-                this, (settings ?: Settings(this)).getIsAppendingDateTimeToBackups()
-            )
-            else -> tool.label(words)
-        }
+    private fun pageLabel(key: String, words: VaultStrings): String = when (key) {
+        // The page's own two actions keep the words this screen has always used — translated
+        // in every locale — rather than the tools bar's longer "Export encrypted backup…".
+        "backupExport" -> getString(R.string.backup_button_backup)
+        "backupImport" -> getString(R.string.backup_button_restore)
+        // The row carries its stored state in the label, as it does in the tools bar.
+        "backupTimestamp" -> AndroidVaultStrings.backupTimestamp(
+            this, (settings ?: Settings(this)).getIsAppendingDateTimeToBackups())
+        else -> com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue.toolKey(key)
+            ?.let { tool -> VaultTool.valueOf(tool).label(words) } ?: key
     }
 
     /** Revalidate current session/availability rather than trusting a previously displayed frame. */
     private fun dispatchBackupOverviewAction(key: String) {
         if (!canOperate() || !allowExit || pendingPickerRequestCode != null) return
         when (key) {
-            VaultTool.EXPORT_ENCRYPTED.name -> if (backupEnabled) when (backupType) {
+            "backupExport" -> if (backupEnabled) when (backupType) {
                 Constants.BackupType.ENCRYPTED -> showSaveFileSelector(Constants.BACKUP_MIMETYPE_CRYPT,
                     Constants.BackupType.ENCRYPTED, Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)
                 Constants.BackupType.UNAVAILABLE -> Unit
             }
-            VaultTool.RESTORE_ENCRYPTED.name -> if (restoreEnabled) when (backupType) {
+            "backupImport" -> if (restoreEnabled) when (backupType) {
                 Constants.BackupType.ENCRYPTED -> chooseRestoreSource(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)
                 Constants.BackupType.UNAVAILABLE -> Unit
             }
-            in HANDED_OFF_TOOLS -> handOffToVaultScreen(key)
+            else -> handOffToVaultScreen(key)
         }
         publishBackupOverview()
     }
@@ -942,14 +939,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
          * minus the two the page runs itself. The page finishes with the row's key instead of
          * growing a second copy of the picker, dialog or preference behind it.
          */
-        private val HANDED_OFF_TOOLS = setOf(
-            VaultTool.AUTOMATIC_BACKUP.name,
-            VaultTool.EXPORT_ARCHIVES.name, VaultTool.EXPORT_PASSWORDS.name,
-            VaultTool.EXPORT_EMAIL.name, VaultTool.EXPORT_THUNDERBIRD.name,
-            VaultTool.EXPORT_SSHBOSS.name, VaultTool.BACKUP_TIMESTAMP.name,
-            VaultTool.IMPORT_URI.name, VaultTool.IMPORT_PASSWORDS.name,
-            VaultTool.IMPORT_EMAIL.name, VaultTool.IMPORT_THUNDERBIRD.name,
-            VaultTool.IMPORT_SSHBOSS.name
-        )
+
     }
 }

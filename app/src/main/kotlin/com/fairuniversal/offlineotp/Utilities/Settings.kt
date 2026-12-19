@@ -509,10 +509,11 @@ open class Settings(private val context: Context) {
 
     open fun getTheme(): Int {
         var theme = R.style.AppTheme_NoActionBar
-        val themeMode = getString(R.string.settings_key_theme_mode, R.string.settings_default_theme_mode)
+        val portable = currentPortableAppearance(context)
+        val themeName = portable.first
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && themeMode == "auto") {
-            val blackTheme = getBoolean(R.string.settings_key_theme_black_auto, false)
+        if (themeName == "system") {
+            val blackTheme = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && portable.second
 
             when (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
                 Configuration.UI_MODE_NIGHT_YES ->
@@ -520,8 +521,6 @@ open class Settings(private val context: Context) {
                 else -> theme = R.style.AppTheme_NoActionBar
             }
         } else {
-            val themeName = getString(R.string.settings_key_theme, R.string.settings_default_theme)
-
             theme = when (themeName) {
                 "light" -> R.style.AppTheme_NoActionBar
                 "dark" -> R.style.AppTheme_Dark_NoActionBar
@@ -534,22 +533,22 @@ open class Settings(private val context: Context) {
     }
 
     /**
-     * The shared Compose theme's appearance for the same stored configuration [getTheme] reads.
+     * The shared Compose theme's appearance for the same stored pair [getTheme] reads.
      * The two must agree, so the Compose screens paint what the window is painted.
      */
     open fun getComposeAppearance(): com.fairuniversal.offlineotp.ui.theme.ForestAppearance {
-        val themeMode = getString(R.string.settings_key_theme_mode, R.string.settings_default_theme_mode)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && themeMode == "auto") {
-            val blackTheme = getBoolean(R.string.settings_key_theme_black_auto, false)
-            val systemDark = when (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
-                Configuration.UI_MODE_NIGHT_YES -> true
-                else -> false
+        val (themeName, blackInAuto) = currentPortableAppearance(context)
+        if (themeName == "system") {
+            val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            return if (systemDark && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && blackInAuto) {
+                com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Black
+            } else if (systemDark) {
+                com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Dark
+            } else {
+                com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Light
             }
-            return com.fairuniversal.offlineotp.ui.theme.forestAppearanceFor(themeMode, null, blackTheme, systemDark)
         }
-
-        val themeName = getString(R.string.settings_key_theme, R.string.settings_default_theme)
         return com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(themeName)
     }
 
@@ -562,12 +561,9 @@ open class Settings(private val context: Context) {
      * scheme the window is painted with.
      */
     open fun selectComposeAppearance() {
-        val themeMode = getString(R.string.settings_key_theme_mode, R.string.settings_default_theme_mode)
-        val automatic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && themeMode == "auto"
-        com.fairuniversal.offlineotp.ui.theme.ForestThemeState.applyStored(
-            if (automatic) themeMode else getString(R.string.settings_key_theme, R.string.settings_default_theme),
-            automatic && getBoolean(R.string.settings_key_theme_black_auto, false)
-        )
+        val (themeName, blackInAuto) = currentPortableAppearance(context)
+        com.fairuniversal.offlineotp.ui.theme.ForestThemeState.applyStored(themeName,
+            themeName == "system" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && blackInAuto)
     }
 
     open fun getLabelSize(): Int {

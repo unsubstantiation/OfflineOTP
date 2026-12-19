@@ -27,7 +27,6 @@ import com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionPort
 import com.fairuniversal.offlineotp.ui.portable.KeyStoreResetFlow
 import com.fairuniversal.offlineotp.ui.portable.KeyStoreResetPort
 import com.fairuniversal.offlineotp.ui.portable.NumericSettingsFlow
-import com.fairuniversal.offlineotp.ui.portable.PortableAppearance
 import com.fairuniversal.offlineotp.ui.portable.NumericSettingsPort
 import com.fairuniversal.offlineotp.ui.portable.NumericSettingsSchema
 import com.fairuniversal.offlineotp.ui.portable.NumericSettingsStrings
@@ -163,10 +162,6 @@ internal fun desktopChoiceSettingsFlow(
 
         override fun read(kind: ChoiceSettingsKind): String = when (kind) {
             ChoiceSettingsKind.LANGUAGE -> controller.savedLanguage()
-            // One stored value (`ui_theme`), read through the vocabulary the phone's mode pair also uses.
-            ChoiceSettingsKind.THEME_MODE -> PortableAppearance.mode(controller.savedTheme())
-            ChoiceSettingsKind.THEME -> PortableAppearance.theme(controller.savedTheme()) ?: PortableAppearance.DARK
-            ChoiceSettingsKind.BLACK_AUTO -> controller.savedThemeBlackAuto().toString()
             ChoiceSettingsKind.SINGLE_TAP -> controller.savedTapSingle().name
             ChoiceSettingsKind.DOUBLE_TAP -> controller.savedTapDouble().name
             ChoiceSettingsKind.SPECIAL_FEATURES -> controller.savedSpecialFeatures().toString()
@@ -177,11 +172,6 @@ internal fun desktopChoiceSettingsFlow(
         override fun labels(kind: ChoiceSettingsKind): Map<String, String>? = when (kind) {
             ChoiceSettingsKind.LANGUAGE -> LANGUAGE_LABELS +
                 ("system" to PortablePageChrome.systemDefaultLanguage(DesktopStrings.locale))
-            ChoiceSettingsKind.THEME_MODE -> mapOf("auto" to "Auto", "manual" to "Manual")
-            ChoiceSettingsKind.THEME -> mapOf(
-                "light" to "Light theme", "dark" to "Dark theme", "black" to "Black theme")
-            ChoiceSettingsKind.BLACK_AUTO -> mapOf(
-                "false" to "Use dark theme", "true" to "Use black theme")
             ChoiceSettingsKind.SINGLE_TAP, ChoiceSettingsKind.DOUBLE_TAP -> TAP_LABELS
             ChoiceSettingsKind.SPECIAL_FEATURES -> mapOf("false" to "Off", "true" to "On")
             ChoiceSettingsKind.AUTO_BACKUP_MODE -> mapOf(
@@ -198,17 +188,6 @@ internal fun desktopChoiceSettingsFlow(
             if (!authorized() || value !in kind.values) return false
             return when (kind) {
                 ChoiceSettingsKind.LANGUAGE -> controller.trySaveLanguage(value)
-                ChoiceSettingsKind.THEME_MODE -> if (value == PortableAppearance.AUTO) {
-                    controller.trySaveAppearance(PortableAppearance.SYSTEM, controller.savedThemeBlackAuto())
-                } else {
-                    val manual = PortableAppearance.theme(controller.savedTheme()) ?: PortableAppearance.DARK
-                    controller.trySaveAppearance(manual, false)
-                }
-                ChoiceSettingsKind.THEME -> controller.trySaveAppearance(
-                    value, PortableAppearance.value(controller.savedTheme()) == PortableAppearance.SYSTEM &&
-                        controller.savedThemeBlackAuto())
-                ChoiceSettingsKind.BLACK_AUTO ->
-                    controller.trySaveAppearance(PortableAppearance.SYSTEM, value == "true")
                 ChoiceSettingsKind.SINGLE_TAP -> controller.trySaveTapSingle(desktopTapMode(value))
                 ChoiceSettingsKind.DOUBLE_TAP -> controller.trySaveTapDouble(desktopTapMode(value))
                 ChoiceSettingsKind.SPECIAL_FEATURES ->
@@ -225,9 +204,6 @@ internal fun desktopChoiceSettingsFlow(
         ChoiceSettingsKind.AUTO_BACKUP_MODE -> "settings_title_auto_backup_password_enc"
         ChoiceSettingsKind.BACKUP_RETENTION -> "settings_title_auto_backup_keep"
         ChoiceSettingsKind.LANGUAGE -> "settings_title_lang"
-        ChoiceSettingsKind.THEME_MODE -> "settings_title_theme_mode"
-        ChoiceSettingsKind.THEME -> "settings_title_theme"
-        ChoiceSettingsKind.BLACK_AUTO -> "settings_title_theme_black_auto"
     }
     return ChoiceSettingsFlow(kind, port, ChoiceSettingsStrings(
         title = DesktopStrings.t(titleKey) ?: kind.title,
@@ -438,7 +414,6 @@ internal fun DesktopSettingsHostActions.complete(dialog: SettingsFlowDialog, res
         is SettingsCompletion.ChoiceSaved -> if (dialog is SettingsFlowDialog.Choice) {
             when (dialog.flow.kind) {
                 ChoiceSettingsKind.LANGUAGE -> onLanguageChosen(dialog.flow.kind.values[dialog.flow.selectedIndex])
-                ChoiceSettingsKind.THEME_MODE, ChoiceSettingsKind.THEME, ChoiceSettingsKind.BLACK_AUTO -> onAppearancePersisted()
                 else -> Unit
             }
         }

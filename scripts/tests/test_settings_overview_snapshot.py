@@ -41,12 +41,11 @@ class PortableVaultOverviewTest(unittest.TestCase):
     def test_the_contract_states_the_portable_vaults_facts_once(self):
         source = read(PORTABLE_OVERVIEW)
         self.assertIn('object PortableVaultOverview', source)
-        self.assertIn('themeMode = PortableAppearance.mode(appearance)', source)
-        # The four facts a portable vault cannot vary are answered here, not by a host.
+        self.assertIn('appearanceValue = appearance', source)
+        # The three facts a portable vault cannot vary are answered here, not by a host.
         for fact in ('authenticationRequired = true', 'passwordEncryption = true',
-                     'passwordAuthentication = true', 'automaticThemeSupported = true'):
+                     'passwordAuthentication = true'):
             self.assertIn(fact, source)
-        self.assertIn('SettingsCapability.settingsPage()', source)
 
     def test_the_desktop_hosts_no_snapshot_of_its_own(self):
         source = read(DESKTOP_HOST)
@@ -100,20 +99,24 @@ class PortableAppearanceVocabularyTest(unittest.TestCase):
         self.assertNotIn('"light" -> ForestAppearance.Light', theme,
                          'the theme mapping swallowed its own copy of the stored values again')
 
-    def test_the_choice_rows_publish_the_vocabulary(self):
+    def test_the_switch_accepts_only_the_stored_vocabulary(self):
+        surfaces = read(CONTRACT / 'VaultPreferenceSurfaces.kt')
+        # The one vocabulary statement; the shared switch's acceptance check reads it, never restates it.
+        self.assertIn('PortableAppearance.SYSTEM, *PortableAppearance.themes.toTypedArray()', surfaces)
+        self.assertNotIn('setOf("system", "light", "dark", "black")', surfaces)
+        # Appearance is not a choice kind any more: the shared switch owns the row, and the
+        # common enum must not grow a second appearance path back.
         flow = read(CHOICE_FLOW)
-        self.assertIn('THEME_MODE("Theme mode", PortableAppearance.modes)', flow)
-        self.assertIn('THEME("Theme", PortableAppearance.themes)', flow)
-        self.assertIn('themeMode == PortableAppearance.AUTO', flow)
-        self.assertNotIn('listOf("auto", "manual")', flow)
+        for kind in ('THEME_MODE', 'THEME', 'BLACK_AUTO'):
+            self.assertNotIn(kind, flow)
 
-    def test_the_desktop_theme_flows_read_the_same_vocabulary(self):
-        flows = read(DESKTOP_FLOWS)
-        self.assertIn('PortableAppearance.mode(controller.savedTheme())', flows)
-        self.assertIn('PortableAppearance.theme(controller.savedTheme())', flows)
-        self.assertIn('PortableAppearance.SYSTEM, controller.savedThemeBlackAuto()', flows)
-        for literal in ('savedTheme() == "system"', 'value == "auto"', '"system") "auto" else "manual"'):
-            self.assertNotIn(literal, flows, f'the desktop compared the stored value itself: {literal}')
+    def test_the_desktop_opens_the_same_shared_switch(self):
+        host = read(DESKTOP_HOST)
+        # The desktop hands the stored pair to the common appearance flow untouched; no comparison happens here.
+        self.assertIn('AppearanceFlow(', host)
+        self.assertIn('controller.savedTheme(), controller.savedThemeBlackAuto()', host)
+        for literal in ('savedTheme() == "system"', 'savedTheme() == "auto"', '"system") "auto" else "manual"'):
+            self.assertNotIn(literal, host, f'the desktop compared the stored value itself: {literal}')
 
     def test_no_host_compares_the_stored_appearance_itself(self):
         for path in HOST_SOURCES:

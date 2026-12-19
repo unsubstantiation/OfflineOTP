@@ -3,6 +3,8 @@ package com.fairuniversal.offlineotp.ui
 import android.content.Context
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.*
+import com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME
+import com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO
 import com.fairuniversal.offlineotp.ui.portable.*
 
 /** Resource-catalog conversion, typed preference I/O and native authority only. */
@@ -21,7 +23,10 @@ object AndroidChoiceSettings {
                 ChoiceSettingsKind.DOUBLE_TAP -> settings.getTapDouble().name
                 ChoiceSettingsKind.AUTO_BACKUP_MODE -> settings.currentAutoBackupMode().name.lowercase(java.util.Locale.ROOT)
                 ChoiceSettingsKind.BACKUP_RETENTION -> settings.getAutoBackupKeepCount().toString()
-                else -> settings.currentAppearanceValue(context, appearancePreference(kind))
+                ChoiceSettingsKind.LANGUAGE ->
+                    AppPreferences.getDefaultSharedPreferences(context).getString(
+                        context.getString(R.string.settings_key_lang),
+                        context.getString(R.string.settings_default_lang)) ?: context.getString(R.string.settings_default_lang)
             }
             override fun labels(kind: ChoiceSettingsKind): Map<String, String>? {
                 val (values, labels) = when (kind) {
@@ -35,10 +40,9 @@ object AndroidChoiceSettings {
                     ChoiceSettingsKind.BACKUP_RETENTION ->
                         context.resources.getStringArray(R.array.settings_values_auto_backup_keep).toList() to
                             context.resources.getStringArray(R.array.settings_entries_auto_backup_keep).toList()
-                    else -> appearancePreference(kind).let { preference ->
-                        context.resources.getStringArray(preference.valuesId).toList() to
-                            context.resources.getStringArray(preference.entriesId).toList()
-                    }
+                    ChoiceSettingsKind.LANGUAGE ->
+                        context.resources.getStringArray(R.array.settings_values_lang).toList() to
+                            context.resources.getStringArray(R.array.settings_entries_lang).toList()
                 }
                 if (values.size != labels.size || values.distinct().size != values.size) return null
                 return values.zip(labels).toMap()
@@ -52,7 +56,8 @@ object AndroidChoiceSettings {
                         settings.applyTapAction(context, kind == ChoiceSettingsKind.DOUBLE_TAP, Constants.TapMode.valueOf(value))
                     ChoiceSettingsKind.AUTO_BACKUP_MODE -> settings.applyAutoBackupMode(context, Constants.AutoBackup.valueOf(value.uppercase(java.util.Locale.ROOT)))
                     ChoiceSettingsKind.BACKUP_RETENTION -> settings.applyBackupRetention(context, value.toInt())
-                    else -> appearanceWrite { settings.applyAppearanceValue(context, appearancePreference(kind), value) }
+                    ChoiceSettingsKind.LANGUAGE ->
+                        appearanceWrite { settings.applyAppearanceValue(context, AppearancePreference.LANGUAGE, value) }
                 }
             }
         }
@@ -63,9 +68,6 @@ object AndroidChoiceSettings {
             ChoiceSettingsKind.AUTO_BACKUP_MODE -> R.string.settings_title_auto_backup_password_enc
             ChoiceSettingsKind.BACKUP_RETENTION -> R.string.settings_title_auto_backup_keep
             ChoiceSettingsKind.LANGUAGE -> R.string.settings_title_lang
-            ChoiceSettingsKind.THEME_MODE -> R.string.settings_title_theme_mode
-            ChoiceSettingsKind.THEME -> R.string.settings_title_theme
-            ChoiceSettingsKind.BLACK_AUTO -> R.string.settings_title_theme_black_auto
         }
         return ChoiceSettingsFlow(kind, port, ChoiceSettingsStrings(
             title = context.getString(titleId),
@@ -80,18 +82,14 @@ object AndroidChoiceSettings {
             requirements = context.getString(R.string.settings_desc_auto_backup_requirements)))
     }
 
-    fun enabled(context: Context, settings: Settings, kind: ChoiceSettingsKind): Boolean =
-        kind.enabled(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q,
-            settings.currentAppearanceValue(context, AppearancePreference.THEME_MODE))
+    /** Every choice this host offers is answerable; the appearance switch owns its own keys. */
+    fun enabled(context: Context, settings: Settings, kind: ChoiceSettingsKind): Boolean = true
 
+    /**
+     * The keys whose listener recreate the common save path defers until the dialog closes: the
+     * portable pair the shared switch writes, and the language key the choice dialog writes.
+     * Consulted only while [flow] holds `appearanceWrite` open — never for native edits outside it.
+     */
     fun isAppearanceKey(context: Context, key: String): Boolean =
-        AppearancePreference.entries.any { context.getString(it.keyId) == key }
-
-    private fun appearancePreference(kind: ChoiceSettingsKind): AppearancePreference = when (kind) {
-        ChoiceSettingsKind.LANGUAGE -> AppearancePreference.LANGUAGE
-        ChoiceSettingsKind.THEME_MODE -> AppearancePreference.THEME_MODE
-        ChoiceSettingsKind.THEME -> AppearancePreference.THEME
-        ChoiceSettingsKind.BLACK_AUTO -> AppearancePreference.BLACK_AUTO
-        else -> error("Not an appearance preference")
-    }
+        key == UI_THEME || key == UI_THEME_BLACK_AUTO || key == context.getString(R.string.settings_key_lang)
 }

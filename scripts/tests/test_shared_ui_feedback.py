@@ -258,7 +258,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("settings.applyTapAction(context, kind == ChoiceSettingsKind.DOUBLE_TAP, Constants.TapMode.valueOf(value))", adapter)
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
         for key in ("singleTap", "doubleTap"):
-            self.assertIn('put("' + key + '", SettingsCapability.TAP_BEHAVIOR', projection)
+            self.assertIn('items["' + key + '"]', projection)
         shared = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text()
         self.assertIn("fun SingleChoiceSelectionDialog(", shared)
         self.assertIn("remember(inputKey)", shared)
@@ -295,12 +295,20 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("finally { appearanceWriteInProgress = false }", form)
         native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidChoiceSettings.kt").read_text()
         self.assertIn("values.distinct().size != values.size", native)
-        self.assertIn("appearanceWrite { settings.applyAppearanceValue", native)
-        for key in ("language", "themeMode", "theme", "blackAuto"):
-            self.assertIn('PortableToolItem("' + key + '"', (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text())
+        self.assertIn("appearanceWrite", native)
+        projection_text = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
+        for key in ("language", "appearance"):
+            self.assertIn('PortableToolItem("' + key + '"', projection_text)
+        # The theme rows are one shared switch now; the tools-bar theme keys do not exist here.
+        for retired in ("themeMode", "blackAuto"):
+            self.assertNotIn('items["' + retired + '"]', projection_text)
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text()
         self.assertIn("value !in context.resources.getStringArray(preference.valuesId)", adapter)
-        self.assertIn('editor.putBoolean(context.getString(preference.keyId), value == "true")', adapter)
+        self.assertIn('putString(context.getString(preference.keyId), value)', adapter)
+        # The allowlist holds exactly the one portable choice this adapter writes; the appearance
+        # pair lives in applyPortableAppearance and the migration, never in this catalog.
+        self.assertIn("LANGUAGE(R.string.settings_key_lang", adapter)
+        self.assertNotIn("BLACK_AUTO(", adapter)
 
     def test_reveal_and_input_protection_use_shared_forms_with_platform_bounds(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
@@ -603,7 +611,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn('PortableToolItem("advanced"', settings)
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
         for key in ("authentication", "encryption"):
-            self.assertIn(f'put("{key}",', projection)
+            self.assertIn(f'items["{key}"]', projection)
         self.assertIn("pendingMigrationImport !== pending", main)
         about = (base / "AboutPageHost.kt").read_text()
         self.assertIn("AboutScreenComposeView(", about)
