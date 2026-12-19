@@ -1,10 +1,13 @@
 """One inventory for the settings and backups rows, and every host checked against it.
 
-`VaultSurfaceCatalogue` (ui-contract) lists each row once, with the builds that show it. The three
-builds still keep their own list-building code — Android in two activities, iOS in
-`VaultSettingsSurfaces`, Android/desktop in `VaultTool` — so this guard compares those lists to the
-inventory. A row added to one build and forgotten on another, a key invented outside the inventory,
-or a host quietly gaining a row it cannot answer all fail here.
+`VaultSurfaceCatalogue` (ui-contract) lists each row of each page once, for every build: one row
+set, drawn the same way everywhere; a host that cannot answer a row says so through its snapshot
+or its dispatch, never with a different page. The builds still keep their own list-building code —
+Android and desktop draw the shared Compose page (their rows come from the shared projections),
+iOS draws its SwiftUI overlays (`VaultSettingsSurfaces`) and the JVM tools bar in Android/desktop
+(`VaultTool`) — so this guard compares those lists to the inventory. A key invented outside the
+inventory, a page drawn with a row the inventory lacks, or a row the phone draws that the shared
+page cannot state all fail here.
 
 These checks read text; they do not run Android, iOS or desktop.
 """
@@ -20,7 +23,7 @@ SETTINGS = APP / "Activities/SettingsActivity.kt"
 BACKUP = APP / "Activities/BackupActivity.kt"
 TOOLS = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultTools.kt"
 
-ROW = re.compile(r'row\("([^"]+)",\s*SurfacePage\.(\w+),\s*([A-Z_]+),\s*(.+?)\)\s*,?$', re.M)
+ROW = re.compile(r'row\("([^"]+)",\s*SurfacePage\.(\w+),\s*([A-Z_]+)(?:,\s*(.+?))?\)\s*,?$', re.M)
 
 
 def catalogue_rows():
@@ -30,18 +33,19 @@ def catalogue_rows():
 
 
 def hosts_of(expr):
-    names = set(re.findall(r"SurfaceHost\.(\w+)", expr))
-    if "ALL" in expr:
+    """A row with no host argument is drawn by every build; the collapse keeps no host gates."""
+    names = set(re.findall(r"SurfaceHost\.(\w+)", expr or ""))
+    if "ALL" in (expr or ""):
         names |= {"ANDROID", "DESKTOP", "IOS"}
-    if "MOBILE" in expr:
+    if "MOBILE" in (expr or ""):
         names |= {"ANDROID", "IOS"}
-    if "JVM" in expr:
+    if "JVM" in (expr or ""):
         names |= {"ANDROID", "DESKTOP"}
-    return names
+    return names if names else {"ANDROID", "DESKTOP", "IOS"}
 
 
 class CatalogueShapeTest(unittest.TestCase):
-    def test_every_row_is_declared_once_with_a_host(self):
+    def test_every_row_is_declared_once(self):
         rows = catalogue_rows()
         self.assertGreaterEqual(len(rows), 60, "the inventory lost rows")
         keys = [(page, key) for key, page, _, _ in rows]
@@ -50,7 +54,7 @@ class CatalogueShapeTest(unittest.TestCase):
         for key, page, section, hosts in rows:
             self.assertTrue(key.strip(), "a row has no key")
             self.assertTrue(section, (key, "has no section"))
-            self.assertTrue(hosts_of(hosts), (key, "has no host"))
+            self.assertIsNone(hosts, f"{key} gained a host gate; one row set every build draws is the model")
 
     def test_sections_are_declared_constants(self):
         text = CATALOGUE.read_text(encoding="utf-8")
@@ -58,10 +62,12 @@ class CatalogueShapeTest(unittest.TestCase):
         for key, page, section, _ in catalogue_rows():
             self.assertIn(section, constants, f"{key} uses an undeclared section {section}")
 
-    def test_the_inventory_has_no_host_alias_for_an_empty_set(self):
-        for key, page, _, hosts in catalogue_rows():
-            self.assertTrue(hosts_of(hosts), key)
-            self.assertLessEqual(hosts_of(hosts), {"ANDROID", "DESKTOP", "IOS"}, key)
+    def test_the_tools_vocabulary_is_upper_snake_and_the_pages_lower_camel(self):
+        for key, page, _, _ in catalogue_rows():
+            if page == "TOOLS":
+                self.assertRegex(key, r"^[A-Z][A-Z_]*$", key)
+            else:
+                self.assertRegex(key, r"^[a-z][A-Za-z0-9]*$", key)
 
 
 class HostsMatchTheInventoryTest(unittest.TestCase):
@@ -72,14 +78,24 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         return [key for key, row_page, _, hosts in self.rows
                 if row_page == page and host in hosts_of(hosts)]
 
-    def test_ios_page_rows_are_exactly_the_ios_inventory(self):
+    def test_the_ios_surfaces_emit_only_inventory_rows(self):
+        # The phone draws its SwiftUI overlays from these rows; the rows are the inventory's.
         surfaces = SURFACES.read_text(encoding="utf-8")
         settings = surfaces.split("fun settings(", 1)[1].split("fun backups(", 1)[0]
         backups = surfaces.split("fun backups(", 1)[1].split("fun toolGroups(", 1)[0]
-        for page, body in (("SETTINGS", settings), ("BACKUPS", backups)):
-            emitted = re.findall(r'PortableRow\("([^"]+)"', body)
-            self.assertEqual(sorted(self.keys_for(page, "IOS")), sorted(emitted),
-                             f"the iOS {page.lower()} page and the inventory disagree")
+        emitted = re.findall(r'PortableRow\("([^"]+)"', settings)
+        self.assertEqual(len(emitted), len(set(emitted)), "the iOS settings surface repeats a row")
+        page_keys = set(self.keys_for("SETTINGS", "IOS"))
+        self.assertLessEqual(set(emitted), page_keys, "the iOS settings surface invents a row")
+        # The rows the phone has always drawn stay drawn.
+        for key in ("biometricUnlock", "autoLock", "passwordChange", "cardLayout", "hideIssuer",
+                    "storageLocation", "hardwareOath", "hardwareSeedCopy", "hardwareEnroll",
+                    "hardwareRemove", "prefsExport", "prefsImport", "appearance", "about"):
+            self.assertIn(key, emitted)
+        emitted_backups = re.findall(r'PortableRow\("([^"]+)"', backups)
+        # The backups overlay draws the whole inventory page.
+        self.assertEqual(sorted(self.keys_for("BACKUPS", "IOS")), sorted(emitted_backups),
+                         "the iOS backups overlay and the inventory disagree")
 
     def test_android_settings_page_rows_are_exactly_the_android_inventory(self):
         settings = SETTINGS.read_text(encoding="utf-8")
@@ -88,9 +104,9 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         # The projection states the whole shared page; a host's capability snapshot removes rows at
         # render time. So the inventory is a subset of what the projection can emit, and a row the
         # phone offers that the projection cannot draw is the failure.
-        emitted = set(re.findall(r'put\("(\w+)"', overview)) | set(re.findall(r'items\["(\w+)"\]', overview))
-        self.assertLessEqual(set(self.keys_for("SETTINGS", "ANDROID")), emitted,
-                             "the Android settings page offers a row the shared projection cannot draw")
+        emitted = set(re.findall(r'items\["(\w+)"\]', overview))
+        self.assertEqual(set(self.keys_for("SETTINGS", "ANDROID")), emitted,
+                         "the shared settings projection and the inventory disagree")
 
     def test_the_hardware_rows_are_one_vocabulary_on_phone_and_tablet(self):
         """
@@ -103,8 +119,12 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         self.assertEqual(["hardwareOath", "hardwareSeedCopy", "hardwareEnroll", "hardwareRemove"],
                          hardware)
         for key in hardware:
-            self.assertEqual({"ANDROID", "IOS"}, hosts_of(next(
-                hosts for k, _, _, hosts in self.rows if k == key)), key)
+            section = next(section for k, page, section, _ in self.rows
+                           if k == key and page == "SETTINGS")
+            self.assertEqual("HARDWARE", section, key)
+            hosts = next(hosts for k, page, _, hosts in self.rows
+                         if k == key and page == "SETTINGS")
+            self.assertIsNone(hosts, "%s gained a host gate" % key)
         settings = SETTINGS.read_text(encoding="utf-8")
         handler = settings.split("private fun dispatchSettingsOverviewAction", 1)[1].split(
             "private fun showSharedCardDisplay", 1)[0]
@@ -136,39 +156,42 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         choice = (contract / "ChoiceSettingsFlow.kt").read_text(encoding="utf-8")
         block = choice.split("fun fromRoute(route: String): ChoiceSettingsKind?", 1)[1]
         handled.update(re.findall(r'"(\w+)" ->', block))
-        self.assertEqual(set(self.keys_for("SETTINGS", "ANDROID")) - handled, set(),
-                         "an Android settings row has no handler")
+        # The informational rows are not actions: the projection draws them non-interactive.
+        unhandled = set(self.keys_for("SETTINGS", "ANDROID")) - {"info", "info2"} - handled
+        self.assertEqual(set(), unhandled, "an Android settings row has no handler")
 
     def test_android_backups_page_rows_are_exactly_the_android_inventory(self):
         backup = BACKUP.read_text(encoding="utf-8")
         self.assertIn("BackupOverviewProjection.groups(", backup)
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt").read_text()
         self.assertIn("val body = VaultPageBody.BACKUPS", projection)
-        self.assertIn("body.rows().mapNotNull { row ->", projection)
+        self.assertIn("body.rows().associate { row ->", projection)
         self.assertIn("sharedPageGroups(body, items)", projection)
-        # One body reads the tools inventory both JVM hosts dispatch, not the iOS-only BACKUPS
-        # inventory. Compare the real rows and pin each label's enum resolution, rather than
-        # comparing two empty sets of Android BACKUPS literals in a host that emits none.
+        # The one shared body reads the BACKUPS inventory, on every build.
         page_body = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt").read_text()
         self.assertIn("BACKUPS(\n        SurfacePage.BACKUPS,", page_body,
                       "the shared backups body is missing")
         self.assertNotIn("BACKUPS_ANDROID", page_body)
+        # The tools bar and the enum keep the same upper-case vocabulary, and the bar is drawn by
+        # both JVM hosts from the shared enumeration.
         tool_enum = TOOLS.read_text().split("enum class VaultTool", 1)[1].split("enum class Group", 1)[0]
         tool_keys = set(re.findall(r"\b([A-Z][A-Z_]+)\(", tool_enum))
-        android_backups = {key for key, page, section, hosts in self.rows
-                           if page == "TOOLS" and "ANDROID" in hosts_of(hosts)
-                           and section in {"BACKUP", "TRANSFER", "EMAIL_CLIENTS", "LINKS"}}
-        self.assertGreaterEqual(len(android_backups), 10)
-        self.assertLessEqual(android_backups, tool_keys)
-        self.assertIn("val tool = VaultTool.valueOf(key)", backup)
+        declared = {key for key, page, _, _ in self.rows if page == "TOOLS"}
+        self.assertEqual(declared, tool_keys)
+        # The phone hands the page's rows back to the vault screen by page key; the words resolve
+        # through the bar's enumeration, never through a second list.
+        self.assertIn("VaultTool.valueOf(tool).label(words)", backup)
 
     def test_android_backups_dispatch_answers_every_inventory_row(self):
         backup = BACKUP.read_text(encoding="utf-8")
         handler = backup.split("private fun dispatchBackupOverviewAction", 1)[1].split(
             "private fun ", 1)[0]
+        # The two rows the page runs itself are answered locally; every other row is handed back
+        # to the vault screen, which is where their flows live — one dispatch shape, no row dropped.
         handled = set(re.findall(r'"([\w:]+)"\s*->', handler))
-        self.assertEqual(set(self.keys_for("BACKUPS", "ANDROID")) - handled, set(),
-                         "an Android backups row has no handler")
+        self.assertIn("backupExport", handled)
+        self.assertIn("backupImport", handled)
+        self.assertIn("else -> handOffToVaultScreen(key)", handler)
 
     def test_navigation_rows_are_in_the_inventory_and_no_page_draws_them(self):
         text = CATALOGUE.read_text(encoding="utf-8")
@@ -282,26 +305,19 @@ class OneRowSetTest(unittest.TestCase):
                      "VaultPageBody.kt").read_text(encoding="utf-8")
         self.assertIn("listOf(SurfacePage.SETTINGS)", page_body,
                       "the settings page reads more than one inventory and can draw a feature twice")
-        self.assertIn("listOf(SurfacePage.TOOLS)", page_body,
-                      "the backups page reads the tools inventory both JVM hosts dispatch")
+        self.assertIn("listOf(SurfacePage.BACKUPS)", page_body,
+                      "the backups page reads the shared backups inventory")
         for tool, shared in self.features.items():
             if tool in {"EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED", "AUTOMATIC_BACKUP", "BACKUP_TIMESTAMP"}:
                 continue
             self.assertNotEqual(tool, shared)
-        # And Android subtracts its bar rows through capabilities, not through a second row list:
-        # the one capability set every build publishes (`settingsPage`) states the subtraction once,
-        # in the shared projection, and both hosts' settings pages publish it.
+        # And no host invents a subtraction of its own: the rows are stated once, in the projection.
         settings = SETTINGS.read_text(encoding="utf-8")
-        self.assertIn("SettingsCapability.settingsPage()", settings,
-                      "the phone states a capability gap as a row list again")
+        self.assertNotIn("SettingsCapability.settingsPage()", settings,
+                         "the phone states a capability gap as a row list again")
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/"
                     "offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text(encoding="utf-8")
-        self.assertIn("fun settingsPage(): Set<SettingsCapability> = all() - setOf(", projection)
-        for capability in ("CHANGE_PASSWORD", "HIDE_ISSUER", "ABOUT", "APPEARANCE"):
-            self.assertIn(capability, projection.split("fun settingsPage()", 1)[1].split("setOf(", 1)[1].split(")", 1)[0])
-            self.assertIn(capability, (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/"
-                                       "offlineotp/ui/portable/VaultPageBody.kt").read_text(),
-                          "every build keeps %s on its bar and no body states the row" % capability)
+        self.assertIn("sharedPageGroups(VaultPageBody.SETTINGS, items)", projection)
 
     def test_no_row_is_one_feature_under_two_keys(self):
         # The five keys the phone used to draw beside the shared ones are gone from the inventory.

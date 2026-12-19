@@ -224,7 +224,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('onConfirm(submitted)', form)
         self.assertLess(form.index('password = ""', form.index('val submitted')), form.index('onConfirm(submitted)'))
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('case "biometric":', host)
+        self.assertIn('case "biometricUnlock":', host)
         self.assertIn('openSurface("biometricEnable")', host)
         self.assertIn('store.enableBiometricUnlock(password: password)', host)
         self.assertIn('store.biometry.isAvailable', host)

@@ -4,33 +4,28 @@ package com.fairuniversal.offlineotp.ui.portable
 class BackupOverviewSnapshot(
     val ready: Boolean,
     val exportEnabled: Boolean,
-    val restoreEnabled: Boolean,
-    handedOffActions: Set<String>
-) {
-    val handedOffActions: Set<String> = handedOffActions.toSet()
-}
+    val restoreEnabled: Boolean
+)
 
 /**
  * The backups page, from the one shared body.
  *
- * A row is present when the host can answer it; a host without a capability omits it rather than
- * drawing a dead control. The two encrypted-backup rows are this page's own actions, so they stay
- * present whenever the host runs the page and are merely disabled — by a closed frame or by a
- * provider that is off — instead of disappearing and changing the page's shape.
+ * Every row is drawn on every build. The two encrypted-backup rows are this page's own actions: they
+ * stay present whenever the host runs the page and state their enablement from the snapshot — a
+ * closed frame or a provider that is off makes them disabled, not absent. Every other row exists
+ * because its feature does, on every build, and is enabled by the same token.
  */
 object BackupOverviewProjection {
     fun groups(state: BackupOverviewSnapshot, locale: String?, label: (String) -> String): List<PortableToolGroup> {
         val body = VaultPageBody.BACKUPS
-        val items = body.rows().mapNotNull { row ->
-            val item = when (row.key) {
-                "EXPORT_ENCRYPTED" -> PortableToolItem(row.key, label(row.key),
-                    enabled = state.ready && state.exportEnabled)
-                "RESTORE_ENCRYPTED" -> PortableToolItem(row.key, label(row.key),
-                    enabled = state.ready && state.restoreEnabled)
-                else -> if (row.key in state.handedOffActions) PortableToolItem(row.key, label(row.key), enabled = state.ready) else null
+        val items = body.rows().associate { row ->
+            val enabled = when (row.key) {
+                "backupExport" -> state.ready && state.exportEnabled
+                "backupImport" -> state.ready && state.restoreEnabled
+                else -> state.ready
             }
-            item?.let { row.key to it }
-        }.toMap()
+            row.key to PortableToolItem(row.key, label(row.key), enabled = enabled)
+        }
         return sharedPageGroups(body, items) { PortablePageChrome.sectionTitle(it, locale) }
     }
 }

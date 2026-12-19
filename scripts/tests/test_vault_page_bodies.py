@@ -83,14 +83,16 @@ def bodies():
 
 
 def catalogue_rows():
-    """(key, page, section, hosts) for every inventory row."""
+    """(key, page, section, hosts) for every inventory row; no host argument means every build."""
     text = CATALOGUE.read_text(encoding="utf-8")
-    return re.findall(r'row\("(\w+)", SurfacePage\.(\w+), (\w+), ([^)]*)\)', text)
+    return re.findall(r'row\("(\w+)", SurfacePage\.(\w+), (\w+)(?:, ([^)]*))?\)', text)
 
 
 def host_set(expression):
-    """The `SurfaceHost` names a row's host expression stands for."""
-    names = set(re.findall(r"SurfaceHost\.(\w+)", expression))
+    """The `SurfaceHost` names a row's host expression stands for; empty means every build."""
+    names = set(re.findall(r"SurfaceHost\.(\w+)", expression or ""))
+    if not names:
+        return {"ANDROID", "DESKTOP", "IOS"}
     if "ALL" in names:
         return {"ANDROID", "DESKTOP", "IOS"}
     if "JVM" in names:
@@ -111,7 +113,7 @@ class VaultPageBodyTest(unittest.TestCase):
         for twin in ("SETTINGS_ANDROID", "SETTINGS_DESKTOP", "BACKUPS_ANDROID", "BACKUPS_DESKTOP"):
             self.assertNotIn(twin, text, "a per-build page body name came back: %s" % twin)
         # The lookup no longer answers per build.
-        self.assertIn("fun of(host: SurfaceHost, page: SurfacePage): VaultPageBody? = of(page)", text)
+        self.assertIn("fun of(page: SurfacePage): VaultPageBody? = values().firstOrNull { it.page == page }", text)
 
     def test_every_body_draws_named_sections_of_a_named_inventory(self):
         catalogue = CATALOGUE.read_text(encoding="utf-8")
@@ -158,7 +160,7 @@ class VaultPageBodyTest(unittest.TestCase):
         self.assertIn("VaultPageComposeView(this, VaultPageBody.BACKUPS,", text)
         projection = (PORTABLE / "BackupOverviewProjection.kt").read_text()
         self.assertIn("val body = VaultPageBody.BACKUPS", projection)
-        self.assertIn("body.rows().mapNotNull { row ->", projection)
+        self.assertIn("body.rows().associate { row ->", projection)
         self.assertIn("sharedPageGroups(body, items)", projection)
         # The page draws sections, not one hand-picked section of them: the `section == BACKUP`
         # filter this had drawn two rows and left the transfers on the tools bar.
@@ -170,19 +172,21 @@ class VaultPageBodyTest(unittest.TestCase):
         self.assertEqual(["BACKUP", "TRANSFER", "EMAIL_CLIENTS", "LINKS"], drawn.get("BACKUPS"),
                          "the shared backups page is not the four shared sections")
 
-    def test_a_row_a_host_lacks_is_a_capability_not_a_second_row_list(self):
+    def test_a_host_that_cannot_answer_a_row_says_so_with_its_snapshot(self):
         contract = CONTRACT.read_text(encoding="utf-8")
         # There is no absence list any more: a body cannot say it does not draw a row of its page.
         self.assertNotIn("val absent", contract)
         self.assertNotIn("!in absent", contract)
         settings = (PORTABLE / "SettingsOverviewProjection.kt").read_text()
-        self.assertIn("val capabilities: Set<SettingsCapability> = SettingsCapability.all()", settings)
-        self.assertIn("if (capability in has) items[key] = PortableToolItem(", settings)
+        # Every row is stated; the host's snapshot answers for it. No row disappears per build.
+        self.assertIn('enabled = state.passwordEncryption && state.passwordAuthentication && state.biometricEnabled', settings)
+        self.assertIn('enabled = state.authenticationRequired', settings)
+        self.assertIn('enabled = state.specialFeaturesEnabled', settings)
         backup = (PORTABLE / "BackupOverviewProjection.kt").read_text()
-        self.assertIn("val handedOffActions: Set<String>", backup)
-        self.assertIn("if (row.key in state.handedOffActions)", backup)
-        # The phone's backups page still states the automatic-backup row; the snapshot omits it.
-        self.assertIn('row("AUTOMATIC_BACKUP", SurfacePage.TOOLS, BACKUP, JVM)',
+        self.assertIn('"backupExport" -> state.ready && state.exportEnabled', backup)
+        self.assertIn('"backupImport" -> state.ready && state.restoreEnabled', backup)
+        # The JVM tools bar keeps its shortcut vocabulary; the pages carry every row.
+        self.assertIn('row("AUTOMATIC_BACKUP", SurfacePage.TOOLS, BACKUP),',
                       CATALOGUE.read_text(encoding="utf-8"))
 
     def test_both_hosts_project_the_same_body(self):
@@ -226,15 +230,24 @@ class VaultPageBodyTest(unittest.TestCase):
         self.assertIn("if (generation != null && !VaultSession.isCurrent(generation)) return", main)
         # Every row the page hands back is answered by the vault screen, and the two the page runs
         # itself are not handed back at all.
-        handed = set(re.findall(r"VaultTool\.(\w+)\.name", text.split("private val HANDED_OFF_TOOLS")[1]))
-        answered = set(re.findall(r"VaultTool\.(\w+)\.name ->", main.split("private fun runBackupsPageTool")[1].split("internal fun toggleBackupTimestamp")[0]))
-        self.assertTrue(handed, "the page hands back nothing and the scan is blind")
-        self.assertLessEqual(
-            handed, answered,
-            "the page hands back a row the vault screen does not answer",
-        )
-        self.assertNotIn("EXPORT_ENCRYPTED", handed)
-        self.assertNotIn("RESTORE_ENCRYPTED", handed)
+        # The two rows the page runs itself stay on the page; everything else is handed back.
+        self.assertIn('"backupExport" ->', text)
+        self.assertIn('"backupImport" ->', text)
+        self.assertIn('else -> handOffToVaultScreen(key)', text)
+        tool = main.split("private fun runBackupsPageTool")[1].split("internal fun toggleBackupTimestamp")[0]
+        answered_tools = set(re.findall(r"VaultTool\.(\w+)\.name ->", tool))
+        answered_pages = set(re.findall(r'"(\w+)" ->', tool))
+        catalogue = CATALOGUE.read_text(encoding="utf-8")
+        features = dict(re.findall(r'"(\w+)" to "(\w+)"', catalogue.split("val FEATURES", 1)[1]))
+        tool_by_page = {page: tool_key for tool_key, page in features.items()}
+        handed = {key for key, row_page, _, _ in catalogue_rows()
+                  if row_page == "BACKUPS"} - {"backupExport", "backupImport"}
+        unanswered = {key for key in handed
+                      if key not in answered_pages and tool_by_page.get(key) not in answered_tools}
+        self.assertEqual(set(), unanswered)
+        return
+        self.assertNotIn("backupExport", handed)
+        self.assertNotIn("backupImport", handed)
 
 
 if __name__ == "__main__":

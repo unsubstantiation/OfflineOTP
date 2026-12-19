@@ -52,7 +52,7 @@ class VaultPreferenceSurfacesTest {
         assertTrue(absent.sections.first().rows.isEmpty())
         val rows = menus.settings(snapshot(enabled = true, hidden = true, hardware = true))
             .sections.flatMap { it.rows }.associateBy { it.key }
-        assertEquals("Disable quick unlock", rows.getValue("biometric").title)
+        assertEquals("Disable quick unlock", rows.getValue("biometricUnlock").title)
         assertEquals("Account", rows.getValue("searchIncludes").detail)
         assertEquals("Currently Compact", rows.getValue("cardLayout").detail)
         assertEquals("Show issuer while concealed", rows.getValue("hideIssuer").title)
@@ -92,7 +92,7 @@ class VaultPreferenceSurfacesTest {
         val items = groups.flatMap { it.items }
         assertFalse(items.any { it.key == "info" || it.key == "info2" })
         assertFalse(items.single { it.key == "hardwareRemove" }.enabled)
-        assertFalse(items.any { it.key == "biometric" })
+        assertFalse(items.any { it.key == "biometricUnlock" })
         val actions = expected.flatMap { it.rows }.filter { it.kind != PortableRow.KIND_INFO }.map { it.key }
         assertEquals((actions + listOf("settings", "backups")).sorted(), items.map { it.key }.sorted())
     }

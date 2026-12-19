@@ -668,6 +668,9 @@ class AndroidVaultController(
 
     fun getItemCount(): Int = presentation.size()
 
+    /** Total entries in the vault, not the filtered view: the settings page states this. */
+    fun totalEntryCount(): Int = entries.getEntries().size
+
     fun getItemId(position: Int): Long = presentation.get(position).getListId()
 
     /**

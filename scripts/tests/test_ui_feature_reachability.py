@@ -97,8 +97,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         settings = (ANDROID / 'SettingsActivity.kt').read_text()
         self.assertIn('SettingsOverviewProjection.groups(state, locale)', settings)
         overview = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt').read_text()
-        keys = (set(re.findall(r'put\("(\w+)"', overview)) | set(re.findall(r'items\["(\w+)"\]', overview))
-                | {'autoLock'})
+        keys = set(re.findall(r'items\["(\w+)"\]', overview))
         handler = settings.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
         handled = set(re.findall(r'"(\w+)"\s*->', handler))
         for schema in ('BooleanSettingsFlow.kt', 'ChoiceSettingsFlow.kt'):
@@ -110,19 +109,13 @@ class UiFeatureReachabilityTest(unittest.TestCase):
                 self.assertIn('BooleanSettingsKind.fromRoute(key)', handler)
                 handled.update(re.findall(r'\("(\w+)"', source))
         self.assertGreaterEqual(len(keys), 30)
-        # Four rows the phone keeps on its vault tools bar instead of its settings page: it states
-        # them as capabilities it does not claim, so the projection never draws them there. Every
-        # other row the projection can emit must have a handler.
-        bar_only = {'passwordChange', 'hideIssuer', 'about', 'appearance'}
-        self.assertEqual(bar_only, keys - handled,
+        # Every row the projection can emit has a dispatch handler; the informational rows are
+        # drawn non-interactive and, by design, answer nothing.
+        self.assertEqual({'info', 'info2'}, keys - handled,
                          "a settings row the projection draws has no dispatch handler")
-        # The phone declines exactly its bar rows, through the one capability set every build
-        # publishes for the settings page (stated once, in the shared projection).
-        self.assertIn('SettingsCapability.settingsPage()', settings)
-        projection = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt').read_text()
-        for capability in ('CHANGE_PASSWORD', 'HIDE_ISSUER', 'ABOUT', 'APPEARANCE'):
-            self.assertIn(capability, projection.split('fun settingsPage()', 1)[1].split('setOf(', 1)[1].split(')', 1)[0],
-                          "%s is not a capability the phone declines" % capability)
+        # No row is declined at all: the projection draws every row on every build; what varies is
+        # enablement (a snapshot fact) and what the row opens.
+        self.assertNotIn('SettingsCapability.settingsPage()', settings)
 
     def test_desktop_supplies_all_presenter_secondary_features(self):
         presenter = (MODEL / 'VaultPresenter.kt').read_text().split('fun actions(', 1)[1].split('): VaultActions', 1)[0]

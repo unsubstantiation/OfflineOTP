@@ -843,6 +843,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             }
         } else if (requestCode == Constants.INTENT_MAIN_SETTINGS && resultCode == RESULT_OK) {
             vaultPageNavigation.close()
+            if (intent != null && intent.getBooleanExtra(Constants.EXTRA_SETTINGS_OPEN_ABOUT, false)) openAboutPage()
+            if (intent != null && intent.getBooleanExtra(Constants.EXTRA_SETTINGS_OPEN_PASSWORD_CHANGE, false)) {
+                openPasswordChangeDialog()
+            }
             val encryptionChanged = intent != null &&
                     intent.getBooleanExtra(Constants.EXTRA_SETTINGS_ENCRYPTION_CHANGED, false)
             if (encryptionChanged) {
@@ -1053,21 +1057,27 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     private fun runBackupsPageTool(key: String, generation: Long?) {
         if (generation != null && !VaultSession.isCurrent(generation)) return
         if (VaultSession.getKey() == null || isFinishing()) return
+        // The row arrives in the page's vocabulary; the commands it maps to are the tools bar's.
         when (key) {
-            VaultTool.EXPORT_ENCRYPTED.name -> launchBackupTool(Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)
-            VaultTool.RESTORE_ENCRYPTED.name -> launchBackupTool(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)
-            VaultTool.EXPORT_ARCHIVES.name -> openArchiveExportDialog()
-            VaultTool.EXPORT_PASSWORDS.name -> requestPasswordCsvExport(null)
-            VaultTool.EXPORT_EMAIL.name -> chooseEmailExport()
-            VaultTool.EXPORT_THUNDERBIRD.name -> chooseThunderbirdExport()
-            VaultTool.EXPORT_SSHBOSS.name -> chooseSshBossExport()
-            VaultTool.IMPORT_URI.name -> openUriImportDialog()
-            VaultTool.IMPORT_PASSWORDS.name -> choosePasswordImport()
-            VaultTool.IMPORT_EMAIL.name -> chooseEmailImport()
-            VaultTool.IMPORT_THUNDERBIRD.name -> chooseThunderbirdImport()
-            VaultTool.IMPORT_SSHBOSS.name -> chooseSshBossImport()
-            VaultTool.BACKUP_TIMESTAMP.name -> toggleBackupTimestamp()
-            VaultTool.AUTOMATIC_BACKUP.name -> openAutomaticBackupDialog()
+            "qrCamera" -> { scanQRCode(); Unit }
+            "qrImageFromTools" -> { showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE); Unit }
+            else -> when (com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue.toolKey(key)) {
+                VaultTool.EXPORT_ENCRYPTED.name -> launchBackupTool(Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)
+                VaultTool.RESTORE_ENCRYPTED.name -> launchBackupTool(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)
+                VaultTool.EXPORT_ARCHIVES.name -> openArchiveExportDialog()
+                VaultTool.EXPORT_PASSWORDS.name -> requestPasswordCsvExport(null)
+                VaultTool.EXPORT_EMAIL.name -> chooseEmailExport()
+                VaultTool.EXPORT_THUNDERBIRD.name -> chooseThunderbirdExport()
+                VaultTool.EXPORT_SSHBOSS.name -> chooseSshBossExport()
+                VaultTool.IMPORT_URI.name -> openUriImportDialog()
+                VaultTool.IMPORT_PASSWORDS.name -> choosePasswordImport()
+                VaultTool.IMPORT_EMAIL.name -> chooseEmailImport()
+                VaultTool.IMPORT_THUNDERBIRD.name -> chooseThunderbirdImport()
+                VaultTool.IMPORT_SSHBOSS.name -> chooseSshBossImport()
+                VaultTool.BACKUP_TIMESTAMP.name -> toggleBackupTimestamp()
+                VaultTool.AUTOMATIC_BACKUP.name -> openAutomaticBackupDialog()
+                else -> Unit
+            }
         }
     }
 

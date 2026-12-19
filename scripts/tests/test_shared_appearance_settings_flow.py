@@ -1,4 +1,4 @@
-"""Appearance routes share choice schemas/eligibility; Android owns recreation capability only."""
+"""Appearance vocabulary is stated once (PortableAppearance / the shared switch); Android owns storage and recreation only."""
 from pathlib import Path
 import re
 import unittest
@@ -27,8 +27,7 @@ class SharedAppearanceSettingsFlowTest(unittest.TestCase):
         vocabulary = (COMMON / 'PortableAppearance.kt').read_text()
         constants = dict(re.findall(r'const val ([A-Z_]+) = "([^"]*)"', vocabulary))
         resources = ET.parse(ROOT / 'app/src/main/res/values/settings.xml').getroot()
-        for schema, catalog in (('LANGUAGE', 'lang'), ('THEME_MODE', 'theme_mode'),
-                                ('THEME', 'theme'), ('BLACK_AUTO', 'black_auto')):
+        for schema, catalog in (('LANGUAGE', 'lang'),):
             match = re.search(r'\b' + schema +
                               r'\((?:ChoiceSettingsDefaults\.\w+|"[^"]+"),\s*'
                               r'(listOf\([^)]*\)|PortableAppearance\.\w+)\)', source, re.S)
@@ -44,19 +43,35 @@ class SharedAppearanceSettingsFlowTest(unittest.TestCase):
             array = resources.find(f"string-array[@name='settings_values_{catalog}']")
             self.assertIsNotNone(array, catalog)
             self.assertEqual([item.text for item in array], values)
+        # The phone's own pair (pref_theme_mode/pref_theme/pref_theme_black_auto, still stored by the
+        # legacy preferences screen) must speak the same words the shared vocabulary states once.
+        for catalog, statement in (('theme_mode', 'modes'), ('theme', 'themes')):
+            values = declared_values(vocabulary, statement, constants)
+            array = resources.find(f"string-array[@name='settings_values_{catalog}']")
+            self.assertIsNotNone(array, catalog)
+            self.assertEqual([item.text for item in array], values)
+        black_auto = resources.find("string-array[@name='settings_values_black_auto']")
+        self.assertEqual([item.text for item in black_auto], ['false', 'true'])
 
-    def test_route_dispatch_and_overview_use_the_same_common_eligibility(self):
+    def test_route_dispatch_and_the_appearance_switch_use_the_portable_vocabulary(self):
         source = (APP / 'Activities/SettingsActivity.kt').read_text()
         dispatch = source.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
         self.assertIn('ChoiceSettingsKind.fromRoute(key)', dispatch)
         self.assertNotIn('Build.VERSION.SDK_INT', dispatch)
         self.assertNotIn('private fun showSharedAppearance', source)
         adapter = (APP / 'ui/AndroidChoiceSettings.kt').read_text()
-        self.assertIn('kind.enabled(android.os.Build.VERSION.SDK_INT', adapter)
         self.assertIn('enabled(context, settings, kind)', adapter)
-        overview = (COMMON / 'SettingsOverviewProjection.kt').read_text()
+        self.assertIn('isAppearanceKey(context', adapter)
+        # Appearance is not a choice kind any more: the shared switch owns the row, over the
+        # portable pair this build writes like the desktop and the iPhone.
+        flow = (COMMON / 'ChoiceSettingsFlow.kt').read_text()
         for kind in ('THEME_MODE', 'THEME', 'BLACK_AUTO'):
-            self.assertIn('ChoiceSettingsKind.' + kind + '.enabled(state.automaticThemeSupported, state.themeMode)', overview)
+            self.assertNotIn(kind, flow)
+        appearance = (APP / 'ui/AndroidAppearanceSettings.kt').read_text()
+        self.assertIn('AppearanceFlow(', appearance)
+        self.assertIn('applyPortableAppearance', appearance)
+        overview = (COMMON / 'SettingsOverviewProjection.kt').read_text()
+        self.assertIn('value = state.appearanceValue', overview)
 
     def test_native_listener_cannot_recreate_during_common_completion(self):
         source = (APP / 'Activities/SettingsActivity.kt').read_text()

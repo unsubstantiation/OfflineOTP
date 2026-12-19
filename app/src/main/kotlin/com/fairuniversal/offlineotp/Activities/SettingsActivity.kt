@@ -18,6 +18,7 @@ import com.fairuniversal.offlineotp.ui.portable.VaultModalPort
 import com.fairuniversal.offlineotp.Utilities.AndroidPreferencesPort
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
+import com.fairuniversal.offlineotp.Utilities.getPortableAppearanceTheme
 import com.fairuniversal.offlineotp.Receivers.EncryptedBackupBroadcastReceiver
 import com.fairuniversal.offlineotp.Tasks.ChangeEncryptionTask
 import com.fairuniversal.offlineotp.Utilities.BackupHelper
@@ -56,8 +57,6 @@ import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
 import com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
 import com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView
-import com.fairuniversal.offlineotp.Utilities.AppearancePreference
-import com.fairuniversal.offlineotp.Utilities.currentAppearanceValue
 import com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.PreferencesExportComposeView
@@ -224,6 +223,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     private companion object {
         const val STATE_AUTH_GENERATION = "settings_auth_generation"
         const val STATE_SETTINGS_PICKER = "settings_picker_pending"
+        const val STATE_ENTRY_COUNT = "settings_entry_count"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -251,6 +251,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val sharedPreferences = settings!!.preferenceStore()
         prefs = sharedPreferences
         sharedPreferences.registerOnSharedPreferenceChangeListener(this)
+        entryCount = getIntent()?.getIntExtra(Constants.EXTRA_VAULT_ENTRY_COUNT, entryCount) ?: entryCount
         overviewGeneration = VaultSession.generation()
         val overview = VaultPageComposeView(this, VaultPageBody.SETTINGS, ::dispatchSettingsOverviewAction)
         pageNavigation.open(VaultSecondaryPage.SETTINGS)
@@ -258,6 +259,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         settingsOverview = overview
         // The shared page is this activity's whole content: no stub layout, no toolbar to hide.
         setContentView(overview)
+        savedInstanceState?.let { out -> entryCount = out.getInt(STATE_ENTRY_COUNT, entryCount) }
         publishSettingsOverview()
         restoreImportFeedback(savedInstanceState)
         // Consume only a fresh same-session handoff. Recreation must not launch another picker.
@@ -291,16 +293,14 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             authenticationRequired = s.getAuthMethod() != AuthMethod.NONE,
             passwordEncryption = s.getEncryption() == EncryptionType.PASSWORD,
             passwordAuthentication = s.getAuthMethod() == AuthMethod.PASSWORD,
-            automaticThemeSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
-            themeMode = s.currentAppearanceValue(this, AppearancePreference.THEME_MODE),
             specialFeaturesEnabled = s.getSpecialFeatures(),
             autoLockLabel = AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds()),
             revealTimeoutSeconds = s.getTapToRevealTimeout(),
             cardLayout = display.layout.name,
             searchFieldsLabel = s.getSearchValues().joinToString { it.name.lowercase(Locale.ROOT) },
-            // The one page capability set every build publishes: these four features are rows of
-            // the vault tools bar on every host, so the page does not duplicate them.
-            capabilities = com.fairuniversal.offlineotp.ui.portable.SettingsCapability.settingsPage())
+            appearanceValue = s.getPortableAppearanceTheme(this),
+            entryCount = entryCount,
+            entryFolderPath = vaultFolderPath())
         val groups = SettingsOverviewProjection.groups(state, locale) { word ->
             getString(when (word) {
                 SettingsOverviewWord.AUTO_LOCK -> R.string.menu_main_auto_lock
@@ -312,9 +312,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 SettingsOverviewWord.INPUT_PROTECTION -> R.string.settings_title_input_protection
                 SettingsOverviewWord.TAP_TO_REVEAL_TIMEOUT -> R.string.settings_title_tap_to_reveal_timeout
                 SettingsOverviewWord.LANG -> R.string.settings_title_lang
-                SettingsOverviewWord.THEME_MODE -> R.string.settings_title_theme_mode
-                SettingsOverviewWord.THEME_BLACK_AUTO -> R.string.settings_title_theme_black_auto
-                SettingsOverviewWord.THEME -> R.string.settings_title_theme
                 SettingsOverviewWord.CARD_LAYOUT -> R.string.settings_title_card_layout
                 SettingsOverviewWord.VAULT_BEHAVIOR -> R.string.settings_title_vault_behavior
                 SettingsOverviewWord.TAP_SINGLE -> R.string.settings_title_tap_single
@@ -339,7 +336,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 SettingsOverviewWord.CHANGE_PASSWORD -> R.string.menu_main_change_password
                 SettingsOverviewWord.HIDE_ISSUER -> R.string.settings_title_hide_issuer
                 SettingsOverviewWord.ABOUT -> R.string.about_tab_about
-                SettingsOverviewWord.APPEARANCE -> R.string.settings_title_theme
+                SettingsOverviewWord.APPEARANCE -> R.string.settings_title_appearance
+                SettingsOverviewWord.INFO -> R.string.settings_info_entries
             })
         }
         overview.render(
@@ -378,7 +376,10 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             "storageLocation" -> showStorageLocation()
             "prefsExport" -> confirmPreferencesExport()
             "prefsImport" -> requestPreferencesImport()
-
+            "appearance" -> openAppearancePrompt()
+            "about" -> openAboutPage()
+            "passwordChange" -> openPasswordChangePage()
+            "hideIssuer" -> toggleSharedHideIssuer()
         }
     }
 
@@ -564,8 +565,56 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
     }
 
+    /** The appearance row: the one shared switch, over this build's stored portable pair. */
+    private fun openAppearancePrompt() {
+        if (!overviewSessionReady() || !canGoBack) return
+        showTrackedSettingsPrompt { closeHost, isOwned ->
+            com.fairuniversal.offlineotp.ui.host.AppearanceComposeView(this,
+                flow = com.fairuniversal.offlineotp.ui.AndroidAppearanceSettings.flow(this, settings!!) {
+                    isOwned() && canGoBack && overviewSessionReady()
+                },
+                onSaved = { closeHost(); publishSettingsOverview() }, onDismiss = closeHost,
+                strings = com.fairuniversal.offlineotp.ui.vault.AppearanceStrings(
+                    title = getString(R.string.settings_title_appearance),
+                    light = resources.getStringArray(R.array.settings_entries_theme)[0],
+                    dark = resources.getStringArray(R.array.settings_entries_theme)[1],
+                    black = resources.getStringArray(R.array.settings_entries_theme)[2],
+                    blackInSystemDark = getString(R.string.settings_desc_theme_black_auto),
+                    save = getString(R.string.button_ok),
+                    cancel = getString(R.string.button_cancel)))
+        }
+    }
+
+    /** The About row: the vault screen owns the About overlay, so this page asks it to open. */
+    private fun openAboutPage() {
+        if (!overviewSessionReady()) return
+        setResult(RESULT_OK, Intent().putExtra(Constants.EXTRA_SETTINGS_OPEN_ABOUT, true))
+        finish()
+    }
+
+    /** The password-change row: the rekey dialog is the vault screen's, so this page asks for it. */
+    private fun openPasswordChangePage() {
+        if (!overviewSessionReady()) return
+        setResult(RESULT_OK, Intent().putExtra(Constants.EXTRA_SETTINGS_OPEN_PASSWORD_CHANGE, true))
+        finish()
+    }
+
+    /** The hide-issuer row: the stored flag is this build's own, so the page flips it and restates the facts. */
+    private fun toggleSharedHideIssuer() {
+        val s = settings
+        if (s == null || !overviewSessionReady() || !canGoBack) return
+        s.setBoolean(R.string.settings_key_hide_issuer, !s.isHideIssuerEnabled())
+        publishSettingsOverview()
+    }
+
     // Only suppress synchronous native listener recreation while common save completion is pending.
     private var appearanceWriteInProgress = false
+
+    /** Entries at the time the page opened; the page states facts, it does not query the vault. */
+    private var entryCount: Int = 0
+
+    private fun vaultFolderPath(): String =
+        java.io.File(getFilesDir(), Constants.FILENAME_DATABASE).parent ?: getFilesDir().absolutePath
 
     private fun showSharedChoiceSettings(kind: com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind) {
         if (!overviewSessionReady() || !canGoBack ||
@@ -630,6 +679,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
 
         outState.putBoolean(Constants.EXTRA_SETTINGS_ENCRYPTION_CHANGED, encryptionChanged)
         outState.putLong(STATE_AUTH_GENERATION, authenticationGeneration)
+        outState.putInt(STATE_ENTRY_COUNT, entryCount)
         outState.putBoolean(STATE_SETTINGS_PICKER, overviewPickerPending)
     }
 
@@ -674,12 +724,11 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             applyScreenshotPolicyForForeground()
         }
 
-        if (key == getString(R.string.settings_key_theme) ||
+        if (key == com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME ||
+                key == com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO ||
                 key == getString(R.string.settings_key_lang) ||
                 key == getString(R.string.settings_key_special_features) ||
-                key == getString(R.string.settings_key_backup_location) ||
-                key == getString(R.string.settings_key_theme_mode) ||
-                key == getString(R.string.settings_key_theme_black_auto)) {
+                key == getString(R.string.settings_key_backup_location)) {
             recreate()
         } else if (key == getString(R.string.settings_key_encryption)) {
             if (settings!!.getEncryption() != EncryptionType.PASSWORD) {

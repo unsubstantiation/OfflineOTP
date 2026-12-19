@@ -1,7 +1,19 @@
 package com.fairuniversal.offlineotp.ui.portable
 
-/** Which build shows a row. A row's host set is the whole truth about where it appears. */
-enum class SurfaceHost { ANDROID, DESKTOP, IOS }
+/**
+ * One row of one page. There is no host set: a row is on the page on every build.
+ *
+ * The key is the identifier the hosts' own dispatch already uses — one vocabulary for the pages
+ * (the lower-case keys of [VaultPageBody.SETTINGS] and [VaultPageBody.BACKUPS]) — plus the upper-case
+ * [SurfacePage.TOOLS] vocabulary the two JVM hosts keep for their tools bar. A host answers the rows it
+ * is asked to answer; [VaultSurfaceCatalogue.FEATURES] names the pairs between the two vocabularies
+ * where both exist.
+ */
+class VaultSurfaceRow(
+    val key: String,
+    val page: SurfacePage,
+    val section: String
+)
 
 /**
  * The secondary surfaces a vault screen can open: the two pages every build navigates to, plus the
@@ -11,30 +23,15 @@ enum class SurfaceHost { ANDROID, DESKTOP, IOS }
 enum class SurfacePage { SETTINGS, BACKUPS, TOOLS }
 
 /**
- * One row of one page, and the builds that show it.
+ * Every row of the settings and backups pages, in display order, plus the tools-bar vocabulary the
+ * JVM builds draw as a bar.
  *
- * The key is the identifier the host's own dispatch already uses, so a row can be rendered by the
- * shared page body and answered by the host without a translation table in between. Two hosts using
- * different keys for the same concept keep both keys here: that difference is what this inventory
- * exists to make visible, not to hide behind a rename.
- */
-class VaultSurfaceRow(
-    val key: String,
-    val page: SurfacePage,
-    val section: String,
-    val hosts: Set<SurfaceHost>
-) {
-    fun on(host: SurfaceHost): Boolean = host in hosts
-}
-
-/**
- * Every row of the settings and backups pages, in display order, with the builds that show it.
- *
- * This is an inventory, not a renderer: it says which keys exist where and in what order. A host
- * supplies the words, the state and the dispatch for the keys it owns, so nothing here can carry
- * platform text or a platform handle. The guards in `scripts/tests/test_vault_surface_catalogue.py`
- * compare each host's own list against this one, so a row cannot be added to one build and forgotten
- * on another, and a key cannot be invented outside the inventory.
+ * One row set: a feature is keyed once per vocabulary, drawn once, and no host set hides a row from a
+ * build. What a host cannot answer it says through its snapshot values or through what its dispatch
+ * handles — never by a different page. This is an inventory, not a renderer: it states which keys
+ * exist, in what order, under which heading. A host supplies the words, the state and the dispatch;
+ * nothing here can carry platform text or a platform handle. The guards in
+ * `scripts/tests/test_vault_surface_catalogue.py` compare each host's page against this one.
  */
 object VaultSurfaceCatalogue {
     const val QUICK_UNLOCK = "quickUnlock"
@@ -46,7 +43,6 @@ object VaultSurfaceCatalogue {
     const val BACKUP_POLICY = "backupPolicy"
     const val SPECIAL = "special"
     const val ABOUT = "about"
-    const val TYPE = "type"
     const val BACKUP = "backup"
     const val IMPORT_EXPORT = "importExport"
     const val TRANSFER = "transfer"
@@ -59,162 +55,110 @@ object VaultSurfaceCatalogue {
      * way into itself either.
      *
      * About is not one of them. It is an overlay page with no page body of its own, so a settings page
-     * that offers it is not offering a way into itself — and the iPhone has always drawn an About row
-     * while the desktop, which had no row for it, could only reach About from its tools list.
+     * that offers it is not offering a way into itself.
      */
     val NAVIGATION: Set<String> = setOf("SETTINGS", "BACKUPS")
 
-    private val ALL = SurfaceHost.values().toSet()
-    private val JVM = setOf(SurfaceHost.ANDROID, SurfaceHost.DESKTOP)
-    /** The two builds that open their settings as a page over the vault rather than as a window. */
-    private val MOBILE = setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)
-
     private val rows: List<VaultSurfaceRow> = listOf(
-        // ---- settings: shared rows. iOS reads them all through VaultSettingsSurfaces.settings();
-        // Android draws the five it has under the same keys — its card layout, search fields, storage
-        // location and the two preferences transfers used to be its own rows (`display`, `search`,
-        // `storage`, `exportPreferences`, `importPreferences`), which put the same setting in a
-        // different place, under a different word, on each build. The keys are the shared ones now,
-        // so the row and the feature meet on every page that draws them.
-        row("biometric", SurfacePage.SETTINGS, QUICK_UNLOCK, setOf(SurfaceHost.IOS)),
-        row("autoLock", SurfacePage.SETTINGS, SECURITY, ALL),
-        row("passwordChange", SurfacePage.SETTINGS, SECURITY, setOf(SurfaceHost.IOS)),
-        row("cardLayout", SurfacePage.SETTINGS, VAULT, MOBILE),
-        row("searchIncludes", SurfacePage.SETTINGS, VAULT, MOBILE),
-        row("hideIssuer", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
-        row("info", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
-        row("info2", SurfacePage.SETTINGS, VAULT, setOf(SurfaceHost.IOS)),
-        row("storageLocation", SurfacePage.SETTINGS, VAULT, MOBILE),
-        // The hardware page is one activity on Android (`HardwareKeyActivity`) and one surface on
-        // iOS; both builds reach it from these four rows, so the rows share a key instead of the two
-        // builds inventing one each. The desktop answers the same four commands from its own tools
-        // rows (`ENROLL_HARDWARE_UNLOCK`, `HARDWARE_OATH`, …), which is why it is not a host here.
-        row("hardwareOath", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
-        row("hardwareSeedCopy", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
-        row("hardwareEnroll", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
-        row("hardwareRemove", SurfacePage.SETTINGS, HARDWARE, setOf(SurfaceHost.ANDROID, SurfaceHost.IOS)),
-        row("prefsExport", SurfacePage.SETTINGS, PREFERENCES, MOBILE),
-        row("prefsImport", SurfacePage.SETTINGS, PREFERENCES, MOBILE),
-        // The one appearance switch, drawn by the iPhone; the desktop draws the same switch as the
-        // tools-row APPEARANCE. The phone keeps its own theme rows (`themeMode`, `blackAuto`,
-        // `theme`, under PREFERENCES) by recorded decision — its storage stays
-        // `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto`; the shared switch cannot write it.
-        row("appearance", SurfacePage.SETTINGS, PREFERENCES, setOf(SurfaceHost.IOS)),
-        // The per-app language override, the same key and value list on every build that draws
-        // the row: the phone stores it as `pref_lang`, the desktop as its `ui_language` twin.
-        row("language", SurfacePage.SETTINGS, PREFERENCES, JVM),
-        // The theme controls, drawn beside the shared `appearance` switch rather than inside it:
-        // the phone stores `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto`, the desktop the
-        // `ui_theme`/`ui_theme_black_auto` pair the same choices resolve through. The iPhone draws
-        // the shared switch instead, which is why these are not ALL.
-        row("themeMode", SurfacePage.SETTINGS, PREFERENCES, JVM),
-        row("blackAuto", SurfacePage.SETTINGS, PREFERENCES, JVM),
-        row("theme", SurfacePage.SETTINGS, PREFERENCES, JVM),
-        row("about", SurfacePage.SETTINGS, ABOUT, setOf(SurfaceHost.IOS)),
+        // ---- settings: the one row set every build draws.
+        row("biometricUnlock", SurfacePage.SETTINGS, QUICK_UNLOCK),
+        row("autoLock", SurfacePage.SETTINGS, SECURITY),
+        row("passwordChange", SurfacePage.SETTINGS, SECURITY),
+        row("authentication", SurfacePage.SETTINGS, SECURITY),
+        row("encryption", SurfacePage.SETTINGS, SECURITY),
+        row("panicActions", SurfacePage.SETTINGS, SECURITY),
+        row("screenPrivacy", SurfacePage.SETTINGS, SECURITY),
+        row("inputProtection", SurfacePage.SETTINGS, SECURITY),
+        row("revealTimeout", SurfacePage.SETTINGS, SECURITY),
+        row("cardLayout", SurfacePage.SETTINGS, VAULT),
+        row("searchIncludes", SurfacePage.SETTINGS, VAULT),
+        row("hideIssuer", SurfacePage.SETTINGS, VAULT),
+        row("info", SurfacePage.SETTINGS, VAULT),
+        row("info2", SurfacePage.SETTINGS, VAULT),
+        row("storageLocation", SurfacePage.SETTINGS, VAULT),
+        row("hardwareOath", SurfacePage.SETTINGS, HARDWARE),
+        row("hardwareSeedCopy", SurfacePage.SETTINGS, HARDWARE),
+        row("hardwareEnroll", SurfacePage.SETTINGS, HARDWARE),
+        row("hardwareRemove", SurfacePage.SETTINGS, HARDWARE),
+        row("vaultBehavior", SurfacePage.SETTINGS, APPEARANCE),
+        row("singleTap", SurfacePage.SETTINGS, APPEARANCE),
+        row("doubleTap", SurfacePage.SETTINGS, APPEARANCE),
+        row("backupBroadcasts", SurfacePage.SETTINGS, BACKUP_POLICY),
+        row("separateBackupPassword", SurfacePage.SETTINGS, BACKUP_POLICY),
+        row("backupPasswordSource", SurfacePage.SETTINGS, BACKUP_POLICY),
+        row("autoBackupMode", SurfacePage.SETTINGS, BACKUP_POLICY),
+        row("backupFiles", SurfacePage.SETTINGS, BACKUP_POLICY),
+        row("backupRetention", SurfacePage.SETTINGS, BACKUP_POLICY),
+        row("backupFolder", SurfacePage.SETTINGS, BACKUP_POLICY),
+        row("prefsExport", SurfacePage.SETTINGS, PREFERENCES),
+        row("prefsImport", SurfacePage.SETTINGS, PREFERENCES),
+        row("appearance", SurfacePage.SETTINGS, PREFERENCES),
+        row("language", SurfacePage.SETTINGS, PREFERENCES),
+        row("specialFeatures", SurfacePage.SETTINGS, SPECIAL),
+        row("resetKeyStore", SurfacePage.SETTINGS, SPECIAL),
+        row("about", SurfacePage.SETTINGS, ABOUT),
 
-        // ---- settings: the preference page both JVM builds draw. These are app preferences
-        // (authentication, privacy toggles, backup policy); every row is answered on the phone
-        // and on the desktop from the same shared flows over each host's own storage, so the
-        // page is one row list. The biometric row is state-gated in the projection (it exists
-        // only while quick unlock is enrolled), which is a snapshot fact, not a host list.
-        row("authentication", SurfacePage.SETTINGS, SECURITY, JVM),
-        row("encryption", SurfacePage.SETTINGS, SECURITY, JVM),
-        row("biometricUnlock", SurfacePage.SETTINGS, SECURITY, JVM),
-        row("panicActions", SurfacePage.SETTINGS, SECURITY, JVM),
-        row("screenPrivacy", SurfacePage.SETTINGS, SECURITY, JVM),
-        row("inputProtection", SurfacePage.SETTINGS, SECURITY, JVM),
-        row("revealTimeout", SurfacePage.SETTINGS, SECURITY, JVM),
-        row("vaultBehavior", SurfacePage.SETTINGS, APPEARANCE, JVM),
-        row("singleTap", SurfacePage.SETTINGS, APPEARANCE, JVM),
-        row("doubleTap", SurfacePage.SETTINGS, APPEARANCE, JVM),
-        row("backupBroadcasts", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
-        row("separateBackupPassword", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
-        row("backupPasswordSource", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
-        row("autoBackupMode", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
-        row("backupFiles", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
-        row("backupRetention", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
-        row("backupFolder", SurfacePage.SETTINGS, BACKUP_POLICY, JVM),
-        row("specialFeatures", SurfacePage.SETTINGS, SPECIAL, JVM),
-        row("resetKeyStore", SurfacePage.SETTINGS, SPECIAL, JVM),
+        // ---- backups: the one row set every build draws.
+        row("backupExport", SurfacePage.BACKUPS, BACKUP),
+        row("backupImport", SurfacePage.BACKUPS, BACKUP),
+        row("automaticBackup", SurfacePage.BACKUPS, BACKUP),
+        row("backupTimestamp", SurfacePage.BACKUPS, BACKUP),
+        row("csvExport", SurfacePage.BACKUPS, TRANSFER),
+        row("archiveExport", SurfacePage.BACKUPS, TRANSFER),
+        row("importPasswordsCsv", SurfacePage.BACKUPS, TRANSFER),
+        row("uriImport", SurfacePage.BACKUPS, TRANSFER),
+        row("qrCamera", SurfacePage.BACKUPS, TRANSFER),
+        row("qrImageFromTools", SurfacePage.BACKUPS, TRANSFER),
+        row("fairEmailExport", SurfacePage.BACKUPS, EMAIL_CLIENTS),
+        row("fairEmailImport", SurfacePage.BACKUPS, EMAIL_CLIENTS),
+        row("thunderbirdExport", SurfacePage.BACKUPS, EMAIL_CLIENTS),
+        row("thunderbirdImport", SurfacePage.BACKUPS, EMAIL_CLIENTS),
+        row("sshBossExport", SurfacePage.BACKUPS, LINKS),
+        row("sshBossImport", SurfacePage.BACKUPS, LINKS),
 
-        // ---- backups. iOS states the shared page's rows under its own keys; Android draws the tools
-        // rows of the same features under the same four sections (see `VaultPageBody.BACKUPS`),
-        // so it states no keys of its own here any more. Android used to draw a format picker above its
-        // two actions; encrypted is the only format since the older export was dropped, so the
-        // "choice" was a one-item list and is gone.
-        row("backupExport", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.IOS)),
-        row("backupImport", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.IOS)),
-        row("automaticBackup", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.IOS)),
-        row("backupTimestamp", SurfacePage.BACKUPS, BACKUP, setOf(SurfaceHost.IOS)),
-        row("csvExport", SurfacePage.BACKUPS, TRANSFER, setOf(SurfaceHost.IOS)),
-        row("archiveExport", SurfacePage.BACKUPS, TRANSFER, setOf(SurfaceHost.IOS)),
-        row("importPasswordsCsv", SurfacePage.BACKUPS, TRANSFER, setOf(SurfaceHost.IOS)),
-        row("uriImport", SurfacePage.BACKUPS, TRANSFER, setOf(SurfaceHost.IOS)),
-        row("qrCamera", SurfacePage.BACKUPS, TRANSFER, setOf(SurfaceHost.IOS)),
-        row("qrImageFromTools", SurfacePage.BACKUPS, TRANSFER, setOf(SurfaceHost.IOS)),
-        row("fairEmailExport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
-        row("fairEmailImport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
-        row("thunderbirdExport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
-        row("thunderbirdImport", SurfacePage.BACKUPS, EMAIL_CLIENTS, setOf(SurfaceHost.IOS)),
-        row("sshBossExport", SurfacePage.BACKUPS, LINKS, setOf(SurfaceHost.IOS)),
-        row("sshBossImport", SurfacePage.BACKUPS, LINKS, setOf(SurfaceHost.IOS)),
-
-        // ---- the Android/desktop tools list (VaultTool), in the order the shared settings and
-        // backups pages show the same features. One vocabulary per presentation, but one *order*
-        // for all of them: the desktop's page draws these rows, so a row that moved here moved on
-        // the desktop's settings or backups page too. [FEATURES] names each pair, and
-        // `test_vault_surface_catalogue.py` fails if a pair drifts apart again.
-        row("BACKUPS", SurfacePage.TOOLS, BACKUP, JVM),
-        row("EXPORT_ENCRYPTED", SurfacePage.TOOLS, BACKUP, JVM),
-        row("RESTORE_ENCRYPTED", SurfacePage.TOOLS, BACKUP, JVM),
-        row("AUTOMATIC_BACKUP", SurfacePage.TOOLS, BACKUP, JVM),
-        row("BACKUP_TIMESTAMP", SurfacePage.TOOLS, BACKUP, JVM),
-        row("EXPORT_PASSWORDS", SurfacePage.TOOLS, TRANSFER, JVM),
-        row("EXPORT_ARCHIVES", SurfacePage.TOOLS, TRANSFER, JVM),
-        row("IMPORT_PASSWORDS", SurfacePage.TOOLS, TRANSFER, JVM),
-        row("IMPORT_URI", SurfacePage.TOOLS, TRANSFER, JVM),
-        row("EXPORT_EMAIL", SurfacePage.TOOLS, EMAIL_CLIENTS, JVM),
-        row("IMPORT_EMAIL", SurfacePage.TOOLS, EMAIL_CLIENTS, JVM),
-        row("EXPORT_THUNDERBIRD", SurfacePage.TOOLS, EMAIL_CLIENTS, JVM),
-        row("IMPORT_THUNDERBIRD", SurfacePage.TOOLS, EMAIL_CLIENTS, JVM),
-        row("EXPORT_SSHBOSS", SurfacePage.TOOLS, LINKS, JVM),
-        row("IMPORT_SSHBOSS", SurfacePage.TOOLS, LINKS, JVM),
-        row("AUTO_LOCK", SurfacePage.TOOLS, SECURITY, JVM),
-        row("CHANGE_PASSWORD", SurfacePage.TOOLS, SECURITY, JVM),
-        row("CARD_LAYOUT", SurfacePage.TOOLS, VAULT, JVM),
-        row("SEARCH_FIELDS", SurfacePage.TOOLS, VAULT, JVM),
-        // The iPhone has had a "hide issuer" row on its settings page all along, next to the card
-        // layout it belongs with; the desktop could only reach the same setting from its card-layout
-        // dialog, so it stated no row for it. It is a row of its own now.
-        row("HIDE_ISSUER", SurfacePage.TOOLS, VAULT, JVM),
-        row("STORAGE_LOCATION", SurfacePage.TOOLS, VAULT, JVM),
-        row("HARDWARE_OATH", SurfacePage.TOOLS, HARDWARE, JVM),
-        row("HARDWARE_COPY", SurfacePage.TOOLS, HARDWARE, JVM),
-        row("ENROLL_HARDWARE_UNLOCK", SurfacePage.TOOLS, HARDWARE, JVM),
-        row("REMOVE_HARDWARE_UNLOCK", SurfacePage.TOOLS, HARDWARE, JVM),
-        row("EXPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES, JVM),
-        row("IMPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES, JVM),
-        // The appearance switch and the language override are tools rows on both JVM hosts now:
-        // the phone opens the same dialogs the desktop opens instead of sending the user to its
-        // settings page for them. They stay paired in FEATURES with the page rows above.
-        row("APPEARANCE", SurfacePage.TOOLS, PREFERENCES, JVM),
-        row("LANGUAGE", SurfacePage.TOOLS, PREFERENCES, JVM),
-        row("SETTINGS", SurfacePage.TOOLS, ABOUT, JVM),
-        row("ABOUT", SurfacePage.TOOLS, ABOUT, JVM)
+        // ---- the Android/desktop tools list (`VaultTool`), in the order the shared pages show the
+        // same features. The pages share a lower-case vocabulary; the bar keeps the upper-case tool
+        // keys its dispatch already uses. One *order* across all three, and [FEATURES] names each
+        // pair so the graphs stay comparable.
+        row("BACKUPS", SurfacePage.TOOLS, BACKUP),
+        row("EXPORT_ENCRYPTED", SurfacePage.TOOLS, BACKUP),
+        row("RESTORE_ENCRYPTED", SurfacePage.TOOLS, BACKUP),
+        row("AUTOMATIC_BACKUP", SurfacePage.TOOLS, BACKUP),
+        row("BACKUP_TIMESTAMP", SurfacePage.TOOLS, BACKUP),
+        row("EXPORT_PASSWORDS", SurfacePage.TOOLS, TRANSFER),
+        row("EXPORT_ARCHIVES", SurfacePage.TOOLS, TRANSFER),
+        row("IMPORT_PASSWORDS", SurfacePage.TOOLS, TRANSFER),
+        row("IMPORT_URI", SurfacePage.TOOLS, TRANSFER),
+        row("EXPORT_EMAIL", SurfacePage.TOOLS, EMAIL_CLIENTS),
+        row("IMPORT_EMAIL", SurfacePage.TOOLS, EMAIL_CLIENTS),
+        row("EXPORT_THUNDERBIRD", SurfacePage.TOOLS, EMAIL_CLIENTS),
+        row("IMPORT_THUNDERBIRD", SurfacePage.TOOLS, EMAIL_CLIENTS),
+        row("EXPORT_SSHBOSS", SurfacePage.TOOLS, LINKS),
+        row("IMPORT_SSHBOSS", SurfacePage.TOOLS, LINKS),
+        row("AUTO_LOCK", SurfacePage.TOOLS, SECURITY),
+        row("CHANGE_PASSWORD", SurfacePage.TOOLS, SECURITY),
+        row("CARD_LAYOUT", SurfacePage.TOOLS, VAULT),
+        row("SEARCH_FIELDS", SurfacePage.TOOLS, VAULT),
+        row("HIDE_ISSUER", SurfacePage.TOOLS, VAULT),
+        row("STORAGE_LOCATION", SurfacePage.TOOLS, VAULT),
+        row("HARDWARE_OATH", SurfacePage.TOOLS, HARDWARE),
+        row("HARDWARE_COPY", SurfacePage.TOOLS, HARDWARE),
+        row("ENROLL_HARDWARE_UNLOCK", SurfacePage.TOOLS, HARDWARE),
+        row("REMOVE_HARDWARE_UNLOCK", SurfacePage.TOOLS, HARDWARE),
+        row("EXPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES),
+        row("IMPORT_PREFERENCES", SurfacePage.TOOLS, PREFERENCES),
+        row("APPEARANCE", SurfacePage.TOOLS, PREFERENCES),
+        row("LANGUAGE", SurfacePage.TOOLS, PREFERENCES),
+        row("SETTINGS", SurfacePage.TOOLS, ABOUT),
+        row("ABOUT", SurfacePage.TOOLS, ABOUT)
     )
 
     /**
-     * The same feature under two vocabularies: the desktop's tool key to the shared page's key.
+     * The same feature under two vocabularies: the tools-bar key to the shared page key.
      *
-     * The desktop reaches these operations from its tools list (upper-case keys) while the settings
-     * and backups pages use the lower-case keys every other build uses. Keeping both keys is
-     * deliberate — each host's dispatch answers its own — but keeping them *apart* is what let the
-     * desktop's page order drift: its security section read `passwordChange, autoLock` where the
-     * shared page read `autoLock, passwordChange`, its vault section put the storage row first where
-     * the shared page puts it last, and its hardware section ran enroll→remove→copy→oath against
-     * every other build's oath→copy→enroll→remove. The pairs are named here so the order can be a
-     * single statement: `test_vault_surface_catalogue.py` compares the two vocabulary orders through
-     * this map and fails when a row moves on one build only.
+     * Kept so the order stays one statement and so the JVM hosts' dispatch can answer the pages'
+     * lower-case keys with the tools' own commands. [toolKey] names a row of the tools bar for a page
+     * key; [pageKey] names the page key for a tool.
      */
     val FEATURES: Map<String, String> = mapOf(
         "AUTO_LOCK" to "autoLock",
@@ -247,25 +191,24 @@ object VaultSurfaceCatalogue {
         "IMPORT_SSHBOSS" to "sshBossImport"
     )
 
-    private fun row(key: String, page: SurfacePage, section: String, hosts: Set<SurfaceHost>) =
-        VaultSurfaceRow(key, page, section, hosts)
+    private val pageByTool: Map<String, String> = FEATURES
+    private val toolByPage: Map<String, String> = FEATURES.entries.associate { (tool, page) -> page to tool }
+
+    private fun row(key: String, page: SurfacePage, section: String) = VaultSurfaceRow(key, page, section)
 
     /** Every row of [page], in display order. */
     fun rows(page: SurfacePage): List<VaultSurfaceRow> = rows.filter { it.page == page }
 
-    /** The rows of [page] that [host] shows, in display order. */
-    fun rows(page: SurfacePage, host: SurfaceHost): List<VaultSurfaceRow> =
-        rows.filter { it.page == page && it.on(host) }
-
-    /** The keys of [page] that [host] shows, in display order. */
-    fun keys(page: SurfacePage, host: SurfaceHost): List<String> =
-        rows(page, host).map { it.key }
+    /** The keys of [page], in display order. */
+    fun keys(page: SurfacePage): List<String> = rows(page).map { it.key }
 
     /** The [section] id of a key, or null when the inventory does not declare it. */
     fun section(page: SurfacePage, key: String): String? =
         rows.firstOrNull { it.page == page && it.key == key }?.section
 
-    /** The host set of a key, or null when the inventory does not declare it. */
-    fun hosts(page: SurfacePage, key: String): Set<SurfaceHost>? =
-        rows.firstOrNull { it.page == page && it.key == key }?.hosts
+    /** The tools-bar key for a page key, or null when the page key has no tools twin. */
+    fun toolKey(pageKey: String): String? = toolByPage[pageKey]
+
+    /** The page key for a tools-bar key, or null when the tool has no page twin. */
+    fun pageKey(toolKey: String): String? = pageByTool[toolKey]
 }

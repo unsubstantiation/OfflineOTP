@@ -41,9 +41,15 @@ class VaultWorkspaceTest(unittest.TestCase):
         for forbidden in ('var secondaryPage', 'if (page != null)', 'VaultSecondaryScreen('):
             self.assertNotIn(forbidden, desktop)
         # The desktop keeps no page model of its own: no row list, no section list, no projection
-        # helper in `ui`. The rows it draws are the contract's, and the values are the host's.
+        # helper in `ui`. The rows it draws are the contract's, and the values are the host's. The
+        # one catalogue reference resolves a page key to the tools-bar vocabulary for wording —
+        # exactly what the phone's backups page does — never a row or section selection.
         self.assertNotIn('PortableToolItem(', desktop)
-        self.assertNotIn('VaultSurfaceCatalogue.', desktop)
+        self.assertIn('VaultSurfaceCatalogue.toolKey(key)', desktop)
+        self.assertNotIn('VaultSurfaceCatalogue.rows(', desktop)
+        self.assertNotIn('VaultSurfaceCatalogue.keys(', desktop)
+        self.assertNotIn('VaultPageBody.SETTINGS', desktop)
+        self.assertNotIn('VaultPageBody.BACKUPS', desktop)
 
     def test_route_and_payload_diagnostics_are_redacted_and_catalogue_based(self):
         common = (COMMON / 'VaultWorkspace.kt').read_text()

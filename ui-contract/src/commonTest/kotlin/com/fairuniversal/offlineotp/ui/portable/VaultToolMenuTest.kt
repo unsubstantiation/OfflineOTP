@@ -26,7 +26,7 @@ class VaultToolMenuTest {
         assertTrue(tools.none { it.key == "info" || it.key == "info2" })
         assertTrue(tools.all { it.detail.isEmpty() && it.value.isEmpty() })
         assertTrue(!tools.single { it.key == "hardwareRemove" }.enabled)
-        for (key in listOf("qrCamera", "qrImageFromTools", "biometric", "settings", "backups")) {
+        for (key in listOf("qrCamera", "qrImageFromTools", "biometricUnlock", "settings", "backups")) {
             assertTrue(tools.single { it.key == key }.interactive)
         }
     }

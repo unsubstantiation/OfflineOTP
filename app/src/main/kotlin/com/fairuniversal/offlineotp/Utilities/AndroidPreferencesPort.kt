@@ -257,26 +257,83 @@ fun Settings.applyScreenPrivacy(context: Context, selection: ScreenPrivacySelect
 
 /** Fixed allowlist for app-owned appearance choices; never accepts an arbitrary preference key. */
 enum class AppearancePreference(val keyId: Int, val entriesId: Int, val valuesId: Int, val defaultId: Int) {
-    LANGUAGE(R.string.settings_key_lang, R.array.settings_entries_lang, R.array.settings_values_lang, R.string.settings_default_lang),
-    THEME_MODE(R.string.settings_key_theme_mode, R.array.settings_entries_theme_mode, R.array.settings_values_theme_mode, R.string.settings_default_theme_mode),
-    THEME(R.string.settings_key_theme, R.array.settings_entries_theme, R.array.settings_values_theme, R.string.settings_default_theme),
-    BLACK_AUTO(R.string.settings_key_theme_black_auto, R.array.settings_entries_black_auto, R.array.settings_values_black_auto, R.string.settings_default_theme)
+    LANGUAGE(R.string.settings_key_lang, R.array.settings_entries_lang, R.array.settings_values_lang, R.string.settings_default_lang)
 }
 
-fun Settings.currentAppearanceValue(context: Context, preference: AppearancePreference): String {
-    if (preference == AppearancePreference.BLACK_AUTO) return AppPreferences.getDefaultSharedPreferences(context)
-        .getBoolean(context.getString(preference.keyId), false).toString()
-    return AppPreferences.getDefaultSharedPreferences(context).getString(context.getString(preference.keyId),
+fun Settings.currentAppearanceValue(context: Context, preference: AppearancePreference): String =
+    AppPreferences.getDefaultSharedPreferences(context).getString(context.getString(preference.keyId),
         context.getString(preference.defaultId)) ?: context.getString(preference.defaultId)
-}
 
 fun Settings.applyAppearanceValue(context: Context, preference: AppearancePreference, value: String): Boolean {
     if (value !in context.resources.getStringArray(preference.valuesId)) return false
-    val editor = AppPreferences.getDefaultSharedPreferences(context).edit()
-    if (preference == AppearancePreference.BLACK_AUTO) editor.putBoolean(context.getString(preference.keyId), value == "true")
-    else editor.putString(context.getString(preference.keyId), value)
-    return editor.commit()
+    return AppPreferences.getDefaultSharedPreferences(context).edit()
+        .putString(context.getString(preference.keyId), value)
+        .commit()
 }
+
+private val PORTABLE_APPEARANCE_LOCK = Any()
+
+/** The `ui_theme` allowlist, matching the portable vault's stored vocabulary on every client. */
+internal val PORTABLE_THEMES = listOf("system", "light", "dark", "black")
+
+private fun portableThemeDefault(stored: String?): String =
+    stored?.trim()?.lowercase(java.util.Locale.ROOT)?.takeIf { it in PORTABLE_THEMES } ?: "system"
+
+/**
+ * The appearance pair every client stores: `ui_theme` and its `ui_theme_black_auto` sibling.
+ *
+ * This build used to keep `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto`; a vault created
+ * before the switch is migrated once, here, on first read after the upgrade — the derived pair is
+ * written to the portable keys and the retired keys are removed, so no surface can answer from a
+ * stale copy again.
+ */
+fun Settings.currentPortableAppearance(context: Context): Pair<String, Boolean> =
+    synchronized(PORTABLE_APPEARANCE_LOCK) {
+        val store = AppPreferences.getDefaultSharedPreferences(context)
+        if (store.contains(PreferencesExport.UI_THEME)) {
+            return@synchronized portableThemeDefault(store.getString(PreferencesExport.UI_THEME, null)) to
+                store.getBoolean(PreferencesExport.UI_THEME_BLACK_AUTO, false)
+        }
+        val mode = store.getString(context.getString(R.string.settings_key_theme_mode),
+            context.getString(R.string.settings_default_theme_mode))
+        var theme: String; val blackAuto: Boolean
+        if (mode == "auto") {
+            theme = "system"
+            blackAuto = store.getBoolean(context.getString(R.string.settings_key_theme_black_auto), false)
+        } else {
+            theme = portableThemeDefault(store.getString(context.getString(R.string.settings_key_theme),
+                context.getString(R.string.settings_default_theme)))
+            if (theme == "system") theme = "light" // manual + unknown choice: the historical light default
+            blackAuto = false
+        }
+        store.edit()
+            .putString(PreferencesExport.UI_THEME, theme)
+            .putBoolean(PreferencesExport.UI_THEME_BLACK_AUTO, blackAuto)
+            .remove(context.getString(R.string.settings_key_theme_mode))
+            .remove(context.getString(R.string.settings_key_theme))
+            .remove(context.getString(R.string.settings_key_theme_black_auto))
+            .commit()
+        theme to blackAuto
+    }
+
+/** The `ui_theme` value; the migration above keeps reads portable from the first call. */
+fun Settings.getPortableAppearanceTheme(context: Context): String = currentPortableAppearance(context).first
+
+/** The black-in-auto sibling; meaningful only while the theme is `system`. */
+fun Settings.getPortableAppearanceBlackAuto(context: Context): Boolean = currentPortableAppearance(context).second
+
+/** Writes the portable pair; one value in, one value out, never a half-updated window. */
+fun Settings.applyPortableAppearance(context: Context, theme: String, blackAuto: Boolean): Boolean =
+    synchronized(PORTABLE_APPEARANCE_LOCK) {
+        val portable = theme.trim().lowercase(java.util.Locale.ROOT)
+        if (portable !in PORTABLE_THEMES) return@synchronized false
+        val store = AppPreferences.getDefaultSharedPreferences(context)
+        val effectiveBlackAuto = portable == "system" && blackAuto
+        store.edit()
+            .putString(PreferencesExport.UI_THEME, portable)
+            .putBoolean(PreferencesExport.UI_THEME_BLACK_AUTO, effectiveBlackAuto)
+            .commit()
+    }
 
 /** Values are persisted unchanged; the Android authentication adapter enforces these policies. */
 data class InputProtectionSelection(val blockAccessibility: Boolean, val blockAutofill: Boolean, val autoUnlockAfterAutofill: Boolean)

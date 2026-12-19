@@ -62,21 +62,11 @@ class ChoiceSettingsFlowTest {
         }
     }
 
-    @Test fun appearanceEligibilityAndRouteResolutionHaveOneCommonPolicy() {
-        for (supported in listOf(false, true)) for (mode in listOf("auto", "manual", "unknown")) {
-            assertEquals(supported, ChoiceSettingsKind.THEME_MODE.enabled(supported, mode))
-            assertEquals(supported && mode == "auto", ChoiceSettingsKind.BLACK_AUTO.enabled(supported, mode))
-            assertEquals(!supported || mode != "auto", ChoiceSettingsKind.THEME.enabled(supported, mode))
-            assertTrue(ChoiceSettingsKind.LANGUAGE.enabled(supported, mode))
-        }
-        val routes = mapOf("language" to ChoiceSettingsKind.LANGUAGE, "themeMode" to ChoiceSettingsKind.THEME_MODE,
-            "theme" to ChoiceSettingsKind.THEME, "blackAuto" to ChoiceSettingsKind.BLACK_AUTO)
-        for ((route, kind) in routes) {
-            assertEquals(kind, ChoiceSettingsKind.fromRoute(route))
-            assertTrue(kind.recreatesWindow)
-        }
-        for (kind in listOf(ChoiceSettingsKind.SINGLE_TAP, ChoiceSettingsKind.DOUBLE_TAP, ChoiceSettingsKind.BACKUP_RETENTION)) {
-            assertFalse(kind.recreatesWindow)
+    @Test fun languageRouteResolvesAndRequestsRecreation() {
+        assertEquals(ChoiceSettingsKind.LANGUAGE, ChoiceSettingsKind.fromRoute("language"))
+        assertTrue(ChoiceSettingsKind.LANGUAGE.recreatesWindow)
+        for (kind in ChoiceSettingsKind.entries) {
+            if (kind != ChoiceSettingsKind.LANGUAGE) assertFalse(kind.recreatesWindow)
         }
         assertEquals(null, ChoiceSettingsKind.fromRoute("unrecognized"))
     }
