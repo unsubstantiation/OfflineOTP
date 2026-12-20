@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APP_KOTLIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
-CORE_KOTLIN = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE_KOTLIN = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 CONSTANTS = CORE_KOTLIN / "Utilities/Constants.kt"
 BACKUP_ACTIVITY = APP_KOTLIN / "Activities/BackupActivity.kt"
 

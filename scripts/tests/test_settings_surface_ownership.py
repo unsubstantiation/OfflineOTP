@@ -18,7 +18,7 @@ class SettingsSurfaceOwnershipTest(unittest.TestCase):
         self.assertNotIn('rememberSaveable', source)
 
     def test_android_and_desktop_no_longer_assemble_family_leaf_widgets(self):
-        android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        android = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         for host in (android, desktop):
             self.assertIn('SettingsSurfaceContent(SettingsSurface.Storage(', host)

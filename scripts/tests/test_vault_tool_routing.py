@@ -4,9 +4,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultTools.kt"
-ACTIONS = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultActions.kt"
-TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsTest.kt"
+TOOLS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultTools.kt"
+ACTIONS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultActions.kt"
+TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsTest.kt"
 
 # The test is named "…WithoutInvokingAdd": the fixture *does* supply the add callback, to prove that an
 # action which is not a tool row still routes nowhere through the bar. It must never be invoked.

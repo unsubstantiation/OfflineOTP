@@ -40,7 +40,7 @@ class SharedBackupSourceFlowTest(unittest.TestCase):
         self.assertIn('BackupSourceStage.CHOOSE -> ConfirmationSurfaceContent(ConfirmationSurface.SingleChoice(', renderer)
         self.assertIn('BackupSourceStage.REMOVE_LEGACY -> ConfirmationSurfaceContent(', renderer)
         self.assertIn('complete(flow.confirmLegacyRemoval())', renderer)
-        views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        views = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         block = views.split('class BackupSourceComposeView(', 1)[1].split('class ChoiceSettingsComposeView(', 1)[0]
         self.assertIn('override fun onHostDismissed() { flow.close() }', block)
         self.assertIn('SettingsFlowDialog.BackupSource(flow)', block)

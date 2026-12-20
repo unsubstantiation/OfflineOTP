@@ -41,13 +41,13 @@ class StartupSurfaceTest(unittest.TestCase):
         self.assertIn('if (active && !busy && creating) actions.create(password, confirmation)', apple)
         self.assertIn('if (active && !busy) actions.unlock(password)', apple)
         self.assertIn('setup.close()', apple)
-        adapter = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt').read_text()
+        adapter = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt').read_text()
         self.assertIn('fun unlockPresentation(', adapter)
         self.assertNotIn('@Composable', adapter)
         self.assertNotIn('mutableStateOf', adapter)
 
     def test_android_policy_container_and_setup_contract_pass_through_unchanged(self):
-        native = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        native = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         body = native.split('class AuthenticationComposeView(', 1)[1].split('class ConfirmedSecretPreferenceComposeView(', 1)[0]
         for policy in ('StartupSurfaceContent(', 'StartupSurface.Unlock(', 'SharedCredentialInput(credential,',
                        'credentialInput = { androidx.compose.ui.viewinterop.AndroidView(factory = { protectedContent }) }',

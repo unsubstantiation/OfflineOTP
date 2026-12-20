@@ -18,8 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APPLE_ADAPTER = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt"
-JVM_ADAPTER = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt"
-TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultRenderContractTest.kt"
+JVM_ADAPTER = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt"
+TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultRenderContractTest.kt"
 
 # The keys are `PortableCardCommands` constants now, so the guard names the constant rather than the
 # string: a key can no longer drift between the two adapters without both of them changing.

@@ -33,7 +33,7 @@ from host_sources import read_portable_surface_chain
 
 ROOT = Path(__file__).resolve().parents[2]
 ADAPTER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
-ENTRY = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt"
+ENTRY = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt"
 BIOMETRIC = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BiometricKeyStore.kt"
 AUTH = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AuthenticateActivity.kt"
 SETTINGS_ACTIVITY = (
@@ -69,7 +69,7 @@ class AndroidRemovalPromptNamesTheEntryTest(unittest.TestCase):
     def test_the_other_clients_fall_back_to_the_issuer_too(self):
         surfaces = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultOperationSurfaces.kt").read_text(encoding="utf-8")
         self.assertIn("val name = label.ifBlank { issuer }", surfaces)
-        dialogs = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultDialogs.kt").read_text(encoding="utf-8")
+        dialogs = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultDialogs.kt").read_text(encoding="utf-8")
         self.assertIn("VaultDeletePrompt.question(name)", dialogs)
 
 
@@ -129,7 +129,7 @@ class SharedDeletePromptNamesTheEntryTheSameWayTest(unittest.TestCase):
                         surfaces.index('text.deleteQuestion(name)'))
 
     def test_the_surface_test_pins_the_order(self):
-        pinned = (ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultOperationSurfacesTest.kt").read_text(encoding="utf-8")
+        pinned = (ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultOperationSurfacesTest.kt").read_text(encoding="utf-8")
         self.assertIn("deleteConfirmationDoesNotInventAMissingEntryAndNamesItByTheLabel", pinned)
         self.assertIn('prompt("Issuer", "Account")', pinned)
         self.assertNotIn('UsesIssuerThenLabel', pinned)

@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 

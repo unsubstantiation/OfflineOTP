@@ -76,7 +76,7 @@ class DesktopPackagingTest(unittest.TestCase):
                         "reproducibility script must be executable")
 
     def test_release_gate_requires_shared_runtime_and_can_forbid_native_skip(self):
-        for module in ("shared-domain", "ui-contract", "ui-model", "ui-foundation", "ui-desktop"):
+        for module in ("shared-domain", "ui-contract", "jvm-adapters", "ui-foundation", "ui-desktop"):
             self.assertIn(module, self.script)
         self.assertIn('${REQUIRE_NATIVE_PACKAGE:-0}', self.script)
         self.assertIn('Release validation requires jpackage', self.script)
@@ -93,10 +93,14 @@ class DesktopPackagingTest(unittest.TestCase):
         # The script remains useful for local and external CI runs.
         self.assertTrue(os.access(CI_SCRIPT, os.X_OK), "CI script must be executable")
         for gate in (
-            "scripts/kotlin-sandbox/compile-core.sh",
+            "scripts/kotlin-sandbox/compile-jvm-adapters.sh",
             "scripts/kotlin-sandbox/compile-desktop.sh",
             "scripts/run-jvm-tests.sh",
             "python3 -m unittest discover -s scripts/tests -p \"test_*.py\"",
+            "python3 scripts/fixtures/generate-corpus-manifest.py --check",
+            "python3 scripts/fixtures/generate-vault-protocol.py --check",
+            "python3 scripts/fixtures/generate-entry-documents.py --check",
+            "scripts/packaging/generate-golden-fixtures.sh",
         ):
             self.assertIn(gate, self.ci)
         self.assertIn(":desktop-compose:distZip", self.ci)

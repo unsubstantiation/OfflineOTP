@@ -44,9 +44,9 @@ class AndroidTestSuiteStructureTest(unittest.TestCase):
                       "testEntry no longer pins the stored document string")
         self.assertIn('"period":30', joined,
                       "testEntry no longer pins the field order at the tail of the document")
-        # The RFC vectors live in :core's test fixtures, shared with the JVM suite; the on-device
+        # The RFC vectors live in :jvm-adapters's test fixtures, shared with the JVM suite; the on-device
         # test must consume them rather than spell its own copy.
-        rfc = (ROOT / "core/src/testFixtures/kotlin/com/fairuniversal/offlineotp/Utilities/RfcTestVectors.kt").read_text(encoding="utf-8")
+        rfc = (ROOT / "jvm-adapters/src/testFixtures/kotlin/com/fairuniversal/offlineotp/Utilities/RfcTestVectors.kt").read_text(encoding="utf-8")
         self.assertIn("94287082", rfc, "the RFC 6238 vector left the shared fixtures")
         self.assertIn("RfcTestVectors.totpSha1", text, "the on-device test stopped using the shared vectors")
 

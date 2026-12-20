@@ -27,7 +27,7 @@ class CardDisplayConvergenceTest(unittest.TestCase):
     def test_all_adapters_use_complete_selection_not_legacy_save_variants(self):
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         portable = (FOUNDATION / 'SharedPortableSurface.kt').read_text()
-        android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        android = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         for source in (desktop, portable, android):
             for fallback in ('onSaveAppearance =', 'onSaveDisplay =', 'onSaveCardDisplay =',
                              'onSaveFullDisplay =', 'onSaveCompleteDisplay ='):
@@ -38,7 +38,7 @@ class CardDisplayConvergenceTest(unittest.TestCase):
         self.assertIn('allowDefaultGrouping = false', portable)
         self.assertIn('CardDisplayFlowContent(flow, onSaved, onDismiss, strings)', android)
         self.assertIn('flow.submit(selection)', android)
-        self.assertFalse((ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/CardLayoutDialog.kt').exists())
+        self.assertFalse((ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/CardLayoutDialog.kt').exists())
 
     def test_portable_stages_every_complete_field_before_native_confirm(self):
         source = (FOUNDATION / 'SharedPortableSurface.kt').read_text().split('"cardLayout" ->', 1)[1].split('"usedTokensNotice" ->', 1)[0]

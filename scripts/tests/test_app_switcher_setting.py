@@ -76,7 +76,7 @@ class AppSwitcherSettingTest(unittest.TestCase):
         )
 
     def test_the_policy_keeps_the_two_behaviours_separate(self):
-        policy = read(ROOT / "core/src/main/kotlin/"
+        policy = read(ROOT / "jvm-adapters/src/main/kotlin/"
                            "com/fairuniversal/offlineotp/Utilities/ScreenshotPolicy.kt")
         self.assertIn("fun secureWhileVisible(screenshotsEnabled: Boolean)", policy)
         self.assertIn(

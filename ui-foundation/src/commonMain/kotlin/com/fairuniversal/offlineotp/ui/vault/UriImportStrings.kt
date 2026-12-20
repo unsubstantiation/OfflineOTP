@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.ui.vault
 /**
  * Wording for the shared OTP-URI import prompt.
  *
- * Same rule as the other shared wording values: `:ui-foundation` may not depend on `:ui-model`, so the
+ * Same rule as the other shared wording values: `:ui-foundation` may not depend on `:jvm-adapters`, so the
  * messages sit beside the dialog with the English text as the default, and a host that has translations
  * resolves them (Android: `AndroidUriImportStrings.of(context)`).
  *

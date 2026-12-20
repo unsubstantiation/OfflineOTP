@@ -47,7 +47,7 @@ class PlaintextExportPhaseOwnerTest(unittest.TestCase):
         credential = (COMMON / 'CredentialExportSelection.kt').read_text()
         self.assertNotIn('class CredentialExportPresentation', credential)
         self.assertNotIn('PlaintextExportNoticeContent(', credential)
-        native = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        native = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         self.assertIn('CredentialExportSelectionContent(selection)', native)
         portable = (COMMON / 'SharedPortableSurface.kt').read_text()
         for kind in ('Archive', 'Password'):

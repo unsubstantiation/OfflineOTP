@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 #
 # Regenerates the desktop golden interop fixtures with deterministic, fixed salts/nonces using
-# GoldenFixturesGenerator.kt. The generator is plain Kotlin over the sandbox-built :core output
-# (no Gradle, no network); run compile-core.sh/compile-desktop.sh first.
+# GoldenFixturesGenerator.kt. The generator is plain Kotlin over the sandbox-built :jvm-adapters output
+# (no Gradle, no network); run compile-jvm-adapters.sh/compile-desktop.sh first.
 #
 # Output lands in a temporary directory and is compared byte-for-byte against the checked-in
-# fixtures under desktop/src/test/resources/golden, so a drift in any codec fails here before the
+# fixtures under corpus/golden, so a drift in any codec fails here before the
 # fixtures are ever replaced. Pass --write to replace the checked-in fixtures instead.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-golden="$root/desktop/src/test/resources/golden"
-core_out="$root/reports/kotlin-sandbox/desktop/core"
+golden="$root/corpus/golden"
+jvm_adapters_out="$root/reports/kotlin-sandbox/desktop/jvm-adapters"
 generator="$root/scripts/packaging/GoldenFixturesGenerator.kt"
 
-if [[ ! -d "$core_out" ]]; then
-    echo "Build :core first: scripts/kotlin-sandbox/compile-core.sh (or compile-desktop.sh)" >&2
+if [[ ! -d "$jvm_adapters_out" ]]; then
+    echo "Build :jvm-adapters first: scripts/kotlin-sandbox/compile-jvm-adapters.sh (or compile-desktop.sh)" >&2
     exit 2
 fi
 
@@ -30,8 +30,8 @@ STDLIB="${KOTLIN_STDLIB:-$toolchain/kotlin/lib/kotlin-stdlib.jar}"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-"$KOTLINC" -nowarn -cp "$core_out" "$generator" -d "$work/gen"
-"$JAVA_BIN" -cp "$work/gen:$core_out:$STDLIB" \
+"$KOTLINC" -nowarn -cp "$jvm_adapters_out" "$generator" -d "$work/gen"
+"$JAVA_BIN" -cp "$work/gen:$jvm_adapters_out:$STDLIB" \
     com.fairuniversal.offlineotp.packaging.GoldenFixturesGeneratorKt "$golden" "$work/out"
 
 if [[ "${1:-}" == "--write" ]]; then

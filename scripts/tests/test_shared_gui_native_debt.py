@@ -6,15 +6,15 @@ from pathlib import Path
 from test_ios_swift_kotlin_call_sites import blank_comments
 
 ROOT = Path(__file__).resolve().parents[2]
-ROOTS = ("app/src/main", "ui/src", "ui-foundation/src", "ui-contract/src",
-         "ui-model/src", "desktop-compose/src/main", "desktop/src/main")
-ANDROID_HOST = "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+ROOTS = ("app/src/main", "ui-foundation/src", "ui-contract/src",
+         "jvm-adapters/src", "desktop-compose/src/main", "desktop/src/main")
+ANDROID_HOST = "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 DESKTOP_HOST = "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
 # Counts cover the auth and settings policy-only Compose containers.
 # This embed count is not a count of native input widgets. Counts may shrink.
 BUDGET = {
     # Raw camera preview only, not decorated scanner/application chrome.
-    ("ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ScannerComposeView.kt", "AndroidView"): 1,
+    ("ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ScannerComposeView.kt", "AndroidView"): 1,
     # Two startup/credential wrappers predate 0935655; the third is BackupPasswordComposeView, which
     # wraps its protected TextField so the dialog can pass blockAccessibility/blockAutofill flags.
     (ANDROID_HOST, "AndroidView"): 3,

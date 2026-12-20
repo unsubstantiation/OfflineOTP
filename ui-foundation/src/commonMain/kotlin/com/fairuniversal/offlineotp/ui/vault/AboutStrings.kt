@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.ui.vault
 /**
  * Wording for the shared About screen.
  *
- * Same rule as the other shared wording values: `:ui-foundation` may not depend on `:ui-model`, so the
+ * Same rule as the other shared wording values: `:ui-foundation` may not depend on `:jvm-adapters`, so the
  * messages sit beside the dialog with the English text as the default, and a host that has translations
  * resolves them. This one is different from its siblings in one way worth the paragraph: the About
  * content is *generated* (`AboutInfo`, from `shared/about/content.json`) and Android already ships it as

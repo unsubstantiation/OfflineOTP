@@ -32,7 +32,7 @@ class SharedCardDisplayFlowTest(unittest.TestCase):
         self.assertNotIn('SettingsSurfaceContent(SettingsSurface.CardDisplay(', desktop)
 
     def test_android_disposal_revokes_workflow(self):
-        source = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        source = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         block = source.split('class CardDisplayComposeView(', 1)[1].split('/** Shared inactivity', 1)[0]
         self.assertIn('override fun onHostDismissed() { flow.close() }', block)
         self.assertIn('CardDisplayFlowContent(flow, onSaved, onDismiss, strings)', block)

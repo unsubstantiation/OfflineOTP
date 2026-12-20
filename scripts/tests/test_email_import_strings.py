@@ -22,7 +22,7 @@ VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp
 STRINGS = VAULT / "EmailImportStrings.kt"
 DIALOG = VAULT / "EmailImportDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidEmailImportStrings.kt"
-HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+HOST_VIEWS = ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 ACTIVITY = read_main_activity()
 VALUES = ROOT / "app/src/main/res/values"
 

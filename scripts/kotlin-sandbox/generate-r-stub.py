@@ -25,7 +25,7 @@ from collections import defaultdict
 SANDBOX = Path(__file__).resolve().parent
 ROOT = SANDBOX.parents[1]
 KOTLIN_APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
-KOTLIN_CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+KOTLIN_JVM_ADAPTERS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 
 # Keep in sync with the APP_SOURCES list in run.sh. Parsing run.sh itself keeps the
 # two from drifting apart.
@@ -60,7 +60,7 @@ def source_lists(variable):
 def expand(path):
     return (str(path)
             .replace("$KOTLIN_APP", str(KOTLIN_APP))
-            .replace("$KOTLIN_CORE", str(KOTLIN_CORE))
+            .replace("$KOTLIN_JVM_ADAPTERS", str(KOTLIN_JVM_ADAPTERS))
             .replace("$ROOT", str(ROOT)))
 
 
@@ -82,7 +82,7 @@ def collect():
             groups[found.group(1)].add(found.group(2))
     # Core sources are R-free, but scanning them too keeps this in lockstep with every list run.sh
     # compiles and fails loudly if a listed file disappears.
-    for variable in ("CORE_SOURCES", "APP_SOURCES"):
+    for variable in ("JVM_ADAPTERS_SOURCES", "APP_SOURCES"):
         for entry in source_lists(variable):
             source = Path(entry)
             if not source.is_file():

@@ -28,7 +28,7 @@ class SharedSearchFieldsFlowTest(unittest.TestCase):
         common = (FOUNDATION / 'SharedSearchFieldsFlow.kt').read_text()
         self.assertIn('PreferenceChecklistSurfaceContent(state, flow,', common)
         self.assertIn('flow.confirm()', common)
-        android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        android = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         host = android.split('class SearchFieldsComposeView(', 1)[1].split('/** Shared multi-choice', 1)[0]
         self.assertIn('SearchFieldsFlowContent(flow, onSaved, onDismiss)', host)
         self.assertIn('override fun onHostDismissed() { flow.close() }', host)

@@ -27,7 +27,7 @@ class SharedNumericSettingsFlowTest(unittest.TestCase):
         self.assertNotIn('coerceIn', block)
 
     def test_native_window_disposal_and_retry_draft(self):
-        source = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        source = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         block = source.split('class NumericPreferenceComposeView(', 1)[1].split('/** Single-use bridge', 1)[0]
         self.assertIn('override fun onHostDismissed() { flow.close() }', block)
         self.assertIn('SettingsFlowDialog.Numeric(flow)', block)

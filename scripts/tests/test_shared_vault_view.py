@@ -1,6 +1,6 @@
 """The unlocked vault is one view file for every JVM host.
 
-The split this pins down used to be two screens: `ui/src/jvmHostMain`'s `VaultScreen` and an
+The split this pins down used to be two screens: `ui-foundation/src/jvmHostMain`'s `VaultScreen` and an
 Android-only `VaultComposeView` that subclassed `AbstractComposeView` to mount it and own the entry
 editors. The rendering was already shared, so the second file was lifecycle plumbing mislabelled as
 a platform screen — and it grew its own dialog state, its own `clear()` and its own copy of every
@@ -20,7 +20,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-UI = ROOT / "ui/src"
+UI = ROOT / "ui-foundation/src"
 VIEW = UI / "jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt"
 ANDROID_VAULT = UI / "androidMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 COMPOSE_MAIN = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"

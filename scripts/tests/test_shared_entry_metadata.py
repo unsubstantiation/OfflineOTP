@@ -15,13 +15,13 @@ class SharedEntryMetadataTest(unittest.TestCase):
         for target in ("iosArm64()", "iosSimulatorArm64()", "android {", "jvm('desktop')"):
             self.assertIn(target, build)
         self.assertNotIn("project(", build)
-        self.assertIn("api project(':shared-domain')", (ROOT / "core/build.gradle").read_text())
+        self.assertIn("api project(':shared-domain')", (ROOT / "jvm-adapters/build.gradle").read_text())
         foundation = (ROOT / "ui-foundation/build.gradle").read_text()
         self.assertIn("export rootProject.dependencies.project(':shared-domain')", foundation)
         self.assertIn("api project(':shared-domain')", foundation)
 
     def test_both_adapters_use_shared_serialization_without_rebuilding_unknown_fields(self):
-        kotlin = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryJson.kt").read_text()
+        kotlin = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryJson.kt").read_text()
         self.assertIn("import com.fairuniversal.offlineotp.domain.EntryMetadata", kotlin)
         self.assertIn("EntryMetadataError.TEXT_TOO_LONG", kotlin)
         self.assertIn("detailsVisible).toJson()", kotlin)
@@ -36,7 +36,7 @@ class SharedEntryMetadataTest(unittest.TestCase):
         self.assertIn('result["last_used"] = EntryNumber(old.metadata.lastUsed.toString())', common)
 
     def test_cross_build_corpus_includes_large_numbers_unicode_duplicates_and_extensions(self):
-        fixture = ROOT / "desktop/src/test/resources/golden/portable-entry-metadata.json"
+        fixture = ROOT / "corpus/golden/portable-entry-metadata.json"
         rows = json.loads(fixture.read_text())["cases"]
         self.assertEqual(2, len(rows))
         first, second = [json.loads(row["document"])[0] for row in rows]
@@ -54,7 +54,7 @@ class SharedEntryMetadataTest(unittest.TestCase):
 
     def test_simulator_adapter_test_uses_a_bundled_corpus_not_host_filesystem_access(self):
         project = (ROOT / "ios/project.yml").read_text().split("  OfflineOTPAppTests:", 1)[1]
-        self.assertIn("../desktop/src/test/resources/golden/portable-entry-metadata.json", project)
+        self.assertIn("../corpus/golden/portable-entry-metadata.json", project)
         self.assertIn("buildPhase: resources", project)
         test = (ROOT / "ios/App/Tests/SharedEntryMetadataAdapterTests.swift").read_text()
         self.assertIn('Bundle(for: Self.self).url(forResource: "portable-entry-metadata"', test)
@@ -63,28 +63,28 @@ class SharedEntryMetadataTest(unittest.TestCase):
     def test_sandbox_compiles_the_real_domain_without_platform_stubs(self):
         ui = (ROOT / "scripts/kotlin-sandbox/compile-ui.sh").read_text()
         self.assertIn('-module-name shared-domain "${DOMAIN_SOURCES[@]}" -d "$OUT/domain"', ui)
-        for name in ("compile-core.sh", "compile-desktop.sh", "compile-ui.sh", "run.sh"):
+        for name in ("compile-jvm-adapters.sh", "compile-desktop.sh", "compile-ui.sh", "run.sh"):
             self.assertIn("shared-domain/src/commonMain/kotlin", (ROOT / "scripts/kotlin-sandbox" / name).read_text())
 
 
 class SharedEntryDocumentWiringTest(unittest.TestCase):
     def test_all_kind_corpus_is_reproducible_and_complete(self):
         subprocess.run([sys.executable, str(ROOT / "scripts/fixtures/generate-entry-documents.py"), "--check"], check=True)
-        corpus = json.loads((ROOT / "desktop/src/test/resources/golden/portable-entry-documents.json").read_text())
+        corpus = json.loads((ROOT / "corpus/golden/portable-entry-documents.json").read_text())
         self.assertEqual({"TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY", "PASSWORD", "PASSWORD_ARCHIVE", "EMAIL"},
                          {row["kind"] for row in corpus["valid"]})
         self.assertGreaterEqual(len(corpus["invalid"]), 8)
 
     def test_jvm_vault_io_and_aliases_use_the_portable_contract(self):
-        root = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+        root = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
         codec = (root / "Database/VaultJson.kt").read_text()
         self.assertIn("EntryDocumentCodec().decode(data)", codec)
         self.assertIn("EntryDocumentCodec().roundTrip(document)", codec)
         self.assertIn("record.materialJson()", codec)
         self.assertIn("entry.setPortableExtensions(record.extensionFieldsJson())", codec)
         enums = (root / "Utilities/OtpParseResult.kt").read_text()
-        self.assertIn("typealias OtpKind = com.fairuniversal.offlineotp.domain.EntryRecordKind", enums)
-        self.assertIn("typealias OtpHashAlgorithm = com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm", enums)
+        self.assertNotIn("typealias EntryRecordKind =", enums, 'the aliases are deleted; call sites use the common values')
+        self.assertNotIn("typealias EntryRecordAlgorithm =", enums)
 
     def test_production_apple_vault_and_all_app_documents_use_the_shared_adapter(self):
         source = ROOT / "ios/App/Sources"
@@ -115,7 +115,7 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
             if path.name == "OathOperationPolicy.kt":
                 continue  # Hardware expiry validation intentionally preserves fractional native time values.
             self.assertNotIn(".toDouble(", path.read_text())
-        entry = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt").read_text()
+        entry = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt").read_text()
         self.assertIn("fun detachedCopy(): Entry = Entry(nativeJSON())", entry)
         self.assertIn("raw.getValue(it)", entry)
         swift = (ROOT / "ios/Sources/OfflineOTPKit/Entry.swift").read_text()
@@ -124,7 +124,7 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
 
     def test_new_kind_corpus_is_bundled_for_actual_apple_adapter_tests(self):
         project = (ROOT / "ios/project.yml").read_text().split("  OfflineOTPAppTests:", 1)[1]
-        self.assertIn("../desktop/src/test/resources/golden/portable-entry-documents.json", project)
+        self.assertIn("../corpus/golden/portable-entry-documents.json", project)
         tests = (ROOT / "ios/App/Tests/SharedEntryDocumentAdapterTests.swift").read_text()
         self.assertIn('Bundle(for: Self.self).url(forResource: "portable-entry-documents"', tests)
         self.assertIn("store.restore(encrypted:", tests)

@@ -17,12 +17,12 @@ class SharedSessionAuthorityTest(unittest.TestCase):
             self.assertIn(marker, shared)
 
     def test_jvm_controller_delegates_transitions_and_retains_native_secret_ownership(self):
-        controller = source('core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/SessionContracts.kt')
+        controller = source('jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/SessionContracts.kt')
         for marker in ['domain.SessionAuthority()', 'authority.activate(expected, changed)', 'authority.beginUnlock()', 'authority.lock(reason)', 'authority.fail(error)', 'authority.handoffRejection', 'authority.canOfferBackup', 'synchronized(mutationLock)', 'clearHandoff()', 'backupHandoff?.close()']:
             self.assertIn(marker, controller)
         self.assertNotIn('state = SessionState.Unlocked', controller)
         self.assertNotIn('state = next(state.generation + 1)', controller)
-        policy = source('core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AuthenticationResultPolicy.kt')
+        policy = source('jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AuthenticationResultPolicy.kt')
         self.assertIn('SessionResultPolicy.accepts', policy)
         main = read_main_activity()
         update = main.split('private fun updateEncryption(newKey: ByteArray?, expectedGeneration: Long)', 1)[1].split('private fun ', 1)[0]
@@ -43,12 +43,12 @@ class SharedSessionAuthorityTest(unittest.TestCase):
         unlock = source(base + 'DesktopUnlockOperation.kt')
         for marker in ['UnlockAttemptPolicy()', 'authority.current(attempt.ticket', 'authority.complete(attempt.ticket', 'authority.close()', 'discard(result)']:
             self.assertIn(marker, unlock)
-        state = source('ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/'
+        state = source('jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/'
                        'VaultSessionState.kt')
         self.assertIn('domain.SessionAuthority()', state)
         self.assertIn('session.activate(session.generation, key !== newKey)', state)
         self.assertIn('SessionLockReason.EXPLICIT', state)
-        timer = source('core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/ScreenTimerController.kt')
+        timer = source('jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/ScreenTimerController.kt')
         self.assertIn('domain.InactivityPolicy()', timer)
         self.assertNotIn('deadline = started + delayMillis', timer)
         self.assertIn('inactivity.remaining(scheduler.elapsedRealtime())', timer)

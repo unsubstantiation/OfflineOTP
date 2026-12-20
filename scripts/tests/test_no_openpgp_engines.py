@@ -11,7 +11,7 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
         for path in ('rust/Cargo.toml', 'rust/offlineotp-openpgp', 'rust/bindings',
                      'scripts/openpgp', 'ios/Sources/offlineotp_openpgp',
                      'ios/Sources/OfflineOTPKit/OpenPgp.swift',
-                     'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/OpenPgpPort.kt',
+                     'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/OpenPgpPort.kt',
                      'app/src/main/kotlin/com/fairuniversal/offlineotp/openpgp',
                      'desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/openpgp',
                      'scripts/kotlin-sandbox/stubs/org/pgpainless',
@@ -34,7 +34,7 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
     def test_production_sources_do_not_reference_retired_crypto_apis(self):
         forbidden = ('org.pgpainless', 'org.bouncycastle.openpgp', 'uniffi.offlineotp_openpgp',
                      'RustOpenPgpPort', 'OpenPgpSigningPort', 'RpgpOpenPgpPort')
-        for base in ('app/src/main', 'core/src/main', 'desktop/src/main',
+        for base in ('app/src/main', 'jvm-adapters/src/main', 'desktop/src/main',
                      'desktop-compose/src/main', 'ios/Sources', 'ios/App/Sources'):
             for path in (ROOT / base).rglob('*'):
                 if path.suffix in ('.kt', '.swift'):
@@ -60,7 +60,7 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
 
     def test_sshboss_uses_independent_crypto_and_preserves_expanded_fields(self):
         swift = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt').read_text() + (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSshBossEngine.kt').read_text()
-        kotlin_dir = ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities'
+        kotlin_dir = ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities'
         kotlin = "".join((kotlin_dir / name).read_text() for name in
                          ("SshBossCredentials.kt", "SshBossVault.kt", "SshBossIni.kt",
                           "SshBoss1Codec.kt", "SshBossText.kt"))
@@ -73,11 +73,11 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
             self.assertIn(required, kotlin)
         for required in ('PortableArgon2id().deriveFromPassword', 'decryptWithIvBlocking', 'encryptWithIvBlocking'):
             self.assertIn(required, swift)
-        fixtures = ((ROOT / 'core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/SshBossCredentialsTest.kt').read_text()
+        fixtures = ((ROOT / 'jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/SshBossCredentialsTest.kt').read_text()
                     + (ROOT / 'shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/SshBossOwnershipTest.kt').read_text()
                     + (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt').read_text())
         for field in ('sshboss_session_json', 'sshboss_ca_cert_b64', 'sshboss_tls_cert_b64',
                       'sshboss_tls_key_b64', 'sshboss_cached_hostkeys_b64', 'sshboss_transfer_preset_b64'):
             self.assertIn(field, fixtures)
-        preferences = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text()
+        preferences = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text()
         self.assertNotIn('Setting("pref_openpgp_', preferences)

@@ -11,7 +11,7 @@ enum SharedRestoreMergeAdapter {
             currentCount: Int32(current.count), importedUnique: Set(imported).count == imported.count,
             currentUnique: retained.count == current.count, replace: replace)
         if let failure = decision.failure {
-            if failure == .limit { throw VaultWriteError.invalidInput }
+            if failure == .limit { throw PersistenceWriteFailure.invalidInput }
             throw MergeError.duplicateEntries
         }
         let fresh = decision.importedIndices.map { imported[Int($0.intValue)] }

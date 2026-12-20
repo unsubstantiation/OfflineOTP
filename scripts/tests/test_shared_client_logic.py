@@ -1,6 +1,6 @@
 """The two clients must share one implementation of the rules they have in common.
 
-Android and the desktop client are thin shells over `:core`, but several small rules used to be
+Android and the desktop client are thin shells over `:jvm-adapters`, but several small rules used to be
 written out in each shell: how a use is counted, how an HOTP counter advances, how a tag selection
 is matched, which tab an entry belongs to, and how a restored backup is merged with the open vault.
 Those copies are now single core helpers (`EntryUsage`, `VaultRestoreMerge`,
@@ -15,9 +15,9 @@ from host_sources import read_main_activity
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
-# The unlocked-vault owner is shared engine state, so these guards follow it into :ui-model.
-SESSION = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
+# The unlocked-vault owner is shared engine state, so these guards follow it into :jvm-adapters.
+SESSION = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault"
            / "VaultSessionState.kt")
 
 
@@ -37,7 +37,7 @@ class SharedClientLogicTest(unittest.TestCase):
     def test_the_shared_helpers_live_in_core(self):
         for name in ("Utilities/EntryUsage.kt",
                      "Utilities/VaultRestoreMerge.kt", "Database/EntryDraft.kt"):
-            self.assertTrue((CORE / name).is_file(), f"{name} must live in :core")
+            self.assertTrue((CORE / name).is_file(), f"{name} must live in :jvm-adapters")
             self.assertFalse((APP / name).exists(), f"{name} must not be duplicated in the app")
             self.assertFalse((DESKTOP / name).exists(),
                              f"{name} must not be duplicated in the desktop client")
@@ -52,7 +52,7 @@ class SharedClientLogicTest(unittest.TestCase):
         self.assertIn("EntryUsage.markImported(", text(APP / "View/AndroidVaultController.kt"))
         # The manual-entry form stamps through EntryDraft.create(..., newEntry = true), from the
         # shared input model rather than from a per-host dialog.
-        self.assertIn("EntryDraft.create(", text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"))
+        self.assertIn("EntryDraft.create(", text(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"))
         # Desktop import stamping is staged by the common proposal owner.
         self.assertIn("state.importEntries(", text(DESKTOP / "control/EntryEditor.kt"))
         self.assertIn("entryCommits.importEntries(", text(SESSION))
@@ -119,7 +119,7 @@ class SharedClientLogicTest(unittest.TestCase):
         self.assertNotIn("merged.addAll(current)", text(DESKTOP / "control/BackupCoordinator.kt"))
 
     def test_both_manual_entry_forms_build_through_the_shared_draft(self):
-        compose_input = text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
+        compose_input = text(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
         self.assertIn("EntryDraft", compose_input)
         # A new entry is stamped; an edit keeps the stamp the entry already carries.
         self.assertIn("newEntry = existing == null", compose_input)
@@ -128,7 +128,7 @@ class SharedClientLogicTest(unittest.TestCase):
         script = text(ROOT / "scripts/kotlin-sandbox/run.sh")
         for name in ("Utilities/EntryUsage.kt",
                      "Utilities/VaultRestoreMerge.kt", "Database/EntryDraft.kt"):
-            self.assertIn(f'"$KOTLIN_CORE/{name}"', script,
+            self.assertIn(f'"$KOTLIN_JVM_ADAPTERS/{name}"', script,
                           f"{name} must be listed in scripts/kotlin-sandbox/run.sh")
 
 

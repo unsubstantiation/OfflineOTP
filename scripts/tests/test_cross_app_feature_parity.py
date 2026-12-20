@@ -20,7 +20,7 @@ import unittest
 from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 ANDROID = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
 IOS_KIT = ROOT / "ios/Sources/OfflineOTPKit"
@@ -35,18 +35,18 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertIn("extensionFields = null", entry)
         for path in [ANDROID / "View/AndroidVaultController.kt",
                      DESKTOP / "control/DesktopEntryTransaction.kt",
-                     ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"]:
+                     ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"]:
             self.assertIn("preserveExtensionFieldsFrom(", path.read_text())
         for path in [ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/storage/EntryExtensionContractTest.kt",
                      ROOT / "shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain/EntryModelCorpusTest.kt"]:
             self.assertIn("entry-extension-fields.json", path.read_text())
-        self.assertTrue((ROOT / "desktop/src/test/resources/golden/entry-extension-fields.json").is_file())
+        self.assertTrue((ROOT / "corpus/golden/entry-extension-fields.json").is_file())
         self.assertIn("preserveExtensionFieldsFrom(existing)", (DESKTOP / "control/EntryEditor.kt").read_text())
         self.assertIn("EntryDraftCodec().preservingMetadata(", (IOS_APP / "SharedEntryDraftAdapter.swift").read_text())
         self.assertIn("SharedEntryMutationAdapter.replacing(entries[index], with: entry)", (IOS_APP / "VaultStore.swift").read_text())
 
     def test_all_three_clients_support_ssh_passwords_and_email_materials(self):
-        # :core
+        # :jvm-adapters
         self.assertTrue((CORE / "Utilities/SshKeyMaterial.kt").is_file())
         self.assertTrue((CORE / "Utilities/SshConnection.kt").is_file())
         self.assertTrue((CORE / "Utilities/PasswordMaterial.kt").is_file())

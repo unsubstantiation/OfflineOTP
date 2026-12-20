@@ -33,6 +33,11 @@ import java.util.ArrayList
 import java.util.UUID
 import java.util.concurrent.CancellationException
 import javax.crypto.SecretKey
+import com.fairuniversal.offlineotp.domain.PersistenceCommitState
+import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
+import com.fairuniversal.offlineotp.domain.PersistenceWriteFailure
+import com.fairuniversal.offlineotp.domain.SessionFailure
+import com.fairuniversal.offlineotp.domain.SessionLockReason
 
 /** Authenticated, bounded vault file I/O and atomic settings-journal recovery. */
 object DatabaseHelper {
@@ -93,31 +98,31 @@ object DatabaseHelper {
         }
     }
 
-    /** Maps [VaultReadError] to [Status]; `RECOVERY_REQUIRED` maps to `IO_FAILURE`. */
-    private fun statusOf(error: VaultReadError?): Status = when (error) {
+    /** Maps [PersistenceReadFailure] to [Status]; `RECOVERY_REQUIRED` maps to `IO_FAILURE`. */
+    private fun statusOf(error: PersistenceReadFailure?): Status = when (error) {
         null -> Status.SUCCESS
-        VaultReadError.MISSING -> Status.MISSING
-        VaultReadError.MISSING_KEY -> Status.MISSING_KEY
-        VaultReadError.AUTHENTICATION_FAILED -> Status.AUTHENTICATION_FAILED
-        VaultReadError.CORRUPT -> Status.CORRUPT
-        VaultReadError.IO_FAILURE -> Status.IO_FAILURE
-        VaultReadError.RECOVERY_REQUIRED -> Status.IO_FAILURE
+        PersistenceReadFailure.MISSING -> Status.MISSING
+        PersistenceReadFailure.MISSING_KEY -> Status.MISSING_KEY
+        PersistenceReadFailure.AUTHENTICATION_FAILED -> Status.AUTHENTICATION_FAILED
+        PersistenceReadFailure.CORRUPT -> Status.CORRUPT
+        PersistenceReadFailure.IO_FAILURE -> Status.IO_FAILURE
+        PersistenceReadFailure.RECOVERY_REQUIRED -> Status.IO_FAILURE
     }
 
     private fun file(context: Context, name: String): File = File(context.getFilesDir(), name)
 
-    private fun unavailable(error: VaultReadError): VaultReadResult = VaultReadResult.Unavailable(error)
+    private fun unavailable(error: PersistenceReadFailure): VaultReadResult = VaultReadResult.Unavailable(error)
 
-    private fun rejected(error: VaultWriteError): VaultWriteResult = VaultWriteResult.Rejected(error)
+    private fun rejected(error: PersistenceWriteFailure): VaultWriteResult = VaultWriteResult.Rejected(error)
 
-    private fun recoveryRequired(state: VaultCommitState): VaultWriteResult {
+    private fun recoveryRequired(state: PersistenceCommitState): VaultWriteResult {
         VaultSession.fail(SessionFailure.RECOVERY_REQUIRED)
         return VaultWriteResult.RecoveryRequired(state)
     }
 
     private fun readFailure(result: VaultReadResult.Unavailable): VaultWriteResult {
-        if (result.error == VaultReadError.RECOVERY_REQUIRED) return recoveryRequired(VaultCommitState.UNKNOWN)
-        return rejected(VaultWriteError.valueOf(result.error.name))
+        if (result.error == PersistenceReadFailure.RECOVERY_REQUIRED) return recoveryRequired(PersistenceCommitState.UNKNOWN)
+        return rejected(PersistenceWriteFailure.valueOf(result.error.name))
     }
 
     /** Used before key selection at startup. Journal contains ciphertext and a UUID, never raw keys. */
@@ -150,7 +155,7 @@ object DatabaseHelper {
     @JvmStatic
     fun readVault(context: Context, key: SecretKey?): VaultReadResult {
         synchronized(DatabaseFileLock) {
-            if (!recoverPendingDatabase(context)) return unavailable(VaultReadError.RECOVERY_REQUIRED)
+            if (!recoverPendingDatabase(context)) return unavailable(PersistenceReadFailure.RECOVERY_REQUIRED)
             val database = file(context, Constants.FILENAME_DATABASE)
             val store = object : com.fairuniversal.offlineotp.domain.PersistenceByteStore {
                 override fun exists() = com.fairuniversal.offlineotp.domain.PersistenceFlag(FileHelper.exists(database))
@@ -160,7 +165,7 @@ object DatabaseHelper {
             val opened = com.fairuniversal.offlineotp.domain.VaultOpenExecutor().openWithKey(store, key?.let(::JvmVaultKeyDecryption))
             opened.failure?.let { return unavailable(it) }
             return try { VaultReadResult.Loaded(stringToEntries(checkNotNull(opened.document))) }
-                catch (_: Exception) { unavailable(VaultReadError.CORRUPT) }
+                catch (_: Exception) { unavailable(PersistenceReadFailure.CORRUPT) }
         }
     }
 
@@ -175,9 +180,9 @@ object DatabaseHelper {
     @JvmStatic
     fun saveVault(context: Context, entries: ArrayList<Entry>?, key: SecretKey?): VaultWriteResult {
         synchronized(DatabaseFileLock) {
-            if (!recoverPendingDatabase(context)) return recoveryRequired(VaultCommitState.UNKNOWN)
+            if (!recoverPendingDatabase(context)) return recoveryRequired(PersistenceCommitState.UNKNOWN)
             if (key == null) return rejected(if (FileHelper.exists(file(context, Constants.FILENAME_DATABASE)))
-                VaultWriteError.MISSING_KEY else VaultWriteError.MISSING)
+                PersistenceWriteFailure.MISSING_KEY else PersistenceWriteFailure.MISSING)
             return writeEntries(context, entries, key)
         }
     }
@@ -234,11 +239,11 @@ object DatabaseHelper {
     /** Explicit password-vault migration; never runs on open/save or on a device-only key. */
     @JvmStatic
     fun migrateToContainer(context: Context, password: String, key: SecretKey?, permitted: () -> Boolean): VaultWriteResult {
-        if (password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS) return rejected(VaultWriteError.INVALID_INPUT)
+        if (password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS) return rejected(PersistenceWriteFailure.INVALID_INPUT)
         synchronized(DatabaseFileLock) {
-            if (!permitted()) return rejected(VaultWriteError.CANCELED)
-            if (!recoverPendingDatabase(context)) return recoveryRequired(VaultCommitState.UNKNOWN)
-            if (key == null) return rejected(VaultWriteError.MISSING_KEY)
+            if (!permitted()) return rejected(PersistenceWriteFailure.CANCELED)
+            if (!recoverPendingDatabase(context)) return recoveryRequired(PersistenceCommitState.UNKNOWN)
+            if (key == null) return rejected(PersistenceWriteFailure.MISSING_KEY)
             try {
                 val settings = Settings(context)
                 val source = object : com.fairuniversal.offlineotp.domain.VaultCredentialSettingsSource {
@@ -262,19 +267,19 @@ object DatabaseHelper {
                     settings.getEncryption() == Constants.EncryptionType.PASSWORD && settings.getAuthMethod() == Constants.AuthMethod.PASSWORD,
                     permitted)
                 try {
-                    result.readFailure?.let { return rejected(VaultWriteError.valueOf(it.name)) }
+                    result.readFailure?.let { return rejected(PersistenceWriteFailure.valueOf(it.name)) }
                     return when (result.failure) {
                         null -> VaultWriteResult.Saved
-                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.RECOVERY_REQUIRED -> recoveryRequired(VaultCommitState.UNKNOWN)
-                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.CANCELED -> rejected(VaultWriteError.CANCELED)
-                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.BACKUP_FAILED -> rejected(VaultWriteError.BACKUP_FAILED)
-                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.AUTHENTICATION_FAILED -> rejected(VaultWriteError.AUTHENTICATION_FAILED)
-                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> rejected(VaultWriteError.INVALID_INPUT)
-                        else -> rejected(VaultWriteError.IO_FAILURE)
+                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.RECOVERY_REQUIRED -> recoveryRequired(PersistenceCommitState.UNKNOWN)
+                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.CANCELED -> rejected(PersistenceWriteFailure.CANCELED)
+                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.BACKUP_FAILED -> rejected(PersistenceWriteFailure.BACKUP_FAILED)
+                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.AUTHENTICATION_FAILED -> rejected(PersistenceWriteFailure.AUTHENTICATION_FAILED)
+                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> rejected(PersistenceWriteFailure.INVALID_INPUT)
+                        else -> rejected(PersistenceWriteFailure.IO_FAILURE)
                     }
                 } finally { result.destroy() }
-            } catch (_: IllegalArgumentException) { return rejected(VaultWriteError.INVALID_INPUT) }
-            catch (_: Exception) { return rejected(VaultWriteError.IO_FAILURE) }
+            } catch (_: IllegalArgumentException) { return rejected(PersistenceWriteFailure.INVALID_INPUT) }
+            catch (_: Exception) { return rejected(PersistenceWriteFailure.IO_FAILURE) }
         }
     }
 
@@ -284,21 +289,21 @@ object DatabaseHelper {
         saveVault(context, entries, key) is VaultWriteResult.Saved
 
     private fun writeEntries(context: Context, entries: ArrayList<Entry>?, key: SecretKey?): VaultWriteResult {
-        if (key == null) return rejected(VaultWriteError.MISSING_KEY)
+        if (key == null) return rejected(PersistenceWriteFailure.MISSING_KEY)
         return try {
             val result = persistence.saveWithKey(entriesToString(entries), JvmVaultKeyEncryption(key),
                 store(context, Constants.FILENAME_DATABASE), store(context, Constants.FILENAME_DATABASE_BACKUP))
             when (result.failure) {
                 null -> VaultWriteResult.Saved
-                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.RECOVERY_REQUIRED -> recoveryRequired(VaultCommitState.UNKNOWN)
-                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> rejected(VaultWriteError.INVALID_INPUT)
-                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.AUTHENTICATION_FAILED -> rejected(VaultWriteError.AUTHENTICATION_FAILED)
-                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.MISSING -> rejected(VaultWriteError.MISSING)
-                else -> rejected(VaultWriteError.IO_FAILURE)
+                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.RECOVERY_REQUIRED -> recoveryRequired(PersistenceCommitState.UNKNOWN)
+                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> rejected(PersistenceWriteFailure.INVALID_INPUT)
+                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.AUTHENTICATION_FAILED -> rejected(PersistenceWriteFailure.AUTHENTICATION_FAILED)
+                com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.MISSING -> rejected(PersistenceWriteFailure.MISSING)
+                else -> rejected(PersistenceWriteFailure.IO_FAILURE)
             }
-        } catch (_: VaultException) { rejected(VaultWriteError.INVALID_INPUT) }
-        catch (_: IllegalArgumentException) { rejected(VaultWriteError.INVALID_INPUT) }
-        catch (_: Exception) { rejected(VaultWriteError.IO_FAILURE) }
+        } catch (_: VaultException) { rejected(PersistenceWriteFailure.INVALID_INPUT) }
+        catch (_: IllegalArgumentException) { rejected(PersistenceWriteFailure.INVALID_INPUT) }
+        catch (_: Exception) { rejected(PersistenceWriteFailure.IO_FAILURE) }
     }
 
     /** Legacy metadata callback: false means UNKNOWN, not guaranteed rollback. */
@@ -342,8 +347,8 @@ object DatabaseHelper {
                                            initialize: Boolean, initialEntries: ArrayList<Entry>?,
                                            header: VaultContainer.Header?, commit: VaultSettingsCommit): VaultWriteResult {
         synchronized(DatabaseFileLock) {
-            if (!recoverPendingDatabase(context)) return recoveryRequired(VaultCommitState.UNKNOWN)
-            if (newKey == null) return rejected(VaultWriteError.MISSING_KEY)
+            if (!recoverPendingDatabase(context)) return recoveryRequired(PersistenceCommitState.UNKNOWN)
+            if (newKey == null) return rejected(PersistenceWriteFailure.MISSING_KEY)
             val headerBytes = header?.bytes
             try {
                 val port = object : com.fairuniversal.offlineotp.domain.JournalTransactionPort,
@@ -356,23 +361,23 @@ object DatabaseHelper {
                     oldKey?.let { JvmVaultKeyDecryption(it) }, JvmVaultKeyEncryption(newKey), headerBytes,
                     store(context, Constants.FILENAME_DATABASE), store(context, Constants.FILENAME_DATABASE_BACKUP),
                     journalTransactions, port, UUID.randomUUID().toString())
-                result.readFailure?.let { return rejected(VaultWriteError.valueOf(it.name)) }
+                result.readFailure?.let { return rejected(PersistenceWriteFailure.valueOf(it.name)) }
                 return when (result.failure) {
                     null -> VaultWriteResult.Saved
                     com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.RECOVERY_REQUIRED ->
-                        recoveryRequired(if (result.metadataCommitted) VaultCommitState.COMMITTED else VaultCommitState.UNKNOWN)
-                    com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.ALREADY_EXISTS -> rejected(VaultWriteError.ALREADY_EXISTS)
-                    com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.MISSING -> rejected(VaultWriteError.MISSING)
+                        recoveryRequired(if (result.metadataCommitted) PersistenceCommitState.COMMITTED else PersistenceCommitState.UNKNOWN)
+                    com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.ALREADY_EXISTS -> rejected(PersistenceWriteFailure.ALREADY_EXISTS)
+                    com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.MISSING -> rejected(PersistenceWriteFailure.MISSING)
                     com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.AUTHENTICATION_FAILED ->
-                        rejected(if (oldKey == null && !initialize) VaultWriteError.MISSING_KEY else VaultWriteError.AUTHENTICATION_FAILED)
-                    com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.BACKUP_FAILED -> rejected(VaultWriteError.BACKUP_FAILED)
-                    com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.CANCELED -> rejected(VaultWriteError.CANCELED)
-                    com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> rejected(VaultWriteError.INVALID_INPUT)
-                    else -> rejected(VaultWriteError.IO_FAILURE)
+                        rejected(if (oldKey == null && !initialize) PersistenceWriteFailure.MISSING_KEY else PersistenceWriteFailure.AUTHENTICATION_FAILED)
+                    com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.BACKUP_FAILED -> rejected(PersistenceWriteFailure.BACKUP_FAILED)
+                    com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.CANCELED -> rejected(PersistenceWriteFailure.CANCELED)
+                    com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> rejected(PersistenceWriteFailure.INVALID_INPUT)
+                    else -> rejected(PersistenceWriteFailure.IO_FAILURE)
                 }
-            } catch (_: IllegalArgumentException) { return rejected(VaultWriteError.INVALID_INPUT) }
-            catch (_: VaultException) { return rejected(VaultWriteError.INVALID_INPUT) }
-            catch (_: Exception) { return rejected(VaultWriteError.IO_FAILURE) }
+            } catch (_: IllegalArgumentException) { return rejected(PersistenceWriteFailure.INVALID_INPUT) }
+            catch (_: VaultException) { return rejected(PersistenceWriteFailure.INVALID_INPUT) }
+            catch (_: Exception) { return rejected(PersistenceWriteFailure.IO_FAILURE) }
             finally { headerBytes?.fill(0) }
         }
     }

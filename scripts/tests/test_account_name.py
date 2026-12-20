@@ -24,7 +24,7 @@ from host_sources import read_main_activity
 ROOT = Path(__file__).resolve().parents[2]
 RULE = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/AccountName.kt"
 MIGRATION = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationPresentation.kt"
-RULE_TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/AccountNameTest.kt"
+RULE_TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault/AccountNameTest.kt"
 ANDROID_PAGE = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareKeyActivity.kt"
 ANDROID_MAIN = read_main_activity()
 DESKTOP_CONTROL = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control"
@@ -152,7 +152,7 @@ class AccountNameGuardTest(unittest.TestCase):
         # `named` exists because the Apple app cannot pass a Kotlin default argument; it delegates.
         self.assertIn("fun named(issuer: String?, account: String?, unnamed: String): String = of(issuer, account, unnamed)",
                       self.rule)
-        pinned = (ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/AccountNameTest.kt").read_text(encoding="utf-8")
+        pinned = (ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault/AccountNameTest.kt").read_text(encoding="utf-8")
         self.assertIn("fun aHostThatCannotPassTheDefaultBoundGetsTheSameRule()", pinned)
 
 

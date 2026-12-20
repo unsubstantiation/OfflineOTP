@@ -13,12 +13,12 @@ from pathlib import Path
 from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
-HOST = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+HOST = ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 SETTINGS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt"
 ACTIONS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/EntryActionDialogs.kt"
 CONTROLLER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
 MAIN = read_main_activity()
-UI_GRADLE = ROOT / "ui/build.gradle"
+UI_GRADLE = ROOT / "ui-foundation/build.gradle"
 
 
 def function_body(text: str, signature: str, closing: str) -> str:
@@ -206,7 +206,7 @@ class AndroidSharedDialogTest(unittest.TestCase):
     def test_shared_ui_module_comment_matches_the_current_platform_boundary(self):
         gradle = UI_GRADLE.read_text(encoding="utf-8")
         self.assertNotRegex(gradle, re.compile(r"iOS currently uses SwiftUI", re.IGNORECASE))
-        self.assertIn("All production rendering lives in :ui-foundation", gradle)
+        self.assertIn("All production rendering lives in this module", gradle)
 
 
 if __name__ == "__main__":

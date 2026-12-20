@@ -1,4 +1,8 @@
-// Native-compatible production Compose UI. No dependency on :core, :ui-model or :ui.
+// Production Compose UI for every host. All production rendering lives in this module.
+// commonMain and the iOS targets are engine-free (guarded by check_shared_boundaries.py's
+// COMMON_IMPORTS); src/jvmHostMain carries the JVM/Android host adapters that map
+// :jvm-adapters engine values onto the portable surfaces, and src/androidMain carries the
+// ComposeView mount faces. The iOS path never sees either.
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: 'com.android.kotlin.multiplatform.library'
 apply plugin: 'org.jetbrains.compose'
@@ -25,6 +29,19 @@ kotlin {
     // Match the published Compose iOS variants: ARM64 devices and Apple Silicon simulators.
     iosArm64()
     iosSimulatorArm64()
+    // Android and desktop consume jvmHostMain adapters; portable rendering stays in commonMain.
+    applyDefaultHierarchyTemplate { hierarchy ->
+        hierarchy.common { common ->
+            common.group('jvmHost') { jvmHost ->
+                jvmHost.withCompilations { compilation ->
+                    compilation.target.platformType in [
+                        org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.jvm,
+                        org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.androidJvm
+                    ]
+                }
+            }
+        }
+    }
     targets.withType(org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget).configureEach {
         binaries.framework {
             baseName = 'OfflineOTPPresentation'
@@ -45,6 +62,22 @@ kotlin {
             // Inter (SIL OFL 1.1) via compose resources; the only typeface in the app, all builds.
             implementation 'org.jetbrains.compose.components:components-resources:1.12.2'
         }
+        // JVM/Android host adapters: the thin Compose widgets that map engine values onto the
+        // portable surfaces. commonMain and the iOS targets never compile these.
+        jvmHostMain {
+            dependencies {
+                // api so hosts can build frames and filters without depending on :jvm-adapters themselves.
+                api project(':jvm-adapters')
+
+                implementation 'org.jetbrains.compose.runtime:runtime:1.12.2'
+                implementation 'org.jetbrains.compose.foundation:foundation:1.12.2'
+                implementation 'org.jetbrains.compose.material3:material3:1.12.0-alpha03'
+                implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
+            }
+        }
+        // Android mount faces live in src/androidMain (ComposeView hosts, Handler/Looper); they need
+        // no dependencies of their own — AbstractComposeView is on the commonMain-exposed Compose
+        // UI artifact. The desktop window mounts the shared screen directly; iOS keeps Swift hosts.
         // Only the rules that need no composition live here: the viewport scroll, the mail choices and
         // the About copy. Compose UI itself is still proved by a build, a preview or a device.
         commonTest.dependencies { implementation 'org.jetbrains.kotlin:kotlin-test:2.4.21' }

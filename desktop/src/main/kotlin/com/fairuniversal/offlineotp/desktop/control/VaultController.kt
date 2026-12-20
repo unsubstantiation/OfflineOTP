@@ -5,9 +5,9 @@ import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplayDefaults
 import com.fairuniversal.offlineotp.Utilities.KeyValueSettings
 import com.fairuniversal.offlineotp.Utilities.PasswordVault
-import com.fairuniversal.offlineotp.Utilities.VaultReadError
+import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
 import com.fairuniversal.offlineotp.Utilities.VaultSettingsKeys
-import com.fairuniversal.offlineotp.Utilities.VaultWriteError
+import com.fairuniversal.offlineotp.domain.PersistenceWriteFailure
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 
 import java.util.ArrayList
@@ -733,20 +733,20 @@ class VaultController(private val vault: PasswordVault) {
         val PANIC_TOKENS = setOf("accounts", "settings")
     }
 
-    private fun mapRead(error: VaultReadError): Failure = when (error) {
-        VaultReadError.MISSING, VaultReadError.MISSING_KEY -> Failure.MISSING
-        VaultReadError.AUTHENTICATION_FAILED -> Failure.AUTHENTICATION_FAILED
-        VaultReadError.CORRUPT, VaultReadError.RECOVERY_REQUIRED -> Failure.CORRUPT
-        VaultReadError.IO_FAILURE -> Failure.IO_FAILURE
+    private fun mapRead(error: PersistenceReadFailure): Failure = when (error) {
+        PersistenceReadFailure.MISSING, PersistenceReadFailure.MISSING_KEY -> Failure.MISSING
+        PersistenceReadFailure.AUTHENTICATION_FAILED -> Failure.AUTHENTICATION_FAILED
+        PersistenceReadFailure.CORRUPT, PersistenceReadFailure.RECOVERY_REQUIRED -> Failure.CORRUPT
+        PersistenceReadFailure.IO_FAILURE -> Failure.IO_FAILURE
     }
 
-    private fun mapWrite(error: VaultWriteError): Failure = when (error) {
-        VaultWriteError.MISSING, VaultWriteError.MISSING_KEY -> Failure.MISSING
-        VaultWriteError.AUTHENTICATION_FAILED -> Failure.AUTHENTICATION_FAILED
-        VaultWriteError.CORRUPT -> Failure.CORRUPT
-        VaultWriteError.IO_FAILURE, VaultWriteError.BACKUP_FAILED -> Failure.IO_FAILURE
-        VaultWriteError.ALREADY_EXISTS -> Failure.ALREADY_EXISTS
-        VaultWriteError.INVALID_INPUT -> Failure.INVALID_INPUT
-        VaultWriteError.CANCELED -> Failure.INVALID_INPUT
+    private fun mapWrite(error: PersistenceWriteFailure): Failure = when (error) {
+        PersistenceWriteFailure.MISSING, PersistenceWriteFailure.MISSING_KEY -> Failure.MISSING
+        PersistenceWriteFailure.AUTHENTICATION_FAILED -> Failure.AUTHENTICATION_FAILED
+        PersistenceWriteFailure.CORRUPT -> Failure.CORRUPT
+        PersistenceWriteFailure.IO_FAILURE, PersistenceWriteFailure.BACKUP_FAILED -> Failure.IO_FAILURE
+        PersistenceWriteFailure.ALREADY_EXISTS -> Failure.ALREADY_EXISTS
+        PersistenceWriteFailure.INVALID_INPUT -> Failure.INVALID_INPUT
+        PersistenceWriteFailure.CANCELED -> Failure.INVALID_INPUT
     }
 }

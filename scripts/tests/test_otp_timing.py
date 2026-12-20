@@ -24,20 +24,18 @@ TIMING = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineot
 TIMING_TEST = ROOT / "shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/OtpTimingTest.kt"
 CODE_FORMAT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCodeFormat.kt"
 CONTRACT_CARD = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt"
-PROJECTION = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt"
-UI_STATE = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt"
-PRESENTER = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenter.kt"
+PROJECTION = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt"
+UI_STATE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt"
+PRESENTER = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenter.kt"
 ANDROID_CONTROLLER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
-TOKEN_CALCULATOR = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/TokenCalculator.kt"
-ENTRY = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt"
+TOKEN_CALCULATOR = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/TokenCalculator.kt"
+ENTRY = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt"
 SWIFT_HOST = ROOT / "ios/App/Sources/ComposeVaultHost.swift"
 
 KOTLIN_MAIN_ROOTS = (
-    "core/src/main",
+    "jvm-adapters/src/main",
     "ui-contract/src/commonMain",
-    "ui-foundation/src/commonMain",
-    "ui-model/src/jvmHostMain",
-    "ui/src",
+    "ui-foundation/src",
     "desktop/src",
     "desktop-compose/src/main",
     "app/src/main",
@@ -46,9 +44,9 @@ KOTLIN_MAIN_ROOTS = (
 # Numbers this scan would otherwise read as a code step. Each is a different quantity that happens to
 # share the digits; the reason is the point, not the exemption.
 NOT_A_CODE_STEP = {
-    "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt":
+    "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt":
         "PBKDF2 iteration floor",
-    "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/ExpiringClipboard.kt":
+    "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/ExpiringClipboard.kt":
         "clipboard clear timeout, which is 30 s for its own reason",
     "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/HardwareKeyDiscovery.kt":
         "NFC discovery timeout in milliseconds",

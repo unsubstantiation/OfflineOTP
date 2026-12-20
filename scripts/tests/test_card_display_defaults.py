@@ -21,9 +21,9 @@ ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable'
 DEFAULTS = CONTRACT / 'PortableCardDisplayDefaults.kt'
 PRESENTATION = CONTRACT / 'PortablePresentation.kt'
-UI_MODEL = ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
-STATE = UI_MODEL / 'VaultUiState.kt'
-PRESENTER = UI_MODEL / 'VaultPresenter.kt'
+ADAPTERS = ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault'
+STATE = ADAPTERS / 'VaultUiState.kt'
+PRESENTER = ADAPTERS / 'VaultPresenter.kt'
 ANDROID_CONTROLLER = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt'
 ANDROID_SETTINGS = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Settings.kt'
 ANDROID_RESOURCES = ROOT / 'app/src/main/res/values/settings.xml'
@@ -152,7 +152,7 @@ class CardDisplayDefaultsTest(unittest.TestCase):
     def test_the_runtime_equality_of_both_hosts_is_guarded(self):
         # Both hosts' fresh frames are compared to the shared default in the JVM suites; the phone's
         # side runs through `AndroidVaultController.composeAppearance()` checked above.
-        shared = (ROOT / 'ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultAppearanceDefaultsTest.kt').read_text()
+        shared = (ROOT / 'jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultAppearanceDefaultsTest.kt').read_text()
         self.assertIn('assertEquals(VaultAppearance(), VaultAppearance.from(PortableCardDisplayDefaults.selection()))', shared)
         desktop = (ROOT / 'desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopFreshVaultAppearanceTest.kt').read_text()
         self.assertIn('VaultAppearance.from(stored)', desktop)

@@ -2,7 +2,7 @@
 
 `SshBossExportDialog` is reached from the SSH entry editor on Android (the shared vault view host), so every
 message on it — the plaintext opt-in, the write-format notes, the "Writing…" caveat — was English
-while the app shipped thirty-two translations. `:ui-foundation` cannot import `:ui-model`, so the
+while the app shipped thirty-two translations. `:ui-foundation` cannot import `:jvm-adapters`, so the
 messages are declared beside the dialog as `SshBossExportStrings` and resolved by the host; Android
 resolves them from `compose_sshboss_*`.
 
@@ -30,7 +30,7 @@ STRINGS = VAULT / "SshBossExportStrings.kt"
 DIALOG = VAULT / "SshBossExportDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSshBossExportStrings.kt"
 ACTIVITY = read_main_activity()
-HOST_VIEW = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+HOST_VIEW = (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
              / "VaultView.kt")
 VALUES = ROOT / "app/src/main/res/values"
 

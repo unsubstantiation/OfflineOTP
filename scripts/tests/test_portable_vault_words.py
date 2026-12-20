@@ -9,8 +9,8 @@ STATE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/u
 CONTRACT_TEST = ROOT / "ui-contract/src/commonTest/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultWordingTest.kt"
 SCREEN = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt"
 SCREEN_STRINGS = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreenStrings.kt"
-JVM_STRINGS = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
-CARD_STATE = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardState.kt"
+JVM_STRINGS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
+CARD_STATE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardState.kt"
 SWIFT_HOST = ROOT / "ios/App/Sources/ComposeVaultHost.swift"
 
 # Words a host must never spell again, and the member that states each one.

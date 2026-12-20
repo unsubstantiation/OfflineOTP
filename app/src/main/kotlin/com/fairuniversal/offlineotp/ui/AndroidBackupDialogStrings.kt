@@ -8,7 +8,7 @@ import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
  * The Android face of the shared restore dialogs.
  *
  * [BackupDialogStrings] declares the messages beside the dialogs with the English text as the
- * default, because `:ui-foundation` may not depend on `:ui-model`. This resolves them from the
+ * default, because `:ui-foundation` may not depend on `:jvm-adapters`. This resolves them from the
  * resources, so the restore flow — the longest, most normative copy in the app — is translated.
  *
  * The first-run restore (`NewVaultRestoreDialog`) shares this value, so its eight messages are here too.

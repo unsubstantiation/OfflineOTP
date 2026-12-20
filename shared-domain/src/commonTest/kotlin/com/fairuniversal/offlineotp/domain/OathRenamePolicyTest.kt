@@ -4,7 +4,7 @@ import kotlin.test.*
 
 class OathRenamePolicyTest {
     private val policy = OathRenamePolicy()
-    // Naming contract vectors from desktop/src/test/resources/golden/hardware-oath-rename.json.
+    // Naming contract vectors from corpus/golden/hardware-oath-rename.json.
     @Test fun namingContract() {
         assertEquals("alice", policy.names(false, 30L, "", "alice")?.identifier, "simple")
         assertEquals("example:alice", policy.names(false, 30L, "example", "alice")?.identifier, "issuer")

@@ -20,10 +20,10 @@ class SharedCryptoEngineTest(unittest.TestCase):
         self.assertNotIn('TokenCalculator.', adapter)
 
     def test_jvm_callers_use_common_algorithms(self):
-        base = ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities'
+        base = ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities'
         self.assertIn('private val engine = OtpEngine(', (base / 'TokenCalculator.kt').read_text())
         self.assertIn('private val engine = PortableArgon2id(', (base / 'Argon2id.kt').read_text())
-        self.assertIn('typealias Blake2b = com.fairuniversal.offlineotp.domain.Blake2b', (base / 'Blake2b.kt').read_text())
+        self.assertFalse((base / 'Blake2b.kt').exists(), 'the JVM alias must stay deleted; callers use the common implementation')
         for name in ('OtpEngine.kt', 'PortableArgon2id.kt', 'Blake2b.kt', 'LegacyMotpDigest.kt'):
             text = (COMMON / name).read_text()
             for forbidden in ('import java.', 'import platform.', 'System.arraycopy', 'java.lang.'):

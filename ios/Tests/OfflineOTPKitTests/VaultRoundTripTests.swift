@@ -179,7 +179,7 @@ final class VaultRoundTripTests: XCTestCase {
     func testCreatingTwiceIsRefused() throws {
         let (vault, _, _) = try makeVault()
         XCTAssertThrowsError(try vault.create(password: "another password")) { error in
-            XCTAssertEqual(error as? VaultWriteError, .alreadyExists)
+            XCTAssertEqual(error as? PersistenceWriteFailure, .alreadyExists)
         }
     }
 
@@ -188,7 +188,7 @@ final class VaultRoundTripTests: XCTestCase {
                                   backupFile: MemoryByteStore(data: nil),
                                   settings: MemorySettings(), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         XCTAssertThrowsError(try vault.create(password: "")) { error in
-            XCTAssertEqual(error as? VaultWriteError, .invalidInput)
+            XCTAssertEqual(error as? PersistenceWriteFailure, .invalidInput)
         }
     }
 
@@ -196,7 +196,7 @@ final class VaultRoundTripTests: XCTestCase {
         let (vault, _, _) = try makeVault()
         let unlocked = try vault.open(password: "correct horse battery")
         XCTAssertThrowsError(try vault.save(key: [0, 1, 2], entries: [])) { error in
-            XCTAssertEqual(error as? VaultWriteError, .ioFailure)
+            XCTAssertEqual(error as? PersistenceWriteFailure, .ioFailure)
         }
         XCTAssertNoThrow(try vault.save(key: unlocked.key, entries: []))
     }

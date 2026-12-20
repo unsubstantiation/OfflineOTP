@@ -16,7 +16,7 @@ class FirstRunBackupRestoreTest(unittest.TestCase):
         self.assertIn("SharedSetupCompletionScreen(", completion)
         self.assertIn("state.pressCreate()", completion)
         self.assertIn("state.pressRestore()", completion)
-        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/"
+        host = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/"
                         "ComposeDialogViews.kt").read_text()
         self.assertIn("fun submitRestore() { if (state.pressRestore()) onRestore() }", host)
         strings = (ROOT / "app/src/main/res/values/strings_intro.xml").read_text()

@@ -30,7 +30,7 @@ object IosQrImageReader {
         val cgImage = sourceCgImage ?: renderedCgImage ?: return null
         // The same bound the phone and the desktop apply before decoding: an image bigger than the
         // shared limit is not handed to Vision at all. Stated in `:shared-domain` so all three builds
-        // answer it, and so `:ui-foundation`, which cannot see `:core`, is not the one that forgets.
+        // answer it, and so `:ui-foundation`, which cannot see `:jvm-adapters`, is not the one that forgets.
         val width = CGImageGetWidth(cgImage).toInt()
         val height = CGImageGetHeight(cgImage).toInt()
         if (!ImageLimits.valid(width, height)) {

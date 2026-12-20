@@ -14,7 +14,7 @@ class BrowserPasswordPolicyTest {
         assertTrue(BrowserCsvPolicy().canonicalGroups(listOf("FOREIGN", "ARCHIVE")).groups.isEmpty())
     }
 
-    // Shared naming/admission vectors: desktop/src/test/resources/golden/password-edit-contract.json.
+    // Shared naming/admission vectors: corpus/golden/password-edit-contract.json.
     @Test fun commonEditContract() {
         val policy = BrowserCsvPolicy()
         assertEquals(true, policy.commonEdit(listOf("url", "username", "password")), "canonical")

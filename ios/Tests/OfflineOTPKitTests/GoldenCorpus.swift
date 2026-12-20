@@ -7,7 +7,7 @@ import XCTest
 
 /// Access to the fixed-vector corpus that already pins the on-disk format for the JVM clients.
 ///
-/// The Swift tests read `desktop/src/test/resources/golden/` **in place** instead of keeping copies,
+/// The Swift tests read `corpus/golden/` **in place** instead of keeping copies,
 /// so a format change on either side breaks both suites at once and the two implementations cannot
 /// drift apart quietly.
 enum GoldenCorpus {
@@ -45,7 +45,7 @@ enum GoldenCorpus {
     }
 
     static var goldenDirectory: URL {
-        repositoryRoot.appendingPathComponent("desktop/src/test/resources/golden")
+        repositoryRoot.appendingPathComponent("corpus/golden")
     }
 
     static func golden(_ name: String) throws -> Data {

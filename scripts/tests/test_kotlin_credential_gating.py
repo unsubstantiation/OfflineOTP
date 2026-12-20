@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-POLICY = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/CredentialPolicy.kt"
+POLICY = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/CredentialPolicy.kt"
 ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt"
 
 

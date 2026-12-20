@@ -2,7 +2,7 @@
 
 `SharedCardLayoutDialog` is the densest shared settings surface — layout, label display, label size,
 token grouping, both tap gestures, the auto-hide delay, the thumbnail size and eight toggles — and every
-word of it was English. `:ui-foundation` cannot import `:ui-model`, so the wording is declared beside the
+word of it was English. `:ui-foundation` cannot import `:jvm-adapters`, so the wording is declared beside the
 dialog as `SharedCardLayoutStrings` with the English text as the default. The desktop (no resource bundle) and
 the Kotlin/Native host render those defaults; **Android does not** — it builds the value in
 `AndroidSharedCardLayoutStrings` from its own resources, because this is the dialog the phone opens

@@ -13,7 +13,7 @@ options:
 
 packages:
   # The format layer: vault, backup, entry document and token maths. Shared with the JVM clients
-  # through the fixed vectors in desktop/src/test/resources/golden, not through code.
+  # through the fixed vectors in corpus/golden, not through code.
   # YubiKit v1.5.0 — pin is the tag's commit, verified with `git ls-remote … refs/tags/v1.5.0`.
   YubiKit:
     url: https://github.com/Yubico/yubikit-swift.git
@@ -121,13 +121,13 @@ targets:
       - path: Tests/OfflineOTPKitTests/HardwareUnlockEnvelopeTests.swift
       - path: Tests/OfflineOTPKitTests/GoldenCorpus.swift
       - path: Tests/OfflineOTPKitTests/InputPolicyTests.swift
-      - path: ../desktop/src/test/resources/golden/portable-entry-metadata.json
+      - path: ../corpus/golden/portable-entry-metadata.json
         buildPhase: resources
-      - path: ../desktop/src/test/resources/golden/portable-entry-documents.json
+      - path: ../corpus/golden/portable-entry-documents.json
         buildPhase: resources
-      - path: ../desktop/src/test/resources/golden/portable-vault-protocol.json
+      - path: ../corpus/golden/portable-vault-protocol.json
         buildPhase: resources
-      - path: ../desktop/src/test/resources/golden/vault-container.json
+      - path: ../corpus/golden/vault-container.json
         buildPhase: resources
     dependencies:
       - target: OfflineOTP

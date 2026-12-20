@@ -29,7 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LAYOUTS = ROOT / "app/src/main/res/layout"
-VIEW_ROOTS = (ROOT / "app/src/main/kotlin", ROOT / "ui/src")
+VIEW_ROOTS = (ROOT / "app/src/main/kotlin", ROOT / "ui-foundation/src")
 LAYOUT_ROOTS = (ROOT / "app/src",)
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 

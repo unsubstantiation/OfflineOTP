@@ -54,7 +54,7 @@ class JvmTestSuiteStructureTest(unittest.TestCase):
         self.assertIn('jvm-module-tests/VaultCapabilitiesConsumer.kt', harness)
         self.assertNotIn('-Xfriend-paths', harness)
         fixture = (ROOT / 'scripts/jvm-module-tests/VaultCapabilitiesConsumer.kt').read_text()
-        adapter = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/JvmVaultCryptoPrimitives.kt').read_text()
+        adapter = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/JvmVaultCryptoPrimitives.kt').read_text()
         for kind, name in [('object', 'JvmVaultCryptoPrimitives'), ('class', 'JvmVaultKeyDecryption'), ('class', 'JvmVaultKeyEncryption')]:
             self.assertIn(f'public {kind} {name}', adapter)
             self.assertIn(name, fixture)

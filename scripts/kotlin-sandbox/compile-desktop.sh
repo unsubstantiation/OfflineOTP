@@ -6,17 +6,17 @@ set -euo pipefail
 
 SANDBOX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SANDBOX/../.." && pwd)"
-CORE_MAIN="$ROOT/core/src/main/kotlin"
-CORE_TEST="$ROOT/core/src/test/kotlin"
-# Gradle wires :core's java-test-fixtures into both the core-test classpath and consumers
-# of testFixtures(project(':core')); mirror that here.
-CORE_TEST_FIXTURES="$ROOT/core/src/testFixtures/kotlin"
+JVM_ADAPTERS_MAIN="$ROOT/jvm-adapters/src/main/kotlin"
+JVM_ADAPTERS_TEST="$ROOT/jvm-adapters/src/test/kotlin"
+# Gradle wires :jvm-adapters's java-test-fixtures into both the core-test classpath and consumers
+# of testFixtures(project(':jvm-adapters')); mirror that here.
+JVM_ADAPTERS_TEST_FIXTURES="$ROOT/jvm-adapters/src/testFixtures/kotlin"
 DESKTOP_MAIN="$ROOT/desktop/src/main/kotlin"
 # Shared toolkit-free frame layer used by desktop controllers.
-UI_MODEL_MAIN="$ROOT/ui-model/src/jvmHostMain/kotlin"
 DESKTOP_TEST="$ROOT/desktop/src/test/kotlin"
 # Gradle puts both main and test resources on the test classpath; mirror that here.
-DESKTOP_RESOURCES="$ROOT/desktop/src/main/resources:$ROOT/desktop/src/test/resources"
+# The cross-platform corpus lives at the repository root; classpath path stays /golden/... .
+DESKTOP_RESOURCES="$ROOT/desktop/src/main/resources:$ROOT/corpus"
 OUT="${KOTLIN_DESKTOP_OUT:-$ROOT/reports/kotlin-sandbox/desktop}"
 
 KOTLINC="${KOTLINC:-$(command -v kotlinc-jvm || command -v kotlinc || true)}"
@@ -46,7 +46,7 @@ if [[ -z "$STDLIB" ]]; then
 fi
 [[ -f "$STDLIB" ]] || { echo "kotlin-stdlib.jar not found; set KOTLIN_STDLIB" >&2; exit 2; }
 
-# Same portable third-party surface as compile-core.sh: never the yubikit android/nfc/usb stubs.
+# Same portable third-party surface as compile-jvm-adapters.sh: never the yubikit android/nfc/usb stubs.
 YUBIKIT_CORE_STUBS=(
     "$SANDBOX"/stubs/com/yubico/yubikit/core.kt
     "$SANDBOX"/stubs/com/yubico/yubikit/commandstate.kt
@@ -56,11 +56,11 @@ YUBIKIT_CORE_STUBS=(
     "$SANDBOX"/stubs/com/yubico/yubikit/clientdata.kt
     "$SANDBOX"/stubs/com/yubico/yubikit/webauthn.kt
 )
-CORE_STUBS=("$SANDBOX"/stubs/org/apache/commons/codec/binary/*.kt
+JVM_ADAPTERS_STUBS=("$SANDBOX"/stubs/org/apache/commons/codec/binary/*.kt
     "$SANDBOX"/stubs/org/json/*.kt
     "${YUBIKIT_CORE_STUBS[@]}")
 mapfile -d '' JUNIT_SHIM < <(find "$ROOT/scripts/jvm-tests" -name '*.kt' -print0 | sort -z)
-mapfile -d '' CORE_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$CORE_MAIN" "$CORE_TEST" "$CORE_TEST_FIXTURES" "$UI_MODEL_MAIN" "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
+mapfile -d '' JVM_ADAPTERS_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$JVM_ADAPTERS_MAIN" "$JVM_ADAPTERS_TEST" "$JVM_ADAPTERS_TEST_FIXTURES" "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
 mapfile -d '' DESKTOP_SOURCES < <(find "$DESKTOP_MAIN" "$DESKTOP_TEST" "$SANDBOX/desktop-tests" -name '*.kt' -print0 | sort -z)
 # Desktop-only third-party compile stubs for the yubikit PC/SC module.
 # Phase 1 (core) never sees these: core speaks library-neutral ports and the portable yubikit
@@ -74,25 +74,25 @@ mapfile -d '' ZXING_STUBS < <(find "$SANDBOX/stubs/com/google/zxing" \
 mapfile -d '' DESKTOP_STUBS < <(find "$SANDBOX/stubs/com/yubico/yubikit/desktop" "$SANDBOX/stubs/javax/smartcardio" \
     -name '*.kt' -print0 2>/dev/null | sort -z)
 DESKTOP_STUBS+=("${ZXING_STUBS[@]}")
-[[ ${#CORE_SOURCES[@]} -gt 0 ]] || { echo "no core sources under $CORE_MAIN" >&2; exit 2; }
+[[ ${#JVM_ADAPTERS_SOURCES[@]} -gt 0 ]] || { echo "no core sources under $JVM_ADAPTERS_MAIN" >&2; exit 2; }
 [[ ${#DESKTOP_SOURCES[@]} -gt 0 ]] || { echo "no desktop sources under $DESKTOP_MAIN" >&2; exit 2; }
 
 rm -rf "$OUT"
-mkdir -p "$OUT/core" "$OUT/desktop"
+mkdir -p "$OUT/jvm-adapters" "$OUT/desktop"
 
 echo "kotlinc: $KOTLINC"
-echo "phase 1: core + ui-model (${#CORE_SOURCES[@]} files, no android/androidx/compose stubs)"
+echo "phase 1: jvm-adapters (${#JVM_ADAPTERS_SOURCES[@]} files, no android/androidx/compose stubs)"
 "$KOTLINC" -jvm-target 11 -nowarn \
-    "${CORE_SOURCES[@]}" "${CORE_STUBS[@]}" "${JUNIT_SHIM[@]}" \
-    -d "$OUT/core"
-if [[ -d "$ROOT/core/src/test/resources" ]]; then
-    cp -R "$ROOT/core/src/test/resources/." "$OUT/core/"
+    "${JVM_ADAPTERS_SOURCES[@]}" "${JVM_ADAPTERS_STUBS[@]}" "${JUNIT_SHIM[@]}" \
+    -d "$OUT/jvm-adapters"
+if [[ -d "$ROOT/jvm-adapters/src/test/resources" ]]; then
+    cp -R "$ROOT/jvm-adapters/src/test/resources/." "$OUT/jvm-adapters/"
 fi
 
 echo "phase 2: desktop (${#DESKTOP_SOURCES[@]} files, Swing/AWT from the JDK)"
-"$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/core:$STDLIB" \
+"$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/jvm-adapters:$STDLIB" \
     "${DESKTOP_SOURCES[@]}" "${DESKTOP_STUBS[@]}" "${JUNIT_SHIM[@]}" \
     -d "$OUT/desktop"
 
 echo "headless desktop tests:"
-"$JAVA_BIN" -Djava.awt.headless=true -cp "$OUT/desktop:$OUT/core:$DESKTOP_RESOURCES:$STDLIB" JvmTestRunnerKt "$OUT/desktop"
+"$JAVA_BIN" -Djava.awt.headless=true -cp "$OUT/desktop:$OUT/jvm-adapters:$DESKTOP_RESOURCES:$STDLIB" JvmTestRunnerKt "$OUT/desktop"

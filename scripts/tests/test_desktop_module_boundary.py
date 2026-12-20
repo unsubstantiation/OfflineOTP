@@ -22,7 +22,7 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         self.assertEqual([], offenders, "desktop sources must not import android.* or androidx.*")
 
     def test_desktop_uses_only_allowed_packages(self):
-        """Domain logic comes from :core and the UI from java.desktop; third-party imports are
+        """Domain logic comes from :jvm-adapters and the UI from java.desktop; third-party imports are
         restricted to the libraries explicitly declared in desktop/build.gradle (allowlist)."""
         allowed = (
             "kotlin", "java", "javax",
@@ -50,7 +50,7 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
     def test_core_never_imports_a_desktop_library(self):
         """Desktop-only libraries must stay behind core port interfaces."""
         offenders = []
-        for path in (ROOT / "core/src/main/kotlin").rglob("*.kt"):
+        for path in (ROOT / "jvm-adapters/src/main/kotlin").rglob("*.kt"):
             for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 stripped = line.strip()
                 if stripped.startswith((
@@ -86,7 +86,7 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         # The retired software key-wrapper must not come back: a key file next to the vault would
         # let any process running as the user unlock it without the password.
         self.assertFalse((storage / "RsaKeyWrapPort.kt").exists())
-        core_ports = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/"
+        core_ports = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/"
                       "SecurityPorts.kt").read_text(encoding="utf-8")
         self.assertNotIn("interface KeyWrapPort", core_ports)
 
@@ -145,7 +145,7 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         gate = (SANDBOX / "compile-desktop.sh").read_text(encoding="utf-8")
         self.assertIn('not -path "*/integration/*"', gate)
         # The portable router lives in core and never references zxing.
-        core_router = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/"
+        core_router = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/"
                        "Utilities/QrImport.kt").read_text(encoding="utf-8")
         self.assertNotIn("com.google.zxing", core_router)
 
@@ -156,7 +156,7 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         self.assertIn("org.jetbrains.kotlin.jvm", build)
         self.assertNotIn("apply plugin: 'application'", build)
         self.assertIn("apply plugin: 'java-library'", build)
-        self.assertIn("project(':core')", build)
+        self.assertIn("project(':jvm-adapters')", build)
         # No dynamic versions: the stdlib is pinned with strictly, matching app/core.
         self.assertIn("strictly '2.4.21'", build)
 
@@ -235,7 +235,7 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         self.assertNotIn("javax.swing", editor)
         self.assertNotIn("java.awt", editor)
 
-        entry = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database"
+        entry = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database"
                  / "Entry.kt").read_text(encoding="utf-8")
         self.assertIn("fun hasCopyableToken()", entry)
         self.assertIn("MOTP_NO_PIN_CODE", entry)
@@ -243,13 +243,13 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         # Double-click and the row context menu both reach the same action.
 
     def test_golden_interop_fixtures_are_wired_into_the_gate(self):
-        resources = ROOT / "desktop/src/test/resources/golden"
+        resources = ROOT / "corpus/golden"
         for name in ("secrets.dat", "vault.properties", "otp_accounts.json.aes",
                      "expected-vault.json", "README.md"):
             self.assertTrue((resources / name).is_file(), f"missing golden fixture: {name}")
         # The no-Gradle gate must mirror Gradle's test-resources classpath.
         gate = (SANDBOX / "compile-desktop.sh").read_text(encoding="utf-8")
-        self.assertIn("desktop/src/test/resources", gate)
+        self.assertIn("$ROOT/corpus", gate)
 
 
 if __name__ == "__main__":

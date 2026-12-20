@@ -20,7 +20,7 @@ class AndroidWindowModernizationTest(unittest.TestCase):
         # The AppCompat password dialog is deleted; a backup password now arrives through the shared
         # Compose prompts, which Compose sizes for the keyboard instead of a window flag.
         self.assertFalse((APP / 'Dialogs/PasswordEntryDialog.kt').exists())
-        views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        views = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         self.assertNotIn('SOFT_INPUT_ADJUST_RESIZE', views)
         helper = (APP / 'Utilities/ActivityContentInsets.kt').read_text()
         self.assertIn('window.decorView.findViewById<View>(android.R.id.content)', helper)
@@ -29,7 +29,7 @@ class AndroidWindowModernizationTest(unittest.TestCase):
 
     def test_entry_edit_uses_compiler_proven_non_null_values(self):
         """The edit form takes a non-null draft; nothing re-derives a secret that must not be blank."""
-        source = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt').read_text()
+        source = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt').read_text()
         self.assertNotIn('!!', source)
         self.assertNotIn('getSecretEncoded() ?: ""', source)
         self.assertIn('fun forEntryEdit(entry: Entry): ManualEntryInput', source)

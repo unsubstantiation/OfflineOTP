@@ -9,9 +9,9 @@ from host_sources import read_main_activity
 from host_sources import read_portable_surface_chain
 
 ROOT = Path(__file__).resolve().parents[2]
-UI = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+UI = ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
-HOST = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host"
+HOST = ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host"
 
 
 class SharedUiFeedbackTest(unittest.TestCase):
@@ -21,7 +21,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
                 text = (UI / (name + ".kt")).read_text()
                 self.assertIn("errorText: String? = null", text)
                 self.assertIn("errorText = errorText,", text)
-        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        host = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         for name in ("EmailSettingsComposeView", "EmailPasswordComposeView"):
             body = host.split("class " + name + "(", 1)[1].split("\n/**", 1)[0]
             self.assertIn("failed = errorText != null", body)
@@ -52,7 +52,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         bar = dialog.split("fun SharedVaultToolsBar(", 1)[1].split("fun SharedVaultToolsDialog(", 1)[0]
         self.assertIn("expanded = false\n                onSelectTool(key)", bar)
         self.assertIn("groups.filter { it.items.isNotEmpty() }", bar)
-        self.assertNotIn("VaultToolsComposeView", (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/"
+        self.assertNotIn("VaultToolsComposeView", (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/"
                                                           "offlineotp/ui/host/ComposeDialogViews.kt").read_text())
         self.assertIn("vaultToolGroups(actions, strings)", (UI / "VaultView.kt").read_text())
         main = read_main_activity()
@@ -101,7 +101,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("mutableStateOf(false)", dialog)
         self.assertIn("allowBackupPassword && includeBackupPassword", dialog)
         self.assertIn("includeBackupPassword = false", dialog)
-        android = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        android = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         self.assertIn("PreferencesExportDisclosureContent(", android)
         self.assertIn("PreferencesExportDisclosureContent(", android)
         disclosure = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidPreferencesExportDisclosure.kt").read_text()
@@ -185,7 +185,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareKeyActivity.kt").read_text()
         self.assertIn("HardwareKeysComposeView(this, ::dispatchHardwarePageAction)", activity)
         self.assertIn("!sessionReady() || deviceBusy || composeDialog != null || dialog != null", activity)
-        # The per-account keys come from the shared vocabulary (ui-model HardwarePageAction), so the
+        # The per-account keys come from the shared vocabulary (jvm-adapters HardwarePageAction), so the
         # row the page renders and the tap it dispatches cannot disagree about the format.
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwarePageProjection.kt").read_text()
         self.assertIn("HardwarePageProjection.groups(listRevision, accounts, deviceBusy, words)", activity)
@@ -234,7 +234,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
             self.assertNotIn(gone, settings)
         screen = (FOUNDATION / "SharedVaultToolsScreen.kt").read_text()
         self.assertIn("fun SharedVaultToolsScreen(", screen)
-        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        host = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         page_host = host.split("class VaultPageComposeView(", 1)[1]
         # The host mounts the shared page content — the same composable the desktop draws in its
         # window — and the shared layer owns the frame and its Back row; the host supplies only the
@@ -263,7 +263,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("fun SingleChoiceSelectionDialog(", shared)
         self.assertIn("remember(inputKey)", shared)
         self.assertIn("selected in items.indices", shared)
-        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class SingleChoiceSelectionComposeView(", 1)[1]
+        host = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class SingleChoiceSelectionComposeView(", 1)[1]
         self.assertIn("consumed || dismissals > 0 || index !in choices.indices", host)
 
     def test_screen_privacy_uses_shared_form_without_changing_other_checklist_defaults(self):
@@ -323,7 +323,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         for field in ("BLOCK_ACCESSIBILITY", "BLOCK_AUTOFILL", "AUTO_UNLOCK_AFTER_AUTOFILL"):
             self.assertIn("BooleanSetting." + field, common)
         self.assertNotIn("private fun showSharedInputProtection", settings)
-        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class NumericPreferenceComposeView(", 1)[1]
+        host = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class NumericPreferenceComposeView(", 1)[1]
         self.assertIn("SettingsFlowDialog.Numeric(flow)", host)
         renderer = (FOUNDATION / "SharedNumericSettingsFlow.kt").read_text()
         self.assertIn("EntryCounterDialog(", renderer)
@@ -382,7 +382,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("ChoiceSettingsKind.AUTO_BACKUP_MODE.optionEnabled(mode.name.lowercase(Locale.ROOT), ready)", adapter)
         common = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text().split("fun SingleChoiceSelectionDialog", 1)[1]
         self.assertIn("enabledIndices == null || selected in enabledIndices", common)
-        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class SingleChoiceSelectionComposeView(", 1)[1]
+        host = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class SingleChoiceSelectionComposeView(", 1)[1]
         self.assertIn("permittedIndices != null && index !in permittedIndices", host)
 
     def test_policy_checklists_only_configure_allowlisted_future_actions(self):
@@ -426,7 +426,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("sectionTitle = strings.passwordTitle", credentials)
         self.assertIn("sectionDescription = strings.passwordDescription", credentials)
         # And no build may grow a step of its own beside it.
-        hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        hosts = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         host = hosts.split("class SetupWizardComposeView(", 1)[1]
         self.assertNotIn("SharedSetupCredentialsScreen(", host)
         mapper = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSetupWizardStrings.kt").read_text()
@@ -490,7 +490,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedUnlockScreen.kt").read_text()
         self.assertIn("credentialInput: (@Composable () -> Unit)? = null", common)
         self.assertNotIn("password: String", common)
-        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class AuthenticationComposeView(", 1)[1]
+        host = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class AuthenticationComposeView(", 1)[1]
         self.assertIn("AndroidView(factory = { protectedContent })", host)
         self.assertIn("closed || !hostForeground || busy", host)
         # The Android screen is the shared one: it supplies the field and the words, and draws no
@@ -664,7 +664,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         common = (FOUNDATION / "SharedVaultScreen.kt").read_text()
         self.assertIn("SharedFeedbackBanner(toast, onDismissToast)", common)
         self.assertIn("liveRegion = LiveRegionMode.Polite", common)
-        bridge = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        bridge = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         self.assertIn("revision == noticeRevision", bridge)
         self.assertIn("VaultWorkspacePage(", bridge)
         self.assertIn("onDismissNotice = { dismissNotice(revision) }", bridge)
@@ -762,7 +762,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("adapter?.encryptionKey !== key", helper)
         self.assertIn("VaultSession.isCurrent(composeVaultGeneration)", helper)
         self.assertIn("feedbackTimer.show(page, message)", helper)
-        bridge = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text()
+        bridge = (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text()
         self.assertNotIn("SharedFeedbackPage(", bridge)
         self.assertIn("toast = notice", bridge)
         self.assertIn("onDismissToast = { dismissNotice(revision) }", bridge)
@@ -876,7 +876,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_android_hosts_share_one_timed_notice_helper(self):
         helper = (HOST / "TimedNotice.kt").read_text()
-        contract = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/host/NoticePage.kt").read_text()
+        contract = (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/host/NoticePage.kt").read_text()
         self.assertIn("interface NoticePage {", contract)
         self.assertIn("fun showNotice(message: String): Long", contract)
         self.assertIn("fun dismissNotice(revision: Long)", contract)
@@ -885,9 +885,9 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("val revision = page.showNotice(message)", helper)
         self.assertIn("Runnable { page.dismissNotice(revision) }", helper)
         self.assertIn("handler.postDelayed(expiry, SharedFeedback.DURATION_MS)", helper)
-        for page in ("ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt",):
+        for page in ("ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt",):
             self.assertIn("NoticePage", (ROOT / page).read_text())
-        dialogs = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        dialogs = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         self.assertEqual(dialogs.count(", NoticePage {"), 2)
         about = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text()
         self.assertNotIn("Handler(Looper.getMainLooper()", about)

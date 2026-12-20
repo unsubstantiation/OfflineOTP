@@ -1,7 +1,7 @@
 """The shared OTP-URI import prompt takes its words from the host.
 
 `UriImportDialog` is opened from the vault's add menu on Android (`UriImportComposeView`), so every message
-on it is translated. `:ui-foundation` cannot import `:ui-model`, so the messages sit beside the dialog as
+on it is translated. `:ui-foundation` cannot import `:jvm-adapters`, so the messages sit beside the dialog as
 `UriImportStrings` and Android resolves them from `compose_uri_import_*`.
 
 These guards keep the mapping whole and the literals out:
@@ -30,7 +30,7 @@ STRINGS = VAULT / "UriImportStrings.kt"
 DIALOG = VAULT / "UriImportDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidUriImportStrings.kt"
 ACTIVITY = read_main_activity()
-HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+HOST_VIEWS = ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 VALUES = ROOT / "app/src/main/res/values"
 
 LITERAL = re.compile(r'(?:Text|ForestTextAction)\(\s*(?:text\s*=\s*)?"', re.S)

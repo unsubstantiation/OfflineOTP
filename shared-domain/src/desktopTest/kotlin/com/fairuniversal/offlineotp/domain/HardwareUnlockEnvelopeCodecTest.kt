@@ -19,7 +19,7 @@ class HardwareUnlockEnvelopeCodecTest {
     @Test
     fun goldenVectorsSealByteIdenticallyAndOpenOnlyForTheRightHardwareOutput() {
         val root = EntryJsonText.parse(Files.readString(
-            Paths.get("desktop/src/test/resources/golden/hardware-unlock-envelope.json"))) as EntryObject
+            Paths.get("corpus/golden/hardware-unlock-envelope.json"))) as EntryObject
         for (value in (root["vectors"] as EntryArray).values) {
             val vector = value as EntryObject
             val credentialId = vector.bytes("credentialId")

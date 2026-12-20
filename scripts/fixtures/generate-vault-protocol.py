@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GOLDEN = ROOT / 'desktop/src/test/resources/golden'
+GOLDEN = ROOT / 'corpus/golden'
 MAX = 16 * 1024 * 1024
 salt = bytes(range(16))
 

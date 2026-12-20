@@ -57,7 +57,7 @@ JUSTIFIED = {
     "VaultCountLabel.kt": {
         # The vault's count sentence. It holds no English word: two numbers and the noun the host
         # passes in, which is why it can live in this module at all — and why the iPhone, whose
-        # framework exports this module and not `ui-model`, can stop building a second copy of it.
+        # framework exports this module and not `jvm-adapters`, can stop building a second copy of it.
         # `"$shown $entries"` needs no entry: two words is not prose by this census's own rule.
         "$shown / $total $entries": (1, "the filtered count: two numbers and the host's own noun"),
     },
@@ -201,7 +201,7 @@ class FileProseTest(unittest.TestCase):
         # 24 = the literals `JUSTIFIED` argues for. Add a sentence, and this fails before the table can
         # grow to accommodate it. The last two are `VaultCountLabel`'s: numbers and the host's noun,
         # no English word, which is what makes the rule shareable with a host that cannot reach
-        # `ui-model`.
+        # `jvm-adapters`.
         self.assertLessEqual(sum(all_counts().values()), 24)
 
     def test_every_remaining_literal_is_named(self):

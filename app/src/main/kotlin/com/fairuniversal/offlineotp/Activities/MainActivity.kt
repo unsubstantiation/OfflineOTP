@@ -98,7 +98,7 @@ import com.fairuniversal.offlineotp.Utilities.ScanQRCodeFromFile
 import com.fairuniversal.offlineotp.Utilities.ScreenTimerController
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
-import com.fairuniversal.offlineotp.Utilities.SessionLockReason
+import com.fairuniversal.offlineotp.domain.SessionLockReason
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -262,7 +262,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     private fun vaultUnavailable() {
         authenticationPending = false
-        VaultSession.fail(com.fairuniversal.offlineotp.Utilities.SessionFailure.VAULT_UNAVAILABLE)
+        VaultSession.fail(com.fairuniversal.offlineotp.domain.SessionFailure.VAULT_UNAVAILABLE)
         vaultUnavailablePrompt?.dismiss()
         var host: EntryDetailsComposeView? = null
         val closeAndFinish = {

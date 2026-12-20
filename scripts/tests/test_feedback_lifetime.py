@@ -36,7 +36,7 @@ class FeedbackLifetimeTest(unittest.TestCase):
         self.assertIn("get() = DURATION_MS / 1_000.0", shared)
 
     def test_every_android_host_reads_the_constant(self):
-        helper = read(ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/TimedNotice.kt")
+        helper = read(ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/TimedNotice.kt")
         self.assertIn("handler.postDelayed(expiry, SharedFeedback.DURATION_MS)", helper,
                       "the shared notice timer no longer schedules from the shared lifetime")
         self.assertIsNone(re.search(r"postDelayed\(expiry, \d", helper),

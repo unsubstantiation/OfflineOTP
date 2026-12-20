@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APP_KOTLIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
-CORE_KOTLIN = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE_KOTLIN = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 RES_VALUES = ROOT / "app/src/main/res/values"
 
 
@@ -39,7 +39,7 @@ class ManualEntryEditSaveTest(unittest.TestCase):
     the rules there rather than in a file nothing opens.
     """
 
-    INPUT = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+    INPUT = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/"
              "ManualEntryInput.kt")
 
     def test_an_empty_secret_on_edit_keeps_the_stored_one(self):

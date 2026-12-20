@@ -12,8 +12,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PRODUCTION_ROOTS = [ROOT / "app", ROOT / "core", ROOT / "desktop", ROOT / "desktop-compose",
-                    ROOT / "shared-domain", ROOT / "ui", ROOT / "ui-foundation", ROOT / "ui-model",
+PRODUCTION_ROOTS = [ROOT / "app", ROOT / "jvm-adapters", ROOT / "desktop", ROOT / "desktop-compose",
+                    ROOT / "shared-domain", ROOT / "ui-foundation", ROOT / "jvm-adapters",
                     ROOT / "ios" / "App", ROOT / "ios" / "Sources"]
 
 # Source-set segments that hold test or tooling code, not the shipped application.

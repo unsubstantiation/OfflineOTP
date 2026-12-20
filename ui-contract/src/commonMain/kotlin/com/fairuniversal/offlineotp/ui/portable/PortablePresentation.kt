@@ -5,7 +5,7 @@ import com.fairuniversal.offlineotp.domain.OtpTiming
 /**
  * Toolkit-free presentation values for the shared production renderer and Apple host bridge.
  *
- * JVM entry projections are adapters in `:ui-model/jvmHostMain`, not portable UI dependencies.
+ * JVM entry projections are adapters in `:jvm-adapters/jvmHostMain`, not portable UI dependencies.
  * Both JVM and Apple adapters feed the engine-free VaultCardContent contract. Legacy bridge values
  * here contain strings, numbers and booleans only; no engine type enters the Compose framework.
  */
@@ -79,7 +79,7 @@ data class PortableCard(
             return (secondsLeft.toFloat() / step.toFloat()).coerceIn(0f, 1f)
         }
 
-    /** Non-default rollover interval summary matching `:ui-model`'s custom-period card label. */
+    /** Non-default rollover interval summary matching `:jvm-adapters`'s custom-period card label. */
     val customPeriodLabel: String
         get() = if (revealed && hasCode && periodSeconds > 0 && periodSeconds != OtpTiming.PERIOD_SECONDS && !metadata.startsWith("MOTP")) {
             "${periodSeconds}s period"
@@ -423,7 +423,7 @@ enum class PortableCardLayout {
     }
 }
 
-/** Toolkit-free mirror of `Constants.LabelDisplay` shared across `:ui-model` and `:ui-foundation`. */
+/** Toolkit-free mirror of `Constants.LabelDisplay` shared across `:jvm-adapters` and `:ui-foundation`. */
 enum class PortableLabelDisplay {
     TRUNCATE,
     SCROLL,

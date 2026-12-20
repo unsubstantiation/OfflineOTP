@@ -41,9 +41,9 @@ class HighPriorityUiOwnershipTest(unittest.TestCase):
 
     def test_details_and_email_copy_policy_are_common_without_private_key_material(self):
         for name in ('EntryMetadataDetails', 'SshBossCredentials'):
-            text = (ROOT / f'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/{name}.kt').read_text()
+            text = (ROOT / f'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/{name}.kt').read_text()
             self.assertIn('EntryDetailsPresentation.', text)
-        material = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EmailMaterial.kt').read_text()
+        material = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EmailMaterial.kt').read_text()
         self.assertIn('.emailPartsDetails(', material)
         self.assertNotIn('private fun connection(', material)
         common = (DOMAIN / 'EntryDetailsPresentation.kt').read_text()

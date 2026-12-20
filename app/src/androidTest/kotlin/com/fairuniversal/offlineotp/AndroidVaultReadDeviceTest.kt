@@ -7,7 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
-import com.fairuniversal.offlineotp.Utilities.VaultReadError
+import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import java.io.File
 import java.security.KeyStore
@@ -42,7 +42,7 @@ class AndroidVaultReadDeviceTest {
                     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
                 val key = generator.generateKey()
                 assertNull(key.encoded)
-                assertEquals(VaultReadError.MISSING, (DatabaseHelper.readVault(context, null) as VaultReadResult.Unavailable).error)
+                assertEquals(PersistenceReadFailure.MISSING, (DatabaseHelper.readVault(context, null) as VaultReadResult.Unavailable).error)
                 val file = File(root, Constants.FILENAME_DATABASE)
                 // The provider chooses the random nonce for encryption with this device key.
                 fun write(document: ByteArray) {
@@ -51,7 +51,7 @@ class AndroidVaultReadDeviceTest {
                     file.writeBytes(cipher.iv + cipher.doFinal(document))
                 }
                 write("[]".toByteArray())
-                assertEquals(VaultReadError.MISSING_KEY, (DatabaseHelper.readVault(context, null) as VaultReadResult.Unavailable).error)
+                assertEquals(PersistenceReadFailure.MISSING_KEY, (DatabaseHelper.readVault(context, null) as VaultReadResult.Unavailable).error)
                 (DatabaseHelper.readVault(context, key) as VaultReadResult.Loaded).use {
                     assertTrue(it.takeEntries().isEmpty())
                 }
@@ -62,13 +62,13 @@ class AndroidVaultReadDeviceTest {
                     assertTrue(it.takeEntries().isEmpty())
                 }
                 write(byteArrayOf(0xc3.toByte(), 0x28))
-                assertEquals(VaultReadError.CORRUPT, (DatabaseHelper.readVault(context, key) as VaultReadResult.Unavailable).error)
+                assertEquals(PersistenceReadFailure.CORRUPT, (DatabaseHelper.readVault(context, key) as VaultReadResult.Unavailable).error)
                 write("not JSON".toByteArray())
-                assertEquals(VaultReadError.CORRUPT, (DatabaseHelper.readVault(context, key) as VaultReadResult.Unavailable).error)
+                assertEquals(PersistenceReadFailure.CORRUPT, (DatabaseHelper.readVault(context, key) as VaultReadResult.Unavailable).error)
                 write("[]".toByteArray())
                 val tampered = file.readBytes().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }
                 file.writeBytes(tampered)
-                assertEquals(VaultReadError.AUTHENTICATION_FAILED,
+                assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED,
                     (DatabaseHelper.readVault(context, key) as VaultReadResult.Unavailable).error)
                 assertArrayEquals(tampered, file.readBytes())
             } finally {

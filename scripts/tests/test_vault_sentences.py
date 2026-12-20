@@ -30,7 +30,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
 SENTENCES = CONTRACT / "VaultSentences.kt"
 HOST_TREES = ("app/src/main/kotlin", "desktop/src/main", "desktop-compose/src/main", "ios/App/Sources",
-              "ui-foundation/src/commonMain/kotlin", "ui/src")
+              "ui-foundation/src/commonMain/kotlin", "ui-foundation/src/jvmHostMain/kotlin",
+              "ui-foundation/src/androidMain/kotlin")
 KOTLIN_SUFFIXES = (".kt",)
 SWIFT_SUFFIXES = (".swift",)
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)

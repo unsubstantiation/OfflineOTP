@@ -3,7 +3,7 @@
 Two more prompt surfaces were still hard-coding English in `:ui-foundation` while the app shipped
 thirty-two translations: the automatic-backup configuration prompt (desktop only) and the OATH
 security-key dialogs (the account list on the desktop, the delete and rename confirmations on
-Android). `:ui-foundation` cannot import `:ui-model`, so each surface declares its wording beside the
+Android). `:ui-foundation` cannot import `:jvm-adapters`, so each surface declares its wording beside the
 dialogs exactly as `BackupDialogStrings` and `EmailDialogStrings` do, with the English text as the
 default and a host-resolved value where the host has translations.
 
@@ -38,7 +38,7 @@ OATH_MAPPER = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui"
                / "AndroidHardwareOathDialogStrings.kt")
 ACTIVITY = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
             / "HardwareKeyActivity.kt")
-HOST_VIEWS = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host"
+HOST_VIEWS = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host"
               / "ComposeDialogViews.kt")
 VALUES = ROOT / "app/src/main/res/values"
 

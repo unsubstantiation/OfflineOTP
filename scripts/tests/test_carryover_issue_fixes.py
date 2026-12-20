@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 MANIFEST = ROOT / "app/src/main/AndroidManifest.xml"
 KOTLIN_APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
-KOTLIN_CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+KOTLIN_JVM_ADAPTERS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 LAYOUTS = ROOT / "app/src/main/res/layout"
 VALUES = ROOT / "app/src/main/res/values"
 
@@ -96,7 +96,7 @@ class InactivityRelockTest(unittest.TestCase):
     """#712: background time counts, and the default delay matches the preference."""
 
     def test_controller_keeps_the_deadline_across_a_suspension(self):
-        text = read(KOTLIN_CORE / "Utilities/ScreenTimerController.kt")
+        text = read(KOTLIN_JVM_ADAPTERS / "Utilities/ScreenTimerController.kt")
         self.assertIn("fun suspendInactivity()", text)
         self.assertIn("fun hasInactivityExpired(): Boolean", text)
         self.assertIn("fun suspendForeground()", text)
@@ -172,7 +172,7 @@ class DialogImeTest(unittest.TestCase):
         # follows the keyboard through Compose's insets instead of a window soft-input flag.
         self.assertFalse((KOTLIN_APP / "Dialogs/PasswordEntryDialog.kt").exists())
         self.assertFalse((LAYOUTS / "dialog_password_entry.xml").exists())
-        views = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        views = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         self.assertNotIn("SOFT_INPUT_ADJUST_RESIZE", views)
 
 

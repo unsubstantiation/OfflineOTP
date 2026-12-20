@@ -24,16 +24,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RULE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCodeFormat.kt"
-CORE_FORMAT = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/TokenFormat.kt"
-TOKEN_DISPLAY = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TokenDisplay.kt"
+CORE_FORMAT = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/TokenFormat.kt"
+TOKEN_DISPLAY = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TokenDisplay.kt"
 TOOLS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Tools.kt"
 SETTINGS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Settings.kt"
 ANDROID_RES = ROOT / "app/src/main/res/values/settings.xml"
 DESKTOP_CONTROLLER = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/VaultController.kt"
 APPLE_STORE = ROOT / "ios/App/Sources/VaultStore.swift"
 APPLE_HOST = ROOT / "ios/App/Sources/ComposeVaultHost.swift"
-RULE_TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableCodeFormatTest.kt"
-DISPLAY_TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/TokenDisplayTest.kt"
+RULE_TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableCodeFormatTest.kt"
+DISPLAY_TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault/TokenDisplayTest.kt"
 
 
 class CodeGroupingGuardTest(unittest.TestCase):

@@ -4,7 +4,7 @@ The Android OATH page renders a `PortableToolItem` key per command and parses th
 the user taps it. Written in both places by hand (`"account:$listRevision:$index"` out, `split(':')`
 and a `parts.size != 3` test in), a mismatch is silent: the row renders, the tap does nothing, and no
 log line says why. No gate here drives the page, so the format contract and the staleness rule live
-in `ui-model` `HardwarePageAction`, where a `desktopTest` can exercise them.
+in `jvm-adapters` `HardwarePageAction`, where a `desktopTest` can exercise them.
 """
 
 import unittest
@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
-MODEL_TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault"
+MODEL_TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 
 
@@ -31,7 +31,7 @@ class HardwarePageActionTest(unittest.TestCase):
             self.assertIn(constant, self.vocabulary)
         for prefix in ('ACCOUNT("account")', 'DELETE("delete")', 'RENAME("rename")', 'NEXT("next")'):
             self.assertIn(prefix, self.vocabulary)
-        # ui-model carries no platform and no wall clock; the vocabulary is pure text work.
+        # jvm-adapters carries no platform and no wall clock; the vocabulary is pure text work.
         self.assertNotIn("import android", self.vocabulary)
         self.assertNotIn("System.currentTimeMillis", self.vocabulary)
 
@@ -67,7 +67,7 @@ class HardwarePageActionTest(unittest.TestCase):
         self.assertIn("fun aKeyMintedForAnEarlierListIsRefusedRatherThanResolvedAgainstTheNewOne", test)
         self.assertIn("fun malformedOrForeignKeysAreRefused", test)
         self.assertIn("for (action in Account.entries)", test)
-        # The pinned ui-model test set in test_compose_ui_module must include this file, or a rename
+        # The pinned jvm-adapters test set in test_compose_ui_module must include this file, or a rename
         # here would leave the round-trip untested while the executable test silently disappeared.
         pinned = read(ROOT / "scripts/tests/test_compose_ui_module.py")
         self.assertIn('"HardwarePageActionTest.kt"', pinned)

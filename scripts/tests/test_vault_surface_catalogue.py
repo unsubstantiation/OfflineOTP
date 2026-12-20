@@ -21,7 +21,7 @@ SURFACES = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineot
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 SETTINGS = APP / "Activities/SettingsActivity.kt"
 BACKUP = APP / "Activities/BackupActivity.kt"
-TOOLS = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultTools.kt"
+TOOLS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultTools.kt"
 
 ROW = re.compile(r'row\("([^"]+)",\s*SurfacePage\.(\w+),\s*([A-Z_]+)(?:,\s*(.+?))?\)\s*,?$', re.M)
 

@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 /** Execute independent repository fixtures against the real shared model, not a Swift oracle. */
 class EntryModelCorpusTest {
     private val codec = EntryModelCodec()
-    private fun fixture(name: String): EntryValue = EntryJsonText.parse(Files.readString(Paths.get("desktop/src/test/resources/golden/$name")))
+    private fun fixture(name: String): EntryValue = EntryJsonText.parse(Files.readString(Paths.get("corpus/golden/$name")))
     @Test fun everyKindAndInvalidDocumentUsesTheAuthoritativeModelBoundary() {
         val corpus = fixture("portable-entry-documents.json") as EntryObject
         for (row in (corpus["valid"] as EntryArray).values) {

@@ -24,7 +24,7 @@ class SharedChoiceSettingsFlowTest(unittest.TestCase):
                          'catch (_: Exception)', 'error = strings.saveFailed', 'fun close()'):
             self.assertIn(required, common)
         self.assertLess(common.index('port.save(kind, kind.values[index])'), common.index('val accepted = live()'))
-        core = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BackupRetention.kt').read_text()
+        core = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BackupRetention.kt').read_text()
         self.assertIn('AutomaticBackupRetention.KEEP_CHOICES', core)
         for retired in ('import android.', 'R.string.', 'import java.'):
             self.assertNotIn(retired, common)
@@ -38,7 +38,7 @@ class SharedChoiceSettingsFlowTest(unittest.TestCase):
             self.assertNotIn(retired, source)
 
     def test_disposal_and_failure_rendering_are_common(self):
-        views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        views = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         block = views.split('class ChoiceSettingsComposeView(', 1)[1].split('class SingleChoiceSelectionComposeView(', 1)[0]
         self.assertIn('override fun onHostDismissed() { flow.close() }', block)
         self.assertIn('SettingsFlowDialog.Choice(flow)', block)

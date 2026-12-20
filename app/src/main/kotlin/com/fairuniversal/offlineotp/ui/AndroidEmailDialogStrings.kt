@@ -7,7 +7,7 @@ import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
 /**
  * The Android face of the shared email dialog wording.
  *
- * `:ui-foundation` cannot see `:ui-model`'s catalogue, so the shared email dialogs declare the
+ * `:ui-foundation` cannot see `:jvm-adapters`'s catalogue, so the shared email dialogs declare the
  * messages they need as [EmailDialogStrings] with the English text as the default — the same shape as
  * `UnlockStrings`. This resolves them from the resources, which is where the app's translations live,
  * so the shared editor speaks the user's language instead of the defaults.

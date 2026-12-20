@@ -37,7 +37,7 @@ class SharedSecurityOperationPresentationTest(unittest.TestCase):
         renderer = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedSecurityTaskProgress.kt').read_text()
         self.assertIn('BusyProgressDialog(title = text(progress.title), message = text(progress.message))', renderer)
         self.assertNotIn('onCancel', renderer)
-        views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        views = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         self.assertIn('progress.detached(attachment)', views)
 
     def test_encryption_authentication_result_uses_common_single_use_admission(self):

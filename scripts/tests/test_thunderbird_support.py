@@ -7,7 +7,7 @@ from host_sources import read_main_activity
 ROOT = Path(__file__).resolve().parents[2]
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 
 
 class ThunderbirdSupportTest(unittest.TestCase):
@@ -36,7 +36,7 @@ class ThunderbirdSupportTest(unittest.TestCase):
         self.assertIn("ThunderbirdImport.kt", run_sh)
 
     def test_core_thunderbird_has_tests(self):
-        test = (ROOT / "core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/ThunderbirdCsvTest.kt").read_text(encoding="utf-8")
+        test = (ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/ThunderbirdCsvTest.kt").read_text(encoding="utf-8")
         self.assertIn("ThunderbirdCsv", test)
         self.assertIn("ThunderbirdImport", test)
         self.assertIn("hostname", test.lower())
@@ -48,7 +48,7 @@ class ThunderbirdSupportTest(unittest.TestCase):
                     "ThunderbirdImport", "thunderbird_import", "thunderbird_export"):
             self.assertIn(sym, main)
         # The add menu is gone; both tools are rows of the shared catalogue the tools bar renders.
-        tools = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+        tools = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                  "VaultTools.kt").read_text(encoding="utf-8")
         self.assertIn("IMPORT_THUNDERBIRD(Group.IMPORT)", tools)
         self.assertIn("EXPORT_THUNDERBIRD(Group.BACKUP)", tools)
@@ -69,7 +69,7 @@ class ThunderbirdSupportTest(unittest.TestCase):
         self.assertIn("ThunderbirdImport.exportCsv", exp)
         self.assertIn("ThunderbirdImport.isExportable", exp)
         self.assertIn("ExclusiveExportFile::writeNew", exp)
-        tools = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultTools.kt").read_text(encoding="utf-8")
+        tools = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultTools.kt").read_text(encoding="utf-8")
         self.assertIn("IMPORT_THUNDERBIRD", tools)
         self.assertIn("EXPORT_THUNDERBIRD", tools)
         picker = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt").read_text(encoding="utf-8")

@@ -62,7 +62,7 @@ background/foreground or vault-recovery behavior.
 Shared presentation/policy tests:
 
 ```sh
-./gradlew --no-daemon :ui-model:desktopTest
+./gradlew --no-daemon :jvm-adapters:test
 python3 scripts/ios/generate-token-vectors.py
 python3 scripts/generate-theme.py --check
 python3 scripts/generate-about.py --check

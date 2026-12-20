@@ -32,7 +32,7 @@ fun filterThumbnailNames(catalogNames: List<String>, query: String): List<String
  * Shared searchable brand-logo / thumbnail picker body across Android, Desktop and iOS.
  *
  * Host adapters pass their platform [catalogNames] and an optional [iconContent] renderer so
- * `:ui-foundation` remains free of `:core` and platform bitmap toolkits. Passing `""` to [onSelect]
+ * `:ui-foundation` remains free of `:jvm-adapters` and platform bitmap toolkits. Passing `""` to [onSelect]
  * restores automatic issuer resolution (create) or keeps/resets the default mark.
  */
 @Composable

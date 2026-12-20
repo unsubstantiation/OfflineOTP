@@ -105,7 +105,7 @@ class NativePresentationFollowupOwnershipTest(unittest.TestCase):
         # notice: reordering is a row move now, and its one implementation is the shared list.
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         android = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityVaultView.kt').read_text()
-        projection = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt').read_text()
+        projection = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt').read_text()
         surfaces = (PORTABLE / 'VaultPreferenceSurfaces.kt').read_text()
         for text in (swift, android, projection, surfaces):
             for retired in ('SortPresentation', 'sortOptions', 'sortIndex', 'sortLabel',

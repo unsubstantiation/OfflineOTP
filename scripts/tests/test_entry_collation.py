@@ -18,11 +18,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 COLLATION = CORE / "Utilities/TextCollation.kt"
 ENTRY_LIST = CORE / "Database/EntryList.kt"
 POLICY = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryListPolicy.kt"
-TEST = ROOT / "core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/SharedEntryListTest.kt"
+TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/SharedEntryListTest.kt"
 SWIFT = ROOT / "ios/App/Sources/SharedEntryListAdapter.swift"
 
 
@@ -60,7 +60,7 @@ class EntryCollationTest(unittest.TestCase):
             for number, line in enumerate(read(path).splitlines(), 1):
                 if re.search(r"Collator\.getInstance\(", line):
                     offenders.append(f"{path.relative_to(ROOT).as_posix()}:{number}")
-        self.assertEqual([], offenders, "a sorting collator came back into :core")
+        self.assertEqual([], offenders, "a sorting collator came back into :jvm-adapters")
 
     def test_the_list_uses_the_shared_policy_only(self):
         entry_list = read(ENTRY_LIST)

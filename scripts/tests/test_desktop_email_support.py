@@ -1,6 +1,6 @@
 """Email (FairEmail) accounts must exist on both clients, not just on Android.
 
-`:core` has stored FairEmail accounts as `EMAIL` entries since the Android feature landed, but the
+`:jvm-adapters` has stored FairEmail accounts as `EMAIL` entries since the Android feature landed, but the
 desktop client kept a hard-coded four-tab strip, so an email entry in a shared vault was filtered
 into a category no tab could select. These guards keep the desktop tab strip, the action wiring,
 the shared details rows and the documentation in step with the projection.
@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
 DESKTOP_TEST = ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
-MODEL_STRINGS = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
+MODEL_STRINGS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
 
 
 def text(path):
@@ -25,7 +25,7 @@ def text(path):
 class DesktopEmailSupportTest(unittest.TestCase):
     def test_tab_strip_is_derived_from_the_projection(self):
         # The old hard-coded four-label strip must not come back: it silently dropped a category.
-        # The labels are :ui-model's shared table now (the same one the Compose screen and the
+        # The labels are :jvm-adapters's shared table now (the same one the Compose screen and the
         # Android resources use), so the desktop no longer keeps a second copy to fall behind.
         titles = re.search(
             r"fun categoryTitle\([^)]*\): String = when \(.*?\n    \}",
@@ -50,7 +50,7 @@ class DesktopEmailSupportTest(unittest.TestCase):
         # enum order, so the Android mapper is where the two lists have to agree.
         activity = read_main_activity()
         self.assertNotIn("R.string.tab_otp", activity)
-        mapper = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt").read_text(encoding="utf-8")
+        mapper = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt").read_text(encoding="utf-8")
         mapped = re.findall(r"category\w+ = t\(locale, \"(tab_\w+)\"\)", mapper)
         self.assertEqual(["tab_otp", "tab_notes", "tab_ssh_keys", "tab_passwords", "tab_email"], mapped)
 
@@ -60,11 +60,11 @@ class DesktopEmailSupportTest(unittest.TestCase):
         control = (DESKTOP / "control/EmailAccounts.kt").read_text(encoding="utf-8")
         for forbidden in ("javax.swing", "java.awt"):
             self.assertNotIn(forbidden, control, "the email control layer must stay headless")
-        # org.json is reached through :core only (see test_desktop_module_boundary); the JSON
+        # org.json is reached through :jvm-adapters only (see test_desktop_module_boundary); the JSON
         # objects never appear as desktop types.
         self.assertNotIn("import org.json", control)
         self.assertIn("const val MAX_IMPORT_BYTES = 8 * 1024 * 1024", control)
-        # Both clients show the same rows, built once in :core.
+        # Both clients show the same rows, built once in :jvm-adapters.
         self.assertIn("EmailMaterial.details(", control)
 
     def test_connection_details_are_shared_and_mask_passwords(self):
@@ -82,7 +82,7 @@ class DesktopEmailSupportTest(unittest.TestCase):
         self.assertIn("request.secretsVisible = !request.secretsVisible", owner)
 
     def test_email_entries_stay_out_of_the_otp_editors(self):
-        android_model = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text(encoding="utf-8")
+        android_model = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text(encoding="utf-8")
         self.assertIn("EntryDraft.offerableTypes()", android_model,
                       "the form Android opens offers only the kinds a manual entry may be")
         # The one shared list keeps both forms from offering an imported kind again: the JVM form
@@ -110,7 +110,7 @@ class DesktopEmailSupportTest(unittest.TestCase):
     def test_email_coverage_exists_at_every_layer(self):
         # Core: the material round trip. Desktop: the control layer and the form.
         self.assertIn("fun connectionDetailsMaskPasswordsAndNameTheProtocols",
-                      text("core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/EmailMaterialTest.kt"))
+                      text("jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/EmailMaterialTest.kt"))
         self.assertIn("class EmailAccountsTest",
                       (DESKTOP_TEST / "control/EmailAccountsTest.kt").read_text(encoding="utf-8"))
 

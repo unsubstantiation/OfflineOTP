@@ -3,7 +3,7 @@
 The feature is one format read by three clients, so most of what can go wrong is a *policy* mistake
 rather than a typo: exporting a Keystore-wrapped password that cannot be unwrapped anywhere else,
 naming a security feature in a file the user may share, half-applying a document addressed to
-another client, or writing a default for a setting the user never set. Those are pinned in `:core`
+another client, or writing a default for a setting the user never set. Those are pinned in `:jvm-adapters`
 (`PreferencesExportTest`, 12 tests), the Swift package (`PreferencesExportTests`), the desktop
 round-trip (`PreferencesExportDesktopTest`) and two executed sandbox checks.
 
@@ -14,7 +14,7 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 RES = ROOT / "app/src/main/res"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
@@ -34,7 +34,7 @@ class PreferencesFormatTest(unittest.TestCase):
         self.assertTrue((ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/IosPreferencesCodec.kt").is_file())
         self.assertTrue((APP / "Utilities/AndroidPreferencesPort.kt").is_file())
         self.assertTrue((DESKTOP / "storage/DesktopPreferencesPort.kt").is_file())
-        self.assertTrue((ROOT / "core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/"
+        self.assertTrue((ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/"
                          "PreferencesExportTest.kt").is_file())
         self.assertFalse((ROOT / "ios/Tests/OfflineOTPKitTests/PreferencesExportTests.swift").exists())
 

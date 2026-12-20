@@ -29,7 +29,7 @@ class SharedEntryPublicationTest(unittest.TestCase):
             self.assertLess(block.index('persistForPublication('), block.index('persistedRevision += 1'))
         helper = source.split('private func persistForPublication(', 1)[1].split('/// Writes `proposed`', 1)[0]
         self.assertIn('EntryCommitExecutor().execute(admission: admission, port: port)', helper)
-        self.assertIn('catch VaultWriteError.recoveryRequired { return .recoveryRequired }', helper)
+        self.assertIn('catch PersistenceWriteFailure.recoveryRequired { return .recoveryRequired }', helper)
         self.assertIn('EntryCommitState(generation: Int64(self.generation)', helper)
         self.assertIn('revision: Int64(self.persistedRevision)', helper)
         self.assertIn('permitted: self.isUnlocked && !self.key.isEmpty', helper)

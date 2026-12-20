@@ -1,6 +1,6 @@
 import Foundation
 
-/// Byte-compatible with :core VaultContainer. A copied file carries all password recovery metadata.
+/// Byte-compatible with :jvm-adapters VaultContainer. A copied file carries all password recovery metadata.
 /// The complete 40-byte header is authenticated as AES-GCM associated data. No device keys/verifier.
 public enum VaultContainer {
     private static let magic: [UInt8] = [79, 84, 80, 86, 76, 84, 13, 10]

@@ -4,7 +4,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMON = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
-JVM = ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
+JVM = ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
 FORMS = (('EmailEditDialog', 'Account'), ('EmailSettingsDialog', 'Connections'),
          ('EmailPasswordDialog', 'Credentials'))
 
@@ -34,7 +34,7 @@ class ImportedEmailEditorOwnershipTest(unittest.TestCase):
 
     def test_only_common_dispatcher_calls_leaf_forms(self):
         allowed = {'EmailEditorSurface.kt', *('Shared' + form + '.kt' for form, _ in FORMS)}
-        for directory in (ROOT / 'ui/src', ROOT / 'ui-foundation/src'):
+        for directory in (ROOT / 'ui-foundation/src',):
             for source in directory.rglob('*.kt'):
                 if source.name in allowed or any(part.endswith('Test') for part in source.parts):
                     continue

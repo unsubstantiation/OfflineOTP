@@ -5,7 +5,7 @@ import com.fairuniversal.offlineotp.Utilities.MigrationProtobuf
 
 /**
  * Desktop importer-test URI builder for the Google Authenticator migration wire format. The
- * byte-level protobuf encoding it delegates to lives in `:core`'s test fixtures
+ * byte-level protobuf encoding it delegates to lives in `:jvm-adapters`'s test fixtures
  * (`MigrationProtobuf`), shared with the core importer tests; this only assembles one
  * migration URI.
  */

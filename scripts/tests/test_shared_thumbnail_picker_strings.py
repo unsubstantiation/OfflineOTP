@@ -28,9 +28,9 @@ VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp
 STRINGS = VAULT / "SharedThumbnailPickerStrings.kt"
 CONTENT = VAULT / "SharedThumbnailPickerDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSharedThumbnailPickerStrings.kt"
-ADAPTER = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ThumbnailPicker.kt"
+ADAPTER = ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ThumbnailPicker.kt"
 EMBEDDERS = ("EmailEditDialog", "EmailEntryDialog", "ManualEntryDialog", "PasswordEntryDialog")
-HOST_VIEW = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt"
+HOST_VIEW = ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt"
 ACTIVITY = read_main_activity()
 VALUES = ROOT / "app/src/main/res/values"
 
@@ -96,7 +96,7 @@ class SharedThumbnailPickerWiringTest(unittest.TestCase):
 
     def test_the_embedding_dialogs_forward_the_value(self):
         for name in EMBEDDERS:
-            path = ROOT / ("ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+            path = ROOT / ("ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                            + name + ".kt")
             text = path.read_text(encoding="utf-8")
             self.assertIn("pickerStrings: SharedThumbnailPickerStrings", text, name)

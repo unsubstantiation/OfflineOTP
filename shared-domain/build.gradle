@@ -34,7 +34,7 @@ kotlin {
         commonTest.dependencies { implementation 'org.jetbrains.kotlin:kotlin-test:2.4.21' }
     }
 }
-// Corpus tests share the authoritative desktop and iOS fixtures via repository-relative paths.
+// Corpus tests read the neutral cross-platform corpus at corpus/golden via repository-relative paths.
 // Gradle otherwise starts desktopTest in :shared-domain instead of the repository root.
 tasks.withType(Test).configureEach {
     workingDir rootProject.layout.projectDirectory.asFile

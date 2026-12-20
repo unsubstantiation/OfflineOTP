@@ -18,7 +18,7 @@ def kotlin_sources():
         path
         for path in ROOT.glob("ui-foundation/src/*/kotlin/**/*.kt")
         if path.is_file()
-    ) + sorted(path for path in ROOT.glob("ui/src/*/kotlin/**/*.kt") if path.is_file())
+    )
 
 
 class SharedDialogFrameTest(unittest.TestCase):
@@ -61,7 +61,7 @@ class SharedDialogFrameTest(unittest.TestCase):
         androidMain does not declare one, so a callback there fails the real Gradle build even though
         the sandbox stubs answer it. Back is routed from the Activities, which already own it.
         """
-        host = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        host = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         self.assertNotIn("import androidx.activity", host)
         self.assertIn("object ComposeDialogHostStack", host)
         show = host.split("fun show() {", 1)[1].split("protected open fun onHostDismissed", 1)[0]

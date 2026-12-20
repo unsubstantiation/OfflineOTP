@@ -44,7 +44,7 @@ class CommonPagePolicyTest(unittest.TestCase):
         portable = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable'
         self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS, items)', (portable / 'SettingsOverviewProjection.kt').read_text())
         self.assertIn('sharedPageGroups(body, items)', (portable / 'BackupOverviewProjection.kt').read_text())
-        self.assertFalse((ROOT / 'ui/src/jvmHostMain' / PACKAGE / 'VaultSecondaryScreen.kt').exists(),
+        self.assertFalse((ROOT / 'ui-foundation/src/jvmHostMain' / PACKAGE / 'VaultSecondaryScreen.kt').exists(),
                          'a jvm page projection came back')
         content = common.split('fun VaultSecondaryPageContent(', 1)[1]
         for forwarding in ('title = vaultSecondaryTitle(body, words)', 'description = vaultSecondaryDescription(body, words)',

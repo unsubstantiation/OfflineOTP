@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class Agp9MigrationTest(unittest.TestCase):
     def test_kmp_libraries_use_android_kmp_dsl_and_keep_java_11(self):
-        for module in ('shared-domain', 'ui-contract', 'ui-foundation', 'ui-model', 'ui'):
+        for module in ('shared-domain', 'ui-contract', 'ui-foundation'):
             with self.subTest(module=module):
                 text = (ROOT / module / 'build.gradle').read_text()
                 self.assertIn("apply plugin: 'com.android.kotlin.multiplatform.library'", text)
@@ -33,7 +33,7 @@ class Agp9MigrationTest(unittest.TestCase):
             self.assertNotIn(removed, props)
 
     def test_engine_adapters_use_explicit_hierarchy_extension_not_fallback_edges(self):
-        for module in ('ui', 'ui-model'):
+        for module in ('ui-foundation',):
             text = (ROOT / module / 'build.gradle').read_text()
             for required in ('applyDefaultHierarchyTemplate { hierarchy ->', 'hierarchy.common { common ->',
                              "common.group('jvmHost') { jvmHost ->", 'jvmHost.withCompilations { compilation ->',
@@ -42,7 +42,7 @@ class Agp9MigrationTest(unittest.TestCase):
             self.assertNotRegex(text, r'(?m)^\s+(?:common|group|withCompilations)\s*[({]')
             self.assertNotIn('dependsOn commonMain', text)
             self.assertNotIn('.dependsOn jvmHostMain', text)
-            self.assertIn("project(':core')", text)
+            self.assertIn("project(':jvm-adapters')", text)
 
     def test_native_exports_use_project_dependencies_not_project_objects(self):
         text = (ROOT / 'ui-foundation/build.gradle').read_text()

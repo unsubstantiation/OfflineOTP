@@ -5,7 +5,7 @@ package com.fairuniversal.offlineotp.domain
  * on the phone and a copy on the desktop end up with the same last-used stamp and the same usage
  * counter.
  *
- * The JVM model helper (`EntryUsage` in `:core`) and the portable document commit
+ * The JVM model helper (`EntryUsage` in `:jvm-adapters`) and the portable document commit
  * ([EntryCommitAdmission]) both take their decisions from here. A stamp is milliseconds since the
  * epoch and never negative; a usage frequency that is negative or already at [Long.MAX_VALUE]
  * cannot advance, and such an entry refuses the whole stamp rather than writing half of one.

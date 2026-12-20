@@ -68,7 +68,7 @@ class AuthenticationFlowDeviceTest {
         val native = com.fairuniversal.offlineotp.Utilities.SessionController(Any())
         val generation = native.beginUnlock().generation
         assertTrue(native.publishDerived(ByteArray(32) { 7 }, generation) is SessionCommandResult.Applied)
-        native.lock(com.fairuniversal.offlineotp.Utilities.SessionLockReason.BACKGROUND)
+        native.lock(com.fairuniversal.offlineotp.domain.SessionLockReason.BACKGROUND)
         assertTrue(native.consumeDerived(generation) is com.fairuniversal.offlineotp.Utilities.SessionHandoff.Unavailable)
     }
 
@@ -85,7 +85,7 @@ class AuthenticationFlowDeviceTest {
                 assertTrue("listener recovered a live transaction", !DatabaseHelper.recoverPendingDatabase(context))
                 assertTrue("listener initialized during publication", !DatabaseHelper.canInitialize(context))
                 assertEquals(com.fairuniversal.offlineotp.Utilities.VaultReadResult.Unavailable(
-                    com.fairuniversal.offlineotp.Utilities.VaultReadError.RECOVERY_REQUIRED),
+                    com.fairuniversal.offlineotp.domain.PersistenceReadFailure.RECOVERY_REQUIRED),
                     DatabaseHelper.readVault(context, key))
                 // Settings startup must also defer recovery/migration during this callback.
                 Settings(context)
@@ -123,7 +123,7 @@ class AuthenticationFlowDeviceTest {
             val result = DatabaseHelper.changeVaultEncryption(context, key, key, false) {
                 VaultCommitDecision.CANCELED
             }
-            assertEquals(VaultWriteResult.Rejected(com.fairuniversal.offlineotp.Utilities.VaultWriteError.CANCELED), result)
+            assertEquals(VaultWriteResult.Rejected(com.fairuniversal.offlineotp.domain.PersistenceWriteFailure.CANCELED), result)
             assertTrue(prior.contentEquals(file.readBytes()))
             assertTrue(prior.contentEquals(java.io.File(context.getFilesDir(), Constants.FILENAME_DATABASE_BACKUP).readBytes()))
             assertTrue(DatabaseHelper.recoverPendingDatabase(context))

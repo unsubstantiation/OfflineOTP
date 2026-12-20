@@ -96,7 +96,7 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         self.assertLess(submit_rule.index("update(wipe(current))"), submit_rule.index("submit(submitted)"))
         picker_tail = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedArtworkThumbnailPicker.kt").read_text()
         self.assertIn("chosen.ifEmpty { initial }", picker_tail)
-        model = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text()
+        model = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text()
         self.assertIn("fun withoutSecrets()", model)
 
     def test_password_prompt_clears_when_dismissed(self):

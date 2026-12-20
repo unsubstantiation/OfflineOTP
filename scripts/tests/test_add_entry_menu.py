@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "app/src/main/res"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 MAIN = read_main_activity()
-UI_MODEL = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+ADAPTERS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault"
 UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
@@ -40,7 +40,7 @@ class AddEntrySurfaceTest(unittest.TestCase):
             self.assertNotIn(native, main, native)
 
     def test_the_shared_tool_bar_owns_the_add_and_import_actions(self):
-        tools = (UI_MODEL / "VaultTools.kt").read_text(encoding="utf-8")
+        tools = (ADAPTERS / "VaultTools.kt").read_text(encoding="utf-8")
         # One ordered catalogue feeds the bar on Android and desktop; the add menu duplicated it.
         for tool in ("IMPORT_URI", "IMPORT_PASSWORDS", "IMPORT_EMAIL", "IMPORT_THUNDERBIRD",
                      "IMPORT_SSHBOSS", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_THUNDERBIRD",
@@ -49,10 +49,10 @@ class AddEntrySurfaceTest(unittest.TestCase):
         bar = (UI_FOUNDATION / "SharedVaultToolsDialog.kt").read_text(encoding="utf-8")
         self.assertIn("fun SharedVaultToolsBar(", bar)
         self.assertIn("fun SharedVaultToolsDialog(", bar)
-        adapter = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt").read_text()
+        adapter = (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt").read_text()
         self.assertIn("VaultTool.available(actions)", adapter)
         self.assertIn("SharedVaultToolsBar(", (UI_FOUNDATION / "SharedVaultScreenContent.kt").read_text())
-        self.assertIn("toolGroups = vaultToolGroups(actions, strings)", (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text())
+        self.assertIn("toolGroups = vaultToolGroups(actions, strings)", (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text())
 
     def test_every_action_is_wired_once_and_stays_behind_the_session_guard(self):
         main = MAIN
@@ -82,7 +82,7 @@ class AddEntrySurfaceTest(unittest.TestCase):
         portable_limits = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt").read_text()
         self.assertIn("MAX_NOTE_CHARACTERS = 200", portable_limits)
         self.assertIn("PortableInputBounds.MAX_NOTE_CHARACTERS", form)
-        host = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+        host = (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                 "VaultView.kt").read_text(encoding="utf-8")
         self.assertIn("fun showEntryEditor(", host)
         self.assertIn("clearEntryEditor()", host)

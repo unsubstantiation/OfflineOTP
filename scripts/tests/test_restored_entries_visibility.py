@@ -3,12 +3,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 
-RULE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/RestoredEntries.kt"
-MERGE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultRestoreMerge.kt"
+RULE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/RestoredEntries.kt"
+MERGE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultRestoreMerge.kt"
 FIRST_RUN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/FinishIntroTask.kt"
 ANDROID_IMPORT = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
-SESSION_IMPORT = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt"
-DOCUMENT = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryJson.kt"
+SESSION_IMPORT = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt"
+DOCUMENT = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryJson.kt"
 APPLE_STORE = ROOT / "ios/App/Sources/VaultStore.swift"
 
 

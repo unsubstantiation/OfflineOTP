@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class JvmBytecodeTargetsTest(unittest.TestCase):
     def test_all_modules_align_java_and_kotlin_at_jvm_11(self):
-        for module in ('app', 'core', 'shared-domain', 'ui-contract', 'ui-foundation',
-                       'ui-model', 'ui', 'desktop', 'desktop-compose'):
+        for module in ('app', 'jvm-adapters', 'shared-domain', 'ui-contract', 'ui-foundation',
+                       'desktop', 'desktop-compose'):
             with self.subTest(module=module):
                 text = (ROOT / module / 'build.gradle').read_text()
                 self.assertIn('JvmTarget.JVM_11', text)
@@ -27,7 +27,7 @@ class JvmBytecodeTargetsTest(unittest.TestCase):
                 self.assertNotIn('JvmTarget.JVM_1_8', text)
                 self.assertNotIn('JavaVersion.VERSION_1_8', text)
         # Both Android and desktop compilations of multiplatform modules need the target.
-        for module in ('shared-domain', 'ui-contract', 'ui-model', 'ui', 'ui-foundation'):
+        for module in ('shared-domain', 'ui-contract', 'ui-foundation'):
             self.assertEqual(2, (ROOT / module / 'build.gradle').read_text().count('JvmTarget.JVM_11'))
 
     def test_sandbox_compilers_use_the_production_target(self):

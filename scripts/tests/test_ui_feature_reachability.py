@@ -12,7 +12,7 @@ from host_sources import read_portable_surface_chain
 
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities'
-MODEL = ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
+MODEL = ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault'
 FOUNDATION = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
 
 
@@ -52,9 +52,9 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         tools = set(re.findall(r'-> actions\.(on\w+)', (MODEL / 'VaultTools.kt').read_text()))
         # Add is primary; all other optional actions live in Tools.
         self.assertEqual(optional, tools | {'onAddEntry'})
-        screen = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text()
-        toolbar = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt').read_text()
-        components = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComponents.kt').read_text()
+        screen = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text()
+        toolbar = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt').read_text()
+        components = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComponents.kt').read_text()
         common = (FOUNDATION / 'SharedVaultScreenContent.kt').read_text()
         self.assertIn('SharedVaultScreenContent(', screen)
         self.assertNotIn('actions.onCycleTagRule', screen)
@@ -159,7 +159,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
 
     def test_every_build_draws_the_same_secondary_page_and_about(self):
         # One body, one frame: the shared composable draws the page and its Back on every host.
-        views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        views = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         self.assertNotIn('SharedPageNavigation(', views)
         # One view mounts the page for both activities, so the shared Back is wired once: the host
         # passes `{ navigateBack() }` down to the shared page content, which owns the Back row.

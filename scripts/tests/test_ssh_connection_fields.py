@@ -13,9 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main"
 UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
-UI_MODEL = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+ADAPTERS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 
@@ -40,9 +40,9 @@ class CoreSshConnectionTest(unittest.TestCase):
         for key in ("ssh_host", "ssh_port", "ssh_username", "ssh_password"):
             self.assertIn(key, json_source)
         # Only SSH key documents carry them, on both the read and the write path.
-        self.assertIn("val sshConnection = if (kind == OtpKind.SSH_KEY) sshConnection(json) else null",
+        self.assertIn("val sshConnection = if (kind == EntryRecordKind.SSH_KEY) sshConnection(json) else null",
                       json_source)
-        self.assertIn("if (kind == OtpKind.SSH_KEY && sshConnection != null)", json_source)
+        self.assertIn("if (kind == EntryRecordKind.SSH_KEY && sshConnection != null)", json_source)
         # A port outside the range is rejected rather than silently replaced by the default.
         self.assertIn("hasPort", json_source)
         # Nothing is written for an entry without connection details, so legacy bytes are stable.
@@ -66,7 +66,7 @@ class CoreSshConnectionTest(unittest.TestCase):
     def test_the_password_is_never_logged(self):
         # A static message may name the concept; a log call may never interpolate the value.
         leak = re.compile(r"\$\{[^}]*(?:[Pp]assword|getSshConnection\()[^}]*\}|\.password\b")
-        for path in list((ROOT / "core/src/main").rglob("*.kt")) + \
+        for path in list((ROOT / "jvm-adapters/src/main").rglob("*.kt")) + \
                 list((ROOT / "app/src/main").rglob("*.kt")) + \
                 list((ROOT / "desktop/src/main").rglob("*.kt")):
             for line in read(path).splitlines():
@@ -80,7 +80,7 @@ class SharedSshConnectionEditorTest(unittest.TestCase):
 
     def setUp(self):
         self.dialog = read(UI_FOUNDATION / "SharedManualEntryDialog.kt")
-        self.input = read(UI_MODEL / "ManualEntryInput.kt")
+        self.input = read(ADAPTERS / "ManualEntryInput.kt")
         self.strings = read(APP / "res/values/strings_main.xml")
 
     def test_the_editor_has_a_row_for_each_field(self):

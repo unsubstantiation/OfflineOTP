@@ -4,7 +4,7 @@ import kotlin.test.*
 
 class BackupAutomationPolicyTest {
     private val policy = BackupAutomationPolicy()
-    // Configuration vectors from desktop/src/test/resources/golden/automatic-backup-options.json.
+    // Configuration vectors from corpus/golden/automatic-backup-options.json.
     @Test fun configurationContract() {
         assertEquals(15, policy.defaultMinutes, "default interval")
         assertEquals(10, policy.defaultRetention, "default retention")

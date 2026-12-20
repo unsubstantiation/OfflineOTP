@@ -128,7 +128,7 @@ class InterFontTest(unittest.TestCase):
         self.assertEqual(3, theme.count('fontFeatureSettings = "tnum"'))
 
     def test_no_production_code_names_another_font_family(self):
-        roots = ("app/src/main", "ui-foundation/src", "ui/src", "ui-model/src",
+        roots = ("app/src/main", "ui-foundation/src", "jvm-adapters/src",
                  "ui-contract/src", "desktop-compose/src", "desktop/src")
         offenders = []
         for name in roots:

@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class SharedVaultOpenTest(unittest.TestCase):
     def test_password_and_derived_key_open_use_common_transaction(self):
-        source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
+        source = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
         password_open = source.split('fun open(password:', 1)[1].split('private val credentialOwner', 1)[0]
         self.assertIn('operations.openPasswordFromSettings(', password_open)
         self.assertIn('operations.openWithKey(', password_open)
@@ -29,7 +29,7 @@ class SharedVaultOpenTest(unittest.TestCase):
         self.assertIn('throwOnInvalidSequence = true', common)
 
     def test_native_credential_verification_policy_is_deleted(self):
-        source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
+        source = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
         self.assertNotIn('credentialOwner.derive(', source)
         self.assertNotIn('credentialOwner.authenticate(', source)
         self.assertNotIn('deriveSessionKey(', source)
@@ -44,7 +44,7 @@ class SharedVaultOpenTest(unittest.TestCase):
             self.assertIn(f'/domain/{name}.kt', sandbox)
 
     def test_container_derivation_uses_common_validated_header_owner(self):
-        source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultContainer.kt').read_text()
+        source = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultContainer.kt').read_text()
         derive = source.split('fun deriveKey(', 1)[1].split('fun open(password:', 1)[0]
         self.assertIn('.deriveHeader(password, header.descriptor)', derive)
         self.assertNotIn('generateArgon2idCredentials', derive)
@@ -53,7 +53,7 @@ class SharedVaultOpenTest(unittest.TestCase):
         self.assertIn('key.fill(0)', derive)
 
     def test_create_and_rekey_delegate_ordering_and_cleanup_to_common_owner(self):
-        source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
+        source = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
         create = source.split('fun create(password: String, initialEntries:', 1)[1].split('/**', 1)[0]
         rekey = source.split('fun changePassword(', 1)[1].split('/**', 1)[0]
         self.assertIn('operations.create(', create)
@@ -65,7 +65,7 @@ class SharedVaultOpenTest(unittest.TestCase):
         self.assertIn('result.destroy()', source)
 
     def test_explicit_conversion_uses_common_verified_transaction(self):
-        source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
+        source = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
         conversion = source.split('fun migrateToContainer(', 1)[1].split('/** Copies the current', 1)[0]
         self.assertIn('operations.convertToContainerAdmitted(', conversion)
         for retired in ['VaultContainerConversionPort', 'VaultContainer.seal', 'CryptoPrimitives.decrypt', 'override fun promote']:
@@ -78,7 +78,7 @@ class SharedVaultOpenTest(unittest.TestCase):
         self.assertIn('expectedCurrent == null || !current.contentEquals(expectedCurrent)', common)
 
     def test_raw_copy_paths_use_common_readback_and_quarantine_owner(self):
-        source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
+        source = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
         self.assertIn('fun backup(): Boolean = copyBytes(vaultFile, backupFile)', source)
         self.assertNotIn('fun restoreBackup():', source)
         self.assertIn('fun restoreBackup(key: SecretKey): Boolean', source)
@@ -89,7 +89,7 @@ class SharedVaultOpenTest(unittest.TestCase):
         self.assertIn('if (mutating) admission.quarantine()', owner)
 
     def test_full_copy_export_uses_common_authenticated_snapshot_owner(self):
-        source = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
+        source = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
         snapshot = source.split('fun snapshot(key: SecretKey)', 1)[1].split('/** Explicit, atomic migration', 1)[0]
         self.assertIn('operations.snapshot(', snapshot)
         self.assertIn('result.destroy()', snapshot)

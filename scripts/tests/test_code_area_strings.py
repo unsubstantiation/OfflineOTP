@@ -29,9 +29,9 @@ STRINGS = VAULT / "SharedCodeAreaStrings.kt"
 COMPONENTS = VAULT / "SharedVaultComponents.kt"
 RENDERER = VAULT / "SharedVaultRenderer.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSharedCodeAreaStrings.kt"
-JVM_STRINGS = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
-JVM_COMPONENTS = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComponents.kt"
-ANDROID_STRINGS = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt"
+JVM_STRINGS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
+JVM_COMPONENTS = ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComponents.kt"
+ANDROID_STRINGS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt"
 VALUES = ROOT / "app/src/main/res/values"
 
 PLAIN = {"pinRequired"}

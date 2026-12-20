@@ -70,10 +70,10 @@ import com.fairuniversal.offlineotp.Utilities.MigrationBatchCollector
 import com.fairuniversal.offlineotp.Utilities.MigrationPayload
 import com.fairuniversal.offlineotp.Utilities.PendingMigrationImport
 import com.fairuniversal.offlineotp.Utilities.PendingAutomaticBackup
-import com.fairuniversal.offlineotp.Utilities.VaultReadError
+import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
-import com.fairuniversal.offlineotp.Utilities.VaultCommitState
+import com.fairuniversal.offlineotp.domain.PersistenceCommitState
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.Utilities.DimensionConverter
 import com.fairuniversal.offlineotp.Utilities.SecretKeyWrapper
@@ -85,15 +85,15 @@ import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
-import com.fairuniversal.offlineotp.Utilities.OtpHashAlgorithm
-import com.fairuniversal.offlineotp.Utilities.OtpKind
+import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
+import com.fairuniversal.offlineotp.domain.EntryRecordKind
 import com.fairuniversal.offlineotp.Utilities.OtpParseResult
 import com.fairuniversal.offlineotp.Utilities.OwnedSecret
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.SessionController
-import com.fairuniversal.offlineotp.Utilities.SessionFailure
-import com.fairuniversal.offlineotp.Utilities.SessionLockReason
-import com.fairuniversal.offlineotp.Utilities.SessionRejection
+import com.fairuniversal.offlineotp.domain.SessionFailure
+import com.fairuniversal.offlineotp.domain.SessionLockReason
+import com.fairuniversal.offlineotp.domain.SessionRejection
 import com.fairuniversal.offlineotp.Utilities.SessionState
 import com.fairuniversal.offlineotp.Utilities.ValidatedOtp
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -1493,11 +1493,11 @@ fun main() {
     check("entry documents keep the stored format, field order and defaults") {
         val parsed = entryValue(JSONObject(STORED_ENTRY_JSON))
         try {
-            expect(parsed.kind == OtpKind.TOTP, { "kind" })
+            expect(parsed.kind == EntryRecordKind.TOTP, { "kind" })
             expect(parsed.label == "5 von 5 Sterne", { "label" })
             expect(parsed.issuer.isEmpty(), { "issuer" })
             expect(parsed.period == 30 && parsed.digits == 6 && parsed.counter == 0L, { "OTP parameters" })
-            expect(parsed.algorithm == OtpHashAlgorithm.SHA1, { "algorithm" })
+            expect(parsed.algorithm == EntryRecordAlgorithm.SHA1, { "algorithm" })
             expect(parsed.thumbnailName == "Default", { "thumbnail" })
             expect(parsed.lastUsed == 0L && parsed.usedFrequency == 0L, { "usage metadata" })
             expect(parsed.copySecret().contentEquals("Das System ist sicher".toByteArray(StandardCharsets.UTF_8)),
@@ -1518,8 +1518,8 @@ fun main() {
         // A legacy document that predates most fields keeps the documented defaults.
         val legacy = entryValue(JSONObject().put("secret", ENTRY_SEED).put("label", "legacy"))
         try {
-            expect(legacy.kind == OtpKind.TOTP && legacy.period == 30 && legacy.digits == 6, { "legacy defaults" })
-            expect(legacy.counter == 0L && legacy.algorithm == OtpHashAlgorithm.SHA1, { "legacy parameters" })
+            expect(legacy.kind == EntryRecordKind.TOTP && legacy.period == 30 && legacy.digits == 6, { "legacy defaults" })
+            expect(legacy.counter == 0L && legacy.algorithm == EntryRecordAlgorithm.SHA1, { "legacy parameters" })
             expect(legacy.issuer.isEmpty(), { "legacy text" })
             expect(legacy.thumbnailName == null && legacy.lastUsed == 0L && legacy.usedFrequency == 0L,
                     { "legacy metadata" })
@@ -1530,7 +1530,7 @@ fun main() {
         // Steam keeps its own digit default, and a document may carry numbers as strings.
         val steam = entryValue(entryDocument().put("type", "STEAM"))
         try {
-            expect(steam.kind == OtpKind.STEAM && steam.digits == 5, { "Steam digit default" })
+            expect(steam.kind == EntryRecordKind.STEAM && steam.digits == 5, { "Steam digit default" })
         } finally {
             steam.close()
         }
@@ -1542,26 +1542,26 @@ fun main() {
         }
 
         // HOTP writes its counter and no period; TOTP writes its period and no counter.
-        val hotp = EntryJson.serialize(OtpKind.HOTP, ascii("12345678901234567890"), "", "hotp", 8, 30, 42L,
-                OtpHashAlgorithm.SHA256, "GitHub", 5L, 7L, "")
+        val hotp = EntryJson.serialize(EntryRecordKind.HOTP, ascii("12345678901234567890"), "", "hotp", 8, 30, 42L,
+                EntryRecordAlgorithm.SHA256, "GitHub", 5L, 7L, "")
         expect(hotp.getString("type") == "HOTP" && hotp.getString("algorithm") == "SHA256", { "HOTP fields" })
         expect(hotp.getLong("counter") == 42L && !hotp.has("period"), { "HOTP counter/period" })
         expect(hotp.getLong("last_used") == 5L && hotp.getLong("used_frequency") == 7L, { "usage metadata" })
         expect(!hotp.has("tags"), { "removed metadata was serialized" })
-        val totp = EntryJson.serialize(OtpKind.TOTP, ascii("12345678901234567890"), "ACME", "totp", 6, 60, 0L,
-                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, "")
+        val totp = EntryJson.serialize(EntryRecordKind.TOTP, ascii("12345678901234567890"), "ACME", "totp", 6, 60, 0L,
+                EntryRecordAlgorithm.SHA1, "Default", 0L, 0L, "")
         expect(totp.getInt("period") == 60 && !totp.has("counter"), { "TOTP period/counter" })
         expect(totp.getString("issuer") == "ACME" && !totp.has("tags"), { "TOTP fields" })
     }
 
     check("the mOTP PIN is stored, round-trips and defaults to empty in older documents") {
         // An mOTP entry that has a PIN carries it, and the document survives a round trip.
-        val written = EntryJson.serialize(OtpKind.MOTP, ascii("0123456789abcdef"), "ACME", "alice", 6, 30, 0L,
-                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, "1234")
+        val written = EntryJson.serialize(EntryRecordKind.MOTP, ascii("0123456789abcdef"), "ACME", "alice", 6, 30, 0L,
+                EntryRecordAlgorithm.SHA1, "Default", 0L, 0L, "1234")
         expect(written.has("pin") && written.getString("pin") == "1234", { "the PIN was not written" })
         val parsed = entryValue(JSONObject(written.toString()))
         try {
-            expect(parsed.kind == OtpKind.MOTP && parsed.pin == "1234",
+            expect(parsed.kind == EntryRecordKind.MOTP && parsed.pin == "1234",
                     { "the stored PIN did not survive the round trip" })
             val again = EntryJson.serialize(parsed.kind, parsed.copySecret(), parsed.issuer, parsed.label,
                     parsed.digits, parsed.period, parsed.counter, parsed.algorithm, parsed.thumbnailName!!,
@@ -1573,17 +1573,17 @@ fun main() {
 
         // Only an mOTP entry that actually has a PIN writes the field, so every document the Java
         // serializer produced stays byte-identical.
-        expect(!EntryJson.serialize(OtpKind.MOTP, ascii("0123456789abcdef"), "", "alice", 6, 30, 0L,
-                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, "").has("pin"),
+        expect(!EntryJson.serialize(EntryRecordKind.MOTP, ascii("0123456789abcdef"), "", "alice", 6, 30, 0L,
+                EntryRecordAlgorithm.SHA1, "Default", 0L, 0L, "").has("pin"),
                 { "an empty mOTP PIN must not be written" })
-        expect(!EntryJson.serialize(OtpKind.TOTP, ascii("12345678901234567890"), "", "totp", 6, 30, 0L,
-                OtpHashAlgorithm.SHA1, "Default", 0L, 0L, "1234").has("pin"),
+        expect(!EntryJson.serialize(EntryRecordKind.TOTP, ascii("12345678901234567890"), "", "totp", 6, 30, 0L,
+                EntryRecordAlgorithm.SHA1, "Default", 0L, 0L, "1234").has("pin"),
                 { "a PIN on a non-mOTP entry must not be written" })
 
         // A document written before the field existed reads back as an empty PIN.
         val legacy = entryValue(entryDocument().put("type", "MOTP"))
         try {
-            expect(legacy.kind == OtpKind.MOTP && legacy.pin.isEmpty(), { "the legacy mOTP PIN default" })
+            expect(legacy.kind == EntryRecordKind.MOTP && legacy.pin.isEmpty(), { "the legacy mOTP PIN default" })
         } finally {
             legacy.close()
         }
@@ -1656,7 +1656,7 @@ fun main() {
                 { "negative HOTP counter" })
         val counter = entryValue(entryDocument().put("type", "HOTP").put("counter", 42L))
         try {
-            expect(counter.kind == OtpKind.HOTP && counter.counter == 42L, { "HOTP counter" })
+            expect(counter.kind == EntryRecordKind.HOTP && counter.counter == 42L, { "HOTP counter" })
         } finally {
             counter.close()
         }
@@ -2008,22 +2008,22 @@ fun main() {
 
         // Every read error keeps a legacy Status, including the mapping the instrumented
         // "failed preference commit" test depends on, and an empty vault is Loaded(empty).
-        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(VaultReadError.MISSING)).status
+        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(PersistenceReadFailure.MISSING)).status
                 == DatabaseHelper.Status.MISSING, { "MISSING mapping" })
-        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(VaultReadError.MISSING_KEY)).status
+        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(PersistenceReadFailure.MISSING_KEY)).status
                 == DatabaseHelper.Status.MISSING_KEY, { "MISSING_KEY mapping" })
-        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(VaultReadError.AUTHENTICATION_FAILED)).status
+        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(PersistenceReadFailure.AUTHENTICATION_FAILED)).status
                 == DatabaseHelper.Status.AUTHENTICATION_FAILED, { "AUTHENTICATION_FAILED mapping" })
-        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(VaultReadError.CORRUPT)).status
+        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(PersistenceReadFailure.CORRUPT)).status
                 == DatabaseHelper.Status.CORRUPT, { "CORRUPT mapping" })
-        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(VaultReadError.IO_FAILURE)).status
+        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(PersistenceReadFailure.IO_FAILURE)).status
                 == DatabaseHelper.Status.IO_FAILURE, { "IO_FAILURE mapping" })
         // The legacy status set has no recovery value, and the instrumented test that wipes a failed
         // preference commit expects IO_FAILURE rather than a thrown IllegalArgumentException.
-        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(VaultReadError.RECOVERY_REQUIRED)).status
+        expect(DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(PersistenceReadFailure.RECOVERY_REQUIRED)).status
                 == DatabaseHelper.Status.IO_FAILURE, { "RECOVERY_REQUIRED mapping" })
 
-        val missing = DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(VaultReadError.MISSING))
+        val missing = DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(PersistenceReadFailure.MISSING))
         expect(!missing.isSuccess(), { "an unavailable vault reported itself as loaded" })
         missing.close()
         missing.close()
@@ -2032,7 +2032,7 @@ fun main() {
         expect(empty.requireEntries().isEmpty(), { "empty vault entries" })
         empty.close()
 
-        val unavailable = DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(VaultReadError.AUTHENTICATION_FAILED))
+        val unavailable = DatabaseHelper.LoadResult.create(VaultReadResult.Unavailable(PersistenceReadFailure.AUTHENTICATION_FAILED))
         val raised = try {
             unavailable.requireEntries()
             null
@@ -2131,12 +2131,12 @@ fun main() {
         try {
             expect(!DatabaseHelper.recoverPendingDatabase(context), { "recovery ran while poisoned" })
             val read = DatabaseHelper.readVault(context, key)
-            expect(read == VaultReadResult.Unavailable(VaultReadError.RECOVERY_REQUIRED), { "read: $read" })
+            expect(read == VaultReadResult.Unavailable(PersistenceReadFailure.RECOVERY_REQUIRED), { "read: $read" })
             DatabaseHelper.loadDatabaseResult(context, key).use { legacy ->
                 expect(legacy.status == DatabaseHelper.Status.IO_FAILURE, { "legacy load: ${legacy.status}" })
             }
             val saved = DatabaseHelper.saveVault(context, ArrayList(), key)
-            expect(saved == VaultWriteResult.RecoveryRequired(VaultCommitState.UNKNOWN), { "save: $saved" })
+            expect(saved == VaultWriteResult.RecoveryRequired(PersistenceCommitState.UNKNOWN), { "save: $saved" })
             expect(VaultSession.snapshot() is SessionState.Failed, { "a poisoned write left the session usable" })
             // A null list is accepted at the boundary (the Java reported it after the read).
             expect(!DatabaseHelper.saveDatabase(context, null, key), { "legacy save while poisoned" })
@@ -2144,7 +2144,7 @@ fun main() {
                 commits.incrementAndGet()
                 VaultCommitDecision.COMMITTED
             }
-            expect(changed == VaultWriteResult.RecoveryRequired(VaultCommitState.UNKNOWN), { "change: $changed" })
+            expect(changed == VaultWriteResult.RecoveryRequired(PersistenceCommitState.UNKNOWN), { "change: $changed" })
             expect(!DatabaseHelper.changeEncryption(context, key, key, true) { commits.incrementAndGet() > 0 },
                     { "legacy change while poisoned" })
             expect(commits.get() == 0, { "a metadata commit ran while poisoned" })
@@ -2174,7 +2174,7 @@ fun main() {
             Settings(context)
             expect(store.contains("perf_theme_mode"), { "Settings migrated during a live metadata callback" })
             expect(DatabaseHelper.readVault(context, null) ==
-                    VaultReadResult.Unavailable(VaultReadError.RECOVERY_REQUIRED), { "read during commit" })
+                    VaultReadResult.Unavailable(PersistenceReadFailure.RECOVERY_REQUIRED), { "read during commit" })
             expect(!DatabaseHelper.canInitialize(context), { "nested initialization during commit" })
         } finally {
             active.setBoolean(owner, previous)
@@ -3049,8 +3049,8 @@ fun main() {
         expect(TaskOutcome.Value("synthetic-secret").toString() == "TaskOutcome.Value(redacted)",
                 { TaskOutcome.Value("synthetic-secret").toString() })
         expect(TaskOutcome.Failure<String>(TaskFailure.NULL_RESULT).error == TaskFailure.NULL_RESULT, { "failure error" })
-        val otp = ValidatedOtp.create(OtpKind.TOTP, byteArrayOf(1, 2), 30, 6, 0, "issuer", "label",
-                OtpHashAlgorithm.SHA1)
+        val otp = ValidatedOtp.create(EntryRecordKind.TOTP, byteArrayOf(1, 2), 30, 6, 0, "issuer", "label",
+                EntryRecordAlgorithm.SHA1)
         expect(otp.toString() == "ValidatedOtp(redacted)", { otp.toString() })
         expect(OtpParseResult.Success(otp).toString() == "OtpParseResult.Success(redacted)",
                 { OtpParseResult.Success(otp).toString() })
@@ -5922,7 +5922,7 @@ fun main() {
     }
 
     check("a phone copy is armed to expire and never erases another app's clip") {
-        // The rule itself is :core ExpiringClipboard; this proves the phone is wired to it, which a
+        // The rule itself is :jvm-adapters ExpiringClipboard; this proves the phone is wired to it, which a
         // source guard alone could not show.
         val host = AboutHost()
         Handler.delayedAnywhere.clear()
@@ -7144,7 +7144,7 @@ fun main() {
 
     // --- portable preferences export ---------------------------------------------------------
     // The codec's own semantics live in `PreferencesExportTest` (twelve cases, run by
-    // compile-core.sh); what is executed here is the *Android* half, which the core suite cannot
+    // compile-jvm-adapters.sh); what is executed here is the *Android* half, which the core suite cannot
     // reach: reading a real SharedPreferences store through the port and writing back into it.
     check("portable preferences export reads and writes the real Android store") {
         val fixture = SettingsFixture()

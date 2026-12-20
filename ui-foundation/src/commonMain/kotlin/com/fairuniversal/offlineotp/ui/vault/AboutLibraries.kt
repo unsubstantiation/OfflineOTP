@@ -39,7 +39,7 @@ object AboutLibraries {
         PortableLibraryNotice(
             name = "org.json 20260814",
             license = "JSON License",
-            scope = "Desktop — vault JSON documents (api dependency of :core)"
+            scope = "Desktop — vault JSON documents (api dependency of :jvm-adapters)"
         )
     )
     val ios: List<PortableLibraryNotice> = listOf(

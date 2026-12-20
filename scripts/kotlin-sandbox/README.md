@@ -27,7 +27,7 @@ With your own toolchain, set `JAVA_HOME`, `JAVA_BIN`, `KOTLINC` and, if necessar
 | Command | Coverage |
 | --- | --- |
 | `run.sh` | Explicit core/app source lists, Android substitutes and `Checks.kt` behavior checks |
-| `compile-core.sh` | Shared domain/core and core JVM tests without Android/Compose APIs |
+| `compile-jvm-adapters.sh` | Shared domain/core and core JVM tests without Android/Compose APIs |
 | `scripts/run-jvm-tests.sh` | App/core JVM tests using the sandbox dependencies |
 | `compile-desktop.sh` | JVM engine/model and desktop sources/tests, headless AWT and third-party stubs |
 | `compile-ui.sh` | Separate domain/contract/foundation/JVM adapter boundaries, presentation tests and platform host seams |

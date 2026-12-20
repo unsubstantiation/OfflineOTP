@@ -33,7 +33,7 @@ BACKUP_ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activ
 DESKTOP = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
 
 HOST_ROOTS = (
-    ROOT / "ui/src",
+    ROOT / "ui-foundation/src",
     ROOT / "app/src/main/kotlin",
     ROOT / "desktop-compose/src",
     ROOT / "desktop/src",

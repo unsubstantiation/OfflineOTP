@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 UNLOCK = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock"
 STRINGS = UNLOCK / "UnlockStrings.kt"
 SCREEN = UNLOCK / "SharedUnlockScreen.kt"
-ADAPTER = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt"
+ADAPTER = ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt"
 IOS = ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockViewController.kt"
 DESKTOP = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
 AUTH_RESOURCES = ROOT / "app/src/main/res/values/strings_auth.xml"
@@ -105,7 +105,7 @@ class UnlockStringsTest(unittest.TestCase):
 
     def test_android_supplies_translated_words_and_keeps_its_own_field(self):
         """The phone renders this screen and supplies its strings; the value gains no Android member."""
-        android = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/"
+        android = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/"
                    "ComposeDialogViews.kt").read_text(encoding="utf-8")
         seam = android.split("class AuthenticationComposeView(", 1)[1].split("\n}", 1)[0]
         # The phone's heading and its line travel with the words, so a host override of its own is

@@ -32,7 +32,7 @@ enum SharedEntryDraftAdapter {
     }
 
     static func create(kind: EntryKind, issuer: String, label: String, hiddenLabel: String = "", secret: String = "",
-                       digits: String = "6", timing: String = "30", algorithm: OtpHashAlgorithm = .sha1,
+                       digits: String = "6", timing: String = "30", algorithm: EntryRecordAlgorithm = .sha1,
                        pin: String = "", publicKey: String = "", privateKey: String = "",
                        sshHost: String = "", sshPortText: String = "", sshUsername: String = "", sshPassword: String = "",
                        thumbnailName: String? = nil, newEntry: Bool = false,

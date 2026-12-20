@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[2]
 IOS = ROOT / "ios"
 SOURCES = IOS / "Sources/OfflineOTPKit"
 TESTS = IOS / "Tests/OfflineOTPKitTests"
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 PORTABLE_LIMITS = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt"
-GOLDEN = ROOT / "desktop/src/test/resources/golden"
+GOLDEN = ROOT / "corpus/golden"
 
 
 def kotlin_const(relative, name):
@@ -235,7 +235,7 @@ class IosPackageTest(unittest.TestCase):
             "argon2SaltBytes": kotlin_const("Utilities/Constants.kt", "ARGON2_SALT_LENGTH"),
         }
         for name, value in expectations.items():
-            self.assertIn(f"static let {name} = {value}", crypto, f"{name} drifted from :core")
+            self.assertIn(f"static let {name} = {value}", crypto, f"{name} drifted from :jvm-adapters")
         self.assertIn("const val TYPE_ARGON2ID = 2", argon)
         self.assertIn("const val VERSION = 0x13", argon)
         self.assertNotIn("CCKeyDerivationPBKDF", crypto)
@@ -348,7 +348,7 @@ class IosPackageTest(unittest.TestCase):
 
     def test_the_swift_tests_use_the_shared_corpus(self):
         corpus = (TESTS / "GoldenCorpus.swift").read_text(encoding="utf-8")
-        self.assertIn("desktop/src/test/resources/golden", corpus)
+        self.assertIn("corpus/golden", corpus)
         self.assertIn('static let password = "golden-interop-password"', corpus)
         # The fixture parameters are restated in Swift, so they are pinned here instead.
         self.assertIn("static let vaultSalt: [UInt8] = Array(0x00...0x0F)", corpus)

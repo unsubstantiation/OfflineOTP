@@ -2,7 +2,7 @@
 
 The restore flow carries the copy a user is most likely to misread — the legacy-format warning, the
 plaintext warning, the replace-everything warning — and it hard-coded all of it in English while the
-app shipped thirty-two translations. `:ui-foundation` cannot import `:ui-model`, so the messages are
+app shipped thirty-two translations. `:ui-foundation` cannot import `:jvm-adapters`, so the messages are
 declared beside the dialogs as `BackupDialogStrings` (the same shape as `UnlockStrings` and
 `EmailDialogStrings`) and resolved by the host; Android resolves them from the resources.
 
@@ -31,7 +31,7 @@ RESTORE = VAULT / "EncryptedRestoreDialog.kt"
 MODE = VAULT / "RestoreModeSelection.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidBackupDialogStrings.kt"
 ACTIVITIES = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
-HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+HOST_VIEWS = ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 VALUES = ROOT / "app/src/main/res/values"
 
 # field -> (fixed text on the Kotlin side, resource name, placeholder the resource must carry)

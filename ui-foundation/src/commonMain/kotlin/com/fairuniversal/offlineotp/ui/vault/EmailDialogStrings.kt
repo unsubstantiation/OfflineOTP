@@ -5,7 +5,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 /**
  * Wording for the shared email dialogs, resolved by whichever host renders them.
  *
- * `:ui-foundation` may not depend on `:ui-model` — it is the native-exportable presentation layer,
+ * `:ui-foundation` may not depend on `:jvm-adapters` — it is the native-exportable presentation layer,
  * and that boundary is what keeps it buildable for iOS — so `VaultStrings` is out of reach here. The
  * messages this module needs are therefore declared next to the dialogs, with the English text as the
  * default, exactly as [com.fairuniversal.offlineotp.ui.unlock.UnlockStrings] does. A host with

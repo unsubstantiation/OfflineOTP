@@ -4,7 +4,7 @@ import XCTest
 
 /// The list projection: tabs, search, the tag rule and the five orders.
 ///
-/// These are the rules the phone and the desktop client share through `:core`, restated for Swift.
+/// These are the rules the phone and the desktop client share through `:jvm-adapters`, restated for Swift.
 /// The cases here are the ones `EntryListPresentationTest` and `EntryListTest`
 /// pin on the JVM side, so a change on either side has to change both.
 final class EntryListProjectionTests: XCTestCase {

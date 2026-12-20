@@ -20,7 +20,7 @@ class CredentialExportSelectionTest(unittest.TestCase):
         renderer = (COMMON / 'SharedSearchFieldsFlow.kt').read_text()
         self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.MultiChoice(', renderer)
         self.assertIn('busy = state.busy', renderer)
-        android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        android = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         seam = android.split('class CredentialExportSelectionComposeView(', 1)[1]
         self.assertIn('CredentialExportSelectionContent(selection)', seam)
         self.assertIn('override fun confirmSelection(selected: Set<Int>) = selection.confirm(selected)', seam)

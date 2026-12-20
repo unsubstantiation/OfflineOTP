@@ -5,7 +5,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 FOUNDATION = 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/'
 CONTRACT = 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/'
-UI = 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/'
+UI = 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/'
 
 
 def read(path):
@@ -37,7 +37,7 @@ class SharedUiRendererTest(unittest.TestCase):
         common = read(FOUNDATION + 'SharedVaultScreenContent.kt')
         self.assertIn('SharedVaultList(', common)
         self.assertIn('SharedVaultRenderedCard(', common)
-        for root in ['ui-foundation/src/commonMain/kotlin', 'ui/src/jvmHostMain/kotlin']:
+        for root in ['ui-foundation/src/commonMain/kotlin', 'ui-foundation/src/jvmHostMain/kotlin']:
             for file in (ROOT / root).rglob('*.kt'):
                 if file.name in ['SharedVaultComponents.kt', 'SharedVaultRenderer.kt']:
                     continue
@@ -45,20 +45,20 @@ class SharedUiRendererTest(unittest.TestCase):
                     self.assertNotIn(retired, file.read_text(), str(file))
 
     def test_only_jvm_host_source_sets_depend_on_the_jvm_engine(self):
-        for module, portable in [('ui', 'ui-foundation'), ('ui-model', 'ui-contract')]:
-            build = read(module + '/build.gradle')
-            common = build.split('commonMain.dependencies {', 1)[1].split('}', 1)[0]
-            self.assertIn("api project(':" + portable + "')", common)
-            self.assertNotIn("project(':core')", common)
-            self.assertNotIn("project(':ui-model')", common)
-            self.assertIn('jvmHostMain {', build)
-            self.assertIn('applyDefaultHierarchyTemplate {', build)
-            self.assertIn("group('jvmHost')", build)
-            self.assertIn('KotlinPlatformType.androidJvm', build)
-            self.assertIn('KotlinPlatformType.jvm', build)
-            self.assertNotIn('.dependsOn jvmHostMain', build)
-            self.assertFalse(list((ROOT / module / 'src/commonMain').rglob('*.kt')))
-            self.assertTrue(list((ROOT / module / 'src/jvmHostMain').rglob('*.kt')))
+        # ui-foundation's commonMain and iOS stay engine-free; only its JVM/Android jvmHostMain
+        # layer may see the adapters.
+        build = read('ui-foundation/build.gradle')
+        common = build.split('commonMain.dependencies {', 1)[1].split('}', 1)[0]
+        self.assertIn("api project(':ui-contract')", common)
+        self.assertNotIn("project(':jvm-adapters')", common)
+        jvmhost = build.split('jvmHostMain {', 1)[1].split('}', 1)[0]
+        self.assertIn("api project(':jvm-adapters')", jvmhost)
+        for required in ('jvmHostMain {', 'applyDefaultHierarchyTemplate {', "group('jvmHost')",
+                         'KotlinPlatformType.androidJvm', 'KotlinPlatformType.jvm'):
+            self.assertIn(required, build)
+        self.assertNotIn('.dependsOn jvmHostMain', build)
+        self.assertTrue(list((ROOT / 'ui-foundation' / 'src/commonMain').rglob('*.kt')))
+        self.assertTrue(list((ROOT / 'ui-foundation' / 'src/jvmHostMain').rglob('*.kt')))
 
     def test_both_hosts_wait_for_adoption_and_do_not_optimistically_retarget_a_drag(self):
         renderer = read(FOUNDATION + 'SharedVaultRenderer.kt')
@@ -97,6 +97,6 @@ class SharedUiRendererTest(unittest.TestCase):
         self.assertIn('-module-name ui-contract -cp "$OUT/domain:$STDLIB"', gate,
                       "the contract reads OtpTiming from the domain, so the gate must provide it")
         self.assertIn('-module-name ui-foundation -cp "$OUT/contract:$OUT/domain:$STDLIB"', gate)
-        self.assertIn('ui-model/src/jvmHostMain/kotlin', gate)
-        self.assertIn('ui/src/jvmHostMain/kotlin', gate)
+        self.assertIn('jvm-adapters/src/main/kotlin', gate)
+        self.assertIn('ui-foundation/src/jvmHostMain/kotlin', gate)
         self.assertIn('ui-foundation/src/iosMain/kotlin', gate)

@@ -46,18 +46,18 @@ class ManualEntryAndDialogFixTest(unittest.TestCase):
     """The tag refresh and the mOTP bounds the native dialog carried live in the shared model now."""
 
     def test_the_shared_model_bounds_a_motp_secret_and_the_steam_digits(self):
-        model = read_text("ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
+        model = read_text("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
         policy = read_text("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt")
         self.assertIn("EntryDraftEditPolicy.parameters", model)
         self.assertIn('kind == "STEAM" && newEntry', policy, "Steam keeps its own digit count")
-        input_policy = read_text("core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
+        input_policy = read_text("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
         self.assertIn("MAX_SECRET_BYTES", input_policy)
         # The shared editor refreshes nothing by hand: the tag list is rendered from the frame.
         renderer = read_text("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultComponents.kt")
         self.assertFalse("refreshTags()" in renderer, "the shared page must not push a drawer refresh")
 
     def test_leaving_steam_restores_the_digits_and_period(self):
-        model = read_text("ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
+        model = read_text("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
         policy = read_text("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt")
         self.assertIn("EntryDraftEditPolicy.parameters", model)
         self.assertIn('EntryDraftParameters("5", "30", "SHA1")', policy)

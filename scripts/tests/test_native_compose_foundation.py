@@ -14,7 +14,7 @@ COMMON = MODULE / 'src/commonMain/kotlin'
 # Chunk 9: assertions follow adapters into the sole portable card/list renderer.
 def card_render_chain():
     return "\n".join((ROOT / path).read_text() for path in (
-        "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
+        "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt",
@@ -29,7 +29,11 @@ class NativeComposeFoundationTest(unittest.TestCase):
         build = (MODULE / 'build.gradle').read_text()
         for target in ('iosArm64()', 'iosSimulatorArm64()', 'android {', "jvm('desktop')"):
             self.assertIn(target, build)
-        self.assertEqual(2, build.count('api project('))
+        common = build.split('commonMain.dependencies {', 1)[1].split('}', 1)[0]
+        jvmhost = build.split('jvmHostMain {', 1)[1].split('}', 1)[0]
+        self.assertEqual(2, common.count('api project('))  # the two portable edges
+        self.assertNotIn(':jvm-adapters', common)
+        self.assertIn("api project(':jvm-adapters')", jvmhost)  # host-only engine edge
         self.assertEqual(2, build.count('export rootProject.dependencies.project('))
         self.assertIn("api project(':shared-domain')", build)
         self.assertIn("export rootProject.dependencies.project(':shared-domain')", build)
@@ -48,14 +52,17 @@ class NativeComposeFoundationTest(unittest.TestCase):
                         self.assertNotIn(forbidden, line, str(path))
 
     def test_existing_host_delegates_instead_of_copying_unlock(self):
-        ui = ROOT / 'ui'
-        self.assertIn("api project(':ui-foundation')", (ui / 'build.gradle').read_text())
-        adapter = (ui / 'src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt').read_text()
+        for module in ('app', 'desktop-compose'):
+            build = (ROOT / module / 'build.gradle').read_text()
+            self.assertIn("project(':ui-foundation')", build, module)
+            self.assertNotIn("project(':ui')", build, module)
+        adapter = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt').read_text()
         self.assertIn('StartupSurface.Unlock(', adapter)
         self.assertNotIn('OutlinedTextField', adapter)
         self.assertNotIn('mutableStateOf', adapter)
-        self.assertFalse((ui / 'src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt').exists())
-        self.assertFalse((ui / 'src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestPalette.kt').exists())
+        host_theme = ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/theme'
+        self.assertFalse((host_theme / 'ForestTheme.kt').exists())
+        self.assertFalse((host_theme / 'ForestPalette.kt').exists())
         gate = (ROOT / 'scripts/kotlin-sandbox/compile-ui.sh').read_text()
         self.assertIn('"${FOUNDATION_SOURCES[@]}" "${COMPOSE_STUB_SOURCES[@]}" -d "$OUT/foundation"', gate)
 
@@ -95,7 +102,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn(':ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework', script)
 
     def test_about_is_shared_production_content_not_a_swift_copy(self):
-        self.assertFalse((ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').exists())
+        self.assertFalse((ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').exists())
         self.assertTrue((COMMON / 'com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').is_file())
         self.assertFalse((ROOT / 'ios/App/Sources/AboutInfo.swift').exists())
         generated = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/AboutInfo.kt').read_text()
@@ -124,11 +131,11 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
     def test_auto_lock_uses_one_dialog_and_contract_with_guarded_native_save(self):
         self.assertFalse((ROOT / 'ios/Sources/OfflineOTPKit/AutoLockOptions.swift').exists())
-        self.assertFalse((ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockOptions.kt').exists())
+        self.assertFalse((ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockOptions.kt').exists())
         contract = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockOptions.kt'
         self.assertTrue(contract.is_file())
         self.assertNotIn('import ', contract.read_text())
-        self.assertIn("api project(':ui-contract')", (ROOT / 'ui-model/build.gradle').read_text())
+        self.assertIn("api project(':ui-contract')", (ROOT / 'jvm-adapters/build.gradle').read_text())
         form = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/AutoLockDialog.kt').read_text()
         self.assertIn('(options + currentSeconds).distinct()', form)
         # The never-wired iOS bridge (`AutoLockViewController.kt`) was deleted (twelfth pass): the
@@ -233,7 +240,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertFalse((MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/BiometricEnableViewController.kt').exists())
 
     def test_desktop_otp_image_import_is_discoverable_from_tools(self):
-        strings = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt').read_text()
+        strings = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt').read_text()
         self.assertIn('Import OTP URI / QR image', strings)
         dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportDialog.kt').read_text()
         self.assertIn('text = strings.chooseImage', dialog)
@@ -565,7 +572,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('fun SharedVaultCategoryBar(', shared_components)
         self.assertNotIn('fun SharedVaultTagBar(', shared_components)
 
-        ui_components = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text(encoding='utf-8') + card_render_chain()
+        ui_components = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text(encoding='utf-8') + card_render_chain()
         self.assertIn('SharedVaultCategoryBar(', ui_components)
         self.assertNotIn('SharedVaultTagBar(', ui_components)
         self.assertNotIn('onCycleTagRule', ui_components)
@@ -600,10 +607,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         shared_manual_wording = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedManualEntryStrings.kt').read_text(encoding='utf-8')
         self.assertIn('val switchToUriImport: String = "Import otpauth:// link"', shared_manual_wording)
 
-        ui_manual = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryDialog.kt').read_text(encoding='utf-8')
+        ui_manual = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryDialog.kt').read_text(encoding='utf-8')
         self.assertIn('onSwitchToUriImport: (() -> Unit)? = null', ui_manual)
 
-        android_vault = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text(encoding='utf-8')
+        android_vault = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text(encoding='utf-8')
         self.assertIn('var onOpenUriImport: (() -> Unit)? = null', android_vault)
         self.assertIn('onSwitchToUriImport = onOpenUriImport?.let', android_vault)
         self.assertIn("if (!ended && editor === request)", android_vault)
@@ -626,7 +633,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
                      'val counterLabel: String = ""', 'val isEmail: Boolean = false'):
             self.assertIn(prop, portable)
 
-        appearance = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt').read_text(encoding='utf-8')
+        appearance = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt').read_text(encoding='utf-8')
         self.assertIn('portableLabelDisplay.labelMaxLines(portableLayout)', appearance)
         self.assertIn('portableLabelDisplay.scrollLabels', appearance)
         self.assertIn('portableLayout.codeBelowIdentity', appearance)
@@ -737,7 +744,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('windowIconified', compose_main)
         self.assertIn('toggleBackupTimestamp', compose_main)
 
-        core_prefs = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text(encoding='utf-8')
+        core_prefs = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text(encoding='utf-8')
         ios_prefs = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/IosPreferencesCodec.kt').read_text(encoding='utf-8')
         for key in ('"ui_thumbnail_size_dp"', '"ui_focus_search_on_start"',
                     '"ui_relock_background"'):

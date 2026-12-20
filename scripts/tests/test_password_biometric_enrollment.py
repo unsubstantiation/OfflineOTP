@@ -13,7 +13,7 @@ class PasswordBiometricEnrollmentTest(unittest.TestCase):
         self.assertLess(unlock.index('label = strings.passwordLabel'), unlock.index('credentialOptions?.invoke()'))
         setup = (COMMON / 'SharedSetupCredentialsScreen.kt').read_text()
         self.assertLess(setup.index('value = confirmation'), setup.index('credentialOptions?.invoke()'))
-        host = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        host = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         for begin, end in [('class AuthenticationComposeView', 'class ConfirmedSecretPreferenceComposeView'),
                            ('class SetupWizardComposeView', 'class HardwareOathDeleteComposeView')]:
             adapter = host.split(begin, 1)[1].split(end, 1)[0]

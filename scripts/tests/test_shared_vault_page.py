@@ -16,7 +16,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
-JVM_VAULT = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+JVM_VAULT = ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 PAGE = VAULT / "SharedVaultPage.kt"
 PORTABLE = VAULT / "PortableVaultScreen.kt"
 JVM_SCREEN = JVM_VAULT / "VaultView.kt"

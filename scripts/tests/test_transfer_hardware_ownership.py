@@ -16,7 +16,8 @@ FAMILIES = {
 
 class TransferHardwareOwnershipTest(unittest.TestCase):
     def test_hosts_construct_requests_not_leaf_forms(self):
-        native = '\n'.join(p.read_text() for directory in ('ui/src', 'desktop-compose/src', 'ui-foundation/src/iosMain')
+        native = '\n'.join(p.read_text() for directory in ('ui-foundation/src/jvmHostMain', 'ui-foundation/src/androidMain',
+                           'ui-foundation/src/iosMain', 'desktop-compose/src')
                            for p in (ROOT / directory).rglob('*.kt') if 'Test' not in p.parts)
         portable = (COMMON / 'vault/SharedPortableSurface.kt').read_text()
         for family, cases in FAMILIES.items():

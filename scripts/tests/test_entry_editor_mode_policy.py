@@ -35,7 +35,7 @@ class EntryEditorModePolicyTest(unittest.TestCase):
             self.assertIn('EntryEditorActionPolicy.editActions(editing, busy)', (COMMON / name).read_text())
 
     def test_android_and_common_router_retain_identity_epoch_and_draft_clearing(self):
-        android = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text()
+        android = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text()
         block = android.split('val request = editor', 1)[1]
         self.assertIn('onSwitchToUriImport = onOpenUriImport?.let', block)
         self.assertNotIn('onSwitchToUriImport = if (!request.editing)', block)

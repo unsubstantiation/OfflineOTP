@@ -22,6 +22,8 @@ import com.fairuniversal.offlineotp.domain.BackupTaskCompletion
 import com.fairuniversal.offlineotp.Tasks.backupTaskMutex
 import java.util.function.BooleanSupplier
 import javax.crypto.SecretKey
+import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
+import com.fairuniversal.offlineotp.domain.PersistenceWriteFailure
 
 /** Session-authorized entry I/O and change-triggered automatic backups. */
 class EntryPersistence(context: Context) {
@@ -31,15 +33,15 @@ class EntryPersistence(context: Context) {
     private fun authorized(key: SecretKey?): Boolean = key != null && VaultSession.getKey() === key
 
     fun load(key: SecretKey?): VaultReadResult = synchronized(VaultSession.MutationLock) {
-        if (!authorized(key)) return@synchronized VaultReadResult.Unavailable(VaultReadError.MISSING_KEY)
+        if (!authorized(key)) return@synchronized VaultReadResult.Unavailable(PersistenceReadFailure.MISSING_KEY)
         DatabaseHelper.readVault(context, key!!)
     }
 
     fun save(entries: ArrayList<Entry>?, key: SecretKey?, autoBackup: Boolean,
             backupCallback: UiBasedBackgroundTask.OutcomeCallback<BackupTaskResult>?): VaultWriteResult {
         synchronized(VaultSession.MutationLock) {
-            if (!authorized(key)) return VaultWriteResult.Rejected(VaultWriteError.MISSING_KEY)
-            if (entries == null) return VaultWriteResult.Rejected(VaultWriteError.INVALID_INPUT)
+            if (!authorized(key)) return VaultWriteResult.Rejected(PersistenceWriteFailure.MISSING_KEY)
+            if (entries == null) return VaultWriteResult.Rejected(PersistenceWriteFailure.INVALID_INPUT)
             if (!autoBackup || !settings.getAutoBackupEncryptedPasswordsEnabled())
                 return DatabaseHelper.saveVault(context, entries, key!!)
 
@@ -54,7 +56,7 @@ class EntryPersistence(context: Context) {
                 before = DatabaseHelper.entriesToString(oldEntries)
                 after = DatabaseHelper.entriesToString(entries)
             } catch (_: RuntimeException) {
-                return VaultWriteResult.Rejected(VaultWriteError.INVALID_INPUT)
+                return VaultWriteResult.Rejected(PersistenceWriteFailure.INVALID_INPUT)
             } finally {
                 oldEntries.forEach { it.destroy() }
             }

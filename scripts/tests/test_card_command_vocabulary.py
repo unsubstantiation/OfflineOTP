@@ -35,7 +35,7 @@ CARD_SENDERS = [
     "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt",
     "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
     "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt",
-    "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
+    "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
 ]
 
 DECLARED = {
@@ -88,7 +88,7 @@ class VocabularyTest(unittest.TestCase):
         self.assertEqual({"tap", "doubleTap", "privacy", "confirm"}, DECLARED - cases)
 
     def test_the_jvm_dispatch_covers_the_keys_the_jvm_frame_sends(self):
-        adapter = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt").read_text(encoding="utf-8")
+        adapter = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt").read_text(encoding="utf-8")
         handled = set(re.findall(r"PortableCardCommands\.(\w+) ->", adapter))
         sent = set(re.findall(r"command\(PortableCardCommands\.(\w+)", adapter))
         self.assertEqual(set(), sent - handled, "the frame sends a key its dispatch does not answer")

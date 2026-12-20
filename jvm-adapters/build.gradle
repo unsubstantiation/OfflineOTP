@@ -1,0 +1,46 @@
+// Thin JVM adapter for the shared domain: org.json codecs, JCA crypto wiring, YubiKit clients and
+// commons-codec Base32. Both the Android :app and the desktop client depend on this module. A Python
+// source guard and the kotlin-sandbox adapters compile (which put no android.* stubs on the
+// classpath) enforce the boundary.
+apply plugin: 'org.jetbrains.kotlin.jvm'
+apply plugin: 'java-library'
+apply plugin: 'java-test-fixtures'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+    }
+}
+
+dependencies {
+    api project(':shared-domain')
+    // Presentation adapters map engine values onto the portable ui-contract surfaces.
+    api project(':ui-contract')
+    implementation('org.jetbrains.kotlin:kotlin-stdlib:2.4.21') {
+        version { strictly '2.4.21' }
+    }
+
+    // JVM secret/material adapters use commons-codec Base32; no commons type appears in the
+    // public API, so this stays an implementation dependency. Token algorithms are shared.
+    implementation 'commons-codec:commons-codec:1.23.0'
+
+    // org.json types appear in the Entry/EntryJson public surface (the JSONObject adapters). The
+    // desktop JVM has no platform org.json, so this is an api dependency, not implementation.
+    api 'org.json:json:20260814'
+
+    // Portable PC/SC-capable YubiKit surface for OATH accounts and FIDO2 PRF unlock. Only the
+    // pure-JVM core/oath/fido modules: the yubikit android transport (YubiKitManager/NFC/USB) stays
+    // in :app, and the desktop client will supply its own PcscManager-based discovery. These types
+    // occur in the hardware clients' public signatures, hence api.
+    api 'com.yubico.yubikit:core:3.3.0'
+    api 'com.yubico.yubikit:oath:3.3.0'
+    api 'com.yubico.yubikit:fido:3.3.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20260814'
+}

@@ -6,7 +6,7 @@
 # the real junit:junit:4.13.2 (and org.json:json) declared in app/build.gradle. This script is
 # the no-Gradle stand-in: it compiles the app sources plus the kotlin-sandbox stub set plus the
 # minimal JUnit 4 shim in scripts/jvm-tests (the verification environment cannot fetch the junit
-# jars), with :core's java-test-fixtures sources in the same module as they are wired for its
+# jars), with :jvm-adapters's java-test-fixtures sources in the same module as they are wired for its
 # tests, then drives them with the reflective JvmTestRunner.
 #
 # The compiled source set is exactly scripts/kotlin-sandbox/run.sh's APP_SOURCES/STUBS arrays:
@@ -18,9 +18,9 @@ SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPTS/.." && pwd)"
 SANDBOX="$SCRIPTS/kotlin-sandbox"
 KOTLIN_APP="$ROOT/app/src/main/kotlin/com/fairuniversal/offlineotp"
-KOTLIN_CORE="$ROOT/core/src/main/kotlin/com/fairuniversal/offlineotp"
+KOTLIN_JVM_ADAPTERS="$ROOT/jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 TEST_ROOT="$ROOT/app/src/test/kotlin"
-CORE_TEST_ROOT="$ROOT/core/src/test/kotlin"
+CORE_TEST_ROOT="$ROOT/jvm-adapters/src/test/kotlin"
 OUT="${KOTLIN_JVM_TESTS_OUT:-$ROOT/reports/jvm-tests/out}"
 
 # Discover the compiler and JVM, falling back to the bootstrapped toolchain directory.
@@ -62,14 +62,14 @@ fi
 
 # The exact source and stub lists the sandbox check compiles, kept in lockstep by reading them
 # from run.sh itself (the same block scripts/tests/test_kotlin_sandbox_harness.py validates).
-eval "$(sed -n '/^CORE_SOURCES=(/,/^)$/p' "$SANDBOX/run.sh")"
+eval "$(sed -n '/^JVM_ADAPTERS_SOURCES=(/,/^)$/p' "$SANDBOX/run.sh")"
 eval "$(sed -n '/^APP_SOURCES=(/,/^)$/p' "$SANDBOX/run.sh")"
 eval "$(sed -n '/^STUBS=(/,/^)$/p' "$SANDBOX/run.sh")"
 
 # `core` applies the `java-test-fixtures` plugin; its test fixtures (RfcTestVectors and friends) are the
 # shared copy of the RFC vectors every suite uses, so the stand-in compiles them exactly as Gradle does —
 # into the same module, ahead of the test sources.
-FIXTURES_ROOT="$ROOT/core/src/testFixtures/kotlin"
+FIXTURES_ROOT="$ROOT/jvm-adapters/src/testFixtures/kotlin"
 mapfile -d '' FIXTURES_SOURCES < <(find "$FIXTURES_ROOT" -name '*.kt' -print0 | sort -z)
 
 mapfile -d '' TEST_SOURCES < <(find "$TEST_ROOT" "$CORE_TEST_ROOT" -name '*.kt' -print0 | sort -z)
@@ -92,14 +92,14 @@ echo "output:  $OUT"
 
 # One combined module is larger than any single sandbox phase, so give the compiler room for codegen.
 "$KOTLINC" -jvm-target 11 -nowarn -J-Xmx3g \
-    "${CORE_SOURCES[@]}" "${APP_SOURCES[@]}" "${STUBS[@]}" "${FIXTURES_SOURCES[@]}" "${TEST_SOURCES[@]}" \
+    "${JVM_ADAPTERS_SOURCES[@]}" "${APP_SOURCES[@]}" "${STUBS[@]}" "${FIXTURES_SOURCES[@]}" "${TEST_SOURCES[@]}" \
     "$SCRIPTS/jvm-tests/org/junit/JUnit4.kt" \
     "$SCRIPTS/jvm-tests/org/junit/internal/AssumptionViolatedException.kt" \
     "$SCRIPTS/jvm-tests/JvmTestRunner.kt" \
     -d "$OUT"
 
 # A separate consumer module (no friend paths) catches Kotlin internal declarations used
-# across :core -> :app, which the combined sandbox compilation above cannot detect.
+# across :jvm-adapters -> :app, which the combined sandbox compilation above cannot detect.
 MODULE_API_OUT=$(mktemp -d)
 trap 'rm -rf "$MODULE_API_OUT"' EXIT
 "$KOTLINC" -jvm-target 11 -Werror -module-name vault-api-consumer -cp "$OUT" \
@@ -107,8 +107,8 @@ trap 'rm -rf "$MODULE_API_OUT"' EXIT
 echo "PASS  Vault capability API is accessible from a separate Kotlin module"
 
 # Gradle adds src/test/resources to the JVM test runtime classpath. Mirror that for fixture-backed tests.
-if [[ -d "$ROOT/core/src/test/resources" ]]; then
-    cp -R "$ROOT/core/src/test/resources/." "$OUT/"
+if [[ -d "$ROOT/jvm-adapters/src/test/resources" ]]; then
+    cp -R "$ROOT/jvm-adapters/src/test/resources/." "$OUT/"
 fi
 
 "$JAVA_BIN" -cp "$OUT:$STDLIB" JvmTestRunnerKt "$OUT"

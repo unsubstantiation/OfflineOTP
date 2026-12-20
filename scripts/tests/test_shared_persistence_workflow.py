@@ -59,7 +59,7 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
             self.assertIn(marker, policy)
 
     def test_jvm_credentials_are_not_published_before_self_contained_promotion(self):
-        source = text('core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt')
+        source = text('jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt')
         create = source.split('fun create(password: String, initialEntries:', 1)[1].split('fun open(', 1)[0]
         rekey = source.split('fun changePassword(', 1)[1].split('private fun provisionCredentials', 1)[0]
         self.assertIn('operations.create(', create)
@@ -139,7 +139,7 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
             self.assertIn(marker, host)
 
     def test_interruption_tests_cover_ambiguous_promotion_and_legacy_rekey(self):
-        jvm = text('core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVaultTest.kt')
+        jvm = text('jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVaultTest.kt')
         self.assertIn('rekeyCrashAfterPromotionBeforeSettingsLeavesSelfContainedRecoveryAndOldBackup', jvm)
         self.assertIn('rekeySettingsFailureCannotRollBackAnAlreadyPromotedPortableFile', jvm)
         self.assertIn('failedRekeyDoesNotChangeCredentialsOrOverwriteRollback', jvm)

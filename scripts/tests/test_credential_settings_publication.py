@@ -22,7 +22,7 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
         self.assertNotIn('try?', batch)
         bridge = (ROOT / 'ios/App/Sources/SharedPersistenceAdapter.swift').read_text()
         self.assertIn('publication: publication.map { SettingsPublicationBridge($0) }', bridge)
-        self.assertIn('if engine.recoveryRequired { throw VaultWriteError.recoveryRequired }', bridge)
+        self.assertIn('if engine.recoveryRequired { throw PersistenceWriteFailure.recoveryRequired }', bridge)
         self.assertIn('func publish() throws { try action() }', bridge)
         common = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt').read_text()
         publication = common.split('fun publishSettings(', 1)[1].split('fun canInitialize(', 1)[0]

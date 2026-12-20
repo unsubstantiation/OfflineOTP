@@ -22,7 +22,7 @@ SOURCES = APP / "Sources"
 APP_TESTS = APP / "Tests"
 PALETTE = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosHostPalette.kt").read_text(encoding="utf-8")
 KIT = IOS / "Sources/OfflineOTPKit"
-UTILITIES = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
+UTILITIES = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
 ANDROID_VALUES = ROOT / "app/src/main/res/values"
 WORKFLOW = (ROOT / ".github/workflows/ios.yml").read_text(encoding="utf-8")
 CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
@@ -50,7 +50,7 @@ def swift_names(name):
 # Chunk 9: assertions follow adapters into the sole portable card/list renderer.
 def card_render_chain():
     return "\n".join((ROOT / path).read_text() for path in (
-        "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
+        "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/CardCommandStrings.kt",
@@ -99,10 +99,10 @@ class IosAppTest(unittest.TestCase):
         self.assertEqual([], sorted(on_disk - listed), "a test file is in no target")
         self.assertEqual([], sorted(listed - on_disk - {
             "App/Tests",
-            "../desktop/src/test/resources/golden/portable-entry-metadata.json",
-            "../desktop/src/test/resources/golden/portable-entry-documents.json",
-            "../desktop/src/test/resources/golden/portable-vault-protocol.json",
-            "../desktop/src/test/resources/golden/vault-container.json",
+            "../corpus/golden/portable-entry-metadata.json",
+            "../corpus/golden/portable-entry-documents.json",
+            "../corpus/golden/portable-vault-protocol.json",
+            "../corpus/golden/vault-container.json",
         }), "the target names a file that is not there")
         for path in listed:
             self.assertTrue((IOS / path).exists(), path)
@@ -390,13 +390,13 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn("HardwareUnlockEnvelope.open", app_sources()["HardwareOathReader.swift"])
         # The independent golden vectors are read by the shared implementation's own test and by
         # the app test that drives the bridge; a fixture nobody reads would prove nothing.
-        self.assertTrue((ROOT / "desktop/src/test/resources/golden/hardware-unlock-envelope.json").is_file())
+        self.assertTrue((ROOT / "corpus/golden/hardware-unlock-envelope.json").is_file())
         shared = (ROOT / "shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain"
                          "/HardwareUnlockEnvelopeCodecTest.kt").read_text()
         self.assertIn("hardware-unlock-envelope.json", shared)
         tests = (IOS / "Tests/OfflineOTPKitTests").glob("*Tests.swift")
         self.assertTrue(any("hardware-unlock-envelope.json" in path.read_text() for path in tests))
-        self.assertTrue((ROOT / "desktop/src/test/resources/golden/automatic-backup-options.json").is_file())
+        self.assertTrue((ROOT / "corpus/golden/automatic-backup-options.json").is_file())
         common = (ROOT / "shared-domain/src/commonTest").rglob("*.kt")
         self.assertTrue(any("automatic-backup-options.json" in path.read_text() for path in common))
 
@@ -511,7 +511,7 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("MIN_VAULT_PASSWORD_CHARS = 8", portable_limits)
         policy = (IOS / "Sources/OfflineOTPKit/InputPolicy.swift").read_text(encoding="utf-8")
         self.assertIn("minVaultPasswordChars = 8", policy)
-        constants = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
+        constants = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
                      ).read_text(encoding="utf-8")
         self.assertIn("AUTH_MIN_PASSWORD_LENGTH = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS", constants)
         # A wrong password must not be explained in terms a reader could act on.
@@ -536,7 +536,7 @@ class IosAppTest(unittest.TestCase):
         """Five tabs, the same order, the same titles, and no entry kind without a home."""
         projection = (IOS / "Sources/OfflineOTPKit/EntryListVocabulary.swift").read_text(
             encoding="utf-8")
-        presentation = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/View/"
+        presentation = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/View/"
                         "EntryListPresentation.kt").read_text(encoding="utf-8")
         # The category set and its order come from the shared enum.
         kotlin_categories = [match.strip() for match in re.findall(
@@ -579,7 +579,7 @@ class IosAppTest(unittest.TestCase):
         """
         projection = KIT / "EntryListVocabulary.swift"
         projection = projection.read_text(encoding="utf-8")
-        constants = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/"
+        constants = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/"
                      "Constants.kt").read_text(encoding="utf-8")
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
         controller = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/"
@@ -602,7 +602,7 @@ class IosAppTest(unittest.TestCase):
 
     def test_the_usage_rules_match_the_shared_entry_usage(self):
         usage = (IOS / "Sources/OfflineOTPKit/EntryUsage.swift").read_text(encoding="utf-8")
-        shared = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/"
+        shared = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/"
                   "EntryUsage.kt").read_text(encoding="utf-8")
         rule = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/"
                 "CounterAdvance.kt").read_text(encoding="utf-8")
@@ -635,7 +635,7 @@ class IosAppTest(unittest.TestCase):
 
     def test_the_manual_form_offers_only_what_it_can_build(self):
         draft = (IOS / "Sources/OfflineOTPKit/EntryDraft.swift").read_text(encoding="utf-8")
-        shared = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/"
+        shared = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/"
                   "EntryDraft.kt").read_text(encoding="utf-8")
         self.assertIn("EntryDraftCodec().offerableKinds().map { Entry.OTPType.valueOf(it) }", shared)
         self.assertNotIn("public enum EntryDraft {", draft)
@@ -740,7 +740,7 @@ class IosAppTest(unittest.TestCase):
 
     def test_a_link_round_trips_through_the_shared_field_order(self):
         """`Entry.toUriString`'s order is what `Show QR code` shows, so it is pinned here too."""
-        kotlin = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt"
+        kotlin = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt"
                   ).read_text(encoding="utf-8")
         self.assertIn("ProvisioningCodec.encode(", kotlin)
         kotlin = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ProvisioningCodec.kt").read_text()
@@ -833,7 +833,7 @@ class IosAppTest(unittest.TestCase):
                          "the export is imported now, not refused")
 
     def test_the_google_authenticator_import_matches_the_shared_rules(self):
-        """An export is Google's wire format, so its reader has to agree with `:core` byte for byte."""
+        """An export is Google's wire format, so its reader has to agree with `:jvm-adapters` byte for byte."""
         kotlin = (UTILITIES / "GoogleAuthenticatorMigration.kt").read_text(encoding="utf-8")
         self.assertIn("MigrationInterchangeCodec.parse(input)", kotlin)
         kotlin += (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationInterchangeCodec.kt").read_text()
@@ -853,7 +853,7 @@ class IosAppTest(unittest.TestCase):
 
     def test_an_identical_account_is_decided_the_way_entry_equals_decides_it(self):
         """Android compares the *account*, not the field bag, so the port has to compare the same."""
-        kotlin = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt"
+        kotlin = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt"
                   ).read_text(encoding="utf-8")
         equals = kotlin.split("override fun equals(other: Any?)", 1)[1].split("override fun hashCode",
                                                                             1)[0]

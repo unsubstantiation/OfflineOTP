@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE_KOTLIN = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
+CORE_KOTLIN = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
 APP_KOTLIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
 
 
@@ -22,11 +22,11 @@ class DatedBackupNameTest(unittest.TestCase):
         self.assertIn("BackupFileNames.timestamp(", tools)
         self.assertNotIn('SimpleDateFormat("yyyy-MM-dd_HH-mm-ss"', tools)
         # The sandbox harness compiles an explicit core file list; a new core source must be added.
-        self.assertIn('"$KOTLIN_CORE/Utilities/BackupFileNames.kt"',
+        self.assertIn('"$KOTLIN_JVM_ADAPTERS/Utilities/BackupFileNames.kt"',
                       read(ROOT / "scripts/kotlin-sandbox/run.sh"))
 
     def test_core_helper_has_a_jvm_test(self):
-        test = read(ROOT / "core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/BackupFileNamesTest.kt")
+        test = read(ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/BackupFileNamesTest.kt")
         self.assertIn("BackupFileNames.encrypted(", test)
 
 

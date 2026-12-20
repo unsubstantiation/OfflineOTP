@@ -55,7 +55,7 @@ class BackupExportLifecycleOwnershipTest(unittest.TestCase):
         self.assertIn('encryptedExport?.close()', destroy)
 
     def test_android_host_delegates_form_state_and_validation(self):
-        host = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        host = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         export = host.split('class EncryptedExportComposeView(', 1)[1].split('/** Shared OTP/migration', 1)[0]
         self.assertIn('EncryptedExportDispatchContent(', export)
         self.assertIn('authorized = { dismissals == 0 && authorized() }', export)
@@ -81,7 +81,7 @@ class BackupExportLifecycleOwnershipTest(unittest.TestCase):
         self.assertNotIn('The vault session changed. Close and reopen this dialog.', native)
 
     def test_retained_task_policy_is_common_and_native_rejection_preserves_delivery(self):
-        adapter = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/TaskContracts.kt').read_text()
+        adapter = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/TaskContracts.kt').read_text()
         self.assertIn('TaskLifecycleController(generation, JvmOperationLock())', adapter)
         for retired in ('private var state', '@Synchronized', 'state is TaskState'):
             self.assertNotIn(retired, adapter)

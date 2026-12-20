@@ -14,7 +14,7 @@ class ConfirmationOwnershipTest(unittest.TestCase):
         owner = (COMMON / 'ConfirmationSurface.kt').read_text()
         allowed = {'ConfirmationSurface.kt', 'EntryConfirmationDialog.kt', 'HideableDialog.kt',
                    'MultiChoiceSelectionDialog.kt'}
-        for directory in ('ui/src', 'ui-foundation/src', 'desktop-compose/src'):
+        for directory in ('ui-foundation/src', 'desktop-compose/src'):
             for source in (ROOT / directory).rglob('*.kt'):
                 if source.name in allowed or any(part.endswith('Test') for part in source.parts):
                     continue
@@ -24,7 +24,7 @@ class ConfirmationOwnershipTest(unittest.TestCase):
             self.assertEqual(1, owner.count(leaf + '('))
 
     def test_android_and_portable_enter_common_requests(self):
-        android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        android = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         for kind in FORMS:
             self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.' + kind + '(', android)
         portable = (COMMON / 'SharedPortableSurface.kt').read_text()

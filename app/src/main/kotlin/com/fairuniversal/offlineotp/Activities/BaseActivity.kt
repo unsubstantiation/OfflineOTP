@@ -33,7 +33,7 @@ import android.os.Looper
 import android.view.MotionEvent
 
 import com.fairuniversal.offlineotp.Utilities.Constants
-import com.fairuniversal.offlineotp.Utilities.SessionLockReason
+import com.fairuniversal.offlineotp.domain.SessionLockReason
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 

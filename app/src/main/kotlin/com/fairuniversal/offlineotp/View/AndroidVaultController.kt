@@ -77,6 +77,7 @@ import com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultOperationStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 import javax.crypto.SecretKey
+import com.fairuniversal.offlineotp.domain.SshCopyField
 
 /** Android vault operations and session/search ownership, independent of the list renderer. */
 class AndroidVaultController(
@@ -477,7 +478,7 @@ class AndroidVaultController(
     private fun openEmailEditor(target: EntryActionTarget, entry: Entry): Boolean {
         val view = composeEditorView ?: return false
         if (!entry.isEmail() || !composeRevealed(entry)) return false
-        val initial = com.fairuniversal.offlineotp.ui.vault.EmailEditInput.fromEntry(entry)
+        val initial = com.fairuniversal.offlineotp.Utilities.EmailEditInput.fromEntry(entry)
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         retireActivityPrompts?.invoke()
         composeEditTarget = target
@@ -501,7 +502,7 @@ class AndroidVaultController(
         val activity = context as? Activity ?: return false
         activeEmailDialog?.dismiss()
         activeEmailDialog = null
-        val initial = com.fairuniversal.offlineotp.ui.vault.EmailSettingsInput.fromEntry(entry)
+        val initial = com.fairuniversal.offlineotp.Utilities.EmailSettingsInput.fromEntry(entry)
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         retireActivityPrompts?.invoke()
         composeEditTarget = target
@@ -723,7 +724,7 @@ class AndroidVaultController(
      * One card command from a frame that may already be stale.
      *
      * This is the piece of the vault screen Android does not share, and the reason is behavioural
-     * rather than accidental. `VaultPresenter` in `:ui-model` owns selection, the reveal set and the
+     * rather than accidental. `VaultPresenter` in `:jvm-adapters` owns selection, the reveal set and the
      * product tap defaults for the desktop and the iPhone; three of its decisions cannot express what
      * this path must do:
      *

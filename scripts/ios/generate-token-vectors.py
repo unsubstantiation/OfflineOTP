@@ -6,7 +6,7 @@ numbers that were produced by something other than itself. This script is that s
 checks itself against the published RFC 4226 (HOTP) and RFC 6238 (TOTP) test vectors before it
 writes anything, so a wrong truncation or a swapped hash cannot quietly become a "known" vector.
 
-The secrets are the ones in the shared golden vault (`desktop/src/test/resources/golden/`), so the
+The secrets are the ones in the shared golden vault (`corpus/golden/`), so the
 Swift tests prove two things at once: the OTP maths is right, and the seed a vault entry stores is
 the seed that is actually used.
 
@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "ios/Tests/OfflineOTPKitTests/Fixtures/token-vectors.json"
-GOLDEN_VAULT = ROOT / "desktop/src/test/resources/golden/expected-vault.json"
+GOLDEN_VAULT = ROOT / "corpus/golden/expected-vault.json"
 
 STEAM_ALPHABET = "23456789BCDFGHJKMNPQRTVWXY"
 MOTP_STEP_SECONDS = 10

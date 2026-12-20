@@ -8,12 +8,12 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONSTANTS = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
+CONSTANTS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
 SETTINGS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Settings.kt"
 APP_PREFERENCES = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AppPreferences.kt"
 SETTINGS_XML = ROOT / "app/src/main/res/values/settings.xml"
 PREFERENCES_XML = ROOT / "app/src/main/res/xml/preferences.xml"
-VAULT_STATE = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt"
+VAULT_STATE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt"
 DESKTOP_CONTROLLER = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/VaultController.kt"
 APPLE_STORE = ROOT / "ios/App/Sources/VaultStore.swift"
 SANDBOX = ROOT / "scripts/kotlin-sandbox/Checks.kt"

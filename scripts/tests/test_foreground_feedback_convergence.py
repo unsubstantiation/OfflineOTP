@@ -4,12 +4,12 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp'
-HOST = ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host'
+HOST = ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host'
 
 
 class ForegroundFeedbackConvergenceTest(unittest.TestCase):
     def test_no_native_toast_renderer_survives_in_production_sources(self):
-        for root in ('app/src/main', 'ui/src/androidMain', 'ui-foundation/src/commonMain'):
+        for root in ('app/src/main', 'ui-foundation/src/androidMain', 'ui-foundation/src/commonMain'):
             for path in (ROOT / root).rglob('*.kt'):
                 self.assertNotIn('Toast.makeText(', path.read_text(), str(path))
 
