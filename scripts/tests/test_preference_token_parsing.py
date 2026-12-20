@@ -22,7 +22,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PARSER = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferenceTokens.kt"
+PARSER = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferenceTokens.kt"
 SETTINGS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Settings.kt"
 CONTROLLER = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/VaultController.kt"
 DESKTOP_TEST = (ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/control"
@@ -89,7 +89,7 @@ class PreferenceTokenGuardTest(unittest.TestCase):
         self.assertIn("PreferenceTokens.parseOrNull(Constants.SearchIncludes.values(), \"future\")", test)
 
     def test_the_sandbox_compiles_the_shared_rule(self):
-        self.assertIn('"$KOTLIN_CORE/Utilities/PreferenceTokens.kt"', RUN.read_text())
+        self.assertIn('"$KOTLIN_JVM_ADAPTERS/Utilities/PreferenceTokens.kt"', RUN.read_text())
 
 
 if __name__ == "__main__":

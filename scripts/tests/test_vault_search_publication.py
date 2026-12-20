@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE_MAIN = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+JVM_ADAPTERS_MAIN = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 MODEL_MAIN = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui"
 ANDROID_MAIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 SHARED_DOMAIN = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain"
@@ -29,10 +29,10 @@ def read(path: Path) -> str:
 
 class VaultSearchPublicationGuardTest(unittest.TestCase):
     def setUp(self):
-        self.presentation = read(CORE_MAIN / "View/EntryListPresentation.kt")
+        self.presentation = read(JVM_ADAPTERS_MAIN / "View/EntryListPresentation.kt")
         self.android = read(ANDROID_MAIN / "View/AndroidVaultController.kt")
         self.frame = read(MODEL_MAIN / "vault/VaultProjection.kt")
-        self.entry_list = read(CORE_MAIN / "Database/EntryList.kt")
+        self.entry_list = read(JVM_ADAPTERS_MAIN / "Database/EntryList.kt")
 
     def test_publish_keeps_all_four_admission_conditions_and_closes_a_refusal(self):
         publish = self.presentation.split("fun publishSearch(", 1)[1].split("class SearchResult", 1)[0]
@@ -102,7 +102,7 @@ class VaultSearchPublicationGuardTest(unittest.TestCase):
     def test_the_executor_is_host_owned(self):
         # android.widget.Filter is the only executor: the shared modules must not grow one.
         self.assertIn(": Filter()", self.android)
-        for shared in (CORE_MAIN, MODEL_MAIN.parent, SHARED_DOMAIN):
+        for shared in (JVM_ADAPTERS_MAIN, MODEL_MAIN.parent, SHARED_DOMAIN):
             for path in shared.rglob("*.kt"):
                 text = read(path)
                 self.assertNotIn("android.widget.Filter", text, str(path.relative_to(ROOT)))

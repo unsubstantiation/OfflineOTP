@@ -39,7 +39,7 @@ class AndroidSshCopyTest(unittest.TestCase):
         for field in ('SshCopyField.PUBLIC_KEY -> publicKey', 'SshCopyField.PRIVATE_KEY -> privateKey',
                       'SshCopyField.PASSWORD -> password'):
             self.assertIn(field, policy)
-        facade = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/View/SshCopyPolicy.kt').read_text()
+        facade = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/View/SshCopyPolicy.kt').read_text()
         self.assertNotIn('typealias SshCopyField =', facade, 'the alias is deleted; call sites use the common value')
         self.assertIn('import com.fairuniversal.offlineotp.domain.SshCopyField', facade)
         self.assertIn('com.fairuniversal.offlineotp.domain.SshCopyPolicy.value(', facade)

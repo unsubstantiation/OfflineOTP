@@ -10,7 +10,7 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Test-only writer for the two FairEmail password-protected wire formats (v0 unauthenticated
- * AES-CBC, v1 AES-256-GCM), shared by the :core and :desktop unit tests through this module's
+ * AES-CBC, v1 AES-256-GCM), shared by the :jvm-adapters and :desktop unit tests through this module's
  * test fixtures. It exists solely so both suites feed the same bytes to the importer; it is never
  * on a main classpath.
  */

@@ -14,7 +14,7 @@ class NoOpenPgpVaultBackupTest(unittest.TestCase):
                      'exportOpenPgpBackup', 'restoreOpenPgpBackup', 'previewOpenPgpBackupCount',
                      'automaticOpenPgpEncoder', 'sealSignedRecipients', 'configureRecipients',
                      'onExportOpenPgp', 'onImportOpenPgp')
-        for base in ('app/src/main', 'core/src/main', 'desktop/src/main', 'desktop-compose/src/main',
+        for base in ('app/src/main', 'jvm-adapters/src/main', 'desktop/src/main', 'desktop-compose/src/main',
                      'ui/src', 'ui-model/src/jvmHostMain', 'ui-foundation/src', 'ios/App/Sources', 'ios/Sources'):
             for path in (ROOT / base).rglob('*'):
                 if path.suffix not in ('.kt', '.swift'):
@@ -41,6 +41,6 @@ class NoOpenPgpVaultBackupTest(unittest.TestCase):
             for node in ET.parse(path).iter():
                 for value in node.attrib.values():
                     self.assertNotIn('settings_key_openpgp', value)
-        constants = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt').read_text()
+        constants = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt').read_text()
         self.assertNotIn('BACKUP_FILENAME_PGP', constants)
         self.assertNotIn('INTENT_BACKUP_SAVE_DOCUMENT_PGP', constants)

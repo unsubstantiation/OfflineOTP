@@ -81,7 +81,7 @@ class BackupExportLifecycleOwnershipTest(unittest.TestCase):
         self.assertNotIn('The vault session changed. Close and reopen this dialog.', native)
 
     def test_retained_task_policy_is_common_and_native_rejection_preserves_delivery(self):
-        adapter = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/TaskContracts.kt').read_text()
+        adapter = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/TaskContracts.kt').read_text()
         self.assertIn('TaskLifecycleController(generation, JvmOperationLock())', adapter)
         for retired in ('private var state', '@Synchronized', 'state is TaskState'):
             self.assertNotIn(retired, adapter)

@@ -12,7 +12,7 @@ set -euo pipefail
 SANDBOX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SANDBOX/../.." && pwd)"
 KOTLIN_APP="$ROOT/app/src/main/kotlin/com/fairuniversal/offlineotp"
-KOTLIN_CORE="$ROOT/core/src/main/kotlin/com/fairuniversal/offlineotp"
+KOTLIN_JVM_ADAPTERS="$ROOT/jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 OUT="${KOTLIN_SANDBOX_OUT:-$ROOT/reports/kotlin-sandbox/out}"
 
 KOTLINC="${KOTLINC:-$(command -v kotlinc-jvm || command -v kotlinc || true)}"
@@ -38,7 +38,7 @@ if [[ -z "$STDLIB" || ! -f "$STDLIB" ]]; then
     exit 2
 fi
 
-CORE_SOURCES=(
+JVM_ADAPTERS_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ImageLimits.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/NoteTextPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt"
@@ -149,83 +149,83 @@ CORE_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryRecord.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryModelCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDocumentCodec.kt"
-    "$KOTLIN_CORE/Database/Entry.kt"
-    "$KOTLIN_CORE/Database/EntryDraft.kt"
-    "$KOTLIN_CORE/Database/EntryJson.kt"
-    "$KOTLIN_CORE/Database/EntryJsonResult.kt"
-    "$KOTLIN_CORE/Database/EntryList.kt"
-    "$KOTLIN_CORE/Database/VaultJson.kt"
-    "$KOTLIN_CORE/Tasks/AuthenticationOutcome.kt"
-    "$KOTLIN_CORE/Tasks/TaskContracts.kt"
+    "$KOTLIN_JVM_ADAPTERS/Database/Entry.kt"
+    "$KOTLIN_JVM_ADAPTERS/Database/EntryDraft.kt"
+    "$KOTLIN_JVM_ADAPTERS/Database/EntryJson.kt"
+    "$KOTLIN_JVM_ADAPTERS/Database/EntryJsonResult.kt"
+    "$KOTLIN_JVM_ADAPTERS/Database/EntryList.kt"
+    "$KOTLIN_JVM_ADAPTERS/Database/VaultJson.kt"
+    "$KOTLIN_JVM_ADAPTERS/Tasks/AuthenticationOutcome.kt"
+    "$KOTLIN_JVM_ADAPTERS/Tasks/TaskContracts.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/Tasks/TaskLifecycleController.kt"
-    "$KOTLIN_CORE/Utilities/Argon2id.kt"
-    "$KOTLIN_CORE/Utilities/AuthenticationResultPolicy.kt"
-    "$KOTLIN_CORE/Utilities/BackupScreenOffPolicy.kt"
-    "$KOTLIN_CORE/Utilities/BackupRetention.kt"
-    "$KOTLIN_CORE/Utilities/ExpiringClipboard.kt"
-    "$KOTLIN_CORE/Utilities/JvmOperationLock.kt"
-    "$KOTLIN_CORE/Utilities/PasswordCsvExport.kt"
-    "$KOTLIN_CORE/Utilities/PreferencesExport.kt"
-    "$KOTLIN_CORE/Utilities/PreferenceTokens.kt"
-    "$KOTLIN_CORE/Utilities/BackupFileNames.kt"
-    "$KOTLIN_CORE/Utilities/BoundedInputReader.kt"
-    "$KOTLIN_CORE/Utilities/BrowserPasswordCsv.kt"
-    "$KOTLIN_CORE/Utilities/PasswordMaterial.kt"
-    "$KOTLIN_CORE/Utilities/EmailSettingsInput.kt"
-    "$KOTLIN_CORE/Utilities/EmailEditInput.kt"
-    "$KOTLIN_CORE/Utilities/EmailMaterial.kt"
-    "$KOTLIN_CORE/Utilities/ImportBatch.kt"
-    "$KOTLIN_CORE/Utilities/PasswordImport.kt"
-    "$KOTLIN_CORE/Utilities/ThunderbirdCsv.kt"
-    "$KOTLIN_CORE/Utilities/ThunderbirdImport.kt"
-    "$KOTLIN_CORE/Utilities/SshBossCredentials.kt"
-    "$KOTLIN_CORE/Utilities/SshBossVault.kt"
-    "$KOTLIN_CORE/Utilities/SshBossIni.kt"
-    "$KOTLIN_CORE/Utilities/SshBoss1Codec.kt"
-    "$KOTLIN_CORE/Utilities/SshBossText.kt"
-    "$KOTLIN_CORE/Utilities/EntryMetadataDetails.kt"
-    "$KOTLIN_CORE/Utilities/BoundedOutput.kt"
-    "$KOTLIN_CORE/Utilities/Constants.kt"
-    "$KOTLIN_CORE/Utilities/CredentialPolicy.kt"
-    "$KOTLIN_CORE/Utilities/CryptoPrimitives.kt"
-    "$KOTLIN_CORE/Utilities/EncryptedBackupCodec.kt"
-    "$KOTLIN_CORE/Utilities/EncryptedBackupHeader.kt"
-    "$KOTLIN_CORE/Utilities/EntryUsage.kt"
-    "$KOTLIN_CORE/Utilities/GoogleAuthenticatorMigration.kt"
-    "$KOTLIN_CORE/Utilities/HardwareFidoClient.kt"
-    "$KOTLIN_CORE/Utilities/HardwareOathClient.kt"
-    "$KOTLIN_CORE/Utilities/HardwareUnlockEnvelope.kt"
-    "$KOTLIN_CORE/Utilities/AutomaticBackupCredentialCodec.kt"
-    "$KOTLIN_CORE/Utilities/InputPolicy.kt"
-    "$KOTLIN_CORE/Utilities/SshKeyMaterial.kt"
-    "$KOTLIN_CORE/Utilities/SshConnection.kt"
-    "$KOTLIN_CORE/Utilities/LoginBackupKey.kt"
-    "$KOTLIN_CORE/Utilities/OtpParseResult.kt"
-    "$KOTLIN_CORE/Utilities/OtpUriParser.kt"
-    "$KOTLIN_CORE/Utilities/JvmVaultCryptoPrimitives.kt"
-    "$KOTLIN_CORE/Utilities/PasswordVault.kt"
-    "$KOTLIN_CORE/Utilities/VaultContainer.kt"
-    "$KOTLIN_CORE/Utilities/PendingEntryImport.kt"
-    "$KOTLIN_CORE/Utilities/PendingMigrationImport.kt"
-    "$KOTLIN_CORE/Utilities/QrImageDecoder.kt"
-    "$KOTLIN_CORE/Utilities/QrImport.kt"
-    "$KOTLIN_CORE/Utilities/ScreenshotPolicy.kt"
-    "$KOTLIN_CORE/Utilities/ScreenTimerController.kt"
-    "$KOTLIN_CORE/Utilities/SecurityPorts.kt"
-    "$KOTLIN_CORE/Utilities/SessionContracts.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/Argon2id.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/AuthenticationResultPolicy.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/BackupScreenOffPolicy.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/BackupRetention.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/ExpiringClipboard.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/JvmOperationLock.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/PasswordCsvExport.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/PreferencesExport.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/PreferenceTokens.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/BackupFileNames.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/BoundedInputReader.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/BrowserPasswordCsv.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/PasswordMaterial.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/EmailSettingsInput.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/EmailEditInput.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/EmailMaterial.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/ImportBatch.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/PasswordImport.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/ThunderbirdCsv.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/ThunderbirdImport.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/SshBossCredentials.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/SshBossVault.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/SshBossIni.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/SshBoss1Codec.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/SshBossText.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/EntryMetadataDetails.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/BoundedOutput.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/Constants.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/CredentialPolicy.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/CryptoPrimitives.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/EncryptedBackupCodec.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/EncryptedBackupHeader.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/EntryUsage.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/GoogleAuthenticatorMigration.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/HardwareFidoClient.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/HardwareOathClient.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/HardwareUnlockEnvelope.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/AutomaticBackupCredentialCodec.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/InputPolicy.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/SshKeyMaterial.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/SshConnection.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/LoginBackupKey.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/OtpParseResult.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/OtpUriParser.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/JvmVaultCryptoPrimitives.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/PasswordVault.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/VaultContainer.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/PendingEntryImport.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/PendingMigrationImport.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/QrImageDecoder.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/QrImport.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/ScreenshotPolicy.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/ScreenTimerController.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/SecurityPorts.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/SessionContracts.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ThumbnailCatalog.kt"
-    "$KOTLIN_CORE/Utilities/TokenCalculator.kt"
-    "$KOTLIN_CORE/Utilities/TextCollation.kt"
-    "$KOTLIN_CORE/Utilities/TokenFormat.kt"
-    "$KOTLIN_CORE/Utilities/VaultContracts.kt"
-    "$KOTLIN_CORE/Utilities/VaultRestoreMerge.kt"
-    "$KOTLIN_CORE/Utilities/RestoredEntries.kt"
-    "$KOTLIN_CORE/Utilities/VaultSession.kt"
-    "$KOTLIN_CORE/Utilities/VaultStoragePorts.kt"
-    "$KOTLIN_CORE/View/EntryActionTarget.kt"
-    "$KOTLIN_CORE/View/EntryIndexGuard.kt"
-    "$KOTLIN_CORE/View/SshCopyPolicy.kt"
-    "$KOTLIN_CORE/View/EntryListPresentation.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/TokenCalculator.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/TextCollation.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/TokenFormat.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/VaultContracts.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/VaultRestoreMerge.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/RestoredEntries.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/VaultSession.kt"
+    "$KOTLIN_JVM_ADAPTERS/Utilities/VaultStoragePorts.kt"
+    "$KOTLIN_JVM_ADAPTERS/View/EntryActionTarget.kt"
+    "$KOTLIN_JVM_ADAPTERS/View/EntryIndexGuard.kt"
+    "$KOTLIN_JVM_ADAPTERS/View/SshCopyPolicy.kt"
+    "$KOTLIN_JVM_ADAPTERS/View/EntryListPresentation.kt"
 )
 
 # The app sources covered by this check; Checks.kt exercises selected behavior and JVM-visible
@@ -670,10 +670,10 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
 # every declaration it checks. FileHelper runs over the AtomicFile stand-in, which refuses every
 # operation, so the file transaction fails loudly here instead of touching the working directory.
 
-# Phase 1 compiles the shared :core module standalone with NO android/androidx/R stubs on the
+# Phase 1 compiles the shared :jvm-adapters module standalone with NO android/androidx/R stubs on the
 # classpath — only the pure-JVM third-party stubs the module declares. A core source that reaches
 # for an Android API fails here, which is the desktop-reuse boundary. This mirrors Gradle compiling
-# :core before :app ever sees it.
+# :jvm-adapters before :app ever sees it.
 # Portable third-party stubs only. The yubikit android/nfc/usb transport stubs are deliberately
 # excluded: core uses the PC/SC-capable yubikit core/oath/fido surface, never the Android transports.
 YUBIKIT_CORE_STUBS=(
@@ -685,33 +685,33 @@ YUBIKIT_CORE_STUBS=(
     "$SANDBOX"/stubs/com/yubico/yubikit/clientdata.kt
     "$SANDBOX"/stubs/com/yubico/yubikit/webauthn.kt
 )
-CORE_STUBS=("$SANDBOX"/stubs/org/apache/commons/codec/binary/*.kt
+JVM_ADAPTERS_STUBS=("$SANDBOX"/stubs/org/apache/commons/codec/binary/*.kt
     "$SANDBOX"/stubs/org/json/*.kt
     "${YUBIKIT_CORE_STUBS[@]}")
 
 rm -rf "$OUT"
-mkdir -p "$OUT/core" "$OUT/app"
+mkdir -p "$OUT/jvm-adapters" "$OUT/app"
 
 echo "kotlinc: $KOTLINC"
 echo "java:    $JAVA_BIN"
 echo "stdlib:  $STDLIB"
 echo "output:  $OUT"
 
-"$KOTLINC" -jvm-target 11 -nowarn "${CORE_SOURCES[@]}" "${CORE_STUBS[@]}" -d "$OUT/core"
+"$KOTLINC" -jvm-target 11 -nowarn "${JVM_ADAPTERS_SOURCES[@]}" "${JVM_ADAPTERS_STUBS[@]}" -d "$OUT/jvm-adapters"
 
 # Phase 2 compiles the app and its Checks harness against core's compiled output exactly as a Gradle
 # project dependency (core sources are deliberately absent here), plus the full platform stub set.
-"$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/core:$STDLIB" \
+"$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/jvm-adapters:$STDLIB" \
     "${APP_SOURCES[@]}" "${STUBS[@]}" -d "$OUT/app"
 # Compile the checks separately: production cannot accidentally depend on legacy fixtures.
-"$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/app:$OUT/core:$STDLIB" \
+"$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/app:$OUT/jvm-adapters:$STDLIB" \
     -Xfriend-paths="$OUT/app" "$SANDBOX/Checks.kt" "$SANDBOX/Harness.kt" -d "$OUT/checks"
 # A failing check must not hide the phases below it: under `set -e` this exit used to end the
 # script, so a single pre-existing failure silently skipped the contract and artwork lanes and the
 # run looked like "2 checks failed" instead of "2 checks failed, and nothing else ran". The status
 # is carried to the end instead, after the other phases have reported.
 CHECKS_STATUS=0
-"$JAVA_BIN" -cp "$OUT/checks:$OUT/app:$OUT/core:$STDLIB" ChecksKt || CHECKS_STATUS=$?
+"$JAVA_BIN" -cp "$OUT/checks:$OUT/app:$OUT/jvm-adapters:$STDLIB" ChecksKt || CHECKS_STATUS=$?
 
 # Phase 3 compiles and runs ui-contract's commonTest sources on the host JVM. Gradle also wires this
 # source set to Android and both iOS targets, but this sandbox does not compile or execute those native

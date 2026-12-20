@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Continuous-integration entry point for the desktop Compose client and the shared :core module.
+# Continuous-integration entry point for the desktop Compose client and the shared :jvm-adapters module.
 # Run this script on a full JDK 17+ host with network access. The separate GitHub workflows
 # build platform-specific artifacts and do not replace this verification suite.
 #
@@ -17,7 +17,7 @@ if ! command -v kotlinc-jvm >/dev/null 2>&1 && [[ ! -x /tmp/kotlin-sandbox-toolc
 fi
 export JAVA_HOME="${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
 
-scripts/kotlin-sandbox/compile-core.sh
+scripts/kotlin-sandbox/compile-jvm-adapters.sh
 scripts/kotlin-sandbox/compile-desktop.sh
 scripts/kotlin-sandbox/compile-ui.sh
 scripts/run-jvm-tests.sh

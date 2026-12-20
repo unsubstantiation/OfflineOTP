@@ -5,7 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 DOMAIN = 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/'
-CORE = 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/'
+CORE = 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/'
 APP = 'app/src/main/kotlin/com/fairuniversal/offlineotp/'
 IOS = 'ios/App/Sources/'
 DESKTOP = 'desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/'

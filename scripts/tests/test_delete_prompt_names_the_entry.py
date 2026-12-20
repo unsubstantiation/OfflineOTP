@@ -116,7 +116,7 @@ class ThePhoneStillNamesTheEntryTest(unittest.TestCase):
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text(encoding="utf-8")
         self.assertIn("dialogs.delete(entry.privacyTitle(),", adapter)
         self.assertIn("fun privacyTitle(): String = label.ifBlank { issuer }",
-                      (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt").read_text(encoding="utf-8"))
+                      (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

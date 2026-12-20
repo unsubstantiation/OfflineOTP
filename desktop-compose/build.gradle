@@ -27,7 +27,7 @@ dependencies {
     }
 
     // Domain/OTP/vault logic and the headless desktop session, exactly the pair the Swing client uses.
-    implementation project(':core')
+    implementation project(':jvm-adapters')
     implementation project(':desktop')
 
     // The shared Compose UI used by the default desktop client.

@@ -50,7 +50,7 @@ class ManualEntryAndDialogFixTest(unittest.TestCase):
         policy = read_text("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt")
         self.assertIn("EntryDraftEditPolicy.parameters", model)
         self.assertIn('kind == "STEAM" && newEntry', policy, "Steam keeps its own digit count")
-        input_policy = read_text("core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
+        input_policy = read_text("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
         self.assertIn("MAX_SECRET_BYTES", input_policy)
         # The shared editor refreshes nothing by hand: the tag list is rendered from the frame.
         renderer = read_text("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultComponents.kt")

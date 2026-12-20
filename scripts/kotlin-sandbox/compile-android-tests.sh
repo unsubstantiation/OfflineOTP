@@ -5,16 +5,16 @@
 # AGP compiles the flavor-specific androidTest APKs; tests run on an emulator or device.
 # This no-Android-SDK stand-in type-checks the instrumentation sources against run.sh's app
 # sources and stub set plus the
-# androidx.test stand-ins in ./stubs-android-test and the JUnit shim in ../jvm-tests, with :core's
+# androidx.test stand-ins in ./stubs-android-test and the JUnit shim in ../jvm-tests, with :jvm-adapters's
 # java-test-fixtures sources in the same module (the Gradle edge is androidTestImplementation
-# testFixtures(project(':core'))). It says nothing about Android runtime behaviour; a green run only
+# testFixtures(project(':jvm-adapters'))). It says nothing about Android runtime behaviour; a green run only
 # means the suite compiles.
 set -euo pipefail
 
 SANDBOX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SANDBOX/../.." && pwd)"
 KOTLIN_APP="$ROOT/app/src/main/kotlin/com/fairuniversal/offlineotp"
-KOTLIN_CORE="$ROOT/core/src/main/kotlin/com/fairuniversal/offlineotp"
+KOTLIN_JVM_ADAPTERS="$ROOT/jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 ANDROID_TEST_ROOT="$ROOT/app/src/androidTest/kotlin"
 OUT="${KOTLIN_ANDROID_TEST_OUT:-$ROOT/reports/kotlin-sandbox/android-test-compile}"
 
@@ -39,13 +39,13 @@ export PATH="$(dirname "$(readlink -f "$JAVA_BIN")"):$PATH"
 
 # The app sources and platform stubs are exactly what run.sh compiles, read out of that file so
 # the checks can never drift (the same block scripts/tests/test_kotlin_sandbox_harness.py pins).
-eval "$(sed -n '/^CORE_SOURCES=(/,/^)$/p' "$SANDBOX/run.sh")"
+eval "$(sed -n '/^JVM_ADAPTERS_SOURCES=(/,/^)$/p' "$SANDBOX/run.sh")"
 eval "$(sed -n '/^APP_SOURCES=(/,/^)$/p' "$SANDBOX/run.sh")"
 eval "$(sed -n '/^STUBS=(/,/^)$/p' "$SANDBOX/run.sh")"
 
-# app/build.gradle wires `androidTestImplementation testFixtures(project(':core'))`; compile the shared
+# app/build.gradle wires `androidTestImplementation testFixtures(project(':jvm-adapters'))`; compile the shared
 # fixtures exactly as Gradle does, or ApplicationTest cannot resolve RfcTestVectors.
-FIXTURES_ROOT="$ROOT/core/src/testFixtures/kotlin"
+FIXTURES_ROOT="$ROOT/jvm-adapters/src/testFixtures/kotlin"
 mapfile -d '' FIXTURES_SOURCES < <(find "$FIXTURES_ROOT" -name '*.kt' -print0 | sort -z)
 
 # androidTest runs against the debug build, so the debug source set is on the compile classpath too
@@ -80,7 +80,7 @@ echo "output:      $OUT"
 
 # The combined module is larger than any single sandbox phase; give codegen room for it.
 "$KOTLINC" -jvm-target 11 -nowarn -J-Xmx3g \
-    "${CORE_SOURCES[@]}" "${APP_SOURCES[@]}" "${STUBS[@]}" "${FIXTURES_SOURCES[@]}" "${DEBUG_SOURCES[@]}" "${ANDROID_TEST_SOURCES[@]}" \
+    "${JVM_ADAPTERS_SOURCES[@]}" "${APP_SOURCES[@]}" "${STUBS[@]}" "${FIXTURES_SOURCES[@]}" "${DEBUG_SOURCES[@]}" "${ANDROID_TEST_SOURCES[@]}" \
     "${TEST_STUBS[@]}" "${JUNIT_SHIM[@]}" \
     -d "$OUT"
 

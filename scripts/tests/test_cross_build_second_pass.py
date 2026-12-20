@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 KOTLIN_POLICY = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt"
-KOTLIN_ADAPTER_POLICY = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt"
+KOTLIN_ADAPTER_POLICY = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt"
 SWIFT_POLICY = ROOT / "ios/Sources/OfflineOTPKit/InputPolicy.swift"
 SWIFT_ENTRY = ROOT / "ios/Sources/OfflineOTPKit/Entry.swift"
 SHARED_ENTRY = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryRecord.kt"
@@ -119,16 +119,16 @@ class InputPolicyMirrorTest(unittest.TestCase):
     def test_the_image_bounds_are_one_rule_that_three_builds_apply(self):
         """The audit's finding 1, closed: one statement in `:shared-domain`, three builds reading it.
 
-        It was two bounds in `:core` — visible to the phone and the desktop and not to the iPhone's
-        reader, which is Kotlin in `:ui-foundation` and could not see `:core` — so a 12 000-pixel
+        It was two bounds in `:jvm-adapters` — visible to the phone and the desktop and not to the iPhone's
+        reader, which is Kotlin in `:ui-foundation` and could not see `:jvm-adapters` — so a 12 000-pixel
         photograph was refused by two builds and decoded by the third.
         """
         shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ImageLimits.kt")
         self.assertIn("const val MAX_DIMENSION = 8192", shared)
         self.assertIn("const val MAX_PIXELS = 4_000_000L", shared)
         self.assertIn("fun valid(width: Int, height: Int): Boolean", shared)
-        # `:core` delegates instead of restating; the iPhone's reader applies the shared Kotlin bounds.
-        policy = read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
+        # `:jvm-adapters` delegates instead of restating; the iPhone's reader applies the shared Kotlin bounds.
+        policy = read(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
         self.assertIn("const val MAX_IMAGE_DIMENSION = com.fairuniversal.offlineotp.domain.ImageLimits.MAX_DIMENSION", policy)
         self.assertIn("com.fairuniversal.offlineotp.domain.ImageLimits.valid(width, height)", policy)
         # Every reader applies it: the phone, the desktop, and — the one that did not — the iPhone.
@@ -165,7 +165,7 @@ class InputPolicyMirrorTest(unittest.TestCase):
         self.assertEqual(1024, swift["maxVaultPasswordChars"])
         self.assertEqual(8, eval(re.search(r"const val MIN_VAULT_PASSWORD_CHARS = ([0-9_]+)", read(KOTLIN_POLICY)).group(1).replace("_", "")))
         self.assertIn("AUTH_MIN_PASSWORD_LENGTH = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS",
-                      read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"))
+                      read(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"))
         rekey = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableRekeyInput.kt")
         self.assertIn("const val MIN_PASSWORD_CHARS = PortableInputBounds.MIN_PASSWORD_CHARS", rekey)
         self.assertIn("const val MAX_PASSWORD_CHARS = PortableInputBounds.MAX_TEXT_CHARS", rekey)
@@ -235,7 +235,7 @@ class ExportNamesTest(unittest.TestCase):
     def test_dated_backups_follow_one_shared_pattern(self):
         shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupExportNaming.kt")
         self.assertIn('const val TIMESTAMP_PATTERN = "yyyy-MM-dd_HH-mm-ss"', shared)
-        core = read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BackupFileNames.kt")
+        core = read(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BackupFileNames.kt")
         self.assertIn('BackupExportNaming.TIMESTAMP_PATTERN', core)
         swift = read(ROOT / "ios/App/Sources/BackupTimestamp.swift")
         self.assertIn('BackupExportNaming.shared.timestampPattern', swift)
@@ -287,10 +287,10 @@ class SshBossRuleTest(unittest.TestCase):
     def test_the_sshboss_rule_is_one_statement_three_builds_call(self):
         """The audit's finding 4, closed: the calendar arithmetic and the name live once.
 
-        They were two character-identical copies — one in `:core` behind `java.text`, one in
+        They were two character-identical copies — one in `:jvm-adapters` behind `java.text`, one in
         `:shared-domain` — that agreed only for as long as nobody edited either.
         """
-        core_dir = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
+        core_dir = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
         core = "".join((core_dir / name).read_text() for name in
                        ("SshBossCredentials.kt", "SshBossVault.kt", "SshBossIni.kt",
                         "SshBoss1Codec.kt", "SshBossText.kt"))
@@ -301,15 +301,15 @@ class SshBossRuleTest(unittest.TestCase):
         self.assertNotIn("civilFromDays", core, "the core copy of the calendar rule came back")
         self.assertNotIn("key_session_", core, "the core copy of the name pattern came back")
         self.assertIn("SshBossInterchangeCodec.sessionFilename(epochMillis, plainText)", core,
-                      "`:core` stopped delegating the session name")
-        # All three builds still reach that one statement: the phone and the desktop through `:core`,
+                      "`:jvm-adapters` stopped delegating the session name")
+        # All three builds still reach that one statement: the phone and the desktop through `:jvm-adapters`,
         # which is compiled for both, and the iPhone directly.
         self.assertIn("SshBossInterchangeCodec().filename(",
                       read(ROOT / "ios/App/Sources/SharedSshBoss.swift"))
         for path in ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt",
                      "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityImportExport.kt"):
             self.assertIn("SshBossCredentials.exportFilename(", read(ROOT / path),
-                          f"{path} stopped naming its session files through `:core`")
+                          f"{path} stopped naming its session files through `:jvm-adapters`")
 
 
 class SwiftListMirrorTest(unittest.TestCase):

@@ -19,7 +19,7 @@ public protocol InterchangeAdapter {
     func exportCsv(columns: [String], rows: [[String]]) throws -> Data
 }
 
-/// Why an `otpauth://` link was refused. The names are the ones `OtpParseError` in `:core` reports,
+/// Why an `otpauth://` link was refused. The names are the ones `OtpParseError` in `:jvm-adapters` reports,
 /// so the same link is rejected for the same reason on all three clients.
 public enum OtpParseError: String, Error, Equatable {
     case inputTooLong = "INPUT_TOO_LONG"
@@ -68,7 +68,7 @@ public struct OtpUri: Equatable {
     }
 
     public let kind: EntryKind
-    /// The seed. For mOTP this is the UTF-8 of the hexadecimal text, as `:core` stores it.
+    /// The seed. For mOTP this is the UTF-8 of the hexadecimal text, as `:jvm-adapters` stores it.
     public let secret: [UInt8]
     public let period: Int
     public let digits: Int

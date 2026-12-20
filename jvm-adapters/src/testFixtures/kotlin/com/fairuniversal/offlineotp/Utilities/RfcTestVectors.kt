@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.Utilities
 
 /**
- * RFC 4226 and RFC 6238 published vectors, shared by the :core JVM tests and the Android
+ * RFC 4226 and RFC 6238 published vectors, shared by the :jvm-adapters JVM tests and the Android
  * instrumentation tests (`:app`) through this module's test fixtures. One copy of the published
  * constants so the two hosts cannot drift apart; each host still runs the assertions itself, on
  * its own runtime.

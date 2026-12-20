@@ -5,8 +5,8 @@ package com.fairuniversal.offlineotp.domain
  *
  * The phone refuses an image before decoding it (`ScanQRCodeFromFile`), the desktop refuses every
  * candidate before handing it to a reader (`ZxingQrDecoder`), and both used to read the numbers from
- * `InputPolicy` in `:core`. The iPhone's reader is Kotlin in `:ui-foundation` and could not reach
- * `:core`, so it applied no bound at all — a 12 000-pixel photograph was refused by two builds and
+ * `InputPolicy` in `:jvm-adapters`. The iPhone's reader is Kotlin in `:ui-foundation` and could not reach
+ * `:jvm-adapters`, so it applied no bound at all — a 12 000-pixel photograph was refused by two builds and
  * decoded by the third.
  *
  * The rule lives here, where every build can see it, and `InputPolicy.validImage` delegates rather

@@ -4,7 +4,7 @@ import unittest
 from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 APP = ROOT / "app/src/main"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
 IOS = ROOT / "ios"
@@ -189,7 +189,7 @@ class SshBossSupportTest(unittest.TestCase):
         self.assertIn("SshBossCredentials.exportPlain(chosen)", main)
         codec = (CORE / "Utilities/SshBossCredentials.kt").read_text()
         self.assertIn("fun exportPlain", codec)
-        # The session name is the shared rule's, not a second copy in `:core`.
+        # The session name is the shared rule's, not a second copy in `:jvm-adapters`.
         self.assertIn("SshBossInterchangeCodec.sessionFilename(epochMillis, plainText)", codec)
         vault = (CORE / "Utilities/SshBossVault.kt").read_text()
         # The current backup is opened by the domain reader (8456584); plain documents still go

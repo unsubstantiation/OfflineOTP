@@ -31,7 +31,7 @@ class SharedVaultProtocolTest(unittest.TestCase):
         self.assertTrue(any(row['name'] == 'backup-pbkdf2-ceiling' for row in corpus['headers']))
 
     def test_jvm_framing_and_dispatch_are_shared_not_reimplemented(self):
-        base = 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/'
+        base = 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/'
         vault = source(base + 'VaultContainer.kt'); backup = source(base + 'EncryptedBackupHeader.kt')
         codec = source(base + 'EncryptedBackupCodec.kt')
         for marker in ['protocol.vaultHeader', 'protocol.makeVaultHeader', 'protocol.isVault']:

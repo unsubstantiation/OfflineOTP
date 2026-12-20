@@ -35,7 +35,7 @@ public struct VaultCrypto {
     public static let nonceBytes = 12
     public static let tagBytes = 16
 
-    /// Argon2id v1.3 production parameters (matching `Constants.ARGON2_*` in `:core`).
+    /// Argon2id v1.3 production parameters (matching `Constants.ARGON2_*` in `:jvm-adapters`).
     public static let kdfArgon2id = "argon2id"
     public static let kdfPbkdf2 = "pbkdf2"
     public static let argon2MemoryKiB = 65536

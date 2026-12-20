@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APP_KOTLIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
-CORE_KOTLIN = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE_KOTLIN = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 RES_VALUES = ROOT / "app/src/main/res/values"
 
 

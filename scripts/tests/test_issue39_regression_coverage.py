@@ -10,9 +10,9 @@ from host_sources import read_main_activity
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp"
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 TEST = ROOT / "app/src/test/kotlin/com/fairuniversal/offlineotp"
-CORE_TEST = ROOT / "core/src/test/kotlin/com/fairuniversal/offlineotp"
+JVM_ADAPTERS_TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp"
 ANDROID_TEST = ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp"
 
 
@@ -23,7 +23,7 @@ def read(path: Path) -> str:
 class Issue39RegressionCoverageTest(unittest.TestCase):
     def test_authentication_cancellation_stays_fail_closed(self):
         main = read_main_activity()
-        policy = read(CORE_TEST / "Utilities/AuthenticationResultPolicyTest.kt")
+        policy = read(JVM_ADAPTERS_TEST / "Utilities/AuthenticationResultPolicyTest.kt")
         self.assertIn("AuthenticationResultPolicy.accepts", main)
         self.assertIn("VaultSession.lock(SessionLockReason.AUTHENTICATION)", main)
         self.assertIn("finishAndRemoveTask()", main)
@@ -32,7 +32,7 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
 
     def test_stale_card_callbacks_guard_indexes_before_access(self):
         adapter = read(APP / "View/AndroidVaultController.kt")
-        guards = read(CORE_TEST / "View/EntryIndexGuardTest.kt")
+        guards = read(JVM_ADAPTERS_TEST / "View/EntryIndexGuardTest.kt")
         hide = adapter[adapter.index("private fun hideEntry("):adapter.index("private fun showActionDialog(")]
         self.assertLess(hide.index("EntryIndexGuard.isValid"), hide.index("entries.getEntry(realIndex)"))
         update = adapter[adapter.index("private fun updateLastUsedAndFrequency("):adapter.index("/** Swaps two entries")]
@@ -88,7 +88,7 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
 
     def test_relock_timeout_is_deadline_based_and_covers_pause(self):
         timer = read(CORE / "Utilities/ScreenTimerController.kt")
-        tests = read(CORE_TEST / "Utilities/ScreenTimerControllerTest.kt")
+        tests = read(JVM_ADAPTERS_TEST / "Utilities/ScreenTimerControllerTest.kt")
         main = read_main_activity()
         self.assertIn("suspendForeground", timer)
         self.assertIn("inactivityRelockExpired", main)
@@ -221,7 +221,7 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
     def test_screen_off_teardown_policy_is_shared_with_a_host_test(self):
         policy = read(CORE / "Utilities/BackupScreenOffPolicy.kt")
         backup = read(APP / "Activities/BackupActivity.kt")
-        host_test = read(CORE_TEST / "Utilities/BackupScreenOffPolicyTest.kt")
+        host_test = read(JVM_ADAPTERS_TEST / "Utilities/BackupScreenOffPolicyTest.kt")
         self.assertIn("BackupScreenOffPolicy.shouldFinish(", backup)
         self.assertIn("pickerPending", policy)
         self.assertIn("everyPendingOperationBlocksTeardown", host_test)

@@ -1,5 +1,5 @@
 // Toolkit-free JVM/Android engine-to-presentation adapters. Portable render contracts live in
-// :ui-contract; jvmHostMain alone depends on :core. This module is not an Apple engine API.
+// :ui-contract; jvmHostMain alone depends on :jvm-adapters. This module is not an Apple engine API.
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: 'com.android.kotlin.multiplatform.library'
 
@@ -37,7 +37,7 @@ kotlin {
             api project(':ui-contract')
         }
         jvmHostMain {
-            dependencies { api project(':core') }
+            dependencies { api project(':jvm-adapters') }
         }
         desktopTest.dependencies {
             implementation 'junit:junit:4.13.2'

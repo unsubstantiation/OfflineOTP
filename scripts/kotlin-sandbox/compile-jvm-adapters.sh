@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 #
-# Strict Android-boundary check for the shared :core module.
+# Strict Android-boundary check for the shared :jvm-adapters module.
 #
 # Unlike run.sh (which compiles core + app together against android stubs), this compiles ONLY
-# core/src/main and core/src/test and puts no android.* or androidx.* stub on the classpath. A core
+# jvm-adapters/src/main and jvm-adapters/src/test and puts no android.* or androidx.* stub on the classpath. A core
 # source that reaches for an Android API therefore fails to compile, which is the point: the core
 # must stay reusable by the desktop JVM client. The third-party stubs are limited to the libraries
-# the core actually declares (see core/build.gradle); today that is commons-codec only.
+# the core actually declares (see jvm-adapters/build.gradle); today that is commons-codec only.
 set -euo pipefail
 
 SANDBOX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SANDBOX/../.." && pwd)"
-CORE_MAIN="$ROOT/core/src/main/kotlin"
-CORE_TEST="$ROOT/core/src/test/kotlin"
+JVM_ADAPTERS_MAIN="$ROOT/jvm-adapters/src/main/kotlin"
+JVM_ADAPTERS_TEST="$ROOT/jvm-adapters/src/test/kotlin"
 # The java-test-fixtures output (RFC vectors, backup protos): Gradle wires it into the core test
 # classpath automatically; this source list mirrors that.
-CORE_TEST_FIXTURES="$ROOT/core/src/testFixtures/kotlin"
-OUT="${KOTLIN_CORE_OUT:-$ROOT/reports/kotlin-sandbox/core}"
+JVM_ADAPTERS_TEST_FIXTURES="$ROOT/jvm-adapters/src/testFixtures/kotlin"
+OUT="${KOTLIN_JVM_ADAPTERS_OUT:-$ROOT/reports/kotlin-sandbox/jvm-adapters}"
 
 KOTLINC="${KOTLINC:-$(command -v kotlinc-jvm || command -v kotlinc || true)}"
 JAVA_BIN="${JAVA_BIN:-$(command -v java || true)}"
@@ -45,8 +45,8 @@ if [[ -z "$STDLIB" ]]; then
 fi
 [[ -f "$STDLIB" ]] || { echo "kotlin-stdlib.jar not found; set KOTLIN_STDLIB" >&2; exit 2; }
 
-mapfile -d '' CORE_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$CORE_MAIN" "$CORE_TEST" "$CORE_TEST_FIXTURES" -name '*.kt' -print0 | sort -z)
-[[ ${#CORE_SOURCES[@]} -gt 0 ]] || { echo "no core sources found under $CORE_MAIN" >&2; exit 2; }
+mapfile -d '' JVM_ADAPTERS_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$JVM_ADAPTERS_MAIN" "$JVM_ADAPTERS_TEST" "$JVM_ADAPTERS_TEST_FIXTURES" -name '*.kt' -print0 | sort -z)
+[[ ${#JVM_ADAPTERS_SOURCES[@]} -gt 0 ]] || { echo "no core sources found under $JVM_ADAPTERS_MAIN" >&2; exit 2; }
 
 # Deliberately NO stubs/android and NO stubs/androidx: this is the Android-free guarantee. Only the
 # pure-JVM third-party stubs core declares (commons-codec, org.json, and the PC/SC-capable portable
@@ -69,17 +69,17 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 
 echo "kotlinc: $KOTLINC"
-echo "core:    ${#CORE_SOURCES[@]} files (no android/androidx stubs on classpath)"
+echo "core:    ${#JVM_ADAPTERS_SOURCES[@]} files (no android/androidx stubs on classpath)"
 echo "output:  $OUT"
 
 "$KOTLINC" -jvm-target 11 -nowarn \
-    "${CORE_SOURCES[@]}" "${THIRD_PARTY_STUBS[@]}" "${JUNIT_SHIM[@]}" \
+    "${JVM_ADAPTERS_SOURCES[@]}" "${THIRD_PARTY_STUBS[@]}" "${JUNIT_SHIM[@]}" \
     -d "$OUT"
 
 # Gradle adds src/test/resources to the JVM test runtime classpath. Mirror that for fixture-backed
 # import/interchange tests instead of turning a missing classpath resource into a spurious failure.
-if [[ -d "$ROOT/core/src/test/resources" ]]; then
-    cp -R "$ROOT/core/src/test/resources/." "$OUT/"
+if [[ -d "$ROOT/jvm-adapters/src/test/resources" ]]; then
+    cp -R "$ROOT/jvm-adapters/src/test/resources/." "$OUT/"
 fi
 
 "$JAVA_BIN" -cp "$OUT:$STDLIB" JvmTestRunnerKt "$OUT"

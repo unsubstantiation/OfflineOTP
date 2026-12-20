@@ -4,7 +4,7 @@ package com.fairuniversal.offlineotp.domain
  * Legacy POP/STARTTLS compatibility flags the FairEmail wire format carries next to the modern
  * protocol/encryption fields. Editing either spelling keeps the other one coherent: older clients
  * read `pop`/`starttls` (1/0) while current ones read `protocol`/`encryption` (true/false).
- * Shared by the engine's `EmailEditInput` (`:core`) and the portable presentation layer
+ * Shared by the engine's `EmailEditInput` (`:jvm-adapters`) and the portable presentation layer
  * (`:ui-contract`) so both hosts agree on the same mapping.
  */
 object EmailFieldSync {

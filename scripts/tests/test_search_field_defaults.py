@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CONSTANTS = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
+CONSTANTS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
 SETTINGS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Settings.kt"
 APP_PREFERENCES = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AppPreferences.kt"
 SETTINGS_XML = ROOT / "app/src/main/res/values/settings.xml"

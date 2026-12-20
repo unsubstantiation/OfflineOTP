@@ -16,7 +16,7 @@ class SshBossCredentialsDesktopTest {
         val controller = VaultController(DesktopStorage.open(dir))
         val loaded = controller.createVault(vaultPass) as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key)
-        val backup = File("core/src/test/resources/sshboss-portable-v1.backup").readBytes()
+        val backup = File("jvm-adapters/src/test/resources/sshboss-portable-v1.backup").readBytes()
         try {
             val restored = BackupCoordinator(controller, state).restoreEncrypted("backup-password", backup)
             assertEquals(2, restored)

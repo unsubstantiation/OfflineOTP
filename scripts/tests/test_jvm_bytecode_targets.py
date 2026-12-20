@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class JvmBytecodeTargetsTest(unittest.TestCase):
     def test_all_modules_align_java_and_kotlin_at_jvm_11(self):
-        for module in ('app', 'core', 'shared-domain', 'ui-contract', 'ui-foundation',
+        for module in ('app', 'jvm-adapters', 'shared-domain', 'ui-contract', 'ui-foundation',
                        'ui-model', 'ui', 'desktop', 'desktop-compose'):
             with self.subTest(module=module):
                 text = (ROOT / module / 'build.gradle').read_text()

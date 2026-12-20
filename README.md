@@ -111,7 +111,7 @@ Build iOS on macOS with Xcode/Swift 6.2+, following [ios/README.md](ios/README.m
 python3 -m unittest discover -s scripts/tests
 python3 scripts/check_build_inputs.py
 python3 scripts/check_shared_boundaries.py
-./gradlew --no-daemon :core:test :ui-model:desktopTest :desktop:test :desktop-compose:test
+./gradlew --no-daemon :jvm-adapters:test :ui-model:desktopTest :desktop:test :desktop-compose:test
 ./gradlew --no-daemon :app:testFdroidDebugUnitTest :app:testPlayDebugUnitTest
 # Requires a connected disposable Android device/emulator:
 ./gradlew --no-daemon :app:connectedFdroidDebugAndroidTest :app:connectedPlayDebugAndroidTest
@@ -161,7 +161,7 @@ This does not change vault or interchange format versions.
 The shared codebase restoration plan of record — what the shared modules and the three clients
 are being merged into, and the order in which the remaining work lands — lives in
 [`docs/shared-codebase-restoration.md`](docs/shared-codebase-restoration.md). Read it before
-restructuring `:shared-domain`, `:core`, `:ui*`, the corpora or the host platforms.
+restructuring `:shared-domain`, `:jvm-adapters`, `:ui*`, the corpora or the host platforms.
 
 Report reproducible issues through the [issue tracker](https://github.com/unsubstantiation/OfflineOTP/issues).
 Include platform/OS, artifact or commit, steps and redacted logs. Never include vaults,

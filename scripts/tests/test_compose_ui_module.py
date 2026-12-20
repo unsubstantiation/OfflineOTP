@@ -121,7 +121,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertNotIn("org.jetbrains.compose", build)
         self.assertNotIn("org.jetbrains.kotlin.plugin.compose", build)
         self.assertNotIn("compose.", build)
-        self.assertIn("project(':core')", build)
+        self.assertIn("project(':jvm-adapters')", build)
         self.assertIn("org.jetbrains.kotlin.multiplatform", build)
 
     def test_frame_layer_is_the_only_ui_dependency_of_a_non_compose_client(self):
@@ -215,7 +215,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
 
     def test_host_gate_prefers_fresh_shared_classes(self):
         script = (SANDBOX / "compile-ui.sh").read_text()
-        self.assertIn('$OUT/core:$OUT/model:$OUT/ui:$DESKTOP_OUT/desktop', script)
+        self.assertIn('$OUT/jvm-adapters:$OUT/model:$OUT/ui:$DESKTOP_OUT/desktop', script)
 
     def test_compose_host_delegates_interactions_to_presenter(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
@@ -536,7 +536,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         model = (ROOT / "ui-model/build.gradle").read_text(encoding="utf-8")
         self.assertIn("org.jetbrains.kotlin.multiplatform", model)
         self.assertIn("com.android.kotlin.multiplatform.library", model)
-        self.assertIn("project(':core')", model)
+        self.assertIn("project(':jvm-adapters')", model)
         self.assertNotIn("project(':ui')", model)
 
         ui = (ROOT / "ui/build.gradle").read_text(encoding="utf-8")
@@ -547,7 +547,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             "com.android.kotlin.multiplatform.library",
         ):
             self.assertIn(f"apply plugin: '{plugin}'", ui)
-        self.assertIn("project(':core')", ui)
+        self.assertIn("project(':jvm-adapters')", ui)
         self.assertIn("android {", ui)
         self.assertIn("jvm('desktop')", ui)
         # The widget module must not depend on either host.
@@ -557,7 +557,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         host = (ROOT / "desktop-compose/build.gradle").read_text(encoding="utf-8")
         self.assertIn("project(':ui')", host)
         self.assertIn("project(':desktop')", host)
-        self.assertIn("project(':core')", host)
+        self.assertIn("project(':jvm-adapters')", host)
         self.assertIn("compose.desktop.currentOs", host)
 
     def test_compose_versions_are_pinned_and_the_compiler_matches_kotlin(self):
@@ -1386,7 +1386,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("onCycleTagRule", (UI_MAIN / "vault/VaultView.kt").read_text())
 
     def test_cross_platform_credential_copy_and_desktop_hide_issuer_parity(self):
-        prefs = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
+        prefs = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
         self.assertIn('const val UI_HIDE_ISSUER = "ui_hide_issuer"', prefs)
         self.assertIn("Setting(UI_HIDE_ISSUER, Kind.BOOLEAN)", prefs)
 
@@ -1402,7 +1402,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("choosePasswordFieldToCopy(", android_ctrl)
 
     def test_selective_email_export_per_entry_exports_and_display_search_parity(self):
-        prefs = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
+        prefs = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
         for key in ("UI_SHOW_PREV_TOKEN", "UI_SPLIT_GROUP_SIZE", "UI_SEARCH_INCLUDES"):
             self.assertIn(key, prefs)
 
@@ -1474,7 +1474,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("detectDragGesturesAfterLongPress(", portable_screen)
         self.assertIn("portableEntryDragDirection(", portable_screen)
 
-        prefs = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
+        prefs = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
         self.assertIn('const val UI_SHOW_INDIVIDUAL_TIMEOUTS = "ui_show_individual_timeouts"', prefs)
         self.assertIn("Setting(UI_SHOW_INDIVIDUAL_TIMEOUTS, Kind.BOOLEAN)", prefs)
 
@@ -1607,7 +1607,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertNotIn("SharedVaultFilterHeader(", text,
                              f"{name} must not lay out a second filter band")
 
-        prefs = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
+        prefs = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
         self.assertIn('const val UI_LABEL_DISPLAY = "ui_label_display"', prefs)
         self.assertIn('const val UI_SHOW_THUMBNAILS = "ui_show_thumbnails"', prefs)
         self.assertIn("Setting(UI_LABEL_DISPLAY, Kind.STRING)", prefs)
@@ -1652,7 +1652,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         compose_views = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text(encoding="utf-8")
         self.assertIn("private val onScanCamera: ((allowAdditional: Boolean) -> Unit)? = null", compose_views)
 
-        prefs = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
+        prefs = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")
         self.assertIn('const val UI_LABEL_SIZE_SP = "ui_label_size_sp"', prefs)
         self.assertIn('const val UI_HIGHLIGHT_TOKEN = "ui_highlight_token"', prefs)
         self.assertIn('const val UI_TAP_SINGLE = "ui_tap_single"', prefs)

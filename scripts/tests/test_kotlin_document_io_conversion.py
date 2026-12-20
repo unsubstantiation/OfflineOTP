@@ -12,9 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BACKUP_HELPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BackupHelper.kt"
 STORAGE = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/StorageAccessHelper.kt"
-# The encrypted-backup framing was extracted into the Android-free :core codec so the desktop
+# The encrypted-backup framing was extracted into the Android-free :jvm-adapters codec so the desktop
 # client produces byte-identical backups; the framing guard therefore follows it there.
-BACKUP_CODEC = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EncryptedBackupCodec.kt"
+BACKUP_CODEC = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EncryptedBackupCodec.kt"
 
 
 class BackupHelperGuardTest(unittest.TestCase):
@@ -61,7 +61,7 @@ class BackupHelperGuardTest(unittest.TestCase):
     def test_encrypted_backup_framing(self):
         """New backups use the versioned Argon2id header; legacy PBKDF2 backups remain readable."""
         codec = BACKUP_CODEC.read_text(encoding="utf-8")
-        header = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EncryptedBackupHeader.kt").read_text(encoding="utf-8")
+        header = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EncryptedBackupHeader.kt").read_text(encoding="utf-8")
         self.assertIn("EncryptedBackupWriter(", codec)
         self.assertIn("Argon2id.deriveFromPassword(password, salt, memoryKiB, iterations, parallelism, 32)", codec)
         self.assertIn("VaultProtocol().makeBackupHeader", header)

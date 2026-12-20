@@ -10,7 +10,7 @@ from host_sources import read_main_activity
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main"
 KOTLIN = APP / "kotlin/com/fairuniversal/offlineotp"
-CORE_KOTLIN = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE_KOTLIN = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 

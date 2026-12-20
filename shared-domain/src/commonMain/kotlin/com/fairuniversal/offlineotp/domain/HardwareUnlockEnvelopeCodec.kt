@@ -12,7 +12,7 @@ package com.fairuniversal.offlineotp.domain
  *
  * This class is the only implementation of those bytes: `core`'s `HardwareUnlockEnvelope` is the
  * JVM face over it (same bounds, same header, same derivation) and the iPhone reaches it through
- * `IosHardwareUnlockEnvelope`. Before it lived here the format was written twice — once in `:core`
+ * `IosHardwareUnlockEnvelope`. Before it lived here the format was written twice — once in `:jvm-adapters`
  * and once in `OfflineOTPKit/HardwareUnlockEnvelope.swift` — agreeing only because the golden
  * vectors in `corpus/golden/hardware-unlock-envelope.json` said so.
  *

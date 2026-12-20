@@ -5922,7 +5922,7 @@ fun main() {
     }
 
     check("a phone copy is armed to expire and never erases another app's clip") {
-        // The rule itself is :core ExpiringClipboard; this proves the phone is wired to it, which a
+        // The rule itself is :jvm-adapters ExpiringClipboard; this proves the phone is wired to it, which a
         // source guard alone could not show.
         val host = AboutHost()
         Handler.delayedAnywhere.clear()
@@ -7144,7 +7144,7 @@ fun main() {
 
     // --- portable preferences export ---------------------------------------------------------
     // The codec's own semantics live in `PreferencesExportTest` (twelve cases, run by
-    // compile-core.sh); what is executed here is the *Android* half, which the core suite cannot
+    // compile-jvm-adapters.sh); what is executed here is the *Android* half, which the core suite cannot
     // reach: reading a real SharedPreferences store through the port and writing back into it.
     check("portable preferences export reads and writes the real Android store") {
         val fixture = SettingsFixture()

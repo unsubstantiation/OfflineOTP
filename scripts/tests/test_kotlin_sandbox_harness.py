@@ -53,10 +53,10 @@ def expands_to_nothing(entry):
 
 def expand_run_path(entry):
     app = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
-    core = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+    core = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
     return (entry
             .replace("$KOTLIN_APP", str(app))
-            .replace("$KOTLIN_CORE", str(core))
+            .replace("$KOTLIN_JVM_ADAPTERS", str(core))
             .replace("$ROOT", "."))
 
 
@@ -84,9 +84,9 @@ def stub_declarations():
 
 class KotlinSandboxHarnessTest(unittest.TestCase):
     def test_listed_sources_exist(self):
-        """Every APP_SOURCES/CORE_SOURCES entry of run.sh must resolve to a file in the checkout."""
+        """Every APP_SOURCES/JVM_ADAPTERS_SOURCES entry of run.sh must resolve to a file in the checkout."""
         missing = []
-        for variable in ("CORE_SOURCES", "APP_SOURCES"):
+        for variable in ("JVM_ADAPTERS_SOURCES", "APP_SOURCES"):
             for entry in run_sh_sources(variable):
                 if "*" in entry:
                     if expands_to_nothing(entry):
@@ -132,8 +132,8 @@ class KotlinSandboxHarnessTest(unittest.TestCase):
     def test_jvm_test_runner_includes_core_test_resources(self):
         """Fixture-backed JVM tests need the same resource classpath Gradle supplies."""
         script = (ROOT / "scripts/run-jvm-tests.sh").read_text(encoding="utf-8")
-        self.assertIn('"$ROOT/core/src/test/resources"', script)
-        self.assertIn('cp -R "$ROOT/core/src/test/resources/." "$OUT/"', script)
+        self.assertIn('"$ROOT/jvm-adapters/src/test/resources"', script)
+        self.assertIn('cp -R "$ROOT/jvm-adapters/src/test/resources/." "$OUT/"', script)
 
     def test_no_stub_shadows_production_class(self):
         """A stub must not declare a type with the same fully-qualified name as an app class."""
@@ -141,7 +141,7 @@ class KotlinSandboxHarnessTest(unittest.TestCase):
 
         def production_names():
             names = set()
-            roots = [ROOT / "app/src/main/kotlin", ROOT / "core/src/main/kotlin"]
+            roots = [ROOT / "app/src/main/kotlin", ROOT / "jvm-adapters/src/main/kotlin"]
             roots += [ROOT / f"app/src/{flavor}/kotlin" for flavor in ("fdroid", "play")]
             for root in roots:
                 for path in root.rglob("*.kt"):

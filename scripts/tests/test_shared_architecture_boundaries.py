@@ -39,9 +39,9 @@ class SharedArchitectureBoundariesTest(unittest.TestCase):
         /* api project(':desktop') */
         api project(':ui-contract')
         export rootProject.findProject(':ui-contract')
-        implementation(project(":core"))
+        implementation(project(":jvm-adapters"))
         """
-        self.assertEqual({"core", "ui-contract"}, boundaries.project_dependencies(text))
+        self.assertEqual({"jvm-adapters", "ui-contract"}, boundaries.project_dependencies(text))
 
     def test_comment_mentions_do_not_violate_boundaries(self):
         text = "// java.io.File is an adapter detail\n/* import android.content.Context */"

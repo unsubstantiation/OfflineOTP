@@ -737,7 +737,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('windowIconified', compose_main)
         self.assertIn('toggleBackupTimestamp', compose_main)
 
-        core_prefs = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text(encoding='utf-8')
+        core_prefs = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text(encoding='utf-8')
         ios_prefs = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/IosPreferencesCodec.kt').read_text(encoding='utf-8')
         for key in ('"ui_thumbnail_size_dp"', '"ui_focus_search_on_start"',
                     '"ui_relock_background"'):

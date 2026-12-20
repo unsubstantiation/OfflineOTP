@@ -31,7 +31,7 @@ class SshBossInterchangeCodec {
         /**
          * The name a session file gets: `key_session_yyyy-MM-dd_HH-mm-ss.json[.aes]`, UTC.
          *
-         * Stated once, here and in the companion so that `:core` — compiled for the phone and the
+         * Stated once, here and in the companion so that `:jvm-adapters` — compiled for the phone and the
          * desktop — can call it without restating it. It used to be written twice, once here and once
          * in `SshBossCredentials.exportFilename` through `java.text`, character-identical and ready to
          * drift: the phone would have written a name the iPhone could not open.

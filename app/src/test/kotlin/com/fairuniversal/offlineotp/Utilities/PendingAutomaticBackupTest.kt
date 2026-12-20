@@ -10,7 +10,7 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * Coverage of [PendingAutomaticBackup.fingerprint], which stays in the app module because the
  * pending-backup marker store is Android-backed. This previously lived colocated in
- * LoginBackupKeyTest; it moved here when LoginBackupKey and the session classes went to :core.
+ * LoginBackupKeyTest; it moved here when LoginBackupKey and the session classes went to :jvm-adapters.
  */
 class PendingAutomaticBackupTest {
     @Test

@@ -1,6 +1,6 @@
 import Foundation
 
-/// One replaceable, crash-safe byte file — the port of `AtomicByteStore` in `:core`.
+/// One replaceable, crash-safe byte file — the port of `AtomicByteStore` in `:jvm-adapters`.
 public protocol AtomicByteStore {
     func exists() -> Bool
     func read() throws -> Data
@@ -48,7 +48,7 @@ extension KeyValueSettings {
     public func consumePersistFailure() -> Bool { false }
 }
 
-/// Stable setting names, shared with `VaultSettingsKeys` in `:core`.
+/// Stable setting names, shared with `VaultSettingsKeys` in `:jvm-adapters`.
 public enum VaultSettingsKeys {
     public static let authMethod = "auth_method"
     public static let encryption = "encryption"

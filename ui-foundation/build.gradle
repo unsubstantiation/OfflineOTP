@@ -1,4 +1,4 @@
-// Native-compatible production Compose UI. No dependency on :core, :ui-model or :ui.
+// Native-compatible production Compose UI. No dependency on :jvm-adapters, :ui-model or :ui.
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: 'com.android.kotlin.multiplatform.library'
 apply plugin: 'org.jetbrains.compose'

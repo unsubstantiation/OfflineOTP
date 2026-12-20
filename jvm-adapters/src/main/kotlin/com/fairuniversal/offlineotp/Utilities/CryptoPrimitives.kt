@@ -22,7 +22,7 @@ import javax.crypto.spec.SecretKeySpec
  * Pure-JVM cryptographic primitives shared by the Android app and the desktop client.
  *
  * These deliberately use only portable JCA contracts (no [android.content.Context], KeyStore, or
- * platform provider), so they can live in the Android-free `:core` module. [EncryptionHelper] keeps
+ * platform provider), so they can live in the Android-free `:jvm-adapters` module. [EncryptionHelper] keeps
  * its identical static surface and delegates here; the JCA calls and their ordering are unchanged,
  * so derived keys and ciphertext bytes are byte-identical to the previous implementation.
  */

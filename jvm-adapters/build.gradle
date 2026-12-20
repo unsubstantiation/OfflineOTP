@@ -1,6 +1,7 @@
-// Pure-JVM shared core: OTP/parser/policy primitives with no Android dependency. Both the Android
-// :app and desktop clients depend on this module. A Python source guard and the
-// kotlin-sandbox core compile (which puts no android.* stubs on the classpath) enforce the boundary.
+// Thin JVM adapter for the shared domain: org.json codecs, JCA crypto wiring, YubiKit clients and
+// commons-codec Base32. Both the Android :app and the desktop client depend on this module. A Python
+// source guard and the kotlin-sandbox adapters compile (which put no android.* stubs on the
+// classpath) enforce the boundary.
 apply plugin: 'org.jetbrains.kotlin.jvm'
 apply plugin: 'java-library'
 apply plugin: 'java-test-fixtures'

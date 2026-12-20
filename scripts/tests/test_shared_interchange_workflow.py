@@ -4,7 +4,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 DOMAIN = 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/'
-CORE = 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/'
+CORE = 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/'
 IOS = 'ios/App/Sources/'
 KIT = 'ios/Sources/OfflineOTPKit/'
 
@@ -36,7 +36,7 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
             self.assertNotIn('private class ProtoReader', source)
             self.assertNotIn('import java.net.URI', source)
             self.assertNotIn('ByteBuffer.allocate', source)
-        self.assertIn('ProvisioningCodec.encode(', read('core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt'))
+        self.assertIn('ProvisioningCodec.encode(', read('jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt'))
         self.assertIn('BrowserCsvPolicy()', read(CORE + 'PasswordCsvExport.kt'))
         # The codecs share one strict prelude; the bytes are never read by a private tokenizer.
         self.assertIn('CsvPrelude.prepare(', read(DOMAIN + 'BrowserCsvCodec.kt'))

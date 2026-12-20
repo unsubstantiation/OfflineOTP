@@ -1,6 +1,6 @@
 """No test class exists in two modules at once.
 
-The same policy used to be asserted twice — a JUnit copy in `:core` and a kotlin.test copy in
+The same policy used to be asserted twice — a JUnit copy in `:jvm-adapters` and a kotlin.test copy in
 `:shared-domain` — and the two drifted: the common copy grew `presenceIsNonEmptyNeverTrimmed`
 while the JUnit copy stayed put. The JUnit copy was deleted (the common one is a superset) and
 this guard keeps the defect from returning under a new name.
@@ -14,7 +14,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE_TEST_ROOTS = [
-    "core/src/test", "core/src/testFixtures", "shared-domain/src/commonTest",
+    "jvm-adapters/src/test", "jvm-adapters/src/testFixtures", "shared-domain/src/commonTest",
     "shared-domain/src/desktopTest", "shared-domain/src/iosTest", "ui-contract/src/commonTest",
     "ui-foundation/src/commonTest", "ui-model/src/desktopTest", "ui/src", "desktop/src/test",
     "desktop-compose/src/test", "app/src/test", "app/src/androidTest",

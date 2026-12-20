@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RULE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCodeFormat.kt"
-CORE_FORMAT = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/TokenFormat.kt"
+CORE_FORMAT = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/TokenFormat.kt"
 TOKEN_DISPLAY = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TokenDisplay.kt"
 TOOLS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Tools.kt"
 SETTINGS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Settings.kt"

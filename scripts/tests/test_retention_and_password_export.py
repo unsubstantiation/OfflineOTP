@@ -2,18 +2,18 @@
 
 **1. Automatic backups were never pruned.** Every automatic export wrote a new
 `otp_accounts_<uuid>.json.aes` and left the previous ones behind, so the backup folder grew by one
-file per password save forever (upstream #925/#531). The policy now lives in `:core`
+file per password save forever (upstream #925/#531). The policy now lives in `:jvm-adapters`
 (`BackupRetention`), the SAF deletion in the app (`AutomaticBackupPruner`), and the choice is a
 ListPreference that defaults to *keep everything* — the old, non-destructive behaviour.
 
 **2. Individual browser passwords could not be edited or re-exported.** `PASSWORD` entries carried
 every source CSV column but nothing could write them back out, so a changed password meant deleting
-the entry and re-importing the whole file. `PasswordCsvExport` (`:core`, `OfflineOTPKit` on iOS) now
+the entry and re-importing the whole file. `PasswordCsvExport` (`:jvm-adapters`, `OfflineOTPKit` on iOS) now
 decides which entries have a browser CSV form, serialises them in their own dialect, and applies an
 edited URL/username/password while keeping every other column.
 
 The Android and iOS halves need a device and a simulator to exercise end to end, so their wiring is
-pinned by reading the sources; the policy itself is unit-tested in `:core` (7 tests), the Swift
+pinned by reading the sources; the policy itself is unit-tested in `:jvm-adapters` (7 tests), the Swift
 package, and the sandbox check *browser passwords can be edited and re-exported without losing their
 columns* plus *automatic backup retention prunes only this app's old automatic backups*.
 """
@@ -22,8 +22,8 @@ from pathlib import Path
 from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
-CORE_TESTS = ROOT / "core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
+CORE_TESTS = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/Utilities"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 RES = ROOT / "app/src/main/res"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"

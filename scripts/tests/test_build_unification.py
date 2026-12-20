@@ -122,7 +122,7 @@ class BuildUnificationTest(unittest.TestCase):
         controller = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt').read_text()
         self.assertIn('!it.startsWith("addPass:")', controller)
 
-        prefs_kt = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text()
+        prefs_kt = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text()
         for key in ('ui_selected_tags', 'ui_untagged_selected'):
             # The iPhone kit no longer restates these; nothing in `ios/` read them. The shared
             # catalog no longer owns them either.

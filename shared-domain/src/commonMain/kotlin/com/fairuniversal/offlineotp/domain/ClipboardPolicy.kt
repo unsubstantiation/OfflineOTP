@@ -4,7 +4,7 @@ package com.fairuniversal.offlineotp.domain
  * How long a copied secret stays on a pasteboard before this app scrubs it: one rule, stated once
  * for every host that copies a secret.
  *
- * The JVM lease (`ExpiringClipboard` in `:core`) schedules its scrub at [EXPIRY_MILLIS]; the native
+ * The JVM lease (`ExpiringClipboard` in `:jvm-adapters`) schedules its scrub at [EXPIRY_MILLIS]; the native
  * pasteboard bridges bound their OS expiry with [EXPIRY_SECONDS] (`PortableClipboardPolicy` in
  * `:ui-contract`). Both are aliases of these values, so the phone, the desktop and the iPhone
  * cannot disagree about how long a copied password lingers. What no host can promise is that the

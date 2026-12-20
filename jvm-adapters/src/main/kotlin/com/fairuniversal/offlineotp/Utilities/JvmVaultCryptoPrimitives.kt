@@ -7,7 +7,7 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
-/** Public :core capability consumed by :app. Primitive execution only. Framing, format selection and authentication policy live in common. */
+/** Public :jvm-adapters capability consumed by :app. Primitive execution only. Framing, format selection and authentication policy live in common. */
 public object JvmVaultCryptoPrimitives : VaultCryptoPrimitives {
     override fun pbkdf2(password: ByteArray, salt: ByteArray, iterations: Int): ByteArray {
         val chars = password.decodeToString(throwOnInvalidSequence = true).toCharArray()
@@ -26,7 +26,7 @@ public object JvmVaultCryptoPrimitives : VaultCryptoPrimitives {
     override fun random(count: Int): ByteArray = CryptoPrimitives.generateRandom(count)
 }
 
-/** Public :core capability consumed by :app. Retains the platform key handle. Raw/device vault reads never call getEncoded. */
+/** Public :jvm-adapters capability consumed by :app. Retains the platform key handle. Raw/device vault reads never call getEncoded. */
 public class JvmVaultKeyDecryption(private val key: javax.crypto.SecretKey) : com.fairuniversal.offlineotp.domain.VaultKeyDecryption {
     override fun portableKeySize(): Int {
         val raw = key.encoded ?: return -1
@@ -36,7 +36,7 @@ public class JvmVaultKeyDecryption(private val key: javax.crypto.SecretKey) : co
         CryptoPrimitives.decryptWithAad(key, nonce, ciphertext, aad)
 }
 
-/** Public :core capability consumed by :app. Provider-generated GCM nonce supports non-exportable AndroidKeyStore keys. */
+/** Public :jvm-adapters capability consumed by :app. Provider-generated GCM nonce supports non-exportable AndroidKeyStore keys. */
 public class JvmVaultKeyEncryption(private val key: javax.crypto.SecretKey) : com.fairuniversal.offlineotp.domain.VaultKeyEncryption,
     com.fairuniversal.offlineotp.domain.VaultKeyDecryption by JvmVaultKeyDecryption(key) {
     override fun seal(plaintext: ByteArray, aad: ByteArray): com.fairuniversal.offlineotp.domain.VaultKeySealResult {

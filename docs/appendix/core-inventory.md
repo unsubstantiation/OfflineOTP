@@ -1,4 +1,4 @@
-# `:core` inventory and dispositions (B1)
+# `:core` → `:jvm-adapters` inventory and dispositions (B1, B4)
 
 Generated from the tree on 2026-12-20. Classes:
 

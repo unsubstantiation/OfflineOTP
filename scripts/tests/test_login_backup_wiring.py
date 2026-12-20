@@ -5,7 +5,7 @@ from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 K = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
-CORE_K = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE_K = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 
 
 def source(path):

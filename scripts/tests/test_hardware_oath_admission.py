@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE_MAIN = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+JVM_ADAPTERS_MAIN = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 SHARED_DOMAIN = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain"
 ANDROID_MAIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 DESKTOP_MAIN = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control"
@@ -49,7 +49,7 @@ def call_arguments(text: str, start: int):
 
 class OathCalculationAdmissionGuardTest(unittest.TestCase):
     def setUp(self):
-        self.client = read(CORE_MAIN / "Utilities/HardwareOathClient.kt")
+        self.client = read(JVM_ADAPTERS_MAIN / "Utilities/HardwareOathClient.kt")
         self.policy = read(SHARED_DOMAIN / "OathOperationPolicy.kt")
         self.android = read(ANDROID_MAIN / "Activities/HardwareKeyActivity.kt")
         self.manager = read(DESKTOP_MAIN / "HardwareKeyManager.kt")

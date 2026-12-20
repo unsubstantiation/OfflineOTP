@@ -1,6 +1,6 @@
 rootProject.name = "OfflineOTP"
 include ":app"
-include ":core"
+include ":jvm-adapters"
 include ":desktop"
 include ":desktop-compose"
 include ":ui"

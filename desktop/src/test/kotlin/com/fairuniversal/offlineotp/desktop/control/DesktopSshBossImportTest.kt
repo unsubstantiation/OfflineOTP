@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopSshBossImportTest {
-    private fun fixture() = File("core/src/test/resources/sshboss-portable-v1.backup").readBytes()
+    private fun fixture() = File("jvm-adapters/src/test/resources/sshboss-portable-v1.backup").readBytes()
 
     private fun harness(test: (File, VaultController, DesktopVaultState) -> Unit) {
         val dir = Files.createTempDirectory("compose-sshboss-").toFile()

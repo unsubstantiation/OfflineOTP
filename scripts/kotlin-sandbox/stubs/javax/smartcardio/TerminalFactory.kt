@@ -4,7 +4,7 @@
  * type cannot be resolved from Kotlin even on a full JDK. Production code therefore only uses
  * yubikit's javax-free PcscManager() constructor; this stub keeps the sandbox's PcscManager stand-in
  * (which mirrors the real default constructor) compiling. It is on the desktop gate's classpath
- * only; :core never references smartcardio.
+ * only; :jvm-adapters never references smartcardio.
  */
 package javax.smartcardio
 

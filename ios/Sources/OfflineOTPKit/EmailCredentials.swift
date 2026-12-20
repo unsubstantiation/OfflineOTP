@@ -37,7 +37,7 @@ public enum EmailCredentialError: Error, Equatable {
     case tooLarge
 }
 
-/// Typed, lossless FairEmail account/identity field mirroring `EmailFieldInput.kt` in `:core`.
+/// Typed, lossless FairEmail account/identity field mirroring `EmailFieldInput.kt` in `:jvm-adapters`.
 public struct EmailFieldInput: Equatable, CustomStringConvertible {
     public enum Kind: String, Equatable {
         case text = "TEXT"
@@ -62,7 +62,7 @@ public struct EmailFieldInput: Equatable, CustomStringConvertible {
 
 }
 
-/// Comprehensive multi-identity email editor model mirroring `EmailEditInput.kt` in `:core`.
+/// Comprehensive multi-identity email editor model mirroring `EmailEditInput.kt` in `:jvm-adapters`.
 public struct EmailEditInput: Equatable, CustomStringConvertible {
     public var issuer: String
     public var label: String
@@ -159,7 +159,7 @@ public struct AddedEmailIdentityInput: Equatable, CustomStringConvertible {
 
 }
 
-/// Multi-identity connection & sender settings editor model mirroring `EmailSettingsInput.kt` in `:core`.
+/// Multi-identity connection & sender settings editor model mirroring `EmailSettingsInput.kt` in `:jvm-adapters`.
 public struct EmailSettingsInput: Equatable, CustomStringConvertible {
     public var protocolMode: Int
     public var incoming: EmailConnectionInput

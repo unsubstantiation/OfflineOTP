@@ -21,7 +21,7 @@ object InputPolicy {
     fun noteFromBytes(bytes: ByteArray): String = com.fairuniversal.offlineotp.domain.NoteTextPolicy.decode(bytes)
     const val MAX_PERIOD_SECONDS = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_PERIOD_SECONDS
     // The rule is the shared one: the iPhone's reader is Kotlin in `:ui-foundation` and cannot see
-    // `:core`, so a bound stated only here is a bound one build does not apply.
+    // `:jvm-adapters`, so a bound stated only here is a bound one build does not apply.
     const val MAX_IMAGE_DIMENSION = com.fairuniversal.offlineotp.domain.ImageLimits.MAX_DIMENSION
     const val MAX_IMAGE_PIXELS = com.fairuniversal.offlineotp.domain.ImageLimits.MAX_PIXELS
 

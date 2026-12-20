@@ -42,7 +42,7 @@ class Agp9MigrationTest(unittest.TestCase):
             self.assertNotRegex(text, r'(?m)^\s+(?:common|group|withCompilations)\s*[({]')
             self.assertNotIn('dependsOn commonMain', text)
             self.assertNotIn('.dependsOn jvmHostMain', text)
-            self.assertIn("project(':core')", text)
+            self.assertIn("project(':jvm-adapters')", text)
 
     def test_native_exports_use_project_dependencies_not_project_objects(self):
         text = (ROOT / 'ui-foundation/build.gradle').read_text()

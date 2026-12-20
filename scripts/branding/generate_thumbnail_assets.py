@@ -2,13 +2,13 @@
 """Generate the shared brand-artwork index from the Android thumbnail enum.
 
 The Android app binds each persisted thumbnail name to a vector drawable through the
-`EntryThumbnails` enum in `app/.../Utilities/EntryThumbnail.kt`. Every client (JVM `:core`
+`EntryThumbnails` enum in `app/.../Utilities/EntryThumbnail.kt`. Every client (JVM `:jvm-adapters`
 consumers, `:desktop`, `:ui-foundation` and the Kotlin/Native targets) needs the same
 name -> drawable-file mapping without referencing Android resources, so this script emits a
 single portable table in `:ui-contract` that all of them read:
   - `ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableThumbnailAssets.kt`
 
-There used to be a second, byte-identical table in `:core` for JVM consumers; it was deleted once
+There used to be a second, byte-identical table in `:jvm-adapters` for JVM consumers; it was deleted once
 every consumer moved to the portable one.
 
 Usage:

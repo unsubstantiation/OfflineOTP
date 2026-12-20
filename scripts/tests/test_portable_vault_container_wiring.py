@@ -62,7 +62,7 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
         self.assertNotIn("EncryptedBackup.seal", swift)
 
     def test_all_restore_decoders_recognize_container_before_other_framing(self):
-        kotlin = source("core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EncryptedBackupCodec.kt")
+        kotlin = source("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EncryptedBackupCodec.kt")
         swift = source("ios/Sources/OfflineOTPKit/EncryptedBackup.swift")
         shared = source("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupDocumentOpen.kt")
         self.assertIn("BackupRoute.VAULT_COPY ->", shared)
@@ -80,7 +80,7 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
         selection = policy[policy.index('if (format == "vault-copy")'):]
         self.assertLess(selection.index("if (vault) return route(BackupRoute.VAULT_COPY)"),
                         selection.index("backupHeader(prefix, totalBytes)"))
-        container = source("core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultContainer.kt")
+        container = source("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultContainer.kt")
         self.assertIn("protocol.isVault(data)", container)
         self.assertIn("public static func open(",
                       source("ios/Sources/OfflineOTPKit/VaultContainer.swift"))
@@ -111,7 +111,7 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
         self.assertIn('BackupExportMode.MIGRATE_VAULT_COPY', controller)
 
     def test_automatic_copies_have_separate_mode_without_reinterpreting_export_versions(self):
-        codec = source("core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AutomaticBackupCredentialCodec.kt")
+        codec = source("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AutomaticBackupCredentialCodec.kt")
         self.assertIn('configuration.encode(folder, "", minutes, keep, true)', codec)
         desktop = source("desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopAutomaticBackup.kt")
         self.assertIn('override fun snapshotDocument() = snapshot()', desktop)

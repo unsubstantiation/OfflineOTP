@@ -49,7 +49,7 @@ class SharedUiRendererTest(unittest.TestCase):
             build = read(module + '/build.gradle')
             common = build.split('commonMain.dependencies {', 1)[1].split('}', 1)[0]
             self.assertIn("api project(':" + portable + "')", common)
-            self.assertNotIn("project(':core')", common)
+            self.assertNotIn("project(':jvm-adapters')", common)
             self.assertNotIn("project(':ui-model')", common)
             self.assertIn('jvmHostMain {', build)
             self.assertIn('applyDefaultHierarchyTemplate {', build)

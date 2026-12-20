@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 IOS = ROOT / "ios"
 SOURCES = IOS / "Sources/OfflineOTPKit"
 TESTS = IOS / "Tests/OfflineOTPKitTests"
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 PORTABLE_LIMITS = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt"
 GOLDEN = ROOT / "corpus/golden"
 
@@ -235,7 +235,7 @@ class IosPackageTest(unittest.TestCase):
             "argon2SaltBytes": kotlin_const("Utilities/Constants.kt", "ARGON2_SALT_LENGTH"),
         }
         for name, value in expectations.items():
-            self.assertIn(f"static let {name} = {value}", crypto, f"{name} drifted from :core")
+            self.assertIn(f"static let {name} = {value}", crypto, f"{name} drifted from :jvm-adapters")
         self.assertIn("const val TYPE_ARGON2ID = 2", argon)
         self.assertIn("const val VERSION = 0x13", argon)
         self.assertNotIn("CCKeyDerivationPBKDF", crypto)

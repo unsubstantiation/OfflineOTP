@@ -93,7 +93,7 @@ class DesktopPackagingTest(unittest.TestCase):
         # The script remains useful for local and external CI runs.
         self.assertTrue(os.access(CI_SCRIPT, os.X_OK), "CI script must be executable")
         for gate in (
-            "scripts/kotlin-sandbox/compile-core.sh",
+            "scripts/kotlin-sandbox/compile-jvm-adapters.sh",
             "scripts/kotlin-sandbox/compile-desktop.sh",
             "scripts/run-jvm-tests.sh",
             "python3 -m unittest discover -s scripts/tests -p \"test_*.py\"",

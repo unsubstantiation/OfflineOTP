@@ -1,5 +1,5 @@
 // JVM/Android Compose host adapters. All production rendering lives in :ui-foundation;
-// :ui-model adapts JVM engine values. No :core dependency enters portable commonMain.
+// :ui-model adapts JVM engine values. No :jvm-adapters dependency enters portable commonMain.
 // Keep these adapters separate until their host-specific conversion responsibility disappears.
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: 'com.android.kotlin.multiplatform.library'
@@ -42,7 +42,7 @@ kotlin {
         }
         jvmHostMain {
             dependencies {
-                implementation project(':core')
+                implementation project(':jvm-adapters')
                 // api so hosts can build frames and filters without depending on :ui-model themselves.
                 api project(':ui-model')
 

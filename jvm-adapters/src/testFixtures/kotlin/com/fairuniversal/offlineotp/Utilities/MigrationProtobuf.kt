@@ -4,7 +4,7 @@ import java.io.ByteArrayOutputStream
 
 /**
  * Minimal protobuf writer for the Google Authenticator migration wire format, shared by the
- * :core and :desktop importer tests through this module's test fixtures — both suites build the
+ * :jvm-adapters and :desktop importer tests through this module's test fixtures — both suites build the
  * same bytes for the same importer.
  */
 object MigrationProtobuf {

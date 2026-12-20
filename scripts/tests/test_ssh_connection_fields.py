@@ -15,7 +15,7 @@ APP = ROOT / "app/src/main"
 UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 UI_MODEL = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 
@@ -66,7 +66,7 @@ class CoreSshConnectionTest(unittest.TestCase):
     def test_the_password_is_never_logged(self):
         # A static message may name the concept; a log call may never interpolate the value.
         leak = re.compile(r"\$\{[^}]*(?:[Pp]assword|getSshConnection\()[^}]*\}|\.password\b")
-        for path in list((ROOT / "core/src/main").rglob("*.kt")) + \
+        for path in list((ROOT / "jvm-adapters/src/main").rglob("*.kt")) + \
                 list((ROOT / "app/src/main").rglob("*.kt")) + \
                 list((ROOT / "desktop/src/main").rglob("*.kt")):
             for line in read(path).splitlines():

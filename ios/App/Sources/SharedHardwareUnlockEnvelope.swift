@@ -5,7 +5,7 @@ import OfflineOTPPresentation
 ///
 /// The bytes — magic, bounds, header layout, the HMAC wrapping-key derivation and the
 /// authenticated open — belong to `HardwareUnlockEnvelopeCodec`, the same implementation the
-/// Android and desktop clients run through `:core`. This file converts buffers and projects the
+/// Android and desktop clients run through `:jvm-adapters`. This file converts buffers and projects the
 /// failure vocabulary the host already catches; it holds no format logic and no cryptography.
 enum SharedHardwareUnlockEnvelope {
     /// Public request parameters. The credential ID and PRF salt are not secret.

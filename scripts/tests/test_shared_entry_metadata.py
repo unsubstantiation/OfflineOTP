@@ -15,13 +15,13 @@ class SharedEntryMetadataTest(unittest.TestCase):
         for target in ("iosArm64()", "iosSimulatorArm64()", "android {", "jvm('desktop')"):
             self.assertIn(target, build)
         self.assertNotIn("project(", build)
-        self.assertIn("api project(':shared-domain')", (ROOT / "core/build.gradle").read_text())
+        self.assertIn("api project(':shared-domain')", (ROOT / "jvm-adapters/build.gradle").read_text())
         foundation = (ROOT / "ui-foundation/build.gradle").read_text()
         self.assertIn("export rootProject.dependencies.project(':shared-domain')", foundation)
         self.assertIn("api project(':shared-domain')", foundation)
 
     def test_both_adapters_use_shared_serialization_without_rebuilding_unknown_fields(self):
-        kotlin = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryJson.kt").read_text()
+        kotlin = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryJson.kt").read_text()
         self.assertIn("import com.fairuniversal.offlineotp.domain.EntryMetadata", kotlin)
         self.assertIn("EntryMetadataError.TEXT_TOO_LONG", kotlin)
         self.assertIn("detailsVisible).toJson()", kotlin)
@@ -63,7 +63,7 @@ class SharedEntryMetadataTest(unittest.TestCase):
     def test_sandbox_compiles_the_real_domain_without_platform_stubs(self):
         ui = (ROOT / "scripts/kotlin-sandbox/compile-ui.sh").read_text()
         self.assertIn('-module-name shared-domain "${DOMAIN_SOURCES[@]}" -d "$OUT/domain"', ui)
-        for name in ("compile-core.sh", "compile-desktop.sh", "compile-ui.sh", "run.sh"):
+        for name in ("compile-jvm-adapters.sh", "compile-desktop.sh", "compile-ui.sh", "run.sh"):
             self.assertIn("shared-domain/src/commonMain/kotlin", (ROOT / "scripts/kotlin-sandbox" / name).read_text())
 
 
@@ -76,7 +76,7 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
         self.assertGreaterEqual(len(corpus["invalid"]), 8)
 
     def test_jvm_vault_io_and_aliases_use_the_portable_contract(self):
-        root = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
+        root = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
         codec = (root / "Database/VaultJson.kt").read_text()
         self.assertIn("EntryDocumentCodec().decode(data)", codec)
         self.assertIn("EntryDocumentCodec().roundTrip(document)", codec)
@@ -115,7 +115,7 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
             if path.name == "OathOperationPolicy.kt":
                 continue  # Hardware expiry validation intentionally preserves fractional native time values.
             self.assertNotIn(".toDouble(", path.read_text())
-        entry = (ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt").read_text()
+        entry = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt").read_text()
         self.assertIn("fun detachedCopy(): Entry = Entry(nativeJSON())", entry)
         self.assertIn("raw.getValue(it)", entry)
         swift = (ROOT / "ios/Sources/OfflineOTPKit/Entry.swift").read_text()

@@ -83,7 +83,7 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
         self.assertIn('controller.restoreSurface()', host)
 
     def test_jvm_merge_is_a_native_identity_adapter_over_the_shared_policy(self):
-        merge = source('core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultRestoreMerge.kt')
+        merge = source('jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultRestoreMerge.kt')
         self.assertIn('RestoreMergePolicy().plan(', merge)
         self.assertIn('decision.importedIndices', merge)
         self.assertIn('iterator.remove(); entry.destroy()', merge)

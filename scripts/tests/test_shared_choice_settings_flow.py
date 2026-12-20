@@ -24,7 +24,7 @@ class SharedChoiceSettingsFlowTest(unittest.TestCase):
                          'catch (_: Exception)', 'error = strings.saveFailed', 'fun close()'):
             self.assertIn(required, common)
         self.assertLess(common.index('port.save(kind, kind.values[index])'), common.index('val accepted = live()'))
-        core = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BackupRetention.kt').read_text()
+        core = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BackupRetention.kt').read_text()
         self.assertIn('AutomaticBackupRetention.KEEP_CHOICES', core)
         for retired in ('import android.', 'R.string.', 'import java.'):
             self.assertNotIn(retired, common)

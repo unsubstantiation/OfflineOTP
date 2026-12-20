@@ -1,7 +1,7 @@
 import Foundation
 
 /// Password-encrypted backups, byte-compatible with `EncryptedBackupCodec` and
-/// `EncryptedBackupHeader` in `:core`.
+/// `EncryptedBackupHeader` in `:jvm-adapters`.
 ///
 /// The reader moved to shared Kotlin: `BackupDocumentOpen` (`:shared-domain`) routes,
 /// frames and opens on every host, and `SharedBackupDocumentOpen` is the app's bridge to it.

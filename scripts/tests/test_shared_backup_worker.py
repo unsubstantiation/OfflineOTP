@@ -9,7 +9,7 @@ IOS = ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/doma
 
 class SharedBackupWorkerTest(unittest.TestCase):
     def test_platforms_route_to_common_writer_and_worker_without_swift_crypto(self):
-        core = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EncryptedBackupCodec.kt').read_text()
+        core = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EncryptedBackupCodec.kt').read_text()
         self.assertIn('EncryptedBackupWriter(object : BackupEncryption', core)
         apple = (IOS / 'IosSessionAutomaticBackup.kt').read_text()
         self.assertIn('VaultBackupEncryption(VaultCryptoEngine(AppleVaultCryptoPrimitives()))', apple)

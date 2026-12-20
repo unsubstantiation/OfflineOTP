@@ -6,6 +6,14 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Build: `:core` is now `:jvm-adapters`.** The pure-JVM adapter module was renamed end to end —
+  `settings.gradle`, the module directory, every `project(':core')` consumer (`:app`, `:desktop`,
+  `:desktop-compose`, `:ui`, `:ui-model`), the `kotlin-sandbox` compile gates
+  (`compile-jvm-adapters.sh`, `$OUT/jvm-adapters` output directories), `check_shared_boundaries.py`
+  PROJECT_EDGES, the guard suite (`test_jvm_adapters_boundary.py`) and the docs. The module's role
+  and its exported surface are unchanged; the name now says what it is. Sandbox/Gradle compiles of
+  the renamed module are delegated to CI; the guard suite is green.
+
 - **The encrypted-backup reader moves to shared Kotlin; the kit keeps only its header vocabulary.**
   Restoring a backup meant routing and opening in two places at once: `OfflineOTPKit`'s
   `EncryptedBackup.open/openSelected/openEntries` reimplemented the dispatch Android and desktop

@@ -7,7 +7,7 @@ import com.fairuniversal.offlineotp.View.EntryListPresentation
 
 /**
  * Authoritative JVM/Android state of an unlocked vault: the session key, the [EntryList] and its
- * [EntryListPresentation] (all sort/search/tag filtering stays in `:core`), the session generation,
+ * [EntryListPresentation] (all sort/search/tag filtering stays in `:jvm-adapters`), the session generation,
  * the model revision and every persisting mutation.
  *
  * This is host-neutral engine state, not desktop-only state: it lives in the shared frame module so

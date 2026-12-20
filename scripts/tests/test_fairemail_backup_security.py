@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EmailMaterial.kt"
-TEST = ROOT / "core/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/EmailMaterialTest.kt"
+CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EmailMaterial.kt"
+TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/EmailMaterialTest.kt"
 
 class FairEmailBackupSecurityTest(unittest.TestCase):
     def test_legacy_cbc_exception_is_local_and_read_only(self):
