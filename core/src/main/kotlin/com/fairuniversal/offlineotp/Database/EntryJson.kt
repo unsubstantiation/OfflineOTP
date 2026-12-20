@@ -8,8 +8,8 @@ import org.json.JSONException
 import org.json.JSONObject
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordMaterial
-import com.fairuniversal.offlineotp.Utilities.OtpHashAlgorithm
-import com.fairuniversal.offlineotp.Utilities.OtpKind
+import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
+import com.fairuniversal.offlineotp.domain.EntryRecordKind
 import com.fairuniversal.offlineotp.Utilities.SshConnection
 import com.fairuniversal.offlineotp.Utilities.SshKeyMaterial
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
@@ -95,27 +95,27 @@ object EntryJson {
 
     private fun parsed(json: JSONObject): ValidatedEntry {
         if (!json.has(JSON_SECRET)) reject(EntryJsonError.MISSING_SECRET)
-        val kind = if (json.has(JSON_TYPE)) kind(json) else OtpKind.TOTP
+        val kind = if (json.has(JSON_TYPE)) kind(json) else EntryRecordKind.TOTP
         val limit = entrySecretLimit(kind)
         val seed = decodeBase32Secret(text(json, JSON_SECRET), limit) ?: reject(EntryJsonError.INVALID_SECRET)
         try {
             val label = text(json, JSON_LABEL)
             // Older backups did not store the issuer separately.
             val issuer = if (json.has(JSON_ISSUER)) text(json, JSON_ISSUER) else ""
-            if (kind == OtpKind.SSH_KEY) {
+            if (kind == EntryRecordKind.SSH_KEY) {
                 try { SshKeyMaterial.decode(seed) } catch (_: IllegalArgumentException) {
                     reject(EntryJsonError.INVALID_TEXT)
                 }
                 if (label.isBlank()) reject(EntryJsonError.INVALID_TEXT)
             }
-            if (kind == OtpKind.PASSWORD) {
+            if (kind == EntryRecordKind.PASSWORD) {
                 try { PasswordMaterial.decode(seed) } catch (_: IllegalArgumentException) { reject(EntryJsonError.INVALID_TEXT) }
             }
-            if (kind == OtpKind.EMAIL) {
+            if (kind == EntryRecordKind.EMAIL) {
                 try { EmailMaterial.decode(seed) } catch (_: Exception) { reject(EntryJsonError.INVALID_TEXT) }
             }
-            if ((kind == OtpKind.PASSWORD || kind == OtpKind.PASSWORD_ARCHIVE) && label.isBlank()) reject(EntryJsonError.INVALID_TEXT)
-            if (kind == OtpKind.NOTE) {
+            if ((kind == EntryRecordKind.PASSWORD || kind == EntryRecordKind.PASSWORD_ARCHIVE) && label.isBlank()) reject(EntryJsonError.INVALID_TEXT)
+            if (kind == EntryRecordKind.NOTE) {
                 try { InputPolicy.noteFromBytes(seed) } catch (_: IllegalArgumentException) {
                     reject(EntryJsonError.INVALID_TEXT)
                 }
@@ -125,14 +125,14 @@ object EntryJson {
             // the stored period never drives its timing, so a period field on an mOTP document (never
             // written by serialize(), never produced by the otpauth:// parser) is ignored rather than
             // surfaced as a misleading "custom period" value.
-            val period = if (kind == OtpKind.MOTP) DEFAULT_PERIOD
+            val period = if (kind == EntryRecordKind.MOTP) DEFAULT_PERIOD
                 else if (json.has(JSON_PERIOD)) int(json, JSON_PERIOD) else DEFAULT_PERIOD
-            if (kind == OtpKind.HOTP && !json.has(JSON_COUNTER)) reject(EntryJsonError.MISSING_COUNTER)
+            if (kind == EntryRecordKind.HOTP && !json.has(JSON_COUNTER)) reject(EntryJsonError.MISSING_COUNTER)
             val counter = if (json.has(JSON_COUNTER)) number(json, JSON_COUNTER) else 0L
             val digits = if (json.has(JSON_DIGITS)) int(json, JSON_DIGITS)
-                else if (kind == OtpKind.STEAM) TokenCalculator.STEAM_DEFAULT_DIGITS
+                else if (kind == EntryRecordKind.STEAM) TokenCalculator.STEAM_DEFAULT_DIGITS
                 else TokenCalculator.TOTP_DEFAULT_DIGITS
-            val algorithm = if (json.has(JSON_ALGORITHM)) algorithm(json) else OtpHashAlgorithm.SHA1
+            val algorithm = if (json.has(JSON_ALGORITHM)) algorithm(json) else EntryRecordAlgorithm.SHA1
             val thumbnailName = thumbnailName(json)
             val lastUsed = usage(json, JSON_LAST_USED)
             val usedFrequency = usage(json, JSON_USED_FREQUENCY)
@@ -142,9 +142,9 @@ object EntryJson {
             val detailsVisible = json.opt(JSON_DETAILS_VISIBLE) == true
             // Absent on non-mOTP documents and older mOTP documents; defaults to empty. Also forced
             // empty for every non-mOTP kind, matching the field serialize() only ever writes for mOTP.
-            val pin = if (kind == OtpKind.MOTP && json.has(JSON_PIN)) text(json, JSON_PIN) else ""
+            val pin = if (kind == EntryRecordKind.MOTP && json.has(JSON_PIN)) text(json, JSON_PIN) else ""
             // Only SSH key documents may carry connection metadata; other kinds ignore it entirely.
-            val sshConnection = if (kind == OtpKind.SSH_KEY) sshConnection(json) else null
+            val sshConnection = if (kind == EntryRecordKind.SSH_KEY) sshConnection(json) else null
 
             if (seed.isEmpty() || seed.size > limit) reject(EntryJsonError.INVALID_SECRET)
             try {
@@ -152,7 +152,7 @@ object EntryJson {
             } catch (invalid: IllegalArgumentException) {
                 reject(EntryJsonError.INVALID_PARAMETERS)
             }
-            if (kind == OtpKind.STEAM && digits != TokenCalculator.STEAM_DEFAULT_DIGITS)
+            if (kind == EntryRecordKind.STEAM && digits != TokenCalculator.STEAM_DEFAULT_DIGITS)
                 reject(EntryJsonError.INVALID_PARAMETERS)
             val metadata = EntryMetadata(issuer, label, hiddenLabel, lastUsed, usedFrequency, detailsVisible)
             when (metadata.validationError()) {
@@ -180,8 +180,8 @@ object EntryJson {
     @JvmStatic
     @JvmOverloads
     @Throws(JSONException::class)
-    fun serialize(kind: OtpKind, secret: ByteArray, issuer: String, label: String, digits: Int,
-                  period: Int, counter: Long, algorithm: OtpHashAlgorithm, thumbnailName: String,
+    fun serialize(kind: EntryRecordKind, secret: ByteArray, issuer: String, label: String, digits: Int,
+                  period: Int, counter: Long, algorithm: EntryRecordAlgorithm, thumbnailName: String,
                   lastUsed: Long, usedFrequency: Long, pin: String,
                   hiddenLabel: String = "",
                   detailsVisible: Boolean = false,
@@ -198,16 +198,16 @@ object EntryJson {
         jsonObj.put(JSON_LAST_USED, metadata.get(JSON_LAST_USED))
         jsonObj.put(JSON_USED_FREQUENCY, metadata.get(JSON_USED_FREQUENCY))
 
-        if (kind == OtpKind.TOTP)
+        if (kind == EntryRecordKind.TOTP)
             jsonObj.put(JSON_PERIOD, period)
-        else if (kind == OtpKind.STEAM && period != DEFAULT_PERIOD)
+        else if (kind == EntryRecordKind.STEAM && period != DEFAULT_PERIOD)
             // Only a non-default Steam period is written, so default Steam documents stay byte-identical.
             jsonObj.put(JSON_PERIOD, period)
-        else if (kind == OtpKind.HOTP)
+        else if (kind == EntryRecordKind.HOTP)
             jsonObj.put(JSON_COUNTER, counter)
 
         // Only write a non-empty mOTP PIN so other documents keep their exact field set.
-        if (kind == OtpKind.MOTP && pin.isNotEmpty())
+        if (kind == EntryRecordKind.MOTP && pin.isNotEmpty())
             jsonObj.put(JSON_PIN, pin)
 
         if (hiddenLabel.isNotEmpty()) jsonObj.put(JSON_HIDDEN_LABEL, hiddenLabel)
@@ -216,7 +216,7 @@ object EntryJson {
 
         // Optional SSH connection metadata, written last and only when set: documents without it
         // stay byte-identical to the ones written before these fields existed.
-        if (kind == OtpKind.SSH_KEY && sshConnection != null) {
+        if (kind == EntryRecordKind.SSH_KEY && sshConnection != null) {
             if (sshConnection.host.isNotEmpty()) jsonObj.put(JSON_SSH_HOST, sshConnection.host)
             if (sshConnection.port != 0) jsonObj.put(JSON_SSH_PORT, sshConnection.port)
             if (sshConnection.username.isNotEmpty()) jsonObj.put(JSON_SSH_USERNAME, sshConnection.username)
@@ -274,24 +274,24 @@ object EntryJson {
         return value.toInt()
     }
 
-    private fun kind(json: JSONObject): OtpKind {
+    private fun kind(json: JSONObject): EntryRecordKind {
         return when (val name = text(json, JSON_TYPE)) {
-            "TOTP" -> OtpKind.TOTP
-            "HOTP" -> OtpKind.HOTP
-            "MOTP" -> OtpKind.MOTP
-            "STEAM" -> OtpKind.STEAM
-            "NOTE" -> OtpKind.NOTE
-            "SSH_KEY" -> OtpKind.SSH_KEY
-            "PASSWORD" -> OtpKind.PASSWORD
-            "PASSWORD_ARCHIVE" -> OtpKind.PASSWORD_ARCHIVE
-            "EMAIL" -> OtpKind.EMAIL
+            "TOTP" -> EntryRecordKind.TOTP
+            "HOTP" -> EntryRecordKind.HOTP
+            "MOTP" -> EntryRecordKind.MOTP
+            "STEAM" -> EntryRecordKind.STEAM
+            "NOTE" -> EntryRecordKind.NOTE
+            "SSH_KEY" -> EntryRecordKind.SSH_KEY
+            "PASSWORD" -> EntryRecordKind.PASSWORD
+            "PASSWORD_ARCHIVE" -> EntryRecordKind.PASSWORD_ARCHIVE
+            "EMAIL" -> EntryRecordKind.EMAIL
             else -> reject(EntryJsonError.UNSUPPORTED_TYPE)
         }
     }
 
-    private fun algorithm(json: JSONObject): OtpHashAlgorithm {
+    private fun algorithm(json: JSONObject): EntryRecordAlgorithm {
         val name = text(json, JSON_ALGORITHM)
-        return OtpHashAlgorithm.entries.firstOrNull { it.name == name } ?: reject(EntryJsonError.INVALID_ALGORITHM)
+        return EntryRecordAlgorithm.entries.firstOrNull { it.name == name } ?: reject(EntryJsonError.INVALID_ALGORITHM)
     }
 
     /**

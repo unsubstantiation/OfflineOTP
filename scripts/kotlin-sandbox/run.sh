@@ -168,7 +168,6 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/Utilities/PreferencesExport.kt"
     "$KOTLIN_CORE/Utilities/PreferenceTokens.kt"
     "$KOTLIN_CORE/Utilities/BackupFileNames.kt"
-    "$KOTLIN_CORE/Utilities/Blake2b.kt"
     "$KOTLIN_CORE/Utilities/BoundedInputReader.kt"
     "$KOTLIN_CORE/Utilities/BrowserPasswordCsv.kt"
     "$KOTLIN_CORE/Utilities/PasswordMaterial.kt"

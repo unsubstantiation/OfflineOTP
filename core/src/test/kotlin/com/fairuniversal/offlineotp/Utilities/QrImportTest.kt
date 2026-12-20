@@ -10,6 +10,7 @@ package com.fairuniversal.offlineotp.Utilities
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.fairuniversal.offlineotp.domain.EntryRecordKind
 
 class QrImportTest {
 
@@ -34,7 +35,7 @@ class QrImportTest {
         val outcome = QrImport.classify(uri)
         assertTrue(outcome is QrImport.Outcome.Otp)
         val otp = (outcome as QrImport.Outcome.Otp).result.value
-        assertEquals(OtpKind.TOTP, otp.kind)
+        assertEquals(EntryRecordKind.TOTP, otp.kind)
         assertEquals("Example", otp.issuer)
         assertEquals("alice", otp.label)
     }

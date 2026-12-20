@@ -40,9 +40,9 @@ class CoreSshConnectionTest(unittest.TestCase):
         for key in ("ssh_host", "ssh_port", "ssh_username", "ssh_password"):
             self.assertIn(key, json_source)
         # Only SSH key documents carry them, on both the read and the write path.
-        self.assertIn("val sshConnection = if (kind == OtpKind.SSH_KEY) sshConnection(json) else null",
+        self.assertIn("val sshConnection = if (kind == EntryRecordKind.SSH_KEY) sshConnection(json) else null",
                       json_source)
-        self.assertIn("if (kind == OtpKind.SSH_KEY && sshConnection != null)", json_source)
+        self.assertIn("if (kind == EntryRecordKind.SSH_KEY && sshConnection != null)", json_source)
         # A port outside the range is rejected rather than silently replaced by the default.
         self.assertIn("hasPort", json_source)
         # Nothing is written for an entry without connection details, so legacy bytes are stable.

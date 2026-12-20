@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class WindowsDesktopRegressionTest(unittest.TestCase):
     def test_golden_resources_are_never_checkout_normalized(self):
-        golden = ROOT / 'desktop/src/test/resources/golden'
+        golden = ROOT / 'corpus/golden'
         for path in golden.iterdir():
             if path.is_file():
                 result = subprocess.run(

@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertArrayEquals
 import org.junit.Test
+import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
 
 class SharedOtpEngineTest {
     private class Crypto : OtpCrypto {

@@ -57,7 +57,7 @@ invalid = [dict(name='missing-secret', document='[{"label":"missing"}]'),
            dict(name='trailing-document', document=compact([base]) + '[]')]
 result = dict(description='Independent synthetic framed payloads for all nine entry kinds. Regenerate with scripts/fixtures/generate-entry-documents.py.',
               valid=valid, invalid=invalid)
-destination = ROOT / 'desktop/src/test/resources/golden/portable-entry-documents.json'
+destination = ROOT / 'corpus/golden/portable-entry-documents.json'
 encoded = json.dumps(result, ensure_ascii=False, indent=2) + '\n'
 if '--check' in sys.argv:
     if destination.read_text() != encoded:

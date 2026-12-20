@@ -62,7 +62,7 @@ public enum OtpParseError: String, Error, Equatable {
 /// Transitional parsed-value DTO. No native URI parser or serializer.
 public struct OtpUri: Equatable {
     public init(kind: EntryKind, secret: [UInt8], period: Int, digits: Int, counter: Int64,
-                issuer: String, label: String, algorithm: OtpHashAlgorithm) {
+                issuer: String, label: String, algorithm: EntryRecordAlgorithm) {
         self.kind = kind; self.secret = secret; self.period = period; self.digits = digits
         self.counter = counter; self.issuer = issuer; self.label = label; self.algorithm = algorithm
     }
@@ -75,7 +75,7 @@ public struct OtpUri: Equatable {
     public let counter: Int64
     public let issuer: String
     public let label: String
-    public let algorithm: OtpHashAlgorithm
+    public let algorithm: EntryRecordAlgorithm
 
 }
 

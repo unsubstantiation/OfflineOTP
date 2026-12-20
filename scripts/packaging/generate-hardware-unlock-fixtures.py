@@ -26,5 +26,5 @@ def generate():
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
-    target = root / "desktop/src/test/resources/golden/hardware-unlock-envelope.json"
+    target = root / "corpus/golden/hardware-unlock-envelope.json"
     target.write_text(json.dumps(generate(), indent=2) + "\n", encoding="utf-8")

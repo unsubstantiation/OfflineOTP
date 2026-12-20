@@ -29,6 +29,8 @@ import org.junit.Test
 import com.fairuniversal.offlineotp.Database.Entry
 import java.util.Base64
 import java.util.Random
+import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
+import com.fairuniversal.offlineotp.domain.EntryRecordKind
 
 class GoogleAuthenticatorMigrationTest {
     // An independent export fixture; the keys are deliberately public test values, not real accounts.
@@ -64,7 +66,7 @@ class GoogleAuthenticatorMigrationTest {
                     accounts.map { it.issuer })
                 assertArrayEquals(byteArrayOf(72, 101, 108, 108, 111, 33, 0xde.toByte(), 0xad.toByte(),
                     0xbe.toByte(), 0xef.toByte()), accounts[0].copySecret())
-                assertTrue(accounts.all { it.kind == OtpKind.TOTP && it.algorithm == OtpHashAlgorithm.SHA1 && it.digits == 6 })
+                assertTrue(accounts.all { it.kind == EntryRecordKind.TOTP && it.algorithm == EntryRecordAlgorithm.SHA1 && it.digits == 6 })
             } finally { accounts.forEach { it.close() } }
         }
     }
@@ -94,8 +96,8 @@ class GoogleAuthenticatorMigrationTest {
                 assertEquals(0L, second.getCounter())
                 assertEquals("755224", TokenCalculator.HOTP(second.getSecret()!!, second.getCounter(), 6,
                     TokenCalculator.HashAlgorithm.SHA1))
-                assertEquals(OtpHashAlgorithm.SHA256, values[2].algorithm)
-                assertEquals(OtpHashAlgorithm.SHA512, values[3].algorithm)
+                assertEquals(EntryRecordAlgorithm.SHA256, values[2].algorithm)
+                assertEquals(EntryRecordAlgorithm.SHA512, values[3].algorithm)
             } finally {
                 first.destroy()
                 second.destroy()
@@ -117,8 +119,8 @@ class GoogleAuthenticatorMigrationTest {
             success("otpauth-migration://offline/?data=$data").use { payload ->
                 val values = payload.takeAccounts()
                 try {
-                    assertEquals(OtpKind.TOTP, values[0].kind)
-                    assertEquals(OtpHashAlgorithm.SHA1, values[0].algorithm)
+                    assertEquals(EntryRecordKind.TOTP, values[0].kind)
+                    assertEquals(EntryRecordAlgorithm.SHA1, values[0].algorithm)
                     assertEquals(6, values[0].digits)
                     assertEquals("alice", values[0].label)
                 } finally { values.forEach { it.close() } }
@@ -135,8 +137,8 @@ class GoogleAuthenticatorMigrationTest {
             assertEquals(0, payload.batchIndex)
             val accounts = payload.takeAccounts()
             try {
-                assertEquals(OtpKind.TOTP, accounts[0].kind)
-                assertEquals(OtpHashAlgorithm.SHA1, accounts[0].algorithm)
+                assertEquals(EntryRecordKind.TOTP, accounts[0].kind)
+                assertEquals(EntryRecordAlgorithm.SHA1, accounts[0].algorithm)
                 assertEquals(6, accounts[0].digits)
                 assertEquals("only-name", accounts[0].label)
             } finally { accounts.forEach { it.close() } }
@@ -295,8 +297,8 @@ class GoogleAuthenticatorMigrationTest {
         }
     }
 
-    private fun otp(label: String): ValidatedOtp = ValidatedOtp.create(OtpKind.TOTP, byteArrayOf(1, 2, 3),
-        30, 6, 0, "Example", label, OtpHashAlgorithm.SHA1)
+    private fun otp(label: String): ValidatedOtp = ValidatedOtp.create(EntryRecordKind.TOTP, byteArrayOf(1, 2, 3),
+        30, 6, 0, "Example", label, EntryRecordAlgorithm.SHA1)
 
     private fun account(secret: ByteArray, name: String, issuer: String = "", algorithm: Int = 0,
                         digits: Int = 0, type: Int = 0, counter: Long = 0): ByteArray =

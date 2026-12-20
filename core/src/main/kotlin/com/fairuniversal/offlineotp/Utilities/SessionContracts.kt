@@ -1,10 +1,10 @@
 package com.fairuniversal.offlineotp.Utilities
 
 import javax.crypto.SecretKey
+import com.fairuniversal.offlineotp.domain.SessionFailure
+import com.fairuniversal.offlineotp.domain.SessionLockReason
+import com.fairuniversal.offlineotp.domain.SessionRejection
 
-typealias SessionLockReason = com.fairuniversal.offlineotp.domain.SessionLockReason
-typealias SessionFailure = com.fairuniversal.offlineotp.domain.SessionFailure
-typealias SessionRejection = com.fairuniversal.offlineotp.domain.SessionRejection
 
 /** Diagnostic state only: never a key, credential, Parcelable or saved-state payload. */
 sealed class SessionState(val generation: Long) {

@@ -72,7 +72,7 @@ android {
     }
     // Instrumentation and desktop tests consume the very same pinned interop vectors.
     sourceSets {
-        androidTest.resources.srcDir '../desktop/src/test/resources'
+        androidTest.resources.srcDir '../corpus'
     }
     flavorDimensions += 'market'
     productFlavors {

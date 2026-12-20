@@ -1,13 +1,13 @@
 package com.fairuniversal.offlineotp.View
 
+import com.fairuniversal.offlineotp.domain.SshCopyField
+
 /**
  * JVM vocabulary for Android's native SSH field picker. The chooser rules — which values an entry
  * offers, in what order, and which stored material each choice carries — live in
  * `com.fairuniversal.offlineotp.domain.SshCopyPolicy`, the same owner the desktop copy menu and the
  * common copy surface use; this facade only keeps the Android call sites' imports stable.
  */
-typealias SshCopyField = com.fairuniversal.offlineotp.domain.SshCopyField
-
 object SshCopyPolicy {
     /** Offerable choices for stored material; presence is the shared policy's non-empty rule. */
     @JvmStatic

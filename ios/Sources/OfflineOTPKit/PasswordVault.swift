@@ -127,7 +127,7 @@ public final class PasswordVault {
     public func create(password: String, entries: [Entry]) throws {
         storageLock.lock(); defer { storageLock.unlock() }
         let document: String
-        do { document = try documents.encode(entries) } catch { throw VaultWriteError.invalidInput }
+        do { document = try documents.encode(entries) } catch { throw PersistenceWriteFailure.invalidInput }
         try persistence.create(password: password, document: document, vault: vaultFile, backup: backupFile, settings: settings)
     }
 
@@ -156,7 +156,7 @@ public final class PasswordVault {
     public func save(key: [UInt8], entries: [Entry]) throws {
         storageLock.lock(); defer { storageLock.unlock() }
         let document: String
-        do { document = try documents.encode(entries) } catch { throw VaultWriteError.invalidInput }
+        do { document = try documents.encode(entries) } catch { throw PersistenceWriteFailure.invalidInput }
         try persistence.save(document: document, key: key, vault: vaultFile, backup: backupFile)
     }
 
@@ -206,7 +206,7 @@ public enum VaultOpenError: Error, Equatable {
     case corrupt
 }
 
-public enum VaultWriteError: Error, Equatable {
+public enum PersistenceWriteFailure: Error, Equatable {
     case alreadyExists
     case invalidInput
     case ioFailure

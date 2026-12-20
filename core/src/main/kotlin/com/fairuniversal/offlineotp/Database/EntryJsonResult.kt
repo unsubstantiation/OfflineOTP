@@ -2,8 +2,8 @@ package com.fairuniversal.offlineotp.Database
 
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordMaterial
-import com.fairuniversal.offlineotp.Utilities.OtpHashAlgorithm
-import com.fairuniversal.offlineotp.Utilities.OtpKind
+import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
+import com.fairuniversal.offlineotp.domain.EntryRecordKind
 import com.fairuniversal.offlineotp.Utilities.SshConnection
 import com.fairuniversal.offlineotp.Utilities.SshKeyMaterial
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
@@ -36,7 +36,7 @@ sealed class EntryJsonResult {
  * Stored documents encode all seeds (including mOTP) as Base32.
  */
 class ValidatedEntry private constructor(
-    val kind: OtpKind,
+    val kind: EntryRecordKind,
     secret: ByteArray,
     val period: Int,
     val digits: Int,
@@ -44,7 +44,7 @@ class ValidatedEntry private constructor(
     val issuer: String,
     val label: String,
     val hiddenLabel: String,
-    val algorithm: OtpHashAlgorithm,
+    val algorithm: EntryRecordAlgorithm,
     val thumbnailName: String?,
     val lastUsed: Long,
     val usedFrequency: Long,
@@ -67,20 +67,20 @@ class ValidatedEntry private constructor(
         try {
             // Validate owned snapshots, not mutable caller storage after copying it.
             InputPolicy.tokenParameters(period, digits, counter)
-            if (kind == OtpKind.SSH_KEY) {
+            if (kind == EntryRecordKind.SSH_KEY) {
                 SshKeyMaterial.decode(seed)
                 require(label.isNotBlank())
             } else {
                 require(sshConnection == null)
             }
-            if (kind == OtpKind.PASSWORD) PasswordMaterial.decode(seed)
-            if (kind == OtpKind.EMAIL) EmailMaterial.decode(seed)
-            if (kind == OtpKind.PASSWORD || kind == OtpKind.PASSWORD_ARCHIVE) require(label.isNotBlank())
-            if (kind == OtpKind.NOTE) {
+            if (kind == EntryRecordKind.PASSWORD) PasswordMaterial.decode(seed)
+            if (kind == EntryRecordKind.EMAIL) EmailMaterial.decode(seed)
+            if (kind == EntryRecordKind.PASSWORD || kind == EntryRecordKind.PASSWORD_ARCHIVE) require(label.isNotBlank())
+            if (kind == EntryRecordKind.NOTE) {
                 InputPolicy.noteFromBytes(seed)
                 require(label.isNotBlank())
             }
-            require(kind != OtpKind.STEAM || digits == 5)
+            require(kind != EntryRecordKind.STEAM || digits == 5)
             InputPolicy.text(issuer, InputPolicy.MAX_TEXT_CHARS)
             InputPolicy.text(label, InputPolicy.MAX_TEXT_CHARS)
             InputPolicy.text(hiddenLabel, InputPolicy.MAX_TEXT_CHARS)
@@ -109,8 +109,8 @@ class ValidatedEntry private constructor(
         // Only the document boundary needs this builder; the constructor rechecks invariants too.
         @JvmSynthetic
         internal fun create(
-            kind: OtpKind, secret: ByteArray, period: Int, digits: Int, counter: Long,
-            issuer: String, label: String, hiddenLabel: String, algorithm: OtpHashAlgorithm, thumbnailName: String?,
+            kind: EntryRecordKind, secret: ByteArray, period: Int, digits: Int, counter: Long,
+            issuer: String, label: String, hiddenLabel: String, algorithm: EntryRecordAlgorithm, thumbnailName: String?,
             lastUsed: Long, usedFrequency: Long, pin: String, detailsVisible: Boolean,
             sshConnection: SshConnection.Details?
         ): ValidatedEntry = ValidatedEntry(kind, secret, period, digits, counter, issuer, label, hiddenLabel,
@@ -119,9 +119,9 @@ class ValidatedEntry private constructor(
 }
 
 /** Maximum decoded payload admitted at both the JSON and owned-entry boundaries. */
-internal fun entrySecretLimit(kind: OtpKind): Int = when (kind) {
-    OtpKind.SSH_KEY -> SshKeyMaterial.MAX_ENCODED_BYTES
-    OtpKind.PASSWORD, OtpKind.PASSWORD_ARCHIVE -> PasswordMaterial.MAX_BYTES
-    OtpKind.EMAIL -> EmailMaterial.MAX_BYTES
+internal fun entrySecretLimit(kind: EntryRecordKind): Int = when (kind) {
+    EntryRecordKind.SSH_KEY -> SshKeyMaterial.MAX_ENCODED_BYTES
+    EntryRecordKind.PASSWORD, EntryRecordKind.PASSWORD_ARCHIVE -> PasswordMaterial.MAX_BYTES
+    EntryRecordKind.EMAIL -> EmailMaterial.MAX_BYTES
     else -> InputPolicy.MAX_SECRET_BYTES
 }

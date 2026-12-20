@@ -71,7 +71,7 @@ struct SharedVaultCrypto: VaultCryptoProvider {
             let result = engine.sealContainer(plaintext: buffers[0], key: buffers[1], header: buffers[2])
             defer { result.destroy() }
             if let output = result.bytes() { return Data(take(output)) }
-            if result.failure == .input { throw VaultWriteError.invalidInput }
+            if result.failure == .input { throw PersistenceWriteFailure.invalidInput }
             throw VaultCryptoError.authenticationFailed
         }
     }

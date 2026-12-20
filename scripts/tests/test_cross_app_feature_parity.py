@@ -40,7 +40,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         for path in [ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/storage/EntryExtensionContractTest.kt",
                      ROOT / "shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain/EntryModelCorpusTest.kt"]:
             self.assertIn("entry-extension-fields.json", path.read_text())
-        self.assertTrue((ROOT / "desktop/src/test/resources/golden/entry-extension-fields.json").is_file())
+        self.assertTrue((ROOT / "corpus/golden/entry-extension-fields.json").is_file())
         self.assertIn("preserveExtensionFieldsFrom(existing)", (DESKTOP / "control/EntryEditor.kt").read_text())
         self.assertIn("EntryDraftCodec().preservingMetadata(", (IOS_APP / "SharedEntryDraftAdapter.swift").read_text())
         self.assertIn("SharedEntryMutationAdapter.replacing(entries[index], with: entry)", (IOS_APP / "VaultStore.swift").read_text())

@@ -14,17 +14,17 @@ import org.junit.Test
 import org.json.JSONArray
 import org.json.JSONObject
 
-import com.fairuniversal.offlineotp.Utilities.OtpHashAlgorithm
-import com.fairuniversal.offlineotp.Utilities.OtpKind
+import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
+import com.fairuniversal.offlineotp.domain.EntryRecordKind
 
 class EntryJsonTest {
     @Test fun payloadLimitsMatchSharedCredentialFramingForEveryKind() {
         val codec = com.fairuniversal.offlineotp.domain.CredentialMaterialCodec
-        for (kind in OtpKind.values()) {
+        for (kind in EntryRecordKind.values()) {
             val expected = when (kind) {
-                OtpKind.SSH_KEY -> codec.MAX_SSH_ENCODED_BYTES
-                OtpKind.PASSWORD, OtpKind.PASSWORD_ARCHIVE -> codec.MAX_PASSWORD_BYTES
-                OtpKind.EMAIL -> codec.MAX_EMAIL_BYTES
+                EntryRecordKind.SSH_KEY -> codec.MAX_SSH_ENCODED_BYTES
+                EntryRecordKind.PASSWORD, EntryRecordKind.PASSWORD_ARCHIVE -> codec.MAX_PASSWORD_BYTES
+                EntryRecordKind.EMAIL -> codec.MAX_EMAIL_BYTES
                 else -> com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_SECRET_BYTES
             }
             assertEquals(expected, entrySecretLimit(kind))
@@ -80,12 +80,12 @@ class EntryJsonTest {
     @Test
     fun parsesAMinimalDocument() {
         success(minimalDocument()) { value ->
-            assertEquals(OtpKind.TOTP, value.kind)
+            assertEquals(EntryRecordKind.TOTP, value.kind)
             assertEquals("alice", value.label)
             assertEquals("Example", value.issuer)
             assertEquals(30, value.period)
             assertEquals(6, value.digits)
-            assertEquals(OtpHashAlgorithm.SHA1, value.algorithm)
+            assertEquals(EntryRecordAlgorithm.SHA1, value.algorithm)
             assertEquals("Default", value.thumbnailName)
             assertEquals(10, value.copySecret().size)
             assertEquals("", value.pin)
@@ -95,11 +95,11 @@ class EntryJsonTest {
     @Test
     fun olderDocumentsDefaultTheMissingFields() {
         success(JSONObject("""{"secret":"JBSWY3DPEHPK3PXP","label":"alice"}""")) { value ->
-            assertEquals(OtpKind.TOTP, value.kind)
+            assertEquals(EntryRecordKind.TOTP, value.kind)
             assertEquals("", value.issuer)
             assertEquals(30, value.period)
             assertEquals(6, value.digits)
-            assertEquals(OtpHashAlgorithm.SHA1, value.algorithm)
+            assertEquals(EntryRecordAlgorithm.SHA1, value.algorithm)
             assertEquals(null, value.thumbnailName)
         }
         success(JSONObject("""{"secret":"JBSWY3DPEHPK3PXP","label":"alice","type":"STEAM"}""")) { value ->
@@ -191,8 +191,8 @@ class EntryJsonTest {
         val secret = ByteArray(10) { it.toByte() }
         val encoded = String(org.apache.commons.codec.binary.Base32().encode(secret))
         val json = EntryJson.serialize(
-            kind = OtpKind.TOTP, secret = secret, issuer = "Example",
-            label = "alice", digits = 6, period = 30, counter = 0, algorithm = OtpHashAlgorithm.SHA1,
+            kind = EntryRecordKind.TOTP, secret = secret, issuer = "Example",
+            label = "alice", digits = 6, period = 30, counter = 0, algorithm = EntryRecordAlgorithm.SHA1,
             thumbnailName = "Default", lastUsed = 5, usedFrequency = 7, pin = "")
         // org.json:json (the real host implementation) stores keys in a HashMap, so a JVM test
         // cannot assert Android JSONObject's insertion-order rendering. Check the canonical
@@ -217,22 +217,22 @@ class EntryJsonTest {
 
     @Test
     fun serializeOmitsOptionalFieldsForNonDefaultKinds() {
-        val hotp = EntryJson.serialize(OtpKind.HOTP, ByteArray(10), "i", "l", 6, 30, 42,
-            OtpHashAlgorithm.SHA1, "Default", 0, 0, "")
+        val hotp = EntryJson.serialize(EntryRecordKind.HOTP, ByteArray(10), "i", "l", 6, 30, 42,
+            EntryRecordAlgorithm.SHA1, "Default", 0, 0, "")
         assertTrue(hotp.has("counter"))
         assertFalse(hotp.has("period"))
         assertFalse(hotp.has("pin"))
 
-        val steamDefault = EntryJson.serialize(OtpKind.STEAM, ByteArray(10), "i", "l", 5, 30, 0,
-            OtpHashAlgorithm.SHA1, "Default", 0, 0, "")
+        val steamDefault = EntryJson.serialize(EntryRecordKind.STEAM, ByteArray(10), "i", "l", 5, 30, 0,
+            EntryRecordAlgorithm.SHA1, "Default", 0, 0, "")
         assertFalse(steamDefault.has("period"))
 
-        val steamCustom = EntryJson.serialize(OtpKind.STEAM, ByteArray(10), "i", "l", 5, 60, 0,
-            OtpHashAlgorithm.SHA1, "Default", 0, 0, "")
+        val steamCustom = EntryJson.serialize(EntryRecordKind.STEAM, ByteArray(10), "i", "l", 5, 60, 0,
+            EntryRecordAlgorithm.SHA1, "Default", 0, 0, "")
         assertEquals(60, steamCustom.getInt("period"))
 
-        val motp = EntryJson.serialize(OtpKind.MOTP, ByteArray(10), "i", "l", 6, 30, 0,
-            OtpHashAlgorithm.SHA1, "Default", 0, 0, "1234")
+        val motp = EntryJson.serialize(EntryRecordKind.MOTP, ByteArray(10), "i", "l", 6, 30, 0,
+            EntryRecordAlgorithm.SHA1, "Default", 0, 0, "1234")
         assertEquals("1234", motp.getString("pin"))
         assertFalse(motp.has("period"))
         assertFalse(motp.has("counter"))

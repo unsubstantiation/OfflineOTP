@@ -38,6 +38,7 @@ import java.util.Calendar
 import java.util.GregorianCalendar
 import javax.crypto.SecretKey
 import javax.security.auth.x500.X500Principal
+import com.fairuniversal.offlineotp.domain.SessionLockReason
 
 /** Manages the Android KeyStore RSA key pair that wraps the AES vault key in KeyStore mode. */
 object KeyStoreHelper {

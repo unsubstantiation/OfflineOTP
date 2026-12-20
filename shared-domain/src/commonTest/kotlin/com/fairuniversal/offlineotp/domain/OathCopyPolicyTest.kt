@@ -4,7 +4,7 @@ import kotlin.test.*
 
 class OathCopyPolicyTest {
     private val policy = OathCopyPolicy()
-    // Contract vectors from desktop/src/test/resources/golden/hardware-oath-copy.json.
+    // Contract vectors from corpus/golden/hardware-oath-copy.json.
     @Test fun namingAndParameterContract() {
         assertEquals("Issuer:alice", policy.names("TOTP", 6, 30L, 0L, "Issuer", "alice")?.identifier, "default")
         assertEquals("60/Issuer:alice", policy.names("TOTP", 6, 60L, 0L, "Issuer", "alice")?.identifier, "nondefault period")

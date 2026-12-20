@@ -1,6 +1,6 @@
 /*
  * Deterministic generator for the desktop golden interop fixtures under
- * desktop/src/test/resources/golden/. It is intentionally plain Kotlin (no JUnit, no Gradle) so
+ * corpus/golden/. It is intentionally plain Kotlin (no JUnit, no Gradle) so
  * scripts/packaging/generate-golden-fixtures.sh can compile it against the sandbox-built :core
  * output and the Kotlin stdlib. All salts, nonces and iteration counts are fixed vectors (see
  * golden/README.md); the only randomness in the real codecs is replaced here so regenerated

@@ -5,4 +5,4 @@ gradlew.bat text eol=lf
 *.aes binary
 
 # Golden resources are byte-pinned interchange vectors, not checkout-normalized text.
-desktop/src/test/resources/golden/** -text
+corpus/golden/** -text

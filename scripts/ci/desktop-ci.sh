@@ -21,6 +21,13 @@ scripts/kotlin-sandbox/compile-core.sh
 scripts/kotlin-sandbox/compile-desktop.sh
 scripts/kotlin-sandbox/compile-ui.sh
 scripts/run-jvm-tests.sh
+
+# Cross-platform corpus: the regenerated interchange vectors must match the checked-in set.
+# Byte compare only; --write is a deliberate human action, never a gate.
+python3 scripts/fixtures/generate-corpus-manifest.py --check
+python3 scripts/fixtures/generate-vault-protocol.py --check
+python3 scripts/fixtures/generate-entry-documents.py --check
+scripts/packaging/generate-golden-fixtures.sh
 python3 scripts/check_shared_boundaries.py
 python3 -m unittest discover -s scripts/tests -p "test_*.py"
 python3 scripts/check_build_inputs.py

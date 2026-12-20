@@ -97,6 +97,10 @@ class DesktopPackagingTest(unittest.TestCase):
             "scripts/kotlin-sandbox/compile-desktop.sh",
             "scripts/run-jvm-tests.sh",
             "python3 -m unittest discover -s scripts/tests -p \"test_*.py\"",
+            "python3 scripts/fixtures/generate-corpus-manifest.py --check",
+            "python3 scripts/fixtures/generate-vault-protocol.py --check",
+            "python3 scripts/fixtures/generate-entry-documents.py --check",
+            "scripts/packaging/generate-golden-fixtures.sh",
         ):
             self.assertIn(gate, self.ci)
         self.assertIn(":desktop-compose:distZip", self.ci)

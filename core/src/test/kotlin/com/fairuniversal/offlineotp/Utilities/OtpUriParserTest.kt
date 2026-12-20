@@ -8,6 +8,8 @@ package com.fairuniversal.offlineotp.Utilities
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
+import com.fairuniversal.offlineotp.domain.EntryRecordKind
 
 class OtpUriParserTest {
     private fun parse(input: String?): OtpParseResult = OtpUriParser.parse(input)
@@ -27,19 +29,19 @@ class OtpUriParserTest {
     @Test
     fun parsesATotpUriWithDefaults() {
         success("otpauth://totp/ACME%20Co:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=ACME%20Co") { value ->
-            assertEquals(OtpKind.TOTP, value.kind)
+            assertEquals(EntryRecordKind.TOTP, value.kind)
             assertEquals("alice@example.com", value.label)
             assertEquals("ACME Co", value.issuer)
             assertEquals(30, value.period)
             assertEquals(6, value.digits)
-            assertEquals(OtpHashAlgorithm.SHA1, value.algorithm)
+            assertEquals(EntryRecordAlgorithm.SHA1, value.algorithm)
         }
     }
 
     @Test
     fun acceptsTheLegacyCcpQrCodeReportedInIssue892() {
         success("otpauth://totp/CCP:123456?secret=3KJPWL4V4MSKDPD6") { value ->
-            assertEquals(OtpKind.TOTP, value.kind)
+            assertEquals(EntryRecordKind.TOTP, value.kind)
             assertEquals("CCP:123456", value.label)
             assertEquals("", value.issuer)
             assertEquals(30, value.period)
@@ -53,14 +55,14 @@ class OtpUriParserTest {
             + "&issuer=Example") { value ->
             assertEquals(60, value.period)
             assertEquals(8, value.digits)
-            assertEquals(OtpHashAlgorithm.SHA256, value.algorithm)
+            assertEquals(EntryRecordAlgorithm.SHA256, value.algorithm)
         }
     }
 
     @Test
     fun parsesHotpWithCounter() {
         success("otpauth://hotp/alice?secret=JBSWY3DPEHPK3PXP&counter=42&issuer=Example") { value ->
-            assertEquals(OtpKind.HOTP, value.kind)
+            assertEquals(EntryRecordKind.HOTP, value.kind)
             assertEquals(42L, value.counter)
             assertEquals(30, value.period)  // the stored period is 30 for counter-based kinds
         }
@@ -69,7 +71,7 @@ class OtpUriParserTest {
     @Test
     fun parsesSteamWithFiveDigits() {
         success("otpauth://steam/alice?secret=JBSWY3DPEHPK3PXP") { value ->
-            assertEquals(OtpKind.STEAM, value.kind)
+            assertEquals(EntryRecordKind.STEAM, value.kind)
             assertEquals(5, value.digits)
         }
         success("otpauth://steam/alice?secret=JBSWY3DPEHPK3PXP&period=60") { value ->
@@ -81,7 +83,7 @@ class OtpUriParserTest {
     fun parsesMotpWithHexSecret() {
         // The mOTP seed is stored as the ASCII hex text, not decoded nibbles.
         success("otpauth://motp/alice?secret=0001020304050607&issuer=Example") { value ->
-            assertEquals(OtpKind.MOTP, value.kind)
+            assertEquals(EntryRecordKind.MOTP, value.kind)
             assertEquals(16, value.copySecret().size)
         }
     }

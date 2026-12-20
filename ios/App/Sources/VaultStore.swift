@@ -422,7 +422,7 @@ public final class VaultStore: ObservableObject {
             let unlocked = try vault.open(password: password)
             guard adoptUnlocked(unlocked, expected: expected) else { return }
             hasVault = true
-        } catch VaultWriteError.alreadyExists {
+        } catch PersistenceWriteFailure.alreadyExists {
             hasVault = true
             message = VaultSentences.shared.controllerStrings().vaultAlreadyExists
         } catch {
@@ -895,7 +895,7 @@ public final class VaultStore: ObservableObject {
         } catch VaultOpenError.authenticationFailed {
             message = "The current password is incorrect."
             return false
-        } catch let error as VaultWriteError where error == .ioFailure || error == .recoveryRequired {
+        } catch let error as PersistenceWriteFailure where error == .ioFailure || error == .recoveryRequired {
             // Promotion can have succeeded even if acknowledgment/settings publication failed.
             // Never retain old-key write authority or claim the password stayed unchanged.
             lock()
@@ -993,7 +993,7 @@ public final class VaultStore: ObservableObject {
                 permitted: self.isUnlocked && !self.key.isEmpty)
         }, persist: {
             do { try self.vault.save(key: self.key, entries: proposed); return .saved }
-            catch VaultWriteError.recoveryRequired { return .recoveryRequired }
+            catch PersistenceWriteFailure.recoveryRequired { return .recoveryRequired }
             catch { return .failed }
         })
         let result = EntryCommitExecutor().execute(admission: admission, port: port)
@@ -1278,7 +1278,7 @@ public final class VaultStore: ObservableObject {
             let saved = commit(plan.entries)
             guard pending.flow.complete(port: authority, success: saved), saved else { return nil }
             return plan
-        } catch VaultWriteError.invalidInput {
+        } catch PersistenceWriteFailure.invalidInput {
             message = "The backup would grow this vault past \(PortableInputLimits.shared.maxEntries) entries."
             return nil
         } catch {
@@ -1663,7 +1663,7 @@ public final class VaultStore: ObservableObject {
             guard commit(plan.entries) else { _ = workflow.installed(ticket: ticket, success: false); return nil }
             _ = workflow.installed(ticket: ticket, success: true)
             return plan
-        } catch VaultWriteError.invalidInput {
+        } catch PersistenceWriteFailure.invalidInput {
             message = "The backup would grow this vault past \(PortableInputLimits.shared.maxEntries) entries."
             return nil
         } catch SharedRestoreMergeAdapter.MergeError.duplicateEntries {

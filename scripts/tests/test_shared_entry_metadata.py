@@ -36,7 +36,7 @@ class SharedEntryMetadataTest(unittest.TestCase):
         self.assertIn('result["last_used"] = EntryNumber(old.metadata.lastUsed.toString())', common)
 
     def test_cross_build_corpus_includes_large_numbers_unicode_duplicates_and_extensions(self):
-        fixture = ROOT / "desktop/src/test/resources/golden/portable-entry-metadata.json"
+        fixture = ROOT / "corpus/golden/portable-entry-metadata.json"
         rows = json.loads(fixture.read_text())["cases"]
         self.assertEqual(2, len(rows))
         first, second = [json.loads(row["document"])[0] for row in rows]
@@ -54,7 +54,7 @@ class SharedEntryMetadataTest(unittest.TestCase):
 
     def test_simulator_adapter_test_uses_a_bundled_corpus_not_host_filesystem_access(self):
         project = (ROOT / "ios/project.yml").read_text().split("  OfflineOTPAppTests:", 1)[1]
-        self.assertIn("../desktop/src/test/resources/golden/portable-entry-metadata.json", project)
+        self.assertIn("../corpus/golden/portable-entry-metadata.json", project)
         self.assertIn("buildPhase: resources", project)
         test = (ROOT / "ios/App/Tests/SharedEntryMetadataAdapterTests.swift").read_text()
         self.assertIn('Bundle(for: Self.self).url(forResource: "portable-entry-metadata"', test)
@@ -70,7 +70,7 @@ class SharedEntryMetadataTest(unittest.TestCase):
 class SharedEntryDocumentWiringTest(unittest.TestCase):
     def test_all_kind_corpus_is_reproducible_and_complete(self):
         subprocess.run([sys.executable, str(ROOT / "scripts/fixtures/generate-entry-documents.py"), "--check"], check=True)
-        corpus = json.loads((ROOT / "desktop/src/test/resources/golden/portable-entry-documents.json").read_text())
+        corpus = json.loads((ROOT / "corpus/golden/portable-entry-documents.json").read_text())
         self.assertEqual({"TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY", "PASSWORD", "PASSWORD_ARCHIVE", "EMAIL"},
                          {row["kind"] for row in corpus["valid"]})
         self.assertGreaterEqual(len(corpus["invalid"]), 8)
@@ -83,8 +83,8 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
         self.assertIn("record.materialJson()", codec)
         self.assertIn("entry.setPortableExtensions(record.extensionFieldsJson())", codec)
         enums = (root / "Utilities/OtpParseResult.kt").read_text()
-        self.assertIn("typealias OtpKind = com.fairuniversal.offlineotp.domain.EntryRecordKind", enums)
-        self.assertIn("typealias OtpHashAlgorithm = com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm", enums)
+        self.assertNotIn("typealias EntryRecordKind =", enums, 'the aliases are deleted; call sites use the common values')
+        self.assertNotIn("typealias EntryRecordAlgorithm =", enums)
 
     def test_production_apple_vault_and_all_app_documents_use_the_shared_adapter(self):
         source = ROOT / "ios/App/Sources"
@@ -124,7 +124,7 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
 
     def test_new_kind_corpus_is_bundled_for_actual_apple_adapter_tests(self):
         project = (ROOT / "ios/project.yml").read_text().split("  OfflineOTPAppTests:", 1)[1]
-        self.assertIn("../desktop/src/test/resources/golden/portable-entry-documents.json", project)
+        self.assertIn("../corpus/golden/portable-entry-documents.json", project)
         tests = (ROOT / "ios/App/Tests/SharedEntryDocumentAdapterTests.swift").read_text()
         self.assertIn('Bundle(for: Self.self).url(forResource: "portable-entry-documents"', tests)
         self.assertIn("store.restore(encrypted:", tests)

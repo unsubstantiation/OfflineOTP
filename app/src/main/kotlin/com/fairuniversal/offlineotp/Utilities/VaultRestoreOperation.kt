@@ -9,6 +9,7 @@ import com.fairuniversal.offlineotp.Tasks.UiBasedBackgroundTask
 import java.util.ArrayList
 import java.util.function.BooleanSupplier
 import javax.crypto.SecretKey
+import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
 
 /**
  * Synchronous restore use case. Owns all decoded/loaded entries until it destroys them; no secret
@@ -55,7 +56,7 @@ class VaultRestoreOperation(context: Context) {
                 if (!replace) {
                     val read = persistence.load(key!!)
                     if (read is VaultReadResult.Unavailable) {
-                        return if (read.error == VaultReadError.RECOVERY_REQUIRED)
+                        return if (read.error == PersistenceReadFailure.RECOVERY_REQUIRED)
                             Result.RECOVERY_REQUIRED else Result.VAULT_UNAVAILABLE
                     }
                     val loaded = (read as VaultReadResult.Loaded).takeEntries()

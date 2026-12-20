@@ -5,12 +5,12 @@
 # (no Gradle, no network); run compile-core.sh/compile-desktop.sh first.
 #
 # Output lands in a temporary directory and is compared byte-for-byte against the checked-in
-# fixtures under desktop/src/test/resources/golden, so a drift in any codec fails here before the
+# fixtures under corpus/golden, so a drift in any codec fails here before the
 # fixtures are ever replaced. Pass --write to replace the checked-in fixtures instead.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-golden="$root/desktop/src/test/resources/golden"
+golden="$root/corpus/golden"
 core_out="$root/reports/kotlin-sandbox/desktop/core"
 generator="$root/scripts/packaging/GoldenFixturesGenerator.kt"
 

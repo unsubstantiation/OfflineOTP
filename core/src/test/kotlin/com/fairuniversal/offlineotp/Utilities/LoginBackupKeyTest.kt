@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.security.GeneralSecurityException
 import javax.crypto.spec.SecretKeySpec
+import com.fairuniversal.offlineotp.domain.SessionLockReason
 
 class LoginBackupKeyTest {
     private val password = "correct horse battery staple"

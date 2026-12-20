@@ -99,10 +99,10 @@ class IosAppTest(unittest.TestCase):
         self.assertEqual([], sorted(on_disk - listed), "a test file is in no target")
         self.assertEqual([], sorted(listed - on_disk - {
             "App/Tests",
-            "../desktop/src/test/resources/golden/portable-entry-metadata.json",
-            "../desktop/src/test/resources/golden/portable-entry-documents.json",
-            "../desktop/src/test/resources/golden/portable-vault-protocol.json",
-            "../desktop/src/test/resources/golden/vault-container.json",
+            "../corpus/golden/portable-entry-metadata.json",
+            "../corpus/golden/portable-entry-documents.json",
+            "../corpus/golden/portable-vault-protocol.json",
+            "../corpus/golden/vault-container.json",
         }), "the target names a file that is not there")
         for path in listed:
             self.assertTrue((IOS / path).exists(), path)
@@ -390,13 +390,13 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn("HardwareUnlockEnvelope.open", app_sources()["HardwareOathReader.swift"])
         # The independent golden vectors are read by the shared implementation's own test and by
         # the app test that drives the bridge; a fixture nobody reads would prove nothing.
-        self.assertTrue((ROOT / "desktop/src/test/resources/golden/hardware-unlock-envelope.json").is_file())
+        self.assertTrue((ROOT / "corpus/golden/hardware-unlock-envelope.json").is_file())
         shared = (ROOT / "shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain"
                          "/HardwareUnlockEnvelopeCodecTest.kt").read_text()
         self.assertIn("hardware-unlock-envelope.json", shared)
         tests = (IOS / "Tests/OfflineOTPKitTests").glob("*Tests.swift")
         self.assertTrue(any("hardware-unlock-envelope.json" in path.read_text() for path in tests))
-        self.assertTrue((ROOT / "desktop/src/test/resources/golden/automatic-backup-options.json").is_file())
+        self.assertTrue((ROOT / "corpus/golden/automatic-backup-options.json").is_file())
         common = (ROOT / "shared-domain/src/commonTest").rglob("*.kt")
         self.assertTrue(any("automatic-backup-options.json" in path.read_text() for path in common))
 

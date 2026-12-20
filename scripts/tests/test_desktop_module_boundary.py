@@ -243,13 +243,13 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         # Double-click and the row context menu both reach the same action.
 
     def test_golden_interop_fixtures_are_wired_into_the_gate(self):
-        resources = ROOT / "desktop/src/test/resources/golden"
+        resources = ROOT / "corpus/golden"
         for name in ("secrets.dat", "vault.properties", "otp_accounts.json.aes",
                      "expected-vault.json", "README.md"):
             self.assertTrue((resources / name).is_file(), f"missing golden fixture: {name}")
         # The no-Gradle gate must mirror Gradle's test-resources classpath.
         gate = (SANDBOX / "compile-desktop.sh").read_text(encoding="utf-8")
-        self.assertIn("desktop/src/test/resources", gate)
+        self.assertIn("$ROOT/corpus", gate)
 
 
 if __name__ == "__main__":

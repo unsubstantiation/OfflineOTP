@@ -77,6 +77,7 @@ import com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultOperationStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 import javax.crypto.SecretKey
+import com.fairuniversal.offlineotp.domain.SshCopyField
 
 /** Android vault operations and session/search ownership, independent of the list renderer. */
 class AndroidVaultController(

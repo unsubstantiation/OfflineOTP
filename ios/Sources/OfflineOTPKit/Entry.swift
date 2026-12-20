@@ -71,7 +71,7 @@ public struct Entry: Equatable, Hashable, CustomStringConvertible {
         self.model = model; self.fields = fields; self.credentialProjection = credentialProjection
     }
     public var kind: EntryKind? { EntryKind(rawValue: model.kindName) }
-    public var algorithm: OtpHashAlgorithm { OtpHashAlgorithm(rawValue: model.algorithmName)! }
+    public var algorithm: EntryRecordAlgorithm { EntryRecordAlgorithm(rawValue: model.algorithmName)! }
     public var secretBase32: String? { model.encodedPayload }
     public var secretBytes: [UInt8]? { model.payloadBytes() }
     public var digits: Int { model.digits }

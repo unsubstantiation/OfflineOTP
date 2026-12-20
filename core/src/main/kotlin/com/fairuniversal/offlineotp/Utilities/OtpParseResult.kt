@@ -1,5 +1,8 @@
 package com.fairuniversal.offlineotp.Utilities
 
+import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
+import com.fairuniversal.offlineotp.domain.EntryRecordKind
+
 
 /** No input strings, seeds, or provider exception messages in error values. */
 enum class OtpParseError {
@@ -8,8 +11,6 @@ enum class OtpParseError {
     INVALID_PARAMETERS, INVALID_ALGORITHM, TEXT_TOO_LONG
 }
 
-typealias OtpKind = com.fairuniversal.offlineotp.domain.EntryRecordKind
-typealias OtpHashAlgorithm = com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
 
 /** Closed result of parsing an `otpauth://` URI. */
 sealed class OtpParseResult {
@@ -25,14 +26,14 @@ sealed class OtpParseResult {
  * Consumers copy the seed into their own model, then close this value best-effort.
  */
 class ValidatedOtp private constructor(
-    val kind: OtpKind,
+    val kind: EntryRecordKind,
     secret: ByteArray,
     val period: Int,
     val digits: Int,
     val counter: Long,
     val issuer: String,
     val label: String,
-    val algorithm: OtpHashAlgorithm
+    val algorithm: EntryRecordAlgorithm
 ) : AutoCloseable {
     private val seed: ByteArray = secret.also {
         require(it.isNotEmpty() && it.size <= InputPolicy.MAX_SECRET_BYTES)
@@ -42,14 +43,14 @@ class ValidatedOtp private constructor(
     init {
         try {
             // A standalone note is never an otpauth URI or a validated OTP.
-            require(kind in listOf(OtpKind.TOTP, OtpKind.HOTP, OtpKind.MOTP, OtpKind.STEAM))
+            require(kind in listOf(EntryRecordKind.TOTP, EntryRecordKind.HOTP, EntryRecordKind.MOTP, EntryRecordKind.STEAM))
             // Validate owned snapshots, not mutable caller storage after copying it.
-            require(kind != OtpKind.MOTP || (seed.size % 2 == 0 && seed.all {
+            require(kind != EntryRecordKind.MOTP || (seed.size % 2 == 0 && seed.all {
                 val c = it.toInt()
                 c in 48..57 || c in 65..70 || c in 97..102
             }))
             InputPolicy.tokenParameters(period, digits, counter)
-            require(kind != OtpKind.STEAM || digits == 5)
+            require(kind != EntryRecordKind.STEAM || digits == 5)
             InputPolicy.text(issuer, InputPolicy.MAX_TEXT_CHARS)
             InputPolicy.text(label, InputPolicy.MAX_TEXT_CHARS)
         } catch (invalid: IllegalArgumentException) {
@@ -77,8 +78,8 @@ class ValidatedOtp private constructor(
         // @JvmSynthetic: it is part of the Kotlin-only core API, not the Java-visible surface.
         @JvmSynthetic
         fun create(
-            kind: OtpKind, secret: ByteArray, period: Int, digits: Int, counter: Long,
-            issuer: String, label: String, algorithm: OtpHashAlgorithm
+            kind: EntryRecordKind, secret: ByteArray, period: Int, digits: Int, counter: Long,
+            issuer: String, label: String, algorithm: EntryRecordAlgorithm
         ): ValidatedOtp = ValidatedOtp(kind, secret, period, digits, counter, issuer, label, algorithm)
     }
 }

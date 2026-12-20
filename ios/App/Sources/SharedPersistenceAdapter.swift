@@ -75,7 +75,7 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
         let result = try using([key]) { engine.snapshot(key: $0[0], vault: PersistenceStoreBridge(vault)) }
         defer { result.destroy() }
         if let failure = result.failure {
-            if failure == .corrupt { throw VaultWriteError.invalidInput }
+            if failure == .corrupt { throw PersistenceWriteFailure.invalidInput }
             throw readError(failure)
         }
         guard let bytes = result.bytes() else { throw VaultOpenError.corrupt }
@@ -93,10 +93,10 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
         }
         if let failure = result.failure {
             switch failure {
-            case .alreadyExists: throw VaultWriteError.alreadyExists
-            case .invalidInput: throw VaultWriteError.invalidInput
-            case .recoveryRequired: throw VaultWriteError.recoveryRequired
-            default: throw VaultWriteError.ioFailure
+            case .alreadyExists: throw PersistenceWriteFailure.alreadyExists
+            case .invalidInput: throw PersistenceWriteFailure.invalidInput
+            case .recoveryRequired: throw PersistenceWriteFailure.recoveryRequired
+            default: throw PersistenceWriteFailure.ioFailure
             }
         }
     }
@@ -120,7 +120,7 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
             integers: integers, publication: CredentialPublicationBridge(settings)))
     }
     private func using<T>(_ arrays: [[UInt8]], _ block: ([KotlinByteArray]) throws -> T) throws -> T {
-        guard arrays.allSatisfy({ $0.count <= 16 * 1024 * 1024 }) else { throw VaultWriteError.invalidInput }
+        guard arrays.allSatisfy({ $0.count <= 16 * 1024 * 1024 }) else { throw PersistenceWriteFailure.invalidInput }
         let buffers = arrays.map { input in
             let bytes = KotlinByteArray(size: Int32(input.count))
             for (index, value) in input.enumerated() { bytes.set(index: Int32(index), value: Int8(bitPattern: value)) }
@@ -134,9 +134,9 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
             engine.save(document: document, key: $0[0], vault: PersistenceStoreBridge(vault), backup: PersistenceStoreBridge(backup))
         }
         guard result.saved else {
-            if engine.recoveryRequired { throw VaultWriteError.recoveryRequired }
-            if result.failure == .invalidInput { throw VaultWriteError.invalidInput }
-            throw VaultWriteError.ioFailure
+            if engine.recoveryRequired { throw PersistenceWriteFailure.recoveryRequired }
+            if result.failure == .invalidInput { throw PersistenceWriteFailure.invalidInput }
+            throw PersistenceWriteFailure.ioFailure
         }
     }
     func canInitialize(vault: AtomicByteStore, backup: AtomicByteStore) -> Bool {
@@ -151,9 +151,9 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
                 publication: publication.map { SettingsPublicationBridge($0) })
         }
         guard result.saved else {
-            if engine.recoveryRequired { throw VaultWriteError.recoveryRequired }
-            if result.failure == .alreadyExists { throw VaultWriteError.alreadyExists }
-            throw VaultWriteError.ioFailure
+            if engine.recoveryRequired { throw PersistenceWriteFailure.recoveryRequired }
+            if result.failure == .alreadyExists { throw PersistenceWriteFailure.alreadyExists }
+            throw PersistenceWriteFailure.ioFailure
         }
     }
     func backup(vault: AtomicByteStore, backup: AtomicByteStore, key: [UInt8]) -> Bool {

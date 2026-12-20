@@ -15,6 +15,8 @@ import com.fairuniversal.offlineotp.Database.Entry
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.ArrayList
+import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
+import com.fairuniversal.offlineotp.domain.PersistenceWriteFailure
 
 class PasswordVaultTest {
 
@@ -87,19 +89,19 @@ class PasswordVaultTest {
         assertEquals(VaultWriteResult.Saved, vault.create(password))
 
         val second = vault.create(password)
-        assertEquals(VaultWriteError.ALREADY_EXISTS, (second as VaultWriteResult.Rejected).error)
+        assertEquals(PersistenceWriteFailure.ALREADY_EXISTS, (second as VaultWriteResult.Rejected).error)
     }
 
     @Test
     fun openAMissingVaultReportsMissing() {
         val (_, _, vault) = newHarness()
-        assertEquals(VaultReadError.MISSING, (vault.open(password) as PasswordVault.Open.Failed).error)
+        assertEquals(PersistenceReadFailure.MISSING, (vault.open(password) as PasswordVault.Open.Failed).error)
     }
 
     @Test
     fun commonOpenPreservesMissingPrecedenceAndMapsStorageFailures() {
         val (_, _, missing) = newHarness()
-        assertEquals(VaultReadError.MISSING, (missing.open("") as PasswordVault.Open.Failed).error)
+        assertEquals(PersistenceReadFailure.MISSING, (missing.open("") as PasswordVault.Open.Failed).error)
         val broken = object : AtomicByteStore {
             override fun exists(): Boolean = throw IOException("private path")
             override fun read(): ByteArray = error("unreachable")
@@ -107,9 +109,9 @@ class PasswordVaultTest {
             override fun delete() = error("unreachable")
         }
         val vault = PasswordVault(broken, InMemoryByteStore(), InMemorySettings())
-        assertEquals(VaultReadError.IO_FAILURE, (vault.open(password) as PasswordVault.Open.Failed).error)
+        assertEquals(PersistenceReadFailure.IO_FAILURE, (vault.open(password) as PasswordVault.Open.Failed).error)
         val key = javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES")
-        assertEquals(VaultReadError.IO_FAILURE, (vault.openWithKey(key) as PasswordVault.Open.Failed).error)
+        assertEquals(PersistenceReadFailure.IO_FAILURE, (vault.openWithKey(key) as PasswordVault.Open.Failed).error)
     }
 
     @Test
@@ -118,7 +120,7 @@ class PasswordVaultTest {
         vault.create(password)
 
         val wrong = vault.open("${password}-wrong")
-        assertEquals(VaultReadError.AUTHENTICATION_FAILED,
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED,
             (wrong as PasswordVault.Open.Failed).error)
 
         // New containers carry their own recovery metadata: copying ONLY the vault works.
@@ -171,7 +173,7 @@ class PasswordVaultTest {
         val key = (vault.open(password) as PasswordVault.Open.Unlocked).key
 
         val result = vault.save(key, null)
-        assertEquals(VaultWriteError.INVALID_INPUT, (result as VaultWriteResult.Rejected).error)
+        assertEquals(PersistenceWriteFailure.INVALID_INPUT, (result as VaultWriteResult.Rejected).error)
     }
 
     @Test
@@ -183,7 +185,7 @@ class PasswordVaultTest {
         damaged[damaged.lastIndex] = (damaged[damaged.lastIndex].toInt() xor 1).toByte()
         vaultFile.bytes = damaged
 
-        assertEquals(VaultReadError.AUTHENTICATION_FAILED,
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED,
             (vault.open(password) as PasswordVault.Open.Failed).error)
     }
 
@@ -197,7 +199,7 @@ class PasswordVaultTest {
         vaultFile.bytes = CryptoPrimitives.encrypt(
             unlocked.key, "not-a-vault-array".toByteArray(StandardCharsets.UTF_8))
 
-        assertEquals(VaultReadError.CORRUPT,
+        assertEquals(PersistenceReadFailure.CORRUPT,
             (vault.open(password) as PasswordVault.Open.Failed).error)
     }
 
@@ -287,7 +289,7 @@ class PasswordVaultTest {
 
         val vault = PasswordVault(vaultFile, backupFile, settings)
         val wrongCurrent = vault.changePassword("wrong-password", "new-strong-password")
-        assertEquals(VaultWriteError.AUTHENTICATION_FAILED,
+        assertEquals(PersistenceWriteFailure.AUTHENTICATION_FAILED,
             (wrongCurrent as PasswordVault.ReKey.Failed).error)
         assertTrue(vault.open(password) is PasswordVault.Open.Unlocked)
 
@@ -298,7 +300,7 @@ class PasswordVaultTest {
         assertEquals(32, reKeyed.key.encoded.size)
         assertEquals(Constants.KDF_ARGON2ID, settings.strings[VaultSettingsKeys.AUTH_KDF])
 
-        assertEquals(VaultReadError.AUTHENTICATION_FAILED,
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED,
             (vault.open(password) as PasswordVault.Open.Failed).error)
         val reopened = vault.open(nextPassword) as PasswordVault.Open.Unlocked
         assertEquals(2, reopened.entries.size)
@@ -327,15 +329,15 @@ class PasswordVaultTest {
         val prior = file.bytes!!.copyOf()
         assertTrue(vault.migrateToContainer("wrong") is VaultWriteResult.Rejected)
         var permissionChecks = 0
-        assertEquals(VaultWriteError.CANCELED, (vault.migrateToContainer(password) { ++permissionChecks < 2 } as VaultWriteResult.Rejected).error)
+        assertEquals(PersistenceWriteFailure.CANCELED, (vault.migrateToContainer(password) { ++permissionChecks < 2 } as VaultWriteResult.Rejected).error)
         assertTrue(prior.contentEquals(file.bytes!!)); assertTrue(backup.bytes == null)
         permissionChecks = 0
-        assertEquals(VaultWriteError.CANCELED, (vault.migrateToContainer(password) { ++permissionChecks < 3 } as VaultWriteResult.Rejected).error)
+        assertEquals(PersistenceWriteFailure.CANCELED, (vault.migrateToContainer(password) { ++permissionChecks < 3 } as VaultWriteResult.Rejected).error)
         assertTrue(prior.contentEquals(file.bytes!!)); assertTrue(prior.contentEquals(backup.bytes!!))
         backup.bytes = null
         assertTrue(prior.contentEquals(file.bytes!!)); assertTrue(backup.bytes == null)
         backup.failWrites = true
-        assertEquals(VaultWriteError.BACKUP_FAILED, (vault.migrateToContainer(password) as VaultWriteResult.Rejected).error)
+        assertEquals(PersistenceWriteFailure.BACKUP_FAILED, (vault.migrateToContainer(password) as VaultWriteResult.Rejected).error)
         assertTrue(prior.contentEquals(file.bytes!!))
         assertTrue(vault.recoveryRequired)
         val promotionAttempt = PasswordVault(file, backup, settings)
@@ -416,7 +418,7 @@ class PasswordVaultTest {
         file.afterWrite = { file.bytes = byteArrayOf(1, 2, 3) }
         val vault = PasswordVault(file, InMemoryByteStore(), settings)
         val result = vault.create(password) as VaultWriteResult.Rejected
-        assertEquals(VaultWriteError.IO_FAILURE, result.error)
+        assertEquals(PersistenceWriteFailure.IO_FAILURE, result.error)
         assertTrue(settings.strings.isEmpty())
         assertTrue(settings.ints.isEmpty())
         assertTrue(file.exists()) // Uncertain output is preserved, not silently deleted.
@@ -429,7 +431,7 @@ class PasswordVaultTest {
         val prior = file.read(); val strings = HashMap(settings.strings); val ints = HashMap(settings.ints)
         file.afterWrite = { file.bytes = byteArrayOf(1, 2, 3) }
         val result = vault.changePassword(password, "replacement-password") as PasswordVault.ReKey.Failed
-        assertEquals(VaultWriteError.IO_FAILURE, result.error)
+        assertEquals(PersistenceWriteFailure.IO_FAILURE, result.error)
         assertTrue(prior.contentEquals(backup.read()))
         assertEquals(strings, settings.strings)
         assertEquals(ints, settings.ints)
@@ -484,14 +486,14 @@ class PasswordVaultTest {
         val prior = file.read()
         assertTrue(prior.contentEquals(vault.snapshot(opened.key)))
         assertTrue(vault.openWithKey(opened.key) is PasswordVault.Open.Unlocked)
-        assertEquals(VaultReadError.AUTHENTICATION_FAILED, (vault.open("wrong") as PasswordVault.Open.Failed).error)
-        assertEquals(VaultReadError.MISSING,
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, (vault.open("wrong") as PasswordVault.Open.Failed).error)
+        assertEquals(PersistenceReadFailure.MISSING,
             (PasswordVault(InMemoryByteStore(), backup, inaccessible).open(password) as PasswordVault.Open.Failed).error)
         file.bytes = CryptoPrimitives.encrypt(opened.key, "[]".toByteArray())
-        assertEquals(VaultReadError.IO_FAILURE, (vault.open(password) as PasswordVault.Open.Failed).error)
+        assertEquals(PersistenceReadFailure.IO_FAILURE, (vault.open(password) as PasswordVault.Open.Failed).error)
         assertTrue(vault.openWithKey(opened.key) is PasswordVault.Open.Unlocked)
         file.bytes = CryptoPrimitives.encrypt(opened.key, "not JSON".toByteArray())
-        assertEquals(VaultReadError.CORRUPT, (vault.openWithKey(opened.key) as PasswordVault.Open.Failed).error)
+        assertEquals(PersistenceReadFailure.CORRUPT, (vault.openWithKey(opened.key) as PasswordVault.Open.Failed).error)
         assertTrue(backup.bytes == null)
     }
 

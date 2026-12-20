@@ -22,7 +22,7 @@ struct SharedInterchangeAdapter: InterchangeAdapter {
             counter: value.counter, issuer: value.issuer, label: value.label, algorithm: value.algorithm, now: now)
     }
     private static func record(kind: EntryKind, secret: [UInt8], period: Int, digits: Int, counter: Int64,
-        issuer: String, label: String, algorithm: OtpHashAlgorithm, now: Int64) throws -> Entry {
+        issuer: String, label: String, algorithm: EntryRecordAlgorithm, now: Int64) throws -> Entry {
         let bytes = KotlinByteArray(size: Int32(secret.count))
         for (index, byte) in secret.enumerated() { bytes.set(index: Int32(index), value: Int8(bitPattern: byte)) }
         defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
@@ -49,7 +49,7 @@ struct SharedInterchangeAdapter: InterchangeAdapter {
     }
     private func adopt(_ value: PortableOtp) throws -> OtpUri {
         guard let kind = EntryKind(rawValue: value.kind.name),
-              let algorithm = OtpHashAlgorithm(rawValue: value.algorithm.name) else { throw OtpParseError.invalidParameters }
+              let algorithm = EntryRecordAlgorithm(rawValue: value.algorithm.name) else { throw OtpParseError.invalidParameters }
         let seed = value.secretBytesSnapshot(); defer { clear(seed) }
         return OtpUri(kind: kind, secret: array(seed), period: Int(value.period), digits: Int(value.digits),
                       counter: value.counter, issuer: value.issuer, label: value.label, algorithm: algorithm)

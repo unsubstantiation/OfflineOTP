@@ -1,8 +1,10 @@
 package com.fairuniversal.offlineotp.Utilities
 
 import com.fairuniversal.offlineotp.Database.Entry
+import com.fairuniversal.offlineotp.domain.PersistenceCommitState
+import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
+import com.fairuniversal.offlineotp.domain.PersistenceWriteFailure
 
-typealias VaultReadError = com.fairuniversal.offlineotp.domain.PersistenceReadFailure
 
 /** A successful empty vault is Loaded(empty), never an error-shaped empty list. */
 sealed class VaultReadResult {
@@ -20,10 +22,9 @@ sealed class VaultReadResult {
         }
         override fun toString(): String = "VaultReadResult.Loaded(redacted)"
     }
-    data class Unavailable(val error: VaultReadError) : VaultReadResult()
+    data class Unavailable(val error: PersistenceReadFailure) : VaultReadResult()
 }
 
-typealias VaultWriteError = com.fairuniversal.offlineotp.domain.PersistenceWriteFailure
 enum class VaultCommitDecision { COMMITTED, CANCELED, UNKNOWN;
     fun portable(): com.fairuniversal.offlineotp.domain.PersistenceCommit =
         com.fairuniversal.offlineotp.domain.PersistenceCommit.valueOf(name)
@@ -31,11 +32,10 @@ enum class VaultCommitDecision { COMMITTED, CANCELED, UNKNOWN;
         @JvmStatic fun fromCommit(success: Boolean): VaultCommitDecision = if (success) COMMITTED else UNKNOWN
     }
 }
-typealias VaultCommitState = com.fairuniversal.offlineotp.domain.PersistenceCommitState
 
 /** A staged migration is not a boolean: metadata may be committed even if promotion failed. */
 sealed class VaultWriteResult {
     object Saved : VaultWriteResult()
-    data class Rejected(val error: VaultWriteError) : VaultWriteResult()
-    data class RecoveryRequired(val commitState: VaultCommitState) : VaultWriteResult()
+    data class Rejected(val error: PersistenceWriteFailure) : VaultWriteResult()
+    data class RecoveryRequired(val commitState: PersistenceCommitState) : VaultWriteResult()
 }

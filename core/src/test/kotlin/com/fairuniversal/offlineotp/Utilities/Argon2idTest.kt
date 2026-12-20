@@ -3,6 +3,7 @@ package com.fairuniversal.offlineotp.Utilities
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.fairuniversal.offlineotp.domain.Blake2b
 
 class Argon2idTest {
 

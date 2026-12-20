@@ -16,7 +16,8 @@ DESKTOP_MAIN="$ROOT/desktop/src/main/kotlin"
 UI_MODEL_MAIN="$ROOT/ui-model/src/jvmHostMain/kotlin"
 DESKTOP_TEST="$ROOT/desktop/src/test/kotlin"
 # Gradle puts both main and test resources on the test classpath; mirror that here.
-DESKTOP_RESOURCES="$ROOT/desktop/src/main/resources:$ROOT/desktop/src/test/resources"
+# The cross-platform corpus lives at the repository root; classpath path stays /golden/... .
+DESKTOP_RESOURCES="$ROOT/desktop/src/main/resources:$ROOT/corpus"
 OUT="${KOTLIN_DESKTOP_OUT:-$ROOT/reports/kotlin-sandbox/desktop}"
 
 KOTLINC="${KOTLINC:-$(command -v kotlinc-jvm || command -v kotlinc || true)}"

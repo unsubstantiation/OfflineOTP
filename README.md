@@ -158,6 +158,11 @@ This does not change vault or interchange format versions.
 
 ## Contributing
 
+The shared codebase restoration plan of record — what the shared modules and the three clients
+are being merged into, and the order in which the remaining work lands — lives in
+[`docs/shared-codebase-restoration.md`](docs/shared-codebase-restoration.md). Read it before
+restructuring `:shared-domain`, `:core`, `:ui*`, the corpora or the host platforms.
+
 Report reproducible issues through the [issue tracker](https://github.com/unsubstantiation/OfflineOTP/issues).
 Include platform/OS, artifact or commit, steps and redacted logs. Never include vaults,
 passwords, recovery material or secret-bearing QR codes. Store screenshots are not in

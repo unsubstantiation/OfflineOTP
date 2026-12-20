@@ -10,6 +10,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import javax.crypto.spec.SecretKeySpec
+import com.fairuniversal.offlineotp.domain.SessionFailure
+import com.fairuniversal.offlineotp.domain.SessionLockReason
+import com.fairuniversal.offlineotp.domain.SessionRejection
 
 class PortableSessionAuthorityTest {
     @Test fun unlockRekeyAndEveryLockReasonRevokeEarlierAuthority() {

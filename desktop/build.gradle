@@ -73,3 +73,11 @@ tasks.register('packageDesktop') { dependsOn ':desktop-compose:packageDesktop' }
 tasks.withType(Test).configureEach {
     workingDir rootProject.layout.projectDirectory.asFile
 }
+
+// The cross-platform golden corpus lives at the repository root (corpus/golden) so every host
+// and the shared modules read the same fixtures; the classpath path stays /golden/... .
+sourceSets {
+    test {
+        resources.srcDir rootProject.file('corpus')
+    }
+}

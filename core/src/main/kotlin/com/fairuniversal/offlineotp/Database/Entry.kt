@@ -31,8 +31,8 @@ import com.fairuniversal.offlineotp.domain.OtpTiming
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordMaterial
 import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
-import com.fairuniversal.offlineotp.Utilities.OtpHashAlgorithm
-import com.fairuniversal.offlineotp.Utilities.OtpKind
+import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
+import com.fairuniversal.offlineotp.domain.EntryRecordKind
 import com.fairuniversal.offlineotp.Utilities.SshConnection
 import com.fairuniversal.offlineotp.Utilities.SshKeyMaterial
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
@@ -280,7 +280,7 @@ open class Entry {
 
     /** Native typed/material projection, before opaque extension fields. */
     private fun nativeJSON(): JSONObject = EntryJson.serialize(
-        kind = OtpKind.valueOf(type.name),
+        kind = EntryRecordKind.valueOf(type.name),
         secret = ownedSecret(),
         issuer = getIssuer(),
         label = getLabel(),
@@ -288,7 +288,7 @@ open class Entry {
         digits = getDigits(),
         period = getPeriod(),
         counter = getCounter(),
-        algorithm = OtpHashAlgorithm.valueOf(algorithm.name),
+        algorithm = EntryRecordAlgorithm.valueOf(algorithm.name),
         thumbnailName = getThumbnailName(),
         lastUsed = getLastUsed(),
         usedFrequency = getUsedFrequency(),

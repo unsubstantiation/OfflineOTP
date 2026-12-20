@@ -14,7 +14,7 @@ package com.fairuniversal.offlineotp.domain
  * JVM face over it (same bounds, same header, same derivation) and the iPhone reaches it through
  * `IosHardwareUnlockEnvelope`. Before it lived here the format was written twice — once in `:core`
  * and once in `OfflineOTPKit/HardwareUnlockEnvelope.swift` — agreeing only because the golden
- * vectors in `desktop/src/test/resources/golden/hardware-unlock-envelope.json` said so.
+ * vectors in `corpus/golden/hardware-unlock-envelope.json` said so.
  *
  * All parsing bounds precede indexing and allocation. [open] returns owned vault-key bytes only on
  * authenticated decryption and `null` for any failure; there is no authentication-failure fallback

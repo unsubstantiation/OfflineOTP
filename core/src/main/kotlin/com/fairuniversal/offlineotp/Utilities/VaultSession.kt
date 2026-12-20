@@ -1,6 +1,8 @@
 package com.fairuniversal.offlineotp.Utilities
 
 import javax.crypto.SecretKey
+import com.fairuniversal.offlineotp.domain.SessionFailure
+import com.fairuniversal.offlineotp.domain.SessionLockReason
 
 /** Process-wide facade over [SessionController] for the active vault session and derived-key handoff. */
 object VaultSession {

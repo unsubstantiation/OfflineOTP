@@ -4,6 +4,8 @@ import com.fairuniversal.offlineotp.domain.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
+import com.fairuniversal.offlineotp.domain.EntryRecordKind
 
 class PortableEntryDocumentTest {
     private val codec = EntryDocumentCodec()

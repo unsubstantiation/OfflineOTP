@@ -16,7 +16,7 @@ SOURCES = IOS / "Sources/OfflineOTPKit"
 TESTS = IOS / "Tests/OfflineOTPKitTests"
 CORE = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp"
 PORTABLE_LIMITS = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt"
-GOLDEN = ROOT / "desktop/src/test/resources/golden"
+GOLDEN = ROOT / "corpus/golden"
 
 
 def kotlin_const(relative, name):
@@ -348,7 +348,7 @@ class IosPackageTest(unittest.TestCase):
 
     def test_the_swift_tests_use_the_shared_corpus(self):
         corpus = (TESTS / "GoldenCorpus.swift").read_text(encoding="utf-8")
-        self.assertIn("desktop/src/test/resources/golden", corpus)
+        self.assertIn("corpus/golden", corpus)
         self.assertIn('static let password = "golden-interop-password"', corpus)
         # The fixture parameters are restated in Swift, so they are pinned here instead.
         self.assertIn("static let vaultSalt: [UInt8] = Array(0x00...0x0F)", corpus)

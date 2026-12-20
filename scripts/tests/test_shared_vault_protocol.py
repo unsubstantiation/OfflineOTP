@@ -14,7 +14,7 @@ def source(path):
 class SharedVaultProtocolTest(unittest.TestCase):
     def test_protocol_corpus_is_reproducible_and_covers_all_read_routes_and_bounds(self):
         subprocess.run([sys.executable, str(ROOT / 'scripts/fixtures/generate-vault-protocol.py'), '--check'], check=True)
-        corpus = json.loads(source('desktop/src/test/resources/golden/portable-vault-protocol.json'))
+        corpus = json.loads(source('corpus/golden/portable-vault-protocol.json'))
         self.assertGreater(len(corpus['headers']), 50)
         self.assertEqual({'VAULT_COPY', 'PORTABLE', 'ANDOTP_PBKDF2', 'SSHBOSS'}, {row['route'] for row in corpus['routes'] if row['route']})
         self.assertFalse([row for row in corpus['routes'] if 'variant' in row], 'an encoding choice survives in the corpus')
@@ -127,7 +127,7 @@ class SharedVaultProtocolTest(unittest.TestCase):
 
     def test_native_bridge_and_android_regressions_are_bundled(self):
         project = source('ios/project.yml')
-        self.assertIn('../desktop/src/test/resources/golden/portable-vault-protocol.json', project)
+        self.assertIn('../corpus/golden/portable-vault-protocol.json', project)
         self.assertIn('SharedVaultProtocolAdapter()', source('ios/App/Tests/SharedVaultProtocolAdapterTests.swift'))
         android = source('app/src/androidTest/kotlin/com/fairuniversal/offlineotp/BackupRestoreDeviceTest.kt')
         self.assertIn('portableVaultProtocolCorpusAndCryptoProvidersAgreeOnAndroid', android)

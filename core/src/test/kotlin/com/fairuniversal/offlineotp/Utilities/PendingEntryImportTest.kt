@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.fairuniversal.offlineotp.Database.Entry
 import javax.crypto.spec.SecretKeySpec
+import com.fairuniversal.offlineotp.domain.SessionLockReason
 
 class PendingEntryImportTest {
     private fun entry(): Entry = Entry("otpauth://totp/alice?secret=JBSWY3DPEHPK3PXP&issuer=Example")

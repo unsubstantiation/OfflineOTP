@@ -8,6 +8,9 @@ import java.io.IOException
 import java.util.ArrayList
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
+import com.fairuniversal.offlineotp.domain.PersistenceCommitState
+import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
+import com.fairuniversal.offlineotp.domain.PersistenceWriteFailure
 
 /**
  * Password-encrypted vault engine, shared by the Android file store's password mode and the
@@ -37,13 +40,13 @@ class PasswordVault(
     /** Outcome of [open]: unlocked entries plus the session key, or a typed failure. */
     sealed class Open {
         class Unlocked(val entries: ArrayList<Entry>, val key: SecretKey) : Open()
-        data class Failed(val error: VaultReadError) : Open()
+        data class Failed(val error: PersistenceReadFailure) : Open()
     }
 
     /** Outcome of [changePassword]: the preserved entries re-keyed under [key], or a failure. */
     sealed class ReKey {
         class Changed(val entries: ArrayList<Entry>, val key: SecretKey) : ReKey()
-        data class Failed(val error: VaultWriteError) : ReKey()
+        data class Failed(val error: PersistenceWriteFailure) : ReKey()
     }
 
     fun isInitialized(): Boolean = vaultFile.exists()
@@ -57,7 +60,7 @@ class PasswordVault(
 
     /**
      * Provisions fresh credentials and writes an encrypted vault (empty unless restore entries are
-     * supplied). Fails with [VaultWriteError.ALREADY_EXISTS] if a vault or backup is already present.
+     * supplied). Fails with [PersistenceWriteFailure.ALREADY_EXISTS] if a vault or backup is already present.
      */
     fun create(password: String): VaultWriteResult = create(password, ArrayList())
 
@@ -67,13 +70,13 @@ class PasswordVault(
         return try {
             val result = operations.create(password, VaultJson.entriesToString(initialEntries), vaultStore, backupStore, publication)
             try { writeResult(result) } finally { result.destroy() }
-        } catch (_: IllegalArgumentException) { VaultWriteResult.Rejected(VaultWriteError.INVALID_INPUT) }
-        catch (_: Exception) { VaultWriteResult.Rejected(VaultWriteError.IO_FAILURE) }
+        } catch (_: IllegalArgumentException) { VaultWriteResult.Rejected(PersistenceWriteFailure.INVALID_INPUT) }
+        catch (_: Exception) { VaultWriteResult.Rejected(PersistenceWriteFailure.IO_FAILURE) }
     }
 
     /**
      * Verifies [password] against the stored verifier and decrypts the vault. A wrong password
-     * maps to [VaultReadError.AUTHENTICATION_FAILED]; missing/malformed settings or documents to
+     * maps to [PersistenceReadFailure.AUTHENTICATION_FAILED]; missing/malformed settings or documents to
      * the same error categories [com.fairuniversal.offlineotp.Utilities.DatabaseHelper] uses.
      */
     private val commonCrypto = com.fairuniversal.offlineotp.domain.VaultCryptoEngine(JvmVaultCryptoPrimitives)
@@ -116,7 +119,7 @@ class PasswordVault(
         val result = operations.openPasswordFromSettings(password, vaultStore, credentialSettings)
         return try {
             result.readFailure?.let { return Open.Failed(it) }
-            val raw = result.keyBytes() ?: return Open.Failed(VaultReadError.CORRUPT)
+            val raw = result.keyBytes() ?: return Open.Failed(PersistenceReadFailure.CORRUPT)
             try { projectOpened(checkNotNull(result.document), SecretKeySpec(raw, "AES")) }
             finally { raw.fill(0) }
         } finally { result.destroy() }
@@ -125,7 +128,7 @@ class PasswordVault(
     /** Common owns key-based format choice, file reads, authentication and document validation. */
     @Synchronized
     fun openWithKey(key: SecretKey): Open {
-        val raw = key.encoded ?: return Open.Failed(VaultReadError.AUTHENTICATION_FAILED)
+        val raw = key.encoded ?: return Open.Failed(PersistenceReadFailure.AUTHENTICATION_FAILED)
         return try {
             val result = operations.openWithKey(raw, vaultStore)
             result.failure?.let { return Open.Failed(it) }
@@ -135,16 +138,16 @@ class PasswordVault(
 
     private fun projectOpened(document: String, key: SecretKey): Open = try {
         Open.Unlocked(VaultJson.stringToEntries(document), key)
-    } catch (_: Exception) { Open.Failed(VaultReadError.CORRUPT) }
+    } catch (_: Exception) { Open.Failed(PersistenceReadFailure.CORRUPT) }
 
     /** Serializes [entries], encrypts them under [key] and promotes the vault atomically. */
     @Synchronized
     fun save(key: SecretKey, entries: ArrayList<Entry>?): VaultWriteResult {
-        val raw = key.encoded ?: return VaultWriteResult.Rejected(VaultWriteError.INVALID_INPUT)
+        val raw = key.encoded ?: return VaultWriteResult.Rejected(PersistenceWriteFailure.INVALID_INPUT)
         return try {
             executionResult(operations.save(VaultJson.entriesToString(entries), raw, vaultStore, backupStore).failure)
-        } catch (_: IllegalArgumentException) { VaultWriteResult.Rejected(VaultWriteError.INVALID_INPUT) }
-        catch (_: Exception) { VaultWriteResult.Rejected(VaultWriteError.IO_FAILURE) }
+        } catch (_: IllegalArgumentException) { VaultWriteResult.Rejected(PersistenceWriteFailure.INVALID_INPUT) }
+        catch (_: Exception) { VaultWriteResult.Rejected(PersistenceWriteFailure.IO_FAILURE) }
         finally { raw.fill(0) }
     }
 
@@ -169,7 +172,7 @@ class PasswordVault(
     @Synchronized
     @JvmOverloads
     fun migrateToContainer(password: String, permitted: () -> Boolean = { true }): VaultWriteResult {
-        if (mutationAdmission.blocked) return VaultWriteResult.RecoveryRequired(VaultCommitState.UNKNOWN)
+        if (mutationAdmission.blocked) return VaultWriteResult.RecoveryRequired(PersistenceCommitState.UNKNOWN)
         val result = operations.convertToContainerAdmitted(password, vaultStore, backupStore, credentialSettings, permitted)
         return try { writeResult(result) } finally { result.destroy() }
     }
@@ -208,7 +211,7 @@ class PasswordVault(
         return try {
             val outcome = writeResult(result)
             if (outcome != VaultWriteResult.Saved) return ReKey.Failed((outcome as VaultWriteResult.Rejected).error)
-            val raw = result.keyBytes() ?: return ReKey.Failed(VaultWriteError.CORRUPT)
+            val raw = result.keyBytes() ?: return ReKey.Failed(PersistenceWriteFailure.CORRUPT)
             try {
                 ReKey.Changed(VaultJson.stringToEntries(checkNotNull(result.document)), SecretKeySpec(raw, "AES"))
             } finally { raw.fill(0) }
@@ -218,22 +221,22 @@ class PasswordVault(
     private fun writeResult(result: com.fairuniversal.offlineotp.domain.VaultPasswordOperationResult): VaultWriteResult {
         result.readFailure?.let {
             return VaultWriteResult.Rejected(when (it) {
-                VaultReadError.MISSING, VaultReadError.MISSING_KEY -> VaultWriteError.MISSING
-                VaultReadError.AUTHENTICATION_FAILED -> VaultWriteError.AUTHENTICATION_FAILED
-                VaultReadError.IO_FAILURE -> VaultWriteError.IO_FAILURE
-                else -> VaultWriteError.CORRUPT
+                PersistenceReadFailure.MISSING, PersistenceReadFailure.MISSING_KEY -> PersistenceWriteFailure.MISSING
+                PersistenceReadFailure.AUTHENTICATION_FAILED -> PersistenceWriteFailure.AUTHENTICATION_FAILED
+                PersistenceReadFailure.IO_FAILURE -> PersistenceWriteFailure.IO_FAILURE
+                else -> PersistenceWriteFailure.CORRUPT
             })
         }
         return executionResult(result.failure)
     }
     private fun executionResult(failure: com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure?): VaultWriteResult =
         if (failure == null) VaultWriteResult.Saved else VaultWriteResult.Rejected(when (failure) {
-            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.CANCELED -> VaultWriteError.CANCELED
-            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> VaultWriteError.INVALID_INPUT
-            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.MISSING -> VaultWriteError.MISSING
-            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.ALREADY_EXISTS -> VaultWriteError.ALREADY_EXISTS
-            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.AUTHENTICATION_FAILED -> VaultWriteError.AUTHENTICATION_FAILED
-            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.BACKUP_FAILED -> VaultWriteError.BACKUP_FAILED
-            else -> VaultWriteError.IO_FAILURE
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.CANCELED -> PersistenceWriteFailure.CANCELED
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> PersistenceWriteFailure.INVALID_INPUT
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.MISSING -> PersistenceWriteFailure.MISSING
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.ALREADY_EXISTS -> PersistenceWriteFailure.ALREADY_EXISTS
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.AUTHENTICATION_FAILED -> PersistenceWriteFailure.AUTHENTICATION_FAILED
+            com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.BACKUP_FAILED -> PersistenceWriteFailure.BACKUP_FAILED
+            else -> PersistenceWriteFailure.IO_FAILURE
         })
 }
