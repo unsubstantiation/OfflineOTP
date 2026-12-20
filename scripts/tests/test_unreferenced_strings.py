@@ -46,7 +46,6 @@ SOURCES = (
     "app/src/main/res/layout/*.xml",
     "app/src/main/res/menu/*.xml",
     "app/src/main/res/xml/*.xml",
-    "ui/src/**/*.kt",
     "ui-foundation/src/**/*.kt",
     "ui-contract/src/**/*.kt",
     "jvm-adapters/src/**/*.kt",

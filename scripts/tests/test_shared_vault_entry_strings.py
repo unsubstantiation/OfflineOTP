@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 STRINGS = VAULT / "SharedVaultEntryStrings.kt"
 DIALOG = VAULT / "SharedVaultEntryDialog.kt"
-ADAPTER = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultEntryDialog.kt"
+ADAPTER = ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultEntryDialog.kt"
 IOS_HOST = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPortableSurface.kt"
 
 

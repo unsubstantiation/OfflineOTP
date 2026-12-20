@@ -8,7 +8,7 @@ COMMON = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineot
 
 class ActionChooserOwnershipTest(unittest.TestCase):
     def test_only_common_owner_assembles_leaf(self):
-        for tree in ('ui/src', 'ui-foundation/src', 'desktop-compose/src'):
+        for tree in ('ui-foundation/src', 'desktop-compose/src'):
             for path in (ROOT / tree).rglob('*.kt'):
                 if path.name in ('EntryCopyDialog.kt', 'ActionChooserSurface.kt') or any(part.endswith('Test') for part in path.parts):
                     continue

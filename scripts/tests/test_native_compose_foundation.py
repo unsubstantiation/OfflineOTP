@@ -29,7 +29,11 @@ class NativeComposeFoundationTest(unittest.TestCase):
         build = (MODULE / 'build.gradle').read_text()
         for target in ('iosArm64()', 'iosSimulatorArm64()', 'android {', "jvm('desktop')"):
             self.assertIn(target, build)
-        self.assertEqual(2, build.count('api project('))
+        common = build.split('commonMain.dependencies {', 1)[1].split('}', 1)[0]
+        jvmhost = build.split('jvmHostMain {', 1)[1].split('}', 1)[0]
+        self.assertEqual(2, common.count('api project('))  # the two portable edges
+        self.assertNotIn(':jvm-adapters', common)
+        self.assertIn("api project(':jvm-adapters')", jvmhost)  # host-only engine edge
         self.assertEqual(2, build.count('export rootProject.dependencies.project('))
         self.assertIn("api project(':shared-domain')", build)
         self.assertIn("export rootProject.dependencies.project(':shared-domain')", build)
@@ -48,14 +52,17 @@ class NativeComposeFoundationTest(unittest.TestCase):
                         self.assertNotIn(forbidden, line, str(path))
 
     def test_existing_host_delegates_instead_of_copying_unlock(self):
-        ui = ROOT / 'ui'
-        self.assertIn("api project(':ui-foundation')", (ui / 'build.gradle').read_text())
-        adapter = (ui / 'src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt').read_text()
+        for module in ('app', 'desktop-compose'):
+            build = (ROOT / module / 'build.gradle').read_text()
+            self.assertIn("project(':ui-foundation')", build, module)
+            self.assertNotIn("project(':ui')", build, module)
+        adapter = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt').read_text()
         self.assertIn('StartupSurface.Unlock(', adapter)
         self.assertNotIn('OutlinedTextField', adapter)
         self.assertNotIn('mutableStateOf', adapter)
-        self.assertFalse((ui / 'src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt').exists())
-        self.assertFalse((ui / 'src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestPalette.kt').exists())
+        host_theme = ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/theme'
+        self.assertFalse((host_theme / 'ForestTheme.kt').exists())
+        self.assertFalse((host_theme / 'ForestPalette.kt').exists())
         gate = (ROOT / 'scripts/kotlin-sandbox/compile-ui.sh').read_text()
         self.assertIn('"${FOUNDATION_SOURCES[@]}" "${COMPOSE_STUB_SOURCES[@]}" -d "$OUT/foundation"', gate)
 
@@ -95,7 +102,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn(':ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework', script)
 
     def test_about_is_shared_production_content_not_a_swift_copy(self):
-        self.assertFalse((ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').exists())
+        self.assertFalse((ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').exists())
         self.assertTrue((COMMON / 'com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').is_file())
         self.assertFalse((ROOT / 'ios/App/Sources/AboutInfo.swift').exists())
         generated = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/AboutInfo.kt').read_text()
@@ -565,7 +572,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('fun SharedVaultCategoryBar(', shared_components)
         self.assertNotIn('fun SharedVaultTagBar(', shared_components)
 
-        ui_components = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text(encoding='utf-8') + card_render_chain()
+        ui_components = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text(encoding='utf-8') + card_render_chain()
         self.assertIn('SharedVaultCategoryBar(', ui_components)
         self.assertNotIn('SharedVaultTagBar(', ui_components)
         self.assertNotIn('onCycleTagRule', ui_components)
@@ -600,10 +607,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         shared_manual_wording = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedManualEntryStrings.kt').read_text(encoding='utf-8')
         self.assertIn('val switchToUriImport: String = "Import otpauth:// link"', shared_manual_wording)
 
-        ui_manual = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryDialog.kt').read_text(encoding='utf-8')
+        ui_manual = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryDialog.kt').read_text(encoding='utf-8')
         self.assertIn('onSwitchToUriImport: (() -> Unit)? = null', ui_manual)
 
-        android_vault = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text(encoding='utf-8')
+        android_vault = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text(encoding='utf-8')
         self.assertIn('var onOpenUriImport: (() -> Unit)? = null', android_vault)
         self.assertIn('onSwitchToUriImport = onOpenUriImport?.let', android_vault)
         self.assertIn("if (!ended && editor === request)", android_vault)

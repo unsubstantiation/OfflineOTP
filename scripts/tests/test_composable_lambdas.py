@@ -28,8 +28,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCES = [
     ROOT / "ui-foundation/src/commonMain",
     ROOT / "ui-foundation/src/iosMain",
-    ROOT / "ui/src/androidMain",
-    ROOT / "ui/src/jvmHostMain",
+    ROOT / "ui-foundation/src/androidMain",
+    ROOT / "ui-foundation/src/jvmHostMain",
     ROOT / "app/src/main/kotlin",
 ]
 

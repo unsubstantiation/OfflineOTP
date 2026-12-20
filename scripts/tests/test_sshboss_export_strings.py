@@ -30,7 +30,7 @@ STRINGS = VAULT / "SshBossExportStrings.kt"
 DIALOG = VAULT / "SshBossExportDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSshBossExportStrings.kt"
 ACTIVITY = read_main_activity()
-HOST_VIEW = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+HOST_VIEW = (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
              / "VaultView.kt")
 VALUES = ROOT / "app/src/main/res/values"
 

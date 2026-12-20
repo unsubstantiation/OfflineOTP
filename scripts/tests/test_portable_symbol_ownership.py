@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PORTABLE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
 
 HOSTS = {
-    "android": ["app/src/main", "ui/src/androidMain", "ui-foundation/src/commonMain",
+    "android": ["app/src/main", "ui-foundation/src/androidMain", "ui-foundation/src/commonMain",
                 "jvm-adapters/src/main"],
     "desktop": ["desktop/src", "desktop-compose/src/main"],
     "ios": ["ui-foundation/src/iosMain", "shared-domain/src/iosMain", "ios/App/Sources"],

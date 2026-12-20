@@ -39,7 +39,7 @@ class SharedBooleanSettingsFlowTest(unittest.TestCase):
             self.assertIn(writer, source)
 
     def test_window_disposal_revokes_common_workflow(self):
-        source = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        source = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         block = source.split('class BooleanSettingsComposeView(', 1)[1].split('/** Shared multi-choice', 1)[0]
         self.assertIn('override fun onHostDismissed() { flow.close() }', block)
         self.assertIn('SettingsFlowDialog.BooleanSettings(flow)', block)

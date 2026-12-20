@@ -8,7 +8,7 @@ COMMON = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineot
 
 class BiometricSurfaceOwnershipTest(unittest.TestCase):
     def test_only_settings_owner_assembles_the_leaf(self):
-        for tree in ('ui/src', 'ui-foundation/src', 'desktop-compose/src'):
+        for tree in ('ui-foundation/src', 'desktop-compose/src'):
             for path in (ROOT / tree).rglob('*.kt'):
                 if path.name in ('BiometricEnableDialog.kt', 'SettingsSurface.kt') or any(part.endswith('Test') for part in path.parts):
                     continue
@@ -36,7 +36,7 @@ class BiometricSurfaceOwnershipTest(unittest.TestCase):
         self.assertIn('fun dismiss() { password = ""; onDismiss() }', leaf)
 
     def test_android_keeps_native_busy_and_closed_guards(self):
-        android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        android = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         start = android.index('class BiometricEnableComposeView(')
         end = android.index('class DeleteConfirmationComposeView(', start)
         route = android[start:end]

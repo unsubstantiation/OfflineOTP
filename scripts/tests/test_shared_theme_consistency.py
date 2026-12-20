@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 THEME = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme"
-UI_ROOTS = ["ui-foundation/src/commonMain", "ui-foundation/src/iosMain", "ui/src",
+UI_ROOTS = ["ui-foundation/src/commonMain", "ui-foundation/src/iosMain",
             "desktop-compose/src/main", "app/src/main"]
 
 
@@ -128,15 +128,15 @@ class SharedThemeConsistencyTest(unittest.TestCase):
 
     def test_every_compose_host_mounts_the_shared_theme(self):
         for path, marker in (
-            ("ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt", "OfflineOtpWorkspace("),
+            ("ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt", "OfflineOtpWorkspace("),
             ("ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt", "OfflineOtpWorkspace("),
             ("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultWorkspace.kt", "ForestTheme {"),
-            ("ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt", "ForestTheme {"),
+            ("ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt", "ForestTheme {"),
             ("desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt", "ForestTheme {"),
         ):
             self.assertIn(marker, source(path), path)
         # A dialog host that mounts Compose without the theme is how a stray white panel appears.
-        android = source("ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt")
+        android = source("ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt")
         self.assertGreater(android.count("ForestTheme {"), 40)
 
 

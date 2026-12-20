@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MODULE_TEST_ROOTS = [
     "jvm-adapters/src/test", "jvm-adapters/src/testFixtures", "shared-domain/src/commonTest",
     "shared-domain/src/desktopTest", "shared-domain/src/iosTest", "ui-contract/src/commonTest",
-    "ui-foundation/src/commonTest", "jvm-adapters/src/test", "ui/src", "desktop/src/test",
+    "ui-foundation/src/commonTest", "jvm-adapters/src/test", "desktop/src/test",
     "desktop-compose/src/test", "app/src/test", "app/src/androidTest",
 ]
 # basename -> why a same-name pair is allowed. Empty on purpose.

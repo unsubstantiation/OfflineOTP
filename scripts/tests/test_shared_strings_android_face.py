@@ -19,7 +19,7 @@ Every value now states its Android face here, in one of four kinds:
 * `NOT RENDERED` — no Android screen opens it, with the reason.
 
 Checked against the source in both directions: a value that gains an Android screen has to say so, and a
-"not rendered" claim fails the moment a source under `app/src/main` or `ui/src/androidMain` mentions it.
+"not rendered" claim fails the moment a source under `app/src/main` or `ui-foundation/src/androidMain` mentions it.
 Values not in the table are covered by the naming convention the earlier slices established,
 `Android<Value>.kt`, which this test checks exists and resolves every member.
 """
@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui"
 APP = ROOT / "app/src/main/kotlin"
 APP_UI = APP / "com/fairuniversal/offlineotp/ui"
-ANDROID = ROOT / "ui/src/androidMain"
+ANDROID = ROOT / "ui-foundation/src/androidMain"
 
 MAPPED = "mapped"
 CONVERTED = "converted"

@@ -1,6 +1,6 @@
 """The first-run wizard belongs to the shared layer, not to one build.
 
-The wizard started life in `ui/src/androidMain` — step constants, gate and wording in the Android
+The wizard started life in `ui-foundation/src/androidMain` — step constants, gate and wording in the Android
 host — while the desktop and the iPhone each drew their own one-screen "create a vault" form. That
 is exactly the split the shared layer exists to prevent: first run is not an Android feature, and a
 step list in one host is a second wizard nobody meant to write.
@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock"
 WIZARD = FOUNDATION / "SharedSetupWizard.kt"
 WIZARD_STRINGS = FOUNDATION / "SharedSetupWizardStrings.kt"
-ANDROID_HOST = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+ANDROID_HOST = ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 ANDROID_ACTIVITY = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
                     / "IntroScreenActivity.kt")
 DESKTOP_HOST = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose"

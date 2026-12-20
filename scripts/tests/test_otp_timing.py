@@ -35,9 +35,7 @@ SWIFT_HOST = ROOT / "ios/App/Sources/ComposeVaultHost.swift"
 KOTLIN_MAIN_ROOTS = (
     "jvm-adapters/src/main",
     "ui-contract/src/commonMain",
-    "ui-foundation/src/commonMain",
-    "jvm-adapters/src/main",
-    "ui/src",
+    "ui-foundation/src",
     "desktop/src",
     "desktop-compose/src/main",
     "app/src/main",

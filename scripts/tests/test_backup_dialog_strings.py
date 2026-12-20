@@ -31,7 +31,7 @@ RESTORE = VAULT / "EncryptedRestoreDialog.kt"
 MODE = VAULT / "RestoreModeSelection.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidBackupDialogStrings.kt"
 ACTIVITIES = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
-HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+HOST_VIEWS = ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 VALUES = ROOT / "app/src/main/res/values"
 
 # field -> (fixed text on the Kotlin side, resource name, placeholder the resource must carry)

@@ -25,7 +25,7 @@ VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp
 STRINGS = VAULT / "PreferencesImportStrings.kt"
 DIALOG = VAULT / "PreferencesImportDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidPreferencesImportStrings.kt"
-HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+HOST_VIEWS = ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 ACTIVITY = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt"
 VALUES = ROOT / "app/src/main/res/values"
 

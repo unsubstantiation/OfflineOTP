@@ -13,13 +13,15 @@ PROJECT_EDGES = {
     "shared-domain": set(),
     # `shared-domain` for `OtpTiming`: the 30 s step and the 8 s warning are the engine's numbers.
     "ui-contract": {"shared-domain"},
-    "ui-foundation": {"ui-contract", "shared-domain"},
-    "ui": {"ui-foundation", "jvm-adapters"},
+    # commonMain/iOS stay engine-free (enforced below by COMMON_IMPORTS['ui-foundation']);
+    # src/jvmHostMain and src/androidMain carry the JVM/Android host adapters that map engine
+    # values onto portable values, which is why the adapter module appears here.
+    "ui-foundation": {"ui-contract", "shared-domain", "jvm-adapters"},
     # `ui-contract` because the bundled marks are read once for every build: the desktop's own
     # unbounded XML parser went, and `PortableVectorDocument` parses them now.
     "desktop": {"jvm-adapters", "ui-contract"},
-    "desktop-compose": {"jvm-adapters", "desktop", "ui"},
-    "app": {"jvm-adapters", "ui"},
+    "desktop-compose": {"jvm-adapters", "desktop", "ui-foundation"},
+    "app": {"jvm-adapters", "ui-foundation"},
 }
 # Only these modules are presently native-compatible. commonMain alone is not proof of that.
 COMMON_IMPORTS = {

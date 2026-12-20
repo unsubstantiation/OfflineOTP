@@ -142,7 +142,7 @@ class BrowserPasswordExportTest(unittest.TestCase):
         self.assertIn("openPasswordEditor(target, entry)", edit_arm)
         self.assertNotIn("requestPasswordCsvExport(", adapter)
         self.assertFalse((RES / "menu/menu_popup.xml").exists())
-        adapter_dialog = read(ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryDialog.kt")
+        adapter_dialog = read(ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryDialog.kt")
         dialog = read(ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPasswordEntryDialog.kt")
         model = read(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryInput.kt")
         self.assertIn('val password: String = ""', model)

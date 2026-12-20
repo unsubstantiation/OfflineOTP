@@ -37,7 +37,7 @@ class ImportResultOwnershipTest(unittest.TestCase):
         self.assertIn('thunderbirdImporter.confirm(thunderbirdRequest, lifetime::checkActive)', host)
 
     def test_android_thunderbird_uses_common_preview_and_resource_count_formatter(self):
-        host = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        host = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         seam = host.split('class ThunderbirdImportComposeView(', 1)[1].split('/** Shared mOTP', 1)[0]
         self.assertIn('ImportSurfaceContent(ImportSurface.Thunderbird(', seam)
         self.assertIn('strings = strings', seam)

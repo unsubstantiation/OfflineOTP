@@ -172,7 +172,7 @@ class DialogImeTest(unittest.TestCase):
         # follows the keyboard through Compose's insets instead of a window soft-input flag.
         self.assertFalse((KOTLIN_APP / "Dialogs/PasswordEntryDialog.kt").exists())
         self.assertFalse((LAYOUTS / "dialog_password_entry.xml").exists())
-        views = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        views = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         self.assertNotIn("SOFT_INPUT_ADJUST_RESIZE", views)
 
 

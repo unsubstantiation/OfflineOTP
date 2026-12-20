@@ -16,7 +16,7 @@ class DependencyCompatibilityTest(unittest.TestCase):
         self.assertIn("gradle-9.7.0-all.zip", (ROOT / "gradle/wrapper/gradle-wrapper.properties").read_text())
 
     def test_actual_compose_libraries_are_pinned_not_just_the_plugin(self):
-        for module in ("ui", "ui-foundation"):
+        for module in ("ui-foundation",):
             text = (ROOT / module / "build.gradle").read_text()
             for coordinate in ("runtime:runtime:1.12.2", "foundation:foundation:1.12.2",
                                "ui:ui:1.12.2", "material3:material3:1.12.0-alpha03"):

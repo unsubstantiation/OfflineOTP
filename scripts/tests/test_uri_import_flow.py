@@ -45,7 +45,7 @@ class UriImportFlowTest(unittest.TestCase):
         self.assertIn('onAction("qrCamera")', block)
         self.assertIn('allowAdditionalInitially = rowValue("allowAdditional") == "true"', block)
         self.assertNotIn('camera = CameraCaptureRequest', block)
-        android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        android = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         self.assertIn('UriImportFlowContent(ImportSurface.Uri(', android)
         self.assertNotIn('CameraCaptureRequest(', android)
         request = (COMMON / 'ImportSurface.kt').read_text().split('fun withCameraAction(', 1)[1].split('class Password(', 1)[0]

@@ -12,7 +12,7 @@ FORMS = (('Email', 'EmailImportDialog'), ('SshBoss', 'SshBossImportDialog'),
 class ImportSurfaceOwnershipTest(unittest.TestCase):
     def test_portable_and_native_requests_enter_common_owner(self):
         portable = (COMMON / 'SharedPortableSurface.kt').read_text()
-        native = '\n'.join(p.read_text() for directory in ('ui/src', 'desktop-compose/src')
+        native = '\n'.join(p.read_text() for directory in ('ui-foundation/src/jvmHostMain', 'ui-foundation/src/androidMain', 'ui-foundation/src/iosMain', 'desktop-compose/src')
                            for p in (ROOT / directory).rglob('*.kt') if 'Test' not in p.parts)
         owner = (COMMON / 'ImportSurface.kt').read_text()
         self.assertIn('ImportSurfaceContent(if (camera == null) surface else surface.withCameraAction', (COMMON / 'UriImportFlow.kt').read_text())

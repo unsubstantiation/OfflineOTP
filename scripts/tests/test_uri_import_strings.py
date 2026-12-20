@@ -30,7 +30,7 @@ STRINGS = VAULT / "UriImportStrings.kt"
 DIALOG = VAULT / "UriImportDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidUriImportStrings.kt"
 ACTIVITY = read_main_activity()
-HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+HOST_VIEWS = ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 VALUES = ROOT / "app/src/main/res/values"
 
 LITERAL = re.compile(r'(?:Text|ForestTextAction)\(\s*(?:text\s*=\s*)?"', re.S)

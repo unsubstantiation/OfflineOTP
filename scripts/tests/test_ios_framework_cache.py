@@ -28,7 +28,7 @@ class AppleFrameworkCacheTest(unittest.TestCase):
                         'ui-contract/src/commonMain/Contract.kt',
                         'shared-domain/src/iosMain/Native.kt',
                         'shared-domain/src/commonMain/Domain.kt')
-            excluded = ('ui/src/androidMain/Host.kt', 'scripts/kotlin-sandbox/Checks.kt',
+            excluded = ('ui-foundation/src/androidMain/Host.kt', 'scripts/kotlin-sandbox/Checks.kt',
                         'shared-domain/src/commonTest/DomainTest.kt',
                         'shared-domain/src/iosTest/NativeTest.kt',
                         'ui-contract/src/androidMain/Android.kt',

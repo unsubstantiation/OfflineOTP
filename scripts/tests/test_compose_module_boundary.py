@@ -86,14 +86,14 @@ class ComposeModuleBoundaryTest(unittest.TestCase):
                          'the app module compiles without the Compose plugin; mount Compose from :ui')
 
     def test_the_vault_mount_lives_in_the_module_that_compiles_it(self):
-        host = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/VaultComposeHost.kt')
+        host = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/VaultComposeHost.kt')
         text = host.read_text(encoding='utf-8')
         self.assertIn('fun vaultComposeView(context: Context, host: VaultViewHost): ComposeView', text)
         self.assertIn('setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)', text)
         self.assertIn('setContent { host.Content() }', text)
         # The artwork adaptation crosses the same boundary for the same reason.
         self.assertIn('fun vaultArtworkLoader(load: (String) -> Bitmap?): (String) -> ImageBitmap?', text)
-        ui_build = (ROOT / 'ui/build.gradle').read_text(encoding='utf-8')
+        ui_build = (ROOT / 'ui-foundation/build.gradle').read_text(encoding='utf-8')
         self.assertIn(f"apply plugin: '{COMPOSE_PLUGIN}'", ui_build)
 
     def test_the_vault_publishes_through_that_mount(self):
@@ -116,7 +116,7 @@ class ComposeModuleBoundaryTest(unittest.TestCase):
 
     def test_the_sandbox_compiles_the_mount_it_is_asked_about(self):
         harness = (ROOT / 'scripts/kotlin-sandbox/run.sh').read_text(encoding='utf-8')
-        self.assertIn('ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/VaultComposeHost.kt', harness)
+        self.assertIn('ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/VaultComposeHost.kt', harness)
 
 
 class CompiledSignatureTest(unittest.TestCase):

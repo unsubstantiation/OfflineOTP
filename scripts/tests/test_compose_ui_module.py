@@ -22,9 +22,9 @@ ADAPTER_MAIN = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp
 CONTRACT_MAIN = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui"
 MODEL_MAIN = ADAPTER_MAIN  # the JVM engine-to-presentation adapters; the portable frame values live in CONTRACT_MAIN
 MODEL_TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui"
-UI_MAIN = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui"
+UI_MAIN = ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui"
 UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui"
-UI_ANDROID = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui"
+UI_ANDROID = ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui"
 COMPOSE_HOST = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose"
 SANDBOX = ROOT / "scripts/kotlin-sandbox"
 COMPOSE_STUBS = SANDBOX / "stubs-compose"
@@ -134,7 +134,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         desktop = (ROOT / "desktop/build.gradle").read_text(encoding="utf-8")
         self.assertIn("project(':jvm-adapters')", desktop)
         self.assertNotIn("project(':ui')", desktop)
-        ui = (ROOT / "ui/build.gradle").read_text(encoding="utf-8")
+        ui = (ROOT / "ui-foundation/build.gradle").read_text(encoding="utf-8")
         self.assertIn("api project(':jvm-adapters')", ui)
 
     def test_delete_action_requires_host_support_and_confirmation(self):
@@ -221,7 +221,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
 
     def test_host_gate_prefers_fresh_shared_classes(self):
         script = (SANDBOX / "compile-ui.sh").read_text()
-        self.assertIn('$OUT/jvm-adapters:$OUT/ui:$DESKTOP_OUT/desktop', script)
+        # The host must compile against this build's shared classes, listed before the desktop gate
+        # output — not against whatever the last desktop gate left behind.
+        self.assertRegex(script, r'\$OUT/jvm-adapters:\$OUT/jvmhost:[^"\n]*\$DESKTOP_OUT/desktop')
 
     def test_compose_host_delegates_interactions_to_presenter(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
@@ -536,8 +538,9 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_modules_are_listed_and_layered(self):
         settings = (ROOT / "settings.gradle").read_text(encoding="utf-8")
-        for module in ('":jvm-adapters"', '":ui"', '":desktop-compose"'):
+        for module in ('":jvm-adapters"', '":ui-foundation"', '":desktop-compose"'):
             self.assertIn(f"include {module}", settings)
+        self.assertNotIn('include ":ui"', settings)
 
         adapters = (ROOT / "jvm-adapters/build.gradle").read_text(encoding="utf-8")
         self.assertIn("org.jetbrains.kotlin.jvm", adapters)
@@ -545,23 +548,28 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("project(':ui-contract')", adapters)
         self.assertNotIn("project(':ui')", adapters)
 
-        ui = (ROOT / "ui/build.gradle").read_text(encoding="utf-8")
+        # The Compose widgets are ui-foundation's jvmHostMain/androidMain layers now.
+        foundation = (ROOT / "ui-foundation/build.gradle").read_text(encoding="utf-8")
         for plugin in (
             "org.jetbrains.kotlin.multiplatform",
             "org.jetbrains.compose",
             "org.jetbrains.kotlin.plugin.compose",
             "com.android.kotlin.multiplatform.library",
         ):
-            self.assertIn(f"apply plugin: '{plugin}'", ui)
-        self.assertIn("project(':jvm-adapters')", ui)
-        self.assertIn("android {", ui)
-        self.assertIn("jvm('desktop')", ui)
+            self.assertIn(f"apply plugin: '{plugin}'", foundation)
+        self.assertIn("project(':jvm-adapters')", foundation)
+        self.assertIn("applyDefaultHierarchyTemplate { hierarchy ->", foundation)
+        self.assertIn("jvmHostMain {", foundation)
+        self.assertIn("android {", foundation)
+        self.assertIn("jvm('desktop')", foundation)
         # The widget module must not depend on either host.
-        self.assertNotIn("project(':app')", ui)
-        self.assertNotIn("project(':desktop')", ui)
+        self.assertNotIn("project(':app')", foundation)
+        self.assertNotIn("project(':desktop')", foundation)
+        self.assertNotIn("project(':desktop-compose')", foundation)
+        self.assertFalse((ROOT / "ui/build.gradle").exists())
 
         host = (ROOT / "desktop-compose/build.gradle").read_text(encoding="utf-8")
-        self.assertIn("project(':ui')", host)
+        self.assertIn("project(':ui-foundation')", host)
         self.assertIn("project(':desktop')", host)
         self.assertIn("project(':jvm-adapters')", host)
         self.assertIn("compose.desktop.currentOs", host)
@@ -574,7 +582,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             f"org.jetbrains.kotlin:compose-compiler-gradle-plugin:{kotlin_version}", root,
             "the Compose compiler plugin must match the Kotlin compiler version",
         )
-        for path in ("build.gradle", "ui/build.gradle", "desktop-compose/build.gradle"):
+        for path in ("build.gradle", "ui-foundation/build.gradle", "desktop-compose/build.gradle"):
             text = (ROOT / path).read_text(encoding="utf-8")
             self.assertNotRegex(text, r"compose[^'\n]*:[\.\+]")
 
@@ -694,7 +702,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         # hold a RecyclerView and no RecyclerView in the activity either.
         self.assertFalse((ROOT / "app/src/main/res/layout/activity_main.xml").exists())
         self.assertNotIn("FrameLayout(this).addView", activity)
-        self.assertIn("project(':ui')", (ROOT / "app/build.gradle").read_text())
+        self.assertIn("project(':ui-foundation')", (ROOT / "app/build.gradle").read_text())
 
     def test_android_frame_bridge_keeps_async_publication_and_live_identity_checks(self):
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
@@ -743,7 +751,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn('Button("Copy code")', host)
 
     def test_android_otp_notes_share_desktop_edit_form_and_validation(self):
-        view = (ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text()
+        view = (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text()
         self.assertIn("ManualEntryDialog(inputKey = request, initial = request.initial, editing = request.editing", view)
         self.assertIn("if (editor === request)", view)
         self.assertIn("clearEntryEditor()", view)
@@ -1352,7 +1360,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_sandbox_gate_compiles_the_frame_layer_without_compose(self):
         gate = SANDBOX / "compile-ui.sh"
-        self.assertTrue(gate.is_file(), "missing the :ui sandbox compile gate")
+        self.assertTrue(gate.is_file(), "missing the ui-foundation sandbox compile gate")
         text = gate.read_text(encoding="utf-8")
         self.assertIn("stubs-compose", text)
         self.assertIn("JVM_ADAPTERS_MAIN", text)
@@ -1360,13 +1368,15 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("JvmTestRunnerKt", text)
         # Discovery is by find, so a new source file cannot silently sit outside the gate.
         self.assertIn('find "$JVM_ADAPTERS_MAIN" -name', text)
-        self.assertIn('find "$UI_MAIN" "$ROOT/ui-foundation/src/commonMain/kotlin" "$ROOT/ui-contract/src/commonMain/kotlin" -name', text)
+        self.assertIn('find "$UI_MAIN" -name', text)
+        self.assertIn('find "$ROOT/ui-foundation/src/commonMain/kotlin" -name', text)
+        self.assertIn('find "$ROOT/ui-contract/src/commonMain/kotlin" -name', text)
         # The host is part of the same gate: it is compiled against the compiled :desktop engine
         # and the Compose Desktop stubs, not left to the first real Gradle build.
         self.assertIn("desktop-compose/src/main/kotlin", text)
         self.assertTrue((COMPOSE_STUBS / "desktop").is_dir(), "missing Compose Desktop window stubs")
         # The Android seam is type-checked too, against the app's own Android stubs.
-        self.assertIn("ui/src/androidMain/kotlin", text)
+        self.assertIn("ui-foundation/src/androidMain/kotlin", text)
         self.assertIn("stubs/android", text)
         self.assertTrue((COMPOSE_STUBS / "android").is_dir(), "missing Compose Android platform stubs")
         self.assertTrue((COMPOSE_STUBS / "README.md").is_file(), "Compose stubs need their own limits note")
@@ -1655,7 +1665,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onScanCamera: ((Boolean) -> Unit)? = null", uri_dialog)
         self.assertIn("text = strings.scanCamera", uri_dialog)
 
-        compose_views = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text(encoding="utf-8")
+        compose_views = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text(encoding="utf-8")
         self.assertIn("private val onScanCamera: ((allowAdditional: Boolean) -> Unit)? = null", compose_views)
 
         prefs = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt").read_text(encoding="utf-8")

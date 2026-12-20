@@ -21,9 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DECLARING_MODULES = [
     "ui-foundation/src/commonMain",
     "ui-foundation/src/iosMain",
-    "ui/src/jvmHostMain",
-    "ui/src/androidMain",
-    "ui/src/iosMain",
+    "ui-foundation/src/jvmHostMain",
+    "ui-foundation/src/androidMain",
     "jvm-adapters/src/main",
 ]
 

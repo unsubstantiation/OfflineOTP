@@ -6,6 +6,30 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Build: `:ui` is gone; every Compose widget the hosts need lives in `:ui-foundation`.** The
+  plan's `:ui` split (C3) and its retirement (C4) landed together, as one pass. Instead of peeling
+  pure projections out of the Compose widgets, `ui-foundation` grew a `jvmHost` intermediate source
+  set (`applyDefaultHierarchyTemplate`, compilations matching JVM and `androidJvm`) that carries
+  the sixteen JVM/Android host adapters (`VaultView`/`VaultViewHost`, `Countdown`, `UnlockScreen`,
+  the engine→presentation dialog adapters, `VaultComponents`, `VaultToolsBar`, `NoticePage`) and
+  the four Android mount faces (`ComposeDialogViews`, `ScannerComposeView`, `VaultComposeHost`,
+  `TimedNotice`), all moved verbatim. `src/jvmHostMain` carries `api project(':jvm-adapters')`;
+  `commonMain` and the iOS targets stay engine-free (`check_shared_boundaries.py` verifies —
+  `ui-foundation → {ui-contract, shared-domain, jvm-adapters}` with the engine edge visible only to
+  the host layers), so Kotlin/Native never sees a JCA or AWT type. `:app` and `:desktop-compose` now
+  depend on `:ui-foundation` alone; `settings.gradle`, `dependency-inventory`, `app`,
+  `desktop-compose`, `check_shared_boundaries.py`, the kotlin-sandbox gates (`compile-ui.sh` phase 3
+  is a single jvmHost compile with friend-path access to the foundation output — the old
+  isolated+combined double compile is gone; phase 6 keeps friend-path access) and the guard suite
+  were rewired; `:ui` was deleted from every build file. Deviations from the plan text: the Android
+  ComposeView faces stay in `ui-foundation`'s `androidMain` rather than moving to `:app` (`:app` has
+  no Compose plugin by design — the mount lives where the Compose compilation lives), and the
+  engine→presentation adapters stay out of `commonMain` (they are toolkit-free but engine-coupled;
+  `commonMain` stays portable). Verified here: the Python suite (**2267 tests, OK, skipped=1**),
+  sandbox `compile-ui.sh` (exit 0; 411/411 presentation tests, phase 7 host 7/7, android seam
+  type-checked), `run.sh` (exit 0; 458/458 contract tests, all artwork checks), boundary check OK.
+  Not run: Gradle, Xcode — Kotlin/Native, Android packaging and the device suite ride CI.
+
 - **Build: `:ui-model` is gone; the presentation adapters live in `:jvm-adapters` and the portable
   frame values live in `:ui-contract`.** The last UI module is deleted end to end. Four toolkit-free
   files that every platform can read — `TokenDisplay`, `VaultClock`, `VaultCardState`, `VaultDialogs`

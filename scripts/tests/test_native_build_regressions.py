@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class NativeBuildRegressionTest(unittest.TestCase):
     def test_android_credential_lifecycle_flag_cannot_resolve_to_view_foreground_drawable(self):
-        host = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        host = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         auth = host.split('class AuthenticationComposeView(', 1)[1].split('class ConfirmedSecretPreferenceComposeView', 1)[0]
         protected = auth.split('private val protectedContent = object : AbstractComposeView(context)', 1)[1].split('fun render(', 1)[0]
         self.assertIn('private var hostForeground by mutableStateOf(false)', auth)

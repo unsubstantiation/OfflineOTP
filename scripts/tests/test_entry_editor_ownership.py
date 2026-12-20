@@ -4,7 +4,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMON = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
-JVM = ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
+JVM = ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
 
 
 class EntryEditorOwnershipTest(unittest.TestCase):
@@ -68,7 +68,7 @@ class EntryEditorOwnershipTest(unittest.TestCase):
     def test_entry_leaf_calls_have_one_common_owner(self):
         names = ('SharedManualEntryDialog', 'SharedPasswordEntryDialog', 'SharedEmailAccountDialog')
         allowed = {'EntryEditorSurface.kt', *(name + '.kt' for name in names)}
-        for directory in (ROOT / 'ui/src', ROOT / 'ui-foundation/src'):
+        for directory in (ROOT / 'ui-foundation/src',):
             for source in directory.rglob('*.kt'):
                 if source.name in allowed or 'commonTest' in source.parts:
                     continue

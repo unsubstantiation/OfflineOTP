@@ -38,7 +38,7 @@ OATH_MAPPER = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui"
                / "AndroidHardwareOathDialogStrings.kt")
 ACTIVITY = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
             / "HardwareKeyActivity.kt")
-HOST_VIEWS = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host"
+HOST_VIEWS = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host"
               / "ComposeDialogViews.kt")
 VALUES = ROOT / "app/src/main/res/values"
 

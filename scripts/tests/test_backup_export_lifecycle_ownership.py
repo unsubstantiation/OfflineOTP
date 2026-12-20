@@ -55,7 +55,7 @@ class BackupExportLifecycleOwnershipTest(unittest.TestCase):
         self.assertIn('encryptedExport?.close()', destroy)
 
     def test_android_host_delegates_form_state_and_validation(self):
-        host = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        host = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         export = host.split('class EncryptedExportComposeView(', 1)[1].split('/** Shared OTP/migration', 1)[0]
         self.assertIn('EncryptedExportDispatchContent(', export)
         self.assertIn('authorized = { dismissals == 0 && authorized() }', export)

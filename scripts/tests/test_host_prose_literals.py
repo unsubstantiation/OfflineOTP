@@ -1,7 +1,7 @@
 """The JVM host adapters hold no user-visible English either.
 
 `test_shared_prose_literals.py` guards `ui-foundation`, where the composables live. The layer between
-them and the hosts — `ui/src/jvmHostMain` — was outside that census, and it had kept four sentences the
+them and the hosts — `ui-foundation/src/jvmHostMain` — was outside that census, and it had kept four sentences the
 audit found by hand:
 
 * `ManualEntryDialog.kt` built the artwork picker's two verbs itself ("Keep current artwork" /
@@ -15,7 +15,7 @@ Both now come from values — `SharedThumbnailPickerStrings`, which Android maps
 fields mapped to `compose_tag_rule_description` / `compose_clear_filters_description`. This table is the
 guard: it is empty, and an entry may only be added with a reason why the word cannot travel as a value.
 
-What this does not prove: no Android build compiles `app/src/main`, and `ui/src/androidMain` is only
+What this does not prove: no Android build compiles `app/src/main`, and `ui-foundation/src/androidMain` is only
 type-checked against stubs. The scan reads text, so a sentence assembled from fragments
 (`"Keep " + verb`) would not be seen; the three-word rule is the same one the shared census uses.
 """
@@ -24,7 +24,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-HOST = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui"
+HOST = ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui"
 
 # file -> prose literals still allowed there, with the reason. Empty: both files were cleared.
 HOST_PROSE = {}

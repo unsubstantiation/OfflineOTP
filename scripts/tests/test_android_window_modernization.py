@@ -20,7 +20,7 @@ class AndroidWindowModernizationTest(unittest.TestCase):
         # The AppCompat password dialog is deleted; a backup password now arrives through the shared
         # Compose prompts, which Compose sizes for the keyboard instead of a window flag.
         self.assertFalse((APP / 'Dialogs/PasswordEntryDialog.kt').exists())
-        views = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        views = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         self.assertNotIn('SOFT_INPUT_ADJUST_RESIZE', views)
         helper = (APP / 'Utilities/ActivityContentInsets.kt').read_text()
         self.assertIn('window.decorView.findViewById<View>(android.R.id.content)', helper)

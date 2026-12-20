@@ -104,7 +104,7 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         build = (ROOT / "app/build.gradle").read_text()
         for dependency in ("androidx.cardview:cardview", "com.google.android.material:material"):
             self.assertNotIn(dependency, build)
-        for root in (ROOT / "app/src/main", ROOT / "ui/src"):
+        for root in (ROOT / "app/src/main", ROOT / "ui-foundation/src"):
             for path in root.rglob("*.kt"):
                 source = path.read_text()
                 self.assertNotIn("import com.google.android.material.", source, str(path))
@@ -200,7 +200,7 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         # text colour come from ForestTheme, so a slide cannot end up a light unreadable panel.
         intro = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/IntroScreenActivity.kt").read_text()
         self.assertNotIn(".background(R.color", intro)
-        hosts = (ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
+        hosts = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text()
         wizard = hosts.split("class SetupWizardComposeView(")[1].split("/** Android lifetime adapter")[0]
         # The flow is shared; Android mounts it and supplies a translation, never a second wizard.
         shared = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text()

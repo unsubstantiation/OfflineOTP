@@ -60,7 +60,7 @@ class AboutLibrariesTest(unittest.TestCase):
         root_gradle = (ROOT / "build.gradle").read_text(encoding="utf-8")
         compose_gradle = (ROOT / "desktop-compose/build.gradle").read_text(encoding="utf-8")
         core_gradle = (ROOT / "jvm-adapters/build.gradle").read_text(encoding="utf-8")
-        ui_gradle = (ROOT / "ui/build.gradle").read_text(encoding="utf-8")
+        ui_gradle = (ROOT / "ui-foundation/build.gradle").read_text(encoding="utf-8")
         self.assertIn("strictly '2.4.21'", build_gradle)   # kotlin-stdlib
         self.assertIn("Kotlin Standard Library 2.4.21", desktop)
         self.assertIn("kotlinx-coroutines-core:1.11.0", ui_gradle)

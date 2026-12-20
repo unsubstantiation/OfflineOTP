@@ -8,7 +8,7 @@ UI = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui
 
 class HardwareAccountConfirmationConvergenceTest(unittest.TestCase):
     def test_only_request_owner_assembles_confirmation_forms(self):
-        for tree in ('ui/src', 'ui-foundation/src', 'desktop-compose/src'):
+        for tree in ('ui-foundation/src', 'desktop-compose/src'):
             for path in (ROOT / tree).rglob('*.kt'):
                 if path.name in ('HardwareOathDialog.kt', 'HardwareAccountConfirmationSurface.kt') or any(part.endswith('Test') for part in path.parts):
                     continue

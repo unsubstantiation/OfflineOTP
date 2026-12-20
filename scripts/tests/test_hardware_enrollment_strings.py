@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 UNLOCK = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock"
 STRINGS = UNLOCK / "HardwareEnrollmentStrings.kt"
 DIALOG = UNLOCK / "HardwareEnrollmentDialog.kt"
-HOST_VIEWS = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
+HOST_VIEWS = ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 DESKTOP_HOST = ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
 
 LITERAL = re.compile(r'(?:Text|TextButton|ForestTextAction)\(\s*(?:text\s*=\s*)?"', re.S)

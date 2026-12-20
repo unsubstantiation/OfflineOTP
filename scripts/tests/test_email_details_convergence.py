@@ -14,7 +14,7 @@ class EmailDetailsConvergenceTest(unittest.TestCase):
                 if 'Test' not in path.name and 'SharedEmailDetailsDialog(' in path.read_text():
                     callers.append(path.name)
         self.assertEqual(['EmailEditorSurface.kt', 'SharedEmailDetailsDialog.kt'], sorted(callers))
-        adapter = (ROOT / 'ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailDetailsDialog.kt').read_text()
+        adapter = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailDetailsDialog.kt').read_text()
         self.assertIn('EmailEditorSurfaceContent(EmailEditorSurface.Details(', adapter)
         self.assertIn('PortableDetailRow(label = it.label, value = it.value)', adapter)
         portable = (UI / 'SharedPortableSurface.kt').read_text()

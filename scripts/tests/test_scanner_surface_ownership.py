@@ -20,7 +20,7 @@ class ScannerSurfaceOwnershipTest(unittest.TestCase):
             self.assertNotIn(retired, activity)
 
     def test_android_preview_adapter_does_not_own_application_layout(self):
-        adapter = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ScannerComposeView.kt').read_text()
+        adapter = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ScannerComposeView.kt').read_text()
         self.assertIn('SharedScannerSurface(', adapter)
         self.assertIn('AndroidView(factory = { preview }', adapter)
         for geometry in ('Row(', 'Column(', 'Box(', '.padding(', '.dp'):

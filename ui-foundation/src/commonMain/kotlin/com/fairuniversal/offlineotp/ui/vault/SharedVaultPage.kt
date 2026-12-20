@@ -10,7 +10,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 /**
  * The unlocked vault page, assembled once for Android, desktop and iOS.
  *
- * The page used to exist twice. `ui/src/jvmHostMain`'s `VaultScreen` and `ui-foundation`'s
+ * The page used to exist twice. `ui-foundation/src/jvmHostMain`'s `VaultScreen` and `ui-foundation`'s
  * `PortableVaultScreen` both drew the same regions — app bar, global progress, tools, filter header,
  * empty state, card list — but with their own numbers and their own order of decisions: 16/10 where
  * the other used 12/8, a 16/10/10 filter header where the other used 12/6/8, the deep background

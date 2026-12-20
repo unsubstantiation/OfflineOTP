@@ -7,7 +7,7 @@ ships thirty-two translations, forty lines of English. It was already true of tw
 screenshots cannot tell apart from their translated siblings — the artwork picker opened from the
 entry dialogs, and the password-creation form's picker — until this test named them.
 
-The rule: an adapter function in `:ui` (`ui/src/jvmHostMain`) that defaults a `…Strings` parameter
+The rule: an adapter function in `:ui` (`ui-foundation/src/jvmHostMain`) that defaults a `…Strings` parameter
 must be called with that parameter by every Android host. `:ui`'s `androidMain` has no `R.string`
 (a deliberate boundary: it receives words, never resources), so the value comes from `app`'s
 `Android…Strings` mappers — which is exactly the handoff this checks.
@@ -18,8 +18,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ADAPTERS = ROOT / "ui/src/jvmHostMain"
-ANDROID_HOSTS = [ROOT / "app/src/main", ROOT / "ui/src/androidMain"]
+ADAPTERS = ROOT / "ui-foundation/src/jvmHostMain"
+ANDROID_HOSTS = [ROOT / "app/src/main", ROOT / "ui-foundation/src/androidMain"]
 
 # An adapter parameter that can fall back to English: `strings: XStrings = XStrings()`.
 STRING_PARAM = re.compile(r"(\w+): (\w*Strings) = \2\(\)")

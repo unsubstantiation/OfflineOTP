@@ -8,7 +8,7 @@ COMMON = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineot
 
 class PasswordChangeOwnershipTest(unittest.TestCase):
     def test_only_the_shared_owner_assembles_the_form(self):
-        for tree in ('ui/src', 'ui-foundation/src', 'desktop-compose/src'):
+        for tree in ('ui-foundation/src', 'desktop-compose/src'):
             for path in (ROOT / tree).rglob('*.kt'):
                 if path.name in ('PasswordChangeDialog.kt', 'PasswordChangeSurface.kt'):
                     continue
@@ -34,7 +34,7 @@ class PasswordChangeOwnershipTest(unittest.TestCase):
         route = portable[portable.index('"passwordChange" ->'):portable.index('"biometricEnable" ->')]
         self.assertIn('PasswordChangeSurfaceContent(PasswordChangeSurface.Form(', route)
         self.assertIn('requiresUnlock = false', route)
-        android = (ROOT / 'ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        android = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         self.assertIn('PasswordChangeSurfaceContent(PasswordChangeSurface.Form(', android)
         self.assertIn('if (!busy && result == null)', android)
         self.assertIn('Rendered UI submits only through PasswordChangeSurface.Form', android)

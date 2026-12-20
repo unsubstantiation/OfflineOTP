@@ -50,7 +50,7 @@ class SharedRestorePreviewFlowTest(unittest.TestCase):
         self.assertIn('previewCount = workflow.count', android)
         self.assertNotIn('CheckboxConfirmationComposeView', android)
         self.assertNotIn('Backup contains ', android)
-        adapter = source('ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt')
+        adapter = source('ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt')
         self.assertIn('count = previewCount', adapter)
         self.assertLess(android.index('workflow.beginInstall('), android.index('restoreEntries(document, finish)'))
         self.assertIn('finally { workflow.close() }', android)
