@@ -712,22 +712,14 @@ public final class VaultStore: ObservableObject {
     }
 
     private static func storedSearchIncludes(_ raw: String?) -> Set<SearchInclude> {
-        guard let raw, !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return Set(SearchInclude.allCases)
-        }
-        let parsed = Set(
-            raw.split(whereSeparator: { $0 == "\n" || $0 == "," })
-                .compactMap { SearchInclude(rawValue: $0.trimmingCharacters(in: .whitespaces).uppercased()) }
-        )
-        return parsed.isEmpty ? Set(SearchInclude.allCases) : parsed
+        Set(VaultPreferenceSurfaces().storedSearchFields(raw: raw).compactMap { SearchInclude(rawValue: $0) })
     }
 
     public func persistAutoLockSettings(seconds: Int, relockOnBackground: Bool) throws {
-        guard isUnlocked, seconds >= 0, Int32(exactly: seconds) != nil else { throw VaultCryptoError.invalidParameters }
-        try PreferencesPort(settings: settings).writeBatch([
-            PreferencesExport.inactivityLockKey: .integer(seconds),
-            PreferencesExport.relockBackgroundKey: .boolean(relockOnBackground)
-        ])
+        guard isUnlocked, let seconds = Int32(exactly: seconds),
+              let batch = VaultPreferenceSurfaces().autoLockPreferenceBatch(seconds: seconds,
+                relockOnBackground: relockOnBackground) else { throw VaultCryptoError.invalidParameters }
+        try persistPreferenceBatch(batch)
     }
 
     /// Timer publication is a separate capability so common execution can recheck the old deadline.
@@ -739,54 +731,12 @@ public final class VaultStore: ObservableObject {
     /// Validate the complete submitted form before committing once; never half-apply display edits.
     public func persistCardDisplaySettings(_ draft: [String: String]) throws {
         guard isUnlocked else { throw VaultCryptoError.invalidParameters }
-        // Revalidate at the native storage boundary, even when a shared form admitted the request.
-        guard let validated = VaultPreferenceSurfaces().cardChanges(draft: draft) else {
+        guard let batch = VaultPreferenceSurfaces().cardPreferenceBatch(draft: draft,
+            existingSingleTap: settings.string(VaultStore.tapSingleSettingKey),
+            existingDoubleTap: settings.string(VaultStore.tapDoubleSettingKey)) else {
             throw VaultCryptoError.invalidParameters
         }
-        var changes: [String: PreferencesExport.Value] = [:]
-        let texts: [(String, String)] = [
-            ("layout", PreferencesExport.cardLayoutKey),
-            ("labelDisplay", PreferencesExport.labelDisplayKey)
-        ]
-        for (field, key) in texts {
-            if let raw = validated[field] { changes[key] = .text(raw) }
-        }
-        for (field, key, storedKey) in [
-            ("tapSingle", PreferencesExport.tapSingleKey, VaultStore.tapSingleSettingKey),
-            ("tapDouble", PreferencesExport.tapDoubleKey, VaultStore.tapDoubleSettingKey)
-        ] {
-            if let raw = validated[field] {
-                guard let token = CardDisplayFields.shared.storedTapToken(chosen: raw, existing: settings.string(storedKey)) else {
-                    throw VaultCryptoError.invalidParameters
-                }
-                changes[key] = .text(token)
-            }
-        }
-        let flags: [(String, String)] = [
-            ("hideIssuer", PreferencesExport.hideIssuerKey),
-            ("showPreviousToken", PreferencesExport.showPrevTokenKey),
-            ("showIndividualTimeouts", PreferencesExport.showIndividualTimeoutsKey),
-            ("showThumbnails", PreferencesExport.showThumbnailsKey),
-            ("highlightToken", PreferencesExport.highlightTokenKey),
-            ("hideGlobalTimeout", PreferencesExport.hideGlobalTimeoutKey),
-            ("focusSearchOnStart", PreferencesExport.focusSearchOnStartKey)
-        ]
-        for (field, key) in flags {
-            if let raw = validated[field] { changes[key] = .boolean(raw == "true") }
-        }
-        let integers: [(String, String)] = [
-            ("labelSizeSp", PreferencesExport.labelSizeSpKey),
-            ("thumbnailSizeDp", PreferencesExport.thumbnailSizeDpKey),
-            ("tapToRevealTimeoutSeconds", PreferencesExport.tapToRevealTimeoutKey),
-            ("tokenGroupSize", PreferencesExport.splitGroupSizeKey)
-        ]
-        for (field, key) in integers {
-            if let raw = validated[field] {
-                guard let number = Int(raw) else { throw VaultCryptoError.invalidParameters }
-                changes[key] = .integer(number)
-            }
-        }
-        try PreferencesPort(settings: settings).writeBatch(changes)
+        try persistPreferenceBatch(batch)
     }
 
     /// Persists the pair the appearance dialog edited (validated shared-side before this is
@@ -794,16 +744,15 @@ public final class VaultStore: ObservableObject {
     /// the desktop writes from its appearance dialog. Publication follows accepted shared completion;
     /// the flag is stored only for the system-following option, matching the wire meaning.
     public func persistAppearance(values: [String: String]) throws {
-        guard isUnlocked else { throw VaultCryptoError.invalidParameters }
-        guard let resolved = values["theme"], ["system", "light", "dark", "black"].contains(resolved),
-              let rawAuto = values["blackInAuto"], ["true", "false"].contains(rawAuto) else {
+        guard isUnlocked, let batch = VaultPreferenceSurfaces().appearancePreferenceBatch(values: values) else {
             throw VaultCryptoError.invalidParameters
         }
-        let resolvedAuto = resolved == "system" && rawAuto == "true"
-        try PreferencesPort(settings: settings).writeBatch([
-            VaultStore.themeSettingKey: .text(resolved),
-            VaultStore.themeBlackAutoSettingKey: .boolean(resolvedAuto)
-        ])
+        try persistPreferenceBatch(batch)
+    }
+
+    private func persistPreferenceBatch(_ batch: [PreferenceItem]) throws {
+        let changes = try SharedPreferences.nativeValues(batch)
+        try PreferencesPort(settings: settings).writeBatch(changes)
     }
 
     /// Publish only after the shared operation accepts the disk result; do not reset the idle clock.
@@ -870,15 +819,13 @@ public final class VaultStore: ObservableObject {
         return !settings.consumePersistFailure()
     }
 
-    /// Persists which fields (`LABEL`, `ISSUER`) search matches (`ui_search_includes`).
-    @discardableResult
-    public func setSearchIncludes(_ includes: Set<SearchInclude>) -> Bool {
-        _ = settings.consumePersistFailure()
-        guard !includes.isEmpty else { return true }
-        searchIncludes = includes
-        let ordered = SearchInclude.allCases.filter { includes.contains($0) }.map(\.rawValue)
-        settings.setString(VaultStore.searchIncludesSettingKey, ordered.joined(separator: "\n"))
-        return !settings.consumePersistFailure()
+    /// Publish the shared selection only after its atomic write succeeds.
+    public func persistSearchIncludes(selection: [String]) throws {
+        guard isUnlocked, let batch = VaultPreferenceSurfaces().searchPreferenceBatch(selection: selection) else {
+            throw VaultCryptoError.invalidParameters
+        }
+        try persistPreferenceBatch(batch)
+        searchIncludes = VaultStore.storedSearchIncludes(settings.string(VaultStore.searchIncludesSettingKey))
     }
 
     private static func storedInactivityLockSeconds(_ raw: Int?) -> Int {
@@ -1098,8 +1045,8 @@ public final class VaultStore: ObservableObject {
     @discardableResult
     public func add(_ entry: Entry) -> Bool {
         guard isUnlocked else { return false }
-        guard entries.count < InputPolicy.maxEntries else {
-            message = "This vault already holds the maximum of \(InputPolicy.maxEntries) entries."
+        guard entries.count < Int(PortableInputLimits.shared.maxEntries) else {
+            message = "This vault already holds the maximum of \(PortableInputLimits.shared.maxEntries) entries."
             return false
         }
         guard !entries.contains(entry) else {
@@ -1136,7 +1083,7 @@ public final class VaultStore: ObservableObject {
     @discardableResult
     public func setThumbnail(at index: Int, name: String) -> Bool {
         guard entries.indices.contains(index) else { return false }
-        if !name.isEmpty, !ThumbnailCatalog.names.contains(name) {
+        if !name.isEmpty, !ThumbnailCatalog.shared.names.contains(name) {
             message = VaultSentences.shared.controllerStrings().artworkUnknownName
             return false
         }
@@ -1242,7 +1189,7 @@ public final class VaultStore: ObservableObject {
             let data = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: password,
                                                                   plain: document)
             return ExportedBackup(
-                name: BackupFileNames.encrypted(now, appendTimestamp: backupAppendDateTime),
+                name: BackupExportNaming.shared.encrypted(timestamp: backupAppendDateTime ? BackupTimestamp.format(now) : nil),
                 data: data)
         } catch {
             message = VaultSentences.shared.controllerStrings().backupWriteFailed
@@ -1254,8 +1201,8 @@ public final class VaultStore: ObservableObject {
     public func exportVaultSnapshot(now: Date = Date()) -> ExportedBackup? {
         guard isUnlocked else { return nil }
         do {
-            let suffix = backupAppendDateTime ? "-" + BackupFileNames.timestamp(now) : ""
-            return ExportedBackup(name: "OfflineOTP-vault" + suffix + ".offlineotp", data: try vault.snapshot(key: key))
+            let stamp = backupAppendDateTime ? BackupTimestamp.format(now) : nil
+            return ExportedBackup(name: BackupExportNaming.shared.vaultSnapshot(timestamp: stamp), data: try vault.snapshot(key: key))
         } catch {
             message = "Full file copies require a self-contained vault. Upgrade a legacy password vault by changing its vault password first."
             return nil
@@ -1323,7 +1270,7 @@ public final class VaultStore: ObservableObject {
         pendingRestore = nil // Single-use ownership transfer; never decrypt another file at confirmation.
         defer { pending.flow.close() }
         do {
-            let plan = try portableRestorePlan(imported: adoptVisible(pending.entries), replace: replace)
+            let plan = try SharedRestoreMergeAdapter.plan(imported: adoptVisible(pending.entries), current: entries, replace: replace)
             let authority = restorePreviewAuthority()
             guard pending.flow.beginInstall(port: authority, replace: replace, resultCount: Int32(plan.entries.count)) else {
                 message = VaultSentences.shared.controllerStrings().restoreRepreview; return nil
@@ -1332,7 +1279,7 @@ public final class VaultStore: ObservableObject {
             guard pending.flow.complete(port: authority, success: saved), saved else { return nil }
             return plan
         } catch VaultWriteError.invalidInput {
-            message = "The backup would grow this vault past \(InputPolicy.maxEntries) entries."
+            message = "The backup would grow this vault past \(PortableInputLimits.shared.maxEntries) entries."
             return nil
         } catch {
             message = BackupWording.duplicateBackup
@@ -1343,7 +1290,7 @@ public final class VaultStore: ObservableObject {
     /// Exports SSH keys and login sessions in SSHBoss's `SSHBVLT2` encrypted credential-vault format.
     public func exportSshBossVault(password: String, now: Date = Date(), selected: [Entry]? = nil, plainText: Bool = false) -> ExportedBackup? {
         guard isUnlocked else { return nil }
-        guard plainText || (!password.isEmpty && password.utf16.count <= InputPolicy.maxVaultPasswordChars) else {
+        guard plainText || (!password.isEmpty && password.utf16.count <= Int(PortableInputLimits.shared.maxTextChars)) else {
             message = VaultSentences.shared.controllerStrings().backupPasswordInvalid
             return nil
         }
@@ -1431,34 +1378,24 @@ public final class VaultStore: ObservableObject {
         public let archives: Int
     }
 
-    /// Groups vault password entries by browser dialect (`CHROME`, `FIREFOX`, `SAFARI`), matching
-    /// Desktop's `DesktopPasswordExport` and `:ui-foundation`'s `PasswordExportDialog`.
+    /// Groups vault password entries for canonical browser CSV. Exact-header desktop export is separate.
     public func passwordExportPlan() -> PasswordExportPlan {
         guard isUnlocked else {
             return PasswordExportPlan(groups: [], foreignPasswords: 0, archives: 0)
         }
-        var buckets: [PasswordCsvExport.Dialect: [Int]] = [:]
-        var foreign = 0
-        var archives = 0
-        for (idx, entry) in entries.enumerated() {
-            if entry.kind == .passwordArchive {
-                archives += 1
-            } else if entry.kind == .password {
-                switch SharedPasswordEntryAdapter.support(entry) {
-                case .exportable(let dialect):
-                    buckets[dialect, default: []].append(idx)
-                case .foreign:
-                    foreign += 1
-                case .notPassword:
-                    break
-                }
+        let classifications = entries.map { entry -> String in
+            switch entry.kind {
+            case .passwordArchive: return "ARCHIVE"
+            case .password: return SharedPasswordEntryAdapter.browserClassification(entry)
+            default: return "NOT_PASSWORD"
             }
         }
-        let ordered = PasswordCsvExport.Dialect.allCases.compactMap { dialect -> PasswordExportPlan.Group? in
-            guard let indices = buckets[dialect], !indices.isEmpty else { return nil }
-            return PasswordExportPlan.Group(dialect: dialect, indices: indices)
+        let plan = BrowserCsvPolicy().canonicalGroups(classifications: classifications)
+        let groups = plan.groups.compactMap { group -> PasswordExportPlan.Group? in
+            guard let dialect = PasswordCsvExport.Dialect(rawValue: group.dialect) else { return nil }
+            return PasswordExportPlan.Group(dialect: dialect, indices: group.indices.map { Int($0.intValue) })
         }
-        return PasswordExportPlan(groups: ordered, foreignPasswords: foreign, archives: archives)
+        return PasswordExportPlan(groups: groups, foreignPasswords: Int(plan.foreignPasswords), archives: Int(plan.archives))
     }
 
     /// Exports one dialect group of browser password entries as a CSV file.
@@ -1474,7 +1411,7 @@ public final class VaultStore: ObservableObject {
         }
         do {
             let data = try SharedPasswordEntryAdapter.exportCsv(entries: selected, dialect: dialect)
-            return ExportedBackup(name: ExportFileNames.browserPasswords, data: data)
+            return ExportedBackup(name: ExportFileNames.shared.browserPasswords, data: data)
         } catch {
             message = "The browser password CSV could not be written."
             return nil
@@ -1499,7 +1436,7 @@ public final class VaultStore: ObservableObject {
         let chosen = SharedPasswordEntryAdapter.agreedDialect(exportable.map(\.0))
         do {
             let data = try SharedPasswordEntryAdapter.exportCsv(entries: exportable.map(\.0), dialect: chosen)
-            return ExportedBackup(name: ExportFileNames.browserPasswords, data: data)
+            return ExportedBackup(name: ExportFileNames.shared.browserPasswords, data: data)
         } catch {
             message = "The browser password CSV could not be written."
             return nil
@@ -1555,7 +1492,7 @@ public final class VaultStore: ObservableObject {
         do {
             var entry = try SharedEntryDraftAdapter.email(account: account, now: EntryUsage.nowMillis(now))
             if !thumbnail.isEmpty {
-                guard ThumbnailCatalog.names.contains(thumbnail) else {
+                guard ThumbnailCatalog.shared.names.contains(thumbnail) else {
                     message = "The email account settings are incomplete or invalid."
                     return false
                 }
@@ -1634,7 +1571,7 @@ public final class VaultStore: ObservableObject {
             }
             defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
             let data = Data((0..<Int(bytes.size)).map { UInt8(bitPattern: bytes.get(index: Int32($0))) })
-            return ExportedBackup(name: ExportFileNames.fairEmailAccounts, data: data)
+            return ExportedBackup(name: ExportFileNames.shared.fairEmailAccounts, data: data)
         } catch {
             message = VaultSentences.shared.controllerStrings().fairEmailWriteFailed
             return nil
@@ -1684,7 +1621,7 @@ public final class VaultStore: ObservableObject {
         guard isUnlocked else { return nil }
         do {
             let data = try SharedEmailEntryAdapter.exportThunderbird(selected ?? entries)
-            return ExportedBackup(name: ExportFileNames.thunderbirdCredentials, data: data)
+            return ExportedBackup(name: ExportFileNames.shared.thunderbirdCredentials, data: data)
         } catch EmailCredentialError.noExportableAccounts {
             message = "There are no email credentials in this vault to export."
             return nil
@@ -1707,19 +1644,6 @@ public final class VaultStore: ObservableObject {
         }
     }
 
-    private func portableRestorePlan(imported: [Entry], replace: Bool) throws -> RestorePlan {
-        let retained = Set(entries)
-        let decision = RestoreMergePolicy().plan(matchesCurrent: imported.map { KotlinBoolean(bool: retained.contains($0)) },
-            currentCount: Int32(entries.count), importedUnique: Set(imported).count == imported.count,
-            currentUnique: retained.count == entries.count, replace: replace)
-        if let failure = decision.failure {
-            if failure == .limit { throw VaultWriteError.invalidInput }
-            throw VaultRestoreMergeError.duplicateEntries
-        }
-        let fresh = decision.importedIndices.map { imported[Int($0.intValue)] }
-        return RestorePlan(entries: fresh + (decision.retainCurrent ? entries : []), added: fresh.count)
-    }
-
     private func install(document: String, replace: Bool) -> RestorePlan? {
         let workflow = RestoreWorkflow()
         let ticket = workflow.start(authority: Int64(generation), firstRun: false)
@@ -1732,7 +1656,7 @@ public final class VaultStore: ObservableObject {
             }
             // Callers reach this transaction only from their explicit import/restore intent.
             guard workflow.confirm(ticket: ticket, authority: Int64(generation), permitted: isUnlocked, replace: replace) else { return nil }
-            let plan = try portableRestorePlan(imported: imported, replace: workflow.replace)
+            let plan = try SharedRestoreMergeAdapter.plan(imported: imported, current: entries, replace: workflow.replace)
             guard workflow.beginInstall(ticket: ticket, authority: Int64(generation), permitted: isUnlocked,
                     resultCount: Int32(plan.entries.count)) else { return nil }
             // Write first, publish second: failed storage must leave the current live entries alone.
@@ -1740,9 +1664,9 @@ public final class VaultStore: ObservableObject {
             _ = workflow.installed(ticket: ticket, success: true)
             return plan
         } catch VaultWriteError.invalidInput {
-            message = "The backup would grow this vault past \(InputPolicy.maxEntries) entries."
+            message = "The backup would grow this vault past \(PortableInputLimits.shared.maxEntries) entries."
             return nil
-        } catch VaultRestoreMergeError.duplicateEntries {
+        } catch SharedRestoreMergeAdapter.MergeError.duplicateEntries {
             message = BackupWording.duplicateBackup
             return nil
         } catch {
@@ -1969,8 +1893,8 @@ public final class VaultStore: ObservableObject {
             message = "This vault already holds that entry."
             return .duplicateEntry
         }
-        guard entries.count < InputPolicy.maxEntries else {
-            message = "This vault already holds the maximum of \(InputPolicy.maxEntries) entries."
+        guard entries.count < Int(PortableInputLimits.shared.maxEntries) else {
+            message = "This vault already holds the maximum of \(PortableInputLimits.shared.maxEntries) entries."
             return .rejected("MAX_ENTRIES")
         }
         guard add(entry) else { return .rejected("NOT_ADDED") }

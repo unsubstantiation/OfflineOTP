@@ -167,7 +167,7 @@ open class VaultSessionState<K : Any>(
         }
 
     fun setThumbnail(id: Long, name: String, persist: (ArrayList<Entry>) -> Boolean): Boolean =
-        editEntry(id, persist, { document, index, port -> entryCommits.setThumbnail(document, index, com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog.normalizeName(name), port) }) { live, proposed ->
+        editEntry(id, persist, { document, index, port -> entryCommits.setThumbnail(document, index, com.fairuniversal.offlineotp.domain.ThumbnailCatalog.normalizeName(name), port) }) { live, proposed ->
             live.setThumbnailName(proposed.getThumbnailName())
         }
 

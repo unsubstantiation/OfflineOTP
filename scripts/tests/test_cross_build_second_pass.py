@@ -32,13 +32,13 @@ EXPORT_SITES = {
                                "ExportFileNames.FAIR_EMAIL_ACCOUNTS"),
     "desktop preferences json": ("ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/FilePickerPresentation.kt",
                                  "ExportFileNames.PREFERENCES"),
-    "ios browser csv": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.browserPasswords"),
-    "ios browser csv group": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.browserPasswords"),
+    "ios browser csv": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.shared.browserPasswords"),
+    "ios browser csv group": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.shared.browserPasswords"),
     # The compose host asks the store for the group; the store names the file (VaultStore.swift's
-    # `ExportedBackup(name: ExportFileNames.browserPasswords)`), so the host holds no name of its own.
+    # `ExportedBackup(name: ExportFileNames.shared.browserPasswords)`), so the host holds no name of its own.
     "ios compose browser csv": ("ios/App/Sources/ComposeVaultHost.swift", "store.exportBrowserPasswordsCsvGroup("),
-    "ios thunderbird csv": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.thunderbirdCredentials"),
-    "ios fairemail json": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.fairEmailAccounts"),
+    "ios thunderbird csv": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.shared.thunderbirdCredentials"),
+    "ios fairemail json": ("ios/App/Sources/VaultStore.swift", "ExportFileNames.shared.fairEmailAccounts"),
 }
 
 # The named exports, and the two places that state a name rather than import it: `:ui-contract`
@@ -143,9 +143,18 @@ class InputPolicyMirrorTest(unittest.TestCase):
         swift = read(SWIFT_POLICY)
         self.assertIn("value.utf16.count <= limit", swift)
         store = read(ROOT / "ios/App/Sources/VaultStore.swift")
-        self.assertIn("password.utf16.count <= InputPolicy.maxVaultPasswordChars", store)
+        self.assertIn("password.utf16.count <= Int(PortableInputLimits.shared.maxTextChars)", store)
         kotlin = read(KOTLIN_ADAPTER_POLICY)
         self.assertIn("value.length > limit", kotlin)
+
+    def test_ios_app_uses_shared_limits_not_the_standalone_package_mirror(self):
+        app = ROOT / "ios/App/Sources"
+        for path in app.glob("*.swift"):
+            self.assertNotRegex(read(path), r"\bInputPolicy\.", path.name)
+        shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimits.kt")
+        for name, constant in (("maxEntries", "MAX_ENTRIES"), ("maxTextChars", "MAX_TEXT_CHARS"),
+                               ("maxSecretBytes", "MAX_SECRET_BYTES"), ("maxDocumentBytes", "MAX_DOCUMENT_BYTES")):
+            self.assertIn(f"val {name}: Int get() = {constant}", shared)
 
     def test_the_password_range_agrees(self):
         # Swift states a floor and a ceiling for the vault password; Kotlin states the same two numbers
@@ -192,13 +201,13 @@ class ExportNamesTest(unittest.TestCase):
         for what, (path, reference) in EXPORT_SITES.items():
             self.assertIn(reference, read(ROOT / path),
                           f"{what} stopped naming its file through `ExportFileNames`")
-        # The two mirrors state the same four names, in the same order, spelling for spelling.
-        swift = dict(re.findall(r'public static let (\w+) = "([^"]+)"', read(SWIFT_EXPORT_NAMES)))
-        self.assertEqual(
-            {"browserPasswords": table["BROWSER_PASSWORDS"],
-             "thunderbirdCredentials": table["THUNDERBIRD_CREDENTIALS"],
-             "fairEmailAccounts": table["FAIR_EMAIL_ACCOUNTS"],
-             "preferences": table["PREFERENCES"]}, swift)
+        self.assertFalse(SWIFT_EXPORT_NAMES.exists(), "iOS must read the shared Kotlin names")
+        for name, constant in (
+            ("browserPasswords", "BROWSER_PASSWORDS"),
+            ("thunderbirdCredentials", "THUNDERBIRD_CREDENTIALS"),
+            ("fairEmailAccounts", "FAIR_EMAIL_ACCOUNTS"),
+        ):
+            self.assertIn(f"val {name}: String get() = {constant}", read(EXPORT_NAMES))
         for where, (path, literal) in MIRRORS.items():
             self.assertIn(literal, read(ROOT / path), f"{where} no longer mirrors the name table")
 
@@ -211,7 +220,6 @@ class ExportNamesTest(unittest.TestCase):
                 relative = path.relative_to(ROOT).as_posix()
                 if relative in IMPORT_LABELS or relative in (
                     "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ExportFileNames.kt",
-                    "ios/Sources/OfflineOTPKit/ExportFileNames.swift",
                     "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt",
                 ):
                     continue
@@ -224,12 +232,13 @@ class ExportNamesTest(unittest.TestCase):
                 offenders += [(relative, name) for name in names if name in text]
         self.assertEqual([], offenders, "an export name is typed outside the one table")
 
-    def test_only_the_encrypted_backup_shares_one_naming_rule(self):
-        shared = read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BackupFileNames.kt")
+    def test_dated_backups_follow_one_shared_pattern(self):
+        shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupExportNaming.kt")
         self.assertIn('const val TIMESTAMP_PATTERN = "yyyy-MM-dd_HH-mm-ss"', shared)
-        swift = read(ROOT / "ios/Sources/OfflineOTPKit/BackupRestore.swift")
-        self.assertIn('public static let timestampPattern = "yyyy-MM-dd_HH-mm-ss"', swift,
-                      "the iPhone's backup stamp no longer matches the shared pattern")
+        core = read(ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/BackupFileNames.kt")
+        self.assertIn('BackupExportNaming.TIMESTAMP_PATTERN', core)
+        swift = read(ROOT / "ios/App/Sources/BackupTimestamp.swift")
+        self.assertIn('BackupExportNaming.shared.timestampPattern', swift)
 
 
 class ArtworkParserTest(unittest.TestCase):

@@ -14,6 +14,23 @@ class CardDisplayStoredValuesTest {
         assertNull(CardDisplayFields.storedTapToken("COPY_BACKGROUND", "COPY"))
     }
 
+    @Test fun cardPreferenceBatchKeepsPartialEditsTypedAndPreservesStoredCopyTokens() {
+        val rules = VaultPreferenceSurfaces()
+        val batch = checkNotNull(rules.cardPreferenceBatch(mapOf(
+            "layout" to "FULL", "tapSingle" to "COPY", "tapDouble" to "REVEAL",
+            "showThumbnails" to "false", "tokenGroupSize" to "0", "unknown" to "ignored"
+        ), "copy_background", "send_keystrokes")).associateBy { it.key }
+        assertEquals(5, batch.size)
+        assertEquals("FULL", batch.getValue("ui_card_layout").text)
+        assertEquals("copy_background", batch.getValue("ui_tap_single").text)
+        assertEquals("REVEAL", batch.getValue("ui_tap_double").text)
+        assertEquals("BOOLEAN", batch.getValue("ui_show_thumbnails").kind)
+        assertEquals(false, batch.getValue("ui_show_thumbnails").booleanValue)
+        assertEquals("INTEGER", batch.getValue("ui_split_group_size").kind)
+        assertEquals(0, batch.getValue("ui_split_group_size").integerValue)
+        assertNull(rules.cardPreferenceBatch(mapOf("layout" to "FULL", "tokenGroupSize" to "1"), null, null))
+    }
+
     @Test fun groupingAndPartialValidationKeepTheStoredVocabulary() {
         for (n in listOf(0, 2, 3)) assertEquals(n, CardDisplayFields.storedGroupSize(n))
         for (n in listOf(-1, 1, 4, Int.MAX_VALUE)) assertEquals(3, CardDisplayFields.storedGroupSize(n))

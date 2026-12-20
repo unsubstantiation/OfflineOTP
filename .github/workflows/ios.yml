@@ -91,12 +91,6 @@ jobs:
           set -euo pipefail
           python3 scripts/ios/generate-token-vectors.py
 
-      - name: Check the generated thumbnail catalog is current
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/ios/generate-thumbnail-catalog.py
-
       - name: Install XcodeGen
         timeout-minutes: 20
         shell: bash

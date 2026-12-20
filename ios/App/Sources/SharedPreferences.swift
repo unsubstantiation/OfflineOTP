@@ -22,8 +22,12 @@ enum SharedPreferences {
     static func inspect(_ bytes: Data) throws -> PreferencesExport.Import { summary(try plan(bytes)) }
     static func apply(_ bytes: Data, into port: PreferencesExport.AtomicSettingsPort) throws -> PreferencesExport.Import {
         let ready = try plan(bytes)
+        try port.writeBatch(nativeValues(ready.values))
+        return summary(ready)
+    }
+    static func nativeValues(_ items: [PreferenceItem]) throws -> [String: PreferencesExport.Value] {
         var values: [String: PreferencesExport.Value] = [:]
-        for item in ready.values {
+        for item in items {
             switch item.kind {
             case "BOOLEAN": values[item.key] = .boolean(item.booleanValue)
             case "INTEGER": values[item.key] = .integer(Int(item.integerValue))
@@ -32,8 +36,7 @@ enum SharedPreferences {
             default: throw PreferencesExport.PreferencesError.invalidDocument
             }
         }
-        try port.writeBatch(values)
-        return summary(ready)
+        return values
     }
     static func export(_ port: PreferencesExport.SettingsPort) throws -> PreferencesExport.Export {
         var snapshot: [PreferenceItem] = []

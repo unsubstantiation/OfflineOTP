@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.Utilities
 
+import com.fairuniversal.offlineotp.domain.BackupExportNaming
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -17,17 +18,13 @@ object BackupFileNames {
      * Sortable, locale-independent timestamp for backup names. Android's
      * `Tools.getDateTimeString()` delegates here so the two clients cannot drift.
      */
-    const val TIMESTAMP_PATTERN = "yyyy-MM-dd_HH-mm-ss"
+    const val TIMESTAMP_PATTERN = BackupExportNaming.TIMESTAMP_PATTERN
 
     /** Dated (or fixed when [appendTimestamp] is false) encrypted-backup name. */
     @JvmStatic
     @JvmOverloads
     fun encrypted(date: Date, appendTimestamp: Boolean = true): String =
-        if (appendTimestamp) {
-            String.format(Locale.ROOT, Constants.BACKUP_FILENAME_CRYPT_FORMAT, timestamp(date))
-        } else {
-            Constants.BACKUP_FILENAME_CRYPT
-        }
+        BackupExportNaming.encrypted(if (appendTimestamp) timestamp(date) else null)
 
     /** [date] in [TIMESTAMP_PATTERN]; a fixed [Locale.ENGLISH] keeps the digits ASCII everywhere. */
     @JvmStatic

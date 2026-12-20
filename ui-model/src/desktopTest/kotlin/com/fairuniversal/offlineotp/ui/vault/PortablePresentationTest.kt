@@ -429,8 +429,8 @@ class PortablePresentationTest {
         assertEquals(46f, PortableCardLayout.DEFAULT.effectiveThumbnailSizeDp(0))
         assertEquals(48f, PortableCardLayout.DEFAULT.effectiveThumbnailSizeDp(48))
 
-        for (name in com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog.NAMES) {
-            if (name == com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog.DEFAULT_NAME) {
+        for (name in com.fairuniversal.offlineotp.domain.ThumbnailCatalog.names) {
+            if (name == com.fairuniversal.offlineotp.domain.ThumbnailCatalog.defaultName) {
                 // The generator skips the letter tile by design: Default resolves to null and
                 // every host renders the generic tile.
                 assertEquals(null, com.fairuniversal.offlineotp.ui.portable.PortableThumbnailAssets.drawableFile(name))

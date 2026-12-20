@@ -3,6 +3,17 @@ package com.fairuniversal.offlineotp.domain
 import kotlin.test.*
 
 class BrowserPasswordPolicyTest {
+    @Test fun canonicalGroupingPreservesDialectOrderAndVaultIndices() {
+        val plan = BrowserCsvPolicy().canonicalGroups(listOf(
+            "SAFARI", "FOREIGN", "CHROME", "ARCHIVE", "NOT_PASSWORD", "FIREFOX", "CHROME", "UNKNOWN"
+        ))
+        assertEquals(listOf("CHROME", "FIREFOX", "SAFARI"), plan.groups.map { it.dialect })
+        assertEquals(listOf(listOf(2, 6), listOf(5), listOf(0)), plan.groups.map { it.indices })
+        assertEquals(1, plan.foreignPasswords)
+        assertEquals(1, plan.archives)
+        assertTrue(BrowserCsvPolicy().canonicalGroups(listOf("FOREIGN", "ARCHIVE")).groups.isEmpty())
+    }
+
     // Shared naming/admission vectors: desktop/src/test/resources/golden/password-edit-contract.json.
     @Test fun commonEditContract() {
         val policy = BrowserCsvPolicy()

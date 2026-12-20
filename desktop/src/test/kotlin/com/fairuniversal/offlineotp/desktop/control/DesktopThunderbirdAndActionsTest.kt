@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
-import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -147,7 +147,7 @@ class DesktopThunderbirdAndActionsTest {
         assertEquals(EntryUsage.MAX_COUNTER, hotp.getCounter())
 
         assertTrue(actions.openThumbnail(hotp.getListId()) { true })
-        val validThumb = ThumbnailCatalog.NAMES.first { it != ThumbnailCatalog.DEFAULT_NAME }
+        val validThumb = ThumbnailCatalog.names.first { it != ThumbnailCatalog.defaultName }
         assertTrue(actions.submitThumbnail(actions.pending!!, validThumb) { true })
         assertEquals(validThumb, hotp.getThumbnailName())
 

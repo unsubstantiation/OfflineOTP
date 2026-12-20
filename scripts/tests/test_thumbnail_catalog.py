@@ -1,7 +1,7 @@
 """Keep the Android-free thumbnail name catalog identical to the resource-backed enum.
 
 The entry model stores a thumbnail *name* string and resolves issuer matches through
-``ThumbnailCatalog`` (pure JVM, headed for the shared core), while ``EntryThumbnail`` binds those
+``ThumbnailCatalog`` (shared Kotlin domain), while ``EntryThumbnail`` binds those
 same names to Android drawables. The persisted names and their declaration order must not drift,
 or a vault written on one platform could resolve to a different logo on another. This guard parses
 both declarations from source so the relationship cannot silently change.
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 UTIL = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
 CORE_UTIL = ROOT / "core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
 ENUM_FILE = UTIL / "EntryThumbnail.kt"  # stays in app: binds names to Android drawables
-CATALOG_FILE = CORE_UTIL / "ThumbnailCatalog.kt"
+CATALOG_FILE = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ThumbnailCatalog.kt"
 TOKEN_FORMAT_FILE = CORE_UTIL / "TokenFormat.kt"
 
 
@@ -34,7 +34,7 @@ def referenced_drawables():
 
 def catalog_names():
     text = CATALOG_FILE.read_text(encoding="utf-8")
-    block = re.search(r"val NAMES: List<String> = listOf\((.*?)\)", text, re.S).group(1)
+    block = re.search(r"val names: List<String> = listOf\((.*?)\)", text, re.S).group(1)
     return re.findall(r'"([A-Za-z0-9_]+)"', block)
 
 
@@ -64,12 +64,12 @@ class ThumbnailCatalogTest(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertNotRegex(
                 text, r"(?m)^import (android|androidx)\.",
-                f"{path.name} must stay Android-free in the shared :core module",
+                f"{path.name} must stay Android-free in shared code",
             )
 
     def test_catalog_exposes_the_expected_resolution_entry_points(self):
         text = CATALOG_FILE.read_text(encoding="utf-8")
-        for name in ("normalizeName", "resolveName", "DEFAULT_NAME"):
+        for name in ("normalizeName", "resolveName", "defaultName"):
             self.assertIn(name, text)
 
 

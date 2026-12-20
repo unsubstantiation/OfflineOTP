@@ -7,10 +7,10 @@
  * share no spelling with the brand name. They also assert that every catalog name resolves to
  * itself, so a future name that only matches after folding cannot become unreachable.
  */
-package com.fairuniversal.offlineotp.Utilities
+package com.fairuniversal.offlineotp.domain
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 class ThumbnailResolutionTest {
     @Test
@@ -25,7 +25,7 @@ class ThumbnailResolutionTest {
     @Test
     fun punctuationAndSpacingVariantsResolveToTheSameIcon() {
         for (issuer in listOf("Login.gov", "login.gov", "login gov", "LOGIN.GOV", "LoginGov")) {
-            assertEquals(issuer, "LoginGov", ThumbnailCatalog.resolveName(issuer))
+            assertEquals("LoginGov", ThumbnailCatalog.resolveName(issuer), issuer)
         }
         assertEquals("BattleNet", ThumbnailCatalog.resolveName("Battle.net"))
         assertEquals("GovUK", ThumbnailCatalog.resolveName("GOV.UK"))
@@ -45,16 +45,27 @@ class ThumbnailResolutionTest {
     @Test
     fun unknownIssuersKeepTheLetterTile() {
         for (issuer in listOf("", "Acme Internal Vault", "acme-corp-internal", "12345")) {
-            assertEquals(issuer, ThumbnailCatalog.DEFAULT_NAME, ThumbnailCatalog.resolveName(issuer))
+            assertEquals(ThumbnailCatalog.defaultName, ThumbnailCatalog.resolveName(issuer), issuer)
         }
-        assertEquals(ThumbnailCatalog.DEFAULT_NAME, ThumbnailCatalog.normalizeName("NotABrand"))
-        assertEquals(ThumbnailCatalog.DEFAULT_NAME, ThumbnailCatalog.normalizeName(null))
+        assertEquals(ThumbnailCatalog.defaultName, ThumbnailCatalog.normalizeName("NotABrand"))
+        assertEquals(ThumbnailCatalog.defaultName, ThumbnailCatalog.normalizeName(null))
+    }
+
+    @Test
+    fun fuzzyMatchingRespectsWordBoundariesAndCatalogOrder() {
+        assertEquals("Box", ThumbnailCatalog.resolveName("my BOX account"))
+        assertEquals("GitHub", ThumbnailCatalog.resolveName("GitHub Enterprise"))
+        for (issuer in listOf("Unboxed", "Boxing club", "Box_drive", "éBox account")) {
+            assertEquals(ThumbnailCatalog.defaultName, ThumbnailCatalog.resolveName(issuer), issuer)
+        }
+        val pair = ThumbnailCatalog.names.filter { it == "GitHub" || it == "Box" }
+        assertEquals(pair.first(), ThumbnailCatalog.resolveName(pair.reversed().joinToString(" / ")))
     }
 
     @Test
     fun everyCatalogNameResolvesToItself() {
-        for (name in ThumbnailCatalog.NAMES) {
-            assertEquals(name, ThumbnailCatalog.normalizeName(name))
+        for (name in ThumbnailCatalog.names) {
+            assertEquals(name, ThumbnailCatalog.normalizeName(name.lowercase()))
             assertEquals(name, ThumbnailCatalog.resolveName(name))
         }
     }

@@ -5,7 +5,7 @@ import com.fairuniversal.offlineotp.Database.EntryDraft
 import com.fairuniversal.offlineotp.domain.EntryDraftEditPolicy
 import com.fairuniversal.offlineotp.Utilities.SshConnection
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
-import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 
 /** Ephemeral form values, never saveable or logged. Strings cannot be zeroized. */
 data class ManualEntryInput(
@@ -24,7 +24,7 @@ data class ManualEntryInput(
 ) {
     fun build(existing: Entry? = null): Entry {
         require(type in EntryDraft.offerableTypes())
-        require(thumbnailName == null || thumbnailName in ThumbnailCatalog.NAMES || thumbnailName == existing?.getThumbnailName()) { "Unknown thumbnail" }
+        require(thumbnailName == null || thumbnailName in ThumbnailCatalog.names || thumbnailName == existing?.getThumbnailName()) { "Unknown thumbnail" }
         require(EntryDraftEditPolicy.permits(existing?.getType()?.name, type.name, secret,
             clearPin, pin, clearSshPassword, sshPassword, clearHiddenLabel, hiddenLabel)) { "Invalid edit" }
         val entered = EntryDraft.sanitizeSecret(type, secret)

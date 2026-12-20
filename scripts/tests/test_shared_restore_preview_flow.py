@@ -41,7 +41,7 @@ class SharedRestorePreviewFlowTest(unittest.TestCase):
         self.assertIn('flow.beginRead(', preview)
         self.assertIn('flow.decoded(', preview)
         confirmation = apple.split('public func restore(encrypted', 1)[1].split('/// Exports SSH keys', 1)[0]
-        self.assertLess(confirmation.index('portableRestorePlan('), confirmation.index('pending.flow.beginInstall('))
+        self.assertLess(confirmation.index('SharedRestoreMergeAdapter.plan('), confirmation.index('pending.flow.beginInstall('))
         self.assertLess(confirmation.index('pending.flow.beginInstall('), confirmation.index('commit(plan.entries)'))
         self.assertIn('pending.flow.complete(', confirmation)
         self.assertNotIn('EncryptedBackup.open', confirmation)

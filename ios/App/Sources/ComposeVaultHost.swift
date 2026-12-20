@@ -301,7 +301,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 revealed: revealed,
                 canStep: VaultCardPolicy.shared.canStep(kind: kind, revealed: revealed),
                 hasCode: hasCode,
-                mark: entry.thumbnail != ThumbnailCatalog.defaultName ? entry.thumbnail : title,
+                mark: entry.thumbnail != ThumbnailCatalog.shared.defaultName ? entry.thumbnail : title,
                 canReorder: store.canReorder,
                 canCopy: canCopy,
                 canCopyAccount: canCopyAccount,
@@ -739,10 +739,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return passwordEditSurface(at: position)
         }
         if key == "passwordCreate" {
-            return operationSurfaces.passwordCreate(draft: draft, catalog: ThumbnailCatalog.names)
+            return operationSurfaces.passwordCreate(draft: draft, catalog: ThumbnailCatalog.shared.names)
         }
         if key == "emailEditor" {
-            return controller.emailAccountSurface(editing: editorIndex != nil, catalog: ThumbnailCatalog.names)
+            return controller.emailAccountSurface(editing: editorIndex != nil, catalog: ThumbnailCatalog.shared.names)
         }
         if key == "emailEdit" {
             return emailEditSurface()
@@ -848,15 +848,15 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             summary.foreignPasswords = Int32(plan.foreignPasswords)
             summary.archives = Int32(plan.archives)
             summary.passwordGroups = plan.groups.map { group in
-                PortableExportGroup(dialect: group.dialect.browserName, records: Int32(group.indices.count))
+                PortableExportGroup(dialect: CredentialPresentationCodec().browserName(dialect: group.dialect.rawValue), records: Int32(group.indices.count))
             }
             return controller.passwordExportSurface(summary: summary)
         case "thumbnailEdit":
             let current = editorIndex.flatMap { store.entries.indices.contains($0) ? store.entries[$0].thumbnail : nil } ?? ""
             let resolvedDefault = editorIndex.flatMap {
-                store.entries.indices.contains($0) ? ThumbnailCatalog.resolveName(store.entries[$0].issuer) : nil
-            } ?? ThumbnailCatalog.defaultName
-            return controller.artworkSurface(selected: current, defaultName: resolvedDefault, catalog: ThumbnailCatalog.names)
+                store.entries.indices.contains($0) ? ThumbnailCatalog.shared.resolveName(issuer: store.entries[$0].issuer) : nil
+            } ?? ThumbnailCatalog.shared.defaultName
+            return controller.artworkSurface(selected: current, defaultName: resolvedDefault, catalog: ThumbnailCatalog.shared.names)
         case "archiveExport":
             let summary = PortableExportSummary()
             summary.archiveCandidates = store.entries.enumerated().compactMap { index, entry -> PortableExportCandidate? in
@@ -991,7 +991,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     private func passwordEditSurface(at index: Int) -> PortableSurfaceState {
-        controller.passwordEditSurface(summary: entrySummary(at: index), catalog: ThumbnailCatalog.names)
+        controller.passwordEditSurface(summary: entrySummary(at: index), catalog: ThumbnailCatalog.shared.names)
     }
 
     private func actionSurface(at index: Int) -> PortableSurfaceState {
@@ -1015,7 +1015,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
               let portable = try? SharedEmailEntryAdapter.portableEditInput(store.entries[index]) else {
             return controller.staleEmailEditSurface()
         }
-        return controller.emailEditSurface(initial: portable, catalog: ThumbnailCatalog.names)
+        return controller.emailEditSurface(initial: portable, catalog: ThumbnailCatalog.shared.names)
     }
 
     private func settingsSnapshot() -> VaultSettingsSnapshot {
@@ -1039,7 +1039,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             qrSize = matrix.size
             qrBits = matrix.bits
         }
-        return controller.manualEntrySurface(editing: index != nil, catalog: ThumbnailCatalog.names,
+        return controller.manualEntrySurface(editing: index != nil, catalog: ThumbnailCatalog.shared.names,
             canShowQr: payload != nil, qrSize: Int32(qrSize), qrBits: qrBits)
     }
 
@@ -1225,7 +1225,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             let entryMatches = store.entries.indices.contains(selectedIndex)
                 && openedFields != nil && store.entries[selectedIndex].compact() == openedFields
             let submission = controller.beginArtwork(entryIndex: Int64(selectedIndex), entryMatches: entryMatches,
-                catalog: ThumbnailCatalog.names, sessionGeneration: Int64(store.generation),
+                catalog: ThumbnailCatalog.shared.names, sessionGeneration: Int64(store.generation),
                 authorized: active && foreground && store.isUnlocked)
             guard let request = submission.request else {
                 if submission.closeSurface { closeSurface() }
@@ -1547,7 +1547,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         do {
             switch request.operation {
             case "searchIncludes":
-                store.setSearchIncludes(Set(request.selection.compactMap { SearchInclude(rawValue: $0) }))
+                try store.persistSearchIncludes(selection: request.selection)
             default: throw VaultCryptoError.invalidParameters
             }
             outcome = "saved"
@@ -2126,7 +2126,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         if command == "link", parts.count > 1 {
             // The catalog is the whole truth about where an About link may lead.
-            guard AboutLinkTrust.isKnownLink(parts[1]), let url = URL(string: parts[1]) else {
+            guard AboutLinkTrust.shared.isKnownLink(url: parts[1]), let url = URL(string: parts[1]) else {
                 return wording.surface.operations.unsupportedLink
             }
             onOpenLink(url)
@@ -2134,7 +2134,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         if command == "aboutLink", parts.count > 1,
            ["website", "issues"].contains(parts[1]),
-           AboutLinkTrust.isKnownLink(AboutInfo.shared.url(id: parts[1])),
+           AboutLinkTrust.shared.isKnownLink(url: AboutInfo.shared.url(id: parts[1])),
            let url = URL(string: AboutInfo.shared.url(id: parts[1])) {
             onOpenLink(url)
             return nil
@@ -2663,7 +2663,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 return try? SharedEntryDocumentAdapter().encode(self.store.entries)
             }, vaultSnapshot: vaultCopy ? { [weak self] in
                 guard let self, self.active, self.foreground, self.store.isUnlocked, self.store.generation == generation,
-                      let data = self.store.exportVaultSnapshot()?.data, data.count <= InputPolicy.maxDocumentBytes else { return nil }
+                      let data = self.store.exportVaultSnapshot()?.data, data.count <= Int(PortableInputLimits.shared.maxDocumentBytes) else { return nil }
                 let bytes = KotlinByteArray(size: Int32(data.count))
                 for (index, value) in data.enumerated() { bytes.set(index: Int32(index), value: Int8(bitPattern: value)) }
                 return bytes

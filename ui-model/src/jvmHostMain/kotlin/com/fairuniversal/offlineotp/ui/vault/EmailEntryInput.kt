@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.ui.vault
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
-import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 
 /** Creation only: never reconstruct an imported account and lose its extra identities/metadata. */
 data class EmailEntryInput(
@@ -16,7 +16,7 @@ data class EmailEntryInput(
 ) {
     fun build(): Entry {
         listOf(name, address, incomingHost, outgoingHost).forEach { InputPolicy.text(it, InputPolicy.MAX_TEXT_CHARS) }
-        require(thumbnailName.isNullOrEmpty() || thumbnailName in ThumbnailCatalog.NAMES) { "Unknown thumbnail" }
+        require(thumbnailName.isNullOrEmpty() || thumbnailName in ThumbnailCatalog.names) { "Unknown thumbnail" }
         fun number(text: String): Int = text.toIntOrNull() ?: throw IllegalArgumentException("Invalid number")
         val account = EmailMaterial.create(name.ifBlank { address }, address,
             incomingHost, number(incomingPort), incomingEncryption, protocol,

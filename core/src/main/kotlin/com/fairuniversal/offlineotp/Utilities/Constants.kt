@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.Utilities
 
+import com.fairuniversal.offlineotp.domain.BackupExportNaming
+
 /** App-wide enums, activity request codes, intent extras, and cryptographic parameters. */
 object Constants {
     // Enums
@@ -170,9 +172,9 @@ object Constants {
     const val FILENAME_DATABASE_BACKUP = "secrets.dat.bck"
 
     // Backup files
-    const val BACKUP_FILENAME_CRYPT = "otp_accounts.json.aes"
+    const val BACKUP_FILENAME_CRYPT = BackupExportNaming.ENCRYPTED_FIXED
 
-    const val BACKUP_FILENAME_CRYPT_FORMAT = "otp_accounts_%s.json.aes"
+    const val BACKUP_FILENAME_CRYPT_FORMAT = BackupExportNaming.ENCRYPTED_FORMAT
 
     const val BACKUP_MIMETYPE_CRYPT = "binary/aes"
 }

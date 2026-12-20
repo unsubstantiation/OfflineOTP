@@ -69,11 +69,10 @@ class BackupRetentionTest(unittest.TestCase):
             for path in root.rglob("*.kt"):
                 self.assertNotIn("otp_accounts_", read(path),
                                  f"{path} spells the automatic-backup name itself")
-        # Apple still names backups with the Swift copy in `OfflineOTPKit/BackupRestore.swift`
-        # (`VaultStore` calls `BackupFileNames.encrypted`), which duplicates core's
-        # `BackupFileNames`. Deleting it needs an Apple build, so it stays an open chunk-7a target
-        # rather than a silently passing exception here.
-        self.assertIn("otp_accounts_", read(IOS_KIT / "BackupRestore.swift"))
+        self.assertNotIn("otp_accounts_", read(IOS_KIT / "BackupRestore.swift"))
+        store = read(ROOT / "ios/App/Sources/VaultStore.swift")
+        self.assertIn("BackupExportNaming.shared.encrypted(", store)
+        self.assertNotIn("otp_accounts_", store)
 
     def test_pruning_runs_only_after_a_successful_automatic_export(self):
         task = read(APP / "Tasks/GenericBackupTask.kt")
@@ -183,7 +182,7 @@ class BrowserPasswordExportTest(unittest.TestCase):
         self.assertIn('if command == "exportPasswordCsv", let index {', view)
         store_view = read(IOS_APP / "VaultStore.swift")
         # The name is the shared table's, not a literal typed at the call site.
-        self.assertIn("ExportedBackup(name: ExportFileNames.browserPasswords", store_view)
+        self.assertIn("ExportedBackup(name: ExportFileNames.shared.browserPasswords", store_view)
         self.assertIn("SharedPasswordEntryAdapter.supportsCommonEdit(entry)", view)
         self.assertIn('PortableRow("csvExport", text.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn("public func exportBrowserPasswordsCsv()", read(IOS_APP / "VaultStore.swift"))

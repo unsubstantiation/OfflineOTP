@@ -10,7 +10,7 @@ final class HardwareOathWriter {
     func cancel() { native.cancel() }
     func copy(_ entry: Entry, transport: HardwareTransport, password: String, requireTouch: Bool,
               completion: @escaping (String?) -> Void) {
-        guard password.utf16.count <= InputPolicy.maxTextChars,
+        guard password.utf16.count <= Int(PortableInputLimits.shared.maxTextChars),
               let kind = entry.kind,
               let names = OathCopyPolicy().names(kind: kind.rawValue, digits: Int32(entry.digits),
                       period: Int64(entry.period), counter: entry.counter, issuer: entry.issuer, account: entry.label) else {
@@ -26,7 +26,7 @@ final class HardwareOathWriter {
             guard credentials.count <= 1024, !credentials.contains(where: { $0.id == id }) else {
                 throw CocoaError(.fileWriteFileExists)
             }
-            guard var seed = entry.secretBytes, !seed.isEmpty, seed.count <= InputPolicy.maxSecretBytes else {
+            guard var seed = entry.secretBytes, !seed.isEmpty, seed.count <= Int(PortableInputLimits.shared.maxSecretBytes) else {
                 throw VaultCryptoError.invalidParameters
             }
             defer { for index in seed.indices { seed[index] = 0 } }

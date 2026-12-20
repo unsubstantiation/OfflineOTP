@@ -13,4 +13,10 @@ object PortableInputLimits {
     const val MAX_PIN_CHARS = 128
     const val MAX_SECRET_BYTES = 2_048
     const val MAX_PERIOD_SECONDS = 86_400
+
+    // Read-only instance properties for native hosts, backed by the same compile-time bounds.
+    val maxEntries: Int get() = MAX_ENTRIES
+    val maxDocumentBytes: Int get() = MAX_DOCUMENT_BYTES
+    val maxTextChars: Int get() = MAX_TEXT_CHARS
+    val maxSecretBytes: Int get() = MAX_SECRET_BYTES
 }

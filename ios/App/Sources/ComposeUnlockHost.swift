@@ -223,7 +223,7 @@ final class AboutCoordinator: NSObject, AboutActions {
         guard active else { return false }
         // The catalog is the whole truth about where an About link may lead (generated from the
         // same content.json the dialog renders); anything else is refused.
-        guard AboutLinkTrust.isKnownLink(url), let target = URL(string: url) else { return false }
+        guard AboutLinkTrust.shared.isKnownLink(url: url), let target = URL(string: url) else { return false }
         onOpenLink(target)
         return true
     }

@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.ui.vault
 import androidx.compose.runtime.Composable
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
-import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailAccountDraft
 
 /** Thin `:ui` adapter mapping [EmailEntryInput] onto common [EntryEditorSurface.Email] in `:ui-foundation`. */
@@ -27,7 +27,7 @@ fun EmailEntryDialog(
         submitNotice = submitNotice,
         maxTextChars = InputPolicy.MAX_TEXT_CHARS,
         maxCredentialChars = EmailMaterial.MAX_CREDENTIAL_CHARS,
-        thumbnailNames = ThumbnailCatalog.NAMES,
+        thumbnailNames = ThumbnailCatalog.names,
         artwork = artwork,
         onSwitchToManual = onSwitchToManual,
         onSwitchToPassword = onSwitchToPassword,

@@ -5,7 +5,7 @@ import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.Utilities.PasswordMaterial
-import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailField
 import java.util.Locale
 import com.fairuniversal.offlineotp.domain.PasswordEditFieldPolicy
@@ -39,7 +39,7 @@ data class PasswordEntryInput(
             require(value.length <= BrowserPasswordCsv.MAX_FIELD_CHARS) { "Password field exceeds limit" }
             require('\u0000' !in value) { "Password field contains NUL" }
         }
-        require(thumbnail.isNullOrEmpty() || thumbnail in ThumbnailCatalog.NAMES) { "Unknown thumbnail" }
+        require(thumbnail.isNullOrEmpty() || thumbnail in ThumbnailCatalog.names) { "Unknown thumbnail" }
 
         val resolvedName = trimmedIssuer.ifEmpty { trimmedUrl }
         val resolvedLabel = trimmedUser.ifEmpty { "Password" }
@@ -67,7 +67,7 @@ data class PasswordEntryInput(
     }
 
     fun build(existing: Entry): Entry {
-        require(thumbnail.isNullOrEmpty() || thumbnail in ThumbnailCatalog.NAMES || thumbnail == existing.getThumbnailName()) {
+        require(thumbnail.isNullOrEmpty() || thumbnail in ThumbnailCatalog.names || thumbnail == existing.getThumbnailName()) {
             "Unknown thumbnail"
         }
 

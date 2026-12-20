@@ -37,14 +37,12 @@ class AboutLinkTrustTest(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(0, result.returncode, result.stderr or result.stdout)
 
-    def test_both_generated_predicates_carry_exactly_the_catalog(self):
-        urls = catalog_urls()
-        for path in (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutLinkTrust.kt",
-                     ROOT / "ios/Sources/OfflineOTPKit/AboutLinkTrust.swift"):
-            text = path.read_text(encoding="utf-8")
-            found = re.findall(r'"(https?://[^"]+)"', text)
-            self.assertEqual(sorted(urls), sorted(found), f"{path.name} is not the catalog")
-            self.assertIn("isKnownLink", text)
+    def test_shared_predicate_carries_exactly_the_catalog(self):
+        path = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutLinkTrust.kt"
+        text = path.read_text(encoding="utf-8")
+        found = re.findall(r'"(https?://[^"]+)"', text)
+        self.assertEqual(sorted(catalog_urls()), sorted(found))
+        self.assertFalse((ROOT / "ios/Sources/OfflineOTPKit/AboutLinkTrust.swift").exists())
 
     def test_android_gates_the_intent(self):
         text = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text(encoding="utf-8")
@@ -68,8 +66,8 @@ class AboutLinkTrustTest(unittest.TestCase):
     def test_iphone_gates_every_launcher_and_typed_no_list(self):
         unlock = (ROOT / "ios/App/Sources/ComposeUnlockHost.swift").read_text(encoding="utf-8")
         vault = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn("AboutLinkTrust.isKnownLink(url)", unlock)
-        self.assertGreaterEqual(vault.count("AboutLinkTrust.isKnownLink("), 2,
+        self.assertIn("AboutLinkTrust.shared.isKnownLink(url: url)", unlock)
+        self.assertGreaterEqual(vault.count("AboutLinkTrust.shared.isKnownLink(url: "), 2,
                                 "both the link and the aboutLink command gate on the catalog")
         # No host may type the id list again; the catalog is the only list.
         for text in (unlock, vault):

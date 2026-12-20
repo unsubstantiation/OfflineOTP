@@ -64,13 +64,13 @@ Shared presentation/policy tests:
 ```sh
 ./gradlew --no-daemon :ui-model:desktopTest
 python3 scripts/ios/generate-token-vectors.py
-python3 scripts/ios/generate-thumbnail-catalog.py
 python3 scripts/generate-theme.py --check
 python3 scripts/generate-about.py --check
 ```
 
-The vector/catalog scripts check freshness by default; use `--write` only after an
-intentional source change. Theme/About content comes from `shared/` and no longer
+The token vector script checks freshness by default; use `--write` only after an
+intentional source change. Artwork names and issuer matching come directly from the
+shared Kotlin domain catalog. Theme/About content comes from `shared/` and no longer
 emits duplicate Swift palette or link dictionaries.
 
 `ios/Tests` retains legacy Swift package tests during engine replacement. `App/Tests`

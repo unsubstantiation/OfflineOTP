@@ -63,8 +63,8 @@ class SharedRecordPatchOwnershipTest(unittest.TestCase):
                         conceal.index('SharedEntryMutationAdapter.setDetailsVisible(current, visible: false)'))
         self.assertIn('entries[index] = concealed', conceal)
         adapter = (ROOT / 'ios/App/Sources/SharedEntryMutationAdapter.swift').read_text()
-        self.assertIn('ThumbnailCatalog.resolveName(entry.issuer)', adapter)
-        self.assertIn('ThumbnailCatalog.names.contains(name)', adapter)
+        self.assertIn('ThumbnailCatalog.shared.resolveName(issuer: entry.issuer)', adapter)
+        self.assertIn('ThumbnailCatalog.shared.names.contains(name)', adapter)
 
     def test_live_replacement_has_one_shared_merge_authority(self):
         store = (APP / 'VaultStore.swift').read_text()

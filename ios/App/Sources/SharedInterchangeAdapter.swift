@@ -28,7 +28,7 @@ struct SharedInterchangeAdapter: InterchangeAdapter {
         defer { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
         let result = ProvisioningEntryCodec().assemble(kind: kind.rawValue, seed: bytes, period: Int32(period), digits: Int32(digits),
             counter: counter, issuer: issuer, label: label, algorithm: algorithm.rawValue,
-            thumbnail: ThumbnailCatalog.resolveName(issuer), newEntry: true, now: now)
+            thumbnail: ThumbnailCatalog.shared.resolveName(issuer: issuer), newEntry: true, now: now)
         guard result.error == nil, let json = result.json,
               let entry = try SharedEntryDocumentAdapter().decode(json).first else { throw OtpParseError.invalidParameters }
         return entry

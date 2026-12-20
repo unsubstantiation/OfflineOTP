@@ -919,7 +919,7 @@ final class VaultStoreTests: XCTestCase {
         }
         XCTAssertTrue(adapter.action(key: "confirm")?.contains("could not be saved") == true)
         XCTAssertEqual(30, store.inactivityLockSeconds)
-        XCTAssertEqual(.integer(30), store.preferencesPort.read(PreferencesExport.inactivityLockKey))
+        XCTAssertEqual(.integer(30), store.preferencesPort.read(VaultStore.inactivitySettingKey))
         try FileManager.default.removeItem(at: file)
         try original.write(to: file, options: [.atomic])
         XCTAssertNil(adapter.action(key: "confirm"))
@@ -1064,6 +1064,24 @@ final class VaultStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testFailedSearchFieldWriteKeepsTheActiveSelection() throws {
+        let store = unlockedStore()
+        try store.persistSearchIncludes(selection: ["LABEL"])
+        XCTAssertEqual(store.searchIncludes, [.label])
+        XCTAssertThrowsError(try store.persistSearchIncludes(selection: []))
+        let file = directory.appendingPathComponent(VaultStore.settingsFilename)
+        let original = try Data(contentsOf: file)
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: false)
+        defer {
+            try? FileManager.default.removeItem(at: file)
+            try? original.write(to: file, options: [.atomic])
+        }
+        XCTAssertThrowsError(try store.persistSearchIncludes(selection: ["ISSUER"]))
+        XCTAssertEqual(store.searchIncludes, [.label])
+    }
+
+    @MainActor
     func testAppearancePairPersistsBeforePublishingAndKeepsPreviousPolicyOnFailure() throws {
         let store = unlockedStore()
         let previous = store.theme
@@ -1188,7 +1206,7 @@ final class VaultStoreTests: XCTestCase {
         store.setShowPreviousToken(true)
         store.setShowIndividualTimeouts(true)
         store.setTokenGroupSize(3)
-        store.setSearchIncludes(Set(SearchInclude.allCases))
+        try store.persistSearchIncludes(selection: SearchInclude.allCases.map(\.rawValue))
 
         adapter.imported(data: exported.bytes, kind: "preferences")
         XCTAssertNil(adapter.action(key: "confirm"))

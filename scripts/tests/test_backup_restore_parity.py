@@ -57,7 +57,8 @@ class RestoreWorkflowParityTest(unittest.TestCase):
                            ("desktop", DESKTOP / "control/BackupCoordinator.kt")):
             self.assertIn("VaultRestoreMerge.plan(", read(path), host)
         # Apple asks the same rule through the shared adapter, not a Swift copy of the merge.
-        self.assertIn("portableRestorePlan(", read(IOS_APP / "VaultStore.swift"))
+        self.assertIn("SharedRestoreMergeAdapter.plan(", read(IOS_APP / "VaultStore.swift"))
+        self.assertIn("RestoreMergePolicy().plan(", read(IOS_APP / "SharedRestoreMergeAdapter.swift"))
         self.assertFalse((IOS_APP / "VaultRestoreMerge.swift").exists())
 
 

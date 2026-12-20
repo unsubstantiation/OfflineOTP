@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.portable
 
+import com.fairuniversal.offlineotp.domain.PreferenceItem
+
 /** Final shared screen definitions. Inputs are presentation snapshots, never platform model types. */
 class VaultPreferenceSurfaces {
     /**
@@ -37,6 +39,27 @@ class VaultPreferenceSurfaces {
         return mapOf("theme" to theme, "blackInAuto" to (theme == "system" && blackAuto == "true").toString())
     }
 
+    /** Persistence accepts a complete pair, not the defaults used to fill an editor draft. */
+    fun appearancePreferenceBatch(values: Map<String, String>): List<PreferenceItem>? {
+        val theme = values["theme"] ?: return null
+        if ("blackInAuto" !in values) return null
+        val resolved = appearanceChanges(values) ?: return null
+        if (theme != resolved["theme"]) return null
+        return listOf(
+            PreferenceItem("ui_theme", "STRING", text = theme),
+            PreferenceItem("ui_theme_black_auto", "BOOLEAN",
+                booleanValue = resolved["blackInAuto"] == "true")
+        )
+    }
+
+    fun autoLockPreferenceBatch(seconds: Int, relockOnBackground: Boolean): List<PreferenceItem>? {
+        if (seconds < 0) return null
+        return listOf(
+            PreferenceItem("ui_inactivity_lock_seconds", "INTEGER", integerValue = seconds),
+            PreferenceItem("ui_relock_background", "BOOLEAN", booleanValue = relockOnBackground)
+        )
+    }
+
     /** Partial updates are allowed; unknown fields cannot cross the settings capability boundary. */
     fun cardChanges(draft: Map<String, String>): Map<String, String>? {
         val changes = draft.filterKeys { field -> CARD_FIELDS.any { it == field } }
@@ -56,6 +79,41 @@ class VaultPreferenceSurfaces {
         }
         if ("tokenGroupSize" in changes && changes["tokenGroupSize"]?.toLongOrNull() !in setOf(0L, 2L, 3L)) return null
         return changes
+    }
+
+    /** Translate an admitted card draft into one typed preference batch for the storage adapter. */
+    fun cardPreferenceBatch(draft: Map<String, String>, existingSingleTap: String?,
+                            existingDoubleTap: String?): List<PreferenceItem>? {
+        val changes = cardChanges(draft) ?: return null
+        val batch = mutableListOf<PreferenceItem>()
+        for ((field, key) in listOf("layout" to "ui_card_layout", "labelDisplay" to "ui_label_display")) {
+            changes[field]?.let { batch.add(PreferenceItem(key, "STRING", text = it)) }
+        }
+        for ((field, key, existing) in listOf(
+            Triple("tapSingle", "ui_tap_single", existingSingleTap),
+            Triple("tapDouble", "ui_tap_double", existingDoubleTap)
+        )) {
+            val chosen = changes[field] ?: continue
+            val token = CardDisplayFields.storedTapToken(chosen, existing) ?: return null
+            batch.add(PreferenceItem(key, "STRING", text = token))
+        }
+        for ((field, key) in listOf(
+            "hideIssuer" to "ui_hide_issuer", "showPreviousToken" to "ui_show_prev_token",
+            "showIndividualTimeouts" to "ui_show_individual_timeouts", "showThumbnails" to "ui_show_thumbnails",
+            "highlightToken" to "ui_highlight_token", "hideGlobalTimeout" to "ui_hide_global_timeout",
+            "focusSearchOnStart" to "ui_focus_search_on_start"
+        )) {
+            changes[field]?.let { batch.add(PreferenceItem(key, "BOOLEAN", booleanValue = it == "true")) }
+        }
+        for ((field, key) in listOf(
+            "labelSizeSp" to "ui_label_size_sp", "thumbnailSizeDp" to "ui_thumbnail_size_dp",
+            "tapToRevealTimeoutSeconds" to "ui_tap_to_reveal_timeout", "tokenGroupSize" to "ui_split_group_size"
+        )) {
+            val raw = changes[field] ?: continue
+            val number = raw.toIntOrNull() ?: return null
+            batch.add(PreferenceItem(key, "INTEGER", integerValue = number))
+        }
+        return batch.toList()
     }
 
     fun autoLock(currentSeconds: Long, currentRelock: Boolean, draft: Map<String, String>): PortableSurfaceState {
@@ -130,6 +188,18 @@ class VaultPreferenceSurfaces {
     /** Empty means invalid: the caller must not save or dismiss. Unknown choices are ignored. */
     fun searchSelection(raw: String): List<String> = raw.split(',').map { it.trim().uppercase() }
         .filter { value -> SEARCH_FIELDS.any { it == value } }.distinct()
+
+    /** Read the plist string, including legacy comma-separated values. Empty/unknown means all fields. */
+    fun storedSearchFields(raw: String?): List<String> = raw.orEmpty().split(',', '\n')
+        .map { it.trim().uppercase() }.toSet().let { selected ->
+            SEARCH_FIELDS.filter { it in selected }.ifEmpty { SEARCH_FIELDS.toList() }
+        }
+
+    /** A submitted empty or malformed selection must not change the stored preference. */
+    fun searchPreferenceBatch(selection: List<String>): List<PreferenceItem>? {
+        if (selection.isEmpty() || selection.any { it !in SEARCH_FIELDS }) return null
+        return listOf(PreferenceItem("ui_search_includes", "STRING_SET", items = SEARCH_FIELDS.filter { it in selection }))
+    }
 
     val searchSelectionError: String get() = strings.searchSelectionError
     val searchSavedMessage: String get() = strings.searchSavedMessage

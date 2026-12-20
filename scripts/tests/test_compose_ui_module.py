@@ -1245,7 +1245,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         picker = (UI_MAIN / "vault/ThumbnailPicker.kt").read_text()
         shared_picker = (UI_FOUNDATION / "vault/SharedThumbnailPickerDialog.kt").read_text()
         shared_artwork = (UI_FOUNDATION / "vault/VaultArtwork.kt").read_text()
-        self.assertIn("ThumbnailCatalog.NAMES", picker)
+        self.assertIn("ThumbnailCatalog.names", picker)
         self.assertNotIn("fun ThumbnailPicker(", picker)
         editor_owner = (UI_FOUNDATION / "vault/EntryEditorSurface.kt").read_text()
         self.assertIn("SharedThumbnailPickerContent(", editor_owner)

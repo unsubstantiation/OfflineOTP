@@ -15,7 +15,7 @@ enum SharedSshBoss {
         return false
     }
     static func importDocument(_ data: Data, password: String? = nil, masterKeyData: Data? = nil) throws -> String {
-        guard !data.isEmpty, data.count <= InputPolicy.maxDocumentBytes + 63,
+        guard !data.isEmpty, data.count <= Int(PortableInputLimits.shared.maxDocumentBytes) + 63,
               masterKeyData == nil else { throw Failure.invalidFormat }
         let input = bytes(data); let master = masterKeyData.map(bytes)
         defer { clear(input); if let master { clear(master) } }

@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Utilities.EmailFieldInput
-import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailEditDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailField
 
@@ -53,7 +53,7 @@ fun emailEditPresentation(
     return EmailEditorSurface.Account(
         inputKey = inputKey,
         initial = initial.toPortable(),
-        thumbnailNames = ThumbnailCatalog.NAMES,
+        thumbnailNames = ThumbnailCatalog.names,
         artwork = artwork,
         pickerStrings = pickerStrings,
         error = error,

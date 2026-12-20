@@ -17,9 +17,7 @@ package com.fairuniversal.offlineotp.domain
  * protection belongs.
  *
  * `:ui-contract` mirrors two of these rather than depending on this module (it states no engine
- * dependency on purpose), and the Swift copy lives in
- * `ios/Sources/OfflineOTPKit/ExportFileNames.swift`. `scripts/tests/test_cross_build_second_pass.py`
- * fails if a mirror disagrees with this table or if a host types one of these names again.
+ * dependency on purpose). iOS reads this object through Kotlin/Native.
  */
 object ExportFileNames {
     /** Browser-import CSV, whichever dialect it was written in. */
@@ -33,4 +31,9 @@ object ExportFileNames {
 
     /** Portable preferences JSON, from the settings page and the vault's tools. */
     const val PREFERENCES = "offlineotp-preferences.json"
+
+    // Instance properties expose the same constants to the Swift host.
+    val browserPasswords: String get() = BROWSER_PASSWORDS
+    val thunderbirdCredentials: String get() = THUNDERBIRD_CREDENTIALS
+    val fairEmailAccounts: String get() = FAIR_EMAIL_ACCOUNTS
 }
