@@ -3,6 +3,10 @@ import Foundation
 /// Password-encrypted backups, byte-compatible with `EncryptedBackupCodec` and
 /// `EncryptedBackupHeader` in `:core`.
 ///
+/// The reader moved to shared Kotlin: `BackupDocumentOpen` (`:shared-domain`) routes,
+/// frames and opens on every host, and `SharedBackupDocumentOpen` is the app's bridge to it.
+/// This enum keeps the header vocabulary, the writer seam, and the error sentences.
+///
 /// Current writer layout (Argon2id v1.3 + AES-256-GCM):
 /// `"OOTP" ‖ 0x01 ‖ 4-byte BE memoryKiB ‖ 4-byte BE iterations ‖ 1-byte parallelism ‖ 16-byte salt
 ///  ‖ 12-byte nonce ‖ ciphertext ‖ 16-byte tag`.
@@ -46,59 +50,6 @@ public enum EncryptedBackup {
     /// Encrypts with Argon2id (`64 MiB, t=3, p=4`), a fresh 16-byte salt, and a fresh 12-byte GCM nonce.
     public static func sealWithFreshParameters(crypto: VaultCrypto, password: String, plain: String) throws -> Data {
         try crypto.sealFreshBackup(password: password, document: plain)
-    }
-
-    /// Decrypts an Argon2id or legacy PBKDF2 backup (or a SSHBoss `SSHBVLT2` vault), or fails.
-    public static func open(crypto: VaultCrypto, documents: EntryDocumentAdapter, password: String, data: Data, protocolPolicy: VaultProtocolAdapter,
-                            interchange: InterchangeAdapter? = nil,
-                            sshBossOpen: ((String, Data) throws -> String)? = nil) throws -> String {
-        let route = try protocolPolicy.route(data, format: "auto")
-        if route == "vault-copy" {
-            var plaintext = try VaultContainer.open(crypto: crypto, password: password, data: data)
-            defer { plaintext.resetBytes(in: 0..<plaintext.count) }
-            guard let text = String(data: plaintext, encoding: .utf8) else { throw EncryptedBackupError.invalidUTF8 }
-            return text
-        }
-        if route == "sshboss" {
-            guard let sshBossOpen else { throw EncryptedBackupError.invalidParameters }
-            return try sshBossOpen(password, data)
-        }
-        var plain = try crypto.openBackupPassword(password: password, bytes: data)
-        defer { plain.resetBytes(in: 0..<plain.count) }
-        guard let text = String(data: plain, encoding: .utf8) else {
-            throw EncryptedBackupError.invalidUTF8
-        }
-        return text
-    }
-
-    /// Explicit source selection; no authentication-failure fallback to another format/KDF.
-    public static func openSelected(crypto: VaultCrypto, documents: EntryDocumentAdapter, password: String, data: Data, format: String,
-                                    protocolPolicy: VaultProtocolAdapter,
-                                    interchange: InterchangeAdapter? = nil,
-                                    sshBossOpen: ((String, Data) throws -> String)? = nil) throws -> String {
-        let route = try protocolPolicy.route(data, format: format)
-        var plain: Data
-        switch route {
-        case "vault-copy":
-            plain = try VaultContainer.open(crypto: crypto, password: password, data: data)
-        case "sshboss":
-            guard let sshBossOpen else { throw EncryptedBackupError.invalidParameters }
-            plain = Data(try sshBossOpen(password, data).utf8)
-        case "portable", "andotp-pbkdf2":
-            plain = Data(try open(crypto: crypto, documents: documents, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange).utf8)
-        default: throw EncryptedBackupError.invalidParameters
-        }
-        defer { plain.resetBytes(in: 0..<plain.count) }
-        guard var text = String(data: plain, encoding: .utf8) else { throw EncryptedBackupError.invalidUTF8 }
-        if text.first == "\u{feff}" { text.removeFirst() }
-        let entries = try documents.decode(text)
-        guard Set(entries).count == entries.count else { throw EncryptedBackupError.invalidParameters }
-        return text
-    }
-
-    /// Opens a backup and decodes its entries, so a restore cannot half-succeed.
-    public static func openEntries(crypto: VaultCrypto, documents: EntryDocumentAdapter, password: String, data: Data, protocolPolicy: VaultProtocolAdapter) throws -> [Entry] {
-        try documents.decode(try open(crypto: crypto, documents: documents, password: password, data: data, protocolPolicy: protocolPolicy))
     }
 
 }

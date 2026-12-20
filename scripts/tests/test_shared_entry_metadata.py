@@ -92,7 +92,8 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
         self.assertIn("let documents = SharedEntryDocumentAdapter()", store)
         self.assertIn("settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())", store)
         self.assertEqual(2, len(re.findall(
-            r"openSelected\(crypto: SharedVaultCrypto\.make\(\), documents: (?:self\.)?entryDocuments,", store)))
+            r"SharedBackupDocumentOpen\.openSelected\(password: (?:backupPassword|password), data: data, format: \$0, documents: (?:self\.)?entryDocuments",
+            store)))
         self.assertNotIn("VaultDocument.decode(", store)
         self.assertNotIn("VaultDocument.encode(", store)
         host = (source / "ComposeVaultHost.swift").read_text()

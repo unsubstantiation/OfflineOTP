@@ -75,7 +75,7 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertNotIn('OtpUri.parse(', adapter)
         self.assertIn('EntryModelCodec().decode(text: text)', read(IOS + 'SharedEntryDocumentAdapter.swift'))
         self.assertIn('CredentialMaterialCodec().validateEncoded', read(DOMAIN + 'EntryModelCodec.kt'))
-        backup = read(KIT + 'EncryptedBackup.swift')
+        backup = read(IOS + 'SharedBackupDocumentOpen.swift')
         self.assertIn('return try sshBossOpen(password, data)', backup)
         self.assertIn('sshBossOpen: SharedSshBoss.openDocument', store)
         self.assertIn('@Volatile private var publishedGeneration', read(

@@ -93,8 +93,7 @@ final class BackupRestoreTests: XCTestCase {
         let document = try SharedEntryDocumentAdapter().encode(original)
         let sealed = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(), password: "backup pass",
                                                                 plain: document)
-        let reopened = try SharedEntryDocumentAdapter().decode(EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "backup pass",
-                                                                     data: sealed, protocolPolicy: SharedVaultProtocolAdapter()))
+        let reopened = try SharedEntryDocumentAdapter().decode(SharedBackupDocumentOpen.open(password: "backup pass", data: sealed))
         XCTAssertEqual(reopened, original)
         let plan = try SharedRestoreMergeAdapter.plan(imported: reopened, current: [], replace: false)
         XCTAssertEqual(plan.entries, original)
@@ -103,6 +102,6 @@ final class BackupRestoreTests: XCTestCase {
     func testAWrongPasswordDoesNotOpenABackup() throws {
         let sealed = try EncryptedBackup.sealWithFreshParameters(crypto: SharedVaultCrypto.make(),
             password: "backup pass", plain: try SharedEntryDocumentAdapter().encode([try entry("one")]))
-        XCTAssertThrowsError(try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "backup pasS", data: sealed, protocolPolicy: SharedVaultProtocolAdapter()))
+        XCTAssertThrowsError(try SharedBackupDocumentOpen.open(password: "backup pasS", data: sealed))
     }
 }

@@ -6,6 +6,55 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **The encrypted-backup reader moves to shared Kotlin; the kit keeps only its header vocabulary.**
+  Restoring a backup meant routing and opening in two places at once: `OfflineOTPKit`'s
+  `EncryptedBackup.open/openSelected/openEntries` reimplemented the dispatch Android and desktop
+  already ran through `:shared-domain`'s `BackupDocumentOpen` — the class whose own doc comment
+  claims it is "the one reader for every host" — while agreeing only because the golden corpus
+  said they must. The routing is now `IosBackupDocumentOpen` (iosMain) plus a marshalling-only
+  `SharedBackupDocumentOpen` bridge in `App/Sources`: bytes and format in, the document text or
+  the failure the store already catches out. The bridge runs the host's SSH reader callback (the
+  shared reader refuses SSHBoss documents — their reader is the JVM host's, exactly as on the
+  Android first run) and maps the shared failure names onto the established `EncryptedBackupError`
+  sentences, so `VaultStore`'s wrong-password and unreadable-backup messages do not move.
+  `EncryptedBackup.swift` loses its three open functions (~90 lines) and keeps the constants,
+  `Header`, `parse`, the writer seam and the error enum; all 27 Swift call sites — the store's
+  two restore/preview sites and the four XCTest suites — go through the bridge. Two reader
+  behaviors converge with Android/desktop by construction: a UTF-8 BOM is stripped on the
+  automatic path too, and a forced-route mismatch or empty password maps to the password
+  sentence (Android's `Reason.PASSWORD` bucket). Guards: `test_shared_active_crypto` pins the
+  new call shape, `test_credential_settings_publication`/`test_ios_package` record that no
+  Swift open path (and no key derivation) remains in the kit, and the sshboss/interchange/
+  container/retired-route guards retarget to the bridge and the shared reader. Ran here: the
+  Python suite (**2261 tests, OK**) and `run.sh` green end to end (all checks, 458/458 contract
+  tests). Not run: Gradle, Xcode — Kotlin/Native and Swift ride the next `ios.yml` dispatch.
+
+- **One hardware-unlock envelope, one Base32: the iOS kit loses two more implementations.**
+  The FIDO PRF unlock record's wire format — magic, the 83…1122 bounds, the header layout, the
+  HMAC-SHA256 wrapping-key derivation, the authenticated open — was written twice, in `:core`'s
+  `HardwareUnlockEnvelope` and again in `OfflineOTPKit/HardwareUnlockEnvelope.swift`, agreeing
+  only because `desktop/src/test/resources/golden/hardware-unlock-envelope.json` said they must.
+  It is `HardwareUnlockEnvelopeCodec` in `:shared-domain` now, the single owner on every build:
+  `:core` keeps its historical API (`SALT_BYTES`, `PRF_BYTES`, `Request`, the injectable
+  `SecureRandom`) as a façade over the shared codec, so no Android or desktop call site moved;
+  the iPhone reaches it through `IosHardwareUnlockEnvelope` and a byte-only
+  `SharedHardwareUnlockEnvelope` bridge in `App/Sources` that carries no magic, no bounds and no
+  derivation and no longer takes a `crypto: SharedVaultCrypto.make()` argument — the shared codec
+  owns its primitives. The kit's Swift format file is deleted, the app's golden-vector XCTest now
+  drives the bridge, and `HardwareUnlockEnvelopeCodecTest` reads the same vectors at the shared
+  layer. Also deleted: `OfflineOTPKit/Base32.swift`, a third RFC 4648 implementation with no
+  production caller at all — its two test fixtures spell the bytes out (`NZXXIZI=` for `note`).
+  Guards: `test_ios_app` pins the format markers to the Kotlin source and the bridge's lack of
+  them, `test_ios_constant_mirrors` drops the envelope mirror (there is no Swift copy left to
+  drift against), `test_shared_active_crypto` pins the new call shape and the kit's missing file,
+  `test_ios_string_surface` records the bridge at zero prose. Ran here: the Python suite
+  (**2261 tests, OK**), and the Kotlin sandbox — `run.sh` green end to end (all checks, 458/458
+  contract tests), `compile-core.sh` (the four `HardwareUnlockEnvelopeTest` cases pass over the
+  shared codec), `compile-desktop.sh`, plus the new shared desktop test compiled and run against
+  the golden vectors — with the same pre-existing entry-list/preferences failures as the branch
+  base, verified by stash in both lanes. Not run: Gradle, Xcode, aapt, device — Kotlin/Native and
+  Swift ride the next `ios.yml` dispatch.
+
 - **Mouse support joins touch in the shared sources, and Android's auto-lock hears the wheel.**
   Touch already ran through one shared stack; what a mouse lacked was the affordance touch gets
   for free. `SharedPointerAffordances.kt` now owns it in `ui-foundation` commonMain —

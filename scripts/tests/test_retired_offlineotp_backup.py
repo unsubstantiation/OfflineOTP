@@ -112,7 +112,8 @@ class RetiredOfflineOtpBackupTest(unittest.TestCase):
 
     def test_the_apple_host_speaks_the_renamed_route(self):
         self.assertIn('case .portable: return "portable"', SWIFT_ROUTES.read_text())
-        self.assertIn('case "portable", "andotp-pbkdf2":', SWIFT_CODEC.read_text())
+        shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupDocumentOpen.kt").read_text()
+        self.assertIn('BackupRoute.PORTABLE, BackupRoute.ANDOTP_PBKDF2 ->', shared)
         for path in (SWIFT_ROUTES, SWIFT_CODEC):
             self.assertNotIn('"offlineotp"', path.read_text().replace('selecting `offlineotp`', ""), path.name)
 

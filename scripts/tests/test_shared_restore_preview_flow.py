@@ -44,7 +44,7 @@ class SharedRestorePreviewFlowTest(unittest.TestCase):
         self.assertLess(confirmation.index('SharedRestoreMergeAdapter.plan('), confirmation.index('pending.flow.beginInstall('))
         self.assertLess(confirmation.index('pending.flow.beginInstall('), confirmation.index('commit(plan.entries)'))
         self.assertIn('pending.flow.complete(', confirmation)
-        self.assertNotIn('EncryptedBackup.open', confirmation)
+        self.assertNotIn('SharedBackupDocumentOpen.open', confirmation)
         android = source(paths[2]).split('private fun previewRestore(', 1)[1].split('/** Adds', 1)[0]
         self.assertIn('workflow.beginDocumentRead(', android)
         self.assertIn('previewCount = workflow.count', android)

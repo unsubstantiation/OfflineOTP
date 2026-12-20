@@ -370,8 +370,8 @@ public final class VaultStore: ObservableObject {
             destinationEmpty: { !self.vault.isInitialized },
             decode: {
                 do {
-                    let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: self.entryDocuments, password: backupPassword, data: data, format: $0, protocolPolicy: self.protocolPolicy, interchange: self.interchange, sshBossOpen: SharedSshBoss.openDocument) }
-                        ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: self.entryDocuments, password: backupPassword, data: data, protocolPolicy: self.protocolPolicy, interchange: self.interchange, sshBossOpen: SharedSshBoss.openDocument)
+                    let document = try format.map { try SharedBackupDocumentOpen.openSelected(password: backupPassword, data: data, format: $0, documents: self.entryDocuments, sshBossOpen: SharedSshBoss.openDocument) }
+                        ?? SharedBackupDocumentOpen.open(password: backupPassword, data: data, sshBossOpen: SharedSshBoss.openDocument)
                     restored = self.adoptVisible(try self.entryDocuments.decode(document))
                     return FirstRunRestoreDecoded(count: Int32(restored.count), unique: Set(restored).count == restored.count)
                 } catch { nativeError = error; return nil }
@@ -1234,8 +1234,8 @@ public final class VaultStore: ObservableObject {
         guard ticket != 0 else { message = BackupWording.unreadableBackup; return nil }
         defer { if pendingRestore == nil { flow.close() } }
         do {
-            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, format: $0, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument) }
-                ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument)
+            let document = try format.map { try SharedBackupDocumentOpen.openSelected(password: password, data: data, format: $0, documents: entryDocuments, sshBossOpen: SharedSshBoss.openDocument) }
+                ?? SharedBackupDocumentOpen.open(password: password, data: data, sshBossOpen: SharedSshBoss.openDocument)
             let decoded = try entryDocuments.decode(document)
             guard flow.decoded(readTicket: ticket, port: authority, count: Int32(decoded.count), unique: Set(decoded).count == decoded.count) else {
                 message = decoded.isEmpty ? BackupWording.emptyBackup : BackupWording.duplicateBackup
@@ -1913,7 +1913,7 @@ public final class VaultStore: ObservableObject {
         let encoded = try handle.read(upToCount: 2049) ?? Data()
         guard encoded.count <= 2048, let text = String(data: encoded, encoding: .ascii),
               let envelope = Data(base64Encoded: text.trimmingCharacters(in: .whitespacesAndNewlines)),
-              HardwareUnlockEnvelope.request(envelope) != nil else { throw VaultCryptoError.invalidParameters }
+              SharedHardwareUnlockEnvelope.request(envelope) != nil else { throw VaultCryptoError.invalidParameters }
         return envelope
     }
     func hardwareEnrollmentKey() throws -> Data {
@@ -1921,7 +1921,7 @@ public final class VaultStore: ObservableObject {
         return Data(key)
     }
     func installHardwareUnlockEnvelope(_ envelope: Data) throws {
-        guard isUnlocked, HardwareUnlockEnvelope.request(envelope) != nil else { throw VaultCryptoError.invalidParameters }
+        guard isUnlocked, SharedHardwareUnlockEnvelope.request(envelope) != nil else { throw VaultCryptoError.invalidParameters }
         let encoded = Data(envelope.base64EncodedString().utf8)
         guard encoded.count <= 2048 else { throw VaultCryptoError.invalidParameters }
         try FileByteStore(url: hardwareRecordURL).writeAtomic(encoded)

@@ -10,7 +10,9 @@ final class SharedEntryListAdapterTests: XCTestCase {
     private func entry(_ kind: String = "TOTP", label: String, used: Int64 = 0) throws -> Entry {
         var fields: [String: JSONValue] = [
             "type": .string(kind), "label": .string(label), "issuer": .string("Issuer"),
-            "secret": .string(kind == "NOTE" ? Base32.encode(Array("note".utf8)) : "JBSWY3DPEHPK3PXP"),
+            // RFC 4648 Base32 of "note": the NOTE secret fixture, spelled out now that the
+            // shared Kotlin codec owns the encoding and no Swift Base32 implementation remains.
+            "secret": .string(kind == "NOTE" ? "NZXXIZI=" : "JBSWY3DPEHPK3PXP"),
             "last_used": .int(used)
         ]
         if kind == "HOTP" { fields["counter"] = .int(1) }

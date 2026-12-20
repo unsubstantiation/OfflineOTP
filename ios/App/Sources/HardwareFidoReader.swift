@@ -66,7 +66,7 @@ final class HardwareFidoReader {
             try Task.checkCancellation()
             guard var key = material.take() else { throw CancellationError() }
             defer { key.resetBytes(in: 0..<key.count) }
-            return try HardwareUnlockEnvelope.seal(crypto: SharedVaultCrypto.make(), credentialID: registered.credentialId, salt: salt, prf: prf, vaultKey: key)
+            return try SharedHardwareUnlockEnvelope.seal(credentialID: registered.credentialId, salt: salt, prf: prf, vaultKey: key)
         }, dispose: { data in data.resetBytes(in: 0..<data.count) }, completion: { [weak self] result in
             material.clear()
             if self?.pendingKey === material { self?.pendingKey = nil }
@@ -78,14 +78,14 @@ final class HardwareFidoReader {
     }
     func unlock(transport: HardwareTransport, pin: String, envelope: Data, completion: @escaping (Data?, String?) -> Void) {
         cancel()
-        guard pin.utf16.count <= Int(PortableInputLimits.shared.maxTextChars), let request = HardwareUnlockEnvelope.request(envelope) else {
+        guard pin.utf16.count <= Int(PortableInputLimits.shared.maxTextChars), let request = SharedHardwareUnlockEnvelope.request(envelope) else {
             completion(nil, VaultSentences.shared.hardwareStrings().unlockRecordInvalid); return
         }
         native.start(transport, operation: { connection in
             let client = try await Self.client(connection)
             var prf = try await Self.evaluate(client, credential: request.credentialID, salt: request.salt, pin: pin)
             defer { prf.resetBytes(in: 0..<prf.count) }
-            guard let key = HardwareUnlockEnvelope.open(crypto: SharedVaultCrypto.make(), envelope, prf: prf) else { throw VaultCryptoError.authenticationFailed }
+            guard let key = SharedHardwareUnlockEnvelope.open(envelope, prf: prf) else { throw VaultCryptoError.authenticationFailed }
             return key
         }, dispose: { data in data.resetBytes(in: 0..<data.count) }, completion: { result in
             switch result {

@@ -21,14 +21,13 @@ final class GoldenBackupTests: XCTestCase {
         XCTAssertEqual(header.encrypted.count,
                        goldenBytes.count - EncryptedBackup.argon2HeaderBytes)
 
-        let opened = try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password, data: goldenBytes, protocolPolicy: SharedVaultProtocolAdapter())
+        let opened = try SharedBackupDocumentOpen.open(password: GoldenCorpus.password, data: goldenBytes)
         XCTAssertEqual(opened, expectedText)
 
     }
 
     func testTheGoldenBackupOpensToTheSharedDocument() throws {
-        let opened = try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password,
-                                              data: try GoldenCorpus.golden("otp_accounts.json.aes"), protocolPolicy: SharedVaultProtocolAdapter())
+        let opened = try SharedBackupDocumentOpen.open(password: GoldenCorpus.password, data: try GoldenCorpus.golden("otp_accounts.json.aes"))
         XCTAssertEqual(opened, try GoldenCorpus.goldenText("expected-vault.json"))
     }
 
@@ -45,9 +44,7 @@ final class GoldenBackupTests: XCTestCase {
     }
 
     func testARealDesktopNoteExportKeepsItsUnicodeNote() throws {
-        let entries = try EncryptedBackup.openEntries(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
-            password: GoldenCorpus.password,
-            data: try GoldenCorpus.golden("desktop-note-export.json.aes"), protocolPolicy: SharedVaultProtocolAdapter())
+        let entries = try SharedEntryDocumentAdapter().decode(SharedBackupDocumentOpen.open(password: GoldenCorpus.password, data: try GoldenCorpus.golden("desktop-note-export.json.aes")))
         guard let note = entries.first(where: { $0.kind == .note }) else {
             return XCTFail("the note export lost its note")
         }
@@ -62,9 +59,7 @@ final class GoldenBackupTests: XCTestCase {
     }
 
     func testARealDesktopSshExportKeepsItsKeyMaterial() throws {
-        let entries = try EncryptedBackup.openEntries(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
-            password: GoldenCorpus.password,
-            data: try GoldenCorpus.golden("desktop-ssh-export.json.aes"), protocolPolicy: SharedVaultProtocolAdapter())
+        let entries = try SharedEntryDocumentAdapter().decode(SharedBackupDocumentOpen.open(password: GoldenCorpus.password, data: try GoldenCorpus.golden("desktop-ssh-export.json.aes")))
         guard let key = entries.first(where: { $0.kind == .sshKey }) else {
             return XCTFail("the SSH export lost its key")
         }
@@ -75,9 +70,7 @@ final class GoldenBackupTests: XCTestCase {
     }
 
     func testARealDesktopPrivacyExportKeepsHiddenAndRevealedEntries() throws {
-        let entries = try EncryptedBackup.openEntries(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(),
-            password: GoldenCorpus.password,
-            data: try GoldenCorpus.golden("desktop-privacy-export.json.aes"), protocolPolicy: SharedVaultProtocolAdapter())
+        let entries = try SharedEntryDocumentAdapter().decode(SharedBackupDocumentOpen.open(password: GoldenCorpus.password, data: try GoldenCorpus.golden("desktop-privacy-export.json.aes")))
         XCTAssertEqual(entries.count, 4)
         // The fixture reveals an OTP account and an SSH key, and conceals a HOTP account and a note.
         let revealed = entries.filter { $0.detailsVisible }.map(\.label).sorted()
@@ -86,8 +79,7 @@ final class GoldenBackupTests: XCTestCase {
 
     func testAWrongBackupPasswordIsRejected() throws {
         let data = try GoldenCorpus.golden("otp_accounts.json.aes")
-        XCTAssertThrowsError(try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: GoldenCorpus.password + "-wrong",
-                                                      data: data, protocolPolicy: SharedVaultProtocolAdapter()))
+        XCTAssertThrowsError(try SharedBackupDocumentOpen.open(password: GoldenCorpus.password + "-wrong", data: data))
     }
 
     func testATruncatedBackupIsRejectedBeforeDeriving() throws {

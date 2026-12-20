@@ -90,8 +90,8 @@ class SshBossSupportTest(unittest.TestCase):
         boundary = (IOS / "Sources/OfflineOTPKit/InterchangeAdapter.swift").read_text()
         self.assertNotIn("func sshBoss(", boundary)
         self.assertNotIn("func sshBossIni(", boundary)
-        backup = (IOS / "Sources/OfflineOTPKit/EncryptedBackup.swift").read_text()
-        self.assertEqual(2, backup.count("guard let sshBossOpen else"))
+        backup = (IOS / "App/Sources/SharedBackupDocumentOpen.swift").read_text()
+        self.assertEqual(1, backup.count("guard let sshBossOpen else"))
         transport = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossTransport.kt").read_text()
         for required in ("key?.fill(0)", "plain?.fill(0)", "if (different != 0)", "expected?.fill(0)"):
             self.assertIn(required, transport)

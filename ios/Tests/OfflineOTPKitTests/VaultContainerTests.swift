@@ -21,15 +21,14 @@ final class VaultContainerTests: XCTestCase {
             let key = Array(try hex(XCTUnwrap(row["keyHex"] as? String)))
             XCTAssertEqual(Data(plaintext.utf8), try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: password, data: file))
             XCTAssertEqual(Data(plaintext.utf8), try VaultContainer.openWithKey(crypto: SharedVaultCrypto.make(), key, data: file))
-            XCTAssertEqual(plaintext, try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: file, protocolPolicy: SharedVaultProtocolAdapter()))
+            XCTAssertEqual(plaintext, try SharedBackupDocumentOpen.open(password: password, data: file))
             // Exercise the Swift writer against the same header/key contract as the JVM writer.
             let rewritten = try VaultContainer.seal(crypto: SharedVaultCrypto.make(), key: key, header: VaultContainer.header(file, protocolPolicy: SharedVaultProtocolAdapter()),
                 plaintext: Data(plaintext.utf8))
             XCTAssertEqual(rewritten.prefix(VaultContainer.headerBytes), file.prefix(VaultContainer.headerBytes))
             XCTAssertEqual(rewritten.count, Data(plaintext.utf8).count + VaultContainer.overheadBytes)
             XCTAssertEqual(try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: password, data: rewritten), Data(plaintext.utf8))
-            XCTAssertEqual(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: password, data: rewritten,
-                format: "vault-copy", protocolPolicy: SharedVaultProtocolAdapter()), plaintext)
+            XCTAssertEqual(try SharedBackupDocumentOpen.openSelected(password: password, data: rewritten, format: "vault-copy", documents: SharedEntryDocumentAdapter()), plaintext)
             XCTAssertThrowsError(try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: "wrong", data: file))
             for offset in file.indices {
                 var changed = file; changed[offset] ^= 1
