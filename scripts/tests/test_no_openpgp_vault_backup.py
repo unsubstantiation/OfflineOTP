@@ -15,7 +15,7 @@ class NoOpenPgpVaultBackupTest(unittest.TestCase):
                      'automaticOpenPgpEncoder', 'sealSignedRecipients', 'configureRecipients',
                      'onExportOpenPgp', 'onImportOpenPgp')
         for base in ('app/src/main', 'jvm-adapters/src/main', 'desktop/src/main', 'desktop-compose/src/main',
-                     'ui/src', 'ui-model/src/jvmHostMain', 'ui-foundation/src', 'ios/App/Sources', 'ios/Sources'):
+                     'ui/src', 'jvm-adapters/src/main', 'ui-foundation/src', 'ios/App/Sources', 'ios/Sources'):
             for path in (ROOT / base).rglob('*'):
                 if path.suffix not in ('.kt', '.swift'):
                     continue

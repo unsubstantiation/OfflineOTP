@@ -11,7 +11,7 @@ So the rule here is: every `.kt` under `ui-foundation/src/commonMain/kotlin` is 
 fails; removing one from `run.sh` fails.
 
 There are no exclusions any more. The last two, `PortableVaultScreen` and `AutomaticBackupDialog`, were
-listed as reading types from `:ui-model` — which `ui-foundation` may not depend on — but neither import
+listed as reading types from `:jvm-adapters` — which `ui-foundation` may not depend on — but neither import
 exists: both read `ui-contract`, exactly like every other shared screen. The reason was wrong, the files
 compiled, and leaving them out meant the iPhone's vault page and its automatic-backup dialog were the only
 shared surfaces no Kotlin gate type-checked. A file belongs here only when the sandbox genuinely cannot

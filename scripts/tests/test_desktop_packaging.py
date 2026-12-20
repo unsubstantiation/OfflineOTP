@@ -76,7 +76,7 @@ class DesktopPackagingTest(unittest.TestCase):
                         "reproducibility script must be executable")
 
     def test_release_gate_requires_shared_runtime_and_can_forbid_native_skip(self):
-        for module in ("shared-domain", "ui-contract", "ui-model", "ui-foundation", "ui-desktop"):
+        for module in ("shared-domain", "ui-contract", "jvm-adapters", "ui-foundation", "ui-desktop"):
             self.assertIn(module, self.script)
         self.assertIn('${REQUIRE_NATIVE_PACKAGE:-0}', self.script)
         self.assertIn('Release validation requires jpackage', self.script)

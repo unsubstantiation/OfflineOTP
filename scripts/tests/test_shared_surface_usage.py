@@ -24,7 +24,7 @@ DECLARING_MODULES = [
     "ui/src/jvmHostMain",
     "ui/src/androidMain",
     "ui/src/iosMain",
-    "ui-model/src/jvmHostMain",
+    "jvm-adapters/src/main",
 ]
 
 DECLARATION = re.compile(r"@Composable\s+(?:public |internal |private )?fun ([A-Za-z_][A-Za-z0-9_]*)")

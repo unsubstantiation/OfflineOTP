@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Grouping is tested where the shared rule lives (`ui-model` `PortableCodeFormatTest` and
+ * Grouping is tested where the shared rule lives (`jvm-adapters` `PortableCodeFormatTest` and
  * `TokenDisplayTest`); this object only turns a counter into digits.
  */
 class TokenFormatTest {

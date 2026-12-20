@@ -43,7 +43,7 @@ class EditorDraftOwnershipTest(unittest.TestCase):
         self.assertNotIn('view.clearEntryEditor()', deletion)
 
     def test_password_masking_and_blank_alias_retention_use_one_policy(self):
-        model = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryInput.kt').read_text()
+        model = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryInput.kt').read_text()
         codec = (DOMAIN / 'PasswordEntryCodec.kt').read_text()
         seeds = (PORTABLE / 'EditorDraftSeeds.kt').read_text()
         surfaces = (PORTABLE / 'VaultOperationSurfaces.kt').read_text()

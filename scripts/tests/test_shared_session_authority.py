@@ -43,7 +43,7 @@ class SharedSessionAuthorityTest(unittest.TestCase):
         unlock = source(base + 'DesktopUnlockOperation.kt')
         for marker in ['UnlockAttemptPolicy()', 'authority.current(attempt.ticket', 'authority.complete(attempt.ticket', 'authority.close()', 'discard(result)']:
             self.assertIn(marker, unlock)
-        state = source('ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/'
+        state = source('jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/'
                        'VaultSessionState.kt')
         self.assertIn('domain.SessionAuthority()', state)
         self.assertIn('session.activate(session.generation, key !== newKey)', state)

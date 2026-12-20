@@ -48,7 +48,7 @@ class ThunderbirdSupportTest(unittest.TestCase):
                     "ThunderbirdImport", "thunderbird_import", "thunderbird_export"):
             self.assertIn(sym, main)
         # The add menu is gone; both tools are rows of the shared catalogue the tools bar renders.
-        tools = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+        tools = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                  "VaultTools.kt").read_text(encoding="utf-8")
         self.assertIn("IMPORT_THUNDERBIRD(Group.IMPORT)", tools)
         self.assertIn("EXPORT_THUNDERBIRD(Group.BACKUP)", tools)
@@ -69,7 +69,7 @@ class ThunderbirdSupportTest(unittest.TestCase):
         self.assertIn("ThunderbirdImport.exportCsv", exp)
         self.assertIn("ThunderbirdImport.isExportable", exp)
         self.assertIn("ExclusiveExportFile::writeNew", exp)
-        tools = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultTools.kt").read_text(encoding="utf-8")
+        tools = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultTools.kt").read_text(encoding="utf-8")
         self.assertIn("IMPORT_THUNDERBIRD", tools)
         self.assertIn("EXPORT_THUNDERBIRD", tools)
         picker = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/DesktopSavePicker.kt").read_text(encoding="utf-8")

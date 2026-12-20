@@ -79,7 +79,7 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('return try sshBossOpen(password, data)', backup)
         self.assertIn('sshBossOpen: SharedSshBoss.openDocument', store)
         self.assertIn('@Volatile private var publishedGeneration', read(
-            'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt'))
+            'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt'))
 
     def test_sshboss_and_email_share_shape_material_and_ini_validation_above_native_crypto(self):
         vault = read(CORE + 'SshBossVault.kt')

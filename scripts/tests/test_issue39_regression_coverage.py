@@ -138,7 +138,7 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         renderer = read(UI_FOUNDATION / "ui/vault/SharedVaultRenderer.kt")
         self.assertIn("onClick = content.onTap?.let", renderer)
         self.assertIn("onDoubleClick = content.onDoubleTap?.let", renderer)
-        presenter_test = read(ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenterTest.kt")
+        presenter_test = read(ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenterTest.kt")
         self.assertIn("fun setCompleteDisplaySettingsWiresLabelSizeExpiringHighlightAndTapModes()", presenter_test)
         self.assertIn("actions.onCardTap?.invoke(card)", presenter_test)
         self.assertIn("actions.onCardDoubleTap?.invoke(card)", presenter_test)

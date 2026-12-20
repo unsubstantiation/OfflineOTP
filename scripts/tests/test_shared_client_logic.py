@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
 CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
-# The unlocked-vault owner is shared engine state, so these guards follow it into :ui-model.
-SESSION = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+# The unlocked-vault owner is shared engine state, so these guards follow it into :jvm-adapters.
+SESSION = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault"
            / "VaultSessionState.kt")
 
 
@@ -52,7 +52,7 @@ class SharedClientLogicTest(unittest.TestCase):
         self.assertIn("EntryUsage.markImported(", text(APP / "View/AndroidVaultController.kt"))
         # The manual-entry form stamps through EntryDraft.create(..., newEntry = true), from the
         # shared input model rather than from a per-host dialog.
-        self.assertIn("EntryDraft.create(", text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"))
+        self.assertIn("EntryDraft.create(", text(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"))
         # Desktop import stamping is staged by the common proposal owner.
         self.assertIn("state.importEntries(", text(DESKTOP / "control/EntryEditor.kt"))
         self.assertIn("entryCommits.importEntries(", text(SESSION))
@@ -119,7 +119,7 @@ class SharedClientLogicTest(unittest.TestCase):
         self.assertNotIn("merged.addAll(current)", text(DESKTOP / "control/BackupCoordinator.kt"))
 
     def test_both_manual_entry_forms_build_through_the_shared_draft(self):
-        compose_input = text(ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
+        compose_input = text(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
         self.assertIn("EntryDraft", compose_input)
         # A new entry is stamped; an edit keeps the stamp the entry already carries.
         self.assertIn("newEntry = existing == null", compose_input)

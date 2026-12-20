@@ -7,7 +7,7 @@ from test_ios_swift_kotlin_call_sites import blank_comments
 
 ROOT = Path(__file__).resolve().parents[2]
 ROOTS = ("app/src/main", "ui/src", "ui-foundation/src", "ui-contract/src",
-         "ui-model/src", "desktop-compose/src/main", "desktop/src/main")
+         "jvm-adapters/src", "desktop-compose/src/main", "desktop/src/main")
 ANDROID_HOST = "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
 DESKTOP_HOST = "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt"
 # Counts cover the auth and settings policy-only Compose containers.

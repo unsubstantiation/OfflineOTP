@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main"
 UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
-UI_MODEL = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+ADAPTERS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
 CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
@@ -80,7 +80,7 @@ class SharedSshConnectionEditorTest(unittest.TestCase):
 
     def setUp(self):
         self.dialog = read(UI_FOUNDATION / "SharedManualEntryDialog.kt")
-        self.input = read(UI_MODEL / "ManualEntryInput.kt")
+        self.input = read(ADAPTERS / "ManualEntryInput.kt")
         self.strings = read(APP / "res/values/strings_main.xml")
 
     def test_the_editor_has_a_row_for_each_field(self):

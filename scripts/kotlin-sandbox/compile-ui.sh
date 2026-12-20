@@ -5,13 +5,13 @@
 # Mirrors the Gradle layering (:jvm-adapters <- :ui) with plain kotlinc phases and no Gradle, no Android SDK
 # and no Compose artifacts:
 #
-#   phase 1  compiles :jvm-adapters with its portable third-party stubs, exactly like compile-desktop.sh;
-#   phase 2  compiles ui-model/src/jvmHostMain with NO Compose artifact on the classpath at all. This
-#            is the strong boundary: the frame layer cannot import Compose, Android, Swing, storage
-#            or session types even if it wanted to, because nothing provides them;
-#   phase 3  compiles ui/src/jvmHostMain (the Compose widgets) against phase 1+2 plus hand-written
+#   phase 1  compiles :jvm-adapters (engine adapters + presentation adapters) with its portable
+#            third-party stubs, exactly like compile-desktop.sh, with NO Compose artifact on the
+#            classpath — the presentation adapters cannot import Compose, Android, Swing, storage
+#            or session types even if they wanted to, because nothing provides them;
+#   phase 3  compiles ui/src/jvmHostMain (the Compose widgets) against phase 1 plus hand-written
 #            Compose Multiplatform stubs (scripts/kotlin-sandbox/stubs-compose);
-#   phase 4  compiles the frame-layer tests in ui-model/src/desktopTest (JUnit 4 shim) and runs them;
+#   phase 4  compiles the presentation-adapter tests in jvm-adapters/src/test (JUnit 4 shim) and runs them;
 #   phase 5  compiles the :desktop-compose host against the compiled :desktop gate output and the
 #            Compose Desktop window stubs, so the host cannot drift out of the shared screen's API;
 #   phase 6  compiles ui/src/androidMain (the ComposeView seam) against the Android stubs and the
@@ -27,8 +27,6 @@ set -euo pipefail
 SANDBOX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SANDBOX/../.." && pwd)"
 JVM_ADAPTERS_MAIN="$ROOT/jvm-adapters/src/main/kotlin"
-MODEL_MAIN="$ROOT/ui-model/src/jvmHostMain/kotlin"
-MODEL_TEST="$ROOT/ui-model/src/desktopTest/kotlin"
 UI_MAIN="$ROOT/ui/src/jvmHostMain/kotlin"
 COMPOSE_STUBS="$SANDBOX/stubs-compose"
 OUT="${KOTLIN_UI_OUT:-$ROOT/reports/kotlin-sandbox/ui}"
@@ -77,12 +75,12 @@ JVM_ADAPTERS_STUBS=("$SANDBOX"/stubs/org/apache/commons/codec/binary/*.kt
     "${YUBIKIT_CORE_STUBS[@]}")
 
 mapfile -d '' JUNIT_SHIM < <(find "$ROOT/scripts/jvm-tests" -name '*.kt' -print0 | sort -z)
-mapfile -d '' JVM_ADAPTERS_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$JVM_ADAPTERS_MAIN" -name '*.kt' -print0 | sort -z)
-mapfile -d '' MODEL_SOURCES < <(find "$MODEL_MAIN" "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
-mapfile -d '' MODEL_ONLY_SOURCES < <(find "$MODEL_MAIN" -name '*.kt' -print0 | sort -z)
+mapfile -d '' JVM_ADAPTERS_SOURCES < <(find "$JVM_ADAPTERS_MAIN" -name '*.kt' -print0 | sort -z)
 mapfile -d '' UI_SOURCES < <(find "$UI_MAIN" "$ROOT/ui-foundation/src/commonMain/kotlin" "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
 mapfile -d '' UI_ONLY_SOURCES < <(find "$UI_MAIN" -name '*.kt' -print0 | sort -z)
-mapfile -d '' MODEL_TEST_SOURCES < <(find "$MODEL_TEST" -name '*.kt' -print0 | sort -z)
+# Only the presentation-adapter tests (the moved presentation-adapter suites); the engine tests in
+# jvm-adapters/src/test are covered by compile-desktop.sh's single main+test+testFixtures compilation.
+mapfile -d '' ADAPTER_TEST_SOURCES < <(find "$ROOT/jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui" -name '*.kt' -print0 | sort -z)
 # Only the multiplatform stubs: the desktop window and Android platform stubs are compiled with the
 # host phases that need them (and the Android ones need the app's Android stubs on the classpath).
 mapfile -d '' COMPOSE_STUB_SOURCES < <(find "$COMPOSE_STUBS" -name '*.kt' \
@@ -100,25 +98,24 @@ mapfile -d '' IOS_UI_SOURCES < <(find "$ROOT/ui-foundation/src/iosMain/kotlin" -
 mapfile -d '' COMPOSE_IOS_STUB_SOURCES < <(find "$COMPOSE_STUBS/ios" -name '*.kt' -print0 2>/dev/null | sort -z)
 
 [[ ${#JVM_ADAPTERS_SOURCES[@]} -gt 0 ]] || { echo "no core sources under $JVM_ADAPTERS_MAIN" >&2; exit 2; }
-[[ ${#MODEL_SOURCES[@]} -gt 0 ]] || { echo "no frame-layer sources under $MODEL_MAIN" >&2; exit 2; }
 [[ ${#UI_SOURCES[@]} -gt 0 ]] || { echo "no ui sources under $UI_MAIN" >&2; exit 2; }
 [[ ${#COMPOSE_STUB_SOURCES[@]} -gt 0 ]] || { echo "no Compose stubs under $COMPOSE_STUBS" >&2; exit 2; }
 
 rm -rf "$OUT"
-mkdir -p "$OUT/jvm-adapters" "$OUT/model" "$OUT/ui" "$OUT/tests" "$OUT/host" "$OUT/android" "$OUT/ios"
+mkdir -p "$OUT/jvm-adapters" "$OUT/ui" "$OUT/tests" "$OUT/host" "$OUT/android" "$OUT/ios"
 
 echo "kotlinc: $KOTLINC"
 mapfile -d '' DOMAIN_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
 "$KOTLINC" -jvm-target 11 -nowarn -module-name shared-domain "${DOMAIN_SOURCES[@]}" -d "$OUT/domain"
-# Contracts must remain toolkit-free; foundation must compile WITHOUT core/model classes.
+# Contracts must remain toolkit-free; foundation compiles without the adapter module on the classpath.
 mapfile -d '' CONTRACT_SOURCES < <(find "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
 # The contract reads the engine's clock (`OtpTiming`) — the Gradle edge is `ui-contract -> shared-domain` —
 # so its compilation needs the domain output; nothing of core's is on this classpath.
 "$KOTLINC" -jvm-target 11 -nowarn -module-name ui-contract -cp "$OUT/domain:$STDLIB" \
     "${CONTRACT_SOURCES[@]}" -d "$OUT/contract"
-# Foundation must compile WITHOUT core/model on the classpath, and as a separate module from :ui-contract.
+# Foundation must compile with nothing of the adapter module on the classpath, and as a separate module from :ui-contract.
 mapfile -d '' FOUNDATION_SOURCES < <(find "$ROOT/ui-foundation/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
-echo "phase 0: native-compatible presentation (no core/model classpath; JVM stubs only)"
+echo "phase 0: native-compatible presentation (no adapter classpath; JVM stubs only)"
 "$KOTLINC" -jvm-target 11 -nowarn -module-name ui-foundation -cp "$OUT/contract:$OUT/domain:$STDLIB" "${FOUNDATION_SOURCES[@]}" "${COMPOSE_STUB_SOURCES[@]}" -d "$OUT/foundation"
 
 echo "phase 0b: ios host seam (${#IOS_UI_SOURCES[@]} files, UIKit + Compose iOS stubs)"
@@ -127,34 +124,26 @@ echo "phase 0b: ios host seam (${#IOS_UI_SOURCES[@]} files, UIKit + Compose iOS 
 "$KOTLINC" -jvm-target 11 -nowarn -module-name ui-foundation-ios -Xfriend-paths="$OUT/foundation" -cp "$OUT/foundation:$OUT/contract:$OUT/domain:$STDLIB" \
     "${IOS_UI_SOURCES[@]}" "${COMPOSE_IOS_STUB_SOURCES[@]}" -d "$OUT/ios"
 
-echo "phase 1: core (${#JVM_ADAPTERS_SOURCES[@]} files, no android/androidx stubs)"
-"$KOTLINC" -jvm-target 11 -nowarn -module-name jvm-adapters \
+echo "phase 1: jvm-adapters (${#JVM_ADAPTERS_SOURCES[@]} files, no android/androidx/Compose stubs)"
+"$KOTLINC" -jvm-target 11 -nowarn -module-name jvm-adapters -cp "$OUT/contract:$OUT/domain:$STDLIB" \
     "${JVM_ADAPTERS_SOURCES[@]}" "${JVM_ADAPTERS_STUBS[@]}" \
     -d "$OUT/jvm-adapters"
 
-echo "phase 2: frame layer (${#MODEL_SOURCES[@]} files, deliberately NO Compose stubs)"
-"$KOTLINC" -jvm-target 11 -nowarn -module-name ui-model -cp "$OUT/contract:$OUT/jvm-adapters:$STDLIB" \
-    "${MODEL_ONLY_SOURCES[@]}" \
-    -d "$OUT/model-isolated"
-"$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/jvm-adapters:$STDLIB" \
-    "${MODEL_SOURCES[@]}" \
-    -d "$OUT/model"
-
 echo "phase 3: shared ui widgets (${#UI_SOURCES[@]} files, Compose Multiplatform stubs)"
-"$KOTLINC" -jvm-target 11 -nowarn -module-name ui -cp "$OUT/foundation:$OUT/contract:$OUT/domain:$OUT/jvm-adapters:$OUT/model-isolated:$STDLIB" \
+"$KOTLINC" -jvm-target 11 -nowarn -module-name ui -cp "$OUT/foundation:$OUT/contract:$OUT/domain:$OUT/jvm-adapters:$STDLIB" \
     "${UI_ONLY_SOURCES[@]}" "${COMPOSE_STUB_SOURCES[@]}" \
     -d "$OUT/ui-isolated"
-"$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/jvm-adapters:$OUT/model:$STDLIB" \
+"$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/jvm-adapters:$OUT/contract:$OUT/domain:$STDLIB" \
     "${UI_SOURCES[@]}" "${COMPOSE_STUB_SOURCES[@]}" \
     -d "$OUT/ui"
 
-echo "phase 4: frame-layer tests (${#MODEL_TEST_SOURCES[@]} files, JUnit 4 shim)"
-"$KOTLINC" -jvm-target 11 -nowarn -Xfriend-paths="$OUT/model" -cp "$OUT/jvm-adapters:$OUT/model:$OUT/contract:$STDLIB" \
-    "${MODEL_TEST_SOURCES[@]}" "${JUNIT_SHIM[@]}" \
+echo "phase 4: presentation-adapter tests (${#ADAPTER_TEST_SOURCES[@]} files, JUnit 4 shim)"
+"$KOTLINC" -jvm-target 11 -nowarn -cp "$OUT/jvm-adapters:$OUT/contract:$OUT/domain:$STDLIB" \
+    "${ADAPTER_TEST_SOURCES[@]}" "${JUNIT_SHIM[@]}" \
     -d "$OUT/tests"
 
-echo "headless frame-layer tests:"
-"$JAVA_BIN" -Djava.awt.headless=true -cp "$OUT/tests:$OUT/model:$OUT/contract:$OUT/jvm-adapters:$STDLIB" \
+echo "headless presentation-adapter tests:"
+"$JAVA_BIN" -Djava.awt.headless=true -cp "$OUT/tests:$OUT/contract:$OUT/domain:$OUT/jvm-adapters:$STDLIB" \
     JvmTestRunnerKt "$OUT/tests"
 
 # Phase 5 needs the desktop gate's compiled output because the host drives the real
@@ -170,7 +159,7 @@ echo "phase 5: desktop-compose host (${#HOST_SOURCES[@]} files, Compose Desktop 
 [[ ${#HOST_SOURCES[@]} -gt 0 ]] || { echo "no host sources under desktop-compose/src/main/kotlin" >&2; exit 2; }
 [[ ${#COMPOSE_DESKTOP_STUB_SOURCES[@]} -gt 0 ]] || { echo "no Compose Desktop stubs under $COMPOSE_STUBS/desktop" >&2; exit 2; }
 "$KOTLINC" -jvm-target 11 -nowarn -module-name desktop-compose \
-    -cp "$OUT/jvm-adapters:$OUT/model:$OUT/ui:$DESKTOP_OUT/desktop:$DESKTOP_OUT/jvm-adapters:$OUT/foundation:$OUT/contract:$STDLIB" \
+    -cp "$OUT/jvm-adapters:$OUT/ui:$DESKTOP_OUT/desktop:$DESKTOP_OUT/jvm-adapters:$OUT/foundation:$OUT/contract:$OUT/domain:$STDLIB" \
     "${HOST_SOURCES[@]}" "${COMPOSE_DESKTOP_STUB_SOURCES[@]}" \
     -d "$OUT/host"
 echo "host type-checked (never run: the window stubs are inert)"
@@ -179,7 +168,7 @@ echo "phase 6: android host seam (${#ANDROID_UI_SOURCES[@]} files, Android + Com
 [[ ${#ANDROID_UI_SOURCES[@]} -gt 0 ]] || { echo "no sources under ui/src/androidMain/kotlin" >&2; exit 2; }
 [[ ${#ANDROID_STUBS[@]} -gt 0 ]] || { echo "no Android stubs under $SANDBOX/stubs/android" >&2; exit 2; }
 [[ ${#COMPOSE_ANDROID_STUB_SOURCES[@]} -gt 0 ]] || { echo "no Compose Android stubs under $COMPOSE_STUBS/android" >&2; exit 2; }
-"$KOTLINC" -jvm-target 11 -nowarn -module-name ui-android -Xfriend-paths="$OUT/ui" -cp "$OUT/ui:$OUT/foundation:$OUT/contract:$OUT/model:$OUT/jvm-adapters:$STDLIB" \
+"$KOTLINC" -jvm-target 11 -nowarn -module-name ui-android -Xfriend-paths="$OUT/ui" -cp "$OUT/ui:$OUT/foundation:$OUT/contract:$OUT/jvm-adapters:$OUT/domain:$STDLIB" \
     "${ANDROID_UI_SOURCES[@]}" "${COMPOSE_ANDROID_STUB_SOURCES[@]}" "${ANDROID_STUBS[@]}" \
     -d "$OUT/android"
 echo "android seam type-checked (no View is ever attached: the stubs have no framework)"
@@ -191,7 +180,7 @@ mapfile -d '' HOST_TEST_SOURCES < <(find "$ROOT/desktop-compose/src/test/kotlin"
 [[ ${#HOST_TEST_SOURCES[@]} -gt 0 ]] || { echo "no host tests found" >&2; exit 2; }
 echo "phase 7: desktop-compose headless platform tests (${#HOST_TEST_SOURCES[@]} files)"
 "$KOTLINC" -jvm-target 11 -nowarn -Xfriend-paths="$OUT/host" \
-    -cp "$OUT/host:$OUT/ui:$OUT/foundation:$OUT/contract:$OUT/model:$OUT/jvm-adapters:$STDLIB" \
+    -cp "$OUT/host:$OUT/ui:$OUT/foundation:$OUT/contract:$OUT/jvm-adapters:$OUT/domain:$STDLIB" \
     "${HOST_TEST_SOURCES[@]}" "${JUNIT_SHIM[@]}" -d "$OUT/host-tests"
-"$JAVA_BIN" -Djava.awt.headless=true -cp "$OUT/host-tests:$OUT/host:$OUT/ui:$OUT/foundation:$OUT/contract:$OUT/model:$OUT/jvm-adapters:$STDLIB" \
+"$JAVA_BIN" -Djava.awt.headless=true -cp "$OUT/host-tests:$OUT/host:$OUT/ui:$OUT/foundation:$OUT/contract:$OUT/jvm-adapters:$OUT/domain:$STDLIB" \
     JvmTestRunnerKt "$OUT/host-tests"

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "app/src/main/res"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 MAIN = read_main_activity()
-UI_MODEL = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
+ADAPTERS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault"
 UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
@@ -40,7 +40,7 @@ class AddEntrySurfaceTest(unittest.TestCase):
             self.assertNotIn(native, main, native)
 
     def test_the_shared_tool_bar_owns_the_add_and_import_actions(self):
-        tools = (UI_MODEL / "VaultTools.kt").read_text(encoding="utf-8")
+        tools = (ADAPTERS / "VaultTools.kt").read_text(encoding="utf-8")
         # One ordered catalogue feeds the bar on Android and desktop; the add menu duplicated it.
         for tool in ("IMPORT_URI", "IMPORT_PASSWORDS", "IMPORT_EMAIL", "IMPORT_THUNDERBIRD",
                      "IMPORT_SSHBOSS", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_THUNDERBIRD",

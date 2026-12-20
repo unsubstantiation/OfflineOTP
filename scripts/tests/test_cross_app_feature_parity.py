@@ -35,7 +35,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertIn("extensionFields = null", entry)
         for path in [ANDROID / "View/AndroidVaultController.kt",
                      DESKTOP / "control/DesktopEntryTransaction.kt",
-                     ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"]:
+                     ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"]:
             self.assertIn("preserveExtensionFieldsFrom(", path.read_text())
         for path in [ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/storage/EntryExtensionContractTest.kt",
                      ROOT / "shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain/EntryModelCorpusTest.kt"]:

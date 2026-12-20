@@ -37,7 +37,7 @@ class TagEditorRetirementTest(unittest.TestCase):
         for filename in (
                 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryMutationCodec.kt',
                 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryCommitAdmission.kt',
-                'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt',
+                'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt',
                 'desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/EntryEditor.kt',
                 'ios/App/Sources/SharedEntryMutationAdapter.swift', 'ios/App/Sources/VaultStore.swift'):
             source = (ROOT / filename).read_text()
@@ -48,7 +48,7 @@ class TagEditorRetirementTest(unittest.TestCase):
         files = {
             'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryListPolicy.kt':
                 ('compareTag', 'matchesTags', 'tagCounts', 'includeUntagged', 'tagFunctionality'),
-            'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt':
+            'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt':
                 ('VaultTagChip', 'VaultFilterCombination', 'selectedTags', 'hasTagFilter'),
             'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultComponents.kt':
                 ('fun SharedVaultTagChip', 'fun SharedVaultTagBar', 'tagContent'),
@@ -89,9 +89,9 @@ class TagEditorRetirementTest(unittest.TestCase):
             'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt',
             'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryDraft.kt',
             'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryList.kt',
-            'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt',
-            'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryInput.kt',
-            'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailEntryInput.kt',
+            'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt',
+            'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryInput.kt',
+            'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailEntryInput.kt',
             'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt',
             'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultController.kt',
             'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultRenderContract.kt',

@@ -9,18 +9,17 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT_EDGES = {
-    "jvm-adapters": {"shared-domain"},
+    "jvm-adapters": {"shared-domain", "ui-contract"},
     "shared-domain": set(),
     # `shared-domain` for `OtpTiming`: the 30 s step and the 8 s warning are the engine's numbers.
     "ui-contract": {"shared-domain"},
     "ui-foundation": {"ui-contract", "shared-domain"},
-    "ui-model": {"ui-contract", "jvm-adapters"},
-    "ui": {"ui-foundation", "ui-model", "jvm-adapters"},
+    "ui": {"ui-foundation", "jvm-adapters"},
     # `ui-contract` because the bundled marks are read once for every build: the desktop's own
     # unbounded XML parser went, and `PortableVectorDocument` parses them now.
-    "desktop": {"jvm-adapters", "ui-model", "ui-contract"},
+    "desktop": {"jvm-adapters", "ui-contract"},
     "desktop-compose": {"jvm-adapters", "desktop", "ui"},
-    "app": {"jvm-adapters", "ui-model", "ui"},
+    "app": {"jvm-adapters", "ui"},
 }
 # Only these modules are presently native-compatible. commonMain alone is not proof of that.
 COMMON_IMPORTS = {

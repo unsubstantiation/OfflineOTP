@@ -13,7 +13,6 @@ JVM_ADAPTERS_TEST="$ROOT/jvm-adapters/src/test/kotlin"
 JVM_ADAPTERS_TEST_FIXTURES="$ROOT/jvm-adapters/src/testFixtures/kotlin"
 DESKTOP_MAIN="$ROOT/desktop/src/main/kotlin"
 # Shared toolkit-free frame layer used by desktop controllers.
-UI_MODEL_MAIN="$ROOT/ui-model/src/jvmHostMain/kotlin"
 DESKTOP_TEST="$ROOT/desktop/src/test/kotlin"
 # Gradle puts both main and test resources on the test classpath; mirror that here.
 # The cross-platform corpus lives at the repository root; classpath path stays /golden/... .
@@ -61,7 +60,7 @@ JVM_ADAPTERS_STUBS=("$SANDBOX"/stubs/org/apache/commons/codec/binary/*.kt
     "$SANDBOX"/stubs/org/json/*.kt
     "${YUBIKIT_CORE_STUBS[@]}")
 mapfile -d '' JUNIT_SHIM < <(find "$ROOT/scripts/jvm-tests" -name '*.kt' -print0 | sort -z)
-mapfile -d '' JVM_ADAPTERS_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$JVM_ADAPTERS_MAIN" "$JVM_ADAPTERS_TEST" "$JVM_ADAPTERS_TEST_FIXTURES" "$UI_MODEL_MAIN" "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
+mapfile -d '' JVM_ADAPTERS_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$JVM_ADAPTERS_MAIN" "$JVM_ADAPTERS_TEST" "$JVM_ADAPTERS_TEST_FIXTURES" "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' -print0 | sort -z)
 mapfile -d '' DESKTOP_SOURCES < <(find "$DESKTOP_MAIN" "$DESKTOP_TEST" "$SANDBOX/desktop-tests" -name '*.kt' -print0 | sort -z)
 # Desktop-only third-party compile stubs for the yubikit PC/SC module.
 # Phase 1 (core) never sees these: core speaks library-neutral ports and the portable yubikit
@@ -82,7 +81,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/jvm-adapters" "$OUT/desktop"
 
 echo "kotlinc: $KOTLINC"
-echo "phase 1: core + ui-model (${#JVM_ADAPTERS_SOURCES[@]} files, no android/androidx/compose stubs)"
+echo "phase 1: jvm-adapters (${#JVM_ADAPTERS_SOURCES[@]} files, no android/androidx/compose stubs)"
 "$KOTLINC" -jvm-target 11 -nowarn \
     "${JVM_ADAPTERS_SOURCES[@]}" "${JVM_ADAPTERS_STUBS[@]}" "${JUNIT_SHIM[@]}" \
     -d "$OUT/jvm-adapters"

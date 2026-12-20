@@ -88,7 +88,7 @@ tasks.register('writeDependencyInventory') {
         // target's configuration, and fail loudly if a module contributes none — coverage loss
         // must surface at report time, not as a quiet gap in the provenance record.
         def jvmModules = [':jvm-adapters', ':desktop', ':ui-contract', ':ui-foundation', ':ui',
-                          ':ui-model', ':shared-domain', ':desktop-compose']
+                          ':shared-domain', ':desktop-compose']
         jvmModules.each { path ->
             def module = project(path)
             def candidates = module.configurations.findAll { configuration ->

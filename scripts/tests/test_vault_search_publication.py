@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 JVM_ADAPTERS_MAIN = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
-MODEL_MAIN = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui"
+MODEL_MAIN = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui"
 ANDROID_MAIN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 SHARED_DOMAIN = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain"
 

@@ -91,7 +91,7 @@ public struct EmailEditInput: Equatable, CustomStringConvertible {
 
 }
 
-/// Masked credential-only email password/token editor model mirroring `EmailPasswordInput.kt` in `:ui-model`.
+/// Masked credential-only email password/token editor model mirroring `EmailPasswordInput.kt` in `:jvm-adapters`.
 public struct EmailPasswordInput: Equatable, CustomStringConvertible {
     public var incoming: String
     public var outgoing: [String]

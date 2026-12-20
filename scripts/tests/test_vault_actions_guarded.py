@@ -13,7 +13,7 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-ACTIONS = ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultActions.kt'
+ACTIONS = ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultActions.kt'
 
 CALLBACK = re.compile(r'^    val (on[A-Za-z]+):', re.M)
 

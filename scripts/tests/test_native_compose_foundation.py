@@ -14,7 +14,7 @@ COMMON = MODULE / 'src/commonMain/kotlin'
 # Chunk 9: assertions follow adapters into the sole portable card/list renderer.
 def card_render_chain():
     return "\n".join((ROOT / path).read_text() for path in (
-        "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
+        "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt",
@@ -124,11 +124,11 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
     def test_auto_lock_uses_one_dialog_and_contract_with_guarded_native_save(self):
         self.assertFalse((ROOT / 'ios/Sources/OfflineOTPKit/AutoLockOptions.swift').exists())
-        self.assertFalse((ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockOptions.kt').exists())
+        self.assertFalse((ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockOptions.kt').exists())
         contract = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockOptions.kt'
         self.assertTrue(contract.is_file())
         self.assertNotIn('import ', contract.read_text())
-        self.assertIn("api project(':ui-contract')", (ROOT / 'ui-model/build.gradle').read_text())
+        self.assertIn("api project(':ui-contract')", (ROOT / 'jvm-adapters/build.gradle').read_text())
         form = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/AutoLockDialog.kt').read_text()
         self.assertIn('(options + currentSeconds).distinct()', form)
         # The never-wired iOS bridge (`AutoLockViewController.kt`) was deleted (twelfth pass): the
@@ -233,7 +233,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertFalse((MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/BiometricEnableViewController.kt').exists())
 
     def test_desktop_otp_image_import_is_discoverable_from_tools(self):
-        strings = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt').read_text()
+        strings = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt').read_text()
         self.assertIn('Import OTP URI / QR image', strings)
         dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportDialog.kt').read_text()
         self.assertIn('text = strings.chooseImage', dialog)
@@ -626,7 +626,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
                      'val counterLabel: String = ""', 'val isEmail: Boolean = false'):
             self.assertIn(prop, portable)
 
-        appearance = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt').read_text(encoding='utf-8')
+        appearance = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt').read_text(encoding='utf-8')
         self.assertIn('portableLabelDisplay.labelMaxLines(portableLayout)', appearance)
         self.assertIn('portableLabelDisplay.scrollLabels', appearance)
         self.assertIn('portableLayout.codeBelowIdentity', appearance)

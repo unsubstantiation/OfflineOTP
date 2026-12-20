@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.ui.vault
 /**
  * Wording for the shared restore dialogs, resolved by whichever host renders them.
  *
- * Same boundary as [EmailDialogStrings]: `:ui-foundation` may not depend on `:ui-model`, so the
+ * Same boundary as [EmailDialogStrings]: `:ui-foundation` may not depend on `:jvm-adapters`, so the
  * messages live beside the dialogs with the English text as the default, and a host with translations
  * resolves them (Android: `AndroidBackupDialogStrings.of(context)`). The defaults are the text these
  * dialogs used to hard-code, so a host without resources — desktop, the previews, the Kotlin/Native

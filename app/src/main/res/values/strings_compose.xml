@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The Android face of the shared wording catalogue (`VaultStrings` in `:ui-model`).
+  The Android face of the shared wording catalogue (`VaultStrings` in `:jvm-adapters`).
 
   Every string the shared Compose vault screen shows is named here or in `strings_main.xml`, and
   `AndroidVaultStrings.of(context)` maps the catalogue onto them, so the screen is rendered in the

@@ -46,7 +46,7 @@ class ManualEntryAndDialogFixTest(unittest.TestCase):
     """The tag refresh and the mOTP bounds the native dialog carried live in the shared model now."""
 
     def test_the_shared_model_bounds_a_motp_secret_and_the_steam_digits(self):
-        model = read_text("ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
+        model = read_text("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
         policy = read_text("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt")
         self.assertIn("EntryDraftEditPolicy.parameters", model)
         self.assertIn('kind == "STEAM" && newEntry', policy, "Steam keeps its own digit count")
@@ -57,7 +57,7 @@ class ManualEntryAndDialogFixTest(unittest.TestCase):
         self.assertFalse("refreshTags()" in renderer, "the shared page must not push a drawer refresh")
 
     def test_leaving_steam_restores_the_digits_and_period(self):
-        model = read_text("ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
+        model = read_text("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
         policy = read_text("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt")
         self.assertIn("EntryDraftEditPolicy.parameters", model)
         self.assertIn('EntryDraftParameters("5", "30", "SHA1")', policy)

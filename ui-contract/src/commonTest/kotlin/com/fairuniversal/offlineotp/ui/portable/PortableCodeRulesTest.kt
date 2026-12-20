@@ -6,7 +6,7 @@ import kotlin.test.*
  * The pure rules `ui-contract` states and three hosts execute: grouping, the countdown arithmetic and
  * the clipboard expiry.
  *
- * `ui-model`'s `desktopTest` covered these before, but only through the JVM adapter, so a rule the
+ * `jvm-adapters`'s `desktopTest` covered these before, but only through the JVM adapter, so a rule the
  * contract owns was tested in the module that consumes it and the Apple path had no test at all. This
  * is the contract's own `commonTest`, so it runs for the JVM, Android and both iOS targets.
  */

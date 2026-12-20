@@ -29,7 +29,7 @@ class AndroidWindowModernizationTest(unittest.TestCase):
 
     def test_entry_edit_uses_compiler_proven_non_null_values(self):
         """The edit form takes a non-null draft; nothing re-derives a secret that must not be blank."""
-        source = (ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt').read_text()
+        source = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt').read_text()
         self.assertNotIn('!!', source)
         self.assertNotIn('getSecretEncoded() ?: ""', source)
         self.assertIn('fun forEntryEdit(entry: Entry): ManualEntryInput', source)

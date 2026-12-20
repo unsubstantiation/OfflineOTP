@@ -29,7 +29,7 @@ RES = ROOT / "app/src/main/res"
 VALUES = RES / "values"
 COMPOSE = VALUES / "strings_compose.xml"
 KOTLIN_ROOTS = (ROOT / "app/src/main", ROOT / "ui", ROOT / "ui-foundation", ROOT / "desktop-compose",
-                 ROOT / "ui-model/src", ROOT / "ui-contract/src")
+                 ROOT / "jvm-adapters/src", ROOT / "ui-contract/src")
 
 # A locale that translates the Compose catalogue translates at least this share of it. A locale below the
 # floor is only accepted as the reuse file: the handful of words this tree already says in that language.

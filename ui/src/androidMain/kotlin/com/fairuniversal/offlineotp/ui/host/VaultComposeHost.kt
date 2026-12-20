@@ -14,7 +14,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultViewHost
  * The vault's Compose mount, in the module that compiles Compose.
  *
  * `:app` deliberately applies no Compose compiler plugin: it builds host views and hands them to
- * `setContentView`, and every composable lives in `:ui`, `:ui-foundation` or `:ui-model`. A
+ * `setContentView`, and every composable lives in `:ui`, `:ui-foundation` or `:jvm-adapters`. A
  * `@Composable` parameter is only a Kotlin *metadata* annotation, so code in the app module still
  * compiles against `ComposeView.setContent { }` — but the plugin is what rewrites that lambda and
  * passes a `Composer`, so without it the call site is emitted as `setContent(Function0)` while the

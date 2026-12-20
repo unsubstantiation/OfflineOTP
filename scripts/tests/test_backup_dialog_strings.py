@@ -2,7 +2,7 @@
 
 The restore flow carries the copy a user is most likely to misread — the legacy-format warning, the
 plaintext warning, the replace-everything warning — and it hard-coded all of it in English while the
-app shipped thirty-two translations. `:ui-foundation` cannot import `:ui-model`, so the messages are
+app shipped thirty-two translations. `:ui-foundation` cannot import `:jvm-adapters`, so the messages are
 declared beside the dialogs as `BackupDialogStrings` (the same shape as `UnlockStrings` and
 `EmailDialogStrings`) and resolved by the host; Android resolves them from the resources.
 

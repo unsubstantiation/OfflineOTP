@@ -12,7 +12,7 @@ const val SSHBOSS_PLAIN_WARNING = "Warning: Exported secrets will be accessible 
 /**
  * Wording for the SSHBoss export prompt.
  *
- * Same rule as the other shared wording values: `:ui-foundation` may not depend on `:ui-model`, so the
+ * Same rule as the other shared wording values: `:ui-foundation` may not depend on `:jvm-adapters`, so the
  * messages sit beside the dialog with the English text as the default, and a host with translations
  * resolves them (Android: `AndroidSshBossExportStrings.of(context)`).
  *

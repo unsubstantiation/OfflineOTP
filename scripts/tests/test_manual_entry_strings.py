@@ -4,7 +4,7 @@
 copy: the type line, the edit-mode note, the three "remove stored secret" actions with their undo
 labels, twelve field labels, and the edit-mode action row. All of it was English in `:ui-foundation`.
 
-`:ui-foundation` cannot import `:ui-model`, so the messages sit beside the dialog as
+`:ui-foundation` cannot import `:jvm-adapters`, so the messages sit beside the dialog as
 `SharedManualEntryStrings` with the English text as the default. Android renders its own entry screens,
 so the desktop (no resource bundle) and the Kotlin/Native host render these defaults.
 

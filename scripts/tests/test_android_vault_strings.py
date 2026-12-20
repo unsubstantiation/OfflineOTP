@@ -1,6 +1,6 @@
 """The shared wording resolves the same code on every JVM host, against the app's translations.
 
-`VaultStrings` (`:ui-model`) carries English defaults so previews, tests and hosts without resources
+`VaultStrings` (`:jvm-adapters`) carries English defaults so previews, tests and hosts without resources
 render complete sentences — its own documentation said *"hosts therefore pass this value in (Android
 from its string resources…)"*. That was never true: `MainActivity` hand-copied sixteen fields with
 `.copy(...)` and the other seventy fell back to the English defaults, so every string the shared vault
@@ -8,7 +8,7 @@ screen shows was English while the app shipped thirty-two `values-*` translation
 `AndroidVaultStrings.of(context)` exists now and maps every field onto the resources.
 
 Since the settings/backups wording pass, the mapping lives in one place — `SharedVaultStrings`
-(`:ui-model`, jvmHostMain) — which every JVM host reads: Android through
+(`:jvm-adapters`, jvmHostMain) — which every JVM host reads: Android through
 `AndroidVaultStrings.of(context)` (a delegate that folds the activity's locale in) and the desktop
 through the same resolver with the stored per-app override. The translated faces travel in
 `ui-contract`'s `ComposeLocales.kt`, generated from the Android resources, so the words each host
@@ -27,12 +27,12 @@ from pathlib import Path
 from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
-CATALOGUE = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
+CATALOGUE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
 CARD_TEXT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardText.kt"
 CARD_STRINGS = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt"
 VAULT_WORDING = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableVaultWording.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidVaultStrings.kt"
-RESOLVER = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt"
+RESOLVER = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt"
 COMPOSE_STRINGS = ROOT / "app/src/main/res/values/strings_compose.xml"
 VALUES = ROOT / "app/src/main/res/values"
 ANDROID_MAIN = ROOT / "app/src/main/kotlin"

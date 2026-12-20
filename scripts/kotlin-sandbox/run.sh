@@ -226,6 +226,21 @@ JVM_ADAPTERS_SOURCES=(
     "$KOTLIN_JVM_ADAPTERS/View/EntryIndexGuard.kt"
     "$KOTLIN_JVM_ADAPTERS/View/SshCopyPolicy.kt"
     "$KOTLIN_JVM_ADAPTERS/View/EntryListPresentation.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/EmailEntryInput.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/EmailPasswordInput.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/ManualEntryInput.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/PasswordEntryInput.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/SharedVaultStrings.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/VaultActions.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/VaultCardPresentation.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/VaultCards.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/VaultFrameHost.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/VaultPresenter.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/VaultProjection.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/VaultSessionState.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/VaultStrings.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/VaultTools.kt"
+    "$KOTLIN_JVM_ADAPTERS/ui/vault/VaultUiState.kt"
 )
 
 # The app sources covered by this check; Checks.kt exercises selected behavior and JVM-visible
@@ -301,21 +316,6 @@ APP_SOURCES=(
     "$KOTLIN_APP/Utilities/UIHelper.kt"
     "$KOTLIN_APP/Utilities/VaultRestoreOperation.kt"
     "$KOTLIN_APP/View/EntryEditorHost.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TokenDisplay.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultActions.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultTools.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardState.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCards.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultClock.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultDialogs.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultFrameHost.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenter.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailPasswordInput.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EmailEntryInput.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutInfo.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutLinkTrust.kt"
     "$ROOT/ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutLibraries.kt"
@@ -327,9 +327,6 @@ APP_SOURCES=(
     # The whole contract, not a hand-kept list of it: the list had fallen to 17 of 40 files and the app
     # sources stopped compiling here for a whole pass without anyone noticing.
     "$ROOT"/ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/*/*.kt
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryInput.kt"
-    "$ROOT/ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt"
     "$ROOT/ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt"
     "$ROOT/ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/host/NoticePage.kt"
     "$ROOT/ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/TimedNotice.kt"
@@ -695,7 +692,10 @@ echo "java:    $JAVA_BIN"
 echo "stdlib:  $STDLIB"
 echo "output:  $OUT"
 
-"$KOTLINC" -jvm-target 11 -nowarn "${JVM_ADAPTERS_SOURCES[@]}" "${JVM_ADAPTERS_STUBS[@]}" -d "$OUT/jvm-adapters"
+# The presentation adapters read ui-contract's portable surfaces (VaultAppearanceSelection,
+# PortableTapMode, the moved VaultCardState/TokenDisplay/...), so the contract sources are compiled
+# in the same moduleless invocation; the APP lane recompiles them only from its own glob below.
+"$KOTLINC" -jvm-target 11 -nowarn "${JVM_ADAPTERS_SOURCES[@]}" $(find "$ROOT/ui-contract/src/commonMain/kotlin" -name '*.kt' | sort) "${JVM_ADAPTERS_STUBS[@]}" -d "$OUT/jvm-adapters"
 
 # Phase 2 compiles the app and its Checks harness against core's compiled output exactly as a Gradle
 # project dependency (core sources are deliberately absent here), plus the full platform stub set.

@@ -13,8 +13,8 @@ it is, and the two kinds are very different:
 The tables are pinned so the census can only change deliberately: an unreferenced name that is not in a
 table fails, and so does a pinned name that becomes referenced again without the table being edited.
 
-The wording slice moved Android's resource reads into the shared resolver (`:ui-model`,
-`SharedVaultStrings`), which names every mapped key — so `ui-model` joined the scan, or the whole
+The wording slice moved Android's resource reads into the shared resolver (`:jvm-adapters`,
+`SharedVaultStrings`), which names every mapped key — so `jvm-adapters` joined the scan, or the whole
 roster would have been filed as unreferenced the day the mappers collapsed.
 
 The R7 slice took the deletion half of that: 41 dead names went, and `DEAD` holds the eleven generated
@@ -49,7 +49,7 @@ SOURCES = (
     "ui/src/**/*.kt",
     "ui-foundation/src/**/*.kt",
     "ui-contract/src/**/*.kt",
-    "ui-model/src/**/*.kt",
+    "jvm-adapters/src/**/*.kt",
     "desktop*/src/**/*.kt",
     "ios/**/*.swift",
 )

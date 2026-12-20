@@ -6,6 +6,26 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Build: `:ui-model` is gone; the presentation adapters live in `:jvm-adapters` and the portable
+  frame values live in `:ui-contract`.** The last UI module is deleted end to end. Four toolkit-free
+  files that every platform can read — `TokenDisplay`, `VaultClock`, `VaultCardState`, `VaultDialogs`
+  (the frame values the Apple path and the Compose hosts both need) — moved to `:ui-contract`'s
+  `commonMain` next to `HardwarePageAction`; they import nothing but the contract and `domain`
+  (`OtpTiming`). The fifteen JVM engine→presentation adapters (`VaultPresenter`, `VaultCards`,
+  `VaultProjection`, `VaultSessionState`, `VaultUiState`, `VaultStrings`/`SharedVaultStrings`,
+  `VaultActions`, `VaultTools`, `VaultCardPresentation`, `VaultFrameHost`, the entry-input values)
+  moved to `:jvm-adapters` under `ui.vault`, beside the engine adapters they consume — `:jvm-adapters`
+  is now `api project(':ui-contract')`. The 49 `desktopTest` suites moved to `:jvm-adapters`' plain
+  JVM test source set and run under `:jvm-adapters:test` (411 tests). `:ui` keeps its single
+  `api project(':jvm-adapters')` edge for the Compose widgets. `settings.gradle`, `:app`, `:desktop`,
+  `:desktop-compose`, `dependency-inventory`, `check_shared_boundaries.py`, the kotlin-sandbox gates
+  (`compile-ui.sh` phases 1/3–7, `compile-desktop.sh`, `run.sh`) and the guard suite were rewired;
+  the frame layer's Compose-free and toolkit-free assertions now cover both modules. Ran here: the
+  Python suite (**2267 tests, OK, skipped=1**), sandbox `compile-ui.sh` (exit 0; 411/411 presentation
+  tests, host 7/7), `compile-desktop.sh` (503 total; the 2 pre-existing environment failures,
+  identical set on the parent), `run.sh` (exit 0; 458/458 contract tests). Not run: Gradle, Xcode —
+  Kotlin/Native, Android and the iPhone ride CI/next `ios.yml` dispatch.
+
 - **Build: `:core` is now `:jvm-adapters`.** The pure-JVM adapter module was renamed end to end —
   `settings.gradle`, the module directory, every `project(':core')` consumer (`:app`, `:desktop`,
   `:desktop-compose`, `:ui`, `:ui-model`), the `kotlin-sandbox` compile gates

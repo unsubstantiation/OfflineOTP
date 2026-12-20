@@ -12,7 +12,7 @@ from host_sources import read_portable_surface_chain
 
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities'
-MODEL = ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
+MODEL = ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault'
 FOUNDATION = ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault'
 
 

@@ -724,7 +724,7 @@ class AndroidVaultController(
      * One card command from a frame that may already be stale.
      *
      * This is the piece of the vault screen Android does not share, and the reason is behavioural
-     * rather than accidental. `VaultPresenter` in `:ui-model` owns selection, the reveal set and the
+     * rather than accidental. `VaultPresenter` in `:jvm-adapters` owns selection, the reveal set and the
      * product tap defaults for the desktop and the iPhone; three of its decisions cannot express what
      * this path must do:
      *

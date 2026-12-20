@@ -2,7 +2,7 @@
 
 `SshBossExportDialog` is reached from the SSH entry editor on Android (the shared vault view host), so every
 message on it — the plaintext opt-in, the write-format notes, the "Writing…" caveat — was English
-while the app shipped thirty-two translations. `:ui-foundation` cannot import `:ui-model`, so the
+while the app shipped thirty-two translations. `:ui-foundation` cannot import `:jvm-adapters`, so the
 messages are declared beside the dialog as `SshBossExportStrings` and resolved by the host; Android
 resolves them from `compose_sshboss_*`.
 

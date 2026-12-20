@@ -19,6 +19,8 @@ kotlin {
 
 dependencies {
     api project(':shared-domain')
+    // Presentation adapters map engine values onto the portable ui-contract surfaces.
+    api project(':ui-contract')
     implementation('org.jetbrains.kotlin:kotlin-stdlib:2.4.21') {
         version { strictly '2.4.21' }
     }

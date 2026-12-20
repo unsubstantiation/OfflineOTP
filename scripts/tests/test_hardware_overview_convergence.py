@@ -22,7 +22,7 @@ class HardwareOverviewConvergenceTest(unittest.TestCase):
         self.assertIn('if (account.code != null && account.counterBased)', projection)
         self.assertIn('val enabled = !busy', projection)
         self.assertTrue((CONTRACT / 'HardwarePageAction.kt').exists())
-        self.assertFalse((ROOT / 'ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwarePageAction.kt').exists())
+        self.assertFalse((ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwarePageAction.kt').exists())
 
     def test_host_dispatch_still_rechecks_native_authority_and_wipes_password(self):
         host = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareKeyActivity.kt').read_text()

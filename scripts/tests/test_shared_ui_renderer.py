@@ -45,12 +45,11 @@ class SharedUiRendererTest(unittest.TestCase):
                     self.assertNotIn(retired, file.read_text(), str(file))
 
     def test_only_jvm_host_source_sets_depend_on_the_jvm_engine(self):
-        for module, portable in [('ui', 'ui-foundation'), ('ui-model', 'ui-contract')]:
+        for module, portable in [('ui', 'ui-foundation')]:
             build = read(module + '/build.gradle')
             common = build.split('commonMain.dependencies {', 1)[1].split('}', 1)[0]
             self.assertIn("api project(':" + portable + "')", common)
             self.assertNotIn("project(':jvm-adapters')", common)
-            self.assertNotIn("project(':ui-model')", common)
             self.assertIn('jvmHostMain {', build)
             self.assertIn('applyDefaultHierarchyTemplate {', build)
             self.assertIn("group('jvmHost')", build)
@@ -97,6 +96,6 @@ class SharedUiRendererTest(unittest.TestCase):
         self.assertIn('-module-name ui-contract -cp "$OUT/domain:$STDLIB"', gate,
                       "the contract reads OtpTiming from the domain, so the gate must provide it")
         self.assertIn('-module-name ui-foundation -cp "$OUT/contract:$OUT/domain:$STDLIB"', gate)
-        self.assertIn('ui-model/src/jvmHostMain/kotlin', gate)
+        self.assertIn('jvm-adapters/src/main/kotlin', gate)
         self.assertIn('ui/src/jvmHostMain/kotlin', gate)
         self.assertIn('ui-foundation/src/iosMain/kotlin', gate)

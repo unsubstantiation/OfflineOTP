@@ -73,7 +73,7 @@ class ComposeModuleBoundaryTest(unittest.TestCase):
 
     def test_the_app_module_holds_no_compose_call(self):
         # The app builds the host views; every composition is owned by :ui, :ui-foundation or
-        # :ui-model. Reaching into the toolkit here is the regression this file exists for.
+        # :jvm-adapters. Reaching into the toolkit here is the regression this file exists for.
         app = ROOT / 'app/src/main/kotlin'
         offenders = []
         for path in sorted(app.rglob('*.kt')):

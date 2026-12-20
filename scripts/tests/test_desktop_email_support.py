@@ -15,7 +15,7 @@ DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
 DESKTOP_TEST = ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
 CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
-MODEL_STRINGS = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
+MODEL_STRINGS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt"
 
 
 def text(path):
@@ -25,7 +25,7 @@ def text(path):
 class DesktopEmailSupportTest(unittest.TestCase):
     def test_tab_strip_is_derived_from_the_projection(self):
         # The old hard-coded four-label strip must not come back: it silently dropped a category.
-        # The labels are :ui-model's shared table now (the same one the Compose screen and the
+        # The labels are :jvm-adapters's shared table now (the same one the Compose screen and the
         # Android resources use), so the desktop no longer keeps a second copy to fall behind.
         titles = re.search(
             r"fun categoryTitle\([^)]*\): String = when \(.*?\n    \}",
@@ -50,7 +50,7 @@ class DesktopEmailSupportTest(unittest.TestCase):
         # enum order, so the Android mapper is where the two lists have to agree.
         activity = read_main_activity()
         self.assertNotIn("R.string.tab_otp", activity)
-        mapper = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt").read_text(encoding="utf-8")
+        mapper = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt").read_text(encoding="utf-8")
         mapped = re.findall(r"category\w+ = t\(locale, \"(tab_\w+)\"\)", mapper)
         self.assertEqual(["tab_otp", "tab_notes", "tab_ssh_keys", "tab_passwords", "tab_email"], mapped)
 
@@ -82,7 +82,7 @@ class DesktopEmailSupportTest(unittest.TestCase):
         self.assertIn("request.secretsVisible = !request.secretsVisible", owner)
 
     def test_email_entries_stay_out_of_the_otp_editors(self):
-        android_model = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text(encoding="utf-8")
+        android_model = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text(encoding="utf-8")
         self.assertIn("EntryDraft.offerableTypes()", android_model,
                       "the form Android opens offers only the kinds a manual entry may be")
         # The one shared list keeps both forms from offering an imported kind again: the JVM form

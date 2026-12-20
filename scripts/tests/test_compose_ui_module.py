@@ -1,4 +1,4 @@
-"""Guards for the shared Compose Multiplatform UI: the ``:ui-model`` frame layer and ``:ui`` widgets.
+"""Guards for the shared Compose Multiplatform UI: the ``:jvm-adapters`` frame layer and ``:ui`` widgets.
 
 The frame layer is the contract between the vault and every renderer, so its boundary is what keeps
 the UI shareable. Two kinds of check live here:
@@ -18,8 +18,10 @@ from host_sources import read_main_activity
 from host_sources import read_portable_surface_chain
 
 ROOT = Path(__file__).resolve().parents[2]
-MODEL_MAIN = ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui"
-MODEL_TEST = ROOT / "ui-model/src/desktopTest/kotlin/com/fairuniversal/offlineotp/ui"
+ADAPTER_MAIN = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui"
+CONTRACT_MAIN = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui"
+MODEL_MAIN = ADAPTER_MAIN  # the JVM engine-to-presentation adapters; the portable frame values live in CONTRACT_MAIN
+MODEL_TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui"
 UI_MAIN = ROOT / "ui/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui"
 UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui"
 UI_ANDROID = ROOT / "ui/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui"
@@ -28,19 +30,20 @@ SANDBOX = ROOT / "scripts/kotlin-sandbox"
 COMPOSE_STUBS = SANDBOX / "stubs-compose"
 ANDROID_STRINGS = ROOT / "app/src/main/res/values/strings_main.xml"
 
-# Frame/model files: no Compose, no platform, testable on a plain JVM.
+# Frame/model files: no Compose, no platform, testable on a plain JVM. The portable values live in
+# :ui-contract; the JVM engine-coupled adapters live in :jvm-adapters.
 FRAME_FILES = {
-    "vault/TokenDisplay.kt",
-    "vault/VaultCardState.kt",
-    "vault/VaultUiState.kt",
-    "vault/VaultStrings.kt",
-    "vault/VaultActions.kt",
-    "vault/VaultProjection.kt",
-    "vault/VaultCards.kt",
-    "vault/VaultPresenter.kt",
-    "vault/VaultDialogs.kt",
-    "vault/VaultFrameHost.kt",
-    "vault/VaultClock.kt",
+    "vault/VaultUiState.kt": ADAPTER_MAIN,
+    "vault/VaultStrings.kt": ADAPTER_MAIN,
+    "vault/VaultActions.kt": ADAPTER_MAIN,
+    "vault/VaultProjection.kt": ADAPTER_MAIN,
+    "vault/VaultCards.kt": ADAPTER_MAIN,
+    "vault/VaultPresenter.kt": ADAPTER_MAIN,
+    "vault/VaultFrameHost.kt": ADAPTER_MAIN,
+    "vault/TokenDisplay.kt": CONTRACT_MAIN,
+    "vault/VaultCardState.kt": CONTRACT_MAIN,
+    "vault/VaultDialogs.kt": CONTRACT_MAIN,
+    "vault/VaultClock.kt": CONTRACT_MAIN,
 }
 
 HOST_PACKAGES = (
@@ -90,7 +93,7 @@ def kotlin_label_map(constant_function):
 # Chunk 9: assertions follow adapters into the sole portable card/list renderer.
 def card_render_chain():
     return "\n".join((ROOT / path).read_text() for path in (
-        "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
+        "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt",
         "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/CardCommandStrings.kt",
@@ -104,32 +107,35 @@ def card_render_chain():
 class FrameLayerBoundaryTest(unittest.TestCase):
 
     def test_frame_layer_never_imports_a_toolkit_or_platform_api(self):
-        """`:ui-model` is the only UI code a non-Compose client may depend on."""
+        """`:jvm-adapters` is the only UI code a non-Compose client may depend on."""
         forbidden = (
             "android", "androidx", "java.awt", "javax.swing", "java.io", "java.nio",
             "java.security", "javax.crypto", "org.json", "com.yubico",
         )
         offenders = []
-        for path in kotlin_files(MODEL_MAIN):
+        for path in kotlin_files(ADAPTER_MAIN) + kotlin_files(CONTRACT_MAIN):
             for number, imported in imports(path):
                 if imported.split(".")[0] in forbidden or imported.startswith(tuple(f + "." for f in forbidden)):
                     offenders.append(f"{path.relative_to(ROOT)}:{number} {imported}")
         self.assertEqual([], offenders, "the frame layer must stay toolkit-free")
 
     def test_frame_layer_module_declares_no_compose(self):
-        build = (ROOT / "ui-model/build.gradle").read_text(encoding="utf-8")
-        self.assertNotIn("org.jetbrains.compose", build)
-        self.assertNotIn("org.jetbrains.kotlin.plugin.compose", build)
-        self.assertNotIn("compose.", build)
-        self.assertIn("project(':jvm-adapters')", build)
-        self.assertIn("org.jetbrains.kotlin.multiplatform", build)
+        for name in ("jvm-adapters", "ui-contract"):
+            build = (ROOT / f"{name}/build.gradle").read_text(encoding="utf-8")
+            self.assertNotIn("org.jetbrains.compose", build, name)
+            self.assertNotIn("org.jetbrains.kotlin.plugin.compose", build, name)
+            self.assertNotIn("compose.", build, name)
+        adapters = (ROOT / "jvm-adapters/build.gradle").read_text(encoding="utf-8")
+        # The adapters depend on the contract and the domain, never on a UI toolkit.
+        self.assertIn("api project(':ui-contract')", adapters)
+        self.assertIn("api project(':shared-domain')", adapters)
 
     def test_frame_layer_is_the_only_ui_dependency_of_a_non_compose_client(self):
         desktop = (ROOT / "desktop/build.gradle").read_text(encoding="utf-8")
-        self.assertIn("project(':ui-model')", desktop)
+        self.assertIn("project(':jvm-adapters')", desktop)
         self.assertNotIn("project(':ui')", desktop)
         ui = (ROOT / "ui/build.gradle").read_text(encoding="utf-8")
-        self.assertIn("api project(':ui-model')", ui)
+        self.assertIn("api project(':jvm-adapters')", ui)
 
     def test_delete_action_requires_host_support_and_confirmation(self):
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
@@ -144,7 +150,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertIn("dialogs.open(VaultDialogKind.DELETE, card.id)", host)
         self.assertIn("dialogs.open(VaultDialogKind.DELETE, editRequest.entryId)", host)
-        wording = (MODEL_MAIN / "vault/VaultDialogs.kt").read_text()
+        wording = (CONTRACT_MAIN / "vault/VaultDialogs.kt").read_text()
         self.assertIn('deleteTitle: String = "Delete account?"', wording)
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryTransaction.kt").read_text()
         # Proposal construction now comes from common; adoption removes the live entry.
@@ -215,7 +221,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
 
     def test_host_gate_prefers_fresh_shared_classes(self):
         script = (SANDBOX / "compile-ui.sh").read_text()
-        self.assertIn('$OUT/jvm-adapters:$OUT/model:$OUT/ui:$DESKTOP_OUT/desktop', script)
+        self.assertIn('$OUT/jvm-adapters:$OUT/ui:$DESKTOP_OUT/desktop', script)
 
     def test_compose_host_delegates_interactions_to_presenter(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
@@ -456,11 +462,11 @@ class FrameLayerBoundaryTest(unittest.TestCase):
             self.assertIn(expected, filter_test)
 
     def test_frame_files_are_all_present_and_compose_free(self):
-        missing = [name for name in FRAME_FILES if not (MODEL_MAIN / name).is_file()]
+        missing = [name for name, base in FRAME_FILES.items() if not (base / name).is_file()]
         self.assertEqual([], missing, "a frame-layer file was renamed or removed")
         offenders = []
-        for name in FRAME_FILES:
-            for number, imported in imports(MODEL_MAIN / name):
+        for name, base in FRAME_FILES.items():
+            for number, imported in imports(base / name):
                 if imported.startswith("androidx.compose"):
                     offenders.append(f"{name}:{number} {imported}")
         # HardwarePageAction moved to the platform-free contract; keep its original
@@ -475,7 +481,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
 
     def test_codes_are_masked_until_revealed(self):
         """A card's digits are drawn only through the reveal flag, never by default."""
-        card = (MODEL_MAIN / "vault/VaultCardState.kt").read_text(encoding="utf-8")
+        card = (CONTRACT_MAIN / "vault/VaultCardState.kt").read_text(encoding="utf-8")
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
         self.assertIn("val tokenVisible: Boolean get() = token != null && revealed", card)
         self.assertIn("token = card.token, previousToken = card.previousToken, revealed = card.revealed", components)
@@ -486,7 +492,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         self.assertIn("val tokenVisible: Boolean = facts.token != null && facts.revealed", projection)
 
     def test_secret_bearing_state_redacts_its_diagnostics(self):
-        card = (MODEL_MAIN / "vault/VaultCardState.kt").read_text(encoding="utf-8")
+        card = (CONTRACT_MAIN / "vault/VaultCardState.kt").read_text(encoding="utf-8")
         state = (MODEL_MAIN / "vault/VaultUiState.kt").read_text(encoding="utf-8")
         self.assertIn('"VaultCardState(id=$id, kind=$kind, redacted)"', card)
         self.assertIn("override fun toString(): String", state)
@@ -494,7 +500,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_neither_module_reads_a_wall_clock(self):
         """The host supplies the clock anchor; the shared code only counts elapsed time."""
         offenders = []
-        for directory in (MODEL_MAIN, UI_MAIN, UI_ANDROID):
+        for directory in (ADAPTER_MAIN, CONTRACT_MAIN, UI_MAIN, UI_ANDROID):
             for path in kotlin_files(directory):
                 text = path.read_text(encoding="utf-8")
                 for marker in ("System.currentTimeMillis()", "System.nanoTime()",
@@ -530,14 +536,14 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_modules_are_listed_and_layered(self):
         settings = (ROOT / "settings.gradle").read_text(encoding="utf-8")
-        for module in ('":ui-model"', '":ui"', '":desktop-compose"'):
+        for module in ('":jvm-adapters"', '":ui"', '":desktop-compose"'):
             self.assertIn(f"include {module}", settings)
 
-        model = (ROOT / "ui-model/build.gradle").read_text(encoding="utf-8")
-        self.assertIn("org.jetbrains.kotlin.multiplatform", model)
-        self.assertIn("com.android.kotlin.multiplatform.library", model)
-        self.assertIn("project(':jvm-adapters')", model)
-        self.assertNotIn("project(':ui')", model)
+        adapters = (ROOT / "jvm-adapters/build.gradle").read_text(encoding="utf-8")
+        self.assertIn("org.jetbrains.kotlin.jvm", adapters)
+        self.assertIn("project(':shared-domain')", adapters)
+        self.assertIn("project(':ui-contract')", adapters)
+        self.assertNotIn("project(':ui')", adapters)
 
         ui = (ROOT / "ui/build.gradle").read_text(encoding="utf-8")
         for plugin in (
@@ -583,7 +589,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_shared_ui_never_references_a_host_package(self):
         offenders = []
-        for directory in (MODEL_MAIN, UI_MAIN, UI_ANDROID):
+        for directory in (ADAPTER_MAIN, CONTRACT_MAIN, UI_MAIN, UI_ANDROID):
             for path in kotlin_files(directory):
                 for number, imported in imports(path):
                     if imported.startswith(HOST_PACKAGES):
@@ -634,7 +640,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         # The bitmap adaptation is Compose API, so it crosses the same module boundary as the mount.
         self.assertIn("vaultArtworkLoader(artwork::load)", android)
         self.assertNotIn("asImageBitmap", android)
-        for path in kotlin_files(MODEL_MAIN):
+        for path in kotlin_files(ADAPTER_MAIN) + kotlin_files(CONTRACT_MAIN):
             self.assertNotIn("ImageBitmap", path.read_text(), "images must not enter the toolkit-free frame layer")
 
     def test_android_layout_preferences_reach_the_shared_renderer(self):
@@ -663,7 +669,7 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertIn(expression, port)
         # Tap-to-reveal masking is the mapper's rule now (a reveal on either gesture), which is what
         # the phone's `getTapToReveal()` reads and what the desktop never set.
-        state = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt").read_text()
+        state = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt").read_text()
         self.assertIn("hideCountdownWhenMasked = selection.tapSingle == PortableTapMode.REVEAL ||", state)
         self.assertIn("selection.tapDouble == PortableTapMode.REVEAL,", state)
         tools = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Tools.kt").read_text()
@@ -714,7 +720,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("!VaultSession.isCurrent(generation)", controller)
         self.assertIn('cardActions.onCopyButtonClicked("", position)', controller)
         self.assertIn("command != AndroidCardCommand.PRIVACY && command != AndroidCardCommand.TOGGLE_REVEAL", controller)
-        self.assertIn("project(':ui-model')", (ROOT / "app/build.gradle").read_text())
+        self.assertIn("project(':jvm-adapters')", (ROOT / "app/build.gradle").read_text())
 
     def test_creation_and_copy_use_shared_forms_and_save_before_clipboard(self):
         activity = read_main_activity()
@@ -817,7 +823,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("!facts.detailsVisible && PortableCardCommands.PRIVACY !in capabilities", widgets)
 
     def test_reveal_and_hide_choices_persist_across_android_desktop_and_ios(self):
-        presenter = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenter.kt").read_text()
+        presenter = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenter.kt").read_text()
         self.assertIn("initialRevealedIds: Set<Long> = emptySet()", presenter)
         self.assertIn("revealChanged: ((Long, Boolean) -> Boolean)? = null", presenter)
         desktop_main = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
@@ -845,7 +851,7 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_shared_custom_period_uses_android_localization_and_privacy_gating(self):
         # The period unit is formatted by the catalogue's Android face, not by the Activity.
-        mapper = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt").read_text()
+        mapper = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultStrings.kt").read_text()
         self.assertIn('format(locale, "format_custom_period", seconds)', mapper)
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         shared_widgets = (UI_FOUNDATION / "vault/SharedVaultComponents.kt").read_text() + card_render_chain()
@@ -959,7 +965,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("dialogs.close()", host)
         self.assertIn("copier.close(); mover.close()", host)
         # The consequence sentence belongs to the shared delete prompt now, not to one host.
-        dialogs = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultDialogs.kt").read_text()
+        dialogs = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultDialogs.kt").read_text()
         self.assertIn("unlock again afterwards", dialogs)
         busy = host.index("    if (transactionMode) {")
         self.assertLess(host.index("    DisposableEffect(presenter)"), busy)
@@ -1030,7 +1036,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("emailDetails.rows(detailsRequest, presenter.isRevealed(detailsRequest.entryId))", host)
         self.assertIn("emailDetails.close()", host)
         # The password-edit capability is a shared card value now; the host no longer re-derives it.
-        cards = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCards.kt").read_text()
+        cards = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCards.kt").read_text()
         self.assertIn("canEditPassword = revealed &&", cards)
         self.assertIn("PasswordEntryInput.supports(entry)", cards)
         self.assertNotIn("PasswordEntryInput.supports(it)", host)
@@ -1176,7 +1182,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("DesktopEntryMove(vault, EntryEditor(controller, vault)::move)", host)
         self.assertIn("val moveFrame = mover.bind(state.cards)", host)
         # Move affordances come from the shared frame, not from a host-side mapping of the rows.
-        projection = (ROOT / "ui-model/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt").read_text()
+        projection = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt").read_text()
         self.assertIn("val canMove = presentation.canDrag()", projection)
         self.assertIn("canMoveUp = canMove && index > 0", projection)
         self.assertNotIn("canMoveUp = vault.presentation.canDrag()", host)
@@ -1349,11 +1355,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertTrue(gate.is_file(), "missing the :ui sandbox compile gate")
         text = gate.read_text(encoding="utf-8")
         self.assertIn("stubs-compose", text)
-        self.assertIn("MODEL_MAIN", text)
-        self.assertIn("deliberately NO Compose stubs", text)
+        self.assertIn("JVM_ADAPTERS_MAIN", text)
+        self.assertIn("no android/androidx/Compose stubs", text)
         self.assertIn("JvmTestRunnerKt", text)
         # Discovery is by find, so a new source file cannot silently sit outside the gate.
-        self.assertIn('find "$MODEL_MAIN" "$ROOT/ui-contract/src/commonMain/kotlin" -name', text)
+        self.assertIn('find "$JVM_ADAPTERS_MAIN" -name', text)
         self.assertIn('find "$UI_MAIN" "$ROOT/ui-foundation/src/commonMain/kotlin" "$ROOT/ui-contract/src/commonMain/kotlin" -name', text)
         # The host is part of the same gate: it is compiled against the compiled :desktop engine
         # and the Compose Desktop stubs, not left to the first real Gradle build.

@@ -1,6 +1,6 @@
 """The shared email dialogs take their words from a host-supplied value, not from literals.
 
-`:ui-foundation` cannot depend on `:ui-model` (where `VaultStrings` lives) — the module is the
+`:ui-foundation` cannot depend on `:jvm-adapters` (where `VaultStrings` lives) — the module is the
 native-exportable presentation layer — so `EmailDialogStrings` declares the messages next to the
 dialogs, with the English text as the default, exactly as `UnlockStrings` does. Android resolves it
 from the resources (`AndroidEmailDialogStrings.of(context)`); desktop keeps the defaults.
