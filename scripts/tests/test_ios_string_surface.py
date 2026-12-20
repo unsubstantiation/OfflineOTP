@@ -46,6 +46,8 @@ CEILINGS = {
     "HardwareOathWriter.swift": 2,
     "AppRootViewController.swift": 1,
     "QrCameraScanner.swift": 1,
+    # Byte bridge over the shared hardware-unlock envelope: no sentence of its own.
+    "SharedHardwareUnlockEnvelope.swift": 0,
 }
 
 # Sentences spelled in Swift *and* in a contract catalogue: the same words in two places, one of which a

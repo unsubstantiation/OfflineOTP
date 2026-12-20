@@ -40,11 +40,18 @@ class SharedActiveCryptoTest(unittest.TestCase):
             r'EncryptedBackup\.open(?:Selected)?\(crypto: SharedVaultCrypto\.make\(\), documents: (?:self\.)?entryDocuments',
             store)), 'every backup open must pass explicit shared crypto and the entry documents')
         for file, call in [('VaultStore.swift', 'IosAutomaticBackupCredentials().saveConfiguration('),
-                           ('HardwareFidoReader.swift', 'HardwareUnlockEnvelope.seal(crypto: SharedVaultCrypto.make(),'),
+                           ('HardwareFidoReader.swift', 'SharedHardwareUnlockEnvelope.seal(credentialID:'),
                            ('ComposeVaultHost.swift', 'IosSessionAutomaticBackup()')]:
             self.assertIn(call, (APP / file).read_text())
-        for file in ('PasswordVault.swift', 'EncryptedBackup.swift', 'VaultContainer.swift', 'HardwareUnlockEnvelope.swift'):
+        # Every remaining `crypto: VaultCrypto` handle is a forwarding facade over Kotlin. The
+        # envelope was the one that still *implemented* its format in Swift; it is a byte bridge now.
+        for file in ('PasswordVault.swift', 'EncryptedBackup.swift', 'VaultContainer.swift'):
             self.assertIn('crypto: VaultCrypto', (KIT / file).read_text())
+        self.assertFalse((KIT / 'HardwareUnlockEnvelope.swift').exists())
+        bridge = (APP / 'SharedHardwareUnlockEnvelope.swift').read_text()
+        self.assertIn('IosHardwareUnlockEnvelope()', bridge)
+        self.assertNotIn('0x4f', bridge)
+        self.assertNotIn('"OfflineOTP hardware unlock key v1"', bridge)
 
     def test_maintained_apple_provider_and_shared_policy_have_cleanup_and_vectors(self):
         provider = (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosVaultCrypto.kt').read_text()

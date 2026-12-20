@@ -1913,7 +1913,7 @@ public final class VaultStore: ObservableObject {
         let encoded = try handle.read(upToCount: 2049) ?? Data()
         guard encoded.count <= 2048, let text = String(data: encoded, encoding: .ascii),
               let envelope = Data(base64Encoded: text.trimmingCharacters(in: .whitespacesAndNewlines)),
-              HardwareUnlockEnvelope.request(envelope) != nil else { throw VaultCryptoError.invalidParameters }
+              SharedHardwareUnlockEnvelope.request(envelope) != nil else { throw VaultCryptoError.invalidParameters }
         return envelope
     }
     func hardwareEnrollmentKey() throws -> Data {
@@ -1921,7 +1921,7 @@ public final class VaultStore: ObservableObject {
         return Data(key)
     }
     func installHardwareUnlockEnvelope(_ envelope: Data) throws {
-        guard isUnlocked, HardwareUnlockEnvelope.request(envelope) != nil else { throw VaultCryptoError.invalidParameters }
+        guard isUnlocked, SharedHardwareUnlockEnvelope.request(envelope) != nil else { throw VaultCryptoError.invalidParameters }
         let encoded = Data(envelope.base64EncodedString().utf8)
         guard encoded.count <= 2048 else { throw VaultCryptoError.invalidParameters }
         try FileByteStore(url: hardwareRecordURL).writeAtomic(encoded)

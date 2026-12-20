@@ -369,16 +369,36 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("forOpeningContentTypes: [.folder], asCopy: false", sources["NativeFilePicker.swift"])
 
     def test_hardware_unlock_format_is_shared_but_not_exposed_as_fake_prf_transport(self):
-        envelope = (IOS / "Sources/OfflineOTPKit/HardwareUnlockEnvelope.swift").read_text()
-        self.assertIn('"OfflineOTP hardware unlock key v1"', envelope)
-        self.assertIn("authenticating: header", envelope)
-        self.assertIn("(83...1122).contains(envelope.count)", envelope)
+        """One implementation of the envelope bytes, in `:shared-domain`, on every build.
+
+        The kit's Swift copy — and the app's explicit Swift-crypto argument to it — are deleted;
+        `SharedHardwareUnlockEnvelope` is a byte bridge carrying no magic, no bounds and no
+        derivation of its own, so there is nothing left that could disagree with the JVM face.
+        """
+        self.assertFalse((IOS / "Sources/OfflineOTPKit/HardwareUnlockEnvelope.swift").exists())
+        codec = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain"
+                        "/HardwareUnlockEnvelopeCodec.kt").read_text()
+        self.assertIn('"OfflineOTP hardware unlock key v1"', codec)
+        self.assertIn("engine.seal(vaultKey, wrappingKey, nonce, header)", codec)
+        self.assertIn("83 bytes minimum, 1122 maximum", codec)
+        bridge = app_sources()["SharedHardwareUnlockEnvelope.swift"]
+        self.assertNotIn("0x4f", bridge)
+        self.assertNotIn('"OfflineOTP hardware unlock key v1"', bridge)
+        facade = (ROOT / "shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain"
+                         "/IosHardwareUnlockEnvelope.kt").read_text()
+        self.assertIn("HardwareUnlockEnvelopeCodec(VaultCryptoEngine(AppleVaultCryptoPrimitives()))", facade)
         self.assertNotIn("HardwareUnlockEnvelope.open", app_sources()["HardwareOathReader.swift"])
-        for name in ["hardware-unlock-envelope.json", "automatic-backup-options.json"]:
-            self.assertTrue((ROOT / "desktop/src/test/resources/golden" / name).is_file())
-            tests = ((ROOT / "shared-domain/src/commonTest").rglob("*.kt") if name == "automatic-backup-options.json"
-                     else (IOS / "Tests/OfflineOTPKitTests").glob("*Tests.swift"))
-            self.assertTrue(any(name in path.read_text() for path in tests))
+        # The independent golden vectors are read by the shared implementation's own test and by
+        # the app test that drives the bridge; a fixture nobody reads would prove nothing.
+        self.assertTrue((ROOT / "desktop/src/test/resources/golden/hardware-unlock-envelope.json").is_file())
+        shared = (ROOT / "shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain"
+                         "/HardwareUnlockEnvelopeCodecTest.kt").read_text()
+        self.assertIn("hardware-unlock-envelope.json", shared)
+        tests = (IOS / "Tests/OfflineOTPKitTests").glob("*Tests.swift")
+        self.assertTrue(any("hardware-unlock-envelope.json" in path.read_text() for path in tests))
+        self.assertTrue((ROOT / "desktop/src/test/resources/golden/automatic-backup-options.json").is_file())
+        common = (ROOT / "shared-domain/src/commonTest").rglob("*.kt")
+        self.assertTrue(any("automatic-backup-options.json" in path.read_text() for path in common))
 
     def test_the_project_format_is_one_the_runner_can_open(self):
         """The project has to open on the runner's Xcode, and on older ones.

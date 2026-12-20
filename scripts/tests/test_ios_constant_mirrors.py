@@ -104,10 +104,9 @@ MIRRORS = {
         "headerBytes": (SHARED / "VaultProtocol.kt", "HEADER_BYTES"),
         "overheadBytes": (SHARED / "VaultProtocol.kt", "OVERHEAD_BYTES"),
     },
-    "HardwareUnlockEnvelope": {
-        "magic": (CORE / "HardwareUnlockEnvelope.kt", "magic"),
-        "domain": (CORE / "HardwareUnlockEnvelope.kt", "domain"),
-    },
+    # The hardware-unlock envelope has no Swift mirror left to check: OfflineOTPKit's copy was
+    # deleted when the format moved to `HardwareUnlockEnvelopeCodec` in `:shared-domain`, so there
+    # is only one owner of `magic` and `domain` now and a mirror cannot drift.
     "PreferencesExport": {
         "format": (CORE / "PreferencesExport.kt", "FORMAT"),
         "version": (CORE / "PreferencesExport.kt", "VERSION"),
@@ -120,7 +119,6 @@ SHAPE_ONLY = {
     "VaultCrypto": {"derivedKeyBytes", "vaultKeyBytes", "tagBytes"},
     "EncryptedBackup": {"nonceBytes", "tagBytes", "minBytes", "argon2HeaderBytes"},
     "VaultContainer": set(),
-    "HardwareUnlockEnvelope": set(),
     "PreferencesExport": set(),
 }
 
@@ -128,7 +126,6 @@ SWIFT_FILES = {
     "VaultCrypto": SWIFT_KIT / "VaultCrypto.swift",
     "EncryptedBackup": SWIFT_KIT / "EncryptedBackup.swift",
     "VaultContainer": SWIFT_KIT / "VaultContainer.swift",
-    "HardwareUnlockEnvelope": SWIFT_KIT / "HardwareUnlockEnvelope.swift",
     "PreferencesExport": SWIFT_KIT / "PreferencesSettings.swift",
 }
 
@@ -136,7 +133,6 @@ HEADERS = {
     "VaultCrypto": "public struct VaultCrypto {",
     "EncryptedBackup": "public enum EncryptedBackup {",
     "VaultContainer": "public enum VaultContainer {",
-    "HardwareUnlockEnvelope": "public enum HardwareUnlockEnvelope {",
     "PreferencesExport": "public enum PreferencesExport {",
 }
 

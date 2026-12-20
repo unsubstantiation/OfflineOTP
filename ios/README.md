@@ -83,7 +83,8 @@ hardware-key and physical-device behavior are not established by that build.
 - Shared Compose owns app-rendered screens/forms. Apple services own OS pickers,
   camera recognition, protected storage, authentication and lifecycle integration.
 - Formatting/countdown policy and About links are shared Kotlin. Clipboard,
-  QR-image decoding and native palette bindings now have Kotlin/Native replacements.
+  QR-image decoding, the hardware-unlock envelope format and native palette bindings are
+  shared Kotlin now; `SharedHardwareUnlockEnvelope` converts bytes and nothing else.
 - `VaultStore`, crypto/storage adapters and larger coordinators are still Swift
   production dependencies. Do not delete them without migrating callers.
 - Biometric/security-key unlock is local convenience. Keep the vault recovery

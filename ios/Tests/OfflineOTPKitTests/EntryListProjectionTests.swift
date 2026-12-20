@@ -69,7 +69,7 @@ final class EntryListProjectionTests: XCTestCase {
     }
 
     func testATabOnlyShowsItsOwnEntriesAndNeverDropsTheOthers() throws {
-        let entries = [try totp("Issuer", "totp"), try entry("NOTE", secret: Base32.encode(Array("x".utf8)))]
+        let entries = [try totp("Issuer", "totp"), try entry("NOTE", secret: "PA======")]
         XCTAssertEqual(labels(entries, EntryListQuery(category: .otp)), ["totp"])
         XCTAssertEqual(labels(entries, EntryListQuery(category: .notes)), ["Label"])
         XCTAssertEqual(labels(entries, EntryListQuery(category: .emails)), [])
@@ -120,7 +120,7 @@ final class EntryListProjectionTests: XCTestCase {
             entries.append(try totp("Issuer", "alice-\(index)",
                                     lastUsed: Int64(index)))
         }
-        try entries.append(entry("NOTE", secret: Base32.encode(Array("note".utf8))))
+        try entries.append(entry("NOTE", secret: "NZXXIZI="))
         let query = EntryListQuery(category: .otp, text: "alice")
         // The vault's own order, filtered: nothing sorts a list any more.
         XCTAssertEqual(labels(entries, query), ["alice-0", "alice-1", "alice-2", "alice-3"])
