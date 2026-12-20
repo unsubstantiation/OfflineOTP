@@ -478,7 +478,7 @@ class AndroidVaultController(
     private fun openEmailEditor(target: EntryActionTarget, entry: Entry): Boolean {
         val view = composeEditorView ?: return false
         if (!entry.isEmail() || !composeRevealed(entry)) return false
-        val initial = com.fairuniversal.offlineotp.ui.vault.EmailEditInput.fromEntry(entry)
+        val initial = com.fairuniversal.offlineotp.Utilities.EmailEditInput.fromEntry(entry)
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         retireActivityPrompts?.invoke()
         composeEditTarget = target
@@ -502,7 +502,7 @@ class AndroidVaultController(
         val activity = context as? Activity ?: return false
         activeEmailDialog?.dismiss()
         activeEmailDialog = null
-        val initial = com.fairuniversal.offlineotp.ui.vault.EmailSettingsInput.fromEntry(entry)
+        val initial = com.fairuniversal.offlineotp.Utilities.EmailSettingsInput.fromEntry(entry)
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         retireActivityPrompts?.invoke()
         composeEditTarget = target

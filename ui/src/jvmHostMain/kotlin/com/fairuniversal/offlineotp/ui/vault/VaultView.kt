@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import com.fairuniversal.offlineotp.ui.host.NoticePage
+import com.fairuniversal.offlineotp.Utilities.EmailEditInput
 
 /**
  * The unlocked vault, one view for every JVM host.

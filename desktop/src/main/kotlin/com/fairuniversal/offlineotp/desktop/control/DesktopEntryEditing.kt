@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryDraft
 import com.fairuniversal.offlineotp.desktop.qr.QrCodeImage
-import com.fairuniversal.offlineotp.ui.vault.EmailSettingsInput
+import com.fairuniversal.offlineotp.Utilities.EmailSettingsInput
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput
 import com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
@@ -51,10 +51,10 @@ class DesktopEntryEditing(private val state: DesktopVaultState, private val repl
     fun initialPasswordInput(request: Request): PasswordEntryInput? =
         if (current(request) && request.isPassword) PasswordEntryInput.fromAnyEntry(request.target) else null
 
-    fun initialEmailEdit(request: Request): com.fairuniversal.offlineotp.ui.vault.EmailEditInput? =
-        if (current(request) && request.isEmail) com.fairuniversal.offlineotp.ui.vault.EmailEditInput.fromEntry(request.target) else null
+    fun initialEmailEdit(request: Request): com.fairuniversal.offlineotp.Utilities.EmailEditInput? =
+        if (current(request) && request.isEmail) com.fairuniversal.offlineotp.Utilities.EmailEditInput.fromEntry(request.target) else null
 
-    fun submitEmailEdit(request: Request, input: com.fairuniversal.offlineotp.ui.vault.EmailEditInput,
+    fun submitEmailEdit(request: Request, input: com.fairuniversal.offlineotp.Utilities.EmailEditInput,
                         revealed: Boolean, active: () -> Boolean): Boolean {
         if (!request.isEmail) return false
         return execute(request, revealed, active) { input.build(request.target) }

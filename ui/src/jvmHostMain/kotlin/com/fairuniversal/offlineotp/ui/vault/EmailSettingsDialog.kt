@@ -6,6 +6,9 @@ import com.fairuniversal.offlineotp.ui.portable.PortableAddedEmailIdentityDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailConnectionDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailIdentityDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailSettingsDraft
+import com.fairuniversal.offlineotp.Utilities.EmailSettingsInput
+import com.fairuniversal.offlineotp.Utilities.EmailConnectionInput
+import com.fairuniversal.offlineotp.Utilities.AddedEmailIdentityInput
 
 /** Thin `:ui` adapter mapping [EmailSettingsInput] onto [SharedEmailSettingsDialog] in `:ui-foundation`. */
 @Composable

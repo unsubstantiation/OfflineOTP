@@ -4,6 +4,7 @@ import com.fairuniversal.offlineotp.Utilities.EmailFieldInput
 import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailEditDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailField
+import com.fairuniversal.offlineotp.Utilities.EmailEditInput
 
 private fun EmailFieldInput.toPortable(): PortableEmailField = PortableEmailField(
     name = name,

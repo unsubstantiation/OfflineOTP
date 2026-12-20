@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import com.fairuniversal.offlineotp.Utilities.EmailEditInput
 
 class EmailEditInputTest {
     private fun entry(): Entry {

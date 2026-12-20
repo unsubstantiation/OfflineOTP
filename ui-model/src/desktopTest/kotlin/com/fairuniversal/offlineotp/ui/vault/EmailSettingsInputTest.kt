@@ -5,6 +5,9 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.fairuniversal.offlineotp.Utilities.EmailSettingsInput
+import com.fairuniversal.offlineotp.Utilities.AddedEmailIdentityInput
+import com.fairuniversal.offlineotp.Utilities.EmailConnectionInput
 
 class EmailSettingsInputTest {
     private fun entry(): Entry {

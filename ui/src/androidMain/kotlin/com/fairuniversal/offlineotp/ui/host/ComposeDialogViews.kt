@@ -65,7 +65,7 @@ import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput
 import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
-import com.fairuniversal.offlineotp.ui.vault.EmailSettingsInput
+import com.fairuniversal.offlineotp.Utilities.EmailSettingsInput
 import com.fairuniversal.offlineotp.ui.vault.TransferSurface
 import com.fairuniversal.offlineotp.ui.vault.TransferSurfaceContent
 import com.fairuniversal.offlineotp.ui.vault.EntryConfirmationDialog
