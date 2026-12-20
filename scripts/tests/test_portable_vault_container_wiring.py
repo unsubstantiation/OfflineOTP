@@ -69,7 +69,9 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
         self.assertIn("containers.openContainer(password, bytes)", shared)
         # The JVM codec is a doorway to that reader, not a second decoder.
         self.assertIn("BackupDocumentOpen(", kotlin)
-        self.assertIn('protocolPolicy.route(data, format: "auto"', swift)
+        bridge = source("ios/App/Sources/SharedBackupDocumentOpen.swift")
+        self.assertIn("IosBackupDocumentOpen()", bridge)
+        self.assertNotIn("VaultContainer.open", swift)  # Kit opens nothing; the shared reader does
         policy = source("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt")
         # The container magic is checked before any other framing, in the automatic reader and in the
         # explicit current-backup selection alike.
@@ -80,7 +82,8 @@ class PortableVaultContainerWiringTest(unittest.TestCase):
                         selection.index("backupHeader(prefix, totalBytes)"))
         container = source("core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/VaultContainer.kt")
         self.assertIn("protocol.isVault(data)", container)
-        self.assertIn("VaultContainer.open", swift)
+        self.assertIn("public static func open(",
+                      source("ios/Sources/OfflineOTPKit/VaultContainer.swift"))
 
     def test_swift_device_unlock_identity_uses_container_salt(self):
         swift = source("ios/Sources/OfflineOTPKit/PasswordVault.swift")

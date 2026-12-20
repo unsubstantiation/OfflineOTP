@@ -6,6 +6,29 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **The encrypted-backup reader moves to shared Kotlin; the kit keeps only its header vocabulary.**
+  Restoring a backup meant routing and opening in two places at once: `OfflineOTPKit`'s
+  `EncryptedBackup.open/openSelected/openEntries` reimplemented the dispatch Android and desktop
+  already ran through `:shared-domain`'s `BackupDocumentOpen` — the class whose own doc comment
+  claims it is "the one reader for every host" — while agreeing only because the golden corpus
+  said they must. The routing is now `IosBackupDocumentOpen` (iosMain) plus a marshalling-only
+  `SharedBackupDocumentOpen` bridge in `App/Sources`: bytes and format in, the document text or
+  the failure the store already catches out. The bridge runs the host's SSH reader callback (the
+  shared reader refuses SSHBoss documents — their reader is the JVM host's, exactly as on the
+  Android first run) and maps the shared failure names onto the established `EncryptedBackupError`
+  sentences, so `VaultStore`'s wrong-password and unreadable-backup messages do not move.
+  `EncryptedBackup.swift` loses its three open functions (~90 lines) and keeps the constants,
+  `Header`, `parse`, the writer seam and the error enum; all 27 Swift call sites — the store's
+  two restore/preview sites and the four XCTest suites — go through the bridge. Two reader
+  behaviors converge with Android/desktop by construction: a UTF-8 BOM is stripped on the
+  automatic path too, and a forced-route mismatch or empty password maps to the password
+  sentence (Android's `Reason.PASSWORD` bucket). Guards: `test_shared_active_crypto` pins the
+  new call shape, `test_credential_settings_publication`/`test_ios_package` record that no
+  Swift open path (and no key derivation) remains in the kit, and the sshboss/interchange/
+  container/retired-route guards retarget to the bridge and the shared reader. Ran here: the
+  Python suite (**2261 tests, OK**) and `run.sh` green end to end (all checks, 458/458 contract
+  tests). Not run: Gradle, Xcode — Kotlin/Native and Swift ride the next `ios.yml` dispatch.
+
 - **One hardware-unlock envelope, one Base32: the iOS kit loses two more implementations.**
   The FIDO PRF unlock record's wire format — magic, the 83…1122 bounds, the header layout, the
   HMAC-SHA256 wrapping-key derivation, the authenticated open — was written twice, in `:core`'s

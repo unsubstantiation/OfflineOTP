@@ -258,9 +258,10 @@ class IosPackageTest(unittest.TestCase):
             self.assertIn(line, header)
         self.assertEqual(1_000_000, kotlin_const("Utilities/EncryptedBackupHeader.kt",
                                                  "MAX_ITERATIONS"))
-        # Backup derivation is shared; Swift must not recreate deterministic writer KDF policy.
+        # Backup derivation is shared; Swift must not recreate deterministic writer KDF policy —
+        # and after the reader moved to shared Kotlin, it touches no key derivation at all.
         self.assertIn("crypto.sealFreshBackup(password: password, document: plain)", backup)
-        self.assertIn("crypto.openBackupPassword(password: password, bytes: data)", backup)
+        self.assertNotIn("crypto.openBackupPassword", backup)
         self.assertNotIn("crypto.argon2id(", backup)
         self.assertNotIn("crypto.pbkdf2(", backup)
 

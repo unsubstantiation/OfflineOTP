@@ -60,7 +60,7 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
         # The confirmation body ends where the SSHBoss export doc comment begins (the removed
         # SSHBoss `/// True when `data`` markers used to bound it before the file-import entry was deleted).
         confirmation = store.split('public func restore(encrypted', 1)[1].split('\n    /// Exports SSH keys', 1)[0]
-        self.assertNotIn('EncryptedBackup.open', confirmation)
+        self.assertNotIn('SharedBackupDocumentOpen.open', confirmation)
         for marker in ['pending.source == data', 'pending.format == format', 'pending.flow.beginInstall(', 'pendingRestore = nil', 'pending.flow.complete(', 'commit(plan.entries)']:
             self.assertIn(marker, confirmation)
         self.assertIn('SharedRestoreMergeAdapter.plan(', store)

@@ -370,8 +370,8 @@ public final class VaultStore: ObservableObject {
             destinationEmpty: { !self.vault.isInitialized },
             decode: {
                 do {
-                    let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: self.entryDocuments, password: backupPassword, data: data, format: $0, protocolPolicy: self.protocolPolicy, interchange: self.interchange, sshBossOpen: SharedSshBoss.openDocument) }
-                        ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: self.entryDocuments, password: backupPassword, data: data, protocolPolicy: self.protocolPolicy, interchange: self.interchange, sshBossOpen: SharedSshBoss.openDocument)
+                    let document = try format.map { try SharedBackupDocumentOpen.openSelected(password: backupPassword, data: data, format: $0, documents: self.entryDocuments, sshBossOpen: SharedSshBoss.openDocument) }
+                        ?? SharedBackupDocumentOpen.open(password: backupPassword, data: data, sshBossOpen: SharedSshBoss.openDocument)
                     restored = self.adoptVisible(try self.entryDocuments.decode(document))
                     return FirstRunRestoreDecoded(count: Int32(restored.count), unique: Set(restored).count == restored.count)
                 } catch { nativeError = error; return nil }
@@ -1234,8 +1234,8 @@ public final class VaultStore: ObservableObject {
         guard ticket != 0 else { message = BackupWording.unreadableBackup; return nil }
         defer { if pendingRestore == nil { flow.close() } }
         do {
-            let document = try format.map { try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, format: $0, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument) }
-                ?? EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: entryDocuments, password: password, data: data, protocolPolicy: protocolPolicy, interchange: interchange, sshBossOpen: SharedSshBoss.openDocument)
+            let document = try format.map { try SharedBackupDocumentOpen.openSelected(password: password, data: data, format: $0, documents: entryDocuments, sshBossOpen: SharedSshBoss.openDocument) }
+                ?? SharedBackupDocumentOpen.open(password: password, data: data, sshBossOpen: SharedSshBoss.openDocument)
             let decoded = try entryDocuments.decode(document)
             guard flow.decoded(readTicket: ticket, port: authority, count: Int32(decoded.count), unique: Set(decoded).count == decoded.count) else {
                 message = decoded.isEmpty ? BackupWording.emptyBackup : BackupWording.duplicateBackup

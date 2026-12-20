@@ -27,20 +27,16 @@ final class FullBackupRestoreContractTests: XCTestCase {
             from: GoldenCorpus.golden("full-backup-restore.json"))
         for row in corpus.vectors {
             let data = bytes(row.dataHex)
-            let text = try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: row.password, data: data,
-                format: row.format, protocolPolicy: SharedVaultProtocolAdapter())
+            let text = try SharedBackupDocumentOpen.openSelected(password: row.password, data: data, format: row.format, documents: SharedEntryDocumentAdapter())
             XCTAssertEqual(text, row.plaintext)
             let entries = try SharedEntryDocumentAdapter().decode(text)
             XCTAssertEqual(entries.count, 2)
             XCTAssertEqual(entries[1].counter, 9)
-            XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: row.password,
-                data: data, format: "vault-copy", protocolPolicy: SharedVaultProtocolAdapter()))
-            XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "wrong", data: data,
-                format: row.format, protocolPolicy: SharedVaultProtocolAdapter()))
+            XCTAssertThrowsError(try SharedBackupDocumentOpen.openSelected(password: row.password, data: data, format: "vault-copy", documents: SharedEntryDocumentAdapter()))
+            XCTAssertThrowsError(try SharedBackupDocumentOpen.openSelected(password: "wrong", data: data, format: row.format, documents: SharedEntryDocumentAdapter()))
             var tampered = data
             tampered[tampered.count - 1] ^= 1
-            XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: row.password,
-                data: tampered, format: row.format, protocolPolicy: SharedVaultProtocolAdapter()))
+            XCTAssertThrowsError(try SharedBackupDocumentOpen.openSelected(password: row.password, data: tampered, format: row.format, documents: SharedEntryDocumentAdapter()))
         }
     }
 
@@ -50,23 +46,17 @@ final class FullBackupRestoreContractTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(corpus.retired.count, 2)
         for row in corpus.retired {
             let data = bytes(row.dataHex)
-            XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: row.password,
-                data: data, format: "andotp", protocolPolicy: SharedVaultProtocolAdapter()))
-            XCTAssertThrowsError(try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: row.password,
-                data: data, protocolPolicy: SharedVaultProtocolAdapter()))
+            XCTAssertThrowsError(try SharedBackupDocumentOpen.openSelected(password: row.password, data: data, format: "andotp", documents: SharedEntryDocumentAdapter()))
+            XCTAssertThrowsError(try SharedBackupDocumentOpen.open(password: row.password, data: data))
         }
     }
 
     func testInvalidPlaintextAndUnknownSelectionAreRejected() throws {
         for text in ["[{},{}]", "[] trailing", "[]"] {
-            XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "",
-                data: Data(text.utf8), format: "andotp", protocolPolicy: SharedVaultProtocolAdapter()))
-            XCTAssertThrowsError(try EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "",
-                data: Data(text.utf8), protocolPolicy: SharedVaultProtocolAdapter()))
+            XCTAssertThrowsError(try SharedBackupDocumentOpen.openSelected(password: "", data: Data(text.utf8), format: "andotp", documents: SharedEntryDocumentAdapter()))
+            XCTAssertThrowsError(try SharedBackupDocumentOpen.open(password: "", data: Data(text.utf8)))
         }
-        XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "",
-            data: Data([0xc0, 0xaf]), format: "andotp", protocolPolicy: SharedVaultProtocolAdapter()))
-        XCTAssertThrowsError(try EncryptedBackup.openSelected(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "",
-            data: Data("[]".utf8), format: "unknown", protocolPolicy: SharedVaultProtocolAdapter()))
+        XCTAssertThrowsError(try SharedBackupDocumentOpen.openSelected(password: "", data: Data([0xc0, 0xaf]), format: "andotp", documents: SharedEntryDocumentAdapter()))
+        XCTAssertThrowsError(try SharedBackupDocumentOpen.openSelected(password: "", data: Data("[]".utf8), format: "unknown", documents: SharedEntryDocumentAdapter()))
     }
 }

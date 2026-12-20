@@ -75,7 +75,7 @@ class SharedVaultProtocolTest(unittest.TestCase):
         store = source('ios/App/Sources/VaultStore.swift')
         self.assertIn('self.protocolPolicy = SharedVaultProtocolAdapter()', store)
         self.assertIn('settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())', store)
-        self.assertEqual(4, len(re.findall(r'documents: (?:self\.)?entryDocuments,', store)))
+        self.assertEqual(2, len(re.findall(r'documents: (?:self\.)?entryDocuments,', store)))
         self.assertEqual(4, store.count('sshBossOpen: SharedSshBoss.openDocument'))
         self.assertIn('IosSessionAutomaticBackup()', source('ios/App/Sources/ComposeVaultHost.swift'))
         self.assertIn('VaultBackupEncryption(VaultCryptoEngine(AppleVaultCryptoPrimitives()))', source('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSessionAutomaticBackup.kt'))

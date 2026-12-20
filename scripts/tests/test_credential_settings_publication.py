@@ -93,17 +93,18 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
 
     def test_backup_password_open_deletes_native_kdf_and_key_lifetime(self):
         source = (ROOT / 'ios/Sources/OfflineOTPKit/EncryptedBackup.swift').read_text()
-        opened = source.split('public static func open(crypto:', 1)[1].split('public static func openSelected(', 1)[0]
-        self.assertIn('crypto.openBackupPassword(password: password, bytes: data)', opened)
-        for deleted in ['switch header.kdf', 'var key:', 'crypto.argon2id(', 'crypto.pbkdf2(', 'crypto.open(header.encrypted']:
-            self.assertNotIn(deleted, opened)
+        # The reader moved to shared Kotlin (SharedBackupDocumentOpen is the app bridge);
+        # no Swift open path remains where native KDF or key lifetime could hide.
+        self.assertNotIn('public static func open(', source)
+        self.assertNotIn('public static func openSelected(', source)
+        self.assertNotIn('crypto.openBackupPassword', source)
         native = (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosVaultCrypto.kt').read_text()
         self.assertIn('BackupPasswordOpen(engine)', native)
         self.assertIn('backupOpen.open(password, bytes)', native)
 
     def test_fresh_backup_writer_delegates_without_native_entropy_or_parameters(self):
         source = (ROOT / 'ios/Sources/OfflineOTPKit/EncryptedBackup.swift').read_text()
-        writer = source.split('public static func sealWithFreshParameters(', 1)[1].split('/// Decrypts', 1)[0]
+        writer = source.split('public static func sealWithFreshParameters(', 1)[1].split('public enum EncryptedBackupError', 1)[0]
         self.assertIn('crypto.sealFreshBackup(password: password, document: plain)', writer)
         for deleted in ['randomBytes', 'argon2MemoryKiB', 'sealArgon2id(', 'protocolPolicy:']:
             self.assertNotIn(deleted, writer)
