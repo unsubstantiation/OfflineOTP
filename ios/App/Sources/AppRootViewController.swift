@@ -196,7 +196,7 @@ final class AppRootViewController: UIViewController {
             self?.store.reportRestoreSelectionFailure(reason)
         }
         let epoch = nativeEpoch; let generation = store.generation
-        fileReader.start(url: url, maxBytes: Int32(InputPolicy.maxDocumentBytes)) { [weak self] data in
+        fileReader.start(url: url, maxBytes: PortableInputLimits.shared.maxDocumentBytes) { [weak self] data in
             guard let self, self.foreground, self.nativeEpoch == epoch, self.store.generation == generation else { return }
             guard let data else { reportFailure("The file is empty, oversized or could not be read."); return }
             let owned = Data((0..<Int(data.size)).map { UInt8(bitPattern: data.get(index: Int32($0))) })

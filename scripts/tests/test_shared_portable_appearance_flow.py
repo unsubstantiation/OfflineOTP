@@ -35,7 +35,9 @@ class SharedPortableAppearanceFlowTest(unittest.TestCase):
         self.assertNotIn('controller.completePreferences', block)
         store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
         persist = store.split('public func persistAppearance(', 1)[1].split('public func publishAppearance()', 1)[0]
-        self.assertIn('writeBatch([', persist)
+        self.assertIn('VaultPreferenceSurfaces().appearancePreferenceBatch(values: values)', persist)
+        self.assertIn('try persistPreferenceBatch(batch)', persist)
+        self.assertIn('writeBatch(changes)', persist)
         self.assertNotIn('applySharedAppearance(', persist)
         publication = store.split('public func publishAppearance()', 1)[1].split('/// Persists the Compose vault card density', 1)[0]
         self.assertNotIn('reloadInactivityLock()', publication)

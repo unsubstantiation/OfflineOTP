@@ -25,41 +25,6 @@ public enum PreferencesExport {
         }
     }
 
-    /// Mirrors `VaultStore.inactivitySettingKey`.
-    public static let inactivityLockKey = "ui_inactivity_lock_seconds"
-    /// Mirrors `VaultStore.cardLayoutSettingKey` and `PreferencesExport.UI_CARD_LAYOUT`.
-    public static let cardLayoutKey = "ui_card_layout"
-    /// Mirrors `VaultStore.labelDisplaySettingKey` and `PreferencesExport.UI_LABEL_DISPLAY`.
-    public static let labelDisplayKey = "ui_label_display"
-    /// Mirrors `VaultStore.labelSizeSpSettingKey` and `PreferencesExport.UI_LABEL_SIZE_SP`.
-    public static let labelSizeSpKey = "ui_label_size_sp"
-    /// Mirrors `VaultStore.hideIssuerSettingKey`.
-    public static let hideIssuerKey = "ui_hide_issuer"
-    /// Mirrors `VaultStore.showPrevTokenSettingKey` and `PreferencesExport.UI_SHOW_PREV_TOKEN`.
-    public static let showPrevTokenKey = "ui_show_prev_token"
-    /// Mirrors `VaultStore.showIndividualTimeoutsSettingKey` and `PreferencesExport.UI_SHOW_INDIVIDUAL_TIMEOUTS`.
-    public static let showIndividualTimeoutsKey = "ui_show_individual_timeouts"
-    /// Mirrors `VaultStore.hideGlobalTimeoutSettingKey` and `PreferencesExport.UI_HIDE_GLOBAL_TIMEOUT`.
-    public static let hideGlobalTimeoutKey = "ui_hide_global_timeout"
-    /// Mirrors `VaultStore.showThumbnailsSettingKey` and `PreferencesExport.UI_SHOW_THUMBNAILS`.
-    public static let showThumbnailsKey = "ui_show_thumbnails"
-    /// Mirrors `VaultStore.thumbnailSizeDpSettingKey` and `PreferencesExport.UI_THUMBNAIL_SIZE_DP`.
-    public static let thumbnailSizeDpKey = "ui_thumbnail_size_dp"
-    /// Mirrors `VaultStore.highlightTokenSettingKey` and `PreferencesExport.UI_HIGHLIGHT_TOKEN`.
-    public static let highlightTokenKey = "ui_highlight_token"
-    /// Mirrors `VaultStore.tapSingleSettingKey` and `PreferencesExport.UI_TAP_SINGLE`.
-    public static let tapSingleKey = "ui_tap_single"
-    /// Mirrors `VaultStore.tapDoubleSettingKey` and `PreferencesExport.UI_TAP_DOUBLE`.
-    public static let tapDoubleKey = "ui_tap_double"
-    /// Mirrors `VaultStore.tapToRevealTimeoutSettingKey` and `PreferencesExport.UI_TAP_TO_REVEAL_TIMEOUT`.
-    public static let tapToRevealTimeoutKey = "ui_tap_to_reveal_timeout"
-    /// Mirrors `VaultStore.focusSearchOnStartSettingKey` and `PreferencesExport.UI_FOCUS_SEARCH_ON_START`.
-    public static let focusSearchOnStartKey = "ui_focus_search_on_start"
-    /// Mirrors `VaultStore.relockBackgroundSettingKey` and `PreferencesExport.UI_RELOCK_BACKGROUND`.
-    public static let relockBackgroundKey = "ui_relock_background"
-    /// Mirrors `VaultStore.splitGroupSizeSettingKey` and `PreferencesExport.UI_SPLIT_GROUP_SIZE`.
-    public static let splitGroupSizeKey = "ui_split_group_size"
-
     /// One typed preference value. `customStringConvertible` never prints a value.
     public enum Value: Equatable, CustomStringConvertible {
         case boolean(Bool)

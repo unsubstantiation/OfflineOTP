@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.runtime.Composable
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.ui.portable.PortableEntryDraft
 
@@ -31,7 +31,7 @@ fun ManualEntryDialog(
 ) {
     SharedEntryEditorDialog(
         inputKey = inputKey, error = error, onSubmit = { onSubmit(it.toModel()) }, onDismiss = onDismiss,
-        pickerStrings = pickerStrings, initial = initial.toPortable(), thumbnailNames = ThumbnailCatalog.NAMES,
+        pickerStrings = pickerStrings, initial = initial.toPortable(), thumbnailNames = ThumbnailCatalog.names,
         editing = editing, initialCreationMode = initialCreationMode, artwork = artwork,
         onPasswordSubmit = onPasswordSubmit?.let { submit -> { draft -> submit(draft.toEntryInput()) } },
         onEmailSubmit = onEmailSubmit?.let { submit -> { draft -> submit(draft.toEntryInput()) } },
@@ -108,7 +108,7 @@ fun manualEditPresentation(
 ): EntryEditorSurface.Manual = EntryEditorSurface.Manual(
     inputKey = inputKey, initial = initial.toPortable(), editing = true, error = error,
     onSubmit = { onSubmit(it.toModel()) }, onDismiss = onDismiss,
-    thumbnailNames = ThumbnailCatalog.NAMES, artwork = artwork,
+    thumbnailNames = ThumbnailCatalog.names, artwork = artwork,
     onShowQrCode = onShowQrCode, onShareKeystrokes = onShareKeystrokes, pickerStrings = pickerStrings,
     onViewDetails = onViewDetails, onDelete = onDelete
 )

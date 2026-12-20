@@ -80,9 +80,9 @@ class PreferencesFormatTest(unittest.TestCase):
         port = read(DESKTOP / "storage/DesktopPreferencesPort.kt")
         self.assertIn("PreferencesExport.setting(key, PreferencesExport.PLATFORM_DESKTOP)", port)
 
-        swift = read(IOS_KIT / "PreferencesSettings.swift")
-        for key in ("showPrevTokenKey", "showIndividualTimeoutsKey", "splitGroupSizeKey"):
-            self.assertIn(key, swift)
+        codec = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/IosPreferencesCodec.kt")
+        for key in ("ui_show_prev_token", "ui_show_individual_timeouts", "ui_split_group_size"):
+            self.assertIn(f'PreferenceRule("{key}",', codec)
 
 
 class PreferencesWiringTest(unittest.TestCase):
@@ -196,9 +196,9 @@ class PreferencesWiringTest(unittest.TestCase):
         for retired in ("parseDocument", "JSONSerialization", "static let catalog", "static let neverExported", "public static func apply", "public static func export"):
             self.assertNotIn(retired, vocabulary)
         service = read(IOS_APP / "SharedPreferences.swift")
-        for required in ("IosPreferencesCodec().plan(", "IosPreferencesCodec().catalog", "IosPreferencesCodec().export(", "into port: PreferencesExport.AtomicSettingsPort", "try port.writeBatch(values)"):
+        for required in ("IosPreferencesCodec().plan(", "IosPreferencesCodec().catalog", "IosPreferencesCodec().export(", "into port: PreferencesExport.AtomicSettingsPort", "try port.writeBatch(nativeValues(ready.values))"):
             self.assertIn(required, service)
-        self.assertLess(service.index("let ready = try plan(bytes)"), service.index("try port.writeBatch(values)"))
+        self.assertLess(service.index("let ready = try plan(bytes)"), service.index("try port.writeBatch(nativeValues(ready.values))"))
         self.assertNotIn("port.write(", service)
         boundary = read(IOS_KIT / "InterchangeAdapter.swift")
         self.assertNotIn("func preferences(", boundary)

@@ -63,7 +63,10 @@ class SharedRestoreWorkflowTest(unittest.TestCase):
         self.assertNotIn('EncryptedBackup.open', confirmation)
         for marker in ['pending.source == data', 'pending.format == format', 'pending.flow.beginInstall(', 'pendingRestore = nil', 'pending.flow.complete(', 'commit(plan.entries)']:
             self.assertIn(marker, confirmation)
-        self.assertIn('RestoreMergePolicy().plan(', store)
+        self.assertIn('SharedRestoreMergeAdapter.plan(', store)
+        adapter = source('ios/App/Sources/SharedRestoreMergeAdapter.swift')
+        self.assertIn('RestoreMergePolicy().plan(', adapter)
+        self.assertNotIn('enum VaultRestoreMerge {', source('ios/Sources/OfflineOTPKit/BackupRestore.swift'))
         self.assertNotIn('VaultRestoreMerge.plan(', store)
         self.assertIn('sessionAuthority.lockByUser()', store)
         self.assertIn('private func didBeginSession() {\n        cancelPendingRestore()', store)

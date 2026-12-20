@@ -44,7 +44,7 @@ final class HardwareOathReader {
     func cancel() { native.cancel() }
     func start(_ transport: Transport, password: String = "", account: Account? = nil,
                allowCounterAdvance: Bool = false, deleteConfirmed: Bool = false, rename: Rename? = nil, completion: @escaping (Result?, String?) -> Void) {
-        guard password.utf16.count <= InputPolicy.maxTextChars else { completion(nil, VaultSentences.shared.hardwareStrings().oathPasswordTooLong); return }
+        guard password.utf16.count <= Int(PortableInputLimits.shared.maxTextChars) else { completion(nil, VaultSentences.shared.hardwareStrings().oathPasswordTooLong); return }
         guard !deleteConfirmed || account != nil else { completion(nil, VaultSentences.shared.hardwareStrings().deleteRequiresAccount); return }
         guard rename == nil || (!deleteConfirmed && account != nil) else { completion(nil, VaultSentences.shared.hardwareStrings().selectOneOperation); return }
         if let rename, account?.permitsRename(issuer: rename.issuer, account: rename.account) != true {

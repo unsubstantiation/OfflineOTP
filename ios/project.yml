@@ -121,7 +121,6 @@ targets:
       - path: Tests/OfflineOTPKitTests/HardwareUnlockEnvelopeTests.swift
       - path: Tests/OfflineOTPKitTests/GoldenCorpus.swift
       - path: Tests/OfflineOTPKitTests/InputPolicyTests.swift
-      - path: Tests/OfflineOTPKitTests/ThumbnailCatalogTests.swift
       - path: ../desktop/src/test/resources/golden/portable-entry-metadata.json
         buildPhase: resources
       - path: ../desktop/src/test/resources/golden/portable-entry-documents.json

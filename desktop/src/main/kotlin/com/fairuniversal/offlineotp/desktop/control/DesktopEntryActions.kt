@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.EntryMetadataDetails
 import com.fairuniversal.offlineotp.Utilities.SshBossCredentials
-import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.domain.CounterAdvance
 import com.fairuniversal.offlineotp.desktop.qr.QrCodeImage
 import com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind as Surface
@@ -25,7 +25,7 @@ class DesktopEntryActions(
         val surface: Surface,
         val title: String = "",
         val qrMatrix: QrCodeImage.Matrix? = null,
-        val selectedThumbnail: String = ThumbnailCatalog.DEFAULT_NAME,
+        val selectedThumbnail: String = ThumbnailCatalog.defaultName,
         val initialCounter: String = "0",
         val detailsText: String? = null
     )
@@ -123,7 +123,7 @@ class DesktopEntryActions(
 
     fun submitThumbnail(request: Request, chosen: String?, active: () -> Boolean): Boolean {
         if (!current(request) || request.surface != Surface.THUMBNAIL || !active()) return false
-        val resolved = chosen ?: ThumbnailCatalog.DEFAULT_NAME
+        val resolved = chosen ?: ThumbnailCatalog.defaultName
         val ok = state.setThumbnail(request.entryId, resolved, persist)
         dismiss(request)
         return ok

@@ -5,6 +5,29 @@ import OfflineOTPKit
 
 /// Compile against the real generated Kotlin framework, not Swift stand-ins.
 final class SharedSwiftExportTests: XCTestCase {
+    func testAboutLinkGateUsesTheSharedCatalog() {
+        let trust = AboutLinkTrust.shared
+        let website = AboutInfo.shared.url(id: "website")
+        XCTAssertTrue(trust.isKnownLink(url: website))
+        XCTAssertFalse(trust.isKnownLink(url: website + ".invalid"))
+        XCTAssertFalse(trust.isKnownLink(url: "file:///tmp/example"))
+    }
+
+    func testSaveSheetNamesComeFromTheSharedDomain() {
+        let names = ExportFileNames.shared
+        XCTAssertEqual(names.browserPasswords, "browser-passwords.csv")
+        XCTAssertEqual(names.thunderbirdCredentials, "thunderbird-credentials.csv")
+        XCTAssertEqual(names.fairEmailAccounts, "fairemail-accounts.json")
+    }
+
+    func testNativeInputLimitsUseTheSharedDomainBounds() {
+        let limits = PortableInputLimits.shared
+        XCTAssertEqual(limits.maxEntries, 2_000)
+        XCTAssertEqual(limits.maxDocumentBytes, 16 * 1024 * 1024)
+        XCTAssertEqual(limits.maxTextChars, 1_024)
+        XCTAssertEqual(limits.maxSecretBytes, 2_048)
+    }
+
     func testExpiredClipboardValueIsRejectedWithoutWritingPasteboard() {
         XCTAssertFalse(IosClipboard.shared.writeCodeUntil(code: "expired", expiresAtEpochSeconds: 0))
     }

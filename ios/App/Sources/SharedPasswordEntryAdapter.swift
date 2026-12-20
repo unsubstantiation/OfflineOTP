@@ -6,15 +6,15 @@ import OfflineOTPPresentation
 enum SharedPasswordEntryAdapter {
     static func create(issuer: String = "", url: String = "", username: String = "", password: String,
                        note: String = "", thumbnail: String = "", now: Int64) throws -> Entry {
-        guard thumbnail.isEmpty || ThumbnailCatalog.names.contains(thumbnail) else { throw EntryError.invalidParameters }
+        guard thumbnail.isEmpty || ThumbnailCatalog.shared.names.contains(thumbnail) else { throw EntryError.invalidParameters }
         let seed = CredentialPresentationCodec().passwordArtworkSeed(issuer: issuer, url: url, username: username)
         return try entry(PasswordEntryCodec().create(issuer: issuer, url: url, username: username,
             password: password, note: note,
-            thumbnail: thumbnail.isEmpty ? ThumbnailCatalog.resolveName(seed) : thumbnail, now: now))
+            thumbnail: thumbnail.isEmpty ? ThumbnailCatalog.shared.resolveName(issuer: seed) : thumbnail, now: now))
     }
     static func edit(_ source: Entry, draft: [String: String], thumbnail: String) throws -> Entry {
         let selected = thumbnail.isEmpty ? source.thumbnail : thumbnail
-        let resolved = ThumbnailCatalog.names.contains(selected) ? selected : nil
+        let resolved = ThumbnailCatalog.shared.names.contains(selected) ? selected : nil
         let candidate = try entry(PasswordEntryCodec().edit(document: SharedEntryDocumentAdapter().encode([source]),
             draft: draft, thumbnail: resolved))
         // Reset uses the edited issuer, not the original issuer's artwork.
@@ -51,9 +51,12 @@ extension SharedPasswordEntryAdapter {
         guard let json = try? SharedEntryDocumentAdapter().encode([entry]) else { return false }
         return CredentialPresentationCodec().browserCommonEdit(document: json)
     }
+    static func browserClassification(_ entry: Entry) -> String {
+        guard let json = try? SharedEntryDocumentAdapter().encode([entry]) else { return "FOREIGN" }
+        return CredentialPresentationCodec().browserSupport(document: json)
+    }
     static func support(_ entry: Entry) -> PasswordCsvExport.Support {
-        guard let json = try? SharedEntryDocumentAdapter().encode([entry]) else { return .foreign }
-        let value = CredentialPresentationCodec().browserSupport(document: json)
+        let value = browserClassification(entry)
         if value == "NOT_PASSWORD" { return .notPassword }
         return PasswordCsvExport.Dialect(rawValue: value).map { .exportable($0) } ?? .foreign
     }

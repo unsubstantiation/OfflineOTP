@@ -15,8 +15,8 @@ class DatedBackupNameTest(unittest.TestCase):
 
     def test_shared_name_helper_matches_the_android_client(self):
         helper = read(CORE_KOTLIN / "BackupFileNames.kt")
-        self.assertIn('TIMESTAMP_PATTERN = "yyyy-MM-dd_HH-mm-ss"', helper)
-        self.assertIn("Constants.BACKUP_FILENAME_CRYPT_FORMAT", helper)
+        self.assertIn('TIMESTAMP_PATTERN = BackupExportNaming.TIMESTAMP_PATTERN', helper)
+        self.assertIn("BackupExportNaming.encrypted(", helper)
         # Android formats its dates through the same helper, so the two clients cannot drift.
         tools = read(APP_KOTLIN / "Tools.kt")
         self.assertIn("BackupFileNames.timestamp(", tools)

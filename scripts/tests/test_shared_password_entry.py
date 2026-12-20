@@ -50,6 +50,13 @@ class SharedPasswordEntryTest(unittest.TestCase):
         self.assertNotIn('BrowserPasswordCsv.parse(', adapter)
         self.assertNotIn('Entry.passwordArchive(', adapter)
 
+    def test_ios_uses_shared_browser_grouping_and_labels(self):
+        store = (APP / 'VaultStore.swift').read_text()
+        host = (APP / 'ComposeVaultHost.swift').read_text()
+        self.assertIn('BrowserCsvPolicy().canonicalGroups(classifications: classifications)', store)
+        self.assertNotIn('PasswordCsvExport.Dialect.allCases', store)
+        self.assertIn('CredentialPresentationCodec().browserName(dialect: group.dialect.rawValue)', host)
+
     def test_replaced_swift_serializers_and_mutators_are_deleted(self):
         legacy = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordCsvExport.swift').read_text()
         for retired in ('func create(', 'func withEditedFields(', 'func exportCsv(', 'func canonicalHeader('):

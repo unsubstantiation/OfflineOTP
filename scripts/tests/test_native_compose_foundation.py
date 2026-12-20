@@ -107,8 +107,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('PortableRow("aboutLink:issues"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt').read_text())
         self.assertIn('AboutInfo.shared.url(id: parts[1])', ios)
         # The iPhone's About-link gate is the catalog-derived predicate, not a typed scheme list.
-        self.assertIn('AboutLinkTrust.isKnownLink(parts[1])', ios)
-        self.assertIn('AboutLinkTrust.isKnownLink(url)', (ROOT / 'ios/App/Sources/ComposeUnlockHost.swift').read_text(encoding='utf-8'))
+        self.assertIn('AboutLinkTrust.shared.isKnownLink(url: parts[1])', ios)
+        self.assertIn('AboutLinkTrust.shared.isKnownLink(url: url)', (ROOT / 'ios/App/Sources/ComposeUnlockHost.swift').read_text(encoding='utf-8'))
         native = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutViewController.kt').read_text()
         self.assertIn('if (active) AboutDialog(', native)
         self.assertIn('active && actions.openLink(url)', native)
@@ -119,7 +119,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('AboutPresentation()', unlock_swift)
         self.assertIn('AboutComposeViewController(', unlock_swift)
         # The iPhone's launcher refuses any URL the catalog didn't declare; the dialog's own ids are not re-typed here.
-        self.assertIn('AboutLinkTrust.isKnownLink(url)', unlock_swift)
+        self.assertIn('AboutLinkTrust.shared.isKnownLink(url: url)', unlock_swift)
         self.assertNotIn('allowedIds', unlock_swift)
 
     def test_auto_lock_uses_one_dialog_and_contract_with_guarded_native_save(self):
@@ -318,7 +318,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('UIDocumentPickerViewController(forExporting: [url], asCopy: true)', picker)
         root = (ROOT / 'ios/App/Sources/AppRootViewController.swift').read_text()
         self.assertIn('filePicker.open(types: [.data], from: self)', root)
-        self.assertIn('InputPolicy.maxDocumentBytes', root)
+        self.assertIn('PortableInputLimits.shared.maxDocumentBytes', root)
         bridge = (MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/NewVaultRestoreViewController.kt').read_text()
         self.assertIn('TransferSurface.NewVault(', bridge)
         self.assertIn('allowChooseBackup = false', bridge)
@@ -489,8 +489,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('store.cardLayout', host)
 
         prefs = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesSettings.swift').read_text(encoding='utf-8')
-        self.assertIn('public static let cardLayoutKey = "ui_card_layout"', prefs)
-        self.assertIn('public static let hideIssuerKey = "ui_hide_issuer"', prefs)
+        self.assertNotIn('"ui_card_layout"', prefs)
+        self.assertNotIn('"ui_hide_issuer"', prefs)
         self.assertNotIn('public static func inspect(', prefs)
         self.assertIn('static func inspect(', (ROOT / 'ios/App/Sources/SharedPreferences.swift').read_text())
 
@@ -659,13 +659,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('labelDisplayName: store.labelDisplay', host)
         self.assertIn('showThumbnails: store.showThumbnails', host)
 
-        ios_prefs = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesSettings.swift').read_text(encoding='utf-8')
-        self.assertIn('public static let labelDisplayKey = "ui_label_display"', ios_prefs)
-        self.assertIn('public static let showThumbnailsKey = "ui_show_thumbnails"', ios_prefs)
-        self.assertIn('public static let labelSizeSpKey = "ui_label_size_sp"', ios_prefs)
-        self.assertIn('public static let highlightTokenKey = "ui_highlight_token"', ios_prefs)
-        self.assertIn('public static let tapSingleKey = "ui_tap_single"', ios_prefs)
-        self.assertIn('public static let tapDoubleKey = "ui_tap_double"', ios_prefs)
+        rules = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt').read_text(encoding='utf-8')
+        for key in ('ui_label_display', 'ui_show_thumbnails', 'ui_label_size_sp',
+                    'ui_highlight_token', 'ui_tap_single', 'ui_tap_double'):
+            self.assertIn(f'"{key}"', rules)
 
         self.assertIn('periodSeconds: entry.kind == .motp ? Int32(OtpTiming.shared.motpStepSeconds()) : Int32(max(entry.period, 1)),', host)
         self.assertIn('labelSizeSp: Int32(store.labelSizeSp)', host)
@@ -697,8 +694,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('customPeriodLabel = card.customPeriodLabel.ifEmpty { null }', screen)
         self.assertIn('labelSizeSp = state.labelSizeSp.takeIf { it > 0 }', screen)
         self.assertIn('SharedVaultGlobalProgressBar(', screen)
-        self.assertIn('public static let hideGlobalTimeoutKey = "ui_hide_global_timeout"', ios_prefs)
-        self.assertIn('public static let tapToRevealTimeoutKey = "ui_tap_to_reveal_timeout"', ios_prefs)
+        self.assertIn('"ui_hide_global_timeout"', rules)
+        self.assertIn('"ui_tap_to_reveal_timeout"', rules)
         self.assertIn('hideGlobalTimeout: store.hideGlobalTimeout', host)
         self.assertIn('store.expireRevealedEntries(now: now)', host)
         # No token-usage notice is reachable: the sort menu that raised it was deleted.
@@ -741,7 +738,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('toggleBackupTimestamp', compose_main)
 
         core_prefs = (ROOT / 'core/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt').read_text(encoding='utf-8')
-        ios_prefs = (ROOT / 'ios/Sources/OfflineOTPKit/PreferencesSettings.swift').read_text(encoding='utf-8')
+        ios_prefs = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/IosPreferencesCodec.kt').read_text(encoding='utf-8')
         for key in ('"ui_thumbnail_size_dp"', '"ui_focus_search_on_start"',
                     '"ui_relock_background"'):
             self.assertIn(key, core_prefs)

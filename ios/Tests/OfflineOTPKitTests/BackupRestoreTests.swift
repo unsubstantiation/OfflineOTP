@@ -1,9 +1,10 @@
 @testable import OfflineOTP
 import XCTest
+import OfflineOTPPresentation
 @testable import OfflineOTPKit
 
 /// Backups and restores: the file-name rule, the strict plain-text reader, and the merge the other
-/// two clients perform.
+/// two clients perform through shared policy.
 final class BackupRestoreTests: XCTestCase {
     private let seed = "JBSWY3DPEHPK3PXP"
 
@@ -22,17 +23,15 @@ final class BackupRestoreTests: XCTestCase {
         // 2026-10-30 12:34:56 UTC. The pattern is `yyyy-MM-dd_HH-mm-ss`, the JVM's
         // `BackupFileNames.TIMESTAMP_PATTERN`, so a file written here sorts with theirs.
         let date = Date(timeIntervalSince1970: 1793363696)
-        let name = BackupFileNames.encrypted(date, timeZone: TimeZone(identifier: "UTC")!)
+        let name = BackupExportNaming.shared.encrypted(timestamp: BackupTimestamp.format(date, timeZone: TimeZone(identifier: "UTC")!))
         XCTAssertEqual(name, "otp_accounts_2026-10-30_12-34-56.json.aes")
-        XCTAssertTrue(name.hasPrefix(BackupFileNames.encryptedPrefix))
-        XCTAssertTrue(name.hasSuffix(BackupFileNames.encryptedSuffix))
     }
 
     func testTheTimestampIsAsciiWhateverTheDeviceLanguage() {
         // `en_US_POSIX` keeps the digits ASCII; a locale-aware formatter could emit non-ASCII digits
         // in some languages and produce a file name the other clients cannot parse.
-        let name = BackupFileNames.encrypted(Date(timeIntervalSince1970: 0),
-                                            timeZone: TimeZone(identifier: "UTC")!)
+        let stamp = BackupTimestamp.format(Date(timeIntervalSince1970: 0), timeZone: TimeZone(identifier: "UTC")!)
+        let name = BackupExportNaming.shared.encrypted(timestamp: stamp)
         XCTAssertEqual(name, "otp_accounts_1970-01-01_00-00-00.json.aes")
         XCTAssertTrue(name.unicodeScalars.allSatisfy { $0.isASCII })
     }
@@ -44,7 +43,7 @@ final class BackupRestoreTests: XCTestCase {
         let shared = try entry("shared", used: 1_700_000_000, frequency: 7)
         let fresh = try entry("fresh")
         // The same entry in both vaults keeps the counters of the vault it was already in.
-        let plan = try VaultRestoreMerge.plan(imported: [shared, fresh], current: [kept, shared],
+        let plan = try SharedRestoreMergeAdapter.plan(imported: [shared, fresh], current: [kept, shared],
                                               replace: false)
         XCTAssertEqual(plan.entries.map(\.label), ["fresh", "kept", "shared"])
         XCTAssertEqual(plan.added, 1)
@@ -53,68 +52,38 @@ final class BackupRestoreTests: XCTestCase {
 
     func testAMergeThatAddsNothingIsNotAnError() throws {
         let existing = try entry("one")
-        let plan = try VaultRestoreMerge.plan(imported: [existing], current: [existing],
+        let plan = try SharedRestoreMergeAdapter.plan(imported: [existing], current: [existing],
                                               replace: false)
         XCTAssertEqual(plan.entries, [existing])
         XCTAssertEqual(plan.added, 0)
-        XCTAssertEqual(BackupWording.restoreSummary(plan, replace: false),
-                       "The backup had no entries the vault does not already hold.")
     }
 
     func testAReplaceTakesTheImportVerbatim() throws {
         let current = try entry("current")
         let imported = try entry("imported")
-        let plan = try VaultRestoreMerge.plan(imported: [imported], current: [current],
+        let plan = try SharedRestoreMergeAdapter.plan(imported: [imported], current: [current],
                                               replace: true)
         XCTAssertEqual(plan.entries, [imported])
         XCTAssertEqual(plan.added, 1)
-        XCTAssertEqual(BackupWording.restoreSummary(plan, replace: true), "Restored 1 entry")
-    }
-
-    func testAnEmptyImportIsRefusedEitherWay() throws {
-        let current = try entry("current")
-        for replace in [false, true] {
-            XCTAssertThrowsError(try VaultRestoreMerge.plan(imported: [], current: [current],
-                                                           replace: replace)) {
-                XCTAssertEqual($0 as? VaultRestoreMergeError, .emptyImport)
-            }
-        }
     }
 
     func testDuplicateEntriesInABackupAreRefused() throws {
         let twice = try entry("twice")
         // Replacing: the import is written as it stands, so a repeated entry is refused.
-        XCTAssertThrowsError(try VaultRestoreMerge.plan(imported: [twice, twice], current: [],
+        XCTAssertThrowsError(try SharedRestoreMergeAdapter.plan(imported: [twice, twice], current: [],
                                                         replace: true)) {
-            XCTAssertEqual($0 as? VaultRestoreMergeError, .duplicateEntries)
+            XCTAssertEqual($0 as? SharedRestoreMergeAdapter.MergeError, .duplicateEntries)
         }
         // Merging: a repeated entry the vault does not hold would land twice, so it is refused too.
-        XCTAssertThrowsError(try VaultRestoreMerge.plan(imported: [twice, twice], current: [],
+        XCTAssertThrowsError(try SharedRestoreMergeAdapter.plan(imported: [twice, twice], current: [],
                                                         replace: false)) {
-            XCTAssertEqual($0 as? VaultRestoreMergeError, .duplicateEntries)
+            XCTAssertEqual($0 as? SharedRestoreMergeAdapter.MergeError, .duplicateEntries)
         }
-        // Merging over a vault that already holds it: the import's copies are dropped, the vault's
-        // copy is kept, and nothing is duplicated — the outcome Android's shared merge produces.
-        let plan = try VaultRestoreMerge.plan(imported: [twice, twice], current: [twice],
-                                              replace: false)
-        XCTAssertEqual(plan.entries, [twice])
-        XCTAssertEqual(plan.added, 0)
-    }
-
-    func testAMergeCountsOnlyWhatItAdded() {
-        let plan = RestorePlan(entries: [Entry](), added: 3)
-        XCTAssertEqual(BackupWording.restoreSummary(plan, replace: false),
-                       "Merged 3 new entries into the vault")
-        XCTAssertEqual(BackupWording.restoreSummary(RestorePlan(entries: [], added: 1),
-                                                    replace: false),
-                       "Merged 1 new entry into the vault")
-    }
-
-    func testTheWordingMatchesTheOtherClients() {
-        XCTAssertEqual(BackupWording.replaceSwitch, "Replace existing entries")
-        XCTAssertEqual(BackupWording.duplicateBackup,
-                       "The restored entries would duplicate entries already in the vault.")
-        XCTAssertEqual(BackupWording.emptyBackup, "The backup contains no entries.")
+        // A duplicate import is invalid even if the vault already holds the entry.
+        XCTAssertThrowsError(try SharedRestoreMergeAdapter.plan(imported: [twice, twice], current: [twice],
+                                                               replace: false)) {
+            XCTAssertEqual($0 as? SharedRestoreMergeAdapter.MergeError, .duplicateEntries)
+        }
     }
 
     // MARK: - The encrypted envelope, as a restore uses it
@@ -127,7 +96,7 @@ final class BackupRestoreTests: XCTestCase {
         let reopened = try SharedEntryDocumentAdapter().decode(EncryptedBackup.open(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), password: "backup pass",
                                                                      data: sealed, protocolPolicy: SharedVaultProtocolAdapter()))
         XCTAssertEqual(reopened, original)
-        let plan = try VaultRestoreMerge.plan(imported: reopened, current: [], replace: false)
+        let plan = try SharedRestoreMergeAdapter.plan(imported: reopened, current: [], replace: false)
         XCTAssertEqual(plan.entries, original)
     }
 

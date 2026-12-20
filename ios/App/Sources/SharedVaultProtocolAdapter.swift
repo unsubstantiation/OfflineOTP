@@ -15,7 +15,7 @@ struct SharedVaultProtocolAdapter: VaultProtocolAdapter {
         Data((0..<Int(bytes.size)).map { UInt8(bitPattern: bytes.get(index: Int32($0))) })
     }
     private func count(_ data: Data) throws -> Int32 {
-        guard data.count <= InputPolicy.maxDocumentBytes else { throw EncryptedBackupError.tooLarge }
+        guard data.count <= Int(PortableInputLimits.shared.maxDocumentBytes) else { throw EncryptedBackupError.tooLarge }
         return Int32(data.count)
     }
     func vaultHeader(_ source: Data) throws -> Data {

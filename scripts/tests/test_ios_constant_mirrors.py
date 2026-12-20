@@ -121,13 +121,7 @@ SHAPE_ONLY = {
     "EncryptedBackup": {"nonceBytes", "tagBytes", "minBytes", "argon2HeaderBytes"},
     "VaultContainer": set(),
     "HardwareUnlockEnvelope": set(),
-    # One entry per stored preference key; the key sharing is checked as a set below, not pair by pair.
-    "PreferencesExport": {"inactivityLockKey", "cardLayoutKey", "labelDisplayKey",
-                          "labelSizeSpKey", "hideIssuerKey", "showPrevTokenKey",
-                          "showIndividualTimeoutsKey", "hideGlobalTimeoutKey", "showThumbnailsKey",
-                          "thumbnailSizeDpKey", "highlightTokenKey", "tapSingleKey", "tapDoubleKey",
-                          "tapToRevealTimeoutKey", "focusSearchOnStartKey", "relockBackgroundKey",
-                          "splitGroupSizeKey"},
+    "PreferencesExport": set(),
 }
 
 SWIFT_FILES = {
@@ -183,14 +177,9 @@ class IosConstantMirrorsTest(unittest.TestCase):
             for name in names:
                 self.assertIn(name, swift, f"{mirror}.{name} is no longer declared; drop it")
 
-    def test_the_preference_keys_the_kit_writes_are_keys_kotlin_knows(self):
-        # A key the shared catalog does not know would make an iOS preferences export unimportable.
+    def test_the_kit_no_longer_declares_preference_keys(self):
         swift = swift_constants(read(SWIFT_FILES["PreferencesExport"]), HEADERS["PreferencesExport"])
-        kotlin = read(CORE / "PreferencesExport.kt")
-        keys = {name: value for name, value in swift.items() if name.endswith("Key") and value.startswith('"')}
-        self.assertTrue(keys, "the kit no longer declares preference keys")
-        for name, value in keys.items():
-            self.assertIn(value, kotlin, f"{name} writes {value}, which the shared catalog does not know")
+        self.assertFalse([name for name in swift if name.endswith("Key")])
 
     def test_the_kit_still_says_where_token_generation_lives(self):
         text = read(SWIFT_KIT / "TokenCalculator.swift")

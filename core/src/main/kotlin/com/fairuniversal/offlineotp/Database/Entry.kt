@@ -38,7 +38,7 @@ import com.fairuniversal.offlineotp.Utilities.SshKeyMaterial
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
 import com.fairuniversal.offlineotp.Utilities.OtpParseResult
 import com.fairuniversal.offlineotp.Utilities.OtpUriParser
-import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.Utilities.TokenFormat
 import com.fairuniversal.offlineotp.Utilities.ValidatedOtp
@@ -73,7 +73,7 @@ open class Entry {
     private var last_used = 0L
     private var used_frequency = 0L
 
-    private var thumbnailName: String = ThumbnailCatalog.DEFAULT_NAME
+    private var thumbnailName: String = ThumbnailCatalog.defaultName
     private var color = COLOR_DEFAULT
     private var pin = ""
     // Optional connection metadata; only SSH key entries may carry it.

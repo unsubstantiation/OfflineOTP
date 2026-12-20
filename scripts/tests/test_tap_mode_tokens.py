@@ -98,7 +98,9 @@ class SavingAGestureKeepsTheStoredSpellingTest(unittest.TestCase):
 
     def test_the_iphone_reads_the_stored_token_before_it_writes(self):
         store = IOS_STORE.read_text(encoding="utf-8")
-        self.assertIn("CardDisplayFields.shared.storedTapToken(chosen: raw, existing: settings.string(storedKey))", store)
+        self.assertIn("VaultPreferenceSurfaces().cardPreferenceBatch(draft: draft,", store)
+        batch = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt").read_text(encoding="utf-8")
+        self.assertIn("CardDisplayFields.storedTapToken(chosen, existing)", batch)
         for key in ("tapSingleSettingKey", "tapDoubleSettingKey"):
             self.assertIn("VaultStore.%s" % key, store)
         shared = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/CardDisplayFlow.kt").read_text(encoding="utf-8")

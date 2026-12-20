@@ -1,9 +1,9 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.runtime.Composable
-import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 
-/** Thin `:ui` adapter mapping [ThumbnailCatalog.NAMES] and [VaultArtwork] onto [SharedThumbnailPickerDialog]. */
+/** Thin `:ui` adapter mapping [ThumbnailCatalog.names] and [VaultArtwork] onto [SharedThumbnailPickerDialog]. */
 @Composable
 fun ThumbnailPickerDialog(
     title: String,
@@ -17,7 +17,7 @@ fun ThumbnailPickerDialog(
     EntryActionSurfaceContent(EntryActionSurface.Artwork(
         title = title,
         selected = selected.orEmpty(),
-        catalogNames = ThumbnailCatalog.NAMES,
+        catalogNames = ThumbnailCatalog.names,
         unchangedLabel = unchangedLabel,
         dismissLabel = strings.close,
         onSelect = { chosen -> onSelect(chosen.ifEmpty { null }) },

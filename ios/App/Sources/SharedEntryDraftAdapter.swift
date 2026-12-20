@@ -11,24 +11,24 @@ enum SharedEntryDraftAdapter {
     static func email(account: EmailMaterial.Account,
                       now: Int64 = EntryUsage.nowMillis()) throws -> Entry {
         try entry(EntryDraftCodec().email(accountJson: JSONValue.object(account.account).compact(),
-            identitiesJson: JSONValue.array(account.identities.map { .object($0) }).compact(), thumbnail: ThumbnailCatalog.resolveName(account.address), now: now))
+            identitiesJson: JSONValue.array(account.identities.map { .object($0) }).compact(), thumbnail: ThumbnailCatalog.shared.resolveName(issuer: account.address), now: now))
     }
 
     static func submit(existing: Entry?, kind: String, fields: [String: String], thumbnail: String,
                        now: Int64 = EntryUsage.nowMillis()) throws -> Entry {
         let resolved: String
-        if ThumbnailCatalog.names.contains(thumbnail) {
+        if ThumbnailCatalog.shared.names.contains(thumbnail) {
             resolved = thumbnail
         } else if kind == "SSH_KEY" {
-            resolved = ThumbnailCatalog.resolveName((fields["issuer"] ?? "").isEmpty ? (fields["label"] ?? "") : (fields["issuer"] ?? ""))
+            resolved = ThumbnailCatalog.shared.resolveName(issuer: (fields["issuer"] ?? "").isEmpty ? (fields["label"] ?? "") : (fields["issuer"] ?? ""))
         } else {
-            resolved = ThumbnailCatalog.resolveName(fields["issuer"] ?? "")
+            resolved = ThumbnailCatalog.shared.resolveName(issuer: fields["issuer"] ?? "")
         }
         return try entry(EntryDraftCodec().submit(existingDocument: existing.map { try SharedEntryDocumentAdapter().encode([$0]) },
             kind: kind, fields: fields, thumbnail: resolved,
-            existingDefaultThumbnail: existing.map { ThumbnailCatalog.resolveName($0.issuer) } ?? "",
-            validThumbnailOverride: ThumbnailCatalog.names.contains(thumbnail) ? thumbnail : nil,
-            preserveCustomThumbnail: existing.map { ThumbnailCatalog.names.contains($0.thumbnail) } ?? false, now: now))
+            existingDefaultThumbnail: existing.map { ThumbnailCatalog.shared.resolveName(issuer: $0.issuer) } ?? "",
+            validThumbnailOverride: ThumbnailCatalog.shared.names.contains(thumbnail) ? thumbnail : nil,
+            preserveCustomThumbnail: existing.map { ThumbnailCatalog.shared.names.contains($0.thumbnail) } ?? false, now: now))
     }
 
     static func create(kind: EntryKind, issuer: String, label: String, hiddenLabel: String = "", secret: String = "",
@@ -38,12 +38,12 @@ enum SharedEntryDraftAdapter {
                        thumbnailName: String? = nil, newEntry: Bool = false,
                        now: Int64 = EntryUsage.nowMillis()) throws -> Entry {
         let thumbnail: String
-        if let name = thumbnailName, !name.isEmpty, ThumbnailCatalog.names.contains(name) {
+        if let name = thumbnailName, !name.isEmpty, ThumbnailCatalog.shared.names.contains(name) {
             thumbnail = name
         } else if kind == .sshKey {
-            thumbnail = ThumbnailCatalog.resolveName(issuer.isEmpty ? label : issuer)
+            thumbnail = ThumbnailCatalog.shared.resolveName(issuer: issuer.isEmpty ? label : issuer)
         } else {
-            thumbnail = ThumbnailCatalog.resolveName(issuer)
+            thumbnail = ThumbnailCatalog.shared.resolveName(issuer: issuer)
         }
         let result = EntryDraftCodec().create(kind: kind.rawValue, fields: [
             "issuer": issuer, "label": label, "hiddenLabel": hiddenLabel, "secret": secret,
@@ -57,13 +57,13 @@ enum SharedEntryDraftAdapter {
     static func preservingMetadata(of existing: Entry, in replacement: Entry,
                                    overrideThumbnail: String? = nil) throws -> Entry {
         let documents = SharedEntryDocumentAdapter()
-        let validOverride = overrideThumbnail.flatMap { ThumbnailCatalog.names.contains($0) ? $0 : nil }
+        let validOverride = overrideThumbnail.flatMap { ThumbnailCatalog.shared.names.contains($0) ? $0 : nil }
         return try entry(EntryDraftCodec().preservingMetadata(
             existing: documents.encode([existing]), replacement: documents.encode([replacement]),
-            existingDefaultThumbnail: ThumbnailCatalog.resolveName(existing.issuer),
+            existingDefaultThumbnail: ThumbnailCatalog.shared.resolveName(issuer: existing.issuer),
             overrideThumbnail: validOverride,
             preserveCustomThumbnail: (overrideThumbnail == nil || overrideThumbnail?.isEmpty == true)
-                && ThumbnailCatalog.names.contains(existing.thumbnail)))
+                && ThumbnailCatalog.shared.names.contains(existing.thumbnail)))
     }
 
     private static func entry(_ result: EntryDraftResult) throws -> Entry {

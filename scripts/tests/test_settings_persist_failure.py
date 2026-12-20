@@ -30,7 +30,7 @@ ANDROID_RES = ROOT / "app/src/main/res/values/strings_settings.xml"
 SETTERS = (
     "setCardLayout", "setBackupAppendDateTime", "setHideIssuer", "setShowPreviousToken",
     "setShowIndividualTimeouts", "setTokenGroupSize",
-    "setSearchIncludes", "setInactivityLockSeconds",
+    "setInactivityLockSeconds",
 )
 
 SETTER_SIGNATURES = {
@@ -40,7 +40,6 @@ SETTER_SIGNATURES = {
     "setShowPreviousToken": r"public func setShowPreviousToken\(_ show: Bool\) -> Bool",
     "setShowIndividualTimeouts": r"public func setShowIndividualTimeouts\(_ show: Bool\) -> Bool",
     "setTokenGroupSize": r"public func setTokenGroupSize\(_ groupSize: Int\) -> Bool",
-    "setSearchIncludes": r"public func setSearchIncludes\(_ includes: Set<SearchInclude>\) -> Bool",
     "setInactivityLockSeconds": r"public func setInactivityLockSeconds\(_ seconds: Int\) -> Bool",
 }
 
@@ -69,6 +68,14 @@ class SettingsPersistFailureTest(unittest.TestCase):
             self.assertRegex(store, signature, f"VaultStore.{setter} does not return Bool")
         self.assertGreaterEqual(store.count("settings.consumePersistFailure()"), len(SETTER_SIGNATURES) * 2,
                                 "each setter consumes stale failures before writing and after")
+
+    def test_search_updates_only_after_a_successful_atomic_write(self):
+        store = STORE.read_text(encoding="utf-8")
+        search = store.split("public func persistSearchIncludes(", 1)[1].split("private static func", 1)[0]
+        self.assertIn("searchPreferenceBatch(selection: selection)", search)
+        self.assertLess(search.index("try persistPreferenceBatch(batch)"), search.index("searchIncludes ="))
+        host = HOST.read_text(encoding="utf-8")
+        self.assertIn("try store.persistSearchIncludes(selection: request.selection)", host)
 
     def test_the_hosts_announce_save_failure_from_the_catalogue(self):
         host = HOST.read_text(encoding="utf-8")

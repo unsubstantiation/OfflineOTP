@@ -47,6 +47,7 @@ CORE_SOURCES=(
     # The code clock: `Entry.EXPIRY_TIME` and `TokenCalculator`'s step constants read it.
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/OtpTiming.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ExportFileNames.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupExportNaming.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossTransport.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossBackupReader.kt"
@@ -212,7 +213,7 @@ CORE_SOURCES=(
     "$KOTLIN_CORE/Utilities/ScreenTimerController.kt"
     "$KOTLIN_CORE/Utilities/SecurityPorts.kt"
     "$KOTLIN_CORE/Utilities/SessionContracts.kt"
-    "$KOTLIN_CORE/Utilities/ThumbnailCatalog.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ThumbnailCatalog.kt"
     "$KOTLIN_CORE/Utilities/TokenCalculator.kt"
     "$KOTLIN_CORE/Utilities/TextCollation.kt"
     "$KOTLIN_CORE/Utilities/TokenFormat.kt"

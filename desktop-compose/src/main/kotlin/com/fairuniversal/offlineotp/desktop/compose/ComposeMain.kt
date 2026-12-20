@@ -115,7 +115,7 @@ import com.fairuniversal.offlineotp.ui.vault.ImportResultNotice
 import com.fairuniversal.offlineotp.ui.vault.HardwareEnrollmentPhase
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
-import com.fairuniversal.offlineotp.Utilities.ThumbnailCatalog
+import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordImport
 import com.fairuniversal.offlineotp.ui.vault.PasswordImportDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopUriImport
@@ -2191,8 +2191,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
 
             selectedThumbnail = actionRequest.selectedThumbnail, initialCounter = actionRequest.initialCounter,
             detailsText = actionRequest.detailsText.takeIf { revealed },
-            catalogNames = ThumbnailCatalog.NAMES, artwork = artwork,
-            unchangedLabel = VaultSentences.operations.resetTo(ThumbnailCatalog.DEFAULT_NAME),
+            catalogNames = ThumbnailCatalog.names, artwork = artwork,
+            unchangedLabel = VaultSentences.operations.resetTo(ThumbnailCatalog.defaultName),
             isCounterValid = DesktopEntryActions::isValidCounter,
 
             onArtwork = { chosen ->

@@ -46,7 +46,7 @@ class RestoredEntriesAreShownTest(unittest.TestCase):
         self.assertIn("private func adoptVisible(_ imported: [Entry]) -> [Entry]", store)
         # Restore, first-run restore and the migration import all pass through it.
         self.assertIn("restored = self.adoptVisible(try self.entryDocuments.decode(document))", store)
-        self.assertIn("portableRestorePlan(imported: adoptVisible(pending.entries)", store)
+        self.assertIn("SharedRestoreMergeAdapter.plan(imported: adoptVisible(pending.entries)", store)
         self.assertIn("let imported = adoptVisible(try entryDocuments.decode(document))", store)
         self.assertIn("entryDocuments.encode(adoptVisible($0))", store)
 

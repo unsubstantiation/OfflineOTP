@@ -93,8 +93,9 @@ class SearchFieldDefaultsTest(unittest.TestCase):
     def test_the_apple_host_falls_back_to_every_field(self):
         store = APPLE_STORE.read_text()
         self.assertIn("private static func storedSearchIncludes", store)
-        self.assertIn("return Set(SearchInclude.allCases)", store,
-                      "the Apple fallback must stay every field")
+        self.assertIn("VaultPreferenceSurfaces().storedSearchFields(raw: raw)", store)
+        rules = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt").read_text()
+        self.assertIn(".ifEmpty { SEARCH_FIELDS.toList() }", rules)
 
     def test_the_sandbox_sees_the_same_array_it_used_to_disagree_with(self):
         sandbox = SANDBOX.read_text()

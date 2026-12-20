@@ -2,7 +2,8 @@ import Foundation
 
 /// Portable input bounds owned by `:shared-domain`, mirrored here for the standalone Swift package.
 ///
-/// `OfflineOTPKit` does not link the Kotlin framework, so the Python parity guards compare these
+/// The app host uses `PortableInputLimits` from Kotlin directly. `OfflineOTPKit` does not link
+/// that framework, so the Python parity guards compare these
 /// values with `PortableInputLimits.kt` and the other shared policy sources. A client accepting what
 /// another rejects could write a vault the other cannot open, or silently drop data.
 public enum InputPolicy {

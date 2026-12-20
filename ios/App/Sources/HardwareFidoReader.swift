@@ -44,7 +44,7 @@ final class HardwareFidoReader {
     }
     func enroll(transport: HardwareTransport, pin: String, vaultKey: Data, completion: @escaping (Data?, String?) -> Void) {
         cancel()
-        guard pin.utf16.count <= InputPolicy.maxTextChars, [16, 24, 32].contains(vaultKey.count) else {
+        guard pin.utf16.count <= Int(PortableInputLimits.shared.maxTextChars), [16, 24, 32].contains(vaultKey.count) else {
             completion(nil, VaultSentences.shared.hardwareStrings().invalidPin); return
         }
         let material = HardwareEnrollmentKey(vaultKey)
@@ -78,7 +78,7 @@ final class HardwareFidoReader {
     }
     func unlock(transport: HardwareTransport, pin: String, envelope: Data, completion: @escaping (Data?, String?) -> Void) {
         cancel()
-        guard pin.utf16.count <= InputPolicy.maxTextChars, let request = HardwareUnlockEnvelope.request(envelope) else {
+        guard pin.utf16.count <= Int(PortableInputLimits.shared.maxTextChars), let request = HardwareUnlockEnvelope.request(envelope) else {
             completion(nil, VaultSentences.shared.hardwareStrings().unlockRecordInvalid); return
         }
         native.start(transport, operation: { connection in
