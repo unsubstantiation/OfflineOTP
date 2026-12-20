@@ -1391,6 +1391,17 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             pageNavigation.openAbout()
         }
     })
+    // The page argument is a plain presentation projection, not a composable lambda, so Compose
+    // state cannot be remembered inside it. Cache the lookup here but defer the enrollment-file
+    // read until a secondary page actually asks for it.
+    val quickUnlockEnrollment = remember(vault.generation) {
+        lazy {
+            runCatching {
+                com.fairuniversal.offlineotp.desktop.storage.DesktopHardwareUnlockStore(
+                    java.io.File(location.dataDirectory)).readEnvelope()?.let { it.fill(0); true } ?: false
+            }.getOrDefault(false)
+        }
+    }
     VaultWorkspaceContent(
         navigation = pageNavigation,
         about = { back -> SettingsSurface.AboutPage(
@@ -1451,12 +1462,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             // whose state cannot be answered (quick unlock never enrolled here) is absent by state,
             // not by a second row list.
             val route = page.route
-            val quickUnlockEnrolled = remember(vault.generation) {
-                runCatching {
-                    com.fairuniversal.offlineotp.desktop.storage.DesktopHardwareUnlockStore(
-                        java.io.File(location.dataDirectory)).readEnvelope()?.let { it.fill(0); true } ?: false
-                }.getOrDefault(false)
-            }
             val groups = when (page) {
                 VaultSecondaryPage.SETTINGS ->
                     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(
@@ -1467,7 +1472,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                             revealTimeoutSeconds = controller.savedTapToRevealTimeoutSeconds(),
                             cardLayout = controller.savedCardLayout().name,
                             searchFieldsLabel = controller.savedSearchIncludes().joinToString { it.name.lowercase(java.util.Locale.ROOT) },
-                            biometricEnabled = quickUnlockEnrolled,
+                            biometricEnabled = quickUnlockEnrollment.value,
                             entryCount = vault.size(),
                             entryFolderPath = location.dataDirectory
                         ),

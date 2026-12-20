@@ -51,6 +51,19 @@ class VaultWorkspaceTest(unittest.TestCase):
         self.assertNotIn('VaultPageBody.SETTINGS', desktop)
         self.assertNotIn('VaultPageBody.BACKUPS', desktop)
 
+    def test_desktop_page_projection_keeps_compose_state_outside_the_plain_callback(self):
+        desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
+        page = desktop.split('page = { page, onBack ->', 1)[1].split('\n        }\n    ) {', 1)[0]
+        self.assertNotIn('remember(', page,
+                         'the page argument is a plain presentation callback, not a composable lambda')
+        lookup = 'val quickUnlockEnrollment = remember(vault.generation) {'
+        self.assertIn(lookup, desktop)
+        self.assertLess(desktop.index(lookup), desktop.index('VaultWorkspaceContent('))
+        cached_lookup = desktop[desktop.index(lookup):desktop.index('VaultWorkspaceContent(')]
+        self.assertIn('lazy {', cached_lookup,
+                      'showing the vault root must not read the enrollment file eagerly')
+        self.assertIn('biometricEnabled = quickUnlockEnrollment.value', page)
+
     def test_route_and_payload_diagnostics_are_redacted_and_catalogue_based(self):
         common = (COMMON / 'VaultWorkspace.kt').read_text()
         for name in ('VaultSecondaryPresentation', 'VaultPageNavigation'):
