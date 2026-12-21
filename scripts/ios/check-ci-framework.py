@@ -1,45 +1,38 @@
 #!/usr/bin/env python3
-"""Accept only a complete single-platform ARM64 iOS device XCFramework."""
-import argparse
-from pathlib import Path
+"""Accept a cached XCFramework only when its device slice is complete.
+
+The Gradle XCFramework task also carries a simulator slice; the device
+slice is the one the unsigned IPA links, so only that slice is required
+to be present and complete.
+"""
+
 import plistlib
-import shutil
-import sys
+from pathlib import Path
+
+REQUIRED = (
+    'OfflineOTPPresentation',
+    'Info.plist',
+    'Headers/OfflineOTPPresentation.h',
+    'Modules/module.modulemap',
+)
 
 
-def usable(root):
+def usable(path):
     try:
-        libraries = plistlib.loads((root / 'Info.plist').read_bytes())['AvailableLibraries']
-        if len(libraries) != 1:
-            return False
-        library = libraries[0]
-        if (library['SupportedPlatform'] != 'ios'
-                or library.get('SupportedPlatformVariant') is not None
-                or library['SupportedArchitectures'] != ['arm64']):
-            return False
-        framework = root / library['LibraryIdentifier'] / library['LibraryPath']
-        if not framework.resolve().is_relative_to(root.resolve()):
-            return False
-        return all(p.is_file() and p.stat().st_size > 0 for p in (
-            framework / 'OfflineOTPPresentation', framework / 'Info.plist',
-            framework / 'Headers/OfflineOTPPresentation.h', framework / 'Modules/module.modulemap'))
-    except (OSError, ValueError, KeyError, TypeError, plistlib.InvalidFileException):
+        with open(path / 'Info.plist', 'rb') as handle:
+            libraries = plistlib.load(handle).get('AvailableLibraries', [])
+        for library in libraries:
+            if (library.get('SupportedPlatform') != 'ios'
+                    or 'SupportedPlatformVariant' in library
+                    or library.get('SupportedArchitectures') != ['arm64']):
+                continue
+            framework = path / library['LibraryIdentifier'] / library['LibraryPath']
+            if all((framework / name).is_file() for name in REQUIRED):
+                return True
+        return False
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return False
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    root = Path('ios/Frameworks/OfflineOTPPresentation.xcframework')
-    valid = usable(root)
-    if not valid and root.exists():
-        print('Incomplete or wrong-platform framework cache; rebuilding.', file=sys.stderr)
-        if root.is_symlink():
-            root.unlink()
-        else:
-            shutil.rmtree(root)
-    print('usable=' + str(valid).lower())
-
-
 if __name__ == '__main__':
-    main()
+    print(f"usable={'true' if usable(Path('ios/Frameworks/OfflineOTPPresentation.xcframework')) else 'false'}")

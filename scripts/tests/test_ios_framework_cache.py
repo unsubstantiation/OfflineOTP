@@ -80,11 +80,43 @@ class AppleFrameworkCacheTest(unittest.TestCase):
             (root / 'Info.plist').write_bytes(b'not a plist')
             self.assertFalse(check.usable(root))
 
-    def test_workflow_builds_only_the_release_device_framework(self):
+    def test_cache_accepts_a_device_slice_among_other_slices(self):
+        check = load('check-ci-framework')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / 'Presentation.xcframework'
+            device = root / 'ios-arm64' / 'OfflineOTPPresentation.framework'
+            simulator = root / 'ios-arm64-simulator' / 'OfflineOTPPresentation.framework'
+            for framework in (device, simulator):
+                for name in ('OfflineOTPPresentation', 'Info.plist',
+                             'Headers/OfflineOTPPresentation.h',
+                             'Modules/module.modulemap'):
+                    path = framework / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text('synthetic')
+            libraries = [
+                dict(LibraryIdentifier='ios-arm64',
+                     LibraryPath='OfflineOTPPresentation.framework',
+                     SupportedArchitectures=['arm64'], SupportedPlatform='ios'),
+                dict(LibraryIdentifier='ios-arm64-simulator',
+                     LibraryPath='OfflineOTPPresentation.framework',
+                     SupportedArchitectures=['arm64'], SupportedPlatform='ios',
+                     SupportedPlatformVariant='simulator'),
+            ]
+            (root / 'Info.plist').write_bytes(
+                plistlib.dumps({'AvailableLibraries': libraries}))
+            self.assertTrue(check.usable(root))
+            # A simulator-only XCFramework is not a usable device cache.
+            (root / 'Info.plist').write_bytes(
+                plistlib.dumps({'AvailableLibraries': libraries[1:]}))
+            self.assertFalse(check.usable(root))
+
+    def test_workflow_builds_the_release_xcframework_with_gradle(self):
         builder = (ROOT / 'scripts/ios/build-ci-framework.sh').read_text()
-        self.assertIn(':ui-foundation:linkReleaseFrameworkIosArm64', builder)
-        self.assertIn('iosArm64/releaseFramework', builder)
-        self.assertNotIn('assembleOfflineOTPPresentationReleaseXCFramework', builder)
+        self.assertIn(':ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework', builder)
+        self.assertIn('ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework', builder)
+        self.assertNotIn(':ui-foundation:linkReleaseFrameworkIosArm64', builder)
+        self.assertNotIn('iosArm64/releaseFramework', builder)
+        self.assertNotIn('xcodebuild -create-xcframework', builder)
         self.assertIn('--build-cache --info --profile', builder)
         self.assertIn("test \"$result\" = 'usable=true'", builder)
         workflow = (ROOT / '.github/workflows/ios.yml').read_text()
