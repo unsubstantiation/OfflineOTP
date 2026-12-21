@@ -60,9 +60,9 @@ class PreferencesExportDesktopTest {
     }
 
     @Test
-    fun aDesktopFileIsRefusedByAndroidAndViceVersa() {
+    fun desktopPreferencesRoundTripAndAreRefusedByAndroid() {
         val settings = newSettings()
-        settings.putString(PreferencesExport.UI_LABEL_DISPLAY, "MULTILINE")
+        settings.putInt(PreferencesExport.UI_INACTIVITY_LOCK_SECONDS, 120)
         settings.putString(PreferencesExport.UI_CARD_LAYOUT, "COMPACT")
         settings.putString(PreferencesExport.UI_LABEL_DISPLAY, "SCROLL")
         settings.putString(PreferencesExport.UI_HIDE_ISSUER, "true")
@@ -84,6 +84,7 @@ class PreferencesExportDesktopTest {
             val imported = PreferencesExport.import(
                 fullExport.bytes, DesktopPreferencesPort(roundTripTarget), PreferencesExport.PLATFORM_DESKTOP)
             assertEquals(14, imported.applied)
+            assertEquals(120, roundTripTarget.getInt(PreferencesExport.UI_INACTIVITY_LOCK_SECONDS, 0))
             assertEquals("COMPACT", roundTripTarget.getString(PreferencesExport.UI_CARD_LAYOUT, ""))
             assertEquals("SCROLL", roundTripTarget.getString(PreferencesExport.UI_LABEL_DISPLAY, ""))
             assertEquals(18, roundTripTarget.getInt(PreferencesExport.UI_LABEL_SIZE_SP, -1))

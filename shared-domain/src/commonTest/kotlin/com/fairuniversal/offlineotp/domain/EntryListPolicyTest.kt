@@ -28,6 +28,9 @@ class EntryListPolicyTest {
         val whitespace = selection(text = " \t\n")
         assertEquals(listOf(0, 1), policy.visibleIndices(rows, whitespace))
         assertTrue(policy.canReorder(whitespace))
+        val literal = selection(text = " alice ")
+        assertEquals(emptyList(), policy.visibleIndices(rows, literal))
+        assertEquals(false, policy.canReorder(literal))
     }
 
     @Test fun theStoredOrderIsTheDisplayedOrder() {

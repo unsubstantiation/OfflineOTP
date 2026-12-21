@@ -384,7 +384,8 @@ class IosPackageTest(unittest.TestCase):
         self.assertIn("-destination 'generic/platform=iOS'", workflow)
         self.assertIn("scripts/ios/generate-token-vectors.py", workflow)
         self.assertIn("bash scripts/ios/build-ci-framework.sh 2>&1", workflow)
-        self.assertNotIn("simctl", workflow)
+        import yaml
+        self.assertNotIn("simctl", str(yaml.safe_load(workflow)['jobs']['build']))
         for forbidden in ("secrets.", "codesign", "xcodebuild archive", "exportArchive",
                           "notarytool", "altool", "gh release", "contents: write"):
             self.assertNotIn(forbidden, workflow, f"ios.yml must not use {forbidden}")

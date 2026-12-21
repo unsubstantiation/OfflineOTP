@@ -2,11 +2,8 @@
 import XCTest
 @testable import OfflineOTPKit
 
-/// The list projection: tabs, search, the tag rule and the five orders.
-///
-/// These are the rules the phone and the desktop client share through `:jvm-adapters`, restated for Swift.
-/// The cases here are the ones `EntryListPresentationTest` and `EntryListTest`
-/// pin on the JVM side, so a change on either side has to change both.
+/// Test-only Swift oracle for category and search in stored order. The iOS app delegates the
+/// production projection to Kotlin; bridge tests compare it with this independent implementation.
 final class EntryListProjectionTests: XCTestCase {
     private func totp(_ issuer: String, _ label: String,
                       lastUsed: Int64 = 0, usedFrequency: Int64 = 0) throws -> Entry {
@@ -89,6 +86,24 @@ final class EntryListProjectionTests: XCTestCase {
         // A field that is not included cannot match, even when its text is there.
         XCTAssertEqual(labels(entries, EntryListQuery(text: "work", includes: [.label])), [])
         XCTAssertEqual(labels(entries, EntryListQuery(text: "beta", includes: [.issuer])), ["alice"])
+    }
+
+    func testWhitespaceOnlyQueriesDoNotFilterButNonblankQueriesKeepTheirSpaces() throws {
+        let entries = [try totp("Issuer", "alice"), try totp("Issuer", "bob"),
+                       try entry("NOTE", secret: "NZXXIZI=")]
+        for text in ["", " ", " \t\n"] {
+            let query = EntryListQuery(category: .otp, text: text)
+            XCTAssertTrue(query.canReorder)
+            XCTAssertEqual(labels(entries, query), ["alice", "bob"])
+            XCTAssertEqual(EntryListProjection.visibleIndices(entries, query: query),
+                           SharedEntryListAdapter.visibleIndices(entries, query: query))
+        }
+        // Whitespace in a nonblank search is literal; the projection must not trim it.
+        let literal = EntryListQuery(category: .otp, text: " alice ")
+        XCTAssertFalse(literal.canReorder)
+        XCTAssertEqual(labels(entries, literal), [])
+        XCTAssertEqual(EntryListProjection.visibleIndices(entries, query: literal),
+                       SharedEntryListAdapter.visibleIndices(entries, query: literal))
     }
 
     func testSearchIsCaseInsensitiveWithoutDependingOnTheDeviceLanguage() throws {

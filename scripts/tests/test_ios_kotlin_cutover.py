@@ -226,7 +226,8 @@ class IosKotlinCutoverTest(unittest.TestCase):
         self.assertIn("bash scripts/ios/build-ci-framework.sh 2>&1", workflow)
         self.assertIn("xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP", workflow)
         self.assertIn("CODE_SIGNING_ALLOWED=NO", workflow)
-        self.assertNotIn("simctl", workflow)
+        import yaml
+        self.assertNotIn("simctl", str(yaml.safe_load(workflow)['jobs']['build']))
 
     def test_swift_export_names_avoid_objc_copy_family_and_reserved_identifiers(self):
         vault = (APP / "ComposeVaultHost.swift").read_text()

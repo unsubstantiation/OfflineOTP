@@ -30,7 +30,7 @@ class AndroidSdkPackagesTest(unittest.TestCase):
         self.assertEqual({
             'android.yml': 4,  # debug, compose validation, backup validation, sign-release
             'debian.yml': 1,
-            'ios.yml': 1,
+            'ios.yml': 2,  # unsigned device build and optional simulator test job
             'macos.yml': 1,
             'windows.yml': 1,
         }, counts)

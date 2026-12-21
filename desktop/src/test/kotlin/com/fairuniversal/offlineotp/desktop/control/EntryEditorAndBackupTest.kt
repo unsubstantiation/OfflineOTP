@@ -849,7 +849,7 @@ class EntryEditorAndBackupTest {
     }
 
     @Test
-    fun theManualOrderIsPersistedAndRefusedOutsideTheUnsortedView() {
+    fun theManualOrderIsPersistedAndRefusedDuringSearch() {
         val (dir, controller, state) = harness()
         try {
             val editor = EntryEditor(controller, state)
@@ -869,10 +869,15 @@ class EntryEditorAndBackupTest {
             val reopened = controller.openVault(password) as VaultController.Session.Loaded
             assertEquals(listOf("bob", "charlie"), reopened.entries.map { it.getLabel() })
 
-            // A sorted view refuses the move and writes nothing.
+            // A filtered view refuses the move and writes nothing. Establish the filter explicitly;
+            // opening a second session does not change the active state's presentation.
+            state.ui().search("bob")
+            assertFalse(state.ui().rows().canDrag())
             assertFalse(editor.move(0, 1))
-            val stillSorted = controller.openVault(password) as VaultController.Session.Loaded
-            assertEquals(listOf("bob", "charlie"), stillSorted.entries.map { it.getLabel() })
+            val afterRejectedMove = controller.openVault(password) as VaultController.Session.Loaded
+            assertEquals(listOf("bob", "charlie"), afterRejectedMove.entries.map { it.getLabel() })
+            state.ui().search("")
+            assertTrue(state.ui().rows().canDrag())
         } finally { state.entries().forEach { it.destroy() }; dir.deleteRecursively() }
     }
 

@@ -14,6 +14,12 @@ class CredentialPresentationCodecTest {
     private val identity = """{"email":"alice@example.test","name":"Alice","host":"smtp.test","port":465,"encryption":0,"auth_type":1,"user":"alice","password":"outgoing","primary":true}"""
     private fun email(): String = EntryDraftCodec().email(account,
         "[$identity,${identity.replace("true", "false").replace("alice@example.test", "alias@example.test")} ,$identity]", "Default", 1).json!!
+    @Test fun browserNamesUseTheSharedDialectVocabulary() {
+        assertEquals("Chrome", codec.browserName("CHROME"))
+        assertEquals("Firefox", codec.browserName("FIREFOX"))
+        assertEquals("Safari", codec.browserName("SAFARI"))
+        assertEquals("", codec.browserName("UNKNOWN"))
+    }
     @Test fun passwordReadsAndBrowserAdmissionAreSharedAndLossless() {
         val document = password()
         val fields = codec.passwordFields(document)!!

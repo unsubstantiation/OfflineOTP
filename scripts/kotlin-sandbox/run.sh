@@ -713,7 +713,7 @@ CHECKS_STATUS=0
 
 # Phase 3 compiles and runs ui-contract's commonTest sources on the host JVM. Gradle also wires this
 # source set to Android and both iOS targets, but this sandbox does not compile or execute those native
-# targets; the iOS delivery workflow builds only the Release device framework. Classes are listed from
+# targets; the optional iOS test workflow remains separate from this lane. Classes are listed from
 # the directory, so a new test file needs no edit here. The assertions use the deliberate kotlin.test
 # subset in contract-tests/kotlin/test/SandboxTest.kt. The Gradle edge is `ui-contract -> shared-domain`,
 # so the whole domain source set is compiled here inline — the previous single-file classpath silently
@@ -731,6 +731,7 @@ DOMAIN_INPUT_LIMITS_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniv
 DOMAIN_SSH_COPY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/SshCopyPolicyTest.kt"
 DOMAIN_CLIPBOARD_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/ClipboardPolicyTest.kt"
 DOMAIN_USAGE_STAMP_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/UsageStampTest.kt"
+DOMAIN_ENTRY_LIST_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/EntryListPolicyTest.kt"
 CONTRACT_TEST_CLASSES=()
 while IFS= read -r file; do
     package="$(grep -m1 '^package ' "$file" | sed 's/^package //')"
@@ -738,7 +739,7 @@ while IFS= read -r file; do
 done < <({
     find "$CONTRACT_COMMON_TEST" -name '*.kt'
     find "$DOMAIN_TASK_TEST" -name '*.kt'
-    printf '%s\n' "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" "$DOMAIN_SSH_COPY_TEST" "$DOMAIN_CLIPBOARD_POLICY_TEST" "$DOMAIN_USAGE_STAMP_TEST"
+    printf '%s\n' "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" "$DOMAIN_SSH_COPY_TEST" "$DOMAIN_CLIPBOARD_POLICY_TEST" "$DOMAIN_USAGE_STAMP_TEST" "$DOMAIN_ENTRY_LIST_TEST"
 } | sort)
 
 mkdir -p "$OUT/contract"
@@ -747,7 +748,7 @@ mkdir -p "$OUT/contract"
     $(find "$ROOT/shared-domain/src/commonMain" -name '*.kt' | sort) \
     $(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort) \
     $(find "$DOMAIN_TASK_TEST" -name '*.kt' | sort) \
-    "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" "$DOMAIN_SSH_COPY_TEST" "$DOMAIN_CLIPBOARD_POLICY_TEST" "$DOMAIN_USAGE_STAMP_TEST" \
+    "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" "$DOMAIN_SSH_COPY_TEST" "$DOMAIN_CLIPBOARD_POLICY_TEST" "$DOMAIN_USAGE_STAMP_TEST" "$DOMAIN_ENTRY_LIST_TEST" \
     "$SANDBOX/contract-tests/kotlin/test/SandboxTest.kt" \
     "$SANDBOX/contract-tests/Runner.kt" -d "$OUT/contract"
 "$JAVA_BIN" -cp "$OUT/contract:$STDLIB" RunnerKt "${CONTRACT_TEST_CLASSES[@]}"

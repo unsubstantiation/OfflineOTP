@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.runtime.Composable
+import com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase
 
 /** One select/consent/progress/result presentation owner for plaintext export families.
  * Projections are typed values/effects, not host composable slots. Non-selection phases never
@@ -43,15 +44,12 @@ class PlaintextExportPresentation private constructor(
         private fun noticeFor(phase: com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase,
                               kind: PlaintextExportKind, onExport: () -> Unit, onDismiss: () -> Unit,
                               count: Int, position: Int, all: Boolean, strings: PlaintextExportNoticeStrings): PlaintextExportNotice? {
-            val noticePhase = when (phase) {
-                com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.SELECT -> return null
-                com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.CONFIRM -> PlaintextExportPhase.CONFIRM
-                com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.WRITING -> PlaintextExportPhase.WRITING
-                com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.SAVED -> PlaintextExportPhase.SAVED
-                com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.EXISTS -> PlaintextExportPhase.EXISTS
-                com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.FAILED -> PlaintextExportPhase.FAILED
+            when (phase) {
+                PlaintextExportPhase.SELECT -> return null
+                PlaintextExportPhase.CONFIRM, PlaintextExportPhase.WRITING, PlaintextExportPhase.SAVED,
+                PlaintextExportPhase.EXISTS, PlaintextExportPhase.FAILED -> Unit
             }
-            return PlaintextExportNotice(kind, noticePhase, onExport, onDismiss, count, position, all, strings)
+            return PlaintextExportNotice(kind, phase, onExport, onDismiss, count, position, all, strings)
         }
     }
 

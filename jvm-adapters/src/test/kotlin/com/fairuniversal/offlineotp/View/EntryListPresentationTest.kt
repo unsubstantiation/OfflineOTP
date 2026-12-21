@@ -74,14 +74,14 @@ class EntryListPresentationTest {
 
             presentation.refresh()
             assertEquals(listOf("alice-work", "alice-home"), labels(presentation))
-            // A rename does not reorder the projection: the rows keep the positions the vault holds.
+            // A rename can enter or leave the live search without reordering stored rows.
             third.setLabel("alice-new")
             presentation.refresh()
-            assertEquals(listOf("alice-work", "alice-home"), labels(presentation))
+            assertEquals(listOf("alice-work", "alice-home", "alice-new"), labels(presentation))
 
             second.setLabel("other")
             presentation.refresh()
-            assertEquals(listOf("alice-work"), labels(presentation))
+            assertEquals(listOf("alice-work", "alice-new"), labels(presentation))
 
             presentation.setSearch("", labelSearch)
             presentation.refresh()

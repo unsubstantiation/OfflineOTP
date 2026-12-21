@@ -927,7 +927,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         if entry.kind == .password, revealed,
            case .exportable(let dialect) = SharedPasswordEntryAdapter.support(entry) {
-            summary.exportPasswordCsvDialect = dialect.browserName
+            summary.exportPasswordCsvDialect = CredentialPresentationCodec().browserName(dialect: dialect.rawValue)
         }
         summary.archiveBytes = Int32(entry.passwordArchiveBytes?.count ?? 0)
         summary.archiveMode = entry.kind == .passwordArchive

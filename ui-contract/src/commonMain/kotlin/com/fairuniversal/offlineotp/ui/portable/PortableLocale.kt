@@ -86,7 +86,11 @@ object PortableLocale {
         val script = parts.getOrNull(1)?.takeIf { it.length == 4 }?.replaceFirstChar { it.uppercaseChar() }
         val rest = parts.drop(if (script != null) 2 else 1)
         var region = rest.firstOrNull()?.let { token ->
-            token.removePrefix("r").uppercase().takeIf { it.isNotEmpty() }
+            // Android resource qualifiers use rXX, but a two-letter region such as ru or rs
+            // is already a BCP-47 subtag and must not lose its first letter.
+            val regionToken = if (token.length == 3 && token[0] == 'r' &&
+                token.drop(1).all { it in 'a'..'z' || it in 'A'..'Z' }) token.drop(1) else token
+            regionToken.uppercase().takeIf { it.isNotEmpty() }
         }
         // Android reports Chinese as `zh-CN` / `zh-TW` (and `zh-Hans-CN` / `zh-Hant-TW` on some builds);
         // the stored and supported forms are the region pair, so a script-only tag folds onto them.

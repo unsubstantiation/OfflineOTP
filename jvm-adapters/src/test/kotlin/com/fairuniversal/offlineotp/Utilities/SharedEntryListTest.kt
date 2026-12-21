@@ -32,7 +32,8 @@ class SharedEntryListTest {
         val rows = listOf(row(label = "Ápple", used = Long.MIN_VALUE, frequency = Long.MAX_VALUE), row("NOTE", "ignored"),
             row(label = "apple", used = Long.MAX_VALUE, frequency = Long.MIN_VALUE), row(label = "banana", used = Long.MAX_VALUE))
         assertEquals(listOf(0, 2, 3), policy.visibleIndices(rows, query("OTP")))
-        assertEquals(listOf(2, 0, 3), policy.visibleIndices(rows, query("OTP", text = "")))
+        // Filtering must retain the original relative order, too.
+        assertEquals(listOf(0, 2), policy.visibleIndices(rows, query("OTP", text = "pple")))
     }
 
     @Test fun aMoveIsTheOnlyWayAStoredOrderChanges() {
@@ -52,11 +53,20 @@ class SharedEntryListTest {
     @Test fun theSearchIsCaseBlindAndLocaleIndependent() {
         // The shipping primitive, not a copy: `ignoreCase` is the same rule on both JVM clients, and
         // nothing here reads the device's language (which used to decide an order nobody kept).
-        val text = TextCollation.entryTextPolicy()
-        assertTrue(text.contains("Ápple", "ápple"))
-        assertTrue(text.contains("İstanbul", "istanbul"))
-        assertTrue(text.contains("Ａpple", "apple"))
-        assertFalse(text.contains("alice", "bob"))
+        val original = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr-TR"))
+            val text = TextCollation.entryTextPolicy()
+            assertTrue(text.contains("Ápple", "ápple"))
+            assertTrue(text.contains("İstanbul", "istanbul"))
+            assertTrue(text.contains("ISTANBUL", "istanbul"))
+            // Case-insensitive matching does not promise width or accent folding.
+            assertFalse(text.contains("Ａpple", "apple"))
+            assertFalse(text.contains("Ápple", "apple"))
+            assertFalse(text.contains("alice", "bob"))
+        } finally {
+            java.util.Locale.setDefault(original)
+        }
     }
 
     @Test fun categoriesAndDragEligibilityRemainCapabilityIndependent() {
