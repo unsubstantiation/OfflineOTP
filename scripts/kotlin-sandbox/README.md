@@ -27,10 +27,10 @@ With your own toolchain, set `JAVA_HOME`, `JAVA_BIN`, `KOTLINC` and, if necessar
 | Command | Coverage |
 | --- | --- |
 | `run.sh` | Explicit core/app source lists, Android substitutes and `Checks.kt` behavior checks |
-| `compile-jvm-adapters.sh` | Shared domain/core and core JVM tests without Android/Compose APIs |
+| `compile-jvm-adapters.sh` | Shared domain, portable UI contract, JVM adapters and their JVM tests without Android/Compose APIs |
 | `scripts/run-jvm-tests.sh` | App/core JVM tests using the sandbox dependencies |
 | `compile-desktop.sh` | JVM engine/model and desktop sources/tests, headless AWT and third-party stubs |
-| `compile-ui.sh` | Separate domain/contract/foundation/JVM adapter boundaries, presentation tests and platform host seams |
+| `compile-ui.sh` | Separate domain/contract/foundation/JVM adapter boundaries, foundation common tests and presentation tests on a stubbed JVM, plus platform host seams |
 | `compile-android-tests.sh` | Instrumentation source type-check only; no Android tests executed |
 | `run.sh` (phase 3) | `ui-contract`'s `commonTest` plus selected shared-domain policy regressions, run against a subset of `kotlin.test` in `contract-tests/` |
 | `run.sh` (phase 4) | The desktop's Java2D artwork rasteriser over every bundled mark, in `artwork-tests/` |

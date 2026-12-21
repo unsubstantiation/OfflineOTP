@@ -10,7 +10,7 @@ import OfflineOTPKit
 // audit: a second engine inside the shipped library is a second answer waiting for a caller, and one
 // appeared in the test that claimed to check it away.
 
-/// The list projection: category, live search and the five orders.
+/// The list projection: category and live search in stored order.
 ///
 /// A pure function over the vault's entries, returning **source indices** rather than copies. That
 /// keeps the vault's own order addressable (an edit or a delete needs it) and keeps the projection
@@ -21,7 +21,8 @@ public enum EntryListProjection {
     /// Source indices of the entries to show, in display order.
     public static func visibleIndices(_ entries: [Entry], query: EntryListQuery) -> [Int] {
         var candidates: [Int]
-        if !query.text.isEmpty {
+        // Blank searches do not filter or suspend reordering. Nonblank text stays literal.
+        if !query.canReorder {
             let text = query.text
             let includes = query.includes
             candidates = entries.indices.filter {

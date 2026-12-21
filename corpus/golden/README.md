@@ -49,10 +49,12 @@ tests must still be run on a device or emulator to verify that runtime.
 `desktop-privacy-export.json.aes` is a desktop-produced mixed OTP, note and SSH backup with
 both hidden and revealed entries. Android device restore sources cover this case; current platform verification is user-reported.
 
-The Swift package in `ios/` reads these files **in place** as well (`GoldenCorpus` locates this
-directory from its own source path), so their source coverage uses the same bytes the JVM suites pin. Those legacy tests
-are not executed by the current iOS workflow; fixture consumers alone do not establish
-a native pass. They never write here.
+Standalone Swift package tests locate these files in the source checkout. App-hosted XCTest instead
+uses the `golden` folder reference copied from this directory into the test bundle, since a simulator
+app cannot be assumed to read the host checkout. `SharedGoldenCorpusTests` checks those bundled
+bytes against the manifest when executed. The iOS workflow's optional test jobs are configured to
+run the Swift suites but have not yet been validated; fixture consumers and bundle configuration
+alone do not establish a native pass. Tests never write the source corpus.
 
 ## Hardware and session-backup contracts
 

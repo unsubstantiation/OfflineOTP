@@ -56,6 +56,8 @@ class SharedPasswordEntryTest(unittest.TestCase):
         self.assertIn('BrowserCsvPolicy().canonicalGroups(classifications: classifications)', store)
         self.assertNotIn('PasswordCsvExport.Dialect.allCases', store)
         self.assertIn('CredentialPresentationCodec().browserName(dialect: group.dialect.rawValue)', host)
+        self.assertIn('summary.exportPasswordCsvDialect = CredentialPresentationCodec().browserName(dialect: dialect.rawValue)', host)
+        self.assertNotIn('summary.exportPasswordCsvDialect = dialect.browserName', host)
 
     def test_replaced_swift_serializers_and_mutators_are_deleted(self):
         legacy = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordCsvExport.swift').read_text()

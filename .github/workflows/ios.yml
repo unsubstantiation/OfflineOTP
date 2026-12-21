@@ -11,6 +11,11 @@ on:
         options:
           - macos-latest
           - macos-26
+      run-tests:
+        description: 'Also run the experimental Swift and iOS simulator test job'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -312,3 +317,105 @@ jobs:
             ui-foundation/build/reports
           if-no-files-found: warn
           retention-days: 14
+
+  simulator-tests:
+    # Explicitly opt in: this independent validation job does not change the unsigned IPA build.
+    if: ${{ inputs['run-tests'] == true }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 220
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Root Gradle configuration requires the Android SDK even for Kotlin/Native tasks.
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          cmdline-tools-version: '15859902'
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: false
+
+      - name: Check test toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64 || { echo 'Apple Silicon is required for the simulator framework.' >&2; exit 1; }
+          xcodebuild -version
+          xcrun swift --version
+          xcrun --sdk iphonesimulator --show-sdk-version
+
+      - name: Install XcodeGen and prepare app icon
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          python3 scripts/ios/generate-app-icon.py
+          python3 scripts/ios/generate-app-icon.py --check
+
+      - name: Build device and simulator presentation framework
+        timeout-minutes: 90
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ios/build-compose-framework.sh
+
+      - name: Generate test project
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ios
+          xcodegen generate
+
+      - name: Select an available iPhone simulator
+        id: simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/ios-simulators.json"
+          device=$(python3 scripts/ios/select-simulator.py < "$RUNNER_TEMP/ios-simulators.json")
+          echo "id=$device" >> "$GITHUB_OUTPUT"
+          echo "Selected simulator $device"
+
+      - name: Run app and bridge XCTest suite
+        id: xctest
+        timeout-minutes: 70
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd ios
+          mkdir -p build
+          xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.id }}" \
+            -derivedDataPath build/DerivedData-Tests -resultBundlePath build/SimulatorTests.xcresult \
+            CODE_SIGNING_ALLOWED=NO test
+
+      - name: Upload simulator test results
+        if: ${{ always() && (steps.xctest.outcome == 'success' || steps.xctest.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OfflineOTP-iOS-simulator-tests
+          path: ios/build/SimulatorTests.xcresult
+          if-no-files-found: warn
+          retention-days: 14
+
+  swift-package-tests:
+    # Independent of simulator/framework setup, so each suite reports its own result.
+    if: ${{ inputs['run-tests'] == true }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run standalone Swift package tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcrun swift --version
+          cd ios
+          swift test

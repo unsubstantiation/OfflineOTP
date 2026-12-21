@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 
 /** Shared disclosures and write-result wording; hosts may supply a translated value. */
@@ -54,6 +55,7 @@ class PlaintextExportNoticeStrings(
     }
 ) {
     fun message(notice: PlaintextExportNotice): String = when (notice.phase) {
+        PlaintextExportPhase.SELECT -> error("Selection is not an export notice")
         PlaintextExportPhase.CONFIRM -> confirmation(notice.kind, notice.count, notice.selectedPosition, notice.allAccounts)
         PlaintextExportPhase.WRITING -> writing(notice.kind)
         PlaintextExportPhase.SAVED -> saved(notice.kind, notice.count)

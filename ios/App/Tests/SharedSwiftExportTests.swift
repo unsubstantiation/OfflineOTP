@@ -20,6 +20,17 @@ final class SharedSwiftExportTests: XCTestCase {
         XCTAssertEqual(names.fairEmailAccounts, "fairemail-accounts.json")
     }
 
+    func testBrowserExportNamesUseSharedDialectVocabulary() {
+        let codec = CredentialPresentationCodec()
+        let cases: [(PasswordCsvExport.Dialect, String)] = [
+            (.chrome, "Chrome"), (.firefox, "Firefox"), (.safari, "Safari")
+        ]
+        for (dialect, expected) in cases {
+            XCTAssertEqual(codec.browserName(dialect: dialect.rawValue), expected)
+        }
+        XCTAssertEqual(codec.browserName(dialect: "UNKNOWN"), "")
+    }
+
     func testNativeInputLimitsUseTheSharedDomainBounds() {
         let limits = PortableInputLimits.shared
         XCTAssertEqual(limits.maxEntries, 2_000)

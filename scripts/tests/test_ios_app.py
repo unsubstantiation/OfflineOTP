@@ -89,8 +89,8 @@ class IosAppTest(unittest.TestCase):
         """A test file no target compiles is a test nothing runs.
 
         `ios/Tests/OfflineOTPKitTests` holds legacy Swift-package tests that the app-test target
-        compiles by an explicit file list. The iOS workflow builds only the app, so keep
-        this list aligned with the legacy tests on disk.
+        compiles by an explicit file list. Keep that list aligned with the tests on disk; the
+        optional simulator workflow still needs a successful native run.
         """
         project = yaml.safe_load((IOS / "project.yml").read_text(encoding="utf-8"))
         listed = {source["path"] for source in project["targets"]["OfflineOTPAppTests"]["sources"]}
@@ -99,6 +99,8 @@ class IosAppTest(unittest.TestCase):
         self.assertEqual([], sorted(on_disk - listed), "a test file is in no target")
         self.assertEqual([], sorted(listed - on_disk - {
             "App/Tests",
+            "../corpus/golden",
+            "Tests/OfflineOTPKitTests/Fixtures",
             "../corpus/golden/portable-entry-metadata.json",
             "../corpus/golden/portable-entry-documents.json",
             "../corpus/golden/portable-vault-protocol.json",
@@ -106,6 +108,31 @@ class IosAppTest(unittest.TestCase):
         }), "the target names a file that is not there")
         for path in listed:
             self.assertTrue((IOS / path).exists(), path)
+
+    def test_app_tests_declare_the_modules_they_import(self):
+        project = yaml.safe_load((IOS / "project.yml").read_text(encoding="utf-8"))
+        dependencies = project["targets"]["OfflineOTPAppTests"]["dependencies"]
+        # Test sources import these modules directly; do not rely on the host app's link settings.
+        for dependency in (
+            {"target": "OfflineOTP"},
+            {"framework": "Frameworks/OfflineOTPPresentation.xcframework", "embed": False},
+            {"package": "OfflineOTPKit", "product": "OfflineOTPKit"},
+            {"package": "YubiKit", "product": "YubiKit"},
+        ):
+            self.assertIn(dependency, dependencies)
+
+    def test_app_hosted_golden_fixtures_are_folder_resources(self):
+        project = yaml.safe_load((IOS / "project.yml").read_text(encoding="utf-8"))
+        sources = project["targets"]["OfflineOTPAppTests"]["sources"]
+        for path in ("../corpus/golden", "Tests/OfflineOTPKitTests/Fixtures"):
+            self.assertIn({"path": path, "type": "folder", "buildPhase": "resources"}, sources)
+        corpus = (IOS / "Tests/OfflineOTPKitTests/GoldenCorpus.swift").read_text(encoding="utf-8")
+        self.assertIn('Bundle(for: GoldenCorpusBundleAnchor.self).resourceURL', corpus)
+        self.assertIn('try bundleDirectory("golden")', corpus)
+        self.assertIn('try bundleDirectory("Fixtures")', corpus)
+        test = (IOS / "App/Tests/SharedGoldenCorpusTests.swift").read_text(encoding="utf-8")
+        self.assertIn('GoldenCorpus.goldenText("MANIFEST.sha256")', test)
+        self.assertIn('SHA256.hash(data: bytes)', test)
 
     def test_hardware_oath_has_explicit_transports_and_guarded_calculation(self):
         project = yaml.safe_load((IOS / "project.yml").read_text(encoding="utf-8"))
@@ -670,15 +697,15 @@ class IosAppTest(unittest.TestCase):
                      "ComposeUnlockHost.swift", "QrCameraScanner.swift"):
             self.assertNotIn("FileManager", (SOURCES / name).read_text(encoding="utf-8"), name)
 
-    def test_the_app_tests_are_xctest_and_need_no_fixtures(self):
+    def test_the_app_tests_use_xctest_and_no_desktop_resource_paths(self):
         tests = list(APP_TESTS.glob("*.swift"))
         self.assertGreaterEqual(len(tests), 2)
         for path in tests:
             text = path.read_text(encoding="utf-8")
             self.assertIn("import XCTest", text, path.name)
             self.assertIn("@testable import OfflineOTP", text, path.name)
-            # App tests run on a simulator with no repository checkout inside the test bundle, so
-            # they must build their own vaults rather than reach for the golden corpus.
+            # App tests run on a simulator; corpus fixtures are bundled rather than read from
+            # desktop test resources or a repository checkout.
             self.assertNotIn("desktop/src/test/resources", text, path.name)
             self.assertIn("NSTemporaryDirectory()", (APP_TESTS / "VaultStoreTests.swift").read_text(
                 encoding="utf-8"))
@@ -695,7 +722,9 @@ class IosAppTest(unittest.TestCase):
         # The unsigned .ipa remains the product; native validation evidence is separate.
         self.assertIn("archive: false", WORKFLOW)
         self.assertIn("path: artifacts/offlineotp-ios-unsigned-${{ env.BUILD_VERSION }}.ipa", WORKFLOW)
-        self.assertEqual(2, WORKFLOW.count("actions/upload-artifact@"))
+        build_steps = yaml.safe_load(WORKFLOW)["jobs"]["build"]["steps"]
+        uploads = [step for step in build_steps if step.get("uses", "").startswith("actions/upload-artifact@")]
+        self.assertEqual(2, len(uploads))
         # Unsigned builds need no certificate; device signing and TestFlight stay manual.
         for forbidden in ("codesign", "xcodebuild archive", "exportArchive", "notarytool",
                           "secrets.", "contents: write", "gh release", "development-team",
@@ -1007,9 +1036,10 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("-destination 'generic/platform=iOS'", WORKFLOW)
         self.assertIn("test -d build/DerivedData/Build/Products/Release-iphoneos/OfflineOTP.app", WORKFLOW)
         self.assertIn('ARCHS=arm64', WORKFLOW)
-        self.assertNotIn('simctl', WORKFLOW)
-        self.assertNotIn('ENABLE_TESTABILITY=YES', WORKFLOW)
-        self.assertNotIn('swift test', WORKFLOW)
+        build_job = str(yaml.safe_load(WORKFLOW)['jobs']['build'])
+        self.assertNotIn('simctl', build_job)
+        self.assertNotIn('ENABLE_TESTABILITY=YES', build_job)
+        self.assertNotIn('swift test', build_job)
         self.assertNotIn('xcodebuild archive', WORKFLOW)
         self.assertNotIn('CODE_SIGNING_ALLOWED=YES', WORKFLOW)
         self.assertNotIn('gh release', WORKFLOW)

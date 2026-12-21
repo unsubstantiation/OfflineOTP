@@ -120,6 +120,25 @@ mapfile -d '' FOUNDATION_SOURCES < <(find "$ROOT/ui-foundation/src/commonMain/ko
 echo "phase 0: native-compatible presentation (no adapter classpath; JVM stubs only)"
 "$KOTLINC" -jvm-target 11 -nowarn -module-name ui-foundation -cp "$OUT/contract:$OUT/domain:$STDLIB" "${FOUNDATION_SOURCES[@]}" "${COMPOSE_STUB_SOURCES[@]}" -d "$OUT/foundation"
 
+# Exercise the real commonTest source set against the foundation output and the sandbox kotlin.test
+# subset. Friend access mirrors Gradle's commonTest visibility; this remains a JVM/stub check.
+mapfile -d '' FOUNDATION_TEST_SOURCES < <(find "$ROOT/ui-foundation/src/commonTest/kotlin" -name '*.kt' -print0 | sort -z)
+mapfile -d '' FOUNDATION_TEST_FILES < <(find "$ROOT/ui-foundation/src/commonTest/kotlin" -name '*Test.kt' -print0 | sort -z)
+[[ ${#FOUNDATION_TEST_FILES[@]} -gt 0 ]] || { echo "no foundation common tests found" >&2; exit 2; }
+FOUNDATION_TEST_CLASSES=()
+for file in "${FOUNDATION_TEST_FILES[@]}"; do
+    package="$(grep -m1 '^package ' "$file" | sed 's/^package //')"
+    [[ -n "$package" ]] || { echo "missing test package: $file" >&2; exit 2; }
+    FOUNDATION_TEST_CLASSES+=("$package.$(basename "$file" .kt)")
+done
+echo "phase 0a: foundation common tests (${#FOUNDATION_TEST_SOURCES[@]} files, JVM stubs)"
+"$KOTLINC" -jvm-target 11 -nowarn -Xallow-kotlin-package -Xfriend-paths="$OUT/foundation" \
+    -cp "$OUT/foundation:$OUT/contract:$OUT/domain:$STDLIB" \
+    "${FOUNDATION_TEST_SOURCES[@]}" "$SANDBOX/contract-tests/kotlin/test/SandboxTest.kt" \
+    "$SANDBOX/contract-tests/Runner.kt" -d "$OUT/foundation-tests"
+"$JAVA_BIN" -cp "$OUT/foundation-tests:$OUT/foundation:$OUT/contract:$OUT/domain:$STDLIB" \
+    RunnerKt "${FOUNDATION_TEST_CLASSES[@]}"
+
 echo "phase 0b: ios host seam (${#IOS_UI_SOURCES[@]} files, UIKit + Compose iOS stubs)"
 [[ ${#IOS_UI_SOURCES[@]} -gt 0 ]] || { echo "no sources under ui-foundation/src/iosMain/kotlin" >&2; exit 2; }
 [[ ${#COMPOSE_IOS_STUB_SOURCES[@]} -gt 0 ]] || { echo "no Compose iOS stubs under $COMPOSE_STUBS/ios" >&2; exit 2; }

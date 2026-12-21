@@ -9983,13 +9983,13 @@ fun main() {
 
     check("plaintext export notices never turn progress or results into another write") {
         for (kind in com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.values()) {
-            for (phase in com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.values()) {
+            for (phase in com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.entries.filter { it != com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.SELECT }) {
                 var writes = 0
                 var closes = 0
                 val notice = com.fairuniversal.offlineotp.ui.vault.PlaintextExportNotice(
                     kind, phase, { writes++ }, { closes++ }, count = 7, selectedPosition = 3)
                 notice.confirm()
-                val confirmation = phase == com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.CONFIRM
+                val confirmation = phase == com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.CONFIRM
                 expect(writes == (if (confirmation) 1 else 0) && closes == (if (confirmation) 0 else 1),
                     { "export acknowledgement requested a write: $kind/$phase" })
                 val words = notice.strings.message(notice)
@@ -9998,15 +9998,15 @@ fun main() {
                     expect(words.contains("Anyone with the file can read") && words.contains("not be overwritten"),
                         { "plaintext disclosure lost confidentiality/overwrite warning" })
                 }
-                if (phase == com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.FAILED)
+                if (phase == com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.FAILED)
                     expect(words.contains("partial plaintext file may remain"), { "partial-file warning disappeared" })
-                if (phase == com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.EXISTS)
+                if (phase == com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.EXISTS)
                     expect(words.contains("was not overwritten"), { "overwrite outcome was misreported" })
             }
         }
         val email = com.fairuniversal.offlineotp.ui.vault.PlaintextExportNotice(
             com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.EMAIL,
-            com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.CONFIRM, {}, {}, allAccounts = true)
+            com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.CONFIRM, {}, {}, allAccounts = true)
         expect(email.strings.message(email).contains("ALL email accounts"), { "all-account scope became selected scope" })
         val translated = com.fairuniversal.offlineotp.ui.vault.PlaintextExportNoticeStrings(
             confirmation = { _, count, position, _ -> "translated $count/$position" })
@@ -10716,9 +10716,9 @@ fun main() {
             com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.SELECT,
             com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.THUNDERBIRD, {}, {}, selection = ::selection)
         expect(projections == 0 && selecting.selectedForm() != null && projections == 1, { "export candidate projection was eager or lost" })
-        for (phase in com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.entries) {
+        for (phase in com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.entries.filter { it != com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.SELECT }) {
             val request = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(
-                com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.valueOf(phase.name),
+                phase,
                 com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.THUNDERBIRD, {}, {}, selection = ::selection)
             expect(request.notice?.phase == phase && request.selectedForm() == null && projections == 1,
                 { "export consent/progress/result reopened selection or rewrote native effects" })
@@ -10749,11 +10749,11 @@ fun main() {
             }
             expect(selection.toString() == "PlaintextExportSelection(redacted)", { "plaintext selection diagnostics exposed labels" })
             for (kind in com.fairuniversal.offlineotp.ui.vault.PlaintextExportKind.entries)
-                for (phase in com.fairuniversal.offlineotp.ui.vault.PlaintextExportPhase.entries) {
+                for (phase in com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.entries.filter { it != com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.SELECT }) {
                     val exportEffect: () -> Unit = { effects++; Unit }
                     val dismissEffect: () -> Unit = { effects++; Unit }
                     val request = com.fairuniversal.offlineotp.ui.vault.PlaintextExportPresentation(
-                        com.fairuniversal.offlineotp.ui.portable.PlaintextExportPhase.valueOf(phase.name), kind,
+                        phase, kind,
                         exportEffect, dismissEffect) { throw AssertionError("result read candidate projection") }
                     expect(request.notice?.kind == kind && request.notice?.phase == phase &&
                         request.notice?.onExport === exportEffect && request.notice?.onDismiss === dismissEffect &&

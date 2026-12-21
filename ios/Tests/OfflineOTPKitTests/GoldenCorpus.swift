@@ -7,9 +7,12 @@ import XCTest
 
 /// Access to the fixed-vector corpus that already pins the on-disk format for the JVM clients.
 ///
-/// The Swift tests read `corpus/golden/` **in place** instead of keeping copies,
-/// so a format change on either side breaks both suites at once and the two implementations cannot
-/// drift apart quietly.
+/// The Xcode test bundle contains a folder reference to `corpus/golden`; standalone SwiftPM tests
+/// use the source tree. Both paths originate from the same fixtures without checked-in copies.
+#if canImport(OfflineOTP)
+private final class GoldenCorpusBundleAnchor: NSObject {}
+#endif
+
 enum GoldenCorpus {
     /// The throwaway password every fixture uses. Test data only; it protects nothing.
     static let password = "golden-interop-password"
@@ -35,7 +38,8 @@ enum GoldenCorpus {
     static let argon2BackupSalt: [UInt8] = Array(0x40...0x4F)
     static let argon2BackupNonce: [UInt8] = Array(0x50...0x5B)
 
-    /// The repository root, found from this file's own path: `<root>/ios/Tests/OfflineOTPKitTests/`.
+    #if !canImport(OfflineOTP)
+    /// Standalone SwiftPM tests run outside the app sandbox and read the source checkout.
     static var repositoryRoot: URL {
         URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
@@ -47,9 +51,23 @@ enum GoldenCorpus {
     static var goldenDirectory: URL {
         repositoryRoot.appendingPathComponent("corpus/golden")
     }
+    #endif
+
+    #if canImport(OfflineOTP)
+    private static func bundleDirectory(_ name: String) throws -> URL {
+        guard let root = Bundle(for: GoldenCorpusBundleAnchor.self).resourceURL else {
+            throw GoldenCorpusError.missingFixture("test bundle resources/\(name)")
+        }
+        return root.appendingPathComponent(name, isDirectory: true)
+    }
+    #endif
 
     static func golden(_ name: String) throws -> Data {
+        #if canImport(OfflineOTP)
+        let url = try bundleDirectory("golden").appendingPathComponent(name)
+        #else
         let url = goldenDirectory.appendingPathComponent(name)
+        #endif
         guard FileManager.default.fileExists(atPath: url.path) else {
             throw GoldenCorpusError.missingFixture(url.path)
         }
@@ -64,10 +82,14 @@ enum GoldenCorpus {
     }
 
     static func fixture(_ name: String) throws -> Data {
+        #if canImport(OfflineOTP)
+        let url = try bundleDirectory("Fixtures").appendingPathComponent(name)
+        #else
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .appendingPathComponent("Fixtures")
             .appendingPathComponent(name)
+        #endif
         return try Data(contentsOf: url)
     }
 

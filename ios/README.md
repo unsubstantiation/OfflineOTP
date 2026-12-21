@@ -40,8 +40,10 @@ not publish Intel iOS simulator variants. No Rust framework or SwiftUI fallback 
 ## CI build
 
 The manually dispatched `iOS build` workflow builds a Release ARM64 device app,
-packages an unsigned IPA, checks its bundle and uploads it. It does not build a
-simulator app, run XCTest, sign, notarize or publish a release. Local
+packages an unsigned IPA, checks its bundle and uploads it. Its device build job does
+not run tests, sign, notarize or publish a release. The optional `run-tests` input also
+starts independent Swift package and iPhone simulator XCTest jobs; these new jobs are
+experimental and have not yet been validated on a macOS runner. Local
 `scripts/ios/build-compose-framework.sh` builds the device and simulator Release
 slices for development use.
 
@@ -74,9 +76,30 @@ shared Kotlin domain catalog. Theme/About content comes from `shared/` and no lo
 emits duplicate Swift palette or link dictionaries.
 
 `ios/Tests` retains legacy Swift package tests during engine replacement. `App/Tests`
-contains XCTest integration and bridge tests. The iOS build workflow compiles the
-application but does not execute either test suite. Camera, VoiceOver, biometric,
-hardware-key and physical-device behavior are not established by that build.
+contains XCTest integration and bridge tests. The Xcode app-test target bundles the
+canonical `corpus/golden` directory and the Swift test fixtures; it does not require a
+simulator app to read the host checkout. Its `SharedGoldenCorpusTests` checks the bundled
+files against the manifest. The Swift package's standalone tests use the source checkout.
+
+To attempt the app tests on an Apple Silicon Mac, first prepare the app icon and the
+full device-and-simulator framework and generate the project as in **Build locally**.
+Then choose an available iOS simulator from `xcrun simctl list devices available` and run:
+
+```sh
+cd ios
+xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP -configuration Debug \
+  -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_UDID" \
+  -derivedDataPath build/DerivedData-Tests CODE_SIGNING_ALLOWED=NO test
+```
+
+Set `IOS_SIMULATOR_UDID` to the chosen simulator's identifier first. The optional
+`run-tests` workflow input attempts this app test suite and standalone `swift test` in
+separate jobs, with an XCTest result bundle uploaded if produced. Neither the command
+nor the new jobs and fixture-bundle change have been validated on macOS; do not treat
+configuration or source guards as a passing test. The app test target declares the
+Kotlin XCFramework and Swift package modules its sources import directly; the generated
+project and their linkage also need that macOS validation. Camera, VoiceOver, biometric,
+hardware-key and physical-device behavior are not established by simulator tests.
 
 ## Architecture and safety
 

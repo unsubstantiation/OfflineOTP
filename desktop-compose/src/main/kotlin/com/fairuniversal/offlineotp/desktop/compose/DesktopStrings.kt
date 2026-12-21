@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.fairuniversal.offlineotp.ui.portable.ComposeLocales
+import com.fairuniversal.offlineotp.ui.portable.PortableLocale
 import com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings
+import com.fairuniversal.offlineotp.ui.portable.VaultWordingResolver
 import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
 import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockWording
 import com.fairuniversal.offlineotp.ui.vault.AppearanceStrings
@@ -48,8 +50,7 @@ internal object DesktopStrings {
     /** Record the settings choice: `system` clears the override; anything else is normalized to a
      * BCP-47 tag (the stored values are the phone's tags, `pt_BR`/`in`/`iw` included). */
     fun applyLanguageChoice(value: String) {
-        localeOverride = if (value == "system") null
-            else java.util.Locale.forLanguageTag(value.replace('_', '-')).toLanguageTag()
+        localeOverride = PortableLocale.normalize(value)?.takeUnless { it == PortableLocale.SYSTEM }
     }
 
     /** The translated face of [key], or null when the catalogue has none. */
@@ -61,10 +62,8 @@ internal object DesktopStrings {
     /** Resolve a complete vault wording value for the host's effective locale. */
     internal fun vaultFor(locale: String?): VaultStrings = SharedVaultStrings.of(locale)
 
-    /** What a vault operation says: the copy-success words from the shared catalogue, the rest untouched. */
-    val controller: VaultControllerStrings = VaultControllerStrings().copy(
-        copiedToClipboard = t("toast_copied_to_clipboard") ?: VaultControllerStrings().copiedToClipboard
-    )
+    /** Controller wording is resolved by the same portable catalogue as the other hosts. */
+    val controller: VaultControllerStrings get() = VaultWordingResolver.of(locale).controller
 
     /** The auto-lock dialog: the phone resolves `cancel`/`save` from the same keys. */
     val autoLock: AutoLockStrings get() = AutoLockStrings(
@@ -79,8 +78,8 @@ internal object DesktopStrings {
     val backup: BackupDialogStrings get() = BackupDialogWording.of(locale)
 
     /** The PIN/counter/delete dialogs: the buttons the shared dialogs reuse, in the OS language. */
-    val cancel: String = t("compose_cancel") ?: "Cancel"
-    val save: String = t("button_save") ?: "Save"
+    val cancel: String get() = t("compose_cancel") ?: "Cancel"
+    val save: String get() = t("button_save") ?: "Save"
 
     /**
      * The appearance switch's words. No build ships a translation for them yet — the Android appearance

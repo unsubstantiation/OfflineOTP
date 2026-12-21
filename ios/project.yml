@@ -97,7 +97,7 @@ targets:
         # placeholder — which is what every build before this shipped.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     scheme:
-      # Keep the app-test target available in the shared scheme; CI builds the device app without running XCTest.
+      # The device build does not run XCTest; the opt-in simulator job uses this shared scheme.
       testTargets:
         - OfflineOTPAppTests
       gatherCoverageData: false
@@ -121,6 +121,14 @@ targets:
       - path: Tests/OfflineOTPKitTests/HardwareUnlockEnvelopeTests.swift
       - path: Tests/OfflineOTPKitTests/GoldenCorpus.swift
       - path: Tests/OfflineOTPKitTests/InputPolicyTests.swift
+      # Folder references preserve the canonical bytes under the test bundle. App-hosted XCTest
+      # must not depend on simulator access to the host checkout via #filePath.
+      - path: ../corpus/golden
+        type: folder
+        buildPhase: resources
+      - path: Tests/OfflineOTPKitTests/Fixtures
+        type: folder
+        buildPhase: resources
       - path: ../corpus/golden/portable-entry-metadata.json
         buildPhase: resources
       - path: ../corpus/golden/portable-entry-documents.json
@@ -131,6 +139,12 @@ targets:
         buildPhase: resources
     dependencies:
       - target: OfflineOTP
+      # Test sources import these directly; the host app's dependencies are not the test target's
+      # link or module-search settings. The Kotlin XCFramework is static and must not be embedded.
+      - framework: Frameworks/OfflineOTPPresentation.xcframework
+        embed: false
+      - package: OfflineOTPKit
+        product: OfflineOTPKit
       - package: YubiKit
         product: YubiKit
     settings:

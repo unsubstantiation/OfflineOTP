@@ -129,6 +129,14 @@ class KotlinSandboxHarnessTest(unittest.TestCase):
         self.assertEqual(sorted(files - listed), [], "an app source is not compiled by run.sh")
         self.assertEqual(sorted(listed - files), [], "run.sh lists an app source that is not there")
 
+    def test_adapter_gate_includes_its_portable_contract_dependency(self):
+        """The adapter gate must compile the real KMP contract, not missing or stubbed types."""
+        script = (SANDBOX / "compile-jvm-adapters.sh").read_text(encoding="utf-8")
+        build = (ROOT / "jvm-adapters/build.gradle").read_text(encoding="utf-8")
+        self.assertIn("api project(':ui-contract')", build)
+        self.assertIn('"$ROOT/ui-contract/src/commonMain/kotlin"', script)
+        self.assertTrue(list((ROOT / "ui-contract/src/commonMain/kotlin").rglob("*.kt")))
+
     def test_jvm_test_runner_includes_core_test_resources(self):
         """Fixture-backed JVM tests need the same resource classpath Gradle supplies."""
         script = (ROOT / "scripts/run-jvm-tests.sh").read_text(encoding="utf-8")

@@ -45,7 +45,9 @@ if [[ -z "$STDLIB" ]]; then
 fi
 [[ -f "$STDLIB" ]] || { echo "kotlin-stdlib.jar not found; set KOTLIN_STDLIB" >&2; exit 2; }
 
-mapfile -d '' JVM_ADAPTERS_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$JVM_ADAPTERS_MAIN" "$JVM_ADAPTERS_TEST" "$JVM_ADAPTERS_TEST_FIXTURES" -name '*.kt' -print0 | sort -z)
+# :jvm-adapters depends on :ui-contract as well as :shared-domain. Compile the complete portable
+# contract here, just as the desktop gate does; do not substitute presentation or Compose stubs.
+mapfile -d '' JVM_ADAPTERS_SOURCES < <(find "$ROOT/shared-domain/src/commonMain/kotlin" "$ROOT/ui-contract/src/commonMain/kotlin" "$JVM_ADAPTERS_MAIN" "$JVM_ADAPTERS_TEST" "$JVM_ADAPTERS_TEST_FIXTURES" -name '*.kt' -print0 | sort -z)
 [[ ${#JVM_ADAPTERS_SOURCES[@]} -gt 0 ]] || { echo "no core sources found under $JVM_ADAPTERS_MAIN" >&2; exit 2; }
 
 # Deliberately NO stubs/android and NO stubs/androidx: this is the Android-free guarantee. Only the
