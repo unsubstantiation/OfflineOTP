@@ -259,8 +259,7 @@ class PortablePresentationTest {
             "secret-query",
             listOf(card(revealed = false)),
             "",
-            false,
-            "1 / 2 entries"
+            false
         )
         assertFalse(tenArg.toString().contains("secret-query"))
     }
@@ -303,8 +302,7 @@ class PortablePresentationTest {
             "",
             listOf(legacy21),
             "",
-            false,
-            "1 entries",
+            false
         )
         assertEquals(PortableLabelDisplay.TRUNCATE, elevenArg.labelDisplay)
         assertTrue(elevenArg.showThumbnails)
@@ -333,7 +331,6 @@ class PortablePresentationTest {
             listOf(legacy25),
             "",
             false,
-            "1 entries",
             "SCROLL",
             false
         )
@@ -481,7 +478,6 @@ class PortablePresentationTest {
             listOf(card(revealed = false)),
             "",
             false,
-            "1 entries",
             "TRUNCATE",
             true,
             0,

@@ -98,7 +98,7 @@ class SharedVaultPageTest(unittest.TestCase):
 
     def test_both_screens_keep_their_own_content(self):
         """Convergence is the frame, not the features: the iOS fallback actions and the tag-rule
-        action stay, and the JVM page keeps its host count label and tools bar."""
+        action stay, and the JVM page keeps its host tools bar."""
         portable = PORTABLE.read_text(encoding="utf-8")
         # No `onTool("sort")`: the order menu is gone on every host, and the rows move instead.
         for action in ('onTool("add")', 'onTool("backups")', 'onTool("settings")'):
@@ -110,7 +110,6 @@ class SharedVaultPageTest(unittest.TestCase):
 
         jvm = JVM_SCREEN.read_text(encoding="utf-8")
         self.assertIn("toolGroups = vaultToolGroups(actions, strings)", jvm)
-        self.assertIn("countLabel(state, strings)", jvm)
         self.assertIn("cardContent = { vaultCardContent(it, strings, appearance, actions) }", jvm)
 
 

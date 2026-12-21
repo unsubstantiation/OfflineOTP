@@ -1530,7 +1530,6 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('switch plan.effectWord {', ios_host)
         self.assertIn("revealedContent: revealedContent", ios_host)
         self.assertIn("detailLabel: detailLabel", ios_host)
-        self.assertIn("countLabel: countLabel", ios_host)
 
     def test_end_to_end_email_details_archive_export_and_desktop_edit_reveal_parity(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
