@@ -17,7 +17,7 @@ fun <T> SharedVaultScreenContent(
     canMove: (T, Int) -> Boolean, onMove: (T, Int) -> Unit,
     cardContent: (T) -> com.fairuniversal.offlineotp.ui.portable.VaultCardContent,
     onCardCommand: (T, String) -> Unit,
-    title: String, countLabel: String, lock: VaultScreenAction,
+    title: String, lock: VaultScreenAction,
     fallbackActions: List<VaultScreenAction> = emptyList(),
     showControls: Boolean = true, hasEntries: Boolean,
     globalProgress: Float, globalExpiring: Boolean, hideGlobalTimeout: Boolean,
@@ -40,7 +40,7 @@ fun <T> SharedVaultScreenContent(
         ),
         modifier = modifier, toast = toast, onDismissToast = onDismissToast,
         topBar = {
-            SharedVaultTopBar(title = title, countLabel = countLabel, trailingActions = {
+            SharedVaultTopBar(title = title, trailingActions = {
                 if (toolGroups.isEmpty()) fallbackActions.forEach { action ->
                     ForestTextAction(action.label, onClick = action.invoke, contentDescription = action.description)
                 }

@@ -46,7 +46,7 @@ fun VaultView(
         onMove = { card, direction -> if (direction < 0) actions.onMoveUp?.invoke(card) else actions.onMoveDown?.invoke(card) },
         cardContent = { vaultCardContent(it, strings, appearance, actions) },
         onCardCommand = { card, command -> dispatchVaultCardCommand(card, command, actions) },
-        title = strings.appTitle, countLabel = countLabel(state, strings),
+        title = strings.appTitle,
         lock = VaultScreenAction(strings.lockAction, invoke = actions.onLock),
         showControls = appearance.showControls, hasEntries = state.totalEntries > 0,
         globalProgress = state.globalProgress, globalExpiring = state.globalExpiring,
@@ -70,10 +70,6 @@ fun VaultView(
         codeStrings = vaultCodeAreaStrings(strings)
     )
 }
-
-/** `12 entries` / `3 of 12` in the app bar — the rule is `VaultStrings.countLabel`, not a local one. */
-private fun countLabel(state: VaultUiState, strings: VaultStrings): String =
-    strings.countLabel(state.cards.size, state.totalEntries)
 
 /**
  * The vault screen plus the shared entry editors, as one owned session.

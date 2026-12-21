@@ -108,7 +108,6 @@ object SharedVaultStrings {
         noMatchesDescription = t(locale, "compose_no_matches_description") ?: "No entry matches the current search.",
         emptyTabTitle = t(locale, "compose_empty_tab_title") ?: "Nothing in this tab",
         emptyTabDescription = t(locale, "compose_empty_tab_description") ?: "Entries of this kind appear here.",
-        entriesSuffix = t(locale, "compose_entries_suffix") ?: "entries",
         categoryOtp = t(locale, "tab_otp") ?: "OTP",
         categoryNotes = t(locale, "tab_notes") ?: "Notes",
         categoryKeys = t(locale, "tab_ssh_keys") ?: "Keys",

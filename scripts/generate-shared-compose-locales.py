@@ -65,7 +65,7 @@ EXTRA_KEYS = (
     "compose_unlock_title", "compose_password_label", "auth_button_unlock", "compose_unlocking",
     "compose_empty_title", "compose_empty_description", "compose_no_matches_title",
     "compose_no_matches_description", "compose_empty_tab_title", "compose_empty_tab_description",
-    "compose_tag_chip_untagged", "compose_entries_suffix",
+    "compose_tag_chip_untagged",
     "tab_otp", "tab_notes", "tab_ssh_keys", "tab_passwords", "tab_email",
     "label_issuer", "label_label",
     "format_custom_period", "settings_title_lang", "settings_title_appearance",

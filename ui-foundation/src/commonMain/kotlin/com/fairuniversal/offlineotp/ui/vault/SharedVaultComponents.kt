@@ -52,7 +52,6 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
 @Composable
 fun SharedVaultTopBar(
     title: String,
-    countLabel: String = "",
     horizontalPaddingDp: Int = 16,
     verticalPaddingDp: Int = 12,
     trailingActions: (@Composable RowScope.() -> Unit)? = null
@@ -66,9 +65,6 @@ fun SharedVaultTopBar(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
-            if (countLabel.isNotEmpty()) {
-                Text(text = countLabel, style = ForestType.label, color = ForestPalette.accent)
-            }
         }
         trailingActions?.invoke(this)
     }

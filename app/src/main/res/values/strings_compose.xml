@@ -45,8 +45,6 @@
     <string name="compose_empty_title">No entries yet</string>
     <!-- enrollHardwareUnlock -->
     <string name="compose_enroll_hardware_unlock">Enroll hardware unlock</string>
-    <!-- entriesSuffix -->
-    <string name="compose_entries_suffix">entries</string>
     <!-- expiringLabel -->
     <string name="compose_expiring_label">Expiring</string>
     <!-- exportArchives -->

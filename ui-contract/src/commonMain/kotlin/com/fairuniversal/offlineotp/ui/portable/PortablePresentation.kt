@@ -117,7 +117,6 @@ data class PortableVaultState(
     val cards: List<PortableCard>,
     val toast: String,
     val hiddenTitleEnabled: Boolean = PortableCardDisplayDefaults.hideIssuer,
-    val countLabel: String = "",
     val labelDisplayName: String = PortableCardDisplayDefaults.labelDisplay.name,
     val showThumbnails: Boolean = PortableCardDisplayDefaults.showThumbnails,
     val labelSizeSp: Int = PortableCardDisplayDefaults.labelSizeSp,

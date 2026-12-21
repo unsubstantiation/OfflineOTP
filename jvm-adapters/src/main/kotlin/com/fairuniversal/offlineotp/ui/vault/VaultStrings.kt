@@ -4,7 +4,6 @@ import com.fairuniversal.offlineotp.ui.portable.VaultToolHeadings
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.ui.portable.PortableCardText
 import com.fairuniversal.offlineotp.ui.portable.PortableVaultWording
-import com.fairuniversal.offlineotp.ui.portable.VaultCountLabel
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
 /**
@@ -99,8 +98,6 @@ data class VaultStrings(
     val noMatchesDescription: String = "No entry matches the current search.",
     val emptyTabTitle: String = "Nothing in this tab",
     val emptyTabDescription: String = "Entries of this kind appear here.",
-    /** Noun after the entry count in the app bar. */
-    val entriesSuffix: String = "entries",
     // Tab labels travel with the rest: the Android resources own the wording (`tab_*`), and a
     // host that maps them translates the strip too.
     val categoryOtp: String = "OTP",
@@ -146,14 +143,3 @@ data class VaultStrings(
         val English: VaultStrings = VaultStrings()
     }
 }
-
-/**
- * `12 entries` / `3 of 12` in the vault's top bar, with this build's noun.
- *
- * The sentence itself is `VaultCountLabel.of` in `ui-contract`, because the iPhone builds the same
- * label and this module is not in its framework: the Swift host called the contract rule directly
- * instead of keeping a second copy of the three branches. The noun stays here — it is
- * [entriesSuffix], a translated word, not part of the rule.
- */
-fun VaultStrings.countLabel(shown: Int, total: Int): String =
-    VaultCountLabel.of(shown, total, entriesSuffix)

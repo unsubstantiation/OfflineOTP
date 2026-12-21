@@ -318,11 +318,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 canEdit: entry.kind != .password && entry.kind != .passwordArchive || SharedPasswordEntryAdapter.supportsCommonEdit(entry))
         }
         let totalEntries = store.entries.count
-        // The sentence is the contract's (`VaultCountLabel`), the noun is this build's — the same
-        // two things Android and the desktop hand to `VaultStrings.countLabel`. This host used to
-        // build the three branches itself with the English word hardcoded.
-        let countLabel = VaultCountLabel.shared.of(
-            shown: Int32(cards.count), total: Int32(totalEntries), entries: "entries")
         let nowMillis = Int64((now.timeIntervalSince1970 * 1000.0).rounded())
         let rollover = VaultRolloverProjection.shared.project(nowMillis: nowMillis,
             hasEntries: totalEntries > 0, warningMillis: OtpTiming.shared.warningMillis())
@@ -335,7 +330,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             cards: cards,
             toast: automaticBackup.failed ? automaticBackup.message : toast,
             hiddenTitleEnabled: store.hideIssuer,
-            countLabel: countLabel,
             labelDisplayName: store.labelDisplay,
             showThumbnails: store.showThumbnails,
             labelSizeSp: Int32(store.labelSizeSp),

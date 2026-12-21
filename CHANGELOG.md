@@ -6,6 +6,22 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **UI: the entry-count line under the vault name is gone.** The app bar's second line — `12
+  entries` when a filter hid nothing, `3 of 12` when it did — was unnecessary, so it was removed
+  on every host at once rather than left computed and undrawn: `SharedVaultTopBar` no longer takes
+  a `countLabel`, and the whole rule went with it — `VaultCountLabel.of` and its test in
+  `ui-contract`, `PortableVaultState.countLabel`, `VaultStrings.countLabel` with the
+  `entriesSuffix` noun and the `compose_entries_suffix` resource it read, the Swift host's
+  `VaultCountLabel.shared.of(…)`, and the generator's key for it. The guard suite holds the
+  removal the way it held the feature: `scripts/tests/test_vault_count_label.py` now fails if any
+  host brings the line back, the label's assertions in `test_shared_vault_page.py`,
+  `test_compose_ui_module.py` and the prose census were dropped with it, and the census's
+  justification table lost the row it could no longer name. Verified here: the Python suite
+  (**2276 tests, OK, skipped=4**), sandbox `compile-jvm-adapters.sh` (843/843 presentation
+  tests), `compile-ui.sh` (411/411 presentation tests; phases 5–7 green) and `run.sh` (463
+  contract tests, all artwork checks). Not run: Gradle, Xcode — Android packaging and the iOS
+  build ride CI.
+
 - **Build: `:ui` is gone; every Compose widget the hosts need lives in `:ui-foundation`.** The
   plan's `:ui` split (C3) and its retirement (C4) landed together, as one pass. Instead of peeling
   pure projections out of the Compose widgets, `ui-foundation` grew a `jvmHost` intermediate source

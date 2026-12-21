@@ -43,7 +43,7 @@ fun PortableVaultScreen(
         onMove = { card, direction -> onCard(card.index, if (direction < 0) PortableCardCommands.MOVE_UP else PortableCardCommands.MOVE_DOWN) },
         cardContent = { portableCardContent(it, state, cardLayout, cardStrings) },
         onCardCommand = { card, command -> onCard(card.index, command) },
-        title = strings.appName, countLabel = state.countLabel,
+        title = strings.appName,
         lock = VaultScreenAction(strings.lock, strings.lockDescription) { onTool("lock") },
         fallbackActions = listOf(
             VaultScreenAction(strings.add, strings.addEntryDescription) { onTool("add") },
