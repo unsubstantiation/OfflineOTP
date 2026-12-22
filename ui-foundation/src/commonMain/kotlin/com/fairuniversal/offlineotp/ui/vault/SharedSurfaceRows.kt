@@ -172,7 +172,7 @@ fun SharedSurfacePage(
     /** A control this page owns between the prose and the rows, such as the hardware PIN field. */
     fields: (@Composable () -> Unit)? = null
 ) {
-    SharedPageNavigation(onBack = onBack, strings = navigation) {
+    SharedPageNavigation(onBack = onBack, enabled = !busy, strings = navigation) {
         Column(
             modifier = Modifier.fillMaxSize().background(ForestPalette.backgroundDeep)
                 .verticalScroll(rememberScrollState()).padding(PAGE_INSET_DP.dp),

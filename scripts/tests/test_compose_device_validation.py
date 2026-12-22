@@ -39,6 +39,24 @@ class ComposeDeviceValidationTest(unittest.TestCase):
             Path(directory, "broken.xml").write_text("<incomplete")
             self.assertTrue(results.check(Path(directory)))
 
+    def test_failing_cases_are_published_as_annotations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            classname, method = sorted(results.EXPECTED)[0]
+            root = ET.Element("testsuite")
+            case = ET.SubElement(root, "testcase", classname=classname, name=method)
+            ET.SubElement(case, "failure").text = (
+                "java.lang.AssertionError: 100% expected\n\tat org.junit.Assert.fail(Assert.java:89)\n"
+                "\tat com.fairuniversal.offlineotp.ComposeVaultDeviceTest.open(ComposeVaultDeviceTest.kt:7)\n")
+            ET.ElementTree(root).write(Path(directory) / "TEST-device.xml")
+            lines = results.annotations(Path(directory))
+            self.assertEqual(1, len(lines))
+            self.assertIn(f"::error title={classname.removeprefix(results.PACKAGE)}.{method}::", lines[0])
+            self.assertIn("100%25 expected", lines[0])
+            self.assertIn("ComposeVaultDeviceTest.kt:7", lines[0])
+            self.assertNotIn("Assert.java", lines[0])
+        with tempfile.TemporaryDirectory() as empty:
+            self.assertIn("No instrumentation XML reports", results.annotations(Path(empty))[0])
+
     def test_expected_cases_match_real_test_methods(self):
         for classname, method in results.EXPECTED:
             source = ROOT / "app/src/androidTest/kotlin" / (classname.replace(".", "/") + ".kt")

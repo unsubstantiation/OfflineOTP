@@ -129,7 +129,9 @@ class GoogleMigrationDeviceTest {
             val dialogField = MainActivity::class.java.getDeclaredField("activeMigrationDialog").apply { isAccessible = true }
             val collectorField = MainActivity::class.java.getDeclaredField("migrationCollector").apply { isAccessible = true }
             instrumentation.runOnMainSync {
-                main.addQRCode(PART_ONE)
+                // Both fixture accounts are issued by "Example": saving the second one takes the
+                // "additional accounts" choice, which the batch keeps from its first part.
+                main.addQRCode(PART_ONE, allowAdditional = true)
                 val progress = dialogField.get(main) as ComposeDialogHost
                 assertNotNull(progress.parent)
                 main.addQRCode(PART_TWO)

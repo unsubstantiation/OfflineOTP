@@ -17,7 +17,7 @@ platform allows it:
 
 from pathlib import Path
 import unittest
-from host_sources import read_main_activity
+from host_sources import ios_settings_rows, read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
@@ -79,7 +79,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertIn("fun changePassword(", desktop_ctrl)
         self.assertIn("public func changePassword(", ios_vault)
         self.assertIn("public func changePassword(", ios_store)
-        self.assertIn('PortableRow("passwordChange", text.changePassword)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('passwordChange', ios_settings_rows())
 
         # Manual lock & auto-lock on inactivity
         self.assertIn("UI_INACTIVITY_LOCK_SECONDS", desktop_ctrl)

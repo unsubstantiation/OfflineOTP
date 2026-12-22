@@ -163,6 +163,17 @@ jobs:
       - name: Require all selected device assertions to have run
         run: python3 scripts/check_compose_device_results.py app/build/outputs/androidTest-results/connected
 
+      # The reports are artifacts; annotations are what a reader of the Checks tab can see.
+      - name: Report the failing device tests
+        if: failure()
+        shell: bash
+        run: python3 scripts/check_compose_device_results.py app/build/outputs/androidTest-results/connected --annotate
+
+      - name: Report the device run's cause
+        if: failure()
+        shell: bash
+        run: bash scripts/report-build-annotations.sh reports/compose-validation/device.log cause || true
+
       - name: Upload validation logs and test reports (not APKs)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

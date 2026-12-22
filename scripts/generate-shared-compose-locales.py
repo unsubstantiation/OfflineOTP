@@ -44,6 +44,7 @@ EXTRA_KEYS = (
     "compose_backup_tools", "compose_settings_tools", "compose_close_tools",
     "button_add", "email_add_title", "compose_add_password_entry",
     "settings_title_card_layout", "menu_main_search_fields", "settings_title_hide_issuer",
+    "settings_title_search_includes",
     "menu_main_auto_lock", "compose_automatic_backup", "compose_backup_timestamp",
     "menu_main_settings", "backup_activity_title", "compose_about_app", "compose_email_details",
     "compose_import_preferences", "compose_enroll_hardware_unlock", "compose_remove_hardware_unlock",
@@ -81,6 +82,15 @@ EXTRA_KEYS = (
     "settings_lang_sys_default",
     # the settings page's about-section heading
     "about_tab_about",
+    # the settings rows and dialog words the shared pages and the desktop's settings flows look up
+    # by key; the phone resolves the same resources
+    "settings_title_auth", "settings_title_encryption", "settings_title_tap_to_reveal_timeout",
+    "settings_title_theme_mode", "settings_title_theme_black_auto", "settings_title_theme",
+    "settings_title_tap_single", "settings_title_tap_double", "settings_title_backup_broadcasts",
+    "settings_title_backup_location", "settings_title_special_features",
+    "settings_title_clear_keystore", "settings_desc_tap_to_reveal_timeout",
+    "settings_desc_auto_backup_password_enc", "button_ok", "about_toast_special_features",
+    "about_toast_special_features_enabled",
 )
 
 STRING = re.compile(r'<string name="([a-z0-9_]+)">(.*?)</string>', re.S)
@@ -97,22 +107,59 @@ def normalize_directory(dirname: str):
 
 
 def xml_unescape(text: str) -> str:
-    text = re.sub(r"\s+", " ", text).strip()
-    for entity, replacement in (("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
-                                ("&quot;", '"'), ("&apos;", "'")):
+    for entity, replacement in (("&lt;", "<"), ("&gt;", ">"), ("&quot;", '"'), ("&apos;", "'")):
         text = text.replace(entity, replacement)
     text = re.sub(r"&#(\d+);", lambda m: chr(int(m.group(1))), text)
     text = re.sub(r"&#x([0-9a-fA-F]+);", lambda m: chr(int(m.group(1), 16)), text)
-    return text
+    # last, so `&amp;lt;` stays the four characters it spells
+    return text.replace("&amp;", "&")
+
+
+# One token of a `<string>` body as aapt2 reads it: an escape, a quote, a run of XML whitespace
+# (not Python's `\s`, which would also swallow the no-break spaces French typography relies on),
+# or a run of anything else.
+ANDROID_TOKEN = re.compile(r'\\u[0-9a-fA-F]{4}|\\.|"|[ \t\r\n]+|[^\\" \t\r\n]+', re.S)
+ANDROID_ESCAPES = {"n": "\n", "t": "\t"}
+
+
+def android_string(body: str) -> str:
+    """The text the phone shows for a `<string>` body.
+
+    After the XML entities, Android applies its own rules: a backslash escapes the next character
+    (`\\'` is an apostrophe, `\\n` a line break, `\\uXXXX` a code point), unescaped double
+    quotes are dropped and keep the whitespace between them, and other whitespace collapses to one
+    space and is trimmed. Copying the raw body instead showed the backslash on every other host.
+    """
+    out, quoted, space = [], False, False
+    for token in ANDROID_TOKEN.findall(xml_unescape(body)):
+        if token == '"':
+            quoted = not quoted
+            continue
+        if token.isspace() and not quoted:
+            space = True
+            continue
+        if space and out:
+            out.append(" ")
+        space = False
+        if len(token) == 6 and token.startswith("\\u"):
+            out.append(chr(int(token[2:], 16)))
+        elif token.startswith("\\"):
+            out.append(ANDROID_ESCAPES.get(token[1:], token[1:]))
+        else:
+            out.append(token)
+    return "".join(out)
 
 
 def kotlin_escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace('"', '\\"')
+    for raw, escaped in (("\\", "\\\\"), ('"', '\\"'), ("$", "\\$"),
+                         ("\n", "\\n"), ("\r", "\\r"), ("\t", "\\t")):
+        text = text.replace(raw, escaped)
+    return text
 
 
 def read_strings(path: Path):
     text = path.read_text(encoding="utf-8")
-    return {name: xml_unescape(value) for name, value in STRING.findall(text)}
+    return {name: android_string(value) for name, value in STRING.findall(text)}
 
 
 def render() -> str:

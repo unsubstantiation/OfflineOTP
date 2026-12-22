@@ -92,6 +92,24 @@ Each chunk is one reviewable change or a sequence of independently reviewable sl
 - [ ] Refresh architecture and platform documentation after migrations. Before release, run applicable compatibility, packaging and device checks and record their results.
 - **Done when:** documentation, dependency graph and test matrix match the code, with outstanding platform and device gaps visible.
 
+## UI convergence slices
+
+Added 2026-12-22 from a source audit of the three hosts. The goal is that Android, desktop and iPhone look and behave the same except where the OS requires otherwise. These slices refine chunks 3–6; each is a reviewable change and follows the same evidence rules. Android's and iOS's test jobs now run on pull requests, so the manual-dispatch notes in the baseline above are out of date.
+
+| Slice | Chunk | Work | Done when |
+| --- | --- | --- | --- |
+| U0 CI baseline | 1 | Get the Android emulator, iOS and macOS jobs green. | Each has a passing run, or a named external blocker such as no free runner. **2026-12-22: the emulator, Debian and Windows jobs pass on `cecb0ce8`. The iOS device build passed on `0742c053`. The macOS build and the Swift package tests have not had a runner; the simulator tests last had one on `73d14282`, and failed.** |
+| U1 Settings words | 4 | Desktop and iPhone use the words Android already translates. **Landed with this section.** | The generator ratchet passes. |
+| U2 Settings page | 4, 6 | The iPhone page comes from `SettingsOverviewProjection`. **Landed with this section; the iOS device build passed on `0742c053`, XCTest pending.** | An iOS build and XCTest run pass. |
+| U3 iPhone settings actions | 6 | Make the disabled rows work through the shared settings flows, one group at a time: tap and vault behaviour; backup options; panic actions and privacy toggles; authentication and encryption; language, special features and KeyStore reset. | Each row works, or is recorded as unavailable on iOS. No toggle stores a protection the app does not apply. |
+| U4 Card state | 3, 4 | Build vault cards from one projection. Today the adapters differ in the privacy command, concealed PIN visibility, tap handling, mark fallback, countdown and edit state. | One tested projection; hosts supply only facts. |
+| U5 Dialogs | 4–6 | Draw Android dialog views, desktop inline dialogs and iOS surfaces from the same shared content, starting with confirmations and choice and boolean settings. | A migrated dialog has one body and one set of words. |
+| U6 iPhone wording | 4 | Move tab titles, the quick-unlock label and hardware errors out of Swift into the shared catalogue. | A translated locale shows no English on those screens. |
+| U7 Tools menu | 3 | One availability rule. JVM hosts use `VaultTool.available`; the iPhone uses `VaultSettingsSurfaces.toolGroups`. | One catalogue decides entries and order on all hosts. |
+| U8 Unaudited screens | 1 | Compare the unlock and About screens. | Differences are listed with a slice or a reason to keep them. |
+
+Order: U0, then U3 to U7 as independent slices; U8 can happen at any time.
+
 ## Dependencies and review rules
 
 1. Complete the relevant inventory and baseline in chunk 1 before choosing a migration. Chunk 2 coverage precedes each behavioral move; it can be delivered incrementally.

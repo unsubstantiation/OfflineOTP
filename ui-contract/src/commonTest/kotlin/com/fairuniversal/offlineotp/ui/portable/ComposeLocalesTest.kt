@@ -31,6 +31,16 @@ class ComposeLocalesTest {
         assertNull(ComposeLocales.of("pt-PT", "compose_cancel"))
     }
 
+    @Test fun androidEscapesReachOtherHostsAsThePhoneShowsThem() {
+        assertEquals("Cacher l'émetteur", ComposeLocales.of("fr", "settings_title_hide_issuer"))
+        assertEquals("%d\"", ComposeLocales.of("el", "format_custom_period"))
+    }
+
+    @Test fun settingsWordsThePhoneTranslatesAreCarried() {
+        assertEquals("Spezielle Funktionen aktivieren", ComposeLocales.of("de", "settings_title_special_features"))
+        assertEquals("Spezielle Funktionen aktivieren", PortablePageChrome.of("de").specialFeatures)
+    }
+
     @Test fun effectiveLocaleUsesTheSystemOnlyWhenRequestedOrUnset() {
         assertEquals("de-AT", PortableLocale.effective("system", "de-AT"))
         assertEquals("de-AT", PortableLocale.effective(null, "de-AT"))

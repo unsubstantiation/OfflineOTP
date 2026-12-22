@@ -27,7 +27,9 @@ data class SettingsOverviewSnapshot(
     /** How many entries the vault holds; shown on the entries row. */
     val entryCount: Int = 0,
     /** The folder the vault is stored in; shown as the second informational row, empty to omit the line. */
-    val entryFolderPath: String = ""
+    val entryFolderPath: String = "",
+    /** Rows this host cannot act on yet. They are drawn like every other row, but disabled. */
+    val unavailable: Set<String> = emptySet()
 )
 
 /**
@@ -39,6 +41,45 @@ data class SettingsOverviewSnapshot(
  * are off — values and enablement are the host's facts; presence never is.
  */
 object SettingsOverviewProjection {
+    /** The page strings' word for [word], for every host that has no resource catalogue of its own. */
+    fun word(word: SettingsOverviewWord, words: VaultSettingsStrings): String = when (word) {
+        SettingsOverviewWord.AUTO_LOCK -> words.autoLock
+        SettingsOverviewWord.AUTH -> words.authentication
+        SettingsOverviewWord.ENCRYPTION -> words.encryption
+        SettingsOverviewWord.BIOMETRIC -> words.biometric
+        SettingsOverviewWord.PANIC -> words.panic
+        SettingsOverviewWord.SCREEN_PRIVACY -> words.screenPrivacy
+        SettingsOverviewWord.INPUT_PROTECTION -> words.inputProtection
+        SettingsOverviewWord.TAP_TO_REVEAL_TIMEOUT -> words.tapToRevealTimeout
+        SettingsOverviewWord.LANG -> words.language
+        SettingsOverviewWord.APPEARANCE -> words.appearance
+        SettingsOverviewWord.CARD_LAYOUT -> words.cardLayout
+        SettingsOverviewWord.VAULT_BEHAVIOR -> words.vaultBehavior
+        SettingsOverviewWord.TAP_SINGLE -> words.tapSingle
+        SettingsOverviewWord.TAP_DOUBLE -> words.tapDouble
+        SettingsOverviewWord.SEARCH_INCLUDES -> words.searchFields
+        SettingsOverviewWord.HIDE_ISSUER -> words.hideIssuer
+        SettingsOverviewWord.CHANGE_PASSWORD -> words.changePassword
+        SettingsOverviewWord.BACKUP_BROADCASTS -> words.backupBroadcasts
+        SettingsOverviewWord.BACKUP_PASSWORD -> words.backupPassword
+        SettingsOverviewWord.BACKUP_PASSWORD_SOURCE -> words.backupPasswordSource
+        SettingsOverviewWord.AUTO_BACKUP_PASSWORD_ENC -> words.autoBackupMode
+        SettingsOverviewWord.BACKUP_FILES -> words.backupFiles
+        SettingsOverviewWord.AUTO_BACKUP_KEEP -> words.backupRetention
+        SettingsOverviewWord.BACKUP_LOCATION -> words.backupLocation
+        SettingsOverviewWord.STORAGE_LOCATION -> words.storageLocation
+        SettingsOverviewWord.PREFERENCES_EXPORT -> words.prefsExport
+        SettingsOverviewWord.PREFERENCES_IMPORT -> words.prefsImport
+        SettingsOverviewWord.LIST -> words.hardwareOath
+        SettingsOverviewWord.COPY -> words.hardwareSeedCopy
+        SettingsOverviewWord.ENROLL -> words.hardwareEnroll
+        SettingsOverviewWord.REMOVE -> words.hardwareRemove
+        SettingsOverviewWord.SPECIAL_FEATURES -> words.specialFeatures
+        SettingsOverviewWord.CLEAR_KEYSTORE -> words.clearKeystore
+        SettingsOverviewWord.ABOUT -> words.about
+        SettingsOverviewWord.INFO -> words.entries
+    }
+
     fun groups(state: SettingsOverviewSnapshot, locale: String?,
                words: (SettingsOverviewWord) -> String): List<PortableToolGroup> {
         val items = linkedMapOf<String, PortableToolItem>()
@@ -91,6 +132,7 @@ object SettingsOverviewProjection {
         items["resetKeyStore"] = PortableToolItem("resetKeyStore", words(SettingsOverviewWord.CLEAR_KEYSTORE),
             enabled = state.specialFeaturesEnabled)
         items["about"] = PortableToolItem("about", words(SettingsOverviewWord.ABOUT))
+        for (key in state.unavailable) items[key]?.let { items[key] = it.copy(enabled = false) }
         return sharedPageGroups(VaultPageBody.SETTINGS, items) {
             PortablePageChrome.sectionTitle(it, locale)
         }

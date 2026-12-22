@@ -6,6 +6,60 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Android: "Migrate and save full vault copy" failed for every older-format vault.** Android
+  stores the password verifier with a trailing line break, which the shared decoder rejected as
+  corrupt, so the encrypted backup could not move such a vault to the portable format. The decoder
+  now ignores line breaks, as Android's own does. Unlocking and saving were not affected, and the
+  failed attempt changed nothing on disk. Releases v2026-12-05 through v26-12-21 have the fault.
+
+- **UI: a closed first-run wizard draws nothing.** Closing it left its page and buttons on screen,
+  ignoring every press. Only a screen being torn down closes it.
+
+- **Tests: stale or unrunnable emulator tests.** A cancelled unlock has shown the shared failure
+  page since 2026-12-12, where the test still expected the screen to close. Since 2026-12-14 a
+  Google Authenticator import skips a second account from the same issuer unless additional
+  accounts are allowed; the test's two accounts share an issuer and now allow it. The portable
+  vault protocol test read a JSON null with `optString`, which Android answers with the word
+  "null". The backup probe provider runs in the test package's own process, which has no Kotlin
+  library, so it is now Java.
+
+- **CI: failing emulator and simulator tests are named in the run's annotations.** The Android
+  `compose-validation` jobs and the iOS `simulator-tests` job ended with only an exit code. They
+  now publish the failing tests and the first errors, which can be read without the job log or
+  the artifacts.
+
+- **UI: the iPhone's settings page is the shared one.** It drew its own list under its own
+  headings; it is now built by `SettingsOverviewProjection`, so it has the same rows in the same
+  order under the same headings as Android and the desktop. Reveal timeout and the single and
+  double tap gestures open the card display form, where the iPhone already edits them. Rows the
+  iPhone cannot act on yet (authentication, encryption, panic actions, screen and input
+  protection, vault behaviour, the backup options, language, special features and KeyStore reset)
+  are drawn disabled, and the tools menu offers the same entries as before. The iPhone now uses the
+  desktop's translated row words, and translated locales gain "Card layout", "Search behavior",
+  "Hide issuer" and "About" on both. Verified here: the guard suite, `run.sh`,
+  `compile-jvm-adapters.sh` (847/847), `compile-ui.sh` and `compile-desktop.sh`. Not run: Gradle,
+  Xcode; the Swift host change is compiled only by CI.
+
+- **UI: a busy settings or backups page shows Back as unavailable.** The rows were disabled while
+  the page worked but Back still looked and reported as enabled, although the phone ignored the
+  tap. The emulator suite caught it; its other failure was a test that showed a dialog on an
+  Activity without content.
+
+- **Build: the iOS app compiles against the current kit and framework.** `PersistenceWriteFailure`
+  and `EntryRecordAlgorithm` are declared by both the Swift kit and the Kotlin framework, so the app
+  now names the kit's types once in `KitTypeNames.swift`; the hardware-envelope adapter imports the
+  kit it throws from, and the backup-failure switch covers Kotlin's exported enum, which Swift cannot
+  prove exhaustive.
+
+- **UI: the desktop and iPhone show the settings words the phone already translates, without
+  Android's escapes.** `ComposeLocales` now carries 17 more keys the shared pages and the desktop's
+  settings dialogs look up (authentication, encryption, tap and reveal settings, theme dialog
+  titles, backup location and broadcasts, special features, KeyStore reset, OK and two About
+  notices); they rendered English off the phone although thirty locales translate them. The
+  generator now applies Android's own string rules, so French no longer shows `l\'émetteur`, and
+  no-break spaces survive. A new ratchet fails when a key the phone translates is looked up by
+  shared code but left out.
+
 - **UI: the entry-count line under the vault name is gone.** The app bar's second line — `12
   entries` when a filter hid nothing, `3 of 12` when it did — was unnecessary, so it was removed
   on every host at once rather than left computed and undrawn: `SharedVaultTopBar` no longer takes

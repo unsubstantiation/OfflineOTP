@@ -105,11 +105,43 @@ def check(directory: Path, suite: str = "all") -> list[str]:
     return errors
 
 
+def annotations(directory: Path, limit: int = 10) -> list[str]:
+    """`::error` lines naming the cases that did not pass, with the exception and the first app frame.
+
+    A failing emulator run otherwise shows only "exit code 1", and its reports are artifacts that not
+    every reader of the Checks tab can download. GitHub keeps ten annotations per step.
+    """
+    def escape(text: str) -> str:
+        return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+    found = []
+    for file in sorted(directory.rglob("*.xml")) if directory.is_dir() else []:
+        try:
+            root = ET.parse(file).getroot()
+        except (ET.ParseError, OSError):
+            continue
+        for case in root.iter("testcase"):
+            node = next((case.find(tag) for tag in ("failure", "error") if case.find(tag) is not None), None)
+            if node is None:
+                continue
+            lines = [line.strip() for line in (node.get("message") or node.text or "").splitlines() if line.strip()]
+            summary = lines[:1] + [line for line in lines[1:] if line.startswith("at " + PACKAGE)][:1]
+            title = f"{case.get('classname', '').removeprefix(PACKAGE)}.{case.get('name', '')}"
+            found.append(f"::error title={escape(title)}::{escape(' | '.join(summary) or node.tag)[:900]}")
+    if not found:
+        found = [f"::error title=Device tests::{escape(error)}" for error in check(directory)]
+    return found[:limit]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--suite", choices=("all", "backups"), default="all")
+    parser.add_argument("--annotate", action="store_true", help="publish the failing cases as annotations")
     args = parser.parse_args()
+    if args.annotate:
+        print("\n".join(annotations(args.directory)))
+        sys.exit(0)
     errors = check(args.directory, args.suite)
     if errors:
         print("\n".join(errors), file=sys.stderr)

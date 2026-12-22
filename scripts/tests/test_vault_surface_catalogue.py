@@ -15,6 +15,8 @@ import re
 import unittest
 from pathlib import Path
 
+from host_sources import ios_settings_rows, ios_unavailable_settings_rows
+
 ROOT = Path(__file__).resolve().parents[2]
 CATALOGUE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSurfaceCatalogue.kt"
 SURFACES = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt"
@@ -83,15 +85,19 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         surfaces = SURFACES.read_text(encoding="utf-8")
         settings = surfaces.split("fun settings(", 1)[1].split("fun backups(", 1)[0]
         backups = surfaces.split("fun backups(", 1)[1].split("fun toolGroups(", 1)[0]
-        emitted = re.findall(r'PortableRow\("([^"]+)"', settings)
-        self.assertEqual(len(emitted), len(set(emitted)), "the iOS settings surface repeats a row")
+        # The settings page is the shared projection, the one Android and the desktop draw, so it
+        # spells no row of its own. The host only names the rows it cannot act on yet.
+        self.assertIn("SettingsOverviewProjection.groups(", settings)
+        self.assertNotIn('PortableRow("', settings)
         page_keys = set(self.keys_for("SETTINGS", "IOS"))
-        self.assertLessEqual(set(emitted), page_keys, "the iOS settings surface invents a row")
-        # The rows the phone has always drawn stay drawn.
+        self.assertLessEqual(ios_unavailable_settings_rows(), page_keys, "the host names a row that does not exist")
+        offered = ios_settings_rows()
+        self.assertLessEqual(offered, page_keys, "the iOS settings surface invents a row")
+        # The rows the phone has always drawn stay live.
         for key in ("biometricUnlock", "autoLock", "passwordChange", "cardLayout", "hideIssuer",
                     "storageLocation", "hardwareOath", "hardwareSeedCopy", "hardwareEnroll",
                     "hardwareRemove", "prefsExport", "prefsImport", "appearance", "about"):
-            self.assertIn(key, emitted)
+            self.assertIn(key, offered)
         emitted_backups = re.findall(r'PortableRow\("([^"]+)"', backups)
         # The backups overlay draws the whole inventory page.
         self.assertEqual(sorted(self.keys_for("BACKUPS", "IOS")), sorted(emitted_backups),

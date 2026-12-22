@@ -58,7 +58,7 @@ class SetupWizardState(
         private set
     var notice by mutableStateOf("")
         private set
-    var closed = false
+    var closed by mutableStateOf(false)
         private set
 
     /** Publishes provisioning state; the host calls this after every task transition. */
@@ -208,6 +208,8 @@ fun SharedSetupWizardScreen(
     onFinish: () -> Unit,
     credentialOptions: (@Composable () -> Unit)? = null
 ) {
+    // Closing is terminal: no field or action of a torn-down wizard stays on screen.
+    if (state.closed) return
     ForestTheme {
         SharedSetupShell(state.step, SharedSetupSteps.COUNT, strings.backLabel, strings.nextLabel,
             state.busy, state.completed, state::goBack, {

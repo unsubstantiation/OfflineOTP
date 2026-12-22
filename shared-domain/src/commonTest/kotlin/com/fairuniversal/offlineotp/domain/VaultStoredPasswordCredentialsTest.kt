@@ -50,6 +50,14 @@ class VaultStoredPasswordCredentialsTest {
             assertEquals(1, provider.calls)
         }
     }
+    @Test fun lineBreaksWrittenByAndroidsEncoderAreIgnored() {
+        // android.util.Base64 ends a value with a newline, and wraps long ones, unless told not to.
+        val wrapped = argon.mapValues { (name, value) ->
+            if (name == "auth_kdf") value else value.chunked(20).joinToString("\r\n", postfix = "\n")
+        }
+        assertNotNull(VaultStoredPasswordCredentials(VaultPasswordCredentials(Derivation()))
+            .authenticate("password", wrapped, emptyMap())).destroy()
+    }
     @Test fun malformedOrMissingMetadataAndUnknownKdfNeverExecuteDerivation() {
         val cases = listOf(emptyMap(), legacy - "auth_salt", legacy - "auth_credentials",
             legacy + ("auth_salt" to ""), legacy + ("auth_credentials" to ""),

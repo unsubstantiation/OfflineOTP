@@ -1477,7 +1477,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                             entryFolderPath = location.dataDirectory
                         ),
                         DesktopStrings.locale
-                    ) { word -> desktopSettingsWord(word, pageWords) }
+                    ) { word -> com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.word(word, pageWords) }
                 VaultSecondaryPage.BACKUPS ->
                     com.fairuniversal.offlineotp.ui.portable.BackupOverviewProjection.groups(
                         com.fairuniversal.offlineotp.ui.portable.BackupOverviewSnapshot(
@@ -2274,47 +2274,6 @@ private fun showStartupFailure(message: String) {
 
 
 /** The shared settings row words, from the page's own resolver. */
-private fun desktopSettingsWord(
-    word: com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord,
-    words: com.fairuniversal.offlineotp.ui.portable.VaultSettingsStrings
-): String = when (word) {
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.AUTO_LOCK -> words.autoLock
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.CHANGE_PASSWORD -> words.changePassword
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.CARD_LAYOUT -> words.cardLayout
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.SEARCH_INCLUDES -> words.searchFields
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.HIDE_ISSUER -> words.hideIssuer
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.STORAGE_LOCATION -> words.storageLocation
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.PREFERENCES_EXPORT -> words.prefsExport
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.PREFERENCES_IMPORT -> words.prefsImport
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.LIST -> words.hardwareOath
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.COPY -> words.hardwareSeedCopy
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.ENROLL -> words.hardwareEnroll
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.REMOVE -> words.hardwareRemove
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.APPEARANCE -> words.appearance
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.LANG -> words.language
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.ABOUT -> words.about
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.AUTH -> words.authentication
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.ENCRYPTION -> words.encryption
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BIOMETRIC -> words.biometric
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.PANIC -> words.panic
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.SCREEN_PRIVACY -> words.screenPrivacy
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.INPUT_PROTECTION -> words.inputProtection
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.TAP_TO_REVEAL_TIMEOUT -> words.tapToRevealTimeout
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.VAULT_BEHAVIOR -> words.vaultBehavior
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.TAP_SINGLE -> words.tapSingle
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.TAP_DOUBLE -> words.tapDouble
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BACKUP_BROADCASTS -> words.backupBroadcasts
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BACKUP_PASSWORD -> words.backupPassword
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BACKUP_PASSWORD_SOURCE -> words.backupPasswordSource
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.AUTO_BACKUP_PASSWORD_ENC -> words.autoBackupMode
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BACKUP_FILES -> words.backupFiles
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.AUTO_BACKUP_KEEP -> words.backupRetention
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.BACKUP_LOCATION -> words.backupLocation
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.SPECIAL_FEATURES -> words.specialFeatures
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.CLEAR_KEYSTORE -> words.clearKeystore
-    com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord.INFO -> words.entries
-}
-
 /** Dispatch for the lowercase keys the shared settings projection emits. */
 private fun desktopSettingsAction(key: String, actions: com.fairuniversal.offlineotp.ui.vault.VaultActions, openFlow: () -> Unit) {
     when (key) {

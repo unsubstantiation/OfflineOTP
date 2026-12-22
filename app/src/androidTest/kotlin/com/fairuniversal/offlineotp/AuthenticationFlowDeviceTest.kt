@@ -218,7 +218,12 @@ class AuthenticationFlowDeviceTest {
             instrumentation.waitForIdleSync()
 
             assertNull("cancelling authentication left a vault key", VaultSession.getKey())
-            assertTrue("MainActivity stayed reachable after a cancelled unlock",
+            // The frame stays to say why: the shared failure page replaces the vault, offers no
+            // retry, and leaving it ends the activity.
+            assertTrue("a cancelled unlock did not replace the vault with the failure page",
+                awaitTerminalFailure(main))
+            instrumentation.runOnMainSync { (main as MainActivity).onBackPressed() }
+            assertTrue("MainActivity stayed reachable after leaving the failure page",
                 DeviceTestSupport.awaitFinishing(main))
             assertNull("the entry list came back after a cancelled unlock",
                 DeviceTestSupport.awaitResumed<MainActivity>(timeoutMillis = 2_000))
@@ -395,6 +400,22 @@ class AuthenticationFlowDeviceTest {
         DeviceTestSupport.finishActivities()
         DatabaseHelper.wipeDatabase(context)
         DeviceTestSupport.wipePreferences(context)
+    }
+
+    /** The rejected result reaches [activity] after the prompt finishes, so wait for its page. */
+    private fun awaitTerminalFailure(activity: android.app.Activity, timeoutMillis: Long = 10_000): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMillis
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.waitForIdleSync()
+            var shown = false
+            instrumentation.runOnMainSync {
+                val content = requireNotNull(activity.findViewById<android.view.ViewGroup>(android.R.id.content))
+                shown = content.getChildAt(0) is com.fairuniversal.offlineotp.ui.host.TerminalFailureComposeView
+            }
+            if (shown) return true
+            SystemClock.sleep(50)
+        }
+        return false
     }
 
     private fun awaitVaultKey(timeoutMillis: Long = 30_000): Boolean {

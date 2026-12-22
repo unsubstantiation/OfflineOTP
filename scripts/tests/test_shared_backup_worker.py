@@ -78,7 +78,7 @@ class SharedBackupWorkerTest(unittest.TestCase):
     def test_provider_integration_probe_is_test_only_and_in_selected_device_class(self):
         tests = ROOT / 'app/src/androidTest'
         manifest = (tests / 'AndroidManifest.xml').read_text()
-        provider = (tests / 'kotlin/com/fairuniversal/offlineotp/BackupProbeProvider.kt').read_text()
+        provider = (tests / 'java/com/fairuniversal/offlineotp/BackupProbeProvider.java').read_text()
         device = (tests / 'kotlin/com/fairuniversal/offlineotp/AutomaticBackupDeviceTest.kt').read_text()
         self.assertIn('BackupProbeProvider', manifest)
         self.assertIn('getCacheDir()', provider)

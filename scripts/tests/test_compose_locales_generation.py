@@ -17,6 +17,7 @@ What it does not check: whether the *values* are right. That is `test_compose_tr
 for the Android faces, and the generator's copy discipline is what carries them here.
 """
 
+import importlib.util
 import re
 import subprocess
 import sys
@@ -36,6 +37,29 @@ EXTRA_KEYS = set(re.findall(r'"([a-z0-9_]+)",?', re.search(r"EXTRA_KEYS = \((.*?
 BLOCK = re.compile(r'^        "([a-z][a-zA-Z0-9-]*)" to mapOf\(\n(.*?)^        \),$', re.M | re.S)
 ENTRY = re.compile(r'^            "([a-z0-9_]+)" to "(.*)",$', re.M)
 LANGUAGES = re.compile(r"    val LANGUAGES: Set<String> = setOf\(([^)]*)\)")
+
+
+# Sources whose string literals name catalogue keys: everything that reads `ComposeLocales`, directly
+# or through `DesktopStrings.t`.
+WORDING_ROOTS = (
+    "ui-contract/src/commonMain", "ui-foundation/src/commonMain", "ui-foundation/src/jvmHostMain",
+    "ui-foundation/src/iosMain", "jvm-adapters/src/main", "desktop-compose/src/main",
+)
+
+
+def load_generator():
+    spec = importlib.util.spec_from_file_location("compose_locales_generator", GENERATOR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def android_translated_keys() -> set:
+    keys = set()
+    for directory in RES.glob("values-*"):
+        for resource in directory.glob("strings*.xml"):
+            keys.update(re.findall(r'<string name="([a-z0-9_]+)">', resource.read_text(encoding="utf-8")))
+    return keys
 
 
 def locale_dirs() -> list:
@@ -90,6 +114,45 @@ class ComposeLocalesGenerationTest(unittest.TestCase):
             compose = RES / directory / "strings_compose.xml"
             if compose.exists():
                 self.assertIn(tag, named, "%s was not generated" % directory)
+
+    def test_a_key_the_phone_translates_reaches_every_host(self):
+        # A key named in shared or desktop wording code but left out of EXTRA_KEYS renders English
+        # there while the phone renders its translation — seventeen settings words did.
+        translated = android_translated_keys()
+        carried = {key for _, body in self.blocks for key, _ in ENTRY.findall(body)}
+        missing = {}
+        for root in WORDING_ROOTS:
+            for source in (ROOT / root).rglob("*.kt"):
+                if source.name == OUT.name:
+                    continue
+                text = source.read_text(encoding="utf-8")
+                if not re.search(r"ComposeLocales|DesktopStrings\.t\b", text):
+                    continue
+                code = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", text, flags=re.S))
+                for key in re.findall(r'"([a-z0-9]+(?:_[a-z0-9]+)+)"', code):
+                    if key in translated and key not in carried:
+                        missing.setdefault(key, set()).add(source.name)
+        self.assertEqual({}, missing)
+
+    def test_android_string_rules_are_applied_as_the_phone_applies_them(self):
+        generator = load_generator()
+        cases = {
+            r"Cacher l\'émetteur": "Cacher l'émetteur",
+            r'%d\"': '%d"',
+            "  two\n      lines  ": "two lines",
+            r"a\nb": "a\nb",
+            '" kept  spaces "': " kept  spaces ",
+            "A &amp;amp; B &lt;x&gt;": "A &amp; B <x>",
+            "do\u00a0schránky": "do\u00a0schránky",
+            r"\u2026 \@home \\": "\u2026 @home \\",
+        }
+        for body, expected in cases.items():
+            self.assertEqual(expected, generator.android_string(body), body)
+        self.assertEqual(r"\$5 \"x\"", generator.kotlin_escape('$5 "x"'))
+        # No shipped value keeps a backslash in front of a quote: that is an Android escape shown raw.
+        for tag, body in self.blocks:
+            for key, value in ENTRY.findall(body):
+                self.assertNotRegex(value, r"""\\\\\\?['"]""", "%s %s" % (tag, key))
 
     def test_the_fallback_function_is_the_one_the_hosts_call(self):
         # Text-pinned, because there is no Kotlin compile here: `of` must exist, normalize
