@@ -339,6 +339,8 @@ jobs:
     if: ${{ github.event_name == 'pull_request' || inputs['run-tests'] == true }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || 'macos-26' }}
     timeout-minutes: 220
+    env:
+      IOS_BUILD_LOG: ${{ github.workspace }}/ios/build-log.txt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -380,7 +382,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/ios/build-compose-framework.sh
+          bash scripts/ios/build-compose-framework.sh 2>&1 | tee -a "$IOS_BUILD_LOG"
 
       - name: Generate test project
         shell: bash
@@ -410,7 +412,24 @@ jobs:
           xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP -configuration Debug \
             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.id }}" \
             -derivedDataPath build/DerivedData-Tests -resultBundlePath build/SimulatorTests.xcresult \
-            CODE_SIGNING_ALLOWED=NO test
+            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee -a "$IOS_BUILD_LOG"
+
+      # The job log and the result bundle cannot be fetched from everywhere the run is read, so the
+      # failing tests and the first diagnostics are published as annotations too.
+      - name: Report the test failures as annotations
+        if: ${{ failure() }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          python3 scripts/ios/report-test-failures.py ios/build-log.txt || true
+
+      - name: Report the Gradle cause as annotations
+        if: ${{ failure() }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          bash scripts/report-build-annotations.sh ios/build-log.txt errors || true
+          bash scripts/report-build-annotations.sh ios/build-log.txt cause || true
 
       - name: Upload simulator test results
         if: ${{ always() && (steps.xctest.outcome == 'success' || steps.xctest.outcome == 'failure') }}

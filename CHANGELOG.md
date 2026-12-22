@@ -6,6 +6,11 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **CI: failing emulator and simulator tests are named in the run's annotations.** The Android
+  `compose-validation` jobs and the iOS `simulator-tests` job ended with only an exit code. They
+  now publish the failing tests and the first errors, which can be read without the job log or
+  the artifacts.
+
 - **UI: the iPhone's settings page is the shared one.** It drew its own list under its own
   headings; it is now built by `SettingsOverviewProjection`, so it has the same rows in the same
   order under the same headings as Android and the desktop. Reveal timeout and the single and
