@@ -6,6 +6,7 @@ the same package: `MainActivityDialogs.kt`, `MainActivityImportExport.kt` and
 `MainActivityVaultView.kt`. The host's text is the union; guards that pin what the host does
 should read `read_main_activity()` rather than any single file.
 """
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,3 +47,26 @@ def read_portable_surface_chain() -> str:
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/HardwareSurface.kt",
         "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TransferSurface.kt",
     ))
+
+
+PORTABLE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
+
+
+def ios_unavailable_settings_rows() -> set:
+    """The settings rows `ComposeVaultHost` draws disabled because the iPhone cannot act on them yet."""
+    host = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
+    assert "unavailable: Self.unavailableSettingsRows" in host, "the host's list no longer reaches the page"
+    block = host.split("unavailableSettingsRows: Set<String> = [", 1)[1].split("]", 1)[0]
+    return set(re.findall(r'"(\w+)"', block))
+
+
+def ios_settings_rows() -> set:
+    """The settings rows the iPhone offers live.
+
+    Its settings page is built from `SettingsOverviewProjection`, so a row is there when the
+    projection emits it, and it is live unless the host lists it as unavailable.
+    """
+    surfaces = (PORTABLE / "VaultSettingsSurfaces.kt").read_text(encoding="utf-8")
+    assert "SettingsOverviewProjection.groups(" in surfaces, "the iPhone's page left the shared projection"
+    projection = (PORTABLE / "SettingsOverviewProjection.kt").read_text(encoding="utf-8")
+    return set(re.findall(r'items\["(\w+)"\] = PortableToolItem', projection)) - ios_unavailable_settings_rows()

@@ -6,6 +6,18 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **UI: the iPhone's settings page is the shared one.** It drew its own list under its own
+  headings; it is now built by `SettingsOverviewProjection`, so it has the same rows in the same
+  order under the same headings as Android and the desktop. Reveal timeout and the single and
+  double tap gestures open the card display form, where the iPhone already edits them. Rows the
+  iPhone cannot act on yet (authentication, encryption, panic actions, screen and input
+  protection, vault behaviour, the backup options, language, special features and KeyStore reset)
+  are drawn disabled, and the tools menu offers the same entries as before. The iPhone now uses the
+  desktop's translated row words, and translated locales gain "Card layout", "Search behavior",
+  "Hide issuer" and "About" on both. Verified here: the guard suite, `run.sh`,
+  `compile-jvm-adapters.sh` (847/847), `compile-ui.sh` and `compile-desktop.sh`. Not run: Gradle,
+  Xcode; the Swift host change is compiled only by CI.
+
 - **UI: a busy settings or backups page shows Back as unavailable.** The rows were disabled while
   the page worked but Back still looked and reported as enabled, although the phone ignored the
   tap. The emulator suite caught it; its other failure was a test that showed a dialog on an

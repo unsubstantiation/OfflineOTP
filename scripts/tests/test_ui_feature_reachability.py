@@ -6,7 +6,7 @@ cover host wiring and catalog omissions that a model-only test cannot detect.
 from pathlib import Path
 import re
 import unittest
-from host_sources import read_main_activity
+from host_sources import ios_settings_rows, read_main_activity
 
 from host_sources import read_portable_surface_chain
 
@@ -193,7 +193,8 @@ class UiFeatureReachabilityTest(unittest.TestCase):
     def test_ios_top_level_tool_actions_have_host_dispatch_cases(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         catalogs = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text()
-        keys = set(re.findall(r'PortableRow\("(\w+)"', catalogs))
+        # Backups rows are spelled here; settings rows are the shared projection's live ones.
+        keys = set(re.findall(r'PortableRow\("(\w+)"', catalogs)) | ios_settings_rows()
         # Explicit informational rows are deliberately noninteractive, not missing features.
         information = {'info', 'info2', 'openpgpUnavailable', 'openpgpNotice'}
         handler = host.split('private func surfaceAction(', 1)[1].split('func importedQrImagePayload(', 1)[0]
@@ -204,7 +205,8 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertGreaterEqual(len(keys), 30)
         self.assertEqual(set(), keys - information - swift_cases(handler) - shared_routed_keys())
         self.assertIn('settingsSurfaces.toolGroups(state: settingsSnapshot()', host)
-        self.assertIn('backups(appendDateTime, state.message).sections + settings(state).sections', catalogs)
+        self.assertIn('backups(appendDateTime, state.message).sections.flatMap { it.rows }', catalogs)
+        self.assertIn('settings(state).sections.flatMap { it.rows }', catalogs)
         self.assertIn('filter { it.kind != PortableRow.KIND_INFO }', catalogs)
         self.assertIn('VaultToolMenu.groups(', catalogs)
         self.assertIn('_ = surfaceAction(action)', host)

@@ -4,7 +4,7 @@ package com.fairuniversal.offlineotp.ui.portable
  * retain their English defaults. Codes, keys and session authority never enter this value.
  */
 class VaultLocalizedWording internal constructor(
-    val surface: VaultSurfaceStrings, val controller: VaultControllerStrings
+    val surface: VaultSurfaceStrings, val controller: VaultControllerStrings, private val locale: String?
 ) {
     fun assignController(to: PortableVaultController): PortableVaultController {
         to.strings = controller
@@ -13,7 +13,10 @@ class VaultLocalizedWording internal constructor(
     }
     fun assignPreferences(to: VaultPreferenceSurfaces): VaultPreferenceSurfaces = to.also { it.strings = surface.preferences }
     fun assignOperations(to: VaultOperationSurfaces): VaultOperationSurfaces = to.also { it.strings = surface.operations }
-    fun assignSettings(to: VaultSettingsSurfaces): VaultSettingsSurfaces = to.also { it.strings = surface.settings }
+    fun assignSettings(to: VaultSettingsSurfaces): VaultSettingsSurfaces = to.also {
+        it.strings = surface.settings
+        it.locale = locale
+    }
 }
 
 /** Host supplies the effective BCP-47 locale, not an OS API or display text. */
@@ -23,7 +26,6 @@ object VaultWordingResolver {
         val defaults = VaultHostWording.surface
         val op = defaults.operations
         val pref = defaults.preferences
-        val settings = defaults.settings
         val card = defaults.card
         val empty = defaults.emptyState
         val surface = defaults.copy(
@@ -38,11 +40,8 @@ object VaultWordingResolver {
                 cardLayout = t("settings_title_card_layout", pref.cardLayout),
                 hideIssuer = t("settings_title_hide_issuer", pref.hideIssuer),
             ),
-            settings = settings.copy(
-                title = t("menu_main_settings", settings.title),
-                cardLayout = t("settings_title_card_layout", settings.cardLayout),
-                backupsTitle = t("backup_activity_title", settings.backupsTitle)
-            ),
+            // The page words the desktop draws, so both hosts translate the same rows.
+            settings = PortablePageChrome.of(locale),
             card = card.copy(
                 counter = t("compose_counter_label", card.counter),
                 customPeriod = { seconds ->
@@ -64,7 +63,7 @@ object VaultWordingResolver {
             emptyState = empty.copy(addEntry = t("button_add", empty.addEntry))
         )
         val controller = VaultHostWording.controller
-        return VaultLocalizedWording(surface, controller.copy(
+        return VaultLocalizedWording(surface, locale = locale, controller = controller.copy(
             actionSave = t("button_save", controller.actionSave),
             copiedToClipboard = t("toast_copied_to_clipboard", controller.copiedToClipboard)
         ))

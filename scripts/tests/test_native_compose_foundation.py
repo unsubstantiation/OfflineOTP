@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 import unittest
-from host_sources import read_main_activity
+from host_sources import ios_settings_rows, read_main_activity
 
 from host_sources import read_portable_surface_chain
 
@@ -146,7 +146,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
                       'AutoLockSubmission.shared.submit(controller: controller,',
                       'SharedAutoLockPort(store: store', 'closeSurface()'):
             self.assertIn(guard, swift)
-        self.assertIn('PortableRow("autoLock", text.autoLock', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('autoLock', ios_settings_rows())
+        self.assertIn('autoLockLabel = text.timeout(state.inactivitySeconds)',
+                      (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
 
     def test_password_change_has_one_ephemeral_form_and_guarded_native_adapter(self):
         form = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PasswordChangeDialog.kt').read_text()
@@ -161,7 +163,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('next != confirmation -> strings.rekeyPasswordsDiffer', rekey)
         self.assertIn('next == current -> strings.rekeyPasswordReused', rekey)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('PortableRow("passwordChange", text.changePassword)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('passwordChange', ios_settings_rows())
         self.assertIn('case "passwordChange":', swift)
         self.assertIn('store.changePassword(currentPassword: credentials.current, newPassword: credentials.next,', swift)
         self.assertIn('controller.beginRekey(', swift)
@@ -186,7 +188,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('platformName: String = "desktop"', form)
         self.assertIn('confirmEnabled = !busy && count != null && !failed', form)
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('PortableRow("prefsImport", text.prefsImport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('prefsImport', ios_settings_rows())
         routes = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableActionNavigation.kt').read_text()
         self.assertIn('"prefsImport" -> PortableActionRoute(picker = "preferences", closeCurrent = true)', routes)
         self.assertIn('if let picker = route.picker { onImport(picker) }', swift)

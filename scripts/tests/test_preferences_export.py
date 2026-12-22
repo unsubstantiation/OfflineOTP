@@ -13,6 +13,8 @@ buffer handling, the desktop menu and dialogs, and the iOS section.
 from pathlib import Path
 import unittest
 
+from host_sources import ios_settings_rows
+
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
 APP = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
@@ -145,8 +147,8 @@ class PreferencesWiringTest(unittest.TestCase):
 
     def test_ios_section_and_port(self):
         view = read(IOS_APP / "ComposeVaultHost.swift")
-        self.assertIn('PortableRow("prefsExport", text.prefsExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
-        self.assertIn('PortableRow("prefsImport", text.prefsImport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('prefsExport', ios_settings_rows())
+        self.assertIn('prefsImport', ios_settings_rows())
         adapter = read(IOS_APP / "SharedPreferencesTransferPort.swift")
         self.assertIn("SharedPreferences.export(store.preferencesPort)", adapter)
         self.assertIn("PreferencesTransferSubmission.shared.submit(controller: controller, port: port)", view)

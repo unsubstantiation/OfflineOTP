@@ -1012,6 +1012,14 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return controller.emailEditSurface(initial: portable, catalog: ThumbnailCatalog.shared.names)
     }
 
+    /// Shared settings-page rows this host cannot act on yet. They are drawn, disabled, in the same
+    /// places as on Android and the desktop.
+    private static let unavailableSettingsRows: Set<String> = [
+        "authentication", "encryption", "panicActions", "screenPrivacy", "inputProtection",
+        "vaultBehavior", "backupBroadcasts", "separateBackupPassword", "backupPasswordSource",
+        "autoBackupMode", "backupFiles", "backupRetention", "backupFolder", "language",
+        "specialFeatures", "resetKeyStore"]
+
     private func settingsSnapshot() -> VaultSettingsSnapshot {
         VaultSettingsSnapshot(biometricAvailable: store.biometry.isAvailable,
             biometricEnabled: store.biometricUnlockEnabled, biometricTitle: store.biometryTitle,
@@ -1019,7 +1027,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             searchFields: store.searchIncludes.map { $0.rawValue }, hideIssuer: store.hideIssuer,
             entryCount: Int32(store.entries.count), folderPath: store.folderPath,
             hardwareUnlockAvailable: store.hasHardwareUnlockRecord, message: store.message ?? "",
-            themeMode: store.theme)
+            themeMode: store.theme, revealTimeoutSeconds: Int32(store.tapToRevealTimeoutSeconds),
+            unavailable: Self.unavailableSettingsRows)
     }
 
     /// The entry form is the contract's surface: it owns the rows, their order and the edit/create mode, so

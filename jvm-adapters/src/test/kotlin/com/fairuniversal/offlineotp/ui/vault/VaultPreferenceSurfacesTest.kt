@@ -48,13 +48,14 @@ class VaultPreferenceSurfacesTest {
             hidden, 7, "/vault", hardware, "Saved")
 
     @Test fun settingsCapabilityProjectionDoesNotInventUnavailableActions() {
+        // The page is the shared one: a row this device cannot serve is drawn, but cannot be pressed.
         val absent = menus.settings(snapshot(available = false))
-        assertTrue(absent.sections.first().rows.isEmpty())
+        assertFalse(absent.sections.flatMap { it.rows }.single { it.key == "biometricUnlock" }.enabled)
         val rows = menus.settings(snapshot(enabled = true, hidden = true, hardware = true))
             .sections.flatMap { it.rows }.associateBy { it.key }
         assertEquals("Disable quick unlock", rows.getValue("biometricUnlock").title)
-        assertEquals("Account", rows.getValue("searchIncludes").detail)
-        assertEquals("Currently Compact", rows.getValue("cardLayout").detail)
+        assertEquals("Account", rows.getValue("searchIncludes").value)
+        assertEquals("Currently Compact", rows.getValue("cardLayout").value)
         assertEquals("Show issuer while concealed", rows.getValue("hideIssuer").title)
         assertTrue(rows.getValue("hardwareRemove").enabled)
         assertFalse(absent.sections.flatMap { it.rows }.single { it.key == "hardwareRemove" }.enabled)
@@ -65,7 +66,7 @@ class VaultPreferenceSurfacesTest {
         for ((seconds, expected) in listOf(-1L to "Disabled", 0L to "Disabled",
             45L to "Currently 45 seconds", 60L to "Currently 1 minute", 120L to "Currently 2 minutes")) {
             val row = menus.settings(snapshot(seconds = seconds)).sections.flatMap { it.rows }.single { it.key == "autoLock" }
-            assertEquals(expected, row.detail)
+            assertEquals(expected, row.value)
         }
     }
 
@@ -86,15 +87,18 @@ class VaultPreferenceSurfacesTest {
     @Test fun toolsKeepAvailableActionsAndLeaveInformationOnTheFullPages() {
         val state = snapshot(available = false)
         val groups = menus.toolGroups(state, false)
-        val expected = (menus.backups(false, state.message).sections + menus.settings(state).sections)
-            .filter { it.rows.isNotEmpty() }
         assertEquals(listOf("Import accounts", "Encrypted backups", "Display and security"), groups.map { it.title })
         val items = groups.flatMap { it.items }
         assertFalse(items.any { it.key == "info" || it.key == "info2" })
         assertFalse(items.single { it.key == "hardwareRemove" }.enabled)
         assertFalse(items.any { it.key == "biometricUnlock" })
-        val actions = expected.flatMap { it.rows }.filter { it.kind != PortableRow.KIND_INFO }.map { it.key }
-        assertEquals((actions + listOf("settings", "backups")).sorted(), items.map { it.key }.sorted())
+        val backups = menus.backups(false, state.message).sections.flatMap { it.rows }
+            .filter { it.kind != PortableRow.KIND_INFO }.map { it.key }
+        // Settings contributes the phone tools bar's shortcuts, not every row of its page.
+        val shortcuts = listOf("autoLock", "passwordChange", "cardLayout", "searchIncludes", "hideIssuer",
+            "storageLocation", "hardwareOath", "hardwareSeedCopy", "hardwareEnroll", "hardwareRemove",
+            "prefsExport", "prefsImport", "appearance", "language", "about")
+        assertEquals((backups + shortcuts + listOf("settings", "backups")).sorted(), items.map { it.key }.sorted())
     }
 
     @Test fun passwordImportOffersExplicitModesAndOptionalReadOnlyPreview() {

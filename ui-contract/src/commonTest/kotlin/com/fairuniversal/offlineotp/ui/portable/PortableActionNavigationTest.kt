@@ -22,6 +22,8 @@ class PortableActionNavigationTest {
             assertFalse(plan.closeCurrent); assertFalse(plan.cancelPayload); assertNull(plan.picker)
         }
         assertEquals("prefsExportConfirm", assertNotNull(route("prefsExport")).surface)
+        for (gesture in listOf("revealTimeout", "singleTap", "doubleTap"))
+            assertEquals("cardLayout", assertNotNull(route(gesture)).surface, gesture)
         val export = assertNotNull(route("backupExport"))
         assertEquals("backupExportDialog", export.surface)
         assertTrue(export.clearDraft); assertTrue(export.keepDraft)

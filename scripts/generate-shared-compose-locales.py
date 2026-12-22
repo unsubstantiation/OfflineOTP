@@ -44,6 +44,7 @@ EXTRA_KEYS = (
     "compose_backup_tools", "compose_settings_tools", "compose_close_tools",
     "button_add", "email_add_title", "compose_add_password_entry",
     "settings_title_card_layout", "menu_main_search_fields", "settings_title_hide_issuer",
+    "settings_title_search_includes",
     "menu_main_auto_lock", "compose_automatic_backup", "compose_backup_timestamp",
     "menu_main_settings", "backup_activity_title", "compose_about_app", "compose_email_details",
     "compose_import_preferences", "compose_enroll_hardware_unlock", "compose_remove_hardware_unlock",
