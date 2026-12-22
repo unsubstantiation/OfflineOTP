@@ -11,6 +11,23 @@ on:
     branches: [master]
     paths-ignore:
       - '**.md'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'app/**'
+      - 'shared-domain/**'
+      - 'ui-contract/**'
+      - 'jvm-adapters/**'
+      - 'ui-foundation/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'scripts/check_build_inputs.py'
+      - 'scripts/generate-shared-compose-locales.py'
+      - 'scripts/versioning/**'
+      - '.github/workflows/android.yml'
 
 permissions:
   contents: read
@@ -23,9 +40,9 @@ jobs:
   # The signed release job was the only thing on a push that built :app at all, and it stops at the
   # first failure, which is how a deleted string stayed referenced from `preferences.xml` while every
   # offline gate stayed green: `scripts/kotlin-sandbox/run.sh` compiles Kotlin against an R stub, so
-  # no local check links resources. This job links them, on every push, with no secret required.
+  # no local check links resources. This job links them on pushes and shared-UI PRs, with no secret required.
   debug-build:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.backup-only)
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.backup-only)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -87,7 +104,7 @@ jobs:
         run: bash scripts/report-build-annotations.sh reports/android-debug/build.log tail || true
 
   compose-validation:
-    if: github.event_name == 'workflow_dispatch' && !inputs.backup-only
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.backup-only)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:

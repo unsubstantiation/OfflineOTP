@@ -43,16 +43,25 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
             thumbnailSizeDp = layout.effectiveThumbnailSizeDp(state.customThumbnailSizeDp),
             scrollLabels = state.labelDisplay.scrollLabels, labelSizeSp = state.labelSizeSp.takeIf { it > 0 },
             labelMaxLines = state.labelDisplay.labelMaxLines(layout), verticalPaddingDp = layout.cardVerticalPaddingDp,
-            outerVerticalPaddingDp = 4, codeBelowIdentity = layout.codeBelowIdentity
+            // SharedVaultList already owns the 4 dp top inset, so cards have no per-host outer inset.
+            outerVerticalPaddingDp = 0, codeBelowIdentity = layout.codeBelowIdentity
         ),
         details = VaultCardDetailFacts(
-            customPeriodLabel = card.customPeriodLabel.ifEmpty { null },
-            detailLabel = card.visibleDetailLabel().ifEmpty { null }, metadataLabel = card.metadata,
-            metadataWarning = state.highlightExpiringTokens && card.isExpiring && card.revealed,
-            revealedContent = card.visibleRevealedContent().ifEmpty { null }, isNote = card.isNote,
+            // Keep shared-host wording in one catalogue; the earlier iOS literal ("60s period")
+            // differed from the localized Android/desktop formatter ("60 s").
+            customPeriodLabel = card.periodSeconds.takeIf { card.hasCustomPeriod }
+                ?.let(strings.customPeriod),
+            detailLabel = card.visibleDetailLabel().ifEmpty { null },
+            // The shared code area already renders countdown/counter status; a second type/time
+            // metadata line existed only on iOS and duplicated those values.
+            metadataLabel = null,
+            metadataWarning = false,
+            revealedContent = card.visibleRevealedContent().ifEmpty { null },
+            isNote = card.isNote,
             counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }
                 ?.let { PortableCardText.counter(strings.counter, it) },
-            pinRequiredLabel = strings.pinRequired, noCodeLabel = strings.noCode
+            pinRequiredLabel = strings.pinRequired,
+            noCodeLabel = strings.noCode
         ),
         code = code,
         interactions = VaultCardInteractionFacts(

@@ -25,4 +25,21 @@ class ForestAppearanceMappingTest {
         assertEquals(ForestAppearance.System, forestAppearanceFrom("purple"))
         assertEquals(PortableAppearance.mode("purple"), PortableAppearance.AUTO)
     }
+
+    @Test fun storedAutomaticAndManualPairsResolveToTheSameThemeOnEveryHost() {
+        assertEquals(ForestAppearance.Black, forestAppearanceFor("system", null, blackAuto = true, systemDark = true))
+        assertEquals(ForestAppearance.Dark, forestAppearanceFor("system", null, blackAuto = false, systemDark = true))
+        assertEquals(ForestAppearance.Light, forestAppearanceFor("system", null, blackAuto = true, systemDark = false))
+        assertEquals(ForestAppearance.Light, forestAppearanceFor("manual", "light", blackAuto = true, systemDark = true))
+        assertEquals(ForestAppearance.Dark, forestAppearanceFor("manual", "dark", blackAuto = false, systemDark = false))
+        assertEquals(ForestAppearance.Black, forestAppearanceFor("manual", "black", blackAuto = false, systemDark = false))
+    }
+
+    @Test fun eachAppearanceSelectsItsSharedColorScheme() {
+        assertEquals(ForestLightPalette.background, forestColorSchemeFor(ForestAppearance.Light, systemDark = true).background)
+        assertEquals(ForestPalette.background, forestColorSchemeFor(ForestAppearance.Dark, systemDark = false).background)
+        assertEquals(ForestBlackPalette.background, forestColorSchemeFor(ForestAppearance.Black, systemDark = false).background)
+        assertEquals(ForestPalette.background, forestColorSchemeFor(ForestAppearance.System, systemDark = true).background)
+        assertEquals(ForestLightPalette.background, forestColorSchemeFor(ForestAppearance.System, systemDark = false).background)
+    }
 }

@@ -16,6 +16,8 @@ import tempfile
 import textwrap
 import unittest
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/android.yml"
 ENVIRONMENT = "android-release"
@@ -107,9 +109,11 @@ class ReleaseSigningTest(unittest.TestCase):
         for job in ("signing-preflight:", "sign-release:"):
             self.assertIn(f"    environment: {ENVIRONMENT}\n", self.job_block(job),
                           f"{job} must declare the {ENVIRONMENT} environment so signing secrets are visible")
-        # The environment allows master only, so non-master dispatches report a skip, not a gate
-        # failure they cannot explain, and pull requests do not trigger the workflow at all.
-        self.assertNotIn("pull_request", workflow)
+        # The environment allows master only, so pull requests run unsigned validation but cannot
+        # enter either protected signing job or receive release credentials.
+        parsed = yaml.safe_load(workflow)
+        events = parsed[True] if True in parsed else parsed['on']
+        self.assertIn("pull_request", events)
         self.assertIn("      backup-only:\n", workflow)
         self.assertIn("if: github.ref == 'refs/heads/master' && !inputs.backup-only\n", workflow)
 

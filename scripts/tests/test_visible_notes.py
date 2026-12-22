@@ -33,8 +33,9 @@ class SharedCardVisibleNoteTest(unittest.TestCase):
     def test_the_note_body_is_the_revealed_content_of_a_note_card(self):
         self.assertIn("revealedContent = content.revealedContent, isNote = content.isNote",
                       RENDERER.read_text(encoding="utf-8"))
-        self.assertIn("revealedContent = card.visibleRevealedContent().ifEmpty { null }, isNote = card.isNote",
-                      PORTABLE.read_text(encoding="utf-8"))
+        portable = PORTABLE.read_text(encoding="utf-8")
+        self.assertIn("revealedContent = card.visibleRevealedContent().ifEmpty { null }", portable)
+        self.assertIn("isNote = card.isNote", portable)
 
     def test_the_card_prints_no_placeholder_where_the_note_goes(self):
         for path in (CARD, RENDERER, PORTABLE, STRINGS):

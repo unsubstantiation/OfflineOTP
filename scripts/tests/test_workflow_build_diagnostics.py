@@ -112,13 +112,13 @@ class WorkflowBuildDiagnosticsTest(unittest.TestCase):
         self.assertIn('generate-macos-icon.py --output build/offlineotp.icns', macos)
         self.assertIn('-PmacIconFile="$PWD/build/offlineotp.icns"', macos)
 
-    def test_both_apple_lanes_stay_dispatch_only(self):
-        # Recorded decision (see scripts/tests/test_no_github_automation.py): the Apple lanes run on
-        # demand. This guard only makes sure a diagnostics change did not quietly add a trigger.
+    def test_apple_build_lanes_run_on_relevant_pull_requests(self):
+        # Shared UI changes must link on Apple runners too; dispatch still controls optional manual tests.
         for name in ('macos.yml', 'ios.yml'):
             workflow = yaml.safe_load(text(name))
-            self.assertEqual(['workflow_dispatch'], list(workflow[True] if True in workflow else workflow['on']))
-            self.assertNotIn('pull_request', text(name))
+            triggers = workflow[True] if True in workflow else workflow['on']
+            self.assertIn('workflow_dispatch', triggers)
+            self.assertEqual(['master'], triggers['pull_request']['branches'])
 
 
 if __name__ == '__main__':

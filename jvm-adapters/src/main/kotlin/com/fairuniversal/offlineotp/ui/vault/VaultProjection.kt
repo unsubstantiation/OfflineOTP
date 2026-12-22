@@ -5,6 +5,8 @@ import com.fairuniversal.offlineotp.Database.EntryList
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.ui.portable.VaultRolloverProjection
+import com.fairuniversal.offlineotp.ui.portable.VaultEmptyStateKind
+import com.fairuniversal.offlineotp.ui.portable.vaultEmptyStateKind
 
 /**
  * Turns the shared display projection into one immutable [VaultUiState].
@@ -183,10 +185,14 @@ class VaultProjection(
      * Which empty panel to show, if any. A filtered list with no rows must not read as an empty
      * vault: the two situations need different advice.
      */
-    private fun emptyMessages(total: Int, filter: VaultFilter, strings: VaultStrings): Pair<String, String> = when {
-        total == 0 -> strings.emptyTitle to strings.emptyDescription
-        filter.hasQuery -> strings.noMatchesTitle to strings.noMatchesDescription
-        filter.category != null -> strings.emptyTabTitle to strings.emptyTabDescription
-        else -> strings.emptyTitle to strings.emptyDescription
-    }
+    private fun emptyMessages(total: Int, filter: VaultFilter, strings: VaultStrings): Pair<String, String> =
+        when (vaultEmptyStateKind(
+            hasEntries = total > 0,
+            hasQuery = filter.hasQuery,
+            hasCategory = filter.category != null
+        )) {
+            VaultEmptyStateKind.VAULT -> strings.emptyTitle to strings.emptyDescription
+            VaultEmptyStateKind.FILTERED -> strings.noMatchesTitle to strings.noMatchesDescription
+            VaultEmptyStateKind.CATEGORY -> strings.emptyTabTitle to strings.emptyTabDescription
+        }
 }

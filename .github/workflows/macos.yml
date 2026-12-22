@@ -2,6 +2,24 @@ name: macOS build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'desktop/**'
+      - 'desktop-compose/**'
+      - 'shared-domain/**'
+      - 'ui-contract/**'
+      - 'jvm-adapters/**'
+      - 'ui-foundation/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'scripts/check_build_inputs.py'
+      - 'scripts/versioning/**'
+      - 'scripts/macos/**'
+      - '.github/workflows/macos.yml'
 
 permissions:
   contents: read

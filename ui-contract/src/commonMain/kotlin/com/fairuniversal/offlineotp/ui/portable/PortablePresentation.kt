@@ -79,13 +79,14 @@ data class PortableCard(
             return (secondsLeft.toFloat() / step.toFloat()).coerceIn(0f, 1f)
         }
 
-    /** Non-default rollover interval summary matching `:jvm-adapters`'s custom-period card label. */
+    /** Whether the renderer should show a custom-period label; wording comes from its string value. */
+    val hasCustomPeriod: Boolean
+        get() = hasCode && periodSeconds > 0 &&
+            periodSeconds != OtpTiming.PERIOD_SECONDS && !metadata.startsWith("MOTP")
+
+    /** Legacy English summary retained for source compatibility; UI renderers use localized strings. */
     val customPeriodLabel: String
-        get() = if (revealed && hasCode && periodSeconds > 0 && periodSeconds != OtpTiming.PERIOD_SECONDS && !metadata.startsWith("MOTP")) {
-            "${periodSeconds}s period"
-        } else {
-            ""
-        }
+        get() = if (hasCustomPeriod) "${periodSeconds}s period" else ""
 
     /** Redacts secret-bearing strings from diagnostic logs and assertion failures. */
     override fun toString(): String =
@@ -99,6 +100,20 @@ object PortableVaultCategoryIds {
     const val SSH_KEYS = "SSH_KEYS"
     const val PASSWORDS = "PASSWORDS"
     const val EMAILS = "EMAILS"
+}
+
+/** Shared semantic kind for an empty vault list, regardless of the host's translated copy. */
+enum class VaultEmptyStateKind { VAULT, FILTERED, CATEGORY }
+
+/**
+ * One empty-state decision for every host. A genuinely empty vault takes precedence; otherwise a
+ * query miss is distinct from an empty selected category. Hosts supply the localized words only.
+ */
+fun vaultEmptyStateKind(hasEntries: Boolean, hasQuery: Boolean, hasCategory: Boolean): VaultEmptyStateKind = when {
+    !hasEntries -> VaultEmptyStateKind.VAULT
+    hasQuery -> VaultEmptyStateKind.FILTERED
+    hasCategory -> VaultEmptyStateKind.CATEGORY
+    else -> VaultEmptyStateKind.VAULT
 }
 
 /** A tab or sort option. Counts are supplied by the host so the model never re-derives them. */
@@ -152,20 +167,25 @@ data class PortableVaultState(
     private val selectedCategoryId: String?
         get() = tabs.firstOrNull { it.selected }?.categoryId
 
+    private val emptyStateKind: VaultEmptyStateKind
+        get() = vaultEmptyStateKind(
+            hasEntries = hasEntriesInAnyTab,
+            hasQuery = hasActiveFilter,
+            hasCategory = selectedCategoryId != null
+        )
+
     val emptyTitle: String
-        get() = when {
-            !hasEntriesInAnyTab -> strings.noEntries
-            hasActiveFilter -> strings.noMatches
-            selectedCategoryId != null -> strings.emptyTab
-            else -> strings.noEntries
+        get() = when (emptyStateKind) {
+            VaultEmptyStateKind.VAULT -> strings.noEntries
+            VaultEmptyStateKind.FILTERED -> strings.noMatches
+            VaultEmptyStateKind.CATEGORY -> strings.emptyTab
         }
 
     val emptyMessage: String
-        get() = when {
-            !hasEntriesInAnyTab -> strings.noEntriesMessage
-            hasActiveFilter -> strings.noMatchesMessage
-            selectedCategoryId != null -> strings.emptyTabMessage
-            else -> strings.noEntriesMessage
+        get() = when (emptyStateKind) {
+            VaultEmptyStateKind.VAULT -> strings.noEntriesMessage
+            VaultEmptyStateKind.FILTERED -> strings.noMatchesMessage
+            VaultEmptyStateKind.CATEGORY -> strings.emptyTabMessage
         }
 
     val emptyActionLabel: String

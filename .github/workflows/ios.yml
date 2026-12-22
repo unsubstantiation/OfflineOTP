@@ -16,6 +16,22 @@ on:
         required: false
         default: false
         type: boolean
+  pull_request:
+    branches: [master]
+    paths:
+      - 'shared-domain/**'
+      - 'ui-contract/**'
+      - 'ui-foundation/**'
+      - 'ios/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'scripts/check_build_inputs.py'
+      - 'scripts/generate-shared-compose-locales.py'
+      - 'scripts/ios/**'
+      - 'scripts/versioning/**'
+      - '.github/workflows/ios.yml'
 
 permissions:
   contents: read
@@ -26,7 +42,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || 'macos-26' }}
     # Gradle/Kotlin Native and Xcode builds have separate bounded steps below. The job budget is the
     # sum of those bounds plus the unchecked steps, so a run that is slow everywhere still finishes
     # instead of dying after every step has passed.
@@ -319,9 +335,9 @@ jobs:
           retention-days: 14
 
   simulator-tests:
-    # Explicitly opt in: this independent validation job does not change the unsigned IPA build.
-    if: ${{ inputs['run-tests'] == true }}
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    # Run on PRs that touch the iOS/shared UI build; dispatch remains opt-in to control cost.
+    if: ${{ github.event_name == 'pull_request' || inputs['run-tests'] == true }}
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || 'macos-26' }}
     timeout-minutes: 220
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -406,9 +422,9 @@ jobs:
           retention-days: 14
 
   swift-package-tests:
-    # Independent of simulator/framework setup, so each suite reports its own result.
-    if: ${{ inputs['run-tests'] == true }}
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    # Independent of simulator/framework setup; run for PRs and optional manual validation.
+    if: ${{ github.event_name == 'pull_request' || inputs['run-tests'] == true }}
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || 'macos-26' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
