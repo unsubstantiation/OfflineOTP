@@ -95,15 +95,23 @@ class CustomPeriodCardLabelTest(unittest.TestCase):
                       (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                        "SharedVaultRenderer.kt").read_text(encoding="utf-8"))
 
-    def test_the_phone_only_labels_a_non_default_revealed_period(self):
+    def test_the_portable_card_uses_shared_period_eligibility_and_wording(self):
         presentation = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
                         "PortablePresentation.kt").read_text(encoding="utf-8")
-        self.assertIn('if (revealed && hasCode && periodSeconds > 0 && periodSeconds != OtpTiming.PERIOD_SECONDS',
-                      presentation,
-                      "the label is for a revealed code whose actual step differs from the shared default")
-        self.assertIn("customPeriodLabel = card.customPeriodLabel.ifEmpty { null }",
-                      (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
-                       "PortableCardPresentation.kt").read_text(encoding="utf-8"))
+        self.assertIn('val hasCustomPeriod: Boolean', presentation)
+        self.assertIn('get() = hasCode && periodSeconds > 0 &&', presentation)
+        self.assertIn('periodSeconds != OtpTiming.PERIOD_SECONDS && !metadata.startsWith("MOTP")', presentation,
+                      "the label is for a code whose actual step differs from the shared default, including unrevealed cards")
+        portable = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                    "PortableCardPresentation.kt").read_text(encoding="utf-8")
+        self.assertIn("customPeriodLabel = card.periodSeconds.takeIf { card.hasCustomPeriod }", portable)
+        self.assertIn(".let(strings.customPeriod)", portable)
+        words = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                 "PortableCardStrings.kt").read_text(encoding="utf-8")
+        self.assertIn('val customPeriod: (Int) -> String = { seconds -> "$seconds s" }', words)
+        resolver = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
+                    "VaultLocalizedWording.kt").read_text(encoding="utf-8")
+        self.assertIn('t("format_custom_period", "%d s")', resolver)
 
 
 class PinLoginRemovalTest(unittest.TestCase):

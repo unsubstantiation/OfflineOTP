@@ -45,6 +45,13 @@ object VaultWordingResolver {
             ),
             card = card.copy(
                 counter = t("compose_counter_label", card.counter),
+                customPeriod = { seconds ->
+                    // The generated Compose catalogue carries the same translated Android
+                    // format string used by the JVM host. Avoid a second iOS-only phrase.
+                    t("format_custom_period", "%d s")
+                        .replace("%1${'$'}d", seconds.toString())
+                        .replace("%d", seconds.toString())
+                },
                 pinRequired = t("compose_pin_required", card.pinRequired),
                 noCode = t("compose_no_code", card.noCode),
                 commandWord = { word -> when (word) {

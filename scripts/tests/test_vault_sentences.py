@@ -11,9 +11,9 @@ Three things can go wrong that no JVM gate would catch, and this file is the che
 
 * the pointer grows a sentence of its own — a literal in `VaultSentences.kt` means the "one place" is
   two places again;
-* a reference names a member the catalogue does not have. In Kotlin the compiler says so; in Swift
-  nothing here does, and `ios.yml` is dispatch-only, so the *shape* of the reference — object,
-  function, member — is resolved against the Kotlin source instead;
+* a reference names a member the catalogue does not have. In Kotlin the compiler says so; the iOS
+  pull-request lane now compiles the Swift call sites, while this source guard remains a fast check of
+  the *shape* of the reference — object, function, member — against the Kotlin source;
 * a translated resource and the catalogue drift apart. `BiometricWording.enableQuestion` is now this
   catalogue's value, and the string resource beside it is its translated face; if someone edits one
   and not the other, the phone shows a sentence no other build shares, which is the finding.

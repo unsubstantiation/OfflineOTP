@@ -26,7 +26,7 @@ by this rule and were never in the table; they are the part of finding 2 that ne
 decision per sentence, not a substitution.
 
 The other thing this does not prove is that the Swift compiles. The iPhone has no local compiler
-here and `ios.yml` is dispatch-only, so `VaultSentences.shared.<catalogue>().<member>` is checked for
+here, while the iOS PR lane compiles the Swift call sites, so `VaultSentences.shared.<catalogue>().<member>` is checked for
 the *shape* of the reference — object, function, member — and not for the ObjC export rules behind
 it. That is what the `Analyze (swift)` job and a dispatched `ios.yml` run are for.
 """

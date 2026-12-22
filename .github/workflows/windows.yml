@@ -6,6 +6,23 @@ on:
     branches: [master]
     paths-ignore:
       - '**.md'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'desktop/**'
+      - 'desktop-compose/**'
+      - 'shared-domain/**'
+      - 'ui-contract/**'
+      - 'jvm-adapters/**'
+      - 'ui-foundation/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'scripts/check_build_inputs.py'
+      - 'scripts/versioning/**'
+      - '.github/workflows/windows.yml'
 
 permissions:
   contents: read

@@ -35,4 +35,6 @@ data class PortableCardStrings(
     val revealDescription: (String) -> String = { title -> "Show or hide the code for $title" },
     /** Command identities remain untranslated; only the labels passed to the renderer change. */
     val commandWord: (VaultCardCommandWord) -> String = { it.fallback },
+    /** Localized custom token-period label; the Android resource catalogue is the source on all hosts. */
+    val customPeriod: (Int) -> String = { seconds -> "$seconds s" },
 )

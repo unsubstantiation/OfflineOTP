@@ -19,6 +19,11 @@ auto-lock, a hardware page) closes back onto settings. On Android the activity i
 iPhone the presentation keeps the page in its own slot, so a null surface with a dialog open closes the
 dialog and leaves the page, and a null surface without one closes the page.
 
+Accepted native boundary: Android continues to host Settings and Backups in their own Activities, preserving
+system task/back behavior and Android result/picker integration. Desktop and iOS keep those same page bodies
+inside their host composition/navigation stack. This is an intentional shell difference, not a separate page
+implementation: route IDs, page content and dialog decisions stay shared.
+
 What this does not prove: no iOS or Android build, no device. The Kotlin here is compiled by
 `scripts/kotlin-sandbox/run.sh` on the shared subset; the iPhone composition and the two activities are
 checked by the read-the-source guards below and by the dispatched `ios.yml` build.

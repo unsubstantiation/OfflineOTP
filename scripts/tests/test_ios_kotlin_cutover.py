@@ -23,8 +23,8 @@ class IosKotlinCutoverTest(unittest.TestCase):
     def test_the_entry_form_is_called_through_the_contract(self):
         """
         The entry form's rows belong to the contract; the host supplies values only. Nothing here compiles
-        Swift (no toolchain in this environment, and `ios.yml` is dispatch-only), so this pins the call
-        site to the Kotlin signature instead: the two cannot drift apart silently.
+        Swift in this sandbox, so this pins the call site to the Kotlin signature as a local fast
+        check; the iOS pull-request lane supplies the actual framework and Swift compilation.
         """
         controller = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
                       / "PortableVaultController.kt").read_text(encoding="utf-8")

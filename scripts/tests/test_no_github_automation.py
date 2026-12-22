@@ -35,9 +35,19 @@ class NoGithubAutomationTest(unittest.TestCase):
         for name in ("android.yml", "windows.yml", "debian.yml", "macos.yml", "ios.yml"):
             text = (workflows / name).read_text(encoding="utf-8")
             self.assertIn("workflow_dispatch:", text)
+            workflow = yaml.safe_load(text)
+            events = workflow[True] if True in workflow else workflow['on']
+            self.assertIn("pull_request", events, f"{name} must validate relevant PR changes")
+            self.assertEqual(["master"], events["pull_request"]["branches"])
+            paths = events["pull_request"]["paths"]
+            for shared_root in ("shared-domain/**", "ui-contract/**", "ui-foundation/**"):
+                self.assertIn(shared_root, paths, f"{name} must build shared UI changes")
+            platform_root = "app/**" if name == "android.yml" else "ios/**" if name == "ios.yml" else "desktop-compose/**"
+            self.assertIn(platform_root, paths, f"{name} must build its host changes")
             if name not in ("macos.yml", "ios.yml"):
                 self.assertIn("push:\n    branches: [master]", text)
-            self.assertNotIn("pull_request", text)
+            else:
+                self.assertNotIn("push", events)
             self.assertIn("contents: read", text)
             self.assertNotIn("pull-requests: write", text)
             # A workflow may contain several jobs; every upload must use the single reviewed pin.
@@ -66,6 +76,26 @@ class NoGithubAutomationTest(unittest.TestCase):
                     ref = line.split("uses:", 1)[1].strip().split()[0]
                     if ref not in reviewed_tags:
                         self.assertRegex(line, r"uses: [\w./-]+@[0-9a-f]{40}(?:\s|$)")
+
+    def test_shared_ui_pull_requests_trigger_every_native_build_lane(self):
+        workflows = ROOT / ".github/workflows"
+        for name in ("android.yml", "debian.yml", "windows.yml", "macos.yml", "ios.yml"):
+            source = (workflows / name).read_text(encoding="utf-8")
+            parsed = yaml.safe_load(source)
+            events = parsed[True] if True in parsed else parsed["on"]
+            self.assertEqual(["master"], events["pull_request"]["branches"], name)
+
+        android = yaml.safe_load((workflows / "android.yml").read_text())
+        android_jobs = android["jobs"]
+        for job in ("debug-build", "compose-validation"):
+            self.assertIn("github.event_name == 'pull_request'", android_jobs[job]["if"], job)
+
+        ios = yaml.safe_load((workflows / "ios.yml").read_text())
+        for job in ("simulator-tests", "swift-package-tests"):
+            self.assertIn("github.event_name == 'pull_request'", ios["jobs"][job]["if"], job)
+        # Release signing remains master-only even though unsigned PR validation is automatic.
+        signing = (workflows / "android.yml").read_text(encoding="utf-8")
+        self.assertIn("if: github.ref == 'refs/heads/master' && !inputs.backup-only", signing)
 
     def test_release_downloads_have_no_outer_archive_or_checksum(self):
         expected = {
