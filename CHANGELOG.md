@@ -6,6 +6,11 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **UI: a busy settings or backups page shows Back as unavailable.** The rows were disabled while
+  the page worked but Back still looked and reported as enabled, although the phone ignored the
+  tap. The emulator suite caught it; its other failure was a test that showed a dialog on an
+  Activity without content.
+
 - **Build: the iOS app compiles against the current kit and framework.** `PersistenceWriteFailure`
   and `EntryRecordAlgorithm` are declared by both the Swift kit and the Kotlin framework, so the app
   now names the kit's types once in `KitTypeNames.swift`; the hardware-envelope adapter imports the

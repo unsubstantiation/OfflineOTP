@@ -315,6 +315,9 @@ class ComposeVaultDeviceTest {
                 onSave = { saves++ }, onDismiss = { view.dismiss() })
             form = view.javaClass.getDeclaredField("form").apply { isAccessible = true }
                 .get(view) as com.fairuniversal.offlineotp.ui.vault.AuthenticationPasswordForm
+            // Dialog hosts attach to the decor view, which has a lifecycle owner only once the
+            // activity has content, as every activity that shows one does.
+            compose.activity.setContentView(android.widget.FrameLayout(compose.activity))
             view.show()
         }
         compose.onNodeWithText("Credential fixture").assertExists()

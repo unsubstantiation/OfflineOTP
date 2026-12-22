@@ -170,7 +170,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertNotIn('class BackupOverviewComposeView(', views)
         # The page is the shared frame; the navigation lives in it, once, for every page.
         frame = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedSurfaceRows.kt').read_text()
-        self.assertIn('SharedPageNavigation(onBack = onBack, strings = navigation)', frame)
+        self.assertIn('SharedPageNavigation(onBack = onBack, enabled = !busy, strings = navigation)', frame)
         # About is one composable on all three builds; only the shell around it differs.
         about = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AboutDialog.kt').read_text()
         self.assertIn('fun AboutContent(', about)

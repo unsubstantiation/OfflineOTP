@@ -43,7 +43,8 @@ class PageFrameTest(unittest.TestCase):
         text = FRAME.read_text(encoding="utf-8")
         self.assertIn("const val PAGE_INSET_DP = 16", text)
         self.assertIn("const val PAGE_SPACING_DP = 12", text)
-        self.assertIn("SharedPageNavigation(onBack = onBack, strings = navigation)", text)
+        # A busy page disables its Back row with the other rows, not only inside the host handler.
+        self.assertIn("SharedPageNavigation(onBack = onBack, enabled = !busy, strings = navigation)", text)
         self.assertIn(".padding(PAGE_INSET_DP.dp)", text)
         self.assertIn("Arrangement.spacedBy(PAGE_SPACING_DP.dp)", text)
 
