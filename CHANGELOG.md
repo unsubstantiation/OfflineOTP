@@ -12,6 +12,9 @@ feature status are maintained in the project documentation.
   now ignores line breaks, as Android's own does. Unlocking and saving were not affected, and the
   failed attempt changed nothing on disk. Releases v2026-12-05 through v26-12-21 have the fault.
 
+- **UI: a closed first-run wizard draws nothing.** Closing it left its page and buttons on screen,
+  ignoring every press. Only a screen being torn down closes it.
+
 - **CI: failing emulator and simulator tests are named in the run's annotations.** The Android
   `compose-validation` jobs and the iOS `simulator-tests` job ended with only an exit code. They
   now publish the failing tests and the first errors, which can be read without the job log or
