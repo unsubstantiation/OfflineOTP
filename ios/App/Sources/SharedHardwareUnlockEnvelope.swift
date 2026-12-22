@@ -1,4 +1,5 @@
 import Foundation
+import OfflineOTPKit
 import OfflineOTPPresentation
 
 /// Marshalling bridge to the one shared envelope format in `:shared-domain`.

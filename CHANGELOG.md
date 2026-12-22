@@ -6,6 +6,12 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Build: the iOS app compiles against the current kit and framework.** `PersistenceWriteFailure`
+  and `EntryRecordAlgorithm` are declared by both the Swift kit and the Kotlin framework, so the app
+  now names the kit's types once in `KitTypeNames.swift`; the hardware-envelope adapter imports the
+  kit it throws from, and the backup-failure switch covers Kotlin's exported enum, which Swift cannot
+  prove exhaustive.
+
 - **UI: the desktop and iPhone show the settings words the phone already translates, without
   Android's escapes.** `ComposeLocales` now carries 17 more keys the shared pages and the desktop's
   settings dialogs look up (authentication, encryption, tap and reveal settings, theme dialog

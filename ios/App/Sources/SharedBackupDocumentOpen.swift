@@ -47,6 +47,8 @@ enum SharedBackupDocumentOpen {
         case .format: return .invalidParameters
         case .framing: return .truncated
         case .text: return .invalidUTF8
+        // An exported Kotlin enum is a class to Swift, so no list of cases is exhaustive.
+        default: return .invalidParameters
         }
     }
 }
