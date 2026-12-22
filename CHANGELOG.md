@@ -6,6 +6,15 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **UI: the desktop and iPhone show the settings words the phone already translates, without
+  Android's escapes.** `ComposeLocales` now carries 17 more keys the shared pages and the desktop's
+  settings dialogs look up (authentication, encryption, tap and reveal settings, theme dialog
+  titles, backup location and broadcasts, special features, KeyStore reset, OK and two About
+  notices); they rendered English off the phone although thirty locales translate them. The
+  generator now applies Android's own string rules, so French no longer shows `l\'émetteur`, and
+  no-break spaces survive. A new ratchet fails when a key the phone translates is looked up by
+  shared code but left out.
+
 - **UI: the entry-count line under the vault name is gone.** The app bar's second line — `12
   entries` when a filter hid nothing, `3 of 12` when it did — was unnecessary, so it was removed
   on every host at once rather than left computed and undrawn: `SharedVaultTopBar` no longer takes
