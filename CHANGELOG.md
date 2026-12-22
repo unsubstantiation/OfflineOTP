@@ -15,6 +15,11 @@ feature status are maintained in the project documentation.
 - **UI: a closed first-run wizard draws nothing.** Closing it left its page and buttons on screen,
   ignoring every press. Only a screen being torn down closes it.
 
+- **Tests: three stale or unrunnable emulator tests.** A cancelled unlock has shown the shared
+  failure page since 2026-12-12, where the test still expected the screen to close. The backup probe
+  provider runs in the test package's own process, which has no Kotlin library, so it is now Java.
+  The wizard test is met by the change above.
+
 - **CI: failing emulator and simulator tests are named in the run's annotations.** The Android
   `compose-validation` jobs and the iOS `simulator-tests` job ended with only an exit code. They
   now publish the failing tests and the first errors, which can be read without the job log or

@@ -50,6 +50,19 @@ class AndroidTestSuiteStructureTest(unittest.TestCase):
         self.assertIn("94287082", rfc, "the RFC 6238 vector left the shared fixtures")
         self.assertIn("RfcTestVectors.totpSha1", text, "the on-device test stopped using the shared vectors")
 
+    def test_the_provider_probe_is_the_only_java_and_stays_test_only(self):
+        # It runs in the test APK's own process, where Kotlin's standard library is absent because
+        # the build leaves it to the application APK: a Kotlin provider cannot even load there.
+        java = ROOT / "app/src/androidTest/java"
+        probe = java / "com/fairuniversal/offlineotp/BackupProbeProvider.java"
+        self.assertEqual([probe], sorted(java.rglob("*.java")))
+        text = probe.read_text(encoding="utf-8")
+        self.assertIn("class BackupProbeProvider extends ContentProvider", text)
+        self.assertNotIn("@Test", text)
+        self.assertNotIn("import kotlin", text)
+        self.assertEqual([], list((ROOT / "app/src/main").rglob("BackupProbeProvider.*")))
+        self.assertEqual([], list(ANDROID_TEST_ROOT.rglob("BackupProbeProvider.*")))
+
     def test_android_test_files_are_wired_instrumentation_classes(self):
         files = sorted(ANDROID_TEST_ROOT.rglob("*.kt"))
         self.assertTrue(files, "no androidTest sources found")
@@ -70,11 +83,6 @@ class AndroidTestSuiteStructureTest(unittest.TestCase):
             }:
                 # Historical renderer fixtures, deliberately excluded from shipping app sources.
                 self.assertNotIn("@Test", text)
-                continue
-            if path.name == "BackupProbeProvider.kt":
-                self.assertNotIn("@Test", text)
-                self.assertIn("class BackupProbeProvider : ContentProvider()", text)
-                self.assertFalse((ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/BackupProbeProvider.kt').exists())
                 continue
             if path.name.endswith("Support.kt"):
                 # Shared fixtures, not a test class: these files must not be discovered as tests.
