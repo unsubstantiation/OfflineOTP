@@ -98,9 +98,9 @@ Added 2026-12-22 from a source audit of the three hosts. The goal is that Androi
 
 | Slice | Chunk | Work | Done when |
 | --- | --- | --- | --- |
-| U0 CI baseline | 1 | Get the Android emulator, iOS and macOS jobs green. | Each has a passing run, or a named external blocker such as no free runner. |
+| U0 CI baseline | 1 | Get the Android emulator, iOS and macOS jobs green. | Each has a passing run, or a named external blocker such as no free runner. **2026-12-22: the emulator, Debian and Windows jobs pass on `cecb0ce8`. The iOS device build passed on `0742c053`. The macOS build and the Swift package tests have not had a runner; the simulator tests last had one on `73d14282`, and failed.** |
 | U1 Settings words | 4 | Desktop and iPhone use the words Android already translates. **Landed with this section.** | The generator ratchet passes. |
-| U2 Settings page | 4, 6 | The iPhone page comes from `SettingsOverviewProjection`. **Landed with this section; iOS tests pending.** | An iOS build and XCTest run pass. |
+| U2 Settings page | 4, 6 | The iPhone page comes from `SettingsOverviewProjection`. **Landed with this section; the iOS device build passed on `0742c053`, XCTest pending.** | An iOS build and XCTest run pass. |
 | U3 iPhone settings actions | 6 | Make the disabled rows work through the shared settings flows, one group at a time: tap and vault behaviour; backup options; panic actions and privacy toggles; authentication and encryption; language, special features and KeyStore reset. | Each row works, or is recorded as unavailable on iOS. No toggle stores a protection the app does not apply. |
 | U4 Card state | 3, 4 | Build vault cards from one projection. Today the adapters differ in the privacy command, concealed PIN visibility, tap handling, mark fallback, countdown and edit state. | One tested projection; hosts supply only facts. |
 | U5 Dialogs | 4–6 | Draw Android dialog views, desktop inline dialogs and iOS surfaces from the same shared content, starting with confirmations and choice and boolean settings. | A migrated dialog has one body and one set of words. |
