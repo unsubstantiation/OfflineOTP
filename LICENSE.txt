@@ -5,9 +5,6 @@
 **Copyright (c) 2026 unsubstantiation. All rights reserved.**
 **Website: http://fairuniversal.com**
 
-This is a custom license created by the copyright holder. It is **not** an
-OSI-approved open-source license.
-
 --------------------------------------------------------------------------------
 
 ## PLAIN-LANGUAGE SUMMARY (informational only)
@@ -15,9 +12,9 @@ OSI-approved open-source license.
 Sections 1 through 13 below are the complete and binding license. If anything in
 this summary conflicts with those terms, the numbered terms control.
 
-- **Noncommercial use only.** You may use, copy, modify, and share this Software
+- **Noncommercial use only.** You may use, copy, and share this Software
   for Noncommercial Purposes only.
-- **Attribution is mandatory.** Every copy, modification, and distribution must
+- **Attribution is mandatory.** Every copy, and distribution must
   prominently credit "unsubstantiation" and carry the Website link
   **http://fairuniversal.com**.
 - **No AI copying or modification.** Only natural persons may copy or modify
@@ -56,11 +53,7 @@ copy of it, in whole or in substantial part, including:
 upload, download, transmit, or otherwise produce a copy of the Software by any
 means, in any form, in whole or in substantial part.
 
-**1.5 "Modify" or "Modification"** means to alter, adapt, translate, refactor,
-reformat, port, restructure, or create a derivative of the Software, in whole or
-in substantial part. A work that contains a Modification is a "Derivative Work."
-
-**1.6 "Artificial Intelligence System" or "AI System"** means any system,
+**1.5 "Artificial Intelligence System" or "AI System"** means any system,
 tool, or service that generates, predicts, or transforms code, text, or other
 content by machine learning or statistical modeling, in whole or in part.
 Without limiting the foregoing, this expressly includes: large language models
@@ -69,24 +62,24 @@ so-called **"SuperAI"**, **AI agents**, autonomous or semi-autonomous coding
 agents, AI coding assistants, "copilots", chatbots, code generators, and
 AI-powered completion, refactoring, translation, or review tools.
 
-**1.7 "Natural Person"** means a human being. It does not include any AI
+**1.6 "Natural Person"** means a human being. It does not include any AI
 System, and it does not include any system or process in which an AI System
 performs or substantially performs the copying or modification.
 
-**1.8 "AI Training"** means any use of the Software, in whole or in part, to
+**1.7 "AI Training"** means any use of the Software, in whole or in part, to
 train, pre-train, fine-tune, instruction-tune, align, distill, evaluate,
 benchmark, ground, embed, index, or otherwise create, improve, or produce any
 AI System or model, or any dataset, index, or corpus used for any of the
 foregoing.
 
-**1.9 "Noncommercial Purpose"** means a purpose that is not primarily intended
+**1.98 "Noncommercial Purpose"** means a purpose that is not primarily intended
 for or directed toward commercial advantage, revenue generation, or monetary
 compensation of any kind. Personal use, classroom education, and
 not-for-profit research are examples. Use inside a for-profit business, sale,
 licensing for a fee, advertising-funded distribution, and paid services are
 not Noncommercial Purposes.
 
-**1.10 "You"** means the individual or legal entity exercising rights under
+**1.9 "You"** means the individual or legal entity exercising rights under
 this license.
 
 --------------------------------------------------------------------------------
@@ -94,19 +87,16 @@ this license.
 ## 2. GRANT OF RIGHTS
 
 **2.1** Subject to your full and ongoing compliance with every term of this
-license (including Sections 3, 4, and 5), the Author grants You a worldwide,
-royalty-free, non-exclusive, non-transferable, revocable license to, for
+license (including Sections 3, 4, and 5), the Author grants You a worldwide, non-exclusive, non-transferable, revocable license to, for
 Noncommercial Purposes only:
 
 (a) **Use** the Software;
 (b) **Copy** the Software verbatim, in whole or in substantial part, solely by
     Natural Persons and solely as permitted in Section 6;
-(c) **Modify** the Software and create Derivative Works, solely by Natural
-    Persons and solely as permitted in Section 6; and
-(d) **Distribute** verbatim copies and Derivative Works, solely as permitted in
+(c) **Distribute** verbatim copies and Derivative Works, solely as permitted in
     Section 6.
 
-**2.2** Any use, copying, modification, or distribution outside the scope of
+**2.2** Any use, copying, or distribution outside the scope of
 this grant is prohibited and constitutes copyright infringement.
 
 **2.3** The Software is licensed, not sold. The Author retains all ownership of
@@ -116,7 +106,7 @@ the Software and all rights not expressly granted.
 
 ## 3. ATTRIBUTION REQUIREMENT
 
-**3.1** Every Copy of the Software, every Modification and Derivative Work, and
+**3.1** Every Copy of the Software, and Derivative Work, and
 every distribution of any of them — in source, object, binary, or any other
 form — must retain and prominently display the following attribution:
 
@@ -152,7 +142,7 @@ notice.
 
 ## 4. ARTIFICIAL INTELLIGENCE RESTRICTIONS
 
-**4.1 No copying or modification by or with AI.** You may not Copy or Modify
+**4.1 No copying or modification or reading or training oranalysis by or with AI.** You may not Copy or Modify
 the Software, in whole or in part:
 (a) by, through, or via any AI System;
 (b) with the assistance of any AI System, including "SuperAI", AI agents,
