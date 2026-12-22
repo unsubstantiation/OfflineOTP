@@ -69,8 +69,9 @@ class BackupRestoreDeviceTest {
         for (i in 0 until rows.length()) {
             val row = rows.getJSONObject(i); val prefix = hex(row.getString("prefixHex"))
             val result = if (row.getString("family") == "vault") policy.vaultHeader(prefix, row.getInt("totalBytes")) else policy.backupHeader(prefix, row.getInt("totalBytes"))
-            assertEquals(row.getString("name"), row.optString("error", null), result.failure?.name)
-            assertEquals(row.optString("kdf", null), result.header?.kdf?.name)
+            // Android's optString spells a JSON null "null", so only a string is an expectation here.
+            assertEquals(row.getString("name"), row.opt("error") as? String, result.failure?.name)
+            assertEquals(row.opt("kdf") as? String, result.header?.kdf?.name)
         }
         val vectors = javaClass.classLoader!!.getResourceAsStream("golden/vault-container.json")!!.bufferedReader().use { org.json.JSONObject(it.readText()).getJSONArray("vectors") }
         for (i in 0 until vectors.length()) {
