@@ -355,6 +355,24 @@ class PasswordVaultTest {
         assertEquals("[]", EncryptedBackupCodec.open(password, file.bytes!!))
     }
 
+    /** Android stores these with `android.util.Base64`'s default flags, which end each value with a newline. */
+    @Test fun legacyVaultWithAndroidEncodedCredentialsMigrates() {
+        val settings = InMemorySettings()
+        val salt = ByteArray(16) { it.toByte() }
+        val derived = CryptoPrimitives.generatePBKDF2Credentials(password, salt, 4096)
+        fun androidEncoded(bytes: ByteArray) = java.util.Base64.getUrlEncoder().encodeToString(bytes) + "\n"
+        settings.putString(VaultSettingsKeys.AUTH_CREDENTIALS, androidEncoded(derived.password))
+        settings.putString(VaultSettingsKeys.AUTH_SALT, androidEncoded(salt))
+        settings.putInt(VaultSettingsKeys.AUTH_ITERATIONS, 4096)
+        val file = InMemoryByteStore()
+        file.writeAtomic(CryptoPrimitives.encrypt(
+            javax.crypto.spec.SecretKeySpec(derived.key, "AES"), "[]".toByteArray()))
+        derived.key.fill(0); derived.password.fill(0)
+        val vault = PasswordVault(file, InMemoryByteStore(), settings)
+        assertEquals(VaultWriteResult.Saved, vault.migrateToContainer(password))
+        assertTrue(VaultContainer.isContainer(file.bytes!!))
+    }
+
     @Test fun failedCreatePublishesNoCredentialSettings() {
         val file = InMemoryByteStore(); file.failWrites = true
         val settings = InMemorySettings()

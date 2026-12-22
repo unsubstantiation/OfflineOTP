@@ -23,7 +23,8 @@ class VaultPasswordSettings {
 
     internal fun decode(text: String?): ByteArray {
         require(!text.isNullOrEmpty() && text.length <= VaultCryptoEngine.MAX_BYTES * 2)
-        val normalized = text.replace('-', '+').replace('_', '/')
+        // Android's Base64 adds line breaks unless told not to, and reads past them; so does this.
+        val normalized = text.filterNot { it in " \t\r\n" }.replace('-', '+').replace('_', '/')
         val padded = normalized.padEnd(normalized.length + (4 - normalized.length % 4) % 4, '=')
         val decoded = InterchangeEncoding.unbase64(padded)
         if (decoded.isEmpty()) { decoded.fill(0); throw IllegalArgumentException("Empty vault credential") }

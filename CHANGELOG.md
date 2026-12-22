@@ -6,6 +6,12 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Android: "Migrate and save full vault copy" failed for every older-format vault.** Android
+  stores the password verifier with a trailing line break, which the shared decoder rejected as
+  corrupt, so the encrypted backup could not move such a vault to the portable format. The decoder
+  now ignores line breaks, as Android's own does. Unlocking and saving were not affected, and the
+  failed attempt changed nothing on disk. Releases v2026-12-05 through v26-12-21 have the fault.
+
 - **CI: failing emulator and simulator tests are named in the run's annotations.** The Android
   `compose-validation` jobs and the iOS `simulator-tests` job ended with only an exit code. They
   now publish the failing tests and the first errors, which can be read without the job log or
