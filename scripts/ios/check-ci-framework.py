@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Accept a cached XCFramework only when its device slice is complete.
+"""Accept a cached XCFramework only when the requested slice is complete.
 
-The Gradle XCFramework task also carries a simulator slice; the device
-slice is the one the unsigned IPA links, so only that slice is required
-to be present and complete.
+Each iOS job links only the slice its destination needs — the unsigned IPA
+job the device slice, the simulator-tests job the simulator slice (see
+build-ci-framework.sh and build-compose-framework.sh) — so the cache is
+checked for that slice, not for whichever slices happen to be present. The
+default, with no argument, is the device slice the IPA links.
+
 """
 
 import plistlib
+import sys
 from pathlib import Path
 
 REQUIRED = (
@@ -16,14 +20,20 @@ REQUIRED = (
     'Modules/module.modulemap',
 )
 
+# SupportedPlatformVariant value per slice; device slices carry no variant key.
+SLICES = {'device': None, 'simulator': 'simulator'}
 
-def usable(path):
+
+def usable(path, slice='device'):
+    if slice not in SLICES:
+        raise ValueError(f'unknown framework slice: {slice}')
+    variant = SLICES[slice]
     try:
         with open(path / 'Info.plist', 'rb') as handle:
             libraries = plistlib.load(handle).get('AvailableLibraries', [])
         for library in libraries:
             if (library.get('SupportedPlatform') != 'ios'
-                    or 'SupportedPlatformVariant' in library
+                    or library.get('SupportedPlatformVariant') != variant
                     or library.get('SupportedArchitectures') != ['arm64']):
                 continue
             framework = path / library['LibraryIdentifier'] / library['LibraryPath']
@@ -35,4 +45,8 @@ def usable(path):
 
 
 if __name__ == '__main__':
-    print(f"usable={'true' if usable(Path('ios/Frameworks/OfflineOTPPresentation.xcframework')) else 'false'}")
+    slice = sys.argv[1] if len(sys.argv) > 1 else 'device'
+    if slice not in SLICES:
+        sys.exit(f'usage: check-ci-framework.py [device|simulator]')
+    result = usable(Path('ios/Frameworks/OfflineOTPPresentation.xcframework'), slice)
+    print(f"usable={'true' if result else 'false'}")

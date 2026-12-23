@@ -45,7 +45,10 @@ not run tests, sign, notarize or publish a release. The optional `run-tests` inp
 starts independent Swift package and iPhone simulator XCTest jobs; these new jobs are
 experimental and have not yet been validated on a macOS runner. Local
 `scripts/ios/build-compose-framework.sh` builds the device and simulator Release
-slices for development use.
+slices for development use; CI passes it `simulator` to link only the slice the
+simulator destination needs, and the unsigned-IPA job likewise links only the
+device slice (`scripts/ios/build-ci-framework.sh`). Both jobs cache their
+single-slice framework.
 
 ## What the IPA check establishes
 

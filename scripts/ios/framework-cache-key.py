@@ -14,10 +14,16 @@ def input_files(root=ROOT):
     files = set()
     # All build configuration can affect root Gradle configuration/dependency resolution.
     for pattern in ('*.gradle', '*.gradle.kts', 'gradle.properties', 'gradlew',
-                    'gradle/**/*', 'buildSrc/**/*', 'build-logic/**/*',
-                    '*/build.gradle', '*/build.gradle.kts'):
+                    'gradle/**/*', 'buildSrc/**/*', 'build-logic/**/*'):
         files.update(p for p in root.glob(pattern) if p.is_file()
                      and not {'build', '.gradle', '.git'} & set(p.relative_to(root).parts))
+    # Only the framework modules' own build files can change the framework; hashing every
+    # module's (app, desktop, …) meant an unrelated edit needlessly busted this cache.
+    for module in MODULES:
+        for name in ('build.gradle', 'build.gradle.kts'):
+            build_file = root / module / name
+            if build_file.is_file():
+                files.add(build_file)
     for module in MODULES:
         for source in (root / module / 'src').glob('*Main'):
             if source.name in ('androidMain', 'desktopMain', 'jvmMain'):

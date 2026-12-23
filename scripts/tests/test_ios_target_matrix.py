@@ -26,6 +26,8 @@ class IosTargetMatrixTest(unittest.TestCase):
         self.assertIn("export rootProject.dependencies.project(':shared-domain')", build)
         script = (ROOT / 'scripts/ios/build-compose-framework.sh').read_text()
         self.assertIn('./gradlew :ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework', script)
+        self.assertIn('./gradlew :ui-foundation:linkReleaseFrameworkIosSimulatorArm64', script)
+        self.assertIn('xcodebuild -create-xcframework', script)
         self.assertNotIn(' -x ', script)
         self.assertNotIn('|| true', script)
         self.assertIn('Missing Compose framework:', script)

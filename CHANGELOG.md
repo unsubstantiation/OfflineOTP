@@ -6,6 +6,13 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **CI: the iOS jobs link only the framework slice they need.** The device build linked a
+  simulator slice it never packages, and the simulator-tests job relinked both slices from
+  scratch on every run with no toolchain cache — together most of the iOS workflow's
+  minutes. Each job now links and caches only its own slice (device-only for the unsigned
+  IPA, simulator-only for the tests, the latter also gaining the Kotlin/Native cache),
+  and the framework cache key no longer changes when unrelated modules' build files do.
+
 - **Android: "Migrate and save full vault copy" failed for every older-format vault.** Android
   stores the password verifier with a trailing line break, which the shared decoder rejected as
   corrupt, so the encrypted backup could not move such a vault to the portable format. The decoder

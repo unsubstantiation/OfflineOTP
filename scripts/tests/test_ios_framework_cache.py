@@ -32,6 +32,7 @@ class AppleFrameworkCacheTest(unittest.TestCase):
                         'shared-domain/src/commonTest/DomainTest.kt',
                         'shared-domain/src/iosTest/NativeTest.kt',
                         'ui-contract/src/androidMain/Android.kt',
+                        'app/build.gradle',
                         'README.md', 'buildSrc/build/generated.kt')
             for name in included + excluded:
                 path = root / name
@@ -110,19 +111,48 @@ class AppleFrameworkCacheTest(unittest.TestCase):
                 plistlib.dumps({'AvailableLibraries': libraries[1:]}))
             self.assertFalse(check.usable(root))
 
-    def test_workflow_builds_the_release_xcframework_with_gradle(self):
+    def test_cache_requires_a_complete_arm64_simulator_framework(self):
+        check = load('check-ci-framework')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / 'Presentation.xcframework'
+            framework = root / 'ios-arm64-simulator' / 'OfflineOTPPresentation.framework'
+            framework.mkdir(parents=True)
+            library = dict(LibraryIdentifier='ios-arm64-simulator',
+                           LibraryPath='OfflineOTPPresentation.framework',
+                           SupportedArchitectures=['arm64'], SupportedPlatform='ios',
+                           SupportedPlatformVariant='simulator')
+            (root / 'Info.plist').write_bytes(
+                plistlib.dumps({'AvailableLibraries': [library]}))
+            self.assertFalse(check.usable(root, 'simulator'))
+            for name in ('OfflineOTPPresentation', 'Info.plist',
+                         'Headers/OfflineOTPPresentation.h',
+                         'Modules/module.modulemap'):
+                path = framework / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('synthetic')
+            self.assertTrue(check.usable(root, 'simulator'))
+            # A simulator-only XCFramework is not a usable device cache.
+            self.assertFalse(check.usable(root))
+
+    def test_workflow_builds_the_device_release_framework_with_gradle(self):
+        # The unsigned-IPA job links only the device slice: building the
+        # simulator slice too was most of the iOS workflow's elapsed time.
         builder = (ROOT / 'scripts/ios/build-ci-framework.sh').read_text()
-        self.assertIn(':ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework', builder)
-        self.assertIn('ui-foundation/build/XCFrameworks/release/OfflineOTPPresentation.xcframework', builder)
-        self.assertNotIn(':ui-foundation:linkReleaseFrameworkIosArm64', builder)
-        self.assertNotIn('iosArm64/releaseFramework', builder)
-        self.assertNotIn('xcodebuild -create-xcframework', builder)
+        self.assertIn(':ui-foundation:linkReleaseFrameworkIosArm64', builder)
+        self.assertIn('build/bin/iosArm64/releaseFramework/OfflineOTPPresentation.framework', builder)
+        self.assertIn('xcodebuild -create-xcframework', builder)
+        self.assertNotIn(':ui-foundation:assembleOfflineOTPPresentationReleaseXCFramework', builder)
         self.assertIn('--build-cache --info --profile', builder)
         self.assertIn("test \"$result\" = 'usable=true'", builder)
         workflow = (ROOT / '.github/workflows/ios.yml').read_text()
         self.assertIn('framework-cache-key.py >> "$GITHUB_OUTPUT"', workflow)
         self.assertIn('check-ci-framework.py >> "$GITHUB_OUTPUT"', workflow)
+        self.assertIn('check-ci-framework.py simulator >> "$GITHUB_OUTPUT"', workflow)
         self.assertIn('build-ci-framework.sh 2>&1', workflow)
+        self.assertIn('build-compose-framework.sh simulator 2>&1', workflow)
+        self.assertIn('apple-framework-v3-device-release-', workflow)
+        self.assertIn('apple-framework-v3-simulator-release-', workflow)
+        self.assertNotIn('apple-framework-v2-', workflow)
         self.assertIn('cache-read-only: false', workflow)
         self.assertNotIn('save-always: true', workflow)
         self.assertIn("steps.framework-build.outcome == 'success'", workflow)
