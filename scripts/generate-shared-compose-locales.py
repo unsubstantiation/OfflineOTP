@@ -43,7 +43,7 @@ EXTRA_KEYS = (
     "app_name", "menu_main_tools", "google_import_button",
     "compose_backup_tools", "compose_settings_tools", "compose_close_tools",
     "button_add", "email_add_title", "compose_add_password_entry",
-    "settings_title_card_layout", "menu_main_search_fields", "settings_title_hide_issuer",
+    "settings_title_card_layout", "settings_title_hide_issuer",
     "settings_title_search_includes",
     "menu_main_auto_lock", "compose_automatic_backup",
     "menu_main_settings", "backup_activity_title", "compose_email_details",

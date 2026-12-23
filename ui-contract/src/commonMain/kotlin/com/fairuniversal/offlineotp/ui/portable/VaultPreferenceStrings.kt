@@ -57,6 +57,10 @@ data class VaultPreferenceStrings(
     val items: String = "Items",
     val importConfirm: String = "Import",
 
+    val backupRetentionTitle: String = "Keep automatic backups",
+    val backupRetentionIntro: String = "Delete the oldest automatic backups once this many are in the backup folder. Only backups this app wrote automatically are removed, never your own exports.",
+    val backupRetentionField: String = "Backups to keep",
+
     val searchTitle: String = "Search fields",
     val searchIntro: String = "Choose which entry fields match when searching the vault.",
     val searchAccount: String = "Account",

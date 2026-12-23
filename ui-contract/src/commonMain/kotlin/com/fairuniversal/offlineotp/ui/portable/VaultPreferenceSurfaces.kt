@@ -1,5 +1,6 @@
 package com.fairuniversal.offlineotp.ui.portable
 
+import com.fairuniversal.offlineotp.domain.AutomaticBackupRetention
 import com.fairuniversal.offlineotp.domain.PreferenceItem
 
 /** Final shared screen definitions. Inputs are presentation snapshots, never platform model types. */
@@ -203,6 +204,30 @@ class VaultPreferenceSurfaces {
 
     val searchSelectionError: String get() = strings.searchSelectionError
     val searchSavedMessage: String get() = strings.searchSavedMessage
+
+    /** The automatic-backup retention editor (C5): one text field over the offered keep counts. */
+    fun backupRetention(currentKeep: Int, draft: Map<String, String>): PortableSurfaceState {
+        val text = strings
+        return PortableSurfaceState(
+            "backupRetention", text.backupRetentionTitle, listOf(PortableSection(
+                text.backupRetentionIntro,
+                listOf(PortableRow("keep", text.backupRetentionField,
+                    value = draft["keep"] ?: currentKeep.toString(), kind = PortableRow.KIND_TEXT)
+                ))))
+    }
+
+    /**
+     * The retention a portable host may apply. The offered counts are the shared
+     * [AutomaticBackupRetention.KEEP_CHOICES] without 0: the automatic-backup configuration
+     * record's timing validation (1–100) cannot store "keep everything", and this surface
+     * exists only where that record (or the default the next configuration starts from)
+     * is what applies the choice — storing 0 here would store a protection nothing applies.
+     */
+    fun backupRetentionChanges(draft: Map<String, String>): Map<String, String>? {
+        val keep = draft["keep"]?.trim()?.toIntOrNull() ?: return null
+        if (keep == 0 || keep !in AutomaticBackupRetention.KEEP_CHOICES) return null
+        return mapOf("keep" to keep.toString())
+    }
 
     private companion object {
         /** Field ids only: the titles live in [VaultPreferenceStrings], one per row. */

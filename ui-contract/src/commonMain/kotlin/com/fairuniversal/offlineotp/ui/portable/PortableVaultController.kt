@@ -320,10 +320,15 @@ class PortableVaultController {
         val values = when (operation) {
             "cardLayout" -> surfaces.cardChanges(draft)
             "appearance" -> surfaces.appearanceChanges(draft)
+            "backupRetention" -> surfaces.backupRetentionChanges(draft)
             else -> emptyMap()
         }
         if (values == null) {
-            submitError = if (operation == "appearance") strings.appearanceInvalid else strings.cardDisplayInvalid
+            submitError = when (operation) {
+                "appearance" -> strings.appearanceInvalid
+                "backupRetention" -> strings.backupRetentionInvalid
+                else -> strings.cardDisplayInvalid
+            }
             return null
         }
         val selection = if (operation == "searchIncludes") surfaces.searchSelection(draft["selectedIndices"].orEmpty()) else emptyList()
@@ -353,6 +358,8 @@ class PortableVaultController {
                 "prefsConfirm" -> if (outcome == "invalid") strings.preferencesUnreadable
                     else strings.preferencesImportFailed
                 "searchIncludes" -> strings.searchSettingsSaveFailed
+                "backupRetention" -> if (outcome == "invalid") strings.backupRetentionInvalid
+                    else surfaceStrings.preferences.settingSaveFailed
                 else -> surfaceStrings.preferences.settingSaveFailed
             }
             return PortablePreferenceCompletion(true, false, submitError, false, false, false)
@@ -1374,13 +1381,13 @@ class PortableVaultController {
             "outHost", "outPort", "outEnc", "outAuth", "outUser", "outPass")
         val EMAIL_EXPORT_OPERATIONS = setOf("fairEmailExportSelect", "thunderbirdExportSelect")
         val FILE_IMPORT_OPERATIONS = setOf("fairEmailImport", "thunderbirdConfirm", "passwordImportChoice")
-        val PREFERENCE_OPERATIONS = setOf("cardLayout", "appearance", "searchIncludes", "prefsExportConfirm", "prefsConfirm")
+        val PREFERENCE_OPERATIONS = setOf("cardLayout", "appearance", "searchIncludes", "backupRetention", "prefsExportConfirm", "prefsConfirm")
         val EDITABLE = setOf(
             "editor", "appearance", "emailEditor", "emailEdit", "passwordCreate", "emailPasswordEdit", "emailSettingsEdit",
             "backups", "backupExportDialog", "biometricEnable", "restore", "hardwareOath", "hardwareSeedCopy",
             "hardwareEnroll", "automaticBackup", "autoLock", "passwordChange", "pinEdit", "counterEdit",
             "uriImport", "sshBossImport", "sshBossExport", "fairEmailImport", "fairEmailExportSelect",
-            "thunderbirdExportSelect", "cardLayout", "searchIncludes", "passwordImportChoice", "thumbnailEdit"
+            "thunderbirdExportSelect", "cardLayout", "searchIncludes", "backupRetention", "passwordImportChoice", "thumbnailEdit"
         )
     }
 }

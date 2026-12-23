@@ -68,7 +68,7 @@ renamed here.
 | DV-07 | Reveal model | Android: per-entry override map + persisted per-entry key + own hide tasks. Presenter/iOS: one reveal set against a global timeout. This is the blocker recorded in `AndroidVaultController` for adopting `VaultPresenter`. | C3 — recorded exception: Android reveal production stays Android's; rendering parity is tested with revealed state as an input |
 | DV-08 | Tools-menu labels | Two English catalogues for the same menu items: JVM `VaultTool.label(VaultStrings)` (“Export browser passwords (plaintext)”) vs iOS `VaultSettingsStrings` (“Export passwords as browser CSV…”). They also read different resource keys per locale. | C4 — fixed: one catalogue (`VaultSettingsStrings` defaults + `PortablePageChrome` `compose_*` keys) on every host; `VaultTool.label` and the `VaultStrings` menu fields deleted |
 | DV-09 | Tools-menu availability | JVM: callback presence in `VaultActions`. iOS: settings/backups rows filtered to shortcuts minus the `unavailable` set. Same ordering function (`VaultToolMenu.groups`), different entry decisions. | C4 — fixed: availability is the snapshot's `unavailable` set on every host; JVM hosts state it via `VaultTool.unavailablePageKeys(actions)` plus the three JVM-absent keys (`qrCamera`, `qrImageFromTools`, `biometricUnlock`) |
-| DV-10 | Settings actions (iOS) | 16 settings rows drawn disabled on iOS (list in the appendix). Some are Android-only concepts; others may be wireable preferences. Each needs a capability decision before wiring — a toggle that stores a protection the app does not apply is worse than a disabled row. | C5 |
+| DV-10 | Settings actions (iOS) | 16 settings rows drawn disabled on iOS (list in the appendix). Some are Android-only concepts; others may be wireable preferences. Each needs a capability decision before wiring — a toggle that stores a protection the app does not apply is worse than a disabled row. | C5 in progress: backup-policy group audited; `separateBackupPassword`, `autoBackupMode`, `backupRetention`, `backupFolder` wired; remaining 12 recorded unavailable with reasons in the appendix |
 | DV-11 | Dialog chrome | Content is shared (`*Content` composables / portable surfaces), but mounting differs: Android Activities host `ComposeView` dialogs (`ui-foundation/androidMain/ComposeDialogViews.kt`, ~1,900 lines of wrappers), desktop composes dialogs inline, iOS uses the portable surface stack. Back-dismiss behaviour already needed a special rule on Android (`BaseActivity.dismissComposeDialogOnBack`). | C7 |
 | DV-12 | Swift literals | User-visible English still spelled in Swift: quick-unlock label (`ComposeUnlockHost.swift`, `"Unlock with \(biometryTitle)"`), unnamed hardware account (`HardwareOathReader.swift`), first-run restore backup name (`ComposeUnlockHost.swift`), duplicate-issuer title/message and “Add anyway” (`VaultStore.swift`; Android keys `dialog_title_duplicate_issuer` / `button_add_anyway` exist). | C6 |
 | DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop has no quick-unlock button; Android/iOS label it differently. | C6/C8 |
@@ -208,7 +208,7 @@ DV-08, DV-09, DV-15. Decisions taken and implemented:
   test sources compile, Python guards 2292 OK (1 skipped), boundaries OK. Gradle and
   on-device runs remain the release gates.
 
-### C5 — iPhone settings actions (L, one group at a time)
+### C5 — iPhone settings actions (L, one group at a time) · in progress
 
 DV-10. For each row in the appendix, first record the iOS capability evidence (does
 `VaultStore`/`SharedPreferences` store it? does any iOS code apply it? does a shared flow
@@ -221,6 +221,38 @@ broadcasts, special features, KeyStore reset: record unavailable with reason).
 - **Done when:** every appendix row is either wired through a shared flow with the store
   applying it, or carries a recorded reason; the appendix list and
   `unavailableSettingsRows` shrink/grow together (guard test).
+
+Progress 2026-12-22 — backup-policy group audited and wired where iOS genuinely applies it;
+the other groups' decisions are recorded in the appendix reasons (the rows stay unavailable):
+
+- `backupRetention` — **wired.** New portable surface (`VaultPreferenceSurfaces.backupRetention`,
+  validated by `backupRetentionChanges` against the positive shared keep counts) submitted
+  through the existing preference-operations path. The host rewrites the remembered
+  configuration's keep count and restarts the live session with it, or — with no
+  configuration — persists `ui_backup_retention_default`, which the automatic-backup form
+  starts from (desktop `applyKeep` semantics). The shared choice 0 ("keep everything") is
+  not offered: the configuration record's timing validation (1–100) cannot store it, so
+  offering it would store a choice nothing applies.
+- `backupFolder` — **wired.** The row opens the folder picker; the host rewrites the
+  remembered configuration's destination (new security-scoped bookmark, session restart)
+  or remembers the folder for the next configuration.
+- `autoBackupMode` and `separateBackupPassword` — **wired to the automatic-backup form.**
+  On iOS both facets live only inside that one configuration, so the rows open its shared
+  form (turn the mode on/off, resume, or enter a separate password when configuring —
+  the routing the desktop already uses for the password row when no configuration exists).
+  `new_entries`/`all_edits` collapse into the session's single any-change trigger, as on
+  desktop. Recorded limitation: while a configuration is enabled the form is status-only
+  for password/folder/retention facets, so changing the password means
+  disable-and-forget and reconfigure; retention and folder remain directly changeable
+  through their own rows above.
+- `backupBroadcasts`, `backupPasswordSource`, `backupFiles` — **recorded unavailable**
+  (appendix reasons): no iOS broadcast mechanism; the password source beyond vault-copy
+  is not tracked by the iOS configuration; destination-asking is inherent in iOS export
+  and the timestamp half is already applied and toggled on the backups page.
+
+Not yet verified on a macOS runner: the Swift changes above are type-consistent with the
+existing host patterns but have no local compiler here (same sandbox caveat as C1–C4);
+the iOS device build and XCTest jobs remain the evidence.
 
 ### C6 — Finish the wording pipeline (M)
 
@@ -283,21 +315,19 @@ required before code — both are called out above rather than buried in a diff.
 ## Appendix: iOS unavailable settings rows (C5)
 
 These keys are exactly `ComposeVaultHost.unavailableSettingsRows` today; the guard test
-keeps the two lists equal. As C5 wires a row, remove it from both places.
+keeps the two lists equal. As C5 wires a row, remove it from both places. Each remaining
+row carries the reason it is unavailable rather than wired; the C5 section records the
+capability evidence behind these decisions.
 
-- `authentication`
-- `encryption`
-- `panicActions`
-- `screenPrivacy`
-- `inputProtection`
-- `vaultBehavior`
-- `backupBroadcasts`
-- `separateBackupPassword`
-- `backupPasswordSource`
-- `autoBackupMode`
-- `backupFiles`
-- `backupRetention`
-- `backupFolder`
-- `language`
-- `specialFeatures`
-- `resetKeyStore`
+- `authentication` — the iOS vault is always password-authenticated; there is no authentication-method selection to offer. Biometric quick unlock is the separate biometric row, already wired.
+- `encryption` — the iOS vault's encryption is fixed; there is no encryption selection to offer.
+- `panicActions` — the Android panic trigger and its wipe/reset actions have no iOS trigger path, and no iOS code applies them.
+- `screenPrivacy` — iOS cannot block screenshots, and app-switcher hiding has no iOS application here; relock on screen-off already exists as the auto-lock surface's relock option.
+- `inputProtection` — blocking accessibility services and autofill are Android platform concepts with no iOS equivalent or enforcement.
+- `vaultBehavior` — focus-search-on-start and hide-global-timeout are already stored, applied, and editable in the iOS card-layout form; minimize-on-copy cannot be performed on iOS, so the shared three-field form cannot be honored whole.
+- `backupBroadcasts` — Android sends intent broadcasts after encrypted backups for other apps and automation; iOS has no broadcast mechanism.
+- `backupPasswordSource` — the iOS configuration distinguishes vault-copy from password only; whether a password is the vault password or a separate one is not tracked, and both are entered in the automatic-backup form, so the three-way source choice cannot be represented faithfully.
+- `backupFiles` — asking for a destination is inherent in iOS export, which always presents the document picker; the append-timestamp half is already stored, applied, and toggled on the backups page.
+- `language` — undecided: system-settings deep link versus in-app picker (see C6/C8). iOS wording follows the preferred languages; no in-app language picker exists.
+- `specialFeatures` — an Android-only mode (screenshot support and the KeyStore reset entry); nothing on iOS applies it.
+- `resetKeyStore` — resetting the Android KeyStore credential has no iOS counterpart; removing iOS quick unlock already exists on the biometric row.

@@ -65,6 +65,7 @@ data class VaultControllerStrings(
     val cardDisplayInvalid: String = "Choose valid card display settings.",
     val cardDisplaySaveFailed: String = "The card display settings could not be saved. No changes were applied.",
     val appearanceInvalid: String = "Choose one of the appearance options.",
+    val backupRetentionInvalid: String = "Choose how many automatic backups to keep (5, 10, 20 or 50).",
     val appearanceSaveFailed: String = "The appearance could not be saved.",
     val preferencesUnreadable: String = "That file is not an OfflineOTP preferences file this version can read.",
     val preferencesExportFailed: String = "The preferences could not be exported.",

@@ -29,6 +29,7 @@ object VaultSurfaceKeys {
     const val BACKUPS = "backups"
     const val BACKUP_EXPORT_DIALOG = "backupExportDialog"
     const val AUTOMATIC_BACKUP = "automaticBackup"
+    const val BACKUP_RETENTION = "backupRetention"
     const val STORAGE_LOCATION = "storageLocation"
 
     // Entry editing and per-entry actions.
@@ -79,7 +80,7 @@ object VaultSurfaceKeys {
     /** Every surface a host may be asked to open. */
     val ALL: Set<String> = setOf(
         CARD_LAYOUT, SEARCH_INCLUDES, AUTO_LOCK,
-        SETTINGS, APPEARANCE, BACKUPS, BACKUP_EXPORT_DIALOG, AUTOMATIC_BACKUP, STORAGE_LOCATION,
+        SETTINGS, APPEARANCE, BACKUPS, BACKUP_EXPORT_DIALOG, AUTOMATIC_BACKUP, BACKUP_RETENTION, STORAGE_LOCATION,
         EDITOR, DELETE, PIN_EDIT, COUNTER_EDIT, THUMBNAIL_EDIT, QR, QR_FROM_EDIT,
         PASSWORD_CHANGE, PASSWORD_CREATE, PASSWORD_EXPORT, PASSWORD_IMPORT_CHOICE, ARCHIVE_EXPORT, PLAINTEXT_EXPORT_CONFIRM,
         BIOMETRIC_ENABLE,
