@@ -53,11 +53,25 @@ object VaultWordingResolver {
                 },
                 pinRequired = t("compose_pin_required", card.pinRequired),
                 noCode = t("compose_no_code", card.noCode),
+                // Every command word resolves through the same catalogue keys the JVM hosts'
+                // SharedVaultStrings uses, so a translated locale shows translated card actions
+                // on the iPhone too instead of English fallbacks (docs/ui-convergence-plan.md,
+                // DV-03). Fallbacks are the catalogue's English defaults.
                 commandWord = { word -> when (word) {
                     VaultCardCommandWord.COPY_TOKEN -> t("button_card_copy", word.fallback)
-                    VaultCardCommandWord.EDIT -> t("menu_popup_edit", word.fallback)
+                    VaultCardCommandWord.COPY_CONTENT -> t("compose_copy_content", word.fallback)
+                    VaultCardCommandWord.COPY_ACCOUNT -> t("compose_copy_account", word.fallback)
+                    VaultCardCommandWord.COPY_PASSWORD -> t("compose_copy_password", word.fallback)
                     VaultCardCommandWord.PIN -> t("menu_popup_establish_pin", word.fallback)
-                    else -> word.fallback
+                    VaultCardCommandWord.STEP -> t("compose_next_code", word.fallback)
+                    VaultCardCommandWord.HIDE -> t("compose_hide_token", word.fallback)
+                    VaultCardCommandWord.REVEAL -> t("compose_reveal_token", word.fallback)
+                    VaultCardCommandWord.EMAIL_DETAILS -> t("compose_email_details", word.fallback)
+                    VaultCardCommandWord.EDIT -> t("menu_popup_edit", word.fallback)
+                    VaultCardCommandWord.MOVE_UP -> t("compose_move_up", word.fallback)
+                    VaultCardCommandWord.MOVE_DOWN -> t("compose_move_down", word.fallback)
+                    VaultCardCommandWord.PRIVACY_HIDE -> t("privacy_hide", word.fallback)
+                    VaultCardCommandWord.PRIVACY_REVEAL -> t("privacy_reveal", word.fallback)
                 } }
             ),
             emptyState = empty.copy(addEntry = t("button_add", empty.addEntry))

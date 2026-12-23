@@ -162,6 +162,9 @@ The shared codebase restoration plan of record — what the shared modules and t
 are being merged into, and the order in which the remaining work lands — lives in
 [`docs/shared-codebase-restoration.md`](docs/shared-codebase-restoration.md). Read it before
 restructuring `:shared-domain`, `:jvm-adapters`, `:ui*`, the corpora or the host platforms.
+The UI convergence plan — one screen on every build, with the divergence register and the
+chunk order for getting there — lives in
+[`docs/ui-convergence-plan.md`](docs/ui-convergence-plan.md).
 
 Report reproducible issues through the [issue tracker](https://github.com/unsubstantiation/OfflineOTP/issues).
 Include platform/OS, artifact or commit, steps and redacted logs. Never include vaults,

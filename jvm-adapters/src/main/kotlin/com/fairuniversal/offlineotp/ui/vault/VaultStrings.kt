@@ -107,7 +107,14 @@ data class VaultStrings(
     val categoryEmail: String = "Email",
 
     /** Host formatting preserves localized units and number formatting (Android's existing resource). */
-    val customPeriod: (Int) -> String = { seconds -> "$seconds s" }
+    val customPeriod: (Int) -> String = { seconds -> "$seconds s" },
+    /**
+     * Accessibility description of the reveal command: the portable catalogue's sentence, so every
+     * build speaks the same words for the same button (docs/ui-convergence-plan.md, DV-04). No
+     * resource key exists for it yet (chunk C6); like the other format sentences it is a function
+     * field, so assigning a localized face later needs no catalogue-shape change.
+     */
+    val revealDescription: (String) -> String = { title -> "Show or hide the code for $title" }
 ) {
     /** The counter line: the same label, space and value the Apple adapter builds. */
     fun counterText(value: String): String = PortableCardText.counter(counterLabel, value)

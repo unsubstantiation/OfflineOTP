@@ -36,7 +36,13 @@ fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: Va
             VaultCardCommandWord.EMAIL_DETAILS -> strings.emailDetails
             VaultCardCommandWord.EDIT -> strings.editEntry
             VaultCardCommandWord.MOVE_UP, VaultCardCommandWord.MOVE_DOWN -> word.fallback
-        } })
+        } },
+        // The portable adapter already special-cases this description; the JVM default was the
+        // generic "label for title" sentence, so the same button was announced differently
+        // per build (DV-04).
+        specialDescription = { key ->
+            if (key == PortableCardCommands.REVEAL) strings.revealDescription(card.title) else null
+        })
     val code = VaultCardCodeProjection.from(VaultCardCodeFacts(
         token = card.token, previousToken = card.previousToken, revealed = card.revealed,
         isOtp = card.kind == VaultEntryKind.OTP, pinRequired = card.pinRequired,

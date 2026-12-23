@@ -2,6 +2,7 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.ui.portable.PortableCard
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplayDefaults
+import com.fairuniversal.offlineotp.ui.portable.PortableCardCommands
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
 import com.fairuniversal.offlineotp.ui.portable.PortableVaultState
@@ -226,5 +227,113 @@ class VaultRenderParityTest {
 
         assertParity("Revealed note", jvm, portable)
         assertParity("Concealed note", jvm.copy(revealed = false), portable.copy(revealed = false))
+    }
+
+    @Test
+    fun blankMarkSeedsTheTileFromTheTitleOnBothAdapters() {
+        // DV-01: an entry with no artwork mark used to seed its letter tile from "" on iOS and
+        // from the entry title on the JVM hosts, so unbranded entries shared one tile colour
+        // on the phone and carried per-entry colours elsewhere.
+        val jvm = VaultCardState(
+            id = 45L, kind = VaultEntryKind.OTP, issuer = "Example", label = "alice",
+            thumbnailName = "", token = "123 456", revealed = true
+        )
+        val portable = PortableCard(
+            index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
+            code = "123 456", previousCode = "", metadata = "TOTP", secondsLeft = 0,
+            revealed = true, canStep = false, hasCode = true, mark = "", isOtp = true
+        )
+
+        assertParity("Blank mark revealed", jvm, portable)
+        assertParity("Blank mark concealed", jvm.copy(revealed = false), portable.copy(revealed = false))
+    }
+
+    @Test
+    fun motpPinHintMatchesWhenConcealedAndRevealed() {
+        // DV-02: the JVM adapter exposed the PIN hint independently of reveal
+        // (pinVisibleWhenConcealed); the portable adapter used the default false, so the
+        // shared content contract carried a different pinRequired flag per build.
+        val jvm = VaultCardState(
+            id = 46L, kind = VaultEntryKind.OTP, issuer = "Example", label = "alice",
+            thumbnailName = "Example", token = null, pinRequired = true, revealed = false
+        )
+        val portable = PortableCard(
+            index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
+            code = "", previousCode = "", metadata = "MOTP", secondsLeft = 0,
+            revealed = false, canStep = false, hasCode = false, mark = "Example",
+            pinRequired = true, isOtp = true
+        )
+
+        assertParity("mOTP concealed", jvm, portable)
+        assertParity("mOTP revealed", jvm.copy(revealed = true), portable.copy(revealed = true))
+    }
+
+    private data class VisibleCommand(
+        val key: String, val label: String, val description: String, val enabled: Boolean
+    )
+
+    /**
+     * Commands every host offers through the shared projection. PRIVACY is JVM-only (Android's
+     * per-entry concealment) and MOVE_UP/MOVE_DOWN are portable-only (the JVM hosts reorder with
+     * drag handles): recorded as DV-06 in docs/ui-convergence-plan.md, so they are scoped out
+     * here explicitly instead of the whole action list being ignored.
+     */
+    private val hostSpecificCommands = setOf(
+        PortableCardCommands.PRIVACY, PortableCardCommands.MOVE_UP, PortableCardCommands.MOVE_DOWN
+    )
+
+    private fun visibleCommands(content: VaultCardContent): List<VisibleCommand> =
+        content.actions.filterNot { it.key in hostSpecificCommands }
+            .map { VisibleCommand(it.key, it.label, it.description, it.enabled) }
+
+    @Test
+    fun cardCommandsMatchForEquivalentCapabilities() {
+        // DV-03/DV-04: with the same capabilities wired, both adapters must offer the same
+        // commands with the same words — in English and in a translated locale.
+        val actions = VaultActions(
+            onCopyAccount = {}, onCopyPassword = {}, onEnterPin = {}, onNextCounter = {},
+            onEditCounter = {}, onViewEmailDetails = {}, onEditEntry = {}
+        )
+        fun assertCommands(name: String, jvmCard: VaultCardState, portableCard: PortableCard, locale: String = "en") {
+            val jvm = vaultCardContent(jvmCard, SharedVaultStrings.of(locale), appearance, actions)
+            val portable = portableCardContent(
+                portableCard, portableState, PortableCardLayout.DEFAULT,
+                VaultWordingResolver.of(locale).surface.card
+            )
+            assertEquals("$name commands must match on both adapters", visibleCommands(jvm), visibleCommands(portable))
+        }
+
+        val jvmOtp = VaultCardState(
+            id = 47L, kind = VaultEntryKind.OTP, issuer = "Example", label = "alice",
+            thumbnailName = "Example", token = "123 456", revealed = true, copyable = true,
+            canCopyAccount = true, canCopyPassword = true
+        )
+        val portableOtp = PortableCard(
+            index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
+            code = "123 456", previousCode = "", metadata = "TOTP", secondsLeft = 0,
+            revealed = true, canStep = false, hasCode = true, mark = "Example",
+            canCopy = true, canCopyAccount = true, canCopyPassword = true, isOtp = true
+        )
+        assertCommands("Revealed OTP", jvmOtp, portableOtp)
+        assertCommands("Revealed OTP (de)", jvmOtp, portableOtp, locale = "de")
+        assertCommands(
+            "Concealed OTP", jvmOtp.copy(revealed = false),
+            portableOtp.copy(revealed = false)
+        )
+
+        val jvmEmail = VaultCardState(
+            id = 48L, kind = VaultEntryKind.EMAILS, issuer = "Example", label = "alice@example.com",
+            thumbnailName = "Example", revealed = true, revealedContent = "alice@example.com",
+            copyable = true, canCopyAccount = true
+        )
+        val portableEmail = PortableCard(
+            index = 0, title = "Example", subtitle = "alice@example.com",
+            concealedTitle = "alice@example.com", code = "", previousCode = "", metadata = "EMAIL",
+            secondsLeft = 0, revealed = true, canStep = false, hasCode = false, mark = "Example",
+            canCopy = true, canCopyAccount = true, revealedContent = "alice@example.com",
+            isEmail = true
+        )
+        assertCommands("Revealed email", jvmEmail, portableEmail)
+        assertCommands("Revealed email (de)", jvmEmail, portableEmail, locale = "de")
     }
 }

@@ -31,13 +31,20 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
         hasCounter = card.counterLabel.isNotEmpty(),
         countdownEligible = card.hasCode && card.showCountdown && card.secondsLeft > 0,
         progress = card.countdownProgress, remainingSeconds = card.secondsLeft,
-        expiring = state.highlightExpiringTokens && card.isExpiring
+        expiring = state.highlightExpiringTokens && card.isExpiring,
+        // The JVM adapter passes true (its PIN command is reachable without revealing first);
+        // the portable default used to leave the content contract host-dependent. Parity is
+        // pinned by VaultRenderParityTest (docs/ui-convergence-plan.md, DV-02).
+        pinVisibleWhenConcealed = true
     ))
     return VaultCardRenderProjection.project(
         identity = VaultCardIdentityFacts(
             title = title, subtitle = card.subtitle, revealed = card.revealed,
             showThumbnails = state.showThumbnails, detailsVisible = true,
-            hideIssuer = state.hiddenTitleEnabled, mark = card.mark, concealedMark = card.concealedTitle
+            hideIssuer = state.hiddenTitleEnabled, mark = card.mark, concealedMark = card.concealedTitle,
+            // The JVM adapter seeds a blank mark's tile from the entry title; portable cards used
+            // to seed from "", so every unbranded entry shared one tile colour here (DV-01).
+            fallbackMark = title, fallbackBlankMark = true
         ),
         layout = VaultCardLayoutFacts(
             thumbnailSizeDp = layout.effectiveThumbnailSizeDp(state.customThumbnailSizeDp),
