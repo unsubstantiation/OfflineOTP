@@ -12,8 +12,8 @@ sealed class StartupSurface {
 
     class Setup(
         val state: SetupWizardState,
-        val strings: SharedSetupWizardStrings = SharedSetupWizardStrings(),
-        val chrome: SharedSetupStrings = SharedSetupStrings(),
+        val strings: SharedSetupWizardStrings = SharedSetupWizardWording.of(),
+        val chrome: SharedSetupStrings = SharedSetupWording.of(),
         val onCreate: (String, String) -> Unit,
         val onRestore: () -> Unit,
         val onFinish: () -> Unit,

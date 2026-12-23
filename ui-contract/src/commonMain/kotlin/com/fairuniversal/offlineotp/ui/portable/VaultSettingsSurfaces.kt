@@ -14,7 +14,7 @@ class VaultSettingsSnapshot(
     val hardwareUnlockAvailable: Boolean,
     val message: String,
     /** The stored portable `ui_theme` (`system`, `light`, `dark`, `black`), for the appearance row. */
-    val themeMode: String = "system",
+    val themeMode: String = PortableAppearance.DEFAULT,
     val revealTimeoutSeconds: Int = 0,
     /** Shared-page rows this host cannot act on yet: drawn disabled and left out of the tools menu. */
     val unavailable: Set<String> = emptySet()

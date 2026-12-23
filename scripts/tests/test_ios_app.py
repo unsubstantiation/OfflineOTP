@@ -5,6 +5,7 @@ ones that would silently diverge from the other clients: the colour tokens, the 
 length, the fact that nothing in the app talks to a network, and the shape of the build (an unsigned
 Release device app).
 """
+import json
 import re
 import plistlib
 import subprocess
@@ -494,38 +495,30 @@ class IosAppTest(unittest.TestCase):
                     continue
                 self.assertNotIn(forbidden, text, f"{path.name} must not use {forbidden}")
 
-    def test_the_palette_is_the_shared_dark_forest(self):
-        """Every token the app draws with comes from the same numbers as the desktop theme."""
-        forest = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestPalette.kt").read_text()
-        tokens = {
-            "BACKGROUND": "background",
-            "BACKGROUND_DEEP": "backgroundDeep",
-            "SURFACE": "surface",
-            "SURFACE_ELEVATED": "surfaceElevated",
-            "SURFACE_VARIANT": "surfaceVariant",
-            "APP_BAR": "appBar",
-            "PRIMARY": "primary",
-            "ACCENT": "accent",
-            "TEXT_PRIMARY": "textPrimary",
-            "TEXT_SECONDARY": "textSecondary",
-            "TEXT_HINT": "textHint",
-            "ON_PRIMARY": "onPrimary",
-            "DIVIDER": "divider",
-            "WARNING": "warning",
-            "THUMBNAIL": "thumbnail",
-            "OTP_AMBER": "otpAmber",
-            "OTP_AMBER_MUTED": "otpAmberMuted",
-        }
+    def test_the_host_chrome_takes_the_shared_active_palette(self):
+        """The bars and backdrops around the Compose screens hold no colour of their own."""
+        roles = json.loads((ROOT / "shared/theme/forest.json").read_text())["tokens"]
         self.assertIn("import platform.UIKit.UIColor", PALETTE)
         self.assertNotIn("import SwiftUI", PALETTE)
-        for kotlin_name, swift_name in tokens.items():
-            palette_name = {"thumbnail": "thumbnailBackground"}.get(swift_name, swift_name)
-            kotlin = re.search(rf"val {palette_name} = Color\(0xFF([0-9A-Fa-f]{{2}})([0-9A-Fa-f]{{2}})([0-9A-Fa-f]{{2}})\)", forest)
-            self.assertIsNotNone(kotlin, f"{palette_name} missing from Compose palette")
-            red, green, blue = (int(group, 16) for group in kotlin.groups())
-            expected = (f"val {palette_name} = UIColor(red = 0x{red:02X} / 255.0, "
-                        f"green = 0x{green:02X} / 255.0, blue = 0x{blue:02X} / 255.0, alpha = 1.0)")
-            self.assertIn(expected, PALETTE, f"{palette_name} drifted from ForestTheme.{kotlin_name}")
+        self.assertNotRegex(PALETTE, r"0x[0-9A-F]")
+        for role in roles:
+            self.assertIn(f"fun {role}(systemDark: Boolean): UIColor = "
+                          f"native(ForestThemeState.colors(systemDark).{role})", PALETTE)
+        root = (ROOT / "ios/App/Sources/AppRootViewController.swift").read_text()
+        self.assertIn("HostAppearance.statusBarStyle(for: traitCollection)", root)
+        self.assertIn("name: HostAppearance.didChange", root)
+        for path in (ROOT / "ios/App/Sources").glob("*.swift"):
+            if path.name != "HostAppearance.swift":
+                self.assertNotIn("IosHostPalette", path.read_text(), path.name)
+
+    def test_shared_pages_stay_inside_the_safe_area_and_dialogs_cover_the_window(self):
+        """Android's Activities inset the same screens; without this the iPhone's top bar sat under the clock."""
+        vault = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt").read_text()
+        unlock = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockViewController.kt").read_text()
+        self.assertIn("page = { SafeAreaPage {", vault)
+        self.assertRegex(vault, r"SafeAreaPage \{\s*PortableVaultScreen\(")
+        self.assertIn("overlays = { PortableSurfaceLayersContent(null, dialogRequest) }", vault)
+        self.assertRegex(unlock, r"SafeAreaPage \{\s*AboutNavigation\(")
 
     def test_the_password_rules_match_the_other_clients(self):
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")

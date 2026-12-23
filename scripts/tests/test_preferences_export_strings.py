@@ -6,8 +6,7 @@ still reaching users: the Android host passed a translated title and checkbox la
 `message` paragraph at its English default, so the platform with translations was the one showing English.
 
 `PreferencesExportStrings` holds all five. Android maps four `compose_preferences_export_*` names plus the generic
-`compose_cancel`; the desktop window and the iOS host still render the English defaults, which is what they did
-before.
+`compose_cancel`, and `PreferencesExportWording` is generated from that mapping for the desktop window and iOS.
 
 What this does not prove: no Android build, no device, no desktop window. The paragraph is checked as text and as a
 resource name; how it wraps beside the two-line question the activity supplies above it is unmeasured.
@@ -86,7 +85,7 @@ class TheDialogTest(unittest.TestCase):
         for name in ("title: String", "message: String", "backupPasswordLabel: String",
                      "confirmLabel: String", "dismissLabel: String"):
             self.assertNotIn(name, text, name)
-        self.assertIn("strings: PreferencesExportStrings = PreferencesExportStrings()", text)
+        self.assertIn("strings: PreferencesExportStrings = PreferencesExportWording.of()", text)
 
     def test_no_visible_literal_survives(self):
         text = DIALOG.read_text(encoding="utf-8")
@@ -129,7 +128,7 @@ class TheHostsTest(unittest.TestCase):
         text = IOS.read_text(encoding="utf-8")
         self.assertIn("TransferSurface.Preferences(", text)
         owner = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TransferSurface.kt").read_text()
-        self.assertIn("strings: PreferencesExportStrings = PreferencesExportStrings()", owner)
+        self.assertIn("strings: PreferencesExportStrings = PreferencesExportWording.of()", owner)
         self.assertIn("PreferencesExportDialog(", owner)
         self.assertNotIn("PreferencesExportStrings", text)
 

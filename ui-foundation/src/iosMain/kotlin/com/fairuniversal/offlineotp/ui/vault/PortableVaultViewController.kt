@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.ComposeUIViewController
+import com.fairuniversal.offlineotp.ui.platform.SafeAreaPage
 import com.fairuniversal.offlineotp.ui.portable.*
 import platform.UIKit.UIViewController
 
@@ -148,22 +149,24 @@ class PortableVaultPresentation {
             }
             OfflineOtpWorkspace(
                 showPage = pageRequest != null,
-                page = { PortableSurfaceLayersContent(pageRequest, null) },
+                page = { SafeAreaPage { PortableSurfaceLayersContent(pageRequest, null) } },
                 overlays = { PortableSurfaceLayersContent(null, dialogRequest) }
             ) {
-                PortableVaultScreen(
-                    state = vault,
-                    onTab = { position -> if (current()) vaultActions.selectTab(position) },
-                    onQuery = { text -> if (current()) vaultActions.search(text) },
+                SafeAreaPage {
+                    PortableVaultScreen(
+                        state = vault,
+                        onTab = { position -> if (current()) vaultActions.selectTab(position) },
+                        onQuery = { text -> if (current()) vaultActions.search(text) },
 
-                    onClearFilters = { if (current()) vaultActions.clearFilters() },
-                    onTool = { action -> if (current()) vaultActions.tool(action) },
-                    onCard = { index, action -> if (current()) vaultActions.card(index, action) },
-                    onDismissToast = { if (current()) vaultActions.tool("dismissToast") },
-                    cardLayout = cardLayout,
-                    artwork = artwork,
-                    strings = screenStrings, cardStrings = cardStrings
-                )
+                        onClearFilters = { if (current()) vaultActions.clearFilters() },
+                        onTool = { action -> if (current()) vaultActions.tool(action) },
+                        onCard = { index, action -> if (current()) vaultActions.card(index, action) },
+                        onDismissToast = { if (current()) vaultActions.tool("dismissToast") },
+                        cardLayout = cardLayout,
+                        artwork = artwork,
+                        strings = screenStrings, cardStrings = cardStrings
+                    )
+                }
             }
         }
     }

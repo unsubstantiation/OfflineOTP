@@ -19,7 +19,7 @@ fun EmailSettingsDialog(
     onSubmit: (EmailSettingsInput) -> Unit,
     onDismiss: () -> Unit,
     errorText: String? = null,
-    strings: EmailDialogStrings = EmailDialogStrings()
+    strings: EmailDialogStrings = EmailDialogWording.of()
 ) {
     EmailEditorSurfaceContent(emailSettingsPresentation(
         inputKey = inputKey,
@@ -98,7 +98,7 @@ fun emailSettingsPresentation(
     onSubmit: (EmailSettingsInput) -> Unit,
     onDismiss: () -> Unit,
     errorText: String? = null,
-    strings: EmailDialogStrings = EmailDialogStrings()
+    strings: EmailDialogStrings = EmailDialogWording.of()
 ): EmailEditorSurface.Connections {
     return EmailEditorSurface.Connections(
         inputKey = inputKey,

@@ -72,7 +72,7 @@ class CardLayoutStringsTest(unittest.TestCase):
         self.assertEqual([], missing, "unused style fields: %s" % missing)
 
     def test_the_form_takes_the_value_with_a_default(self):
-        self.assertIn("strings: SharedCardLayoutStrings = SharedCardLayoutStrings()",
+        self.assertIn("strings: SharedCardLayoutStrings = SharedCardLayoutWording.of()",
                       DIALOG.read_text(encoding="utf-8"))
 
     def test_the_contract_helpers_still_answer_english(self):

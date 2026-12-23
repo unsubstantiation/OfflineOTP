@@ -1272,7 +1272,7 @@ object R {
     object style {
         const val AppTheme_Black_NoActionBar = 0x7f0a0000
         const val AppTheme_Dark_NoActionBar = 0x7f0a0001
-        const val AppTheme_NoActionBar = 0x7f0a0002
+        const val AppTheme_Light_NoActionBar = 0x7f0a0002
     }
     object xml {
         const val preferences = 0x7f0b0000

@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 @Composable
 fun PasswordExportDialog(groups: List<String>, foreign: Int, archives: Int,
                          onSelect: (Int) -> Unit, onDismiss: () -> Unit,
-                         strings: PasswordExportStrings = PasswordExportStrings()) {
+                         strings: PasswordExportStrings = PasswordExportWording.of()) {
     SharedDialogFrame(
         title = strings.title,
         onDismiss = onDismiss,

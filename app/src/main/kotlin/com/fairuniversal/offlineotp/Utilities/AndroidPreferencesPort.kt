@@ -277,7 +277,7 @@ private val PORTABLE_APPEARANCE_LOCK = Any()
 internal val PORTABLE_THEMES = listOf("system", "light", "dark", "black")
 
 private fun portableThemeDefault(stored: String?): String =
-    stored?.trim()?.lowercase(java.util.Locale.ROOT)?.takeIf { it in PORTABLE_THEMES } ?: "system"
+    com.fairuniversal.offlineotp.ui.portable.PortableAppearance.value(stored)
 
 /**
  * The appearance pair every client stores: `ui_theme` and its `ui_theme_black_auto` sibling.
@@ -294,16 +294,22 @@ fun Settings.currentPortableAppearance(context: Context): Pair<String, Boolean> 
             return@synchronized portableThemeDefault(store.getString(PreferencesExport.UI_THEME, null)) to
                 store.getBoolean(PreferencesExport.UI_THEME_BLACK_AUTO, false)
         }
+        // Nothing was ever chosen: the shared default, unwritten, so it stays a default.
+        if (listOf(R.string.settings_key_theme_mode, R.string.settings_key_theme,
+                R.string.settings_key_theme_black_auto).none { store.contains(context.getString(it)) }) {
+            return@synchronized portableThemeDefault(null) to false
+        }
         val mode = store.getString(context.getString(R.string.settings_key_theme_mode),
             context.getString(R.string.settings_default_theme_mode))
-        var theme: String; val blackAuto: Boolean
+        val theme: String; val blackAuto: Boolean
         if (mode == "auto") {
             theme = "system"
             blackAuto = store.getBoolean(context.getString(R.string.settings_key_theme_black_auto), false)
         } else {
-            theme = portableThemeDefault(store.getString(context.getString(R.string.settings_key_theme),
-                context.getString(R.string.settings_default_theme)))
-            if (theme == "system") theme = "light" // manual + unknown choice: the historical light default
+            // manual + unknown choice: the historical light default
+            theme = store.getString(context.getString(R.string.settings_key_theme),
+                context.getString(R.string.settings_default_theme))?.trim()?.lowercase(java.util.Locale.ROOT)
+                ?.takeIf { it in com.fairuniversal.offlineotp.ui.portable.PortableAppearance.themes } ?: "light"
             blackAuto = false
         }
         store.edit()

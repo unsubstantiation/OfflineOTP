@@ -17,7 +17,7 @@ class CredentialExportSelection(
     initialSelected: Set<Int> = com.fairuniversal.offlineotp.ui.portable.CredentialExportChecklist.initialSelection(items.size),
     val busy: Boolean = false,
     val error: String? = null,
-    val strings: SharedProgressStrings = SharedProgressStrings()
+    val strings: SharedProgressStrings = SharedProgressWording.of()
 ) {
     companion object {
         fun emailExport(operation: String, inputKey: Any, items: List<String>, chooseFile: Boolean,

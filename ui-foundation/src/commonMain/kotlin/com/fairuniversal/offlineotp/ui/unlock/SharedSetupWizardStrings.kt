@@ -8,15 +8,15 @@ package com.fairuniversal.offlineotp.ui.unlock
  * a sentence adds it here first: there is one wizard, not one per build.
  */
 data class SharedSetupWizardStrings(
-    val welcomeTitle: String = "Welcome to OfflineOTP",
-    val welcomeDescription: String = "This wizard covers the initial setup: a password protects your accounts, and " +
-        "a portable backup is the only copy that survives a lost key.\n\nYou can change these options later in Settings.",
+    val welcomeTitle: String = "Let's get started",
+    val welcomeDescription: String = "Welcome to OfflineOTP! This wizard covers the initial setup. " +
+        "Read each step to avoid losing data.\n\nYou can change these options later in Settings.",
     val passwordTitle: String = "Create your vault password",
     val passwordDescription: String = "Password encryption derives the key from your password, and you enter it each " +
         "time OfflineOTP starts. It cannot be recovered if you forget it, so keep a portable backup.",
-    val passwordHint: String = "Any characters are allowed: any language, emoji and symbols. " +
-        "Text is counted in UTF-16 code units: most characters count as one, emoji as two. " +
-        "Half of such a character (an unpaired part) is not allowed.",
+    val passwordHint: String = "Any characters are allowed: any language, any emoji and any symbol. " +
+        "Text is counted in UTF-16 code units: most characters count as one, emoji count as two. " +
+        "If half of such a character is missing, the password cannot be used.",
     /** A non-empty rooted-device notice prepended to the credential step (Android first run only). */
     val rootWarning: String = "",
     /** Shown when the credential step holds nothing to submit. */
@@ -28,7 +28,7 @@ data class SharedSetupWizardStrings(
     val validationMismatch: String = "The passwords do not match.",
     /** An unpaired UTF-16 surrogate anywhere in the credential (one half of such a character). */
     val validationBrokenCharacter: String = "That password contains a broken character. Please re-type it.",
-    val passwordLabel: String = "Password",
+    val passwordLabel: String = "Enter new password",
     val confirmationLabel: String = "Confirm password",
     val createLabel: String = "Create new vault",
     val restoreLabel: String = "Restore encrypted backup",

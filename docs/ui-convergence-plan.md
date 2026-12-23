@@ -30,6 +30,28 @@ Settings have the same shape: one row set (`SettingsOverviewProjection` +
 `SettingsActivity`, desktop `ComposeMain`, iOS `settingsSnapshot()` in
 `ComposeVaultHost.swift`), three dispatch tables, and 16 rows the iPhone draws disabled.
 
+## Work list
+
+Updated 2026-12-23. One row is one reviewable change. C1–C8 are described under their own headings
+below; this table is the order for what came after them.
+
+| Chunk | What the user sees converge | Size | State |
+| --- | --- | --- | --- |
+| C10 Appearance | Light, Dark and Black paint the whole screen on every build, and an install that never chose looks the same everywhere (DV-17, DV-18) | M | Code done; needs captures |
+| C11 Words | Every dialog says the same sentence, in the same language (DV-19, DV-20) | M | Code done; needs captures |
+| C12 iPhone safe area | The page starts below the clock and the notch (DV-21) | S | Code done; needs an iOS build |
+| C9 Captures | The same six screens rendered per platform in CI and compared by `compare_ui.py` | L | Not started; everything below that moves dialogs waits for it |
+| C13 Desktop dialogs | One dialog stack instead of a state variable per dialog; Escape closes the top one (DV-11) | M | Not started |
+| C14 Android dialogs | The same stack instead of a `ComposeView` wrapper per dialog: confirmations, then choice and boolean settings, then the rest (DV-11) | L | Not started |
+| C15 Unlock details | One password label, one rule for the hint line, the biometric checkbox either on both phones or on neither; delete or wire `onSecurityKeyUnlock` (DV-13) | S | Not started |
+| C16 Missing options | Shared arguments only one host passes: scan and image actions in link import, the restore preview, the re-lock label, the busy and warning lines (DV-22) | M | Not started |
+| C17 iPhone settings | The 12 disabled rows: wire each or keep it disabled for a recorded reason; decide the language row (DV-10) | M | Not started |
+| C18 One vault frame | The desktop presenter, the Android controller and the iPhone controller build the vault from one function; hosts supply facts only (DV-07 stays an exception) | L | Not started |
+| C19 Translations | The `compose_*` words that no locale translates. The builds already agree; they agree on English | M | Needs translators |
+
+C9 comes first among the open ones because C13, C14 and C18 change what is on screen and nothing in
+the repository can yet show that they did not break it.
+
 ## Principles
 
 1. **One catalogue decides presence, order and grouping.** `VaultSurfaceCatalogue` /
@@ -75,6 +97,12 @@ renamed here.
 | DV-14 | About screen | Same content, different presentation (Android page host, desktop page, iOS surface; dialog only before unlock on iOS) — in-vault presentation has since converged to pages. F-Droid builds add donate links, Play builds do not (`AboutFlavorLinks`) — the one intentional build-dependent difference; needs an explicit decision, not an accident. | C8 — decided: keep the flavor difference (Play set on Play/iOS/desktop, donation extras on Android-FDroid only; mechanism single-sourced in the flavor sets); iOS-only pre-unlock dialog recorded in C8 |
 | DV-15 | Settings snapshot | Assembled three times from three fact sources (DV-08/DV-09/DV-10 all read it). Any new row or fact must be added in three places today. | C4 — fixed: assembled once per host (`AndroidVaultSettingsSnapshot.of` on Android, one `settingsSnapshot` in `ComposeMain`, the existing iOS builder) and feeding both the settings page and the tools menu; a new fact is added once per host, in the builder, not per surface |
 | DV-16 | Tap-mode vocabulary | Android stored modes include `COPY_BACKGROUND` and `SEND_KEYSTROKES`; the portable model has only REVEAL/COPY/NOTHING, so `PortableTapMode.fromName` folds both specialized copies to COPY (and `storeToken` preserves their spelling when COPY is re-picked). The intent survives vault moves, but the gesture each host performs differs: Android copies in the background / sends keystrokes, desktop and iOS plain-copy. | C3 — accepted capability difference: folding + spelling preservation kept by design; Android performs the specialized gestures inside its guarded dispatch, others plain-copy |
+| DV-17 | Appearance | The shared components read a fixed dark palette, so Light and Black changed only the Material parts. Android's window themes and the iPhone's status bar were always dark too. | C10 — fixed |
+| DV-18 | Appearance default | A vault that never chose followed the OS on one build and was dark on another; Compose reports no OS setting on Linux, so `system` meant light there. | C10 — fixed: `PortableAppearance.DEFAULT` is dark everywhere; `system` is a stored choice and means dark where the OS reports nothing |
+| DV-19 | Dialog language | About 24 `*Strings` values were translated on Android only; the other hosts built them with their English defaults. | C11 — fixed: resolvers generated from the Android faces, in one published language |
+| DV-20 | English wording | The shared English and the phone's English were different sentences in the first-run wizard, the Thunderbird import and the appearance dialog. | C11 — fixed and pinned for every mapped field |
+| DV-21 | iPhone insets | No host inset the shared page on iOS; Android's Activities do. | C12 — fixed in code |
+| DV-22 | Host-only arguments | Shared composables have parameters only one host passes, found by comparing call sites. | C16 |
 
 ## Chunks
 
@@ -440,6 +468,41 @@ the catalog generator, recorded as such. Differences:
 - Version-tap easter egg (7 taps → special features): Android and desktop wire it; iOS
   does not — and cannot usefully, because special features itself is one of the
   recorded-unavailable iOS rows (DV-10 appendix). Recorded as capability, tied to DV-10.
+
+### C10 — One appearance (M) · code done 2026-12-23
+
+DV-17, DV-18. `shared/theme/forest.json` generates one `ForestColors` value per scheme, and
+`ForestPalette` reads the active one in composition. The same file generates the Android window
+colours and the UIKit host palette, so a window cannot be painted in a scheme its content is not.
+
+- Two light colours were below 4.5:1 on their background and were darkened; a guard now computes the
+  contrast of every scheme.
+- QR code black and white is the only colour allowed outside the theme.
+- **Behaviour change:** a phone or a vault that never chose an appearance now opens dark instead of
+  following the OS. Reading the default stores nothing.
+- Not verified: rendering on any platform.
+
+### C11 — One set of words (M) · code done 2026-12-23
+
+DV-19, DV-20. The Android face (`app/.../ui/Android*Strings.kt`) is the only place a field is tied to
+a resource. `scripts/generate-shared-wording.py` turns it into `XWording.of(locale)`; shared
+composables default to that, and `SharedWordingLocale` carries the language each host publishes at
+start-up. A dialog opened without explicit words is therefore in the user's language, not English.
+
+- Four fields keep their shared default on purpose; `KEEP_DEFAULT` in the generator gives the reasons.
+- Every mapped field's English default must equal the phone's English. Fourteen did not. The phone's
+  sentence won, except where the shared one said more: the password step still warns that a forgotten
+  password cannot be recovered, now on Android as well.
+- The catalogue copied `<b>` tags the phone never shows. They are dropped now, and two translations
+  that had escaped them, and so showed them on the phone, are repaired.
+- Not covered: values with no Android face (mainly manual entry, reorder, camera and
+  hardware enrolment) are the shared English on every build.
+
+### C12 — iPhone safe area (S) · code done 2026-12-23
+
+DV-21. `SafeAreaPage` insets the vault, the secondary pages and the lock screen by the system bars and
+the cutout. Dialogs stay outside it, so their scrim still covers the window. Not verified: no iOS build
+has compiled it.
 
 ### C9 — Visual verification pass (S, after C1–C8)
 

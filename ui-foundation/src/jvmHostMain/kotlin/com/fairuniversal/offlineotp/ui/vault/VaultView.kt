@@ -106,15 +106,15 @@ class VaultViewHost(
     private val appearance: VaultAppearance = VaultAppearance(),
     artworkLoader: ((String) -> ImageBitmap?)? = null,
     /** Wording for the shared email editor this host opens; a host with translations passes its own. */
-    private val emailStrings: EmailDialogStrings = EmailDialogStrings(),
+    private val emailStrings: EmailDialogStrings = EmailDialogWording.of(),
     /** Wording for the shared SSHBoss export prompt; the same rule as [emailStrings]. */
-    private val sshBossStrings: SshBossExportStrings = SshBossExportStrings(),
+    private val sshBossStrings: SshBossExportStrings = SshBossExportWording.of(),
     /** Wording for the shared SSHBoss import prompt; the same rule as [emailStrings]. */
-    private val sshBossImportStrings: SshBossImportStrings = SshBossImportStrings(),
+    private val sshBossImportStrings: SshBossImportStrings = SshBossImportWording.of(),
     /** Wording for the shared email-account form; the same rule as [emailStrings]. */
-    private val emailAccountStrings: SharedEmailAccountStrings = SharedEmailAccountStrings(),
+    private val emailAccountStrings: SharedEmailAccountStrings = SharedEmailAccountWording.of(),
     /** Wording for the shared artwork picker every entry form embeds; the same rule again. */
-    private val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
+    private val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of()
 ) : NoticePage {
 
     private val artwork: VaultArtwork? = artworkLoader?.let { loader -> VaultArtwork { name -> loader(name) } }

@@ -37,7 +37,7 @@ fun NewVaultRestoreDialog(
     knownNewPassword: String? = null,
     /** This dialog's wording and the shared format picker's: the first-run screen is one surface. */
     strings: com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings =
-        com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings()
+        com.fairuniversal.offlineotp.ui.vault.BackupDialogWording.of()
 ) {
     var format by remember { mutableStateOf("auto") }
     var backupPassword by remember { mutableStateOf("") }

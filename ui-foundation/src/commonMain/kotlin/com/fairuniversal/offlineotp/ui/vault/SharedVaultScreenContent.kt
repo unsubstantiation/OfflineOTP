@@ -29,7 +29,7 @@ fun <T> SharedVaultScreenContent(
     emptyTitle: String, emptyMessage: String, emptyAction: VaultScreenAction?,
     reorder: SharedReorderStrings? = null,
     modifier: Modifier = Modifier, toast: String = "", onDismissToast: (() -> Unit)? = null,
-    artwork: VaultArtwork? = null, codeStrings: SharedCodeAreaStrings = SharedCodeAreaStrings()
+    artwork: VaultArtwork? = null, codeStrings: SharedCodeAreaStrings = SharedCodeAreaWording.of()
 ) {
     SharedVaultScreenRoot(
         isEmpty = cards.isEmpty(),

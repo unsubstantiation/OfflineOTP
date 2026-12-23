@@ -25,7 +25,7 @@ fun HardwareUnlockDialog(
     dismissLabel: String? = null,
     cancelBusyLabel: String? = null,
     busyNotice: String? = null,
-    strings: HardwareUnlockStrings = HardwareUnlockStrings()
+    strings: HardwareUnlockStrings = HardwareUnlockWording.of()
 ) {
     var pin by remember(inputKey) { mutableStateOf("") }
     // Cancellation is available while busy, as it is on the phone's busy dialog and the iOS transport

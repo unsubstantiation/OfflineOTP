@@ -32,7 +32,7 @@ fun SharedEntryPinDialog(
     error: String? = null,
     inputKey: Any = entryId,
     busy: Boolean = false,
-    strings: SharedProgressStrings = SharedProgressStrings()
+    strings: SharedProgressStrings = SharedProgressWording.of()
 ) {
     var pin by remember(inputKey) { mutableStateOf(initialValue.take(maxLength)) }
     fun dismiss() { pin = ""; onDismiss() }

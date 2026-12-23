@@ -13,7 +13,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 @Composable
 fun EmailImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean,
                       onRead: (String) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit,
-                      strings: EmailImportStrings = EmailImportStrings()) {
+                      strings: EmailImportStrings = EmailImportWording.of()) {
     var password by remember(inputKey) { mutableStateOf("") }
     fun dismiss() { password = ""; onDismiss() }
     SharedDialogFrame(

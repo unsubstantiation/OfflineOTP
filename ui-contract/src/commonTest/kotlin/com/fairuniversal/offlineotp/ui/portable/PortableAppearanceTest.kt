@@ -10,23 +10,24 @@ class PortableAppearanceTest {
         assertEquals(PortableAppearance.LIGHT, PortableAppearance.value("light"))
         assertEquals(PortableAppearance.DARK, PortableAppearance.value(" Dark "))
         assertEquals(PortableAppearance.BLACK, PortableAppearance.value("BLACK"))
-        // The phone's mode reaches the renderer as an alias for `system`; unknown values follow the OS.
+        // The phone's mode reaches the renderer as an alias for `system`; anything else is the default.
         assertEquals(PortableAppearance.SYSTEM, PortableAppearance.value("auto"))
-        assertEquals(PortableAppearance.SYSTEM, PortableAppearance.value(null))
-        assertEquals(PortableAppearance.SYSTEM, PortableAppearance.value("purple"))
+        assertEquals(PortableAppearance.DARK, PortableAppearance.value(null))
+        assertEquals(PortableAppearance.DARK, PortableAppearance.value("purple"))
     }
 
     @Test fun thePageModeFollowsTheOsOnlyForTheSystemValue() {
         assertEquals(PortableAppearance.AUTO, PortableAppearance.mode("system"))
         assertEquals(PortableAppearance.AUTO, PortableAppearance.mode("auto"))
-        assertEquals(PortableAppearance.AUTO, PortableAppearance.mode(null))
+        assertEquals(PortableAppearance.MANUAL, PortableAppearance.mode(null))
         for (theme in PortableAppearance.themes) {
             assertEquals(PortableAppearance.MANUAL, PortableAppearance.mode(theme))
             assertEquals(theme, PortableAppearance.theme(theme))
         }
         assertNull(PortableAppearance.theme("system"))
         assertNull(PortableAppearance.theme("auto"))
-        assertNull(PortableAppearance.theme(""))
+        // Never chosen is a concrete theme, not "follows the OS".
+        assertEquals(PortableAppearance.DARK, PortableAppearance.theme(""))
     }
 
     @Test fun theAppearanceRowIsTheOnlyThemeControl() {

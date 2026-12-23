@@ -13,7 +13,7 @@ fun EmailDetailsDialog(
     onDismiss: () -> Unit,
     onEditPasswords: (() -> Unit)? = null,
     onEditSettings: (() -> Unit)? = null,
-    strings: SharedEmailDetailsStrings = SharedEmailDetailsStrings()
+    strings: SharedEmailDetailsStrings = SharedEmailDetailsWording.of()
 ) {
     EmailEditorSurfaceContent(EmailEditorSurface.Details(
         rows = rows?.map { PortableDetailRow(label = it.label, value = it.value) },

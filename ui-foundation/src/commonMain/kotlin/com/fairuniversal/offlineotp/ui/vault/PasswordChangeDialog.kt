@@ -13,7 +13,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 fun PasswordChangeDialog(inputKey: Any, busy: Boolean, result: String?, invalid: Boolean,
                          onSubmit: (String, String, String) -> Unit, onDismiss: () -> Unit,
                          maxFieldChars: Int, requiresUnlock: Boolean = true, errorText: String? = null,
-                         strings: PasswordChangeStrings = PasswordChangeStrings()) {
+                         strings: PasswordChangeStrings = PasswordChangeWording.of()) {
     var current by remember(inputKey) { mutableStateOf("") }
     var next by remember(inputKey) { mutableStateOf("") }
     var confirmation by remember(inputKey) { mutableStateOf("") }

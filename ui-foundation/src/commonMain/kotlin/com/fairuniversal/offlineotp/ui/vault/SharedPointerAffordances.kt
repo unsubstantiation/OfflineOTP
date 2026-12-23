@@ -50,6 +50,7 @@ fun rememberForestHover(): ForestHover {
  * The tint defaults to [ForestPalette.selection], the translucent accent every surface already
  * borrows for highlights, so the wash reads the same over a card, a tab or a dialog chip.
  */
+@Composable
 fun Modifier.forestHover(
     hover: ForestHover,
     enabled: Boolean = true,

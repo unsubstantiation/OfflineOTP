@@ -146,12 +146,12 @@ class NoLiteralSurvivesTest(unittest.TestCase):
 
     def test_the_dialogs_still_default_to_the_english_text(self):
         for path in (RESTORE, MODE):
-            self.assertIn("BackupDialogStrings = BackupDialogStrings()",
+            self.assertIn("BackupDialogStrings = BackupDialogWording.of()",
                           path.read_text(encoding="utf-8"), path)
 
     def test_the_source_format_picker_defaults_and_is_forwarded(self):
         picker = RESTORE.read_text(encoding="utf-8")
-        self.assertIn("strings: BackupDialogStrings = BackupDialogStrings(),", picker)
+        self.assertIn("strings: BackupDialogStrings = BackupDialogWording.of(),", picker)
         first_run = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/"
                             "unlock/NewVaultRestoreDialog.kt").read_text(encoding="utf-8")
         # One picker over the source format only: with the two unsupported andOTP encodings gone,
@@ -166,7 +166,7 @@ class TheHostsResolveTheStringsTest(unittest.TestCase):
         # a value fails here. (`RestoreModeComposeView` was the third until the R7 slice deleted it: it
         # was a host view with no construction site, kept alive only by this count.)
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
-        self.assertEqual(2, hosts.count("private val strings: BackupDialogStrings = BackupDialogStrings()"))
+        self.assertEqual(2, hosts.count("private val strings: BackupDialogStrings = BackupDialogWording.of()"))
         self.assertIn("decodeDescription = decodeDescription,\n                strings = strings", hosts)
         self.assertIn("onDismiss = onDismiss, strings = strings", hosts)
         self.assertIn("onSnapshot = onSnapshot, onMigrateAndSnapshot = onMigrateAndSnapshot,", hosts)

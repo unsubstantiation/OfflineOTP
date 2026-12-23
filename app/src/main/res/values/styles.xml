@@ -31,10 +31,35 @@
     <style name="AppBaseTheme" parent="Theme.OfflineOTP.DarkForest" />
     <style name="AppTheme" parent="AppBaseTheme" />
     <style name="AppTheme.NoActionBar" parent="AppTheme" />
+    <!-- The unqualified theme is Dark Forest, the shared default, because the manifest names it
+         before any stored choice can be read. -->
+    <style name="AppBaseTheme.Light" parent="AppBaseTheme">
+        <item name="colorPrimary">@color/forest_light_primary</item>
+        <item name="colorPrimaryDark">@color/forest_light_appbar</item>
+        <item name="colorAccent">@color/forest_light_accent</item>
+        <item name="android:colorAccent">@color/forest_light_accent</item>
+        <item name="android:windowBackground">@color/forest_light_background</item>
+        <item name="android:colorBackground">@color/forest_light_background</item>
+        <item name="android:colorBackgroundFloating">@color/forest_light_surface_elevated</item>
+        <item name="android:statusBarColor">@color/forest_light_appbar</item>
+        <item name="android:navigationBarColor">@color/forest_light_background_deep</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:textColorPrimary">@color/forest_light_text_primary_selector</item>
+        <item name="android:textColorSecondary">@color/forest_light_text_secondary_selector</item>
+        <item name="android:textColorHint">@color/forest_light_text_hint</item>
+    </style>
+    <style name="AppTheme.Light" parent="AppBaseTheme.Light" />
+    <style name="AppTheme.Light.NoActionBar" parent="AppTheme.Light" />
     <style name="AppBaseTheme.Dark" parent="AppBaseTheme" />
     <style name="AppTheme.Dark" parent="AppBaseTheme.Dark" />
     <style name="AppTheme.Dark.NoActionBar" parent="AppTheme.Dark" />
-    <style name="AppBaseTheme.Black" parent="AppBaseTheme" />
+    <style name="AppBaseTheme.Black" parent="AppBaseTheme">
+        <item name="android:windowBackground">@color/forest_black_background</item>
+        <item name="android:colorBackground">@color/forest_black_background</item>
+        <item name="android:colorBackgroundFloating">@color/forest_black_surface_elevated</item>
+        <item name="android:navigationBarColor">@color/forest_black_background</item>
+    </style>
     <style name="AppTheme.Black" parent="AppBaseTheme.Black" />
     <style name="AppTheme.Black.NoActionBar" parent="AppTheme.Black" />
 </resources>

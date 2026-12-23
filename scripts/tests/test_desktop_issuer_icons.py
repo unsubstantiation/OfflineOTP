@@ -107,9 +107,9 @@ class OtpAmberColorTest(unittest.TestCase):
         for style in styles.findall("style"):
             for item in style.findall("item"):
                 self.assertNotIn(item.attrib["name"], ("colorOtp", "colorExpiring"))
-        common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestPalette.kt").read_text()
-        self.assertIn("val otpAmber = Color(0xFFFFC857)", common)
-        self.assertIn("val warning =", common)
+        common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestColors.kt").read_text()
+        self.assertIn("    otpAmber = Color(0xFFFFC857)", common)
+        self.assertIn("val warning: Color", common)
 
     def test_the_shared_card_paints_codes_with_the_amber_and_the_expiring_warning(self):
         # The three `component_card_*` layouts that this used to read are retired (P6). The card the app
@@ -117,9 +117,9 @@ class OtpAmberColorTest(unittest.TestCase):
         # code is amber, a code about to expire uses the warning color, and the muted amber is the
         # off-state. Those three are the same values the theme attributes above carry.
         palette = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
-                   "ForestPalette.kt").read_text(encoding="utf-8")
-        self.assertIn("val otpAmber = Color(0xFFFFC857)", palette)
-        self.assertIn("val otpAmberMuted = Color(0xFF7A5C22)", palette)
+                   "ForestColors.kt").read_text(encoding="utf-8")
+        self.assertIn("    otpAmber = Color(0xFFFFC857)", palette)
+        self.assertIn("    otpAmberMuted = Color(0xFF7A5C22)", palette)
         card = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                 "SharedVaultComponents.kt").read_text(encoding="utf-8")
         self.assertIn("val codeColor = if (showsExpiry) ForestPalette.warning else ForestPalette.otpAmber", card)

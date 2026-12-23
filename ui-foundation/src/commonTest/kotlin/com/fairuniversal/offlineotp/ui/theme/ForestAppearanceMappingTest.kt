@@ -20,10 +20,10 @@ class ForestAppearanceMappingTest {
         for (value in stored) {
             assertEquals(expected(PortableAppearance.value(value)), forestAppearanceFrom(value), value)
         }
-        assertEquals(ForestAppearance.System, forestAppearanceFrom(null))
-        // Anything unknown follows the OS — the safe default, matching the page's row state.
-        assertEquals(ForestAppearance.System, forestAppearanceFrom("purple"))
-        assertEquals(PortableAppearance.mode("purple"), PortableAppearance.AUTO)
+        // Absent and unknown values are the shared default, matching the page's row state.
+        assertEquals(ForestAppearance.Dark, forestAppearanceFrom(null))
+        assertEquals(ForestAppearance.Dark, forestAppearanceFrom("purple"))
+        assertEquals(PortableAppearance.MANUAL, PortableAppearance.mode("purple"))
     }
 
     @Test fun storedAutomaticAndManualPairsResolveToTheSameThemeOnEveryHost() {
@@ -35,11 +35,43 @@ class ForestAppearanceMappingTest {
         assertEquals(ForestAppearance.Black, forestAppearanceFor("manual", "black", blackAuto = false, systemDark = false))
     }
 
+    @Test fun theAppsOwnRolesAndMaterialsRolesComeFromOneAppearance() {
+        // The two halves were resolved separately, so light text fields sat on dark pages.
+        for (appearance in ForestAppearance.entries) for (blackInAuto in listOf(true, false))
+            for (systemDark in listOf(true, false)) {
+                val effective = resolveForestAppearance(appearance, blackInAuto, systemDark)
+                val colors = forestColorsFor(effective)
+                val scheme = forestColorSchemeFor(effective, systemDark)
+                val case = "$appearance blackInAuto=$blackInAuto systemDark=$systemDark"
+                assertEquals(colors.background, scheme.background, case)
+                assertEquals(colors.surface, scheme.surface, case)
+                assertEquals(colors.surfaceElevated, scheme.surfaceContainerHigh, case)
+                assertEquals(colors.textPrimary, scheme.onSurface, case)
+                assertEquals(colors.warning, scheme.error, case)
+            }
+        assertEquals(ForestLightColors, forestColorsFor(ForestAppearance.Light))
+        assertEquals(ForestBlackColors, forestColorsFor(ForestAppearance.Black))
+    }
+
+    @Test fun aSystemWithoutALightDarkSettingKeepsTheDefaultLook() {
+        try {
+            ForestThemeState.applyStored("system", blackAuto = false)
+            assertEquals(ForestAppearance.Light, ForestThemeState.resolve(systemDark = false))
+            ForestThemeState.applyOsSupport(reportsAppearance = false)
+            assertEquals(ForestAppearance.Dark, ForestThemeState.resolve(systemDark = false))
+            ForestThemeState.applyStored("light", blackAuto = false)
+            assertEquals(ForestAppearance.Light, ForestThemeState.resolve(systemDark = false))
+        } finally {
+            ForestThemeState.applyOsSupport(reportsAppearance = true)
+            ForestThemeState.applyStored(null, blackAuto = false)
+        }
+    }
+
     @Test fun eachAppearanceSelectsItsSharedColorScheme() {
-        assertEquals(ForestLightPalette.background, forestColorSchemeFor(ForestAppearance.Light, systemDark = true).background)
-        assertEquals(ForestPalette.background, forestColorSchemeFor(ForestAppearance.Dark, systemDark = false).background)
-        assertEquals(ForestBlackPalette.background, forestColorSchemeFor(ForestAppearance.Black, systemDark = false).background)
-        assertEquals(ForestPalette.background, forestColorSchemeFor(ForestAppearance.System, systemDark = true).background)
-        assertEquals(ForestLightPalette.background, forestColorSchemeFor(ForestAppearance.System, systemDark = false).background)
+        assertEquals(ForestLightColors.background, forestColorSchemeFor(ForestAppearance.Light, systemDark = true).background)
+        assertEquals(ForestDarkColors.background, forestColorSchemeFor(ForestAppearance.Dark, systemDark = false).background)
+        assertEquals(ForestBlackColors.background, forestColorSchemeFor(ForestAppearance.Black, systemDark = false).background)
+        assertEquals(ForestDarkColors.background, forestColorSchemeFor(ForestAppearance.System, systemDark = true).background)
+        assertEquals(ForestLightColors.background, forestColorSchemeFor(ForestAppearance.System, systemDark = false).background)
     }
 }

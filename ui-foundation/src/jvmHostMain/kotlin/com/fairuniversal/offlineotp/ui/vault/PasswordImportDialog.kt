@@ -14,7 +14,7 @@ fun PasswordImportDialog(
     onRead: (PasswordImport.Mode) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    strings: SharedPasswordImportStrings = SharedPasswordImportStrings()
+    strings: SharedPasswordImportStrings = SharedPasswordImportWording.of()
 ) {
     ImportSurfaceContent(ImportSurface.Password(
         inputKey = inputKey,

@@ -91,7 +91,7 @@ class PasswordChangeDialogTest(unittest.TestCase):
         self.assertEqual([], sorted(f for f in field_names() if "strings." + f not in text))
 
     def test_the_prompt_takes_the_value_with_a_default(self):
-        self.assertIn("strings: PasswordChangeStrings = PasswordChangeStrings())",
+        self.assertIn("strings: PasswordChangeStrings = PasswordChangeWording.of())",
                       DIALOG.read_text(encoding="utf-8"))
 
     def test_the_host_view_and_the_activity_resolve_a_value(self):

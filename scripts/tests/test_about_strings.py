@@ -95,7 +95,7 @@ class AboutStringsTest(unittest.TestCase):
 
     def test_the_four_entries_take_the_value(self):
         text = DIALOG.read_text(encoding="utf-8")
-        self.assertEqual(4, text.count("strings: AboutStrings = AboutStrings()"),
+        self.assertEqual(4, text.count("strings: AboutStrings = AboutWording.of()"),
                          "AboutContent, AboutDialog, SharedAboutScreen and AboutNavigation must all take "
                          "the wording")
 

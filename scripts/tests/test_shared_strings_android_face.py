@@ -127,10 +127,9 @@ ANDROID_FACE = {
         "with `VaultStrings`"),
     "AppearanceStrings": (
         CONCRETE,
-        "the shared appearance dialog now opens on Android too (tools row), over the phone's own "
-        "theme storage; the Activity passes the translated title, the theme entries, the "
-        "black-in-dark description and OK/Cancel from its resources, and the value's defaults "
-        "for the follow-system row and the selected line, which have no Android resource face"),
+        "`AndroidAppearanceStrings` maps the title, the theme entries, the black-in-dark line and the "
+        "buttons for both places that open the dialog; the follow-system row and the selected line "
+        "have no resource and stay at the default on every build"),
 }
 
 

@@ -23,7 +23,7 @@ fun EntryConfirmationDialog(
     onDismiss: () -> Unit,
     error: String? = null,
     busy: Boolean = false,
-    strings: SharedProgressStrings = SharedProgressStrings()
+    strings: SharedProgressStrings = SharedProgressWording.of()
 ) {
     SharedDialogFrame(
         title = title,

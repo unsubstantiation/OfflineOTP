@@ -20,7 +20,7 @@ fun UriImportDialog(inputKey: Any, message: String?, collecting: Boolean,
                     onImportImage: (Boolean) -> Unit = {},
                     onScanCamera: ((Boolean) -> Unit)? = null,
                     cameraInput: Boolean = false,
-                    strings: UriImportStrings = UriImportStrings()) {
+                    strings: UriImportStrings = UriImportWording.of()) {
     var uri by remember(inputKey) { mutableStateOf("") }
     var allowAdditional by remember(inputKey) { mutableStateOf(allowAdditionalInitially) }
     fun dismiss() { uri = ""; onDismiss() }

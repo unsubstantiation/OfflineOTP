@@ -13,7 +13,7 @@ fun CardDisplayFlowContent(
     flow: CardDisplayFlow,
     onSaved: () -> Unit,
     onDismiss: () -> Unit,
-    strings: SharedCardLayoutStrings = SharedCardLayoutStrings()
+    strings: SharedCardLayoutStrings = SharedCardLayoutWording.of()
 ) {
     var revision by remember(flow) { mutableStateOf(0) }
     @Suppress("UNUSED_VARIABLE") val observed = revision

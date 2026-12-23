@@ -16,7 +16,7 @@ sealed interface ConfirmationSurface {
         val onDismiss: () -> Unit,
         val error: String? = null,
         val busy: Boolean = false,
-        val strings: SharedProgressStrings = SharedProgressStrings()
+        val strings: SharedProgressStrings = SharedProgressWording.of()
     ) : ConfirmationSurface {
         fun confirm() { if (!busy) onConfirm() }
     }
@@ -57,7 +57,7 @@ sealed interface ConfirmationSurface {
         val allowEmpty: Boolean = false,
         val busy: Boolean = false,
         val error: String? = null,
-        val strings: SharedProgressStrings = SharedProgressStrings()
+        val strings: SharedProgressStrings = SharedProgressWording.of()
     ) : ConfirmationSurface {
         fun confirm(selection: Set<Int>) {
             if (busy || (!allowEmpty && selection.isEmpty()) || selection.any { it !in items.indices }) return

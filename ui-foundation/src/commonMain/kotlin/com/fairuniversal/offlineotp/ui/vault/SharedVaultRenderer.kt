@@ -22,7 +22,7 @@ import kotlinx.coroutines.delay
 /** Sole card/action/code renderer. Native/JVM adapters supply values and commands, not widgets. */
 @Composable
 fun SharedVaultRenderedCard(content: VaultCardContent, artwork: VaultArtwork?,
-                            strings: SharedCodeAreaStrings = SharedCodeAreaStrings(),
+                            strings: SharedCodeAreaStrings = SharedCodeAreaWording.of(),
                             dispatch: (String) -> Unit) {
     SharedVaultEntryCard(
         title = content.title, subtitle = content.subtitle, revealed = content.revealed,

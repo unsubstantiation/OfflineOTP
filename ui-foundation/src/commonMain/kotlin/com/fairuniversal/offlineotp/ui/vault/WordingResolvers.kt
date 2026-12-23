@@ -12,27 +12,13 @@ import com.fairuniversal.offlineotp.ui.portable.ComposeLocales
  * resource. A field with no key at all is passed `null` rather than an invented name: the catalogue
  * is generated from declared resources, so a made-up key would translate nothing and hide the gap.
  *
- * What the catalogue carries today: the preferences-export words and the three progress verbs. The
- * copy-field labels have keys for the five that exist; the rest, and every recovery sentence in
+ * These are the values Android has no face for; a value with one is generated into `SharedWording.kt`.
+ * What the catalogue carries today: the copy-field labels have keys for the five that exist; the rest, and every recovery sentence in
  * `VaultFailureStrings`, have no translated face on any build and stay at the shared English default.
  * Adding a translation needs a key here, not an edit in a host.
  */
-object PreferencesExportWording {
-    fun of(locale: String?): PreferencesExportStrings {
-        val d = PreferencesExportStrings()
-        fun t(key: String?, fallback: String) = key?.let { ComposeLocales.of(locale, it) } ?: fallback
-        return PreferencesExportStrings(
-            title = t("compose_preferences_export_title", d.title),
-            message = t("compose_preferences_export_message", d.message),
-            backupPasswordLabel = t("preferences_export_with_secrets", d.backupPasswordLabel),
-            confirmLabel = t("compose_preferences_export_destination", d.confirmLabel),
-            dismissLabel = t("compose_cancel", d.dismissLabel)
-        )
-    }
-}
-
 object CopyFieldWording {
-    fun of(locale: String?): CopyFieldStrings {
+    fun of(locale: String? = SharedWordingLocale.tag): CopyFieldStrings {
         val d = CopyFieldStrings()
         fun t(key: String?, fallback: String) = key?.let { ComposeLocales.of(locale, it) } ?: fallback
         return CopyFieldStrings(
@@ -45,18 +31,6 @@ object CopyFieldWording {
             connectionPassword = t(null, d.connectionPassword),
             incomingPassword = t("compose_email_account_incoming_password", d.incomingPassword),
             outgoingPassword = t("compose_email_account_outgoing_password", d.outgoingPassword)
-        )
-    }
-}
-
-object SharedProgressWording {
-    fun of(locale: String?): SharedProgressStrings {
-        val d = SharedProgressStrings()
-        fun t(key: String?, fallback: String) = key?.let { ComposeLocales.of(locale, it) } ?: fallback
-        return SharedProgressStrings(
-            working = t("compose_progress_working", d.working),
-            saving = t("compose_progress_saving", d.saving),
-            exporting = t("compose_progress_exporting", d.exporting)
         )
     }
 }

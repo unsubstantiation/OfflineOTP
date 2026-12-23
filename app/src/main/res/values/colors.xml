@@ -25,4 +25,15 @@
     <color name="warning_red">#FF8A80</color>
     <color name="black">#0A110D</color>
     <color name="expiring_red_dark">#FF8A80</color>
+    <color name="forest_light_primary">#2E7D32</color>
+    <color name="forest_light_accent">#1B5E20</color>
+    <color name="forest_light_background">#E9F1EA</color>
+    <color name="forest_light_background_deep">#D5E3D9</color>
+    <color name="forest_light_surface_elevated">#EDF4EE</color>
+    <color name="forest_light_appbar">#E0ECE4</color>
+    <color name="forest_light_text_primary">#15241B</color>
+    <color name="forest_light_text_secondary">#3E5747</color>
+    <color name="forest_light_text_hint">#50695A</color>
+    <color name="forest_black_background">#000000</color>
+    <color name="forest_black_surface_elevated">#131C16</color>
 </resources>

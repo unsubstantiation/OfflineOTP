@@ -12,6 +12,10 @@ import kotlin.reflect.KProperty
 @Retention(AnnotationRetention.BINARY)
 annotation class Composable
 
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.BINARY)
+annotation class ReadOnlyComposable
+
 interface State<out T> {
     val value: T
 }
@@ -66,6 +70,9 @@ open class ProvidedValue<T>
 
 open class CompositionLocal<T>(private val default: () -> T) {
     fun defaultValue(): T = default()
+
+    /** The real one reads the nearest provider; there is no composer here, so it is the default. */
+    val current: T @Composable @ReadOnlyComposable get() = default()
 }
 
 class ProvidableCompositionLocal<T>(default: () -> T) : CompositionLocal<T>(default) {
@@ -78,3 +85,5 @@ fun CompositionLocalProvider(vararg values: ProvidedValue<*>, content: @Composab
 }
 
 fun <T> compositionLocalOf(default: () -> T): ProvidableCompositionLocal<T> = ProvidableCompositionLocal(default)
+
+fun <T> staticCompositionLocalOf(default: () -> T): ProvidableCompositionLocal<T> = ProvidableCompositionLocal(default)

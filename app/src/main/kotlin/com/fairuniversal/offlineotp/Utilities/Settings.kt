@@ -507,49 +507,21 @@ open class Settings(private val context: Context) {
         }
     }
 
-    open fun getTheme(): Int {
-        var theme = R.style.AppTheme_NoActionBar
-        val portable = currentPortableAppearance(context)
-        val themeName = portable.first
-
-        if (themeName == "system") {
-            val blackTheme = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && portable.second
-
-            when (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
-                Configuration.UI_MODE_NIGHT_YES ->
-                    theme = if (blackTheme) R.style.AppTheme_Black_NoActionBar else R.style.AppTheme_Dark_NoActionBar
-                else -> theme = R.style.AppTheme_NoActionBar
-            }
-        } else {
-            theme = when (themeName) {
-                "light" -> R.style.AppTheme_NoActionBar
-                "dark" -> R.style.AppTheme_Dark_NoActionBar
-                "black" -> R.style.AppTheme_Black_NoActionBar
-                else -> theme
-            }
-        }
-
-        return theme
+    /** The window theme for the appearance the Compose surfaces paint, so the two cannot disagree. */
+    open fun getTheme(): Int = when (getComposeAppearance()) {
+        com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Light -> R.style.AppTheme_Light_NoActionBar
+        com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Black -> R.style.AppTheme_Black_NoActionBar
+        else -> R.style.AppTheme_Dark_NoActionBar
     }
 
-    /**
-     * The shared Compose theme's appearance for the same stored pair [getTheme] reads.
-     * The two must agree, so the Compose screens paint what the window is painted.
-     */
+    /** The stored pair resolved through the shared rule against this configuration's night mode. */
     open fun getComposeAppearance(): com.fairuniversal.offlineotp.ui.theme.ForestAppearance {
         val (themeName, blackInAuto) = currentPortableAppearance(context)
-        if (themeName == "system") {
-            val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-            return if (systemDark && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && blackInAuto) {
-                com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Black
-            } else if (systemDark) {
-                com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Dark
-            } else {
-                com.fairuniversal.offlineotp.ui.theme.ForestAppearance.Light
-            }
-        }
-        return com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(themeName)
+        val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        return com.fairuniversal.offlineotp.ui.theme.resolveForestAppearance(
+            com.fairuniversal.offlineotp.ui.theme.forestAppearanceFrom(themeName),
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && blackInAuto, systemDark)
     }
 
     /**

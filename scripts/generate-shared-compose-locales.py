@@ -20,6 +20,7 @@ host renders the same words in the same languages. It is a *copy with a guard*, 
 The base `values/strings_compose.xml` is deliberately not copied: its English text is already the
 default on the *Strings values, and a second copy would be a second place to drift.
 """
+import importlib.util
 import re
 import sys
 from pathlib import Path
@@ -97,7 +98,19 @@ EXTRA_KEYS = (
     # the duplicate-issuer question the import flows ask as a dialog (`VaultControllerStrings`);
     # the keys already exist on the phone, so the shared faces reuse them under their own names
     "dialog_title_duplicate_issuer", "dialog_msg_duplicate_issuer", "button_add_anyway",
+    # the appearance switch
+    "settings_desc_theme_black_auto",
 )
+
+
+
+def wording_generator():
+    """scripts/generate-shared-wording.py: it knows which resources its resolvers look up."""
+    spec = importlib.util.spec_from_file_location("shared_wording", ROOT / "scripts/generate-shared-wording.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
 
 STRING = re.compile(r'<string name="([a-z0-9_]+)">(.*?)</string>', re.S)
 DIRECTORY = re.compile(r"values-([a-z]+)(?:-r([A-Za-z0-9]+))?")
@@ -128,6 +141,9 @@ ANDROID_TOKEN = re.compile(r'\\u[0-9a-fA-F]{4}|\\.|"|[ \t\r\n]+|[^\\" \t\r\n]+',
 ANDROID_ESCAPES = {"n": "\n", "t": "\t"}
 
 
+STYLE_TAG = re.compile(r"</?[biu]\s*/?>")
+
+
 def android_string(body: str) -> str:
     """The text the phone shows for a `<string>` body.
 
@@ -135,7 +151,9 @@ def android_string(body: str) -> str:
     (`\\'` is an apostrophe, `\\n` a line break, `\\uXXXX` a code point), unescaped double
     quotes are dropped and keep the whitespace between them, and other whitespace collapses to one
     space and is trimmed. Copying the raw body instead showed the backslash on every other host.
+    `getString` also drops inline styling, so a tag is not text; an escaped `&lt;` still is.
     """
+    body = STYLE_TAG.sub("", body)
     out, quoted, space = [], False, False
     for token in ANDROID_TOKEN.findall(xml_unescape(body)):
         if token == '"':
@@ -171,6 +189,9 @@ def read_strings(path: Path):
 def render() -> str:
     catalogue = {}
     locales = []
+    wording = wording_generator()
+    faces = wording.keys()
+    arrays = wording.arrays()
     for directory in sorted(RES.iterdir()):
         if not directory.is_dir() or directory.name == "values":
             continue
@@ -179,13 +200,21 @@ def render() -> str:
             # Nothing under res/ is expected beyond values*/, but an unexpected directory is not a locale.
             continue
         entries = read_strings(directory / "strings_compose.xml") if (directory / "strings_compose.xml").exists() else {}
-        for name in EXTRA_KEYS:
+        for name in dict.fromkeys((*EXTRA_KEYS, *faces)):
             for file in sorted(directory.glob("strings_*.xml")):
                 if file.name == "strings_compose.xml":
                     continue
                 value = read_strings(file).get(name)
                 if value:
                     entries[name] = value
+                    break
+        for name in arrays:
+            for file in sorted(directory.glob("strings_*.xml")):
+                found = re.search(rf'<string-array name="{name}"[^>]*>(.*?)</string-array>',
+                                  file.read_text(encoding="utf-8"), re.S)
+                if found:
+                    for index, item in enumerate(re.findall(r"<item[^>]*>(.*?)</item>", found.group(1), re.S)):
+                        entries[f"{name}_{index}"] = android_string(item)
                     break
         if entries:
             catalogue[tag] = entries
@@ -237,6 +266,20 @@ def render() -> str:
     lines.append("        val language = normalized.substringBefore('-')")
     lines.append("        return TRANSLATIONS[language]?.get(key)")
     lines.append("    }")
+    lines.append("")
+    lines.append("    /** [of] with the resource's `%1\\$s`/`%d` placeholders filled, the way the phone formats it. */")
+    lines.append("    fun format(locale: String?, key: String, vararg arguments: Any): String? {")
+    lines.append("        val pattern = of(locale, key) ?: return null")
+    lines.append("        if (arguments.isEmpty()) return pattern")
+    lines.append("        var next = 0")
+    lines.append("        return PLACEHOLDER.replace(pattern) { match ->")
+    lines.append("            if (match.value == \"%%\") return@replace \"%\"")
+    lines.append("            val index = match.groupValues[1].toIntOrNull()?.minus(1) ?: next++")
+    lines.append("            arguments.getOrNull(index)?.toString() ?: match.value")
+    lines.append("        }")
+    lines.append("    }")
+    lines.append("")
+    lines.append("    private val PLACEHOLDER = Regex(\"%(?:([0-9]+)\\\\$)?[sd]|%%\")")
     lines.append("}")
     lines.append("")
     return "\n".join(lines)

@@ -150,7 +150,7 @@ final class UnlockComposeViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = IosHostPalette.shared.background
+        view.backgroundColor = HostAppearance.background
         coordinator.onAbout = { [weak self] in self?.presentAbout() }
         coordinator.refresh()
         // Written out because the two errors this call produced were the parameter's fault and this
@@ -254,7 +254,7 @@ final class AboutComposeViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = IosHostPalette.shared.scrim
+        view.backgroundColor = HostAppearance.scrim
         coordinator.onDismiss = { [weak self] in
             self?.dismiss(animated: false)
         }
@@ -329,7 +329,7 @@ final class RestoreComposeViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = IosHostPalette.shared.scrim
+        view.backgroundColor = HostAppearance.scrim
         coordinator.onDismiss = { [weak self] in
             self?.dismiss(animated: false)
         }

@@ -24,7 +24,7 @@ fun SharedEmailPasswordDialog(
     failed: Boolean,
     errorText: String? = null,
     busy: Boolean = false,
-    strings: EmailDialogStrings = EmailDialogStrings(),
+    strings: EmailDialogStrings = EmailDialogWording.of(),
     visualTransformation: VisualTransformation = PasswordVisualTransformation(),
     onSubmit: (PortableEmailPasswordDraft) -> Unit,
     onDismiss: () -> Unit

@@ -12,7 +12,7 @@ fun ThumbnailPickerDialog(
     unchangedLabel: String,
     onSelect: (String?) -> Unit,
     onDismiss: () -> Unit,
-    strings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
+    strings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of()
 ) {
     EntryActionSurfaceContent(EntryActionSurface.Artwork(
         title = title,

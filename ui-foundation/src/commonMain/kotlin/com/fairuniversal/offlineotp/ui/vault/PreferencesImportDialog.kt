@@ -18,7 +18,7 @@ fun PreferencesImportDialog(busy: Boolean, count: Int?, skipped: Int, failed: Bo
                             platformName: String = "desktop",
                             applyDetail: String? = null,
                             failureText: String? = null,
-                            strings: PreferencesImportStrings = PreferencesImportStrings(),
+                            strings: PreferencesImportStrings = PreferencesImportWording.of(),
                             retryError: String? = null) {
     SharedDialogFrame(
         title = strings.title,

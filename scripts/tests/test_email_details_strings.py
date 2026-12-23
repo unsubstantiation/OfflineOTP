@@ -122,7 +122,7 @@ class EmailDetailsDialogTest(unittest.TestCase):
         self.assertIn("strings = AndroidEmailDetailsStrings.of(activity)",
                       CONTROLLER.read_text(encoding="utf-8"))
         self.assertIn("strings = emailDetailsStrings", DESKTOP.read_text(encoding="utf-8"))
-        self.assertIn("strings: SharedEmailDetailsStrings = SharedEmailDetailsStrings()",
+        self.assertIn("strings: SharedEmailDetailsStrings = SharedEmailDetailsWording.of()",
                       ADAPTER.read_text(encoding="utf-8"))
 
     def test_no_host_writes_the_messages_by_hand(self):

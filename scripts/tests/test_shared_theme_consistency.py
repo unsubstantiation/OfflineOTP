@@ -28,7 +28,7 @@ def kotlin_ui_files():
 class SharedThemeConsistencyTest(unittest.TestCase):
     def test_colours_are_chosen_only_in_the_generated_palette(self):
         offenders = []
-        generated = {"ForestPalette.kt", "ForestLightPalette.kt", "ForestBlackPalette.kt"}
+        generated = {"ForestPalette.kt", "ForestColors.kt"}
         for path in kotlin_ui_files():
             if path.name in generated and path.parent == THEME:
                 continue
@@ -43,6 +43,67 @@ class SharedThemeConsistencyTest(unittest.TestCase):
         scan = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/QrCodeDialog.kt")
         self.assertEqual({"Color(0xFFFFFFFF)", "Color(0xFF000000)"},
                          set(re.findall(r"Color\(0x[0-9A-F]+\)", scan)))
+
+    def test_no_component_pins_one_appearances_colours(self):
+        """A component names a role; which appearance answers is the theme's decision alone.
+
+        Every shared page once read a fixed dark object, so choosing light changed only the parts
+        Material draws. Naming one set outside the theme is that defect again.
+        """
+        palette = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestPalette.kt")
+        roles = json.loads(source("shared/theme/forest.json"))["tokens"]
+        for role in roles:
+            self.assertIn(f"val {role}: Color @Composable @ReadOnlyComposable get() = "
+                          f"LocalForestColors.current.{role}", palette)
+        for path in kotlin_ui_files():
+            if path.parent != THEME:
+                self.assertNotRegex(path.read_text(), r"Forest(Dark|Light|Black)Colors", str(path))
+
+    def test_palette_roles_are_read_in_composition(self):
+        """The Compose compiler rejects a role read in a draw lambda; the stub gate cannot."""
+        offenders = []
+        for path in kotlin_ui_files():
+            if path.parent == THEME:
+                continue
+            text = re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: re.sub(r"[^\n]", " ", m.group()), path.read_text(), flags=re.S)
+            for match in re.finditer(r"ForestPalette\.(?!letterTileTint)\w", text):
+                depth, openers = 0, []
+                for index in range(match.start() - 1, -1, -1):
+                    if text[index] == "}":
+                        depth += 1
+                    elif text[index] == "{":
+                        if depth == 0:
+                            openers.append(text[max(0, index - 90):index])
+                        depth = max(0, depth - 1)
+                deferred = [o for o in openers if re.search(
+                    r"(Canvas|draw\w*|remember\w*|LaunchedEffect|semantics|onClick|launch|graphicsLayer)\s*(\((?:[^{}()]|\([^{}()]*\))*\))?\s*=?\s*$", o)]
+                function = text.rfind("\nfun ", 0, match.start())
+                function = max(function, *(text.rfind(f"\n{v} fun ", 0, match.start()) for v in ("private", "internal")))
+                header = text[max(0, function - 160):function]
+                if deferred or "@Composable" not in header.split("\n}")[-1]:
+                    offenders.append(f"{path.relative_to(ROOT)}:{text.count(chr(10), 0, match.start()) + 1}")
+        self.assertEqual([], offenders)
+
+    def test_every_appearance_is_legible(self):
+        catalogue = json.loads(source("shared/theme/forest.json"))
+
+        def luminance(argb):
+            channels = [int(argb[index:index + 2], 16) / 255 for index in (2, 4, 6)]
+            linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+            return sum(value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+        def contrast(first, second):
+            low, high = sorted((luminance(first), luminance(second)))
+            return (high + 0.05) / (low + 0.05)
+
+        black = {**catalogue["tokens"], **catalogue["blackTokens"]}
+        for name, colours in (("dark", catalogue["tokens"]), ("light", catalogue["lightTokens"]), ("black", black)):
+            for background in ("background", "backgroundDeep", "surface", "surfaceElevated", "surfaceVariant"):
+                for role in ("textPrimary", "textSecondary", "textHint", "accent", "warning", "otpAmber"):
+                    self.assertGreaterEqual(contrast(colours[role], colours[background]), 4.5,
+                                            f"{name}: {role} on {background}")
+            for role in ("textPrimary", "textSecondary", "accent"):
+                self.assertGreaterEqual(contrast(colours[role], colours["appBar"]), 4.5, f"{name}: {role} on appBar")
 
     def test_type_and_corner_sizes_are_chosen_only_in_the_theme(self):
         sizes = []
@@ -59,7 +120,7 @@ class SharedThemeConsistencyTest(unittest.TestCase):
 
     def test_material_roles_are_filled_so_no_baseline_colour_survives(self):
         theme = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt")
-        roles = re.findall(r"^\s{4}([A-Za-z]+) = ForestPalette\.", theme, re.M)
+        roles = re.findall(r"^\s{4}([A-Za-z]+) = ForestDarkColors\.", theme, re.M)
         required = {
             "primary", "onPrimary", "primaryContainer", "onPrimaryContainer", "inversePrimary",
             "secondary", "onSecondary", "secondaryContainer", "onSecondaryContainer",

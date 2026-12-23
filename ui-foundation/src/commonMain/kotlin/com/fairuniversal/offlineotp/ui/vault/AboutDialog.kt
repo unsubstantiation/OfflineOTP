@@ -65,7 +65,7 @@ fun AboutContent(
     libraries: List<PortableLibraryNotice>,
     extraLinks: List<AboutLink> = emptyList(),
     onVersionTap: (() -> Unit)? = null,
-    strings: AboutStrings = AboutStrings(),
+    strings: AboutStrings = AboutWording.of(),
     /**
      * Whether the body scrolls inside a bounded window ([AboutMetrics.DIALOG_WINDOW_DP]) or grows with
      * the frame that owns the scroll. A dialog's body needs the window; a page must not have one.
@@ -155,7 +155,7 @@ fun AboutDialog(
     onDismiss: () -> Unit,
     onOpenLink: (String) -> Boolean,
     libraries: List<PortableLibraryNotice>,
-    strings: AboutStrings = AboutStrings()
+    strings: AboutStrings = AboutWording.of()
 ) {
     SharedDialogFrame(
         title = strings.title,
@@ -180,7 +180,7 @@ fun SharedAboutScreen(
     extraLinks: List<AboutLink> = emptyList(),
     onVersionTap: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
-    strings: AboutStrings = AboutStrings(),
+    strings: AboutStrings = AboutWording.of(),
     navigation: SharedNavigationStrings = SharedNavigationStrings()
 ) {
     // The page frame the settings, backups and hardware pages draw: the same Back row, the same
@@ -204,7 +204,7 @@ fun SharedAboutScreen(
 
 /** Direct navigation, outside the vault: available both before and after unlock. */
 @Composable
-fun AboutNavigation(onAbout: () -> Unit, strings: AboutStrings = AboutStrings(),
+fun AboutNavigation(onAbout: () -> Unit, strings: AboutStrings = AboutWording.of(),
                     content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(modifier = Modifier.padding(

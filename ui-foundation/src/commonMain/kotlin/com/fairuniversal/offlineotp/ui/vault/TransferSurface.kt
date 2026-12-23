@@ -18,7 +18,7 @@ sealed interface TransferSurface {
         val onMigrateAndSnapshot: ((String) -> Unit)? = null,
         val title: String? = null,
         val description: String? = null,
-        val strings: BackupDialogStrings = BackupDialogStrings()
+        val strings: BackupDialogStrings = BackupDialogWording.of()
     ) : TransferSurface
 
     class Restore(
@@ -32,14 +32,14 @@ sealed interface TransferSurface {
         val onDecodeSelected: ((String, String) -> Unit)? = null,
         val errorText: String? = null,
         val decodeDescription: String? = null,
-        val strings: BackupDialogStrings = BackupDialogStrings()
+        val strings: BackupDialogStrings = BackupDialogWording.of()
     ) : TransferSurface
 
     class Archive(
         val labels: List<String>,
         val onSelect: (Int) -> Unit,
         val onDismiss: () -> Unit,
-        val strings: ArchiveExportStrings = ArchiveExportStrings()
+        val strings: ArchiveExportStrings = ArchiveExportWording.of()
     ) : TransferSurface
 
     class Password(
@@ -48,7 +48,7 @@ sealed interface TransferSurface {
         val archives: Int,
         val onSelect: (Int) -> Unit,
         val onDismiss: () -> Unit,
-        val strings: PasswordExportStrings = PasswordExportStrings()
+        val strings: PasswordExportStrings = PasswordExportWording.of()
     ) : TransferSurface
 
     class Preferences(
@@ -59,8 +59,8 @@ sealed interface TransferSurface {
         val errorText: String? = null,
         val detail: String = "",
         val busy: Boolean = false,
-        val strings: PreferencesExportStrings = PreferencesExportStrings(),
-        val progress: SharedProgressStrings = SharedProgressStrings()
+        val strings: PreferencesExportStrings = PreferencesExportWording.of(),
+        val progress: SharedProgressStrings = SharedProgressWording.of()
     ) : TransferSurface
 
     class SshBoss(
@@ -70,7 +70,7 @@ sealed interface TransferSurface {
         val error: String?,
         val onSubmit: (Set<Int>, Boolean, String, String) -> Unit,
         val onDismiss: () -> Unit,
-        val strings: SshBossExportStrings = SshBossExportStrings()
+        val strings: SshBossExportStrings = SshBossExportWording.of()
     ) : TransferSurface
     class NewVault(
         val backupName: String?,
@@ -82,7 +82,7 @@ sealed interface TransferSurface {
         val onDismiss: () -> Unit,
         val onRestoreSelected: ((String, String, String, String) -> Unit)? = null,
         val knownNewPassword: String? = null,
-        val strings: BackupDialogStrings = BackupDialogStrings()
+        val strings: BackupDialogStrings = BackupDialogWording.of()
     ) : TransferSurface
 
 }

@@ -402,16 +402,10 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
                         if (inactivityRelockExpired()) VaultSession.lock()
                         isOwned() && !isFinishing()
                     },
-                    onSaved = { closeHost(); publishComposeVault() },
+                    // The composition repaints by itself; the window behind it (system bars) is a theme.
+                    onSaved = { closeHost(); recreate() },
                     onDismiss = closeHost,
-                    strings = com.fairuniversal.offlineotp.ui.vault.AppearanceStrings(
-                        title = getString(R.string.settings_title_theme),
-                        light = resources.getStringArray(R.array.settings_entries_theme)[0],
-                        dark = resources.getStringArray(R.array.settings_entries_theme)[1],
-                        black = resources.getStringArray(R.array.settings_entries_theme)[2],
-                        blackInSystemDark = getString(R.string.settings_desc_theme_black_auto),
-                        save = getString(R.string.button_ok),
-                        cancel = getString(R.string.button_cancel)))
+                    strings = com.fairuniversal.offlineotp.ui.AndroidAppearanceStrings.of(this))
             }
         }
     }

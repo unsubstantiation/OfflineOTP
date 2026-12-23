@@ -578,14 +578,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                     isOwned() && canGoBack && overviewSessionReady()
                 },
                 onSaved = { closeHost(); publishSettingsOverview() }, onDismiss = closeHost,
-                strings = com.fairuniversal.offlineotp.ui.vault.AppearanceStrings(
-                    title = getString(R.string.settings_title_appearance),
-                    light = resources.getStringArray(R.array.settings_entries_theme)[0],
-                    dark = resources.getStringArray(R.array.settings_entries_theme)[1],
-                    black = resources.getStringArray(R.array.settings_entries_theme)[2],
-                    blackInSystemDark = getString(R.string.settings_desc_theme_black_auto),
-                    save = getString(R.string.button_ok),
-                    cancel = getString(R.string.button_cancel)))
+                strings = com.fairuniversal.offlineotp.ui.AndroidAppearanceStrings.of(this))
         }
     }
 

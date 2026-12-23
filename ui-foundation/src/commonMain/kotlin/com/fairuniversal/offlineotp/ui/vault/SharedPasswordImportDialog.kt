@@ -22,7 +22,7 @@ fun SharedPasswordImportDialog(
     onRead: (PortablePasswordImportMode) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    strings: SharedPasswordImportStrings = SharedPasswordImportStrings()
+    strings: SharedPasswordImportStrings = SharedPasswordImportWording.of()
 ) {
     var mode by remember(inputKey) { mutableStateOf(PortablePasswordImportMode.INDIVIDUAL) }
     SharedDialogFrame(

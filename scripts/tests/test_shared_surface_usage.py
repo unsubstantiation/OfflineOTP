@@ -26,7 +26,7 @@ DECLARING_MODULES = [
     "jvm-adapters/src/main",
 ]
 
-DECLARATION = re.compile(r"@Composable\s+(?:public |internal |private )?fun ([A-Za-z_][A-Za-z0-9_]*)")
+DECLARATION = re.compile(r"@Composable\s+(?:public |internal |private )?fun (?:Modifier\.)?([A-Za-z_][A-Za-z0-9_]*)")
 # A call site is a name followed by its arguments or by a trailing lambda; a test is not a call site.
 CALL = r"(?<![A-Za-z0-9_]){}\s*(?:\(|\{{)"
 

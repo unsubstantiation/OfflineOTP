@@ -71,6 +71,8 @@ open class SecureCaptureActivity : AppCompatActivity() {
         val settings = Settings(this)
         setTheme(settings.getTheme())
         settings.selectComposeAppearance()
+        com.fairuniversal.offlineotp.ui.vault.SharedWordingLocale.publish(
+            com.fairuniversal.offlineotp.ui.AndroidLocale.of(this))
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
         Tools.setSecure(getWindow(), true)

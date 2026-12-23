@@ -22,7 +22,7 @@ fun AutoLockDialog(
     relockOnBackground: Boolean? = null,
     relockOnBackgroundLabel: String? = null,
     onSaveWithBackground: ((Int, Boolean) -> Unit)? = null,
-    strings: AutoLockStrings = AutoLockStrings(),
+    strings: AutoLockStrings = AutoLockWording.of(),
     busy: Boolean = false,
     error: String? = null
 ) {

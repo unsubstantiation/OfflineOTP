@@ -17,7 +17,7 @@ sealed interface ImportSurface {
         val onRead: (String) -> Unit,
         val onConfirm: () -> Unit,
         val onDismiss: () -> Unit,
-        val strings: EmailImportStrings = EmailImportStrings()
+        val strings: EmailImportStrings = EmailImportWording.of()
     ) : ImportSurface
 
     class SshBoss(
@@ -34,7 +34,7 @@ sealed interface ImportSurface {
         val choices: List<String>,
         val secretLabel: String? = null,
         val allowKeyFileSelection: Boolean = true,
-        val strings: SshBossImportStrings = SshBossImportStrings()
+        val strings: SshBossImportStrings = SshBossImportWording.of()
     ) : ImportSurface
 
     class Uri(
@@ -52,7 +52,7 @@ sealed interface ImportSurface {
         val onImportImage: (Boolean) -> Unit = {},
         val onScanCamera: ((Boolean) -> Unit)? = null,
         val cameraInput: Boolean = false,
-        val strings: UriImportStrings = UriImportStrings()
+        val strings: UriImportStrings = UriImportWording.of()
     ) : ImportSurface {
         /** Replace only the app-owned camera transition; preserve the current URI/image payload. */
         fun withCameraAction(action: (Boolean) -> Unit): Uri = Uri(
@@ -73,7 +73,7 @@ sealed interface ImportSurface {
         val onRead: (PortablePasswordImportMode) -> Unit,
         val onConfirm: () -> Unit,
         val onDismiss: () -> Unit,
-        val strings: SharedPasswordImportStrings = SharedPasswordImportStrings()
+        val strings: SharedPasswordImportStrings = SharedPasswordImportWording.of()
     ) : ImportSurface
 
     class Preferences(
@@ -87,7 +87,7 @@ sealed interface ImportSurface {
         val applyDetail: String? = null,
         val failureText: String? = null,
         val retryError: String? = null,
-        val strings: PreferencesImportStrings = PreferencesImportStrings()
+        val strings: PreferencesImportStrings = PreferencesImportWording.of()
     ) : ImportSurface
     class Thunderbird(
         val busy: Boolean,
@@ -101,7 +101,7 @@ sealed interface ImportSurface {
         val errorText: String? = null,
         val confirmLabel: String? = null,
         val dismissLabel: String? = null,
-        val strings: ThunderbirdImportStrings = ThunderbirdImportStrings()
+        val strings: ThunderbirdImportStrings = ThunderbirdImportWording.of()
     ) : ImportSurface {
         val canImport: Boolean get() = count != null && !busy && (!failed || retryAllowed)
         fun confirm() {

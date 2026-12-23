@@ -124,3 +124,20 @@ fun Modifier.fillMaxWidth(fraction: Float = 1f): Modifier = this
 fun Modifier.fillMaxHeight(fraction: Float = 1f): Modifier = this
 
 fun Modifier.fillMaxSize(fraction: Float = 1f): Modifier = this
+
+/** Window insets, as far as the iOS page host reads them. */
+interface WindowInsets {
+    companion object
+}
+
+private object NoInsets : WindowInsets
+
+val WindowInsets.Companion.systemBars: WindowInsets
+    @Composable get() = NoInsets
+
+val WindowInsets.Companion.displayCutout: WindowInsets
+    @Composable get() = NoInsets
+
+fun WindowInsets.union(insets: WindowInsets): WindowInsets = this
+
+fun Modifier.windowInsetsPadding(insets: WindowInsets): Modifier = this

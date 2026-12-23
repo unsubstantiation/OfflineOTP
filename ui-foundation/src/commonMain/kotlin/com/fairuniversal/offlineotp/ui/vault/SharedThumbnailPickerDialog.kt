@@ -45,7 +45,7 @@ fun SharedThumbnailPickerContent(
     artwork: VaultArtwork? = null,
     enabled: Boolean = true,
     iconContent: (@Composable (String) -> Unit)? = null,
-    strings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
+    strings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of()
 ) {
     var query by remember { mutableStateOf("") }
     val trimmed = query.trim()
@@ -111,7 +111,7 @@ fun SharedThumbnailPickerDialog(
     busy: Boolean = false,
     message: String = "",
     iconContent: (@Composable (String) -> Unit)? = null,
-    strings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
+    strings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of()
 ) {
     SharedDialogFrame(
         title = title ?: strings.title,
