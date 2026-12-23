@@ -242,8 +242,12 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertFalse((MODULE / 'src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/BiometricEnableViewController.kt').exists())
 
     def test_desktop_otp_image_import_is_discoverable_from_tools(self):
-        strings = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultStrings.kt').read_text()
-        self.assertIn('Import OTP URI / QR image', strings)
+        # C4: the tools words are single-sourced in the portable settings surfaces now, so
+        # the import row's English default and its catalogue key live there.
+        strings = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsStrings.kt').read_text()
+        self.assertIn('val uriImport: String = "Import an otpauth:// link…"', strings)
+        chrome = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePageChrome.kt').read_text()
+        self.assertIn('t(locale, "compose_import_uri")', chrome)
         dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportDialog.kt').read_text()
         self.assertIn('text = strings.chooseImage', dialog)
         self.assertIn('val chooseImage: String = "Import QR code image…"',
@@ -432,7 +436,14 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('importedQrImagePayload(', root)
 
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text() + card_render_chain()
-        self.assertIn("PortableTapMode.REVEAL -> PortableCardCommands.REVEAL", screen)
+        # The single tap rule lives in the shared projection (DV-05/C3): REVEAL always maps,
+        # COPY only when copyable, NOTHING never emits a tap key (no PIN prompt via a tap).
+        tap_projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardTapProjection.kt").read_text()
+        self.assertIn("PortableTapMode.REVEAL -> PortableCardCommands.REVEAL", tap_projection)
+        self.assertIn("PortableTapMode.COPY -> if (canCopy)", tap_projection)
+        self.assertIn("PortableTapMode.NOTHING -> null", tap_projection)
+        self.assertIn("VaultCardTapProjection.command(state.tapSingle, card.canCopy)", screen)
+        self.assertIn("VaultCardTapProjection.command(state.tapDouble, card.canCopy)", screen)
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt").read_text()
         self.assertIn('if (facts.pin) addCommand(PortableCardCommands.PIN, VaultCardCommandWord.PIN)', projection)
         self.assertIn('if (facts.detailsVisible && facts.revealed)', projection)

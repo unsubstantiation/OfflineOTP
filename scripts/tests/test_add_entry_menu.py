@@ -50,13 +50,14 @@ class AddEntrySurfaceTest(unittest.TestCase):
         self.assertIn("fun SharedVaultToolsBar(", bar)
         self.assertIn("fun SharedVaultToolsDialog(", bar)
         adapter = (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt").read_text()
-        self.assertIn("VaultTool.available(actions)", adapter)
+        self.assertIn("VaultTool.unavailablePageKeys(actions)", adapter)
+        self.assertIn("toolGroups(resolvedSnapshot, backupAppendDateTime", adapter)
         self.assertIn("SharedVaultToolsBar(", (UI_FOUNDATION / "SharedVaultScreenContent.kt").read_text())
-        self.assertIn("toolGroups = vaultToolGroups(actions, strings)", (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text())
+        self.assertIn("toolGroups = vaultToolGroups(actions, appearance, state, settingsSnapshot, settingsSurfaces, backupAppendDateTime)", (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text())
 
     def test_every_action_is_wired_once_and_stays_behind_the_session_guard(self):
         main = MAIN
-        frame = main.split("view.render(published.state, VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
+        frame = main.split("val actions = VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
         for callback in ("onAddEntry", "onImportUri", "onImportPasswords", "onImportEmail",
                          "onImportThunderbird", "onImportSshBoss", "onExportEncrypted",
                          "onRestoreEncrypted", "onExportArchives", "onExportPasswords",

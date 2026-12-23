@@ -85,7 +85,9 @@ class AndroidCatalogueIsCompleteTest(unittest.TestCase):
 
     def test_the_catalogue_has_fields_to_map(self):
         # Five sort names left the catalogue with the sort menu they named.
-        self.assertGreater(len(self.defaults), 75, "the catalogue parser found too few fields")
+        # The tools-menu/settings words moved to VaultSettingsStrings (DV-08/C4); what remains
+        # here is the vault screen's own catalogue, still completeness-checked against resources.
+        self.assertGreater(len(self.defaults), 40, "the catalogue parser found too few fields")
 
     def test_every_catalogue_field_has_a_resource(self):
         self.assertEqual(sorted(self.defaults), sorted(self.mapped),

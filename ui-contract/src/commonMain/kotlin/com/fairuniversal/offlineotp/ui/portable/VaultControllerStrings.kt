@@ -65,6 +65,7 @@ data class VaultControllerStrings(
     val cardDisplayInvalid: String = "Choose valid card display settings.",
     val cardDisplaySaveFailed: String = "The card display settings could not be saved. No changes were applied.",
     val appearanceInvalid: String = "Choose one of the appearance options.",
+    val backupRetentionInvalid: String = "Choose how many automatic backups to keep (5, 10, 20 or 50).",
     val appearanceSaveFailed: String = "The appearance could not be saved.",
     val preferencesUnreadable: String = "That file is not an OfflineOTP preferences file this version can read.",
     val preferencesExportFailed: String = "The preferences could not be exported.",
@@ -226,6 +227,15 @@ data class VaultControllerStrings(
     val linkImportAdded: String = "Scanned code imported. Review the new entry before copying a code.",
     val migrationImported: String = "Migration accounts imported.",
     val migrationDuplicateIssuer: String = "An account for this issuer already exists. Enable the checkbox to add another.",
+    // The duplicate-issuer dialog the phone asks with its own resources; the shared faces ask the
+    // same question through these words (docs/ui-convergence-plan.md, DV-12).
+    val duplicateIssuerTitle: String = "Issuer already exists",
+    val duplicateIssuerMessageFormat: String = "An account for %1\$s is already in your vault. Add another account from this issuer anyway?",
+    val duplicateIssuerAddAnyway: String = "Add anyway",
     val migrationProgress: String = "Migration code scanned. Scan the remaining codes.",
     val linkImportFailed: String = "That code could not be imported."
-)
+) {
+    /** The duplicate-issuer question with the issuer named in it, as the phone asks it. */
+    fun duplicateIssuerMessage(issuer: String): String =
+        duplicateIssuerMessageFormat.replace("%1\$s", issuer)
+}

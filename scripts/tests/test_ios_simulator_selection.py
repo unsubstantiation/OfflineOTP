@@ -72,11 +72,11 @@ class IosSimulatorWorkflowTest(unittest.TestCase):
             self.assertNotIn('needs', jobs[name])
         self.assertNotIn('needs', jobs['build'])
 
-    def test_simulator_job_builds_both_slices_runs_xctest_and_keeps_results(self):
+    def test_simulator_job_builds_simulator_slice_runs_xctest_and_keeps_results(self):
         workflow = yaml.safe_load((ROOT / ".github/workflows/ios.yml").read_text())
         jobs = workflow['jobs']
         steps = {step.get('name'): step for step in jobs['simulator-tests']['steps'] if step.get('name')}
-        self.assertIn('bash scripts/ios/build-compose-framework.sh', steps['Build device and simulator presentation framework']['run'])
+        self.assertIn('bash scripts/ios/build-compose-framework.sh simulator', steps['Build the simulator presentation framework']['run'])
         self.assertIn('xcodegen generate', steps['Generate test project']['run'])
         select = steps['Select an available iPhone simulator']['run']
         self.assertIn('xcrun simctl list devices available -j', select)

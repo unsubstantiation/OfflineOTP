@@ -16,7 +16,8 @@ object PortableActionNavigation {
     private val plainSurfaces = setOf(VaultSurfaceKeys.ABOUT, VaultSurfaceKeys.AUTO_LOCK,
         VaultSurfaceKeys.PASSWORD_CHANGE, VaultSurfaceKeys.SETTINGS, VaultSurfaceKeys.BACKUPS,
         VaultSurfaceKeys.URI_IMPORT, VaultSurfaceKeys.STORAGE_LOCATION, VaultSurfaceKeys.CARD_LAYOUT,
-        VaultSurfaceKeys.SEARCH_INCLUDES, VaultSurfaceKeys.APPEARANCE, VaultSurfaceKeys.AUTOMATIC_BACKUP)
+        VaultSurfaceKeys.SEARCH_INCLUDES, VaultSurfaceKeys.APPEARANCE, VaultSurfaceKeys.AUTOMATIC_BACKUP,
+        VaultSurfaceKeys.BACKUP_RETENTION)
 
     fun admitted(currentSurface: String, authorized: Boolean, submitting: Boolean,
                  surfaceGeneration: Long, sessionGeneration: Long): Boolean =

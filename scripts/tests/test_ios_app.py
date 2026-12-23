@@ -823,11 +823,14 @@ class IosAppTest(unittest.TestCase):
                       'issuer anyway?', strings)
         self.assertIn('<string name="button_add_anyway">Add anyway</string>', strings)
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
-        self.assertIn('duplicateIssuerTitle = "Issuer already exists"', store)
-        self.assertIn('addAnyway = "Add anyway"', store)
-        self.assertIn('"An account for \\(issuer) is already in your vault. Add another account '
-                      'from this "', store)
-        self.assertIn('"issuer anyway?"', store)
+        # The words live in the shared controller catalogue, reused from the phone's resources
+        # above (DV-12, chunk C6): the store reads them there and spells none of them itself.
+        self.assertIn("VaultSentences.shared.controllerStrings().duplicateIssuerTitle", store)
+        self.assertIn("VaultSentences.shared.controllerStrings().duplicateIssuerMessage(issuer: issuer)",
+                      store)
+        self.assertIn("VaultSentences.shared.controllerStrings().duplicateIssuerAddAnyway", store)
+        for literal in ('"Issuer already exists"', '"Add anyway"', '"issuer anyway?"'):
+            self.assertNotIn(literal, store)
         # Only an import asks; adding or editing an entry never does — the rule on the phone too.
         self.assertIn("allowDuplicateIssuer", store)
         self.assertNotIn("duplicateIssuer", (SOURCES / "ComposeVaultHost.swift").read_text(
@@ -962,7 +965,11 @@ class IosAppTest(unittest.TestCase):
         # for the password before the native adapter touches the Keychain.
         unlock = sources["ComposeUnlockHost.swift"]
         self.assertIn("store.canUnlockWithBiometrics", unlock)
-        self.assertIn("Unlock with \\(store.biometryTitle)", unlock)
+        # The label's sentence comes from the shared unlock wording (DV-13, chunk C6); the host
+        # supplies only the biometry's name and the locale, and spells no sentence itself.
+        self.assertIn("UnlockWordingResolver.shared.biometricUnlockLabel(", unlock)
+        self.assertIn("title: store.biometryTitle, locale: Locale.preferredLanguages.first", unlock)
+        self.assertNotIn("Unlock with \\(store.biometryTitle)", unlock)
         host = sources["ComposeVaultHost.swift"]
         settings_surface = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text()
         self.assertIn('if (state.biometricEnabled) text.disableQuickUnlock else text.enableQuickUnlock', settings_surface)

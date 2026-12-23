@@ -46,4 +46,27 @@ class ComposeLocalesTest {
         assertEquals("de-AT", PortableLocale.effective(null, "de-AT"))
         assertEquals("pt-BR", PortableLocale.effective("pt_BR", "de-AT"))
     }
+
+    @Test fun cardCommandDescriptionsResolveThroughTheCatalogueWithEnglishFallback() {
+        // No locale carries the description keys yet (chunk C6 added them to the base catalogue),
+        // so a German face must still speak the catalogue's English — the shared phrasing, with
+        // the entry's name inside it, on every host.
+        val card = VaultWordingResolver.of("de").surface.card
+        assertEquals("Show or hide the code for Acme", card.revealDescription("Acme"))
+        assertEquals("Move Acme up", card.moveUp("Acme"))
+        assertEquals("Move Acme down", card.moveDown("Acme"))
+        assertEquals("Copy for Acme", card.commandDescription("Copy", "Acme"))
+    }
+
+    @Test fun duplicateIssuerQuestionReusesThePhonesDialogWords() {
+        // The keys already exist on the phone (`dialog_*_duplicate_issuer`, `button_add_anyway`);
+        // until a locale translates them the resolved face is the phone's English, word for word.
+        val controller = VaultWordingResolver.of("de").controller
+        assertEquals("Issuer already exists", controller.duplicateIssuerTitle)
+        assertEquals(
+            "An account for Acme is already in your vault. Add another account from this issuer anyway?",
+            controller.duplicateIssuerMessage("Acme"))
+        assertEquals("Add anyway", controller.duplicateIssuerAddAnyway)
+        assertEquals("Issuer already exists", VaultControllerStrings().duplicateIssuerTitle)
+    }
 }

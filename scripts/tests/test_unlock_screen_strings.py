@@ -89,9 +89,12 @@ class UnlockStringsTest(unittest.TestCase):
     def test_the_adapter_leaves_the_heading_and_its_line_to_the_value(self):
         """The one JVM projection passes the three words it owns; the heading and message are shared."""
         adapter = ADAPTER.read_text(encoding="utf-8")
-        self.assertIn("UnlockStrings(passwordLabel = strings.passwordLabel, unlockAction = strings.unlockAction,",
-                      adapter)
-        self.assertIn("unlocking = strings.unlocking),", adapter)
+        # The projection starts from the locale's resolved face (chunk C8), so the heading and
+        # message are localized too; it still overrides only the three words it owns.
+        self.assertIn("UnlockWordingResolver.of(locale).copy(", adapter)
+        self.assertIn("passwordLabel = strings.passwordLabel", adapter)
+        self.assertIn("unlockAction = strings.unlockAction", adapter)
+        self.assertIn("unlocking = strings.unlocking)", adapter)
         # The app title is not the unlock heading, so it must not be passed as one.
         self.assertNotIn("strings.appTitle", adapter)
         # The desktop no longer passes `VaultStrings.English` literally: the unlock frame gets
@@ -99,6 +102,7 @@ class UnlockStringsTest(unittest.TestCase):
         # one field reworded from the OS-language catalogue. The adapter's positional
         # construction above is what catches a renumber, and it is unchanged.
         self.assertIn("strings = DesktopStrings.vault", DESKTOP.read_text(encoding="utf-8"))
+        self.assertIn("locale = DesktopStrings.locale", DESKTOP.read_text(encoding="utf-8"))
 
     def test_the_ios_host_still_supplies_its_own_label(self):
         self.assertIn('quickUnlockLabel = quickUnlockLabel ?: ""', IOS.read_text(encoding="utf-8"))

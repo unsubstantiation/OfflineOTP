@@ -14,6 +14,10 @@ class PortableLocaleWordingTest {
         assertEquals(PortableVaultScreenStrings().add, PortableVaultScreenWording.of("zz").add)
         assertEquals(PortableVaultScreenStrings().settings, PortableVaultScreenWording.of("zz").settings)
         assertEquals("Entsperren", UnlockWordingResolver.of("de-DE").unlockAction)
+        // The heading and its line resolve from the phone's auth resources too (chunk C8).
+        assertEquals("Authentifizieren", UnlockWordingResolver.of("de-DE").title)
+        assertEquals("Bitte authentifizieren Sie sich, um OfflineOTP zu starten!",
+            UnlockWordingResolver.of("de-DE").message)
         assertEquals(UnlockStrings(), UnlockWordingResolver.of("zz"))
     }
 }

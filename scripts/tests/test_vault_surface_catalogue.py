@@ -180,13 +180,14 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         self.assertNotIn("BACKUPS_ANDROID", page_body)
         # The tools bar and the enum keep the same upper-case vocabulary, and the bar is drawn by
         # both JVM hosts from the shared enumeration.
-        tool_enum = TOOLS.read_text().split("enum class VaultTool", 1)[1].split("enum class Group", 1)[0]
-        tool_keys = set(re.findall(r"\b([A-Z][A-Z_]+)\(", tool_enum))
+        tool_enum = TOOLS.read_text().split("enum class VaultTool", 1)[1].split(";", 1)[0]
+        tool_keys = set(re.findall(r"\b([A-Z][A-Z_]{2,})\b", tool_enum))
         declared = {key for key, page, _, _ in self.rows if page == "TOOLS"}
         self.assertEqual(declared, tool_keys)
         # The phone hands the page's rows back to the vault screen by page key; the words resolve
-        # through the bar's enumeration, never through a second list.
-        self.assertIn("VaultTool.valueOf(tool).label(words)", backup)
+        # through the shared catalogue's row labels, never through a second list (DV-08/C4).
+        self.assertIn("surfaces.backupRowLabels(", backup)
+        self.assertNotIn("VaultTool.label", backup)
 
     def test_android_backups_dispatch_answers_every_inventory_row(self):
         backup = BACKUP.read_text(encoding="utf-8")
@@ -220,8 +221,8 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
             self.assertNotIn("it.key !in VaultSurfaceCatalogue.NAVIGATION", projection)
 
     def test_the_tools_vocabulary_is_inside_the_inventory(self):
-        enum = TOOLS.read_text(encoding="utf-8").split("enum class VaultTool", 1)[1].split("enum class Group", 1)[0]
-        names = set(re.findall(r"\b([A-Z][A-Z_]+)\(", enum))
+        enum = TOOLS.read_text(encoding="utf-8").split("enum class VaultTool", 1)[1].split(";", 1)[0]
+        names = set(re.findall(r"\b([A-Z][A-Z_]{2,})\b", enum))
         self.assertGreaterEqual(len(names), 25)
         declared = set(self.keys_for("TOOLS", "DESKTOP"))
         self.assertEqual(set(), names - declared, "a tool exists outside the inventory")

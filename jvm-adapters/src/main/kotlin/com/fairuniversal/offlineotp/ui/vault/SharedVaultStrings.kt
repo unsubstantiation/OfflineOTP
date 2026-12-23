@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import com.fairuniversal.offlineotp.ui.portable.VaultToolHeadings
 import com.fairuniversal.offlineotp.ui.portable.ComposeLocales
+import com.fairuniversal.offlineotp.ui.portable.PortableCardStrings
 import java.util.Locale
 
 /**
@@ -36,45 +36,11 @@ object SharedVaultStrings {
     fun of(locale: String?): VaultStrings = VaultStrings(
         appTitle = t(locale, "app_name") ?: "OfflineOTP",
         tools = t(locale, "menu_main_tools") ?: "Tools",
-        importTools = VaultToolHeadings.imports(locale),
-        backupTools = VaultToolHeadings.backups(locale),
-        settingsTools = VaultToolHeadings.settings(locale),
         closeTools = t(locale, "compose_close_tools") ?: "Close",
         addEntry = t(locale, "button_add") ?: "Add entry",
         addEmailEntry = t(locale, "email_add_title") ?: "Add email account",
         addPasswordEntry = t(locale, "compose_add_password_entry") ?: "Add password",
-        language = t(locale, "settings_title_lang") ?: "Language",
-        cardLayout = t(locale, "settings_title_card_layout") ?: "Card layout",
-        searchFields = t(locale, "menu_main_search_fields") ?: "Search fields",
-        hideIssuer = t(locale, "settings_title_hide_issuer") ?: "Hide issuer",
-        autoLock = t(locale, "menu_main_auto_lock") ?: "Auto-lock",
-        automaticBackup = t(locale, "compose_automatic_backup") ?: "Automatic encrypted backups…",
-        backupTimestamp = t(locale, "compose_backup_timestamp") ?: "Timestamp backup filenames",
-        settingsAction = t(locale, "menu_main_settings") ?: "Settings",
-        appearance = t(locale, "settings_title_appearance") ?: "Appearance",
-        backupsPage = t(locale, "backup_activity_title") ?: "Backups",
-        aboutApp = t(locale, "compose_about_app") ?: "About OfflineOTP",
         emailDetails = t(locale, "compose_email_details") ?: "Connection details",
-        importPreferences = t(locale, "compose_import_preferences") ?: "Import preferences",
-        enrollHardwareUnlock = t(locale, "compose_enroll_hardware_unlock") ?: "Enroll hardware unlock",
-        removeHardwareUnlock = t(locale, "compose_remove_hardware_unlock") ?: "Remove local hardware unlock",
-        hardwareCopy = t(locale, "compose_hardware_copy") ?: "Copy OTP to security key",
-        hardwareOath = t(locale, "compose_hardware_oath") ?: "OATH security key",
-        storageLocation = t(locale, "compose_storage_location") ?: "Portable storage location",
-        changePassword = t(locale, "menu_main_change_password") ?: "Change vault password",
-        exportArchives = t(locale, "compose_export_archives") ?: "Export password archive (plaintext)",
-        exportPasswords = t(locale, "compose_export_passwords") ?: "Export browser passwords (plaintext)",
-        exportEmail = t(locale, "compose_export_email") ?: "Export FairEmail accounts (plaintext)",
-        exportThunderbird = t(locale, "compose_export_thunderbird") ?: "Export Thunderbird CSV (plaintext)",
-        exportPreferences = t(locale, "compose_export_preferences") ?: "Export preferences",
-        exportSshBoss = t(locale, "sshboss_export") ?: "Export SSHBoss Key/Sessions",
-        importSshBoss = t(locale, "sshboss_import") ?: "Import SSHBoss Key/Sessions",
-        importEmail = t(locale, "email_import") ?: "Import FairEmail backup",
-        importThunderbird = t(locale, "compose_import_thunderbird") ?: "Import Thunderbird CSV",
-        importPasswords = t(locale, "compose_import_passwords") ?: "Import password file",
-        importUri = t(locale, "compose_import_uri") ?: "Import OTP URI / QR image",
-        restoreEncrypted = t(locale, "compose_restore_encrypted") ?: "Restore encrypted backup",
-        exportEncrypted = t(locale, "compose_export_encrypted") ?: "Export encrypted backup",
         editEntry = t(locale, "menu_popup_edit") ?: "Edit",
         searchHint = t(locale, "compose_search_hint") ?: "Search vault",
         lockAction = t(locale, "compose_lock_action") ?: "Lock",
@@ -116,7 +82,13 @@ object SharedVaultStrings {
         codeDescription = { spaced -> format(locale, "compose_code_description", spaced) ?: "Code $spaced" },
         previousCodeDescription = { spaced -> format(locale, "compose_code_previous_description", spaced) ?: "Previous token $spaced" },
         secondsRemaining = { seconds -> format(locale, "compose_code_seconds", seconds) ?: "${seconds}s" },
-        customPeriod = { seconds -> format(locale, "format_custom_period", seconds) ?: "$seconds s" }
+        customPeriod = { seconds -> format(locale, "format_custom_period", seconds) ?: "$seconds s" },
+        // The reveal command's accessibility description (DV-04, chunk C6): the portable face
+        // resolves the same key, so every build speaks the same words once a locale translates it.
+        revealDescription = { title ->
+            format(locale, "compose_card_reveal_description", title)
+                ?: PortableCardStrings().revealDescription(title)
+        }
     )
 
     /**

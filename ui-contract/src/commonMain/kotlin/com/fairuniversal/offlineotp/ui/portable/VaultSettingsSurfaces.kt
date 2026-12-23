@@ -100,20 +100,34 @@ class VaultSettingsSurfaces {
         )
     }
 
+    /**
+     * The expanded backups page's row labels, in its own words: the one label source the page's
+     * hosts read (DV-08/C4), so the page and the tools-menu shortcuts for the same rows cannot
+     * drift into two catalogues again. [appendDateTime] is the stored timestamp preference the
+     * timestamp row carries in its label.
+     */
+    fun backupRowLabels(appendDateTime: Boolean): Map<String, String> =
+        backups(appendDateTime, "").sections.flatMap { it.rows }.associate { it.key to it.title }
+
     fun toolGroups(state: VaultSettingsSnapshot, appendDateTime: Boolean, locale: String? = null): List<PortableToolGroup> {
         // The menu offers the shortcuts the phone's tools bar does; the settings page holds every row.
+        // A row this host cannot act on ([VaultSettingsSnapshot.unavailable], page keys) is drawn
+        // disabled on its page and left out of this shortcut menu — on both pages, and for the two
+        // page entries themselves (DV-09/C4).
         val shortcuts = VaultSurfaceCatalogue.FEATURES.values.toSet() + "about" +
             (if (state.biometricAvailable) setOf("biometricUnlock") else emptySet())
-        val rows = backups(appendDateTime, state.message).sections.flatMap { it.rows } +
+        val rows = backups(appendDateTime, state.message).sections.flatMap { it.rows }
+            .filter { it.key !in state.unavailable } +
             settings(state).sections.flatMap { it.rows }
                 .filter { it.key in shortcuts && it.key !in state.unavailable }
         val actions = rows.filter { it.kind != PortableRow.KIND_INFO }
             .associate { it.key to PortableToolItem(it.key, it.title, enabled = it.enabled) }
         // Full details and informational rows belong on the pages, not in the shortcut menu.
-        val entries = actions + mapOf(
-            "settings" to PortableToolItem("settings", strings.title),
-            "backups" to PortableToolItem("backups", strings.backupsTitle)
-        )
+        val entries = actions +
+            (if ("settings" !in state.unavailable)
+                mapOf("settings" to PortableToolItem("settings", strings.title)) else emptyMap()) +
+            (if ("backups" !in state.unavailable)
+                mapOf("backups" to PortableToolItem("backups", strings.backupsTitle)) else emptyMap())
         return VaultToolMenu.groups(
             entries.values,
             VaultToolHeadings.imports(locale),

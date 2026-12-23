@@ -43,10 +43,10 @@ EXTRA_KEYS = (
     "app_name", "menu_main_tools", "google_import_button",
     "compose_backup_tools", "compose_settings_tools", "compose_close_tools",
     "button_add", "email_add_title", "compose_add_password_entry",
-    "settings_title_card_layout", "menu_main_search_fields", "settings_title_hide_issuer",
+    "settings_title_card_layout", "settings_title_hide_issuer",
     "settings_title_search_includes",
-    "menu_main_auto_lock", "compose_automatic_backup", "compose_backup_timestamp",
-    "menu_main_settings", "backup_activity_title", "compose_about_app", "compose_email_details",
+    "menu_main_auto_lock", "compose_automatic_backup",
+    "menu_main_settings", "backup_activity_title", "compose_email_details",
     "compose_import_preferences", "compose_enroll_hardware_unlock", "compose_remove_hardware_unlock",
     "compose_hardware_copy", "compose_hardware_oath", "compose_storage_location",
     "menu_main_change_password", "compose_export_archives", "compose_export_passwords",
@@ -64,6 +64,9 @@ EXTRA_KEYS = (
     "compose_code_description", "compose_code_previous_description", "compose_code_seconds",
     "compose_expiring_label", "compose_counter_label", "compose_next_code", "compose_no_code",
     "compose_unlock_title", "compose_password_label", "auth_button_unlock", "compose_unlocking",
+    # the unlock screen's heading and line, translated on the phone since long ago but never
+    # carried to the shared faces (chunk C8 wired them through UnlockWordingResolver)
+    "auth_activity_title", "auth_msg_authenticate",
     "compose_empty_title", "compose_empty_description", "compose_no_matches_title",
     "compose_no_matches_description", "compose_empty_tab_title", "compose_empty_tab_description",
     "compose_tag_chip_untagged",
@@ -91,6 +94,9 @@ EXTRA_KEYS = (
     "settings_title_clear_keystore", "settings_desc_tap_to_reveal_timeout",
     "settings_desc_auto_backup_password_enc", "button_ok", "about_toast_special_features",
     "about_toast_special_features_enabled",
+    # the duplicate-issuer question the import flows ask as a dialog (`VaultControllerStrings`);
+    # the keys already exist on the phone, so the shared faces reuse them under their own names
+    "dialog_title_duplicate_issuer", "dialog_msg_duplicate_issuer", "button_add_anyway",
 )
 
 STRING = re.compile(r'<string name="([a-z0-9_]+)">(.*?)</string>', re.S)

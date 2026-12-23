@@ -137,7 +137,7 @@ jobs:
         id: framework-restore
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: apple-framework-v2-device-release-${{ runner.os }}-${{ runner.arch }}-${{ steps.framework-key.outputs.digest }}
+          key: apple-framework-v3-device-release-${{ runner.os }}-${{ runner.arch }}-${{ steps.framework-key.outputs.digest }}
           path: ios/Frameworks/OfflineOTPPresentation.xcframework
 
       - name: Check the restored presentation framework
@@ -167,7 +167,7 @@ jobs:
         if: success() && steps.framework-check.outputs.usable != 'true' && steps.framework-restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: apple-framework-v2-device-release-${{ runner.os }}-${{ runner.arch }}-${{ steps.framework-key.outputs.digest }}
+          key: apple-framework-v3-device-release-${{ runner.os }}-${{ runner.arch }}-${{ steps.framework-key.outputs.digest }}
           path: ios/Frameworks/OfflineOTPPresentation.xcframework
 
       - name: Generate the Xcode project
@@ -359,6 +359,15 @@ jobs:
         with:
           cache-read-only: false
 
+      # Same key as the build job: the Kotlin/Native toolchain is the slow
+      # download this job used to repeat on every run.
+      - name: Cache the Kotlin/Native toolchain
+        id: konan-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+
       - name: Check test toolchain
         shell: bash
         run: |
@@ -377,12 +386,50 @@ jobs:
           python3 scripts/ios/generate-app-icon.py
           python3 scripts/ios/generate-app-icon.py --check
 
-      - name: Build device and simulator presentation framework
-        timeout-minutes: 90
+      # The tests link only the simulator slice, so this job builds and caches
+      # only that slice — as the device job does — instead of relinking both
+      # slices from scratch on every run.
+      - name: Compute the framework cache key
+        id: framework-key
+        shell: bash
+        run: python3 scripts/ios/framework-cache-key.py >> "$GITHUB_OUTPUT"
+
+      - name: Restore the simulator presentation framework
+        id: framework-restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: apple-framework-v3-simulator-release-${{ runner.os }}-${{ runner.arch }}-${{ steps.framework-key.outputs.digest }}
+          path: ios/Frameworks/OfflineOTPPresentation.xcframework
+
+      - name: Check the restored presentation framework
+        id: framework-check
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/ios/build-compose-framework.sh 2>&1 | tee -a "$IOS_BUILD_LOG"
+          python3 scripts/ios/check-ci-framework.py simulator >> "$GITHUB_OUTPUT"
+
+      - name: Build the simulator presentation framework
+        id: framework-build
+        if: steps.framework-check.outputs.usable != 'true'
+        timeout-minutes: 60
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ios/build-compose-framework.sh simulator 2>&1 | tee -a "$IOS_BUILD_LOG"
+
+      - name: Save the Kotlin/Native toolchain
+        if: success() && steps.framework-build.outcome == 'success' && steps.konan-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan-restore.outputs.cache-primary-key }}
+
+      - name: Save the simulator presentation framework
+        if: success() && steps.framework-check.outputs.usable != 'true' && steps.framework-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: apple-framework-v3-simulator-release-${{ runner.os }}-${{ runner.arch }}-${{ steps.framework-key.outputs.digest }}
+          path: ios/Frameworks/OfflineOTPPresentation.xcframework
 
       - name: Generate test project
         shell: bash

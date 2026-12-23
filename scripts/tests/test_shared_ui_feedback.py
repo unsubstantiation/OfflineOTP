@@ -54,13 +54,13 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("groups.filter { it.items.isNotEmpty() }", bar)
         self.assertNotIn("VaultToolsComposeView", (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/"
                                                           "offlineotp/ui/host/ComposeDialogViews.kt").read_text())
-        self.assertIn("vaultToolGroups(actions, strings)", (UI / "VaultView.kt").read_text())
+        self.assertIn("vaultToolGroups(actions, appearance, state, settingsSnapshot, settingsSurfaces, backupAppendDateTime)", (UI / "VaultView.kt").read_text())
         main = read_main_activity()
         # The hidden toolbar menu and the tools dialog it opened are gone: the shared tools bar is
         # the only tool surface, and it dispatches the same callbacks through the guarded frame.
         self.assertNotIn("id == R.id.action_tools", main)
         self.assertNotIn("openVaultToolsDialog", main)
-        frame = main.split("view.render(published.state, VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
+        frame = main.split("val actions = VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
         self.assertIn("onExportArchives = { openArchiveExportDialog() }", frame)
         self.assertIn("onImportUri = { openUriImportDialog() }", frame)
         self.assertIn(".guarded { VaultSession.isCurrent(generation)", frame)
@@ -601,7 +601,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         for view in ("main_app_bar", "speedDialScroll", "speedDialOverlay", "speedDial", "fab_main_layout",
                      "entry_categories", "drawer_layout", "emptyListView"):
             self.assertNotIn(f"R.id.{view}", main, view)
-        actions = main.split("view.render(published.state, VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
+        actions = main.split("val actions = VaultActions(", 1)[1].split("fun showEntryCategory", 1)[0]
         for callback in ("onOpenSettings", "onHardwareOath", "onLock", "onQueryChange", "onSelectCategory",
                          "onClearFilters"):
             self.assertIn(callback + " =", actions)

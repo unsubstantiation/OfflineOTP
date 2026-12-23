@@ -85,6 +85,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var backupChanges: AnyCancellable?
     private var automaticVaultCopyMode = true
     private var automaticFolder: URL?
+    /// A folder pick the settings page's backupFolder row started (C5), as opposed to the
+    /// automatic-backup form's own choose-folder row; cleared on delivery or revocation.
+    private var backupFolderPickForSettings = false
     private var automaticMinutes = Int(BackupAutomationPolicy().defaultMinutes)
     private var automaticKeep = Int(BackupAutomationPolicy().defaultRetention)
     private var plaintextExportConsent: PlaintextExportConsent?
@@ -120,6 +123,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
          onImport: @escaping (String) -> Void, onOpenLink: @escaping (URL) -> Void) {
         self.store = store
         automaticVaultCopyMode = !store.hasAutomaticBackupConfiguration
+        automaticKeep = store.backupRetentionDefault
         self.onExport = onExport
         self.onImport = onImport
         self.onOpenLink = onOpenLink
@@ -192,7 +196,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         cardIdentities = [:]; displayedEntries = [:]
         nativeRequestID = UUID()
         cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
-        automaticBackup.disable(); automaticFolder = nil
+        automaticBackup.disable(); automaticFolder = nil; backupFolderPickForSettings = false
     }
 
     // MARK: - Frame
@@ -766,6 +770,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 "tapToRevealTimeoutSeconds": String(store.tapToRevealTimeoutSeconds),
                 "tokenGroupSize": String(store.tokenGroupSize), "focusSearchOnStart": String(store.focusSearchOnStart)
             ], draft: draft)
+        case "backupRetention":
+            return preferenceSurfaces.backupRetention(currentKeep: Int32(currentBackupKeep()), draft: draft)
         case "searchIncludes":
             return controller.searchSurface(currentSelected: store.searchIncludes.map { $0.rawValue })
         case "settings": return settingsSurfaces.settings(state: settingsSnapshot())
@@ -1012,12 +1018,15 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         return controller.emailEditSurface(initial: portable, catalog: ThumbnailCatalog.shared.names)
     }
 
+    // C5 wired the backup-policy facets that live in the automatic-backup configuration
+    // (separateBackupPassword, autoBackupMode, backupRetention, backupFolder). The rest stay
+    // unavailable with the recorded reasons in docs/ui-convergence-plan.md (DV-10 appendix).
     /// Shared settings-page rows this host cannot act on yet. They are drawn, disabled, in the same
     /// places as on Android and the desktop.
     private static let unavailableSettingsRows: Set<String> = [
         "authentication", "encryption", "panicActions", "screenPrivacy", "inputProtection",
-        "vaultBehavior", "backupBroadcasts", "separateBackupPassword", "backupPasswordSource",
-        "autoBackupMode", "backupFiles", "backupRetention", "backupFolder", "language",
+        "vaultBehavior", "backupBroadcasts", "backupPasswordSource",
+        "backupFiles", "language",
         "specialFeatures", "resetKeyStore"]
 
     private func settingsSnapshot() -> VaultSettingsSnapshot {
@@ -1319,7 +1328,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return confirmPendingMigrationReview()
         case "restore":
             return submitRestore()
-        case "appearance", "cardLayout", "searchIncludes":
+        case "appearance", "cardLayout", "searchIncludes", "backupRetention":
             return submitPreferences()
         case "passwordImportChoice":
             return submitFileImport()
@@ -1551,6 +1560,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             switch request.operation {
             case "searchIncludes":
                 try store.persistSearchIncludes(selection: request.selection)
+            case "backupRetention":
+                guard let raw = request.values["keep"], let keep = Int(raw),
+                      applyBackupRetention(keep) else { throw VaultCryptoError.invalidParameters }
             default: throw VaultCryptoError.invalidParameters
             }
             outcome = "saved"
@@ -2143,6 +2155,18 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return nil
         }
         switch command {
+        case "autoBackupMode", "separateBackupPassword":
+            // C5: on this host both facets live in the one automatic-backup configuration,
+            // whose shared form turns the mode on/off and takes a separate password when
+            // (re)configuring — the same form the desktop opens for these rows when no
+            // configuration exists yet. The shared session backs up on any persisted
+            // change, so new_entries and all_edits are one behaviour here, as on desktop.
+            openSurface("automaticBackup")
+            return nil
+        case "backupFolder":
+            backupFolderPickForSettings = true
+            onImport("automaticBackupFolder")
+            return nil
         case "automaticEnable":
             return submitAutomaticBackup(action: "enable")
         case "automaticChooseFolder":
@@ -2679,10 +2703,93 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     func selectedAutomaticBackupFolder(_ url: URL) {
-        guard active, foreground, store.isUnlocked, surfaceKey == "automaticBackup", surfaceEpoch == store.generation,
-              !controller.submitting, !automaticBackup.enabled, url.isFileURL else { return }
+        guard active, foreground, store.isUnlocked, url.isFileURL, !controller.submitting else { return }
+        if backupFolderPickForSettings {
+            backupFolderPickForSettings = false
+            guard surfaceEpoch == store.generation else { return }
+            applyBackupFolder(url)
+            refresh()
+            return
+        }
+        guard surfaceKey == "automaticBackup", surfaceEpoch == store.generation,
+              !automaticBackup.enabled else { return }
         automaticFolder = url
         refresh()
+    }
+
+    /// The keep count the retention surface offers: the remembered configuration's, else
+    /// the pre-configuration default the next configuration starts from (C5).
+    private func currentBackupKeep() -> Int {
+        let loaded = try? store.loadAutomaticBackupConfiguration()
+        if let config = loaded ?? nil { return Int(config.keep) }
+        return automaticKeep
+    }
+
+    /// A remembered configuration with one field rewritten. The record is the only store
+    /// these facets have on this host, so a settings-row change is a re-remembered record
+    /// plus a session restart under the same admission the resume path uses.
+    private func rememberedBackupConfiguration(mutate: (AutomaticBackupConfigurationRecord) throws -> AutomaticBackupConfigurationRecord) -> AutomaticBackupConfigurationRecord? {
+        let loaded = try? store.loadAutomaticBackupConfiguration()
+        guard let config = loaded ?? nil, active, foreground, store.isUnlocked,
+              let created = try? mutate(config) else { return nil }
+        let request = nativeRequestID
+        do {
+            try store.saveAutomaticBackupConfiguration(created, admitted: { [weak self] in
+                guard let self else { return false }
+                return self.acceptsNativeResult(request)
+            })
+            return created
+        } catch { return nil }
+    }
+
+    private func restartAutomaticBackup(with config: AutomaticBackupConfigurationRecord, destination: URL) {
+        guard automaticBackup.enabled else { return }
+        _ = configureAutomaticBackups(destination: destination, password: config.password,
+            confirmation: config.password, minutes: Int(config.minutes), keep: Int(config.keep),
+            remember: false, vaultCopy: config.vaultCopy)
+    }
+
+    /// Applies a validated retention choice (C5), mirroring the desktop's applyKeep:
+    /// rewrite the remembered configuration when one exists, otherwise persist the
+    /// pre-configuration default. A live session restarts under the new count.
+    private func applyBackupRetention(_ keep: Int) -> Bool {
+        // No submitting check here: this runs inside submitPreferences, while the
+        // controller's pending request is exactly what admitted the write.
+        guard active, foreground, store.isUnlocked else { return false }
+        let loaded = try? store.loadAutomaticBackupConfiguration()
+        guard let config = loaded ?? nil else {
+            guard store.setBackupRetentionDefault(keep) else { return false }
+            automaticKeep = keep
+            return true
+        }
+        guard let created = rememberedBackupConfiguration(mutate: { existing in
+            try IosAutomaticBackupCredentials().createConfiguration(
+                folder: try IosAutomaticBackupCredentials().destination(configuration: existing),
+                password: existing.password, minutes: existing.minutes,
+                keep: Int32(keep), vaultCopy: existing.vaultCopy)
+        }) else { return false }
+        automaticKeep = keep
+        restartAutomaticBackup(with: created,
+            destination: (try? IosAutomaticBackupCredentials().destination(configuration: created)) ?? URL(fileURLWithPath: created.folder))
+        return true
+    }
+
+    /// Applies a folder picked on the settings page (C5): rewrite the remembered
+    /// configuration's destination, or remember the folder for the next configuration
+    /// when none exists yet.
+    private func applyBackupFolder(_ url: URL) {
+        guard let created = rememberedBackupConfiguration(mutate: { existing in
+            try IosAutomaticBackupCredentials().createConfiguration(
+                folder: url, password: existing.password, minutes: existing.minutes,
+                keep: existing.keep, vaultCopy: existing.vaultCopy)
+        }) else {
+            let loaded = try? store.loadAutomaticBackupConfiguration()
+            if (loaded ?? nil) == nil { automaticFolder = url }
+            else { message(wording.surface.preferences.settingSaveFailed) }
+            return
+        }
+        automaticFolder = url
+        restartAutomaticBackup(with: created, destination: url)
     }
 
     private func clearHardwareRenameDraft() {

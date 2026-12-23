@@ -27,7 +27,7 @@ final class HardwareOathReader {
         /// and bound. `named` is the entry point for hosts that cannot pass the rule's default bound.
         var label: String {
             AccountName.shared.named(issuer: credential.issuer, account: credential.name,
-                                     unnamed: "Unnamed account")
+                                     unnamed: VaultSentences.shared.hardwareStrings().unnamedAccount)
         }
     }
     struct Rename {

@@ -25,7 +25,13 @@ class ConfirmationOwnershipTest(unittest.TestCase):
 
     def test_android_and_portable_enter_common_requests(self):
         android = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
+        # The Option variant has no producer on any host (chunk C7 census): its only Android entry
+        # was an unmounted wrapper, deleted with the census. The variant stays in the shared API
+        # for a future flow that needs a checkbox confirmation.
+        self.assertNotIn('ConfirmationSurfaceContent(ConfirmationSurface.Option(', android)
         for kind in FORMS:
+            if kind == 'Option':
+                continue
             self.assertIn('ConfirmationSurfaceContent(ConfirmationSurface.' + kind + '(', android)
         portable = (COMMON / 'SharedPortableSurface.kt').read_text()
         # The one hideable surface this file used to route — the token-usage notice — was deleted

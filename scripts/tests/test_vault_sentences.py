@@ -41,6 +41,11 @@ FUNCTION = re.compile(r"^\s*fun (\w+)\(\): (Vault\w+Strings) = (\w+)\s*$", re.M)
 # Members are plain sentences and formatters: `val resetTo: (String) -> String` is a sentence the
 # catalogue states with a slot in it, so the read `VaultSentences.operations.resetTo(...)` is a real one.
 MEMBER = re.compile(r"^\s*(?:val|var) (\w+): (?:String|\([^)]*\)\s*->\s*String)\b", re.M)
+# A formatter may also be stated as a function: the counted-messages guard in
+# test_contract_prose_literals pins the lambda-valued formatters of VaultControllerStrings by name,
+# so a new one (`fun duplicateIssuerMessage(issuer: String): String`) states the same kind of
+# member in the other shape, and a host calling it names a real member here too.
+FUNCTION_MEMBER = re.compile(r"^\s*fun (\w+)\([^)]*\): String\b", re.M)
 KOTLIN_READ = re.compile(r"VaultSentences\.(\w+)\.(\w+)")
 SWIFT_READ = re.compile(r"VaultSentences\.shared\.(\w+)\(\)\.(\w+)")
 RESOURCE = re.compile(r'<string name="settings_dialog_biometric_enable">(.*?)</string>', re.S)
@@ -56,7 +61,7 @@ def catalogues() -> dict:
     for path in sorted(CONTRACT.glob("Vault*Strings.kt")):
         text = source(path)
         name = re.search(r"^(?:data )?class (\w+)\b", text, re.M).group(1)
-        found[name] = set(MEMBER.findall(text))
+        found[name] = set(MEMBER.findall(text)) | set(FUNCTION_MEMBER.findall(text))
     return found
 
 

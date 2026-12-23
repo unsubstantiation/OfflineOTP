@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import com.fairuniversal.offlineotp.ui.portable.VaultToolHeadings
 import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.ui.portable.PortableCardStrings
 import com.fairuniversal.offlineotp.ui.portable.PortableCardText
 import com.fairuniversal.offlineotp.ui.portable.PortableVaultWording
 import com.fairuniversal.offlineotp.View.EntryListPresentation
@@ -17,46 +17,15 @@ import com.fairuniversal.offlineotp.View.EntryListPresentation
 data class VaultStrings(
     val appTitle: String = "OfflineOTP",
     val tools: String = "Tools",
-    val importTools: String = VaultToolHeadings.IMPORT,
-    val backupTools: String = VaultToolHeadings.BACKUP,
-    val settingsTools: String = VaultToolHeadings.SETTINGS,
     val closeTools: String = "Close",
     val addEntry: String = "Add entry",
     val addEmailEntry: String = "Add email account",
     val addPasswordEntry: String = "Add password",
-    /** The language row / picker title: the one setting every build shares with the store. */
-    val language: String = "Language",
-    val cardLayout: String = "Card layout",
-    val searchFields: String = "Search fields",
-    val hideIssuer: String = "Hide issuer",
-    val autoLock: String = "Auto-lock",
-    val automaticBackup: String = "Automatic encrypted backups…",
-    val backupTimestamp: String = "Timestamp backup filenames",
-    val settingsAction: String = "Settings",
-    val appearance: String = "Appearance",
-    val backupsPage: String = "Backups",
-    val aboutApp: String = "About OfflineOTP",
+    // The tools-menu and settings/backups-page words used to be duplicated here as a second
+    // label catalogue (DV-08/C4). They live once in VaultSettingsStrings now, resolved through
+    // PortablePageChrome, and the menu/backups page read them there; this catalogue carries only
+    // the vault screen's own words.
     val emailDetails: String = "Connection details",
-    val importPreferences: String = "Import preferences",
-    val enrollHardwareUnlock: String = "Enroll hardware unlock",
-    val removeHardwareUnlock: String = "Remove local hardware unlock",
-    val hardwareCopy: String = "Copy OTP to security key",
-    val hardwareOath: String = "OATH security key",
-    val storageLocation: String = "Portable storage location",
-    val changePassword: String = "Change vault password",
-    val exportArchives: String = "Export password archive (plaintext)",
-    val exportPasswords: String = "Export browser passwords (plaintext)",
-    val exportEmail: String = "Export FairEmail accounts (plaintext)",
-    val exportThunderbird: String = "Export Thunderbird CSV (plaintext)",
-    val exportPreferences: String = "Export preferences",
-    val exportSshBoss: String = "Export SSHBoss Key/Sessions",
-    val importSshBoss: String = "Import SSHBoss Key/Sessions",
-    val importEmail: String = "Import FairEmail backup",
-    val importThunderbird: String = "Import Thunderbird CSV",
-    val importPasswords: String = "Import password file",
-    val importUri: String = "Import OTP URI / QR image",
-    val restoreEncrypted: String = "Restore encrypted backup",
-    val exportEncrypted: String = "Export encrypted backup",
     val editEntry: String = "Edit",
     val searchHint: String = "Search vault",
     val lockAction: String = "Lock",
@@ -107,7 +76,14 @@ data class VaultStrings(
     val categoryEmail: String = "Email",
 
     /** Host formatting preserves localized units and number formatting (Android's existing resource). */
-    val customPeriod: (Int) -> String = { seconds -> "$seconds s" }
+    val customPeriod: (Int) -> String = { seconds -> "$seconds s" },
+    /**
+     * Accessibility description of the reveal command: the portable catalogue's sentence, so every
+     * build speaks the same words for the same button (docs/ui-convergence-plan.md, DV-04). The
+     * default delegates to that one sentence; `SharedVaultStrings` assigns the locale's face from
+     * the catalogue key (chunk C6), like the other format sentences.
+     */
+    val revealDescription: (String) -> String = PortableCardStrings().revealDescription
 ) {
     /** The counter line: the same label, space and value the Apple adapter builds. */
     fun counterText(value: String): String = PortableCardText.counter(counterLabel, value)

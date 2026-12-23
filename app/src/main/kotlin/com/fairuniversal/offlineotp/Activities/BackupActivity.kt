@@ -27,7 +27,6 @@ import com.fairuniversal.offlineotp.Utilities.VaultRestoreOperation
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
 import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
-import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
 import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage
 import com.fairuniversal.offlineotp.ui.portable.BackupOverviewSnapshot
 import com.fairuniversal.offlineotp.ui.portable.BackupOverviewProjection
@@ -43,9 +42,7 @@ import com.fairuniversal.offlineotp.ui.portable.EncryptedBackupExportFlow
 import com.fairuniversal.offlineotp.ui.portable.EncryptedBackupExportPhase
 import com.fairuniversal.offlineotp.ui.portable.RestorePreviewFlow
 import com.fairuniversal.offlineotp.ui.portable.RestorePreviewAuthority
-import com.fairuniversal.offlineotp.ui.vault.VaultStrings
 import com.fairuniversal.offlineotp.ui.host.TimedNotice
-import com.fairuniversal.offlineotp.ui.vault.VaultTool
 import com.fairuniversal.offlineotp.ui.host.EncryptedExportComposeView
 import com.fairuniversal.offlineotp.ui.host.EncryptedRestorePasswordComposeView
 
@@ -191,30 +188,22 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private fun publishBackupOverview() {
         val view = backupOverview ?: return
         val ready = canOperate() && allowExit && pendingPickerRequestCode == null
-        val words = AndroidVaultStrings.of(this)
         val locale = com.fairuniversal.offlineotp.ui.AndroidLocale.of(this)
+        // The page's words are the shared catalogue's (DV-08/C4): the same row labels the tools
+        // menu shortcuts carry on every build, timestamp state included. Capability, row
+        // ordering and grouping belong to common code; this host only supplies the words.
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultWordingResolver.of(locale)
+            .assignSettings(com.fairuniversal.offlineotp.ui.portable.VaultSettingsSurfaces())
+        val labels = surfaces.backupRowLabels((settings ?: Settings(this)).getIsAppendingDateTimeToBackups())
         val groups = BackupOverviewProjection.groups(
             BackupOverviewSnapshot(ready, backupEnabled, restoreEnabled),
-            locale, { key -> pageLabel(key, words) })
+            locale, { key -> labels[key] ?: key })
         view.render(
             groups = groups,
             warning = backupWarning.orEmpty(),
             busy = !allowExit,
             locale = locale
         )
-    }
-
-    /** Localized words only; capability, row ordering and grouping belong to common code. */
-    private fun pageLabel(key: String, words: VaultStrings): String = when (key) {
-        // The page's own two actions keep the words this screen has always used — translated
-        // in every locale — rather than the tools bar's longer "Export encrypted backup…".
-        "backupExport" -> getString(R.string.backup_button_backup)
-        "backupImport" -> getString(R.string.backup_button_restore)
-        // The row carries its stored state in the label, as it does in the tools bar.
-        "backupTimestamp" -> AndroidVaultStrings.backupTimestamp(
-            this, (settings ?: Settings(this)).getIsAppendingDateTimeToBackups())
-        else -> com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue.toolKey(key)
-            ?.let { tool -> VaultTool.valueOf(tool).label(words) } ?: key
     }
 
     /** Revalidate current session/availability rather than trusting a previously displayed frame. */

@@ -79,6 +79,11 @@ DORMANT = {
     "about_title_support",
     "backup_desc_replace",
     "backup_title_replace",
+    # C4: the backups page labels its rows from the shared settings catalogue
+    # (`compose_export_encrypted` / `compose_restore_encrypted`), so the native page's own
+    # button words are translated but unread. Pruning the locale families is a separate slice.
+    "backup_button_backup",
+    "backup_button_restore",
     "button_card_copy_format",
     "button_card_options",
     "button_card_options_format",

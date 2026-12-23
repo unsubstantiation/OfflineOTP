@@ -88,6 +88,8 @@ data class BackupDialogStrings(
     val newVaultNote: String = "Choose a full backup, enter its backup password, then choose a new password for this machine's vault. This restores all backup entries into a new vault; no merge choice is needed.",
     val chooseFullBackup: String = "Choose full backup…",
     val noBackupSelected: String = "No backup selected",
+    /** Shown in place of the picked backup's file name on a host whose picker reports none. */
+    val selectedBackupName: String = "Selected encrypted backup",
     val newVaultPasswordField: String = "New vault password",
     val confirmNewVaultPasswordField: String = "Confirm new vault password",
     val newVaultRestore: String = "Restore",

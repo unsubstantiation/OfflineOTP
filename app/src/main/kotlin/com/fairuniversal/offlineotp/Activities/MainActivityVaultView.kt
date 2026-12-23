@@ -8,6 +8,8 @@ import com.fairuniversal.offlineotp.ui.host.vaultArtworkLoader
 import com.fairuniversal.offlineotp.ui.host.vaultComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultViewHost
 import com.fairuniversal.offlineotp.ui.vault.VaultActions
+import com.fairuniversal.offlineotp.ui.vault.VaultTool
+import com.fairuniversal.offlineotp.ui.AndroidVaultSettingsSnapshot
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
@@ -85,7 +87,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
         // One modal owner per app: an editor the vault raises retires the Activity's prompts
         // instead of leaving a settings dialog behind it, exactly as the desktop form does.
         controller.retireActivityPrompts = { retireSettingsPrompts() }
-        view.render(published.state, VaultActions(
+        val actions = VaultActions(
             onImportUri = { openUriImportDialog() },
             onImportPasswords = { choosePasswordImport() },
             onImportEmail = { chooseEmailImport() },
@@ -141,7 +143,19 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             onEnterPin = { published.perform(it.id, AndroidCardCommand.ENTER_PIN) },
             onMoveUp = { published.perform(it.id, AndroidCardCommand.MOVE_UP) },
             onMoveDown = { published.perform(it.id, AndroidCardCommand.MOVE_DOWN) }
-        ).guarded { VaultSession.isCurrent(generation) && VaultSession.getKey() != null && controller === adapter && !isFinishing() })
+        ).guarded { VaultSession.isCurrent(generation) && VaultSession.getKey() != null && controller === adapter && !isFinishing() }
+        // The tools menu is the shared snapshot projection (DV-09/C4): the frame's snapshot
+        // states the facts the menu reads and, from these same actions, the page keys this host
+        // cannot act on. Published with the frame, so the menu can never disagree with it.
+        val snapshot = AndroidVaultSettingsSnapshot.of(
+            this, settings!!, controller.totalEntryCount(),
+            java.io.File(getFilesDir(), Constants.FILENAME_DATABASE).parent ?: getFilesDir().absolutePath,
+            VaultTool.unavailablePageKeys(actions)
+        )
+        val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultWordingResolver
+            .of(com.fairuniversal.offlineotp.ui.AndroidLocale.of(this))
+            .assignSettings(com.fairuniversal.offlineotp.ui.portable.VaultSettingsSurfaces())
+        view.render(published.state, actions, snapshot, surfaces, settings!!.getIsAppendingDateTimeToBackups())
     }
 
 

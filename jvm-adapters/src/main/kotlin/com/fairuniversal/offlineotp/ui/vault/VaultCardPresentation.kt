@@ -36,7 +36,13 @@ fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: Va
             VaultCardCommandWord.EMAIL_DETAILS -> strings.emailDetails
             VaultCardCommandWord.EDIT -> strings.editEntry
             VaultCardCommandWord.MOVE_UP, VaultCardCommandWord.MOVE_DOWN -> word.fallback
-        } })
+        } },
+        // The portable adapter already special-cases this description; the JVM default was the
+        // generic "label for title" sentence, so the same button was announced differently
+        // per build (DV-04).
+        specialDescription = { key ->
+            if (key == PortableCardCommands.REVEAL) strings.revealDescription(card.title) else null
+        })
     val code = VaultCardCodeProjection.from(VaultCardCodeFacts(
         token = card.token, previousToken = card.previousToken, revealed = card.revealed,
         isOtp = card.kind == VaultEntryKind.OTP, pinRequired = card.pinRequired,
@@ -66,8 +72,15 @@ fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: Va
         ),
         code = code,
         interactions = VaultCardInteractionFacts(
-            onTap = PortableCardCommands.TAP,
-            onDoubleTap = if (actions.onCardDoubleTap != null) PortableCardCommands.DOUBLE_TAP else null,
+            // Transport keys stay tap/doubleTap: JVM dispatch re-reads the mode inside the host's
+            // guard (Android also performs its specialised copy gestures there, DV-16). Whether a
+            // tap exists at all is the shared projection's rule, so NOTHING-mode cards are not
+            // clickable on any build (DV-05).
+            onTap = if (VaultCardTapProjection.isActive(appearance.tapSingle, card.copyable))
+                PortableCardCommands.TAP else null,
+            onDoubleTap = if (actions.onCardDoubleTap != null &&
+                VaultCardTapProjection.isActive(appearance.tapDouble, card.copyable))
+                PortableCardCommands.DOUBLE_TAP else null,
             actions = commands
         )
     )

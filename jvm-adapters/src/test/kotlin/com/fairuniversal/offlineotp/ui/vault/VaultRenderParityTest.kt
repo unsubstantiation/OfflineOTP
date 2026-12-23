@@ -2,13 +2,17 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.ui.portable.PortableCard
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplayDefaults
+import com.fairuniversal.offlineotp.ui.portable.PortableCardCommands
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
+import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
 import com.fairuniversal.offlineotp.ui.portable.PortableVaultState
 import com.fairuniversal.offlineotp.ui.portable.VaultCardContent
+import com.fairuniversal.offlineotp.ui.portable.VaultCardTapProjection
 import com.fairuniversal.offlineotp.ui.portable.VaultWordingResolver
 import com.fairuniversal.offlineotp.ui.portable.portableCardContent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -226,5 +230,170 @@ class VaultRenderParityTest {
 
         assertParity("Revealed note", jvm, portable)
         assertParity("Concealed note", jvm.copy(revealed = false), portable.copy(revealed = false))
+    }
+
+    @Test
+    fun blankMarkSeedsTheTileFromTheTitleOnBothAdapters() {
+        // DV-01: an entry with no artwork mark used to seed its letter tile from "" on iOS and
+        // from the entry title on the JVM hosts, so unbranded entries shared one tile colour
+        // on the phone and carried per-entry colours elsewhere.
+        val jvm = VaultCardState(
+            id = 45L, kind = VaultEntryKind.OTP, issuer = "Example", label = "alice",
+            thumbnailName = "", token = "123 456", revealed = true
+        )
+        val portable = PortableCard(
+            index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
+            code = "123 456", previousCode = "", metadata = "TOTP", secondsLeft = 0,
+            revealed = true, canStep = false, hasCode = true, mark = "", isOtp = true
+        )
+
+        assertParity("Blank mark revealed", jvm, portable)
+        assertParity("Blank mark concealed", jvm.copy(revealed = false), portable.copy(revealed = false))
+    }
+
+    @Test
+    fun motpPinHintMatchesWhenConcealedAndRevealed() {
+        // DV-02: the JVM adapter exposed the PIN hint independently of reveal
+        // (pinVisibleWhenConcealed); the portable adapter used the default false, so the
+        // shared content contract carried a different pinRequired flag per build.
+        val jvm = VaultCardState(
+            id = 46L, kind = VaultEntryKind.OTP, issuer = "Example", label = "alice",
+            thumbnailName = "Example", token = null, pinRequired = true, revealed = false
+        )
+        val portable = PortableCard(
+            index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
+            code = "", previousCode = "", metadata = "MOTP", secondsLeft = 0,
+            revealed = false, canStep = false, hasCode = false, mark = "Example",
+            pinRequired = true, isOtp = true
+        )
+
+        assertParity("mOTP concealed", jvm, portable)
+        assertParity("mOTP revealed", jvm.copy(revealed = true), portable.copy(revealed = true))
+    }
+
+    private data class VisibleCommand(
+        val key: String, val label: String, val description: String, val enabled: Boolean
+    )
+
+    /**
+     * Commands every host offers through the shared projection. PRIVACY is JVM-only (Android's
+     * per-entry concealment) and MOVE_UP/MOVE_DOWN are portable-only (the JVM hosts reorder with
+     * drag handles): recorded as DV-06 in docs/ui-convergence-plan.md, so they are scoped out
+     * here explicitly instead of the whole action list being ignored.
+     */
+    private val hostSpecificCommands = setOf(
+        PortableCardCommands.PRIVACY, PortableCardCommands.MOVE_UP, PortableCardCommands.MOVE_DOWN
+    )
+
+    private fun visibleCommands(content: VaultCardContent): List<VisibleCommand> =
+        content.actions.filterNot { it.key in hostSpecificCommands }
+            .map { VisibleCommand(it.key, it.label, it.description, it.enabled) }
+
+    @Test
+    fun cardCommandsMatchForEquivalentCapabilities() {
+        // DV-03/DV-04: with the same capabilities wired, both adapters must offer the same
+        // commands with the same words — in English and in a translated locale.
+        val actions = VaultActions(
+            onCopyAccount = {}, onCopyPassword = {}, onEnterPin = {}, onNextCounter = {},
+            onEditCounter = {}, onViewEmailDetails = {}, onEditEntry = {}
+        )
+        fun assertCommands(name: String, jvmCard: VaultCardState, portableCard: PortableCard, locale: String = "en") {
+            val jvm = vaultCardContent(jvmCard, SharedVaultStrings.of(locale), appearance, actions)
+            val portable = portableCardContent(
+                portableCard, portableState, PortableCardLayout.DEFAULT,
+                VaultWordingResolver.of(locale).surface.card
+            )
+            assertEquals("$name commands must match on both adapters", visibleCommands(jvm), visibleCommands(portable))
+        }
+
+        val jvmOtp = VaultCardState(
+            id = 47L, kind = VaultEntryKind.OTP, issuer = "Example", label = "alice",
+            thumbnailName = "Example", token = "123 456", revealed = true, copyable = true,
+            canCopyAccount = true, canCopyPassword = true
+        )
+        val portableOtp = PortableCard(
+            index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
+            code = "123 456", previousCode = "", metadata = "TOTP", secondsLeft = 0,
+            revealed = true, canStep = false, hasCode = true, mark = "Example",
+            canCopy = true, canCopyAccount = true, canCopyPassword = true, isOtp = true
+        )
+        assertCommands("Revealed OTP", jvmOtp, portableOtp)
+        assertCommands("Revealed OTP (de)", jvmOtp, portableOtp, locale = "de")
+        assertCommands(
+            "Concealed OTP", jvmOtp.copy(revealed = false),
+            portableOtp.copy(revealed = false)
+        )
+
+        val jvmEmail = VaultCardState(
+            id = 48L, kind = VaultEntryKind.EMAILS, issuer = "Example", label = "alice@example.com",
+            thumbnailName = "Example", revealed = true, revealedContent = "alice@example.com",
+            copyable = true, canCopyAccount = true
+        )
+        val portableEmail = PortableCard(
+            index = 0, title = "Example", subtitle = "alice@example.com",
+            concealedTitle = "alice@example.com", code = "", previousCode = "", metadata = "EMAIL",
+            secondsLeft = 0, revealed = true, canStep = false, hasCode = false, mark = "Example",
+            canCopy = true, canCopyAccount = true, revealedContent = "alice@example.com",
+            isEmail = true
+        )
+        assertCommands("Revealed email", jvmEmail, portableEmail)
+        assertCommands("Revealed email (de)", jvmEmail, portableEmail, locale = "de")
+    }
+
+    @Test
+    fun cardTapPresenceMatchesForEquivalentModes() {
+        // DV-05: whether a tap exists is the shared projection's rule on both adapters. The
+        // JVM hosts keep tap/doubleTap transport keys (their dispatch re-reads the mode
+        // inside the host guard, DV-16); portable hosts emit the semantic key. Presence and
+        // the semantic mapping must agree for every mode and copyable state.
+        val actions = VaultActions(onCardDoubleTap = {})
+        fun assertTapParity(name: String, mode: PortableTapMode, jvmCard: VaultCardState, portableCard: PortableCard) {
+            val appearanceForMode = VaultAppearance.from(
+                PortableCardDisplayDefaults.selection().copy(tapSingle = mode, tapDouble = mode)
+            )
+            val jvm = vaultCardContent(jvmCard, SharedVaultStrings.of("en"), appearanceForMode, actions)
+            val portable = portableCardContent(
+                portableCard,
+                portableState.copy(tapSingleName = mode.name, tapDoubleName = mode.name),
+                PortableCardLayout.DEFAULT, VaultWordingResolver.of("en").surface.card
+            )
+            assertEquals("$name single-tap presence", portable.onTap != null, jvm.onTap != null)
+            assertEquals("$name double-tap presence", portable.onDoubleTap != null, jvm.onDoubleTap != null)
+            if (jvm.onTap != null) assertEquals("$name JVM tap transport key", PortableCardCommands.TAP, jvm.onTap)
+            if (jvm.onDoubleTap != null) {
+                assertEquals("$name JVM double-tap transport key", PortableCardCommands.DOUBLE_TAP, jvm.onDoubleTap)
+            }
+            assertEquals(
+                "$name portable tap key", VaultCardTapProjection.command(mode, portableCard.canCopy),
+                portable.onTap
+            )
+        }
+
+        val copyableJvm = VaultCardState(
+            id = 49L, kind = VaultEntryKind.OTP, issuer = "Example", label = "alice",
+            thumbnailName = "Example", token = "123 456", revealed = true, copyable = true
+        )
+        val copyablePortable = PortableCard(
+            index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
+            code = "123 456", previousCode = "", metadata = "TOTP", secondsLeft = 0,
+            revealed = true, canStep = false, hasCode = true, mark = "Example",
+            canCopy = true, isOtp = true
+        )
+        for (mode in PortableTapMode.values()) {
+            assertTapParity("copyable $mode", mode, copyableJvm, copyablePortable)
+            assertTapParity(
+                "uncopyable $mode", mode, copyableJvm.copy(copyable = false),
+                copyablePortable.copy(canCopy = false)
+            )
+        }
+
+        // The transport key still lands on the host's reveal callback in REVEAL mode, via the
+        // presenter's no-double-tap fallback (onCardTap null -> onToggleReveal).
+        var toggled = false
+        dispatchVaultCardCommand(
+            copyableJvm, PortableCardCommands.TAP,
+            VaultActions(onToggleReveal = { toggled = true })
+        )
+        assertTrue("JVM tap transport reaches the reveal callback", toggled)
     }
 }

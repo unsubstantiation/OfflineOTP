@@ -81,6 +81,14 @@ data class VaultAppearance(
     val focusSearchOnStart: Boolean = PortableCardDisplayDefaults.focusSearchOnStart,
     val hideCountdownWhenMasked: Boolean = false,
     /**
+     * The single/double tap gestures from the stored selection. Render inputs, not host
+     * opinions: the card adapters turn them into tap keys through the shared
+     * `VaultCardTapProjection` (DV-05), so a vault with tap-to-nothing draws unclickable
+     * cards on every build instead of cards that are clickable and do nothing.
+     */
+    val tapSingle: PortableTapMode = PortableCardDisplayDefaults.tapSingle,
+    val tapDouble: PortableTapMode = PortableCardDisplayDefaults.tapDouble,
+    /**
      * How many seconds before rollover a code is flagged as expiring: the one window
      * [OtpTiming.EXPIRY_WARNING_SECONDS] states, which the engine's `Entry.EXPIRY_TIME`, the Android
      * card and the iPhone's card all read.
@@ -138,6 +146,8 @@ data class VaultAppearance(
                 // gesture. The phone already passes it to this rule; the desktop never did.
                 hideCountdownWhenMasked = selection.tapSingle == PortableTapMode.REVEAL ||
                     selection.tapDouble == PortableTapMode.REVEAL,
+                tapSingle = selection.tapSingle,
+                tapDouble = selection.tapDouble,
                 expiringSeconds = OtpTiming.expiringSeconds(selection.highlightExpiringTokens)
             )
         }

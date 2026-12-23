@@ -56,7 +56,6 @@ import com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
 import com.fairuniversal.offlineotp.ui.vault.SharedCardLayoutStrings
-import com.fairuniversal.offlineotp.ui.vault.CheckboxConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailImportDialog
@@ -637,35 +636,6 @@ class QrCodeComposeView(
     }
 }
 
-/** Shared two-button confirmation dialog with an explicit checkbox option (e.g. hardware touch). */
-class CheckboxConfirmationComposeView(
-    activity: Activity,
-    private val title: String,
-    private val message: String,
-    private val checkboxLabel: String,
-    private val confirmLabel: String,
-    private val dismissLabel: String,
-    private val onConfirm: (Boolean) -> Unit,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-
-    @Composable
-    override fun Content() {
-        ForestTheme {
-            ConfirmationSurfaceContent(ConfirmationSurface.Option(
-                inputKey = this@CheckboxConfirmationComposeView,
-                title = title,
-                message = message,
-                checkboxLabel = checkboxLabel,
-                confirmLabel = confirmLabel,
-                dismissLabel = dismissLabel,
-                onConfirm = onConfirm,
-                onDismiss = onDismiss
-            ))
-        }
-    }
-}
-
 /** Shared password prompt for encrypted backup restore; never saves password state. */
 class EncryptedRestorePasswordComposeView(
     activity: Activity,
@@ -710,46 +680,6 @@ class PreferencesImportFlowComposeView(activity: Activity,
     fun confirm() { flow.confirm()?.let(onApplied) }
     @Composable override fun Content() {
         ForestTheme { com.fairuniversal.offlineotp.ui.vault.PreferencesImportFlowContent(flow, detail, strings, onApplied, onDismiss) }
-    }
-}
-
-class PreferencesImportComposeView(
-    activity: Activity,
-    private val count: Int,
-    private val skipped: Int,
-    private val applyDetail: String,
-    private val onConfirm: () -> Unit,
-    private val onDismiss: () -> Unit,
-    private val strings: PreferencesImportStrings
-) : ComposeDialogHost(activity) {
-
-    private var consumed = false
-    fun confirm() {
-        if (consumed || dismissals > 0) return
-        consumed = true
-        onConfirm()
-    }
-    fun cancel() {
-        if (consumed || dismissals > 0) return
-        consumed = true
-        onDismiss()
-    }
-
-    @Composable
-    override fun Content() {
-        ForestTheme {
-            ImportSurfaceContent(ImportSurface.Preferences(
-                busy = false,
-                count = count,
-                skipped = skipped,
-                failed = false,
-                onConfirm = ::confirm,
-                onDismiss = ::cancel,
-                platformName = "Android",
-                applyDetail = applyDetail,
-                strings = strings
-            ))
-        }
     }
 }
 

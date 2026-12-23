@@ -109,7 +109,7 @@ class SharedVaultPageTest(unittest.TestCase):
         self.assertIn("cardContent = { portableCardContent(it, state, cardLayout, cardStrings) }", portable)
 
         jvm = JVM_SCREEN.read_text(encoding="utf-8")
-        self.assertIn("toolGroups = vaultToolGroups(actions, strings)", jvm)
+        self.assertIn("toolGroups = vaultToolGroups(actions, appearance, state, settingsSnapshot, settingsSurfaces, backupAppendDateTime)", jvm)
         self.assertIn("cardContent = { vaultCardContent(it, strings, appearance, actions) }", jvm)
 
 

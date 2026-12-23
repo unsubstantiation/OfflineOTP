@@ -41,8 +41,11 @@ class SharedWordingLocaleTest(unittest.TestCase):
 
     def test_backup_timestamp_row_resolves_the_catalogue(self):
         text = read(COMPOSE_MAIN)
-        self.assertIn("PortablePageChrome\n                .of(DesktopStrings.locale).timestampLabel(", text)
+        # The row's label comes from the shared surfaces' backups projection, not a bare default.
+        self.assertIn("settingsSurfaces.backupRowLabels(controller.savedBackupAppendDateTime())", text)
+        self.assertIn("VaultWordingResolver.of(DesktopStrings.locale)", text)
         self.assertNotIn("VaultSettingsStrings().timestampLabel(", text)
+        self.assertNotIn("VaultTool.label", text)
 
     def test_pin_and_counter_dialogs_have_one_home(self):
         host = read(COMPOSE_MAIN)

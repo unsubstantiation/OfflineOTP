@@ -80,12 +80,17 @@ fun ForestTextAction(
  * card here is what makes the two dialogs the same dialog. The card's width and padding are stated
  * in [SurfaceRowMetrics] rather than inherited from a window that has none of its own.
  *
- * Back is the host's to route, because a window was what used to route it. Android's
- * `ComposeDialogHost` registers an `OnBackPressedCallback` while its composition is attached and
- * removes it when it detaches, so a modal card is no longer in front of a screen that back can still
- * leave. The desktop's dialogs were already drawn inside the existing window, so they never had a
- * window of their own to answer back; their dismissal paths (the scrim, the cancel action) are
- * unchanged. The frame's own scrim answers taps, which is what Material's scrim did.
+ * Back is the host's to route, because a window was what used to route it. The rule every host
+ * follows is the one Android's Activities implement: back (or Escape) closes the dialog on top
+ * and nothing else runs; with no dialog on top the host keeps its own back behaviour. Android
+ * routes it from the Activities (`dismissComposeDialogOnBack` over `ComposeDialogHostStack`, one
+ * line per Activity — the composable layer deliberately carries no `androidx.activity`
+ * dependency); the portable stack states the same rule for its hosts (a null surface update
+ * dismisses only the dialog slot). The desktop's dialogs are drawn inside the existing window,
+ * so they never had a window of their own to answer back; their dismissal paths (the scrim, the
+ * cancel action) are unchanged, and Escape-to-dismiss awaits the same stack discipline there
+ * (docs/ui-convergence-plan.md, DV-11/C7). The frame's own scrim answers taps, which is what
+ * Material's scrim did.
  */
 @Composable
 fun SharedDialogFrame(

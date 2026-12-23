@@ -1,6 +1,6 @@
 """The shared preferences import confirmation takes its words from the host.
 
-`PreferencesImportComposeView` opens it from the settings screen, so its chrome is translated:
+`PreferencesImportFlowComposeView` opens it from the settings screen, so its chrome is translated:
 `compose_preferences_import_*` plus the generic `compose_cancel`.
 
 Three splits this guard keeps deliberate:
@@ -101,8 +101,11 @@ class PreferencesImportDialogTest(unittest.TestCase):
 
     def test_the_host_view_and_the_activity_resolve_a_value(self):
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
-        self.assertIn("private val strings: PreferencesImportStrings", hosts)
-        self.assertIn("applyDetail = applyDetail,\n                strings = strings", hosts)
+        self.assertIn("private val strings: com.fairuniversal.offlineotp.ui.vault.PreferencesImportStrings", hosts)
+        self.assertIn("PreferencesImportFlowContent(flow, detail, strings, onApplied, onDismiss)", hosts)
+        # The direct wrapper that used to forward the same value was superseded by the flow host
+        # above and deleted when nothing mounted it (chunk C7 census).
+        self.assertNotIn("class PreferencesImportComposeView(", hosts)
         self.assertIn("strings = AndroidPreferencesImportStrings.of(this)",
                       ACTIVITY.read_text(encoding="utf-8"))
 

@@ -18,10 +18,10 @@ def read(path: Path) -> str:
 
 
 def tool_order():
-    """`VaultTool`'s constants, in the order a bar draws them."""
+    """`VaultTool`'s constants, in declaration order (the enum is dispatch keys only now)."""
     tools = read(TOOLS)
-    body = tools[tools.index("enum class VaultTool"):tools.index("enum class Group")]
-    return re.findall(r"([A-Z][A-Z_0-9]+)\(Group\.", body)
+    body = tools[tools.index("enum class VaultTool"):tools.index(";", tools.index("enum class VaultTool"))]
+    return re.findall(r"\b([A-Z][A-Z_]{2,})\b", body)
 
 
 def callbacks():
@@ -57,8 +57,8 @@ class VaultToolRoutingTest(unittest.TestCase):
     def test_the_fixture_covers_every_tool(self):
         missing = sorted(set(callbacks().values()) - set(fixture()))
         self.assertEqual([], missing,
-                         "the desktop test's fixture does not supply these callbacks, so the test's "
-                         "`available(actions) == values()` assertion cannot hold")
+                         "the desktop test's fixture does not supply these callbacks, so its "
+                         "`values().forEach { it.invoke(actions) }` routing assertion cannot hold")
         self.assertEqual(len(tool_order()), len(set(callbacks().values())), "two tools share a callback")
 
     def test_an_action_without_a_row_is_never_invoked(self):

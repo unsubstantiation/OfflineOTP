@@ -19,6 +19,28 @@ class VaultToolMenuTest {
         assertTrue(groups(emptyList()).isEmpty())
     }
 
+    @Test fun unavailableRowsLeaveTheMenuOnBothPagesButStayDrawnOnTheirPage() {
+        // DV-09/C4: `unavailable` is the one availability statement — backups rows and the
+        // settings/backups page entries leave the shortcut menu with the settings rows, while
+        // the pages still draw every row (disabled where the host cannot act).
+        val state = VaultSettingsSnapshot(true, false, "unlock", 0, "DEFAULT", emptyList(), false,
+            42, "private folder", true, "",
+            unavailable = setOf("csvExport", "language", "settings", "backups", "about", "qrCamera"))
+        val surfaces = VaultSettingsSurfaces()
+        val keys = surfaces.toolGroups(state, false).flatMap { it.items }.map { it.key }
+        for (key in listOf("csvExport", "language", "settings", "backups", "about", "qrCamera")) {
+            assertTrue(key !in keys, keys.toString())
+        }
+        val pageRows = surfaces.settings(state).sections.flatMap { it.rows }.associateBy { it.key }
+        assertTrue(!pageRows.getValue("language").enabled)
+        val labels = surfaces.backupRowLabels(false)
+        assertEquals(VaultSurfaceCatalogue.keys(SurfacePage.BACKUPS).toSet(), labels.keys)
+        assertEquals(VaultSettingsStrings().timestampLabel(false), labels.getValue("backupTimestamp"))
+        assertEquals(VaultSettingsStrings().csvExport, labels.getValue("csvExport"))
+        assertEquals(VaultSettingsStrings().timestampLabel(true),
+            VaultSettingsSurfaces().backupRowLabels(true).getValue("backupTimestamp"))
+    }
+
     @Test fun shortcutsKeepNativeCapabilitiesButDoNotExposePageOnlyData() {
         val state = VaultSettingsSnapshot(true, false, "unlock", 0, "DEFAULT", emptyList(), false,
             42, "private folder", false, "")

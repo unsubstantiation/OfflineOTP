@@ -53,11 +53,48 @@ object VaultWordingResolver {
                 },
                 pinRequired = t("compose_pin_required", card.pinRequired),
                 noCode = t("compose_no_code", card.noCode),
+                // The command descriptions (DV-04, chunk C6): the entry's name goes inside the
+                // sentence, so a translation can move it. No locale carries these keys yet; the
+                // fallback is the catalogue's own English default, exactly as on the JVM face.
+                revealDescription = { title ->
+                    val pattern = ComposeLocales.of(locale, "compose_card_reveal_description")
+                    if (pattern != null) pattern.replace("%1${'$'}s", title) else card.revealDescription(title)
+                },
+                moveUp = { title ->
+                    val pattern = ComposeLocales.of(locale, "compose_card_move_up_description")
+                    if (pattern != null) pattern.replace("%1${'$'}s", title) else card.moveUp(title)
+                },
+                moveDown = { title ->
+                    val pattern = ComposeLocales.of(locale, "compose_card_move_down_description")
+                    if (pattern != null) pattern.replace("%1${'$'}s", title) else card.moveDown(title)
+                },
+                commandDescription = { label, title ->
+                    val pattern = ComposeLocales.of(locale, "compose_card_command_description")
+                    if (pattern != null) {
+                        pattern.replace("%1${'$'}s", label).replace("%2${'$'}s", title)
+                    } else {
+                        card.commandDescription(label, title)
+                    }
+                },
+                // Every command word resolves through the same catalogue keys the JVM hosts'
+                // SharedVaultStrings uses, so a translated locale shows translated card actions
+                // on the iPhone too instead of English fallbacks (docs/ui-convergence-plan.md,
+                // DV-03). Fallbacks are the catalogue's English defaults.
                 commandWord = { word -> when (word) {
                     VaultCardCommandWord.COPY_TOKEN -> t("button_card_copy", word.fallback)
-                    VaultCardCommandWord.EDIT -> t("menu_popup_edit", word.fallback)
+                    VaultCardCommandWord.COPY_CONTENT -> t("compose_copy_content", word.fallback)
+                    VaultCardCommandWord.COPY_ACCOUNT -> t("compose_copy_account", word.fallback)
+                    VaultCardCommandWord.COPY_PASSWORD -> t("compose_copy_password", word.fallback)
                     VaultCardCommandWord.PIN -> t("menu_popup_establish_pin", word.fallback)
-                    else -> word.fallback
+                    VaultCardCommandWord.STEP -> t("compose_next_code", word.fallback)
+                    VaultCardCommandWord.HIDE -> t("compose_hide_token", word.fallback)
+                    VaultCardCommandWord.REVEAL -> t("compose_reveal_token", word.fallback)
+                    VaultCardCommandWord.EMAIL_DETAILS -> t("compose_email_details", word.fallback)
+                    VaultCardCommandWord.EDIT -> t("menu_popup_edit", word.fallback)
+                    VaultCardCommandWord.MOVE_UP -> t("compose_move_up", word.fallback)
+                    VaultCardCommandWord.MOVE_DOWN -> t("compose_move_down", word.fallback)
+                    VaultCardCommandWord.PRIVACY_HIDE -> t("privacy_hide", word.fallback)
+                    VaultCardCommandWord.PRIVACY_REVEAL -> t("privacy_reveal", word.fallback)
                 } }
             ),
             emptyState = empty.copy(addEntry = t("button_add", empty.addEntry))
@@ -65,7 +102,11 @@ object VaultWordingResolver {
         val controller = VaultHostWording.controller
         return VaultLocalizedWording(surface, locale = locale, controller = controller.copy(
             actionSave = t("button_save", controller.actionSave),
-            copiedToClipboard = t("toast_copied_to_clipboard", controller.copiedToClipboard)
+            copiedToClipboard = t("toast_copied_to_clipboard", controller.copiedToClipboard),
+            // The duplicate-issuer dialog's words, reused from the phone's own resources (DV-12).
+            duplicateIssuerTitle = t("dialog_title_duplicate_issuer", controller.duplicateIssuerTitle),
+            duplicateIssuerMessageFormat = t("dialog_msg_duplicate_issuer", controller.duplicateIssuerMessageFormat),
+            duplicateIssuerAddAnyway = t("button_add_anyway", controller.duplicateIssuerAddAnyway)
         ))
     }
 }

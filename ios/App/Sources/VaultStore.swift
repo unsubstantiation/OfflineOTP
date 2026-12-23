@@ -172,6 +172,10 @@ public final class VaultStore: ObservableObject {
     public static let focusSearchOnStartSettingKey = "ui_focus_search_on_start"
     public static let relockBackgroundSettingKey = "ui_relock_background"
     public static let backupAppendDateTimeSettingKey = "ui_backup_append_date_time"
+    /// The keep count a first automatic-backup configuration starts from when no stored
+    /// configuration exists yet (C5). Once a configuration is remembered its own keep count
+    /// applies and this default is no longer read.
+    public static let backupRetentionDefaultSettingKey = "ui_backup_retention_default"
     public static let splitGroupSizeSettingKey = "ui_split_group_size"
     public static let searchIncludesSettingKey = "ui_search_includes"
     public static let themeSettingKey = "ui_theme"
@@ -200,6 +204,7 @@ public final class VaultStore: ObservableObject {
     @Published public private(set) var focusSearchOnStart = false
     @Published public private(set) var relockOnBackground = false
     @Published public private(set) var backupAppendDateTime = true
+    @Published public private(set) var backupRetentionDefault = 10
     @Published public private(set) var tokenGroupSize = 3
     @Published public private(set) var theme = "system"
     @Published public private(set) var themeBlackAuto = false
@@ -308,6 +313,8 @@ public final class VaultStore: ObservableObject {
         self.relockOnBackground = settings.string(VaultStore.relockBackgroundSettingKey) == "true"
         self.backupAppendDateTime = VaultStore.storedBackupAppendDateTime(
             settings.string(VaultStore.backupAppendDateTimeSettingKey))
+        self.backupRetentionDefault = VaultStore.storedBackupRetentionDefault(
+            settings.integer(VaultStore.backupRetentionDefaultSettingKey))
         self.tokenGroupSize = VaultStore.storedTokenGroupSize(
             settings.integer(VaultStore.splitGroupSizeSettingKey))
         self.searchIncludes = VaultStore.storedSearchIncludes(
@@ -627,6 +634,8 @@ public final class VaultStore: ObservableObject {
         relockOnBackground = settings.string(VaultStore.relockBackgroundSettingKey) == "true"
         backupAppendDateTime = VaultStore.storedBackupAppendDateTime(
             settings.string(VaultStore.backupAppendDateTimeSettingKey))
+        backupRetentionDefault = VaultStore.storedBackupRetentionDefault(
+            settings.integer(VaultStore.backupRetentionDefaultSettingKey))
         tokenGroupSize = VaultStore.storedTokenGroupSize(
             settings.integer(VaultStore.splitGroupSizeSettingKey))
         searchIncludes = VaultStore.storedSearchIncludes(
@@ -779,6 +788,28 @@ public final class VaultStore: ObservableObject {
         _ = settings.consumePersistFailure()
         backupAppendDateTime = append
         settings.setString(VaultStore.backupAppendDateTimeSettingKey, append ? "true" : "false")
+        return !settings.consumePersistFailure()
+    }
+
+    /// The positive keep counts the retention surface offers: the shared
+    /// `AutomaticBackupRetention.KEEP_CHOICES` without 0, which the configuration record's
+    /// timing validation (1–100) cannot store (C5).
+    private static let offeredBackupRetentions: [Int] = [5, 10, 20, 50]
+
+    private static func storedBackupRetentionDefault(_ raw: Int?) -> Int {
+        guard let raw, offeredBackupRetentions.contains(raw) else { return 10 }
+        return raw
+    }
+
+    /// Persists the pre-configuration retention default (`ui_backup_retention_default`).
+    /// Shared-side validation admits the value before this boundary; the store re-checks
+    /// the offered counts so no other caller can persist an unapplicable one.
+    @discardableResult
+    public func setBackupRetentionDefault(_ keep: Int) -> Bool {
+        guard isUnlocked, VaultStore.offeredBackupRetentions.contains(keep) else { return false }
+        _ = settings.consumePersistFailure()
+        backupRetentionDefault = keep
+        settings.setInteger(VaultStore.backupRetentionDefaultSettingKey, keep)
         return !settings.consumePersistFailure()
     }
 
@@ -1694,13 +1725,18 @@ public final class VaultStore: ObservableObject {
         /// the last code has arrived.
         case migration(MigrationImportStep)
 
-        /// The question the duplicate-issuer case asks, word for word as on Android.
-        public static let duplicateIssuerTitle = "Issuer already exists"
-        public static func duplicateIssuerMessage(_ issuer: String) -> String {
-            "An account for \(issuer) is already in your vault. Add another account from this "
-                + "issuer anyway?"
+        /// The question the duplicate-issuer case asks, word for word as on Android. The words live
+        /// in the shared controller catalogue (`VaultControllerStrings`), reused from the phone's
+        /// own resources, so this store spells none of them (docs/ui-convergence-plan.md, DV-12).
+        public static var duplicateIssuerTitle: String {
+            VaultSentences.shared.controllerStrings().duplicateIssuerTitle
         }
-        public static let addAnyway = "Add anyway"
+        public static func duplicateIssuerMessage(_ issuer: String) -> String {
+            VaultSentences.shared.controllerStrings().duplicateIssuerMessage(issuer: issuer)
+        }
+        public static var addAnyway: String {
+            VaultSentences.shared.controllerStrings().duplicateIssuerAddAnyway
+        }
 
         public var didAdd: Bool { self == .added }
     }

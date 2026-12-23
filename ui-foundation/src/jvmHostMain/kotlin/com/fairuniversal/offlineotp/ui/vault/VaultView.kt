@@ -1,6 +1,9 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.ui.portable.EntryEditorRouting
+import com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot
+import com.fairuniversal.offlineotp.ui.portable.VaultSettingsSurfaces
+import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,9 +39,17 @@ fun VaultView(
     appearance: VaultAppearance = VaultAppearance(),
     artwork: VaultArtwork? = null,
     toast: String = "",
-    onDismissToast: (() -> Unit)? = null
+    onDismissToast: (() -> Unit)? = null,
+    /**
+     * The host's settings facts for the tools menu, and the surfaces that words them in the
+     * host's locale: the same snapshot the settings page is built from, so the menu's keys,
+     * order, labels and enablement are the shared projection's on every build (DV-08/DV-09/C4).
+     * Null derives the menu from what is already on screen (previews and tests).
+     */
+    settingsSnapshot: VaultSettingsSnapshot? = null,
+    settingsSurfaces: VaultSettingsSurfaces? = null,
+    backupAppendDateTime: Boolean = false
 ) {
-    val tools = VaultTool.available(actions)
     val addLabel = strings.addEntryTitle(state.filter.category)
     SharedVaultScreenContent(
         cards = state.cards, key = { it.id }, filterKey = state.filter,
@@ -51,10 +62,20 @@ fun VaultView(
         showControls = appearance.showControls, hasEntries = state.totalEntries > 0,
         globalProgress = state.globalProgress, globalExpiring = state.globalExpiring,
         hideGlobalTimeout = appearance.hideGlobalTimeout,
-        toolGroups = vaultToolGroups(actions, strings),
+        toolGroups = vaultToolGroups(actions, appearance, state, settingsSnapshot, settingsSurfaces, backupAppendDateTime),
         add = actions.onAddEntry?.let { VaultScreenAction(strings.addEntry, invoke = it) },
         toolsLabel = strings.tools, closeToolsLabel = strings.closeTools,
-        onTool = { key -> tools.firstOrNull { it.name == key }?.invoke(actions) },
+        // The menu speaks page keys; VaultTool is only the dispatch vocabulary, so the page key
+        // translates back to its tool (FEATURES pairs, plus the three page entries) and runs it.
+        onTool = { key ->
+            val tool = VaultSurfaceCatalogue.toolKey(key) ?: when (key) {
+                "settings" -> VaultTool.SETTINGS.name
+                "backups" -> VaultTool.BACKUPS.name
+                "about" -> VaultTool.ABOUT.name
+                else -> null
+            }
+            tool?.let { runCatching { VaultTool.valueOf(it) }.getOrNull() }?.invoke(actions)
+        },
         query = state.filter.query, searchHint = strings.searchHint,
         focusSearchOnStart = appearance.focusSearchOnStart, onQuery = actions.onQueryChange,
         tabs = state.categories.map { strings.categoryCount(it.category, it.count) to it.selected },
@@ -118,6 +139,12 @@ class VaultViewHost(
     private val host = VaultFrameHost(actions)
     private var frame by mutableStateOf(host.frame)
     private var renderedActions by mutableStateOf(host.actions)
+    // The frame's settings snapshot/surfaces for the tools menu, published with the actions so
+    // a frame and the menu it draws can never disagree (DV-09/C4). Null keeps the derivation
+    // from the frame itself.
+    private var renderedSettingsSnapshot by mutableStateOf<VaultSettingsSnapshot?>(null)
+    private var renderedSettingsSurfaces by mutableStateOf<VaultSettingsSurfaces?>(null)
+    private var renderedBackupAppendDateTime by mutableStateOf(false)
 
     private class EmailCreation(
         val key: Any,
@@ -315,7 +342,10 @@ class VaultViewHost(
                 appearance = appearance,
                 artwork = artwork,
                 toast = notice,
-                onDismissToast = { dismissNotice(revision) }
+                onDismissToast = { dismissNotice(revision) },
+                settingsSnapshot = renderedSettingsSnapshot,
+                settingsSurfaces = renderedSettingsSurfaces,
+                backupAppendDateTime = renderedBackupAppendDateTime
             )
         }
     }
@@ -546,8 +576,25 @@ class VaultViewHost(
 
     /** Publish callbacks bound to this exact frame, not to a mutable latest-frame pointer. */
     fun render(next: VaultUiState, actions: VaultActions) {
+        render(next, actions, null, null, false)
+    }
+
+    /**
+     * Publish callbacks and the frame's settings snapshot bound to this exact frame: the tools
+     * menu is drawn from the snapshot, so the two are published together or not at all.
+     */
+    fun render(
+        next: VaultUiState,
+        actions: VaultActions,
+        settingsSnapshot: VaultSettingsSnapshot?,
+        settingsSurfaces: VaultSettingsSurfaces?,
+        backupAppendDateTime: Boolean
+    ) {
         if (host.render(next)) {
             renderedActions = host.guard(actions)
+            renderedSettingsSnapshot = settingsSnapshot
+            renderedSettingsSurfaces = settingsSurfaces
+            renderedBackupAppendDateTime = backupAppendDateTime
             frame = host.frame
         }
     }
@@ -560,6 +607,9 @@ class VaultViewHost(
         clearEntryEditor()
         host.close()
         renderedActions = VaultActions()
+        renderedSettingsSnapshot = null
+        renderedSettingsSurfaces = null
+        renderedBackupAppendDateTime = false
         frame = host.frame
     }
 }
