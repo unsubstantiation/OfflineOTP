@@ -511,6 +511,15 @@ class IosAppTest(unittest.TestCase):
             if path.name != "HostAppearance.swift":
                 self.assertNotIn("IosHostPalette", path.read_text(), path.name)
 
+    def test_shared_pages_stay_inside_the_safe_area_and_dialogs_cover_the_window(self):
+        """Android's Activities inset the same screens; without this the iPhone's top bar sat under the clock."""
+        vault = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultViewController.kt").read_text()
+        unlock = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockViewController.kt").read_text()
+        self.assertIn("page = { SafeAreaPage {", vault)
+        self.assertRegex(vault, r"SafeAreaPage \{\s*PortableVaultScreen\(")
+        self.assertIn("overlays = { PortableSurfaceLayersContent(null, dialogRequest) }", vault)
+        self.assertRegex(unlock, r"SafeAreaPage \{\s*AboutNavigation\(")
+
     def test_the_password_rules_match_the_other_clients(self):
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
         self.assertIn("SetupCredentialPolicy.shared.validationError(password: password, confirmation: confirmation,", store)

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.ComposeUIViewController
+import com.fairuniversal.offlineotp.ui.platform.SafeAreaPage
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import com.fairuniversal.offlineotp.ui.vault.AboutNavigation
 import platform.UIKit.UIViewController
@@ -72,32 +73,34 @@ class UnlockPresentation {
     fun viewController(strings: UnlockStrings, actions: UnlockActions): UIViewController =
         ComposeUIViewController {
             ForestTheme {
-                if (active) AboutNavigation(onAbout = { if (active && !busy) actions.about() }) {
-                    // First run: the same three-step wizard Android and the desktop mount. The
-                    // platform half is the store behind `actions`; the flow is not this build's.
-                    StartupPresentationContent(StartupPresentation(
-                        creating = creating,
-                        setup = {
-                            StartupSurface.Setup(setup,
-                                onCreate = { password, confirmation -> if (active && !busy && creating) actions.create(password, confirmation) },
-                                onRestore = { if (active && !busy && creating) actions.restore() },
-                                onFinish = {})
-                        },
-                        unlock = {
-                            StartupSurface.Unlock(strings, onSubmit = { password ->
-                                if (active && !busy) actions.unlock(password)
-                            }, busy = busy, error = error, hint = hint,
-                                quickUnlockLabel = quickUnlockLabel ?: "",
-                                onSecurityKeyUnlock = if (!hardwareAvailable) null else ({ if (active && !busy) actions.hardwareUnlock() }),
-                                onHardwareUnlock = if (quickUnlockLabel == null) null else ({
-                                    if (active && !busy) actions.quickUnlock()
-                                }))
-                        }
-                    ))
-                    if (hardwareVisible) com.fairuniversal.offlineotp.ui.vault.HardwareSurfaceContent(com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Transport(busy = busy, error = hardwareError,
-                        nfcAvailable = nfcAvailable, usbAvailable = usbAvailable,
-                        onSubmit = { pin, usb -> if (active && !busy && !creating) actions.hardwareSubmit(pin, usb) },
-                        onCancel = { if (active) actions.hardwareCancel() }))
+                if (active) SafeAreaPage {
+                    AboutNavigation(onAbout = { if (active && !busy) actions.about() }) {
+                        // First run: the same three-step wizard Android and the desktop mount. The
+                        // platform half is the store behind `actions`; the flow is not this build's.
+                        StartupPresentationContent(StartupPresentation(
+                            creating = creating,
+                            setup = {
+                                StartupSurface.Setup(setup,
+                                    onCreate = { password, confirmation -> if (active && !busy && creating) actions.create(password, confirmation) },
+                                    onRestore = { if (active && !busy && creating) actions.restore() },
+                                    onFinish = {})
+                            },
+                            unlock = {
+                                StartupSurface.Unlock(strings, onSubmit = { password ->
+                                    if (active && !busy) actions.unlock(password)
+                                }, busy = busy, error = error, hint = hint,
+                                    quickUnlockLabel = quickUnlockLabel ?: "",
+                                    onSecurityKeyUnlock = if (!hardwareAvailable) null else ({ if (active && !busy) actions.hardwareUnlock() }),
+                                    onHardwareUnlock = if (quickUnlockLabel == null) null else ({
+                                        if (active && !busy) actions.quickUnlock()
+                                    }))
+                            }
+                        ))
+                        if (hardwareVisible) com.fairuniversal.offlineotp.ui.vault.HardwareSurfaceContent(com.fairuniversal.offlineotp.ui.vault.HardwareSurface.Transport(busy = busy, error = hardwareError,
+                            nfcAvailable = nfcAvailable, usbAvailable = usbAvailable,
+                            onSubmit = { pin, usb -> if (active && !busy && !creating) actions.hardwareSubmit(pin, usb) },
+                            onCancel = { if (active) actions.hardwareCancel() }))
+                    }
                 }
             }
         }
