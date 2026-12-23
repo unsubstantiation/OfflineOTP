@@ -432,7 +432,14 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('importedQrImagePayload(', root)
 
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text() + card_render_chain()
-        self.assertIn("PortableTapMode.REVEAL -> PortableCardCommands.REVEAL", screen)
+        # The single tap rule lives in the shared projection (DV-05/C3): REVEAL always maps,
+        # COPY only when copyable, NOTHING never emits a tap key (no PIN prompt via a tap).
+        tap_projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardTapProjection.kt").read_text()
+        self.assertIn("PortableTapMode.REVEAL -> PortableCardCommands.REVEAL", tap_projection)
+        self.assertIn("PortableTapMode.COPY -> if (canCopy)", tap_projection)
+        self.assertIn("PortableTapMode.NOTHING -> null", tap_projection)
+        self.assertIn("VaultCardTapProjection.command(state.tapSingle, card.canCopy)", screen)
+        self.assertIn("VaultCardTapProjection.command(state.tapDouble, card.canCopy)", screen)
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt").read_text()
         self.assertIn('if (facts.pin) addCommand(PortableCardCommands.PIN, VaultCardCommandWord.PIN)', projection)
         self.assertIn('if (facts.detailsVisible && facts.revealed)', projection)

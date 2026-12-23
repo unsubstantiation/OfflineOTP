@@ -5,11 +5,14 @@ import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplayDefaults
 import com.fairuniversal.offlineotp.ui.portable.PortableCardCommands
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
+import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
 import com.fairuniversal.offlineotp.ui.portable.PortableVaultState
 import com.fairuniversal.offlineotp.ui.portable.VaultCardContent
+import com.fairuniversal.offlineotp.ui.portable.VaultCardTapProjection
 import com.fairuniversal.offlineotp.ui.portable.VaultWordingResolver
 import com.fairuniversal.offlineotp.ui.portable.portableCardContent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -335,5 +338,62 @@ class VaultRenderParityTest {
         )
         assertCommands("Revealed email", jvmEmail, portableEmail)
         assertCommands("Revealed email (de)", jvmEmail, portableEmail, locale = "de")
+    }
+
+    @Test
+    fun cardTapPresenceMatchesForEquivalentModes() {
+        // DV-05: whether a tap exists is the shared projection's rule on both adapters. The
+        // JVM hosts keep tap/doubleTap transport keys (their dispatch re-reads the mode
+        // inside the host guard, DV-16); portable hosts emit the semantic key. Presence and
+        // the semantic mapping must agree for every mode and copyable state.
+        val actions = VaultActions(onCardDoubleTap = {})
+        fun assertTapParity(name: String, mode: PortableTapMode, jvmCard: VaultCardState, portableCard: PortableCard) {
+            val appearanceForMode = VaultAppearance.from(
+                PortableCardDisplayDefaults.selection().copy(tapSingle = mode, tapDouble = mode)
+            )
+            val jvm = vaultCardContent(jvmCard, SharedVaultStrings.of("en"), appearanceForMode, actions)
+            val portable = portableCardContent(
+                portableCard,
+                portableState.copy(tapSingleName = mode.name, tapDoubleName = mode.name),
+                PortableCardLayout.DEFAULT, VaultWordingResolver.of("en").surface.card
+            )
+            assertEquals("$name single-tap presence", portable.onTap != null, jvm.onTap != null)
+            assertEquals("$name double-tap presence", portable.onDoubleTap != null, jvm.onDoubleTap != null)
+            if (jvm.onTap != null) assertEquals("$name JVM tap transport key", PortableCardCommands.TAP, jvm.onTap)
+            if (jvm.onDoubleTap != null) {
+                assertEquals("$name JVM double-tap transport key", PortableCardCommands.DOUBLE_TAP, jvm.onDoubleTap)
+            }
+            assertEquals(
+                "$name portable tap key", VaultCardTapProjection.command(mode, portableCard.canCopy),
+                portable.onTap
+            )
+        }
+
+        val copyableJvm = VaultCardState(
+            id = 49L, kind = VaultEntryKind.OTP, issuer = "Example", label = "alice",
+            thumbnailName = "Example", token = "123 456", revealed = true, copyable = true
+        )
+        val copyablePortable = PortableCard(
+            index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
+            code = "123 456", previousCode = "", metadata = "TOTP", secondsLeft = 0,
+            revealed = true, canStep = false, hasCode = true, mark = "Example",
+            canCopy = true, isOtp = true
+        )
+        for (mode in PortableTapMode.values()) {
+            assertTapParity("copyable $mode", mode, copyableJvm, copyablePortable)
+            assertTapParity(
+                "uncopyable $mode", mode, copyableJvm.copy(copyable = false),
+                copyablePortable.copy(canCopy = false)
+            )
+        }
+
+        // The transport key still lands on the host's reveal callback in REVEAL mode, via the
+        // presenter's no-double-tap fallback (onCardTap null -> onToggleReveal).
+        var toggled = false
+        dispatchVaultCardCommand(
+            copyableJvm, PortableCardCommands.TAP,
+            VaultActions(onToggleReveal = { toggled = true })
+        )
+        assertTrue("JVM tap transport reaches the reveal callback", toggled)
     }
 }

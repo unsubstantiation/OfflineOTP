@@ -63,9 +63,9 @@ renamed here.
 | DV-02 | Card PIN hint | mOTP `pinRequired` reached the renderer visible-or-not by host: JVM passed `pinVisibleWhenConcealed = true`, portable the default `false`. | C1 — fixed |
 | DV-03 | Card command words | JVM labels localized through `VaultStrings`; portable `commandWord` localized only COPY_TOKEN/EDIT/PIN, the rest always English fallbacks. | C2 — fixed |
 | DV-04 | Card command descriptions | REVEAL accessibility text differed (“Reveal for X” JVM vs “Show or hide the code for X” iOS); all command descriptions are still English-only on every host (no catalogue keys exist yet). | C2 aligned; localization in C6 |
-| DV-05 | Card taps | Tap mode is implemented three times (Android `dispatchCardTap`, desktop `VaultPresenter.dispatchTap`, iOS `tap()` in `portableCardContent`) with different gating: Android `NOTHING` still prompts for an mOTP PIN, desktop `NOTHING` is a no-op reachable through a clickable card, iOS `NOTHING` emits no tap key at all. | C3 |
-| DV-06 | Card commands | PRIVACY exists only on JVM (Android per-entry concealment); MOVE_UP/MOVE_DOWN exist only on iOS (JVM reorders via drag handles). Documented capability difference, but the parity test must scope it explicitly instead of ignoring `actions` entirely. | C3 |
-| DV-07 | Reveal model | Android: per-entry override map + persisted per-entry key + own hide tasks. Presenter/iOS: one reveal set against a global timeout. This is the blocker recorded in `AndroidVaultController` for adopting `VaultPresenter`. | C3 |
+| DV-05 | Card taps | Tap mode was implemented three times with different gating: Android `NOTHING` still prompted for an mOTP PIN, desktop `NOTHING` was a no-op reachable through a clickable card, iOS `NOTHING` emitted no tap key at all. | C3 — fixed: one `VaultCardTapProjection`; NOTHING emits no tap anywhere |
+| DV-06 | Card commands | PRIVACY exists only on JVM (Android per-entry concealment); MOVE_UP/MOVE_DOWN exist only on iOS (JVM reorders via drag handles). Documented capability difference, scoped explicitly in the parity test. | C3 — recorded capability difference |
+| DV-07 | Reveal model | Android: per-entry override map + persisted per-entry key + own hide tasks. Presenter/iOS: one reveal set against a global timeout. This is the blocker recorded in `AndroidVaultController` for adopting `VaultPresenter`. | C3 — recorded exception: Android reveal production stays Android's; rendering parity is tested with revealed state as an input |
 | DV-08 | Tools-menu labels | Two English catalogues for the same menu items: JVM `VaultTool.label(VaultStrings)` (“Export browser passwords (plaintext)”) vs iOS `VaultSettingsStrings` (“Export passwords as browser CSV…”). They also read different resource keys per locale. | C4 |
 | DV-09 | Tools-menu availability | JVM: callback presence in `VaultActions`. iOS: settings/backups rows filtered to shortcuts minus the `unavailable` set. Same ordering function (`VaultToolMenu.groups`), different entry decisions. | C4 |
 | DV-10 | Settings actions (iOS) | 16 settings rows drawn disabled on iOS (list in the appendix). Some are Android-only concepts; others may be wireable preferences. Each needs a capability decision before wiring — a toggle that stores a protection the app does not apply is worse than a disabled row. | C5 |
@@ -74,7 +74,7 @@ renamed here.
 | DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop has no quick-unlock button; Android/iOS label it differently. | C6/C8 |
 | DV-14 | About screen | Same content, different presentation (Android page host, desktop dialog/page, iOS surface). F-Droid builds add donate links, Play builds do not (`AboutFlavorLinks`) — the one intentional build-dependent difference; needs an explicit decision, not an accident. | C8 |
 | DV-15 | Settings snapshot | Assembled three times from three fact sources (DV-08/DV-09/DV-10 all read it). Any new row or fact must be added in three places today. | C4 |
-| DV-16 | Tap-mode vocabulary | Android stored modes include `COPY_BACKGROUND` and `SEND_KEYSTROKES`; the portable model has only REVEAL/COPY/NOTHING, so `PortableTapMode.fromName` folds both specialized copies to COPY (and `storeToken` preserves their spelling when COPY is re-picked). The intent survives vault moves, but the gesture each host performs differs: Android copies in the background / sends keystrokes, desktop and iOS plain-copy. | C3 |
+| DV-16 | Tap-mode vocabulary | Android stored modes include `COPY_BACKGROUND` and `SEND_KEYSTROKES`; the portable model has only REVEAL/COPY/NOTHING, so `PortableTapMode.fromName` folds both specialized copies to COPY (and `storeToken` preserves their spelling when COPY is re-picked). The intent survives vault moves, but the gesture each host performs differs: Android copies in the background / sends keystrokes, desktop and iOS plain-copy. | C3 — accepted capability difference: folding + spelling preservation kept by design; Android performs the specialized gestures inside its guarded dispatch, others plain-copy |
 
 ## Chunks
 
@@ -114,34 +114,34 @@ only; macOS/device verification may be gated on runners (restoration plan U0).
 - Behaviour change, intentional: iOS card action labels become translated; the JVM REVEAL
   button's accessibility description becomes “Show or hide the code for …” everywhere.
 
-### C3 — One card interaction model (M, decision first)
+### C3 — One card interaction model (M) · done with this change
 
-DV-05, DV-06, DV-07, DV-16. Steps:
+DV-05, DV-06, DV-07, DV-16. Decisions taken and implemented:
 
-1. Decide and write down, in `VaultCardCommandProjection`'s module, the single tap rule:
-   mode → emitted key (or none), including what `NOTHING` does on a concealed mOTP card
-   (today: Android prompts for PIN, others nothing). Recommended: `NOTHING` emits no key
-   and no PIN prompt; the PIN action remains available as a command. Flag as a behaviour
-   change for Android.
-2. Add a shared `VaultCardTapProjection` in `ui-contract` (mode + copyable → tap/double-tap
-   keys); `portableCardContent` and `vaultCardContent` both call it. JVM needs the modes:
-   carry `tapSingle`/`tapDouble` on `VaultAppearance` (populated by the existing
-   `VaultAppearance.from(selection)` mapper, so Android and desktop get them from their
-   stored selections without new plumbing).
-3. Preserve Android's generation-checked dispatch: `onCardTap` stays the transport, but the
-   *key* the card emits comes from the shared projection; Android's `SINGLE_TAP` handler
-   then implements exactly the shared rule instead of re-reading settings.
-4. Resolve DV-16: either promote `COPY_BACKGROUND`/`SEND_KEYSTROKES` into the portable
-   model with per-host capability gating in the settings choices, or stop offering them in
-   the shared settings flow and migrate stored values explicitly. Until decided, the
-   settings row must not display NOTHING for a stored Android-only mode (fix
-   `toPortableTapMode` fallback labelling at minimum).
-5. DV-07: grow the presenter/portable reveal model to carry per-entry persisted reveal
-   (Android semantics) or record Android as the permanent exception with the parity test
-   scoping reveal-state production (not rendering) out. Do not silently drop stored
-   per-entry visibility.
-- **Done when:** one tap projection with common tests; `VaultRenderParityTest` compares
-  `onTap`/`onDoubleTap` too; DV-16 labelling is honest on every host.
+1. **Single tap rule** (`VaultCardTapProjection`, `ui-contract`): REVEAL always emits a tap;
+   COPY emits one only when the card has something copyable; NOTHING emits no tap key and the
+   card is not clickable — including on a concealed mOTP card, where the PIN prompt Android
+   used to show on a NOTHING single tap is gone (the PIN command remains). Behaviour change,
+   Android Compose path only.
+2. Both adapters call the projection. Portable emits the semantic key (`reveal`/`copy`);
+   JVM keeps `tap`/`doubleTap` transport keys gated by the same projection, because JVM
+   dispatch re-reads the mode inside the host guard. `VaultAppearance` now carries
+   `tapSingle`/`tapDouble` from the stored selection (`VaultAppearance.from`), so Android and
+   desktop get them without new plumbing. `VaultCardTapProjectionTest` (common) and a
+   mode×copyable parity test in `VaultRenderParityTest` pin presence and mapping.
+3. Android's generation-checked dispatch is unchanged and still re-reads the raw stored mode
+   inside the guard — deliberately: that is where `COPY_BACKGROUND`/`SEND_KEYSTROKES`
+   (DV-16) are performed. The shared rule governs *whether* a tap is delivered; Android
+   remains the only host performing the specialised gestures, other hosts plain-copy. The
+   fold-to-COPY + spelling-preservation design in `PortableTapMode` is kept as-is.
+4. DV-07 recorded as a permanent exception: Android's per-entry persisted reveal production
+   stays Android's (adopting the presenter would drop stored per-entry visibility — see the
+   comment in `AndroidVaultController`); parity tests take revealed state as an input and
+   pin rendering, not reveal production. DV-06 likewise remains a documented capability
+   difference (PRIVACY JVM-only, MOVE portable-only), scoped explicitly in the parity test.
+- **Done when:** met — one tap projection with common tests; parity test compares
+  tap/double-tap presence and semantic mapping for every mode; DV-16 behaviour is the
+  documented fold-and-preserve design on every host.
 
 ### C4 — One tools menu + one settings snapshot (M)
 

@@ -20,11 +20,7 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
             PortableCardCommands.REVEAL -> strings.revealDescription(title)
             else -> null
         } })
-    fun tap(mode: PortableTapMode): String? = when (mode) {
-        PortableTapMode.REVEAL -> PortableCardCommands.REVEAL
-        PortableTapMode.COPY -> if (card.canCopy) PortableCardCommands.COPY else null
-        PortableTapMode.NOTHING -> null
-    }
+    // The mode -> key rule lives in VaultCardTapProjection, shared with the JVM adapter (DV-05).
     val code = VaultCardCodeProjection.from(VaultCardCodeFacts(
         token = card.code.takeIf { card.hasCode }, previousToken = card.previousCode.takeIf { it.isNotEmpty() },
         revealed = card.revealed, isOtp = card.isOtp, pinRequired = card.pinRequired,
@@ -72,7 +68,8 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
         ),
         code = code,
         interactions = VaultCardInteractionFacts(
-            onTap = tap(state.tapSingle), onDoubleTap = tap(state.tapDouble), actions = commands
+            onTap = VaultCardTapProjection.command(state.tapSingle, card.canCopy),
+            onDoubleTap = VaultCardTapProjection.command(state.tapDouble, card.canCopy), actions = commands
         )
     )
 }

@@ -816,6 +816,11 @@ class AndroidVaultController(
                     onItemMove(position, to)
                 }
                 AndroidCardCommand.SINGLE_TAP -> {
+                    // The frame only carries this tap when the shared tap projection makes it
+                    // exist (VaultCardTapProjection/DV-05): a NOTHING-mode card emits no tap key,
+                    // so the legacy NOTHING branch in dispatchCardTap (PIN prompt only) is no
+                    // longer reachable from Compose frames. The raw stored mode is still read
+                    // here, inside the generation guard, for COPY_BACKGROUND/SEND_KEYSTROKES.
                     if (settings.getTapSingle() == Constants.TapMode.REVEAL) {
                         if (!establishPinIfNeeded(position) && !toggleComposeReveal(position, entry)) return false
                     } else {
