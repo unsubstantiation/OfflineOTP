@@ -27,7 +27,7 @@ fun EntryCounterDialog(
     onDismiss: () -> Unit,
     busy: Boolean = false,
     error: String? = null,
-    strings: SharedProgressStrings = SharedProgressStrings(),
+    strings: SharedProgressStrings = SharedProgressWording.of(),
     clearOnSubmit: Boolean = true
 ) {
     var value by remember(inputKey) { mutableStateOf(initialCounter) }

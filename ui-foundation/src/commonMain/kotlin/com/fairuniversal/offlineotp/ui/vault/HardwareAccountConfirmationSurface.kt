@@ -13,7 +13,7 @@ sealed interface HardwareAccountConfirmationSurface {
         val busy: Boolean,
         val onConfirm: (CharArray) -> Unit,
         val onDismiss: () -> Unit,
-        val strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
+        val strings: HardwareOathDialogStrings = HardwareOathDialogWording.of(),
         val errorText: String? = null
     ) : HardwareAccountConfirmationSurface {
         private var active = true
@@ -31,7 +31,7 @@ sealed interface HardwareAccountConfirmationSurface {
         val busy: Boolean,
         val onConfirm: (CharArray, String, String) -> Unit,
         val onDismiss: () -> Unit,
-        val strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
+        val strings: HardwareOathDialogStrings = HardwareOathDialogWording.of(),
         val errorText: String? = null,
         val capable: Boolean = true
     ) : HardwareAccountConfirmationSurface {

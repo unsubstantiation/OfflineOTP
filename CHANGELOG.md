@@ -6,6 +6,20 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **UI: the chosen appearance paints the whole screen on every build.** Light and Black changed only
+  some controls; cards, dialogs and pages stayed dark green, and so did the Android system bars and the
+  iPhone status bar. All of them now follow the choice. An install that never chose is dark on every
+  build instead of following the system on some; "Follow system" is still there to pick.
+
+- **UI: dialogs use the same words on every build.** About two dozen dialogs were translated on Android
+  and English on the desktop and the iPhone. All builds now take their words from the Android
+  translations. The first-run wizard, the Thunderbird import and the appearance dialog also had
+  different English on different builds, and now have one. The Arabic About page and the Brazilian
+  Portuguese welcome page no longer show `<b>` as text.
+
+- **iPhone: the screen starts below the clock.** The top bar was drawn under the status bar and the
+  notch.
+
 - **CI: the iOS jobs link only the framework slice they need.** The device build linked a
   simulator slice it never packages, and the simulator-tests job relinked both slices from
   scratch on every run with no toolchain cache — together most of the iOS workflow's

@@ -396,7 +396,7 @@ fun SharedVaultCodeArea(
     noCodeLabel: String = "",
     contentDescription: String? = null,
     previousSemanticsModifier: Modifier? = null,
-    strings: SharedCodeAreaStrings = SharedCodeAreaStrings()
+    strings: SharedCodeAreaStrings = SharedCodeAreaWording.of()
 ) {
     val codeColor = if (showsExpiry) ForestPalette.warning else ForestPalette.otpAmber
     Column(horizontalAlignment = Alignment.End) {
@@ -479,12 +479,13 @@ fun SharedVaultCodeArea(
 @Composable
 fun CountdownRing(progress: Float, expiring: Boolean, diameter: Dp) {
     val sweepColor = if (expiring) ForestPalette.warning else ForestPalette.otpAmber
+    val trackColor = ForestPalette.otpAmberMuted
     Canvas(modifier = Modifier.size(diameter)) {
         val strokeWidth = size.minDimension / 7f
         val inset = strokeWidth / 2f
         val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
         drawArc(
-            color = ForestPalette.otpAmberMuted,
+            color = trackColor,
             startAngle = -90f,
             sweepAngle = 360f,
             useCenter = false,
@@ -513,8 +514,9 @@ fun SharedVaultGlobalProgressBar(
 ) {
     val clamped = progress.coerceIn(0f, 1f)
     val barColor = if (expiring) ForestPalette.warning else ForestPalette.otpAmber
+    val trackColor = ForestPalette.otpAmberMuted
     Canvas(modifier = modifier.fillMaxWidth().height(3.dp)) {
-        drawRect(color = ForestPalette.otpAmberMuted, size = size)
+        drawRect(color = trackColor, size = size)
         drawRect(
             color = barColor,
             size = Size(size.width * clamped, size.height)

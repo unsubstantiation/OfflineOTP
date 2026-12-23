@@ -69,7 +69,7 @@ fun vaultToolGroups(
         // is; a host that knows better supplies the snapshot (and its real enrollment answer).
         hardwareUnlockAvailable = actions.onRemoveHardwareUnlock != null,
         message = "",
-        themeMode = "system",
+        themeMode = com.fairuniversal.offlineotp.ui.portable.PortableAppearance.DEFAULT,
         revealTimeoutSeconds = 0,
         unavailable = unwired
     )

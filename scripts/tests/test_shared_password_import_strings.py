@@ -95,9 +95,9 @@ class SharedPasswordImportDialogTest(unittest.TestCase):
         self.assertEqual([], sorted(f for f in field_names() if "strings." + f not in text))
 
     def test_the_value_travels_from_the_activity_to_the_dialog(self):
-        self.assertIn("strings: SharedPasswordImportStrings = SharedPasswordImportStrings()",
+        self.assertIn("strings: SharedPasswordImportStrings = SharedPasswordImportWording.of()",
                       DIALOG.read_text(encoding="utf-8"))
-        self.assertIn("strings: SharedPasswordImportStrings = SharedPasswordImportStrings()",
+        self.assertIn("strings: SharedPasswordImportStrings = SharedPasswordImportWording.of()",
                       ADAPTER.read_text(encoding="utf-8"))
         self.assertIn("strings = strings", ADAPTER.read_text(encoding="utf-8"))
         self.assertIn("private val strings: SharedPasswordImportStrings",

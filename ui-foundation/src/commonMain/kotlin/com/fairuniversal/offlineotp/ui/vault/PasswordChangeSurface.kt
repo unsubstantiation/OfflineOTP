@@ -17,7 +17,7 @@ sealed interface PasswordChangeSurface {
         val maxFieldChars: Int,
         val requiresUnlock: Boolean = true,
         val errorText: String? = null,
-        val strings: PasswordChangeStrings = PasswordChangeStrings()
+        val strings: PasswordChangeStrings = PasswordChangeWording.of()
     ) : PasswordChangeSurface {
         fun submit(current: String, next: String, confirmation: String) {
             if (PasswordChangeAdmission.canSubmit(busy, result, current, next, confirmation, maxFieldChars))
@@ -32,7 +32,7 @@ sealed interface PasswordChangeSurface {
         val onSubmit: (String, String, String) -> Unit,
         val onDismiss: () -> Unit,
         val maxFieldChars: Int,
-        val strings: PasswordChangeStrings = PasswordChangeStrings(),
+        val strings: PasswordChangeStrings = PasswordChangeWording.of(),
         val outcomes: PasswordChangeOutcomeStrings = PasswordChangeOutcomeStrings()
     ) : PasswordChangeSurface {
         fun form(): Form = Form(

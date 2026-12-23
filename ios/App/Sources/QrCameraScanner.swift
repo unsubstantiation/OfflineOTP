@@ -28,7 +28,7 @@ final class QrCaptureViewController: UIViewController {
         }
         guard DataScannerViewController.isSupported, DataScannerViewController.isAvailable else {
             view = UIView(frame: UIScreen.main.bounds)
-            view.backgroundColor = IosHostPalette.shared.background
+            view.backgroundColor = HostAppearance.background
             DispatchQueue.main.async {
                 guard self.lifecycle.finish() else { return }
                 self.dismiss(animated: false)
@@ -37,7 +37,7 @@ final class QrCaptureViewController: UIViewController {
             return
         }
         let container = UIView(frame: UIScreen.main.bounds)
-        container.backgroundColor = IosHostPalette.shared.background
+        container.backgroundColor = HostAppearance.background
         let scanner = DataScannerViewController(
             recognizedDataTypes: [.barcode(symbologies: [.qr])],
             qualityLevel: .accurate,

@@ -41,7 +41,7 @@ fun SharedCardLayoutDialog(
     onSaveSelection: (PortableCardDisplaySelection) -> Unit,
     busy: Boolean = false,
     error: String? = null,
-    strings: SharedCardLayoutStrings = SharedCardLayoutStrings()
+    strings: SharedCardLayoutStrings = SharedCardLayoutWording.of()
 ) {
     var selected by remember(inputKey) { mutableStateOf(current) }
     var hideIssuerChecked by remember(inputKey) { mutableStateOf(hideIssuer == true) }

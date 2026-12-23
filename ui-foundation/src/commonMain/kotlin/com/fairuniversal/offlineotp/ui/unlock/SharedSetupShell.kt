@@ -10,7 +10,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
 @Composable
 fun SharedSetupShell(step: Int, count: Int, backLabel: String, nextLabel: String,
                      busy: Boolean, completed: Boolean, onBack: () -> Unit, onNext: () -> Unit,
-                     strings: SharedSetupStrings = SharedSetupStrings(),
+                     strings: SharedSetupStrings = SharedSetupWording.of(),
                      content: @Composable () -> Unit) {
     SharedPreVaultFrame {
         Text(strings.stepCounter(step + 1, count),

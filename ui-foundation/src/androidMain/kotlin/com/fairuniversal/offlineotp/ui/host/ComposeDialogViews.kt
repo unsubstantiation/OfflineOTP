@@ -54,10 +54,13 @@ import com.fairuniversal.offlineotp.ui.unlock.SharedSetupStrings
 import com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardScreen
 import com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
+import com.fairuniversal.offlineotp.ui.vault.BackupDialogWording
 import com.fairuniversal.offlineotp.ui.vault.BusyProgressDialog
 import com.fairuniversal.offlineotp.ui.vault.SharedCardLayoutStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedCardLayoutWording
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
+import com.fairuniversal.offlineotp.ui.vault.EmailDialogWording
 import com.fairuniversal.offlineotp.ui.vault.EmailImportDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailImportStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
@@ -421,7 +424,7 @@ class EmailSettingsComposeView(
     private val initial: EmailSettingsInput,
     private val onSubmit: (EmailSettingsInput) -> String?,
     private val onDismiss: () -> Unit,
-    private val strings: EmailDialogStrings = EmailDialogStrings()
+    private val strings: EmailDialogStrings = EmailDialogWording.of()
 ) : ComposeDialogHost(activity) {
 
     @Composable
@@ -450,7 +453,7 @@ class EmailPasswordComposeView(
     private val initial: EmailPasswordInput,
     private val onSubmit: (EmailPasswordInput) -> String?,
     private val onDismiss: () -> Unit,
-    private val strings: EmailDialogStrings = EmailDialogStrings()
+    private val strings: EmailDialogStrings = EmailDialogWording.of()
 ) : ComposeDialogHost(activity) {
 
     @Composable
@@ -643,7 +646,7 @@ class EncryptedRestorePasswordComposeView(
     private val onDismiss: () -> Unit,
     private val decodeDescription: String? = null,
     private val onDecodeSelected: ((String, String) -> Unit)? = null,
-    private val strings: BackupDialogStrings = BackupDialogStrings(),
+    private val strings: BackupDialogStrings = BackupDialogWording.of(),
     private val previewCount: Int? = null,
     private val onConfirm: (Boolean) -> Unit = {}
 ) : ComposeDialogHost(activity) {
@@ -691,7 +694,7 @@ class EncryptedExportComposeView(
     private val onDismiss: () -> Unit,
     private val onSnapshot: (() -> Unit)? = null,
     private val onMigrateAndSnapshot: ((String) -> Unit)? = null,
-    private val strings: BackupDialogStrings = BackupDialogStrings(),
+    private val strings: BackupDialogStrings = BackupDialogWording.of(),
     private val words: com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings = com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings()
 ) : ComposeDialogHost(activity) {
 
@@ -971,7 +974,7 @@ class CardDisplayComposeView(
     private val flow: com.fairuniversal.offlineotp.ui.portable.CardDisplayFlow,
     private val onSaved: () -> Unit,
     private val onDismiss: () -> Unit,
-    private val strings: SharedCardLayoutStrings = SharedCardLayoutStrings()
+    private val strings: SharedCardLayoutStrings = SharedCardLayoutWording.of()
 ) : ComposeDialogHost(activity) {
     override fun onHostDismissed() { flow.close() }
     val current: PortableCardDisplaySelection get() = flow.current
@@ -1457,7 +1460,7 @@ class AppearanceComposeView(
     private val onSaved: () -> Unit,
     private val onDismiss: () -> Unit,
     private val strings: com.fairuniversal.offlineotp.ui.vault.AppearanceStrings =
-        com.fairuniversal.offlineotp.ui.vault.AppearanceStrings()
+        com.fairuniversal.offlineotp.ui.vault.AppearanceWording.of()
 ) : ComposeDialogHost(activity) {
     override fun onHostDismissed() { flow.close() }
     fun save(theme: String, blackInAuto: Boolean) { if (flow.submit(theme, blackInAuto)) onSaved() }

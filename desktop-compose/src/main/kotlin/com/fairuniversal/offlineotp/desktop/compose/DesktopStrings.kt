@@ -10,7 +10,9 @@ import com.fairuniversal.offlineotp.ui.portable.VaultWordingResolver
 import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockStrings
 import com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockWording
 import com.fairuniversal.offlineotp.ui.vault.AppearanceStrings
+import com.fairuniversal.offlineotp.ui.vault.AppearanceWording
 import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
+import com.fairuniversal.offlineotp.ui.vault.AutoLockWording
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.BackupDialogWording
 import com.fairuniversal.offlineotp.ui.vault.HardwareCopyStrings
@@ -20,6 +22,7 @@ import com.fairuniversal.offlineotp.ui.vault.PasswordExportWording
 import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsWording
 import com.fairuniversal.offlineotp.ui.vault.SharedVaultStrings
+import com.fairuniversal.offlineotp.ui.vault.SharedWordingLocale
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationStrings
 import com.fairuniversal.offlineotp.ui.vault.StorageLocationWording
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
@@ -51,6 +54,8 @@ internal object DesktopStrings {
      * BCP-47 tag (the stored values are the phone's tags, `pt_BR`/`in`/`iw` included). */
     fun applyLanguageChoice(value: String) {
         localeOverride = PortableLocale.normalize(value)?.takeUnless { it == PortableLocale.SYSTEM }
+        // Every shared dialog this window opens without naming its words reads them from here.
+        SharedWordingLocale.publish(locale)
     }
 
     /** The translated face of [key], or null when the catalogue has none. */
@@ -65,11 +70,8 @@ internal object DesktopStrings {
     /** Controller wording is resolved by the same portable catalogue as the other hosts. */
     val controller: VaultControllerStrings get() = VaultWordingResolver.of(locale).controller
 
-    /** The auto-lock dialog: the phone resolves `cancel`/`save` from the same keys. */
-    val autoLock: AutoLockStrings get() = AutoLockStrings(
-        save = t("compose_auto_lock_save") ?: AutoLockStrings().save,
-        cancel = t("compose_cancel") ?: AutoLockStrings().cancel
-    )
+    /** The auto-lock dialog. */
+    val autoLock: AutoLockStrings get() = AutoLockWording.of(locale)
 
     /** The browser-password export chooser. */
     val passwordExport: PasswordExportStrings get() = PasswordExportWording.of(locale)
@@ -81,18 +83,10 @@ internal object DesktopStrings {
     val cancel: String get() = t("compose_cancel") ?: "Cancel"
     val save: String get() = t("button_save") ?: "Save"
 
-    /**
-     * The appearance switch's words. No build ships a translation for them yet — the Android appearance
-     * rows are its own settings strings, which were never copied into the shared face — so the English
-     * defaults are what every build says until a translated face lands.
-     */
-    val appearance: AppearanceStrings = AppearanceStrings()
+    /** The appearance switch's words, from the phone's own appearance settings. */
+    val appearance: AppearanceStrings get() = AppearanceWording.of(locale)
 
-    /**
-     * The remaining host-constructed dialogue wording; none of these fields is translated anywhere in
-     * the app today (the phone falls back to English for them too), so the defaults are the words on
-     * both builds. They are named here so this stays the one place a future translated face lands.
-     */
+    /** The remaining host-constructed dialogue wording, resolved from the phone's faces like the rest. */
     val emailDetails: SharedEmailDetailsStrings get() = SharedEmailDetailsWording.of(locale)
     val hardwareCopy: HardwareCopyStrings get() = HardwareCopyWording.of(locale)
     val storageLocation: StorageLocationStrings get() = StorageLocationWording.of(locale)

@@ -20,7 +20,7 @@ fun EncryptedExportDialog(inputKey: Any, busy: Boolean, error: String?,
                           onMigrateAndSnapshot: ((String) -> Unit)? = null,
                           title: String? = null,
                           description: String? = null,
-                          strings: BackupDialogStrings = BackupDialogStrings()) {
+                          strings: BackupDialogStrings = BackupDialogWording.of()) {
     var password by remember(inputKey) { mutableStateOf("") }
     var confirmation by remember(inputKey) { mutableStateOf("") }
     var recoveryPassword by remember(inputKey) { mutableStateOf("") }

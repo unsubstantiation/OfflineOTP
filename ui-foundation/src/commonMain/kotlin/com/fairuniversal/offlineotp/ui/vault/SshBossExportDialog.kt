@@ -10,7 +10,7 @@ import com.fairuniversal.offlineotp.ui.portable.SshBossExportInput
 
 @Composable
 fun SshBossChoices(choices: List<String>, selected: Set<Int>, enabled: Boolean,
-                  strings: SshBossExportStrings = SshBossExportStrings(), change: (Set<Int>) -> Unit) {
+                  strings: SshBossExportStrings = SshBossExportWording.of(), change: (Set<Int>) -> Unit) {
     Text(strings.choicesNote)
     choices.forEachIndexed { index, label ->
         SharedToggleRow(
@@ -25,7 +25,7 @@ fun SshBossChoices(choices: List<String>, selected: Set<Int>, enabled: Boolean,
 @Composable
 fun SshBossExportDialog(inputKey: Any, choices: List<String>, busy: Boolean, error: String?,
                       onSubmit: (Set<Int>, Boolean, String, String) -> Unit, onDismiss: () -> Unit,
-                      strings: SshBossExportStrings = SshBossExportStrings()) {
+                      strings: SshBossExportStrings = SshBossExportWording.of()) {
     var selected by remember(inputKey) { mutableStateOf<Set<Int>>(emptySet()) }
     var plainText by remember(inputKey) { mutableStateOf(false) }
     var password by remember(inputKey) { mutableStateOf("") }

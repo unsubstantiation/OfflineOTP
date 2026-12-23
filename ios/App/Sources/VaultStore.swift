@@ -206,7 +206,7 @@ public final class VaultStore: ObservableObject {
     @Published public private(set) var backupAppendDateTime = true
     @Published public private(set) var backupRetentionDefault = 10
     @Published public private(set) var tokenGroupSize = 3
-    @Published public private(set) var theme = "system"
+    @Published public private(set) var theme = PortableAppearance.shared.value(stored: nil)
     @Published public private(set) var themeBlackAuto = false
 
     private let vault: PasswordVault
@@ -647,7 +647,7 @@ public final class VaultStore: ObservableObject {
         armInactivity()
     }
 
-    /// Validates the stored appearance, falling back to `system` (follow the OS).
+    /// Validates the stored appearance, falling back to the shared default.
     private static func storedTheme(_ raw: String?) -> String {
         PortableAppearance.shared.value(stored: raw)
     }
@@ -663,6 +663,7 @@ public final class VaultStore: ObservableObject {
     /// the shared theme honors for `system` + OS-dark.
     private static func applySharedAppearance(_ theme: String, blackAuto: Bool) {
         ForestThemeState.shared.applyStored(theme: theme, blackAuto: blackAuto)
+        NotificationCenter.default.post(name: HostAppearance.didChange, object: nil)
     }
 
     private static let displayDefaults = PortableCardDisplayDefaults.shared.selection()

@@ -10,7 +10,7 @@ import com.fairuniversal.offlineotp.ui.portable.AppearanceFlow
 /** Native windows attach a common operation, not a separate appearance save workflow. */
 @Composable
 fun AppearanceFlowContent(flow: AppearanceFlow, onSaved: () -> Unit, onDismiss: () -> Unit,
-                          strings: AppearanceStrings = AppearanceStrings()) {
+                          strings: AppearanceStrings = AppearanceWording.of()) {
     var revision by remember(flow) { mutableStateOf(0) }
     @Suppress("UNUSED_VARIABLE") val observed = revision
     SettingsSurfaceContent(SettingsSurface.Appearance(

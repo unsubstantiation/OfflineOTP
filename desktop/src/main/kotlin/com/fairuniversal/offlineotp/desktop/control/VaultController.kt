@@ -176,12 +176,13 @@ class VaultController(private val vault: PasswordVault) {
     } catch (_: Exception) { false }
 
     /**
-     * The stored appearance (`system`, `light`, `dark`, `black`); unset keeps `system`.
+     * The stored appearance (`system`, `light`, `dark`, `black`); unset is the shared default.
      * The desktop draws a switch for it (the shared appearance dialog) and resolves the value through
      * the shared `forestAppearanceFrom`, exactly as the iPhone does.
      */
     fun savedTheme(): String =
-        vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME, "system")
+        vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME,
+            com.fairuniversal.offlineotp.ui.portable.PortableAppearance.DEFAULT)
 
     /** "Black when the system is dark", paired with [savedTheme] = `system`; unset keeps false. */
     fun savedThemeBlackAuto(): Boolean = try {

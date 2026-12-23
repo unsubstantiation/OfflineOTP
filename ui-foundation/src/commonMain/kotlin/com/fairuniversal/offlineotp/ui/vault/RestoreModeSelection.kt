@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
  */
 @Composable
 fun RestoreModeSelection(replace: Boolean, busy: Boolean,
-                         strings: BackupDialogStrings = BackupDialogStrings(),
+                         strings: BackupDialogStrings = BackupDialogWording.of(),
                          onReplaceChange: (Boolean) -> Unit) {
     Text(text = strings.mergeDisclosure)
     ForestTextAction(text = if (!replace) strings.mergeSelected else strings.merge, enabled = !busy,

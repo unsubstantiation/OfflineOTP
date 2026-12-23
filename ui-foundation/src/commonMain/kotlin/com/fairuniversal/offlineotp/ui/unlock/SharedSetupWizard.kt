@@ -175,7 +175,7 @@ class SetupWizardState(
          * vault password than this floor through the wizard.
          */
         val DEFAULT_VALIDATE: (password: String, confirmation: String) -> String? = { password, confirmation ->
-            val strings = SharedSetupWizardStrings()
+            val strings = SharedSetupWizardWording.of()
             when (com.fairuniversal.offlineotp.ui.portable.SetupCredentialPolicy.problem(password, confirmation)) {
                 com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.EMPTY -> strings.validationEmpty
                 com.fairuniversal.offlineotp.ui.portable.SetupCredentialProblem.BROKEN_CHARACTER -> strings.validationBrokenCharacter
@@ -201,8 +201,8 @@ class SetupWizardState(
 @Composable
 fun SharedSetupWizardScreen(
     state: SetupWizardState,
-    strings: SharedSetupWizardStrings = SharedSetupWizardStrings(),
-    chrome: SharedSetupStrings = SharedSetupStrings(),
+    strings: SharedSetupWizardStrings = SharedSetupWizardWording.of(),
+    chrome: SharedSetupStrings = SharedSetupWording.of(),
     onCreate: (password: String, confirmation: String) -> Unit,
     onRestore: () -> Unit,
     onFinish: () -> Unit,

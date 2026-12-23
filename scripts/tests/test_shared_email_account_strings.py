@@ -134,9 +134,9 @@ class SharedEmailAccountDialogTest(unittest.TestCase):
         self.assertEqual([], sorted(f for f in field_names() if "strings." + f not in text))
 
     def test_the_value_travels_from_the_activity_to_the_form(self):
-        self.assertIn("strings: SharedEmailAccountStrings = SharedEmailAccountStrings()",
+        self.assertIn("strings: SharedEmailAccountStrings = SharedEmailAccountWording.of()",
                       DIALOG.read_text(encoding="utf-8"))
-        self.assertIn("strings: SharedEmailAccountStrings = SharedEmailAccountStrings()",
+        self.assertIn("strings: SharedEmailAccountStrings = SharedEmailAccountWording.of()",
                       ADAPTER.read_text(encoding="utf-8"))
         self.assertIn("strings = strings", ADAPTER.read_text(encoding="utf-8"))
         host = HOST_VIEW.read_text(encoding="utf-8")

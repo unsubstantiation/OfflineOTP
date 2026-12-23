@@ -34,7 +34,7 @@ fun MultiChoiceSelectionDialog(
     allowEmpty: Boolean = false,
     busy: Boolean = false,
     error: String? = null,
-    strings: SharedProgressStrings = SharedProgressStrings()
+    strings: SharedProgressStrings = SharedProgressWording.of()
 ) {
     var selected by remember(inputKey) {
         mutableStateOf(initialSelected.filter { it in items.indices }.toSet())

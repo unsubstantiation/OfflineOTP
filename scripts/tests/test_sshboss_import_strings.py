@@ -109,7 +109,7 @@ class SshBossImportDialogTest(unittest.TestCase):
         self.assertEqual([], sorted(f for f in field_names() if "strings." + f not in text))
 
     def test_the_prompt_takes_the_value_with_a_default(self):
-        self.assertIn("strings: SshBossImportStrings = SshBossImportStrings()",
+        self.assertIn("strings: SshBossImportStrings = SshBossImportWording.of()",
                       DIALOG.read_text(encoding="utf-8"))
 
     def test_the_host_view_opens_both_steps_with_one_value(self):

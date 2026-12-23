@@ -33,7 +33,7 @@ class VaultPreferenceSurfaces {
 
     /** The appearance pair is validated whole; anything outside the vocabulary is refused. */
     fun appearanceChanges(draft: Map<String, String>): Map<String, String>? {
-        val theme = (draft["theme"] ?: PortableAppearance.SYSTEM).trim().lowercase()
+        val theme = (draft["theme"] ?: PortableAppearance.DEFAULT).trim().lowercase()
         if (theme !in setOf(PortableAppearance.SYSTEM, *PortableAppearance.themes.toTypedArray())) return null
         val blackAuto = draft["blackInAuto"] ?: "false"
         if (blackAuto !in setOf("true", "false")) return null
@@ -132,15 +132,11 @@ class VaultPreferenceSurfaces {
      * The shared appearance switch: the portable `ui_theme` vocabulary (`system`, `light`, `dark`,
      * `black`) and the sibling black-in-auto flag, carried on two info rows the dialog reads. The
      * dialog itself draws the options; the rows exist so the values round-trip through the same
-     * draft every other dialog edits. [current] anything unrecognized keeps the safe default,
-     * follow the OS.
+     * draft every other dialog edits. An unrecognized [current] reads as the shared default.
      */
     fun appearance(current: String, blackAuto: Boolean): PortableSurfaceState {
         val text = strings
-        val theme = when (current.trim().lowercase()) {
-            "light", "dark", "black" -> current.trim().lowercase()
-            else -> "system"
-        }
+        val theme = PortableAppearance.value(current)
         return PortableSurfaceState("appearance", text.appearanceTitle, listOf(
             PortableSection("", listOf(
                 PortableRow("theme", text.appearanceTitle, value = theme, kind = PortableRow.KIND_INFO),

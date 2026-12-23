@@ -44,7 +44,7 @@ fun SharedEntryEditorDialog(
     error: String?,
     onSubmit: (PortableEntryDraft) -> Unit,
     onDismiss: () -> Unit,
-    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of(),
     initial: PortableEntryDraft = PortableEntryDraft(),
     thumbnailNames: List<String> = emptyList(),
     editing: Boolean = false,

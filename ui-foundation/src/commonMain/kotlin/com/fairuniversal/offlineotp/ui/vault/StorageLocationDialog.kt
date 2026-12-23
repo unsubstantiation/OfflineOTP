@@ -11,7 +11,7 @@ fun StorageLocationDialog(
     onDismiss: () -> Unit,
     title: String? = null,
     guidance: List<String>? = null,
-    strings: StorageLocationStrings = StorageLocationStrings()
+    strings: StorageLocationStrings = StorageLocationWording.of()
 ) {
     SharedDialogFrame(
         title = title ?: strings.title,

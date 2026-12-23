@@ -20,7 +20,7 @@ final class VaultComposeViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = IosHostPalette.shared.background
+        view.backgroundColor = HostAppearance.background
         coordinator.refresh()
         let composed = coordinator.presentation.viewController(
             vaultActions: coordinator, surfaceActions: coordinator)

@@ -16,7 +16,7 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
                            onDecodeSelected: ((String, String) -> Unit)? = null,
                            errorText: String? = null,
                            decodeDescription: String? = null,
-                           strings: BackupDialogStrings = BackupDialogStrings()) {
+                           strings: BackupDialogStrings = BackupDialogWording.of()) {
     var password by remember(inputKey) { mutableStateOf("") }
     var format by remember(inputKey) { mutableStateOf("auto") }
     var replace by remember(inputKey, count) { mutableStateOf(false) }
@@ -67,7 +67,7 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
  */
 @Composable
 fun FullBackupFormatSelection(format: String, busy: Boolean,
-                              strings: BackupDialogStrings = BackupDialogStrings(),
+                              strings: BackupDialogStrings = BackupDialogWording.of(),
                               onSelect: (String) -> Unit) {
     Text(strings.sourceFormatTitle)
     listOf("auto" to strings.formatAuto,

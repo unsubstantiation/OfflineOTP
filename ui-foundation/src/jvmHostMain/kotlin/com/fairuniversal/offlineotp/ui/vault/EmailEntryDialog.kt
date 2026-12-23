@@ -13,13 +13,13 @@ fun EmailEntryDialog(
     error: String?,
     onSubmit: (EmailEntryInput) -> Unit,
     onDismiss: () -> Unit,
-    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of(),
     submitNotice: String? = null,
     artwork: VaultArtwork? = null,
     onSwitchToManual: (() -> Unit)? = null,
     onSwitchToPassword: (() -> Unit)? = null,
     onSwitchToUriImport: (() -> Unit)? = null,
-    strings: SharedEmailAccountStrings = SharedEmailAccountStrings()
+    strings: SharedEmailAccountStrings = SharedEmailAccountWording.of()
 ) {
     EntryEditorSurfaceContent(EntryEditorSurface.Email(
         inputKey = inputKey,

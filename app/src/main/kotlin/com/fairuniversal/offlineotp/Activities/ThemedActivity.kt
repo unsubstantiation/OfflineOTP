@@ -55,6 +55,9 @@ abstract class ThemedActivity : AppCompatActivity() {
         // from the shared snapshot state, so select it before any Compose host mounts. The
         // follow-the-OS case publishes System + the black-in-auto flag, not a pre-resolved scheme.
         current.selectComposeAppearance()
+        // Likewise the language: shared dialogs opened without explicit words read it from here.
+        com.fairuniversal.offlineotp.ui.vault.SharedWordingLocale.publish(
+            com.fairuniversal.offlineotp.ui.AndroidLocale.of(this))
 
         // System bars are owned by the theme and the edge-to-edge inset host below.
         // Do not call deprecated Window color setters (ignored on newer Android releases).

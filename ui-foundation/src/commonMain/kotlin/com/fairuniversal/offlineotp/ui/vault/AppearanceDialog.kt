@@ -30,17 +30,12 @@ fun AppearanceDialog(
     blackInAuto: Boolean,
     onSave: (theme: String, blackInAuto: Boolean) -> Unit,
     onDismiss: () -> Unit,
-    strings: AppearanceStrings = AppearanceStrings(),
+    strings: AppearanceStrings = AppearanceWording.of(),
     error: String? = null,
     busy: Boolean = false
 ) {
     val normalized = remember(inputKey) {
-        when (current.trim().lowercase()) {
-            "light" -> "light"
-            "dark" -> "dark"
-            "black" -> "black"
-            else -> "system"
-        }
+        com.fairuniversal.offlineotp.ui.portable.PortableAppearance.value(current)
     }
     var selected by remember(inputKey) { mutableStateOf(normalized) }
     var blackAuto by remember(inputKey) { mutableStateOf(blackInAuto) }

@@ -17,7 +17,7 @@
     <string name="about_thumbnails_disclaimer_no1"><b>١.</b> جميع الصور المصغرة علامات تجارية تعود لمالكيها الشرعيين.</string>
     <string name="about_thumbnails_disclaimer_no2"><b>٢.</b> إستخدام هذه العلامات التجارية لا تشير
 إلى تسويق OfflineOTP لمالكين هذه العلامات التجارية، أو العكس.</string>
-    <string name="about_thumbnails_disclaimer_no3">&lt;b/&gt;٣.&lt;b&gt; الصور المصغرة يجب أن تستعمل فقط 
+    <string name="about_thumbnails_disclaimer_no3"><b>٣.</b> الصور المصغرة يجب أن تستعمل فقط
         لتمثيل الشركة أو المنتج التي تشير إليها.</string>
     <string name="about_thumbnails_disclaimer_no4"><b>٤. الرجاء عدم استخدام الصور المصغرة لأي سبب عدا تمثيل علامات تجارية معينة.</b></string>
     <!-- Support -->

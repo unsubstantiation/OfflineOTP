@@ -775,8 +775,8 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 key == getString(R.string.settings_key_hide_in_app_switcher) ||
                 key == getString(R.string.settings_key_label_highlight_token) ||
                 key == getString(R.string.settings_key_card_layout) ||
-                key == getString(R.string.settings_key_theme_mode) ||
-                key == getString(R.string.settings_key_theme_black_auto) ||
+                key == com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME ||
+                key == com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO ||
                 key == getString(R.string.settings_key_hide_global_timeout) ||
                 key == getString(R.string.settings_key_hide_issuer) ||
                 key == getString(R.string.settings_key_show_prev_token)) {

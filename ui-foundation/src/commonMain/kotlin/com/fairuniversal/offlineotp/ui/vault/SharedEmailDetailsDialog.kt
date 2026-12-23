@@ -17,7 +17,7 @@ fun SharedEmailDetailsDialog(
     onDismiss: () -> Unit,
     onEditPasswords: (() -> Unit)? = null,
     onEditSettings: (() -> Unit)? = null,
-    strings: SharedEmailDetailsStrings = SharedEmailDetailsStrings()
+    strings: SharedEmailDetailsStrings = SharedEmailDetailsWording.of()
 ) {
     SharedDialogFrame(
         title = strings.title,

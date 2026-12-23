@@ -34,7 +34,7 @@ fun SharedEmailEditDialog(
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     busy: Boolean = false,
-    strings: EmailDialogStrings = EmailDialogStrings()
+    strings: EmailDialogStrings = EmailDialogWording.of()
 ) {
     var input by remember(inputKey) { mutableStateOf(initial) }
     var pickingThumbnail by remember(inputKey) { mutableStateOf(false) }

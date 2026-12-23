@@ -19,7 +19,7 @@ sealed class EntryActionSurface(private val onDismiss: () -> Unit) {
         private val onSubmit: (String) -> Unit, onDismiss: () -> Unit,
         val initialValue: String = "", val error: String? = null,
         val inputKey: Any = entryId, val busy: Boolean = false,
-        val strings: SharedProgressStrings = SharedProgressStrings()
+        val strings: SharedProgressStrings = SharedProgressWording.of()
     ) : EntryActionSurface(onDismiss) {
         val maxLength = maxLength.coerceIn(1, PortableInputBounds.MAX_SHORT_TEXT_CHARS)
         fun submit(value: String) {
@@ -33,7 +33,7 @@ sealed class EntryActionSurface(private val onDismiss: () -> Unit) {
         val confirmLabel: String, val dismissLabel: String,
         private val isValid: (String) -> Boolean, private val onSubmit: (String) -> Unit,
         onDismiss: () -> Unit, val busy: Boolean = false, val error: String? = null,
-        val strings: SharedProgressStrings = SharedProgressStrings()
+        val strings: SharedProgressStrings = SharedProgressWording.of()
     ) : EntryActionSurface(onDismiss) {
         fun valid(value: String): Boolean = value.length <= 20 && isValid(value)
         fun submit(value: String) { if (active && !busy && valid(value)) onSubmit(value) }
@@ -45,7 +45,7 @@ sealed class EntryActionSurface(private val onDismiss: () -> Unit) {
         onDismiss: () -> Unit, val dismissLabel: String? = null, val artwork: VaultArtwork? = null,
         val busy: Boolean = false, val message: String = "",
         val iconContent: (@Composable (String) -> Unit)? = null,
-        val strings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
+        val strings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of()
     ) : EntryActionSurface(onDismiss) {
         val catalogNames = catalogNames.distinct()
         fun select(name: String) {

@@ -20,6 +20,13 @@ object PortableAppearance {
     const val DARK = "dark"
     const val BLACK = "black"
 
+    /**
+     * What a vault that has never chosen shows, on every build. It is a fixed theme rather than
+     * [SYSTEM] so two builds of the same app look the same before anyone opens the settings page;
+     * following the OS is a choice, and it is stored when it is made.
+     */
+    const val DEFAULT = DARK
+
     /** The phone's mode values: [AUTO] follows the OS, [MANUAL] uses the concrete theme. */
     const val AUTO = "auto"
     const val MANUAL = "manual"
@@ -32,14 +39,14 @@ object PortableAppearance {
 
     /**
      * The stored value, normalized the way the renderer reads it: case- and space-insensitive, with the
-     * phone's `auto` as an alias for [SYSTEM]. Anything unknown follows the OS, which is the safe default
-     * `forestAppearanceFrom` already applied.
+     * phone's `auto` as an alias for [SYSTEM]. Anything absent or unknown is [DEFAULT].
      */
     fun value(stored: String?): String = when (stored?.trim()?.lowercase()) {
         LIGHT -> LIGHT
         DARK -> DARK
         BLACK -> BLACK
-        else -> SYSTEM
+        SYSTEM, AUTO -> SYSTEM
+        else -> DEFAULT
     }
 
     /** The settings page's mode for a stored value: only [SYSTEM] follows the OS. */

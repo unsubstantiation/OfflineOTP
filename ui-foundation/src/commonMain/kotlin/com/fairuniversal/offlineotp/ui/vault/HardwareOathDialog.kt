@@ -24,7 +24,7 @@ fun HardwareOathDialog(
     onCopyCode: ((Int) -> Unit)? = null,
     onDelete: ((CharArray, Int) -> Unit)? = null,
     onRename: ((CharArray, Int, String, String) -> Unit)? = null,
-    strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
+    strings: HardwareOathDialogStrings = HardwareOathDialogWording.of(),
     transportControls: HardwareOathTransportControls? = null
 ) {
     var renaming by remember(inputKey, labels) { mutableStateOf<Int?>(null) }
@@ -119,7 +119,7 @@ fun HardwareOathDialog(
 /** Same explicit, account-bound destructive confirmation on Android and desktop. */
 @Composable
 fun HardwareOathDeleteDialog(inputKey: Any, label: String, busy: Boolean = false,
-                             strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
+                             strings: HardwareOathDialogStrings = HardwareOathDialogWording.of(),
                              onConfirm: (CharArray) -> Unit, onDismiss: () -> Unit, errorText: String? = null) {
     var accepting by remember(inputKey) { mutableStateOf(true) }
     var confirmation by remember(inputKey) { mutableStateOf("") }
@@ -154,7 +154,7 @@ fun HardwareOathDeleteDialog(inputKey: Any, label: String, busy: Boolean = false
 
 @Composable
 fun HardwareOathRenameDialog(inputKey: Any, label: String, busy: Boolean = false,
-                             strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
+                             strings: HardwareOathDialogStrings = HardwareOathDialogWording.of(),
                              onConfirm: (CharArray, String, String) -> Unit, onDismiss: () -> Unit, errorText: String? = null) {
     var accepting by remember(inputKey) { mutableStateOf(true) }
     var issuer by remember(inputKey) { mutableStateOf("") }

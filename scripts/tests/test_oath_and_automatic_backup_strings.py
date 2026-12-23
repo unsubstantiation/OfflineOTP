@@ -148,7 +148,7 @@ class OathDialogsHaveNoLiteralTest(unittest.TestCase):
 
     def test_the_three_dialogs_take_the_value_with_a_default(self):
         text = OATH_DIALOG.read_text(encoding="utf-8")
-        self.assertEqual(3, text.count("strings: HardwareOathDialogStrings = HardwareOathDialogStrings()"),
+        self.assertEqual(3, text.count("strings: HardwareOathDialogStrings = HardwareOathDialogWording.of()"),
                          "the list, the delete and the rename dialogs must all take the wording")
 
     def test_the_host_views_and_the_activity_resolve_the_value(self):

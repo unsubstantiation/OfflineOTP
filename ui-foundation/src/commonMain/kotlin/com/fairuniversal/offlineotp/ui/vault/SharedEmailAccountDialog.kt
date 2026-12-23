@@ -37,7 +37,7 @@ fun SharedEmailAccountDialog(
     onSwitchToPassword: (() -> Unit)? = null,
     onSwitchToUriImport: (() -> Unit)? = null,
     busy: Boolean = false,
-    strings: SharedEmailAccountStrings = SharedEmailAccountStrings()
+    strings: SharedEmailAccountStrings = SharedEmailAccountWording.of()
 ) {
     var input by remember(inputKey) { mutableStateOf(initial) }
     var pickingThumbnail by remember(inputKey) { mutableStateOf(false) }

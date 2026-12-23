@@ -75,7 +75,7 @@ sealed interface HardwareSurface {
         val dismissLabel: String? = null,
         val cancelBusyLabel: String? = null,
         val busyNotice: String? = null,
-        val strings: HardwareUnlockStrings = HardwareUnlockStrings()
+        val strings: HardwareUnlockStrings = com.fairuniversal.offlineotp.ui.unlock.HardwareUnlockWording.of()
     ) : HardwareSurface
 
     class Copy(
@@ -94,7 +94,7 @@ sealed interface HardwareSurface {
         val confirmLabel: String? = null,
         val dismissLabel: String? = null,
         val onSubmitWithTouch: ((CharArray, Boolean) -> Unit)? = null,
-        val strings: HardwareCopyStrings = HardwareCopyStrings(),
+        val strings: HardwareCopyStrings = HardwareCopyWording.of(),
         val busy: Boolean = false,
         val selectionNotice: String? = null,
         val consentLabel: String? = null,
@@ -144,7 +144,7 @@ sealed interface HardwareSurface {
         val onCopyCode: ((Int) -> Unit)? = null,
         val onDelete: ((CharArray, Int) -> Unit)? = null,
         val onRename: ((CharArray, Int, String, String) -> Unit)? = null,
-        val strings: HardwareOathDialogStrings = HardwareOathDialogStrings(),
+        val strings: HardwareOathDialogStrings = HardwareOathDialogWording.of(),
         val transportControls: HardwareOathTransportControls? = null
     ) : HardwareSurface {
         private var accepting = true
@@ -217,7 +217,7 @@ sealed interface HardwareSurface {
         val onSelect: (Int) -> Unit,
         val onSubmit: (CharArray) -> Unit,
         val onDismiss: () -> Unit,
-        val strings: HardwareCopyStrings = HardwareCopyStrings(),
+        val strings: HardwareCopyStrings = HardwareCopyWording.of(),
         val progress: HardwareOperationStrings = HardwareOperationStrings()
     ) : HardwareSurface {
         val message: String? get() = com.fairuniversal.offlineotp.ui.portable.HardwareSeedCopyPresentation.message(

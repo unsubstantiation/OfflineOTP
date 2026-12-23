@@ -13,7 +13,7 @@ fun ManualEntryDialog(
     error: String?,
     onSubmit: (ManualEntryInput) -> Unit,
     onDismiss: () -> Unit,
-    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of(),
     initial: ManualEntryInput = ManualEntryInput(),
     editing: Boolean = false,
     initialCreationMode: EntryCreationMode = EntryCreationMode.MANUAL,
@@ -104,7 +104,7 @@ fun manualEditPresentation(
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     onShareKeystrokes: (() -> Unit)? = null,
-    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of()
 ): EntryEditorSurface.Manual = EntryEditorSurface.Manual(
     inputKey = inputKey, initial = initial.toPortable(), editing = true, error = error,
     onSubmit = { onSubmit(it.toModel()) }, onDismiss = onDismiss,

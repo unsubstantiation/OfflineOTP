@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 
 @Composable
 fun ArchiveExportDialog(labels: List<String>, onSelect: (Int) -> Unit, onDismiss: () -> Unit,
-                        strings: ArchiveExportStrings = ArchiveExportStrings()) {
+                        strings: ArchiveExportStrings = ArchiveExportWording.of()) {
     SharedDialogFrame(
         title = strings.title,
         onDismiss = onDismiss,

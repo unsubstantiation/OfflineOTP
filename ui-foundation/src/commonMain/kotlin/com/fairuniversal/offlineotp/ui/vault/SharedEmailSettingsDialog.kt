@@ -30,7 +30,7 @@ fun SharedEmailSettingsDialog(
     failed: Boolean,
     errorText: String? = null,
     busy: Boolean = false,
-    strings: EmailDialogStrings = EmailDialogStrings(),
+    strings: EmailDialogStrings = EmailDialogWording.of(),
     onSubmit: (PortableEmailSettingsDraft) -> Unit,
     onDismiss: () -> Unit
 ) {

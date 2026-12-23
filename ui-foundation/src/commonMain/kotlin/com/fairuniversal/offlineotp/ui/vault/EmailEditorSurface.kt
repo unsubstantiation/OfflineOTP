@@ -17,7 +17,7 @@ sealed interface EmailEditorSurface {
         private val onEditPasswords: (() -> Unit)? = null,
         private val onEditSettings: (() -> Unit)? = null,
         val busy: Boolean = false,
-        val strings: SharedEmailDetailsStrings = SharedEmailDetailsStrings()
+        val strings: SharedEmailDetailsStrings = SharedEmailDetailsWording.of()
     ) : EmailEditorSurface {
         val rows: List<PortableDetailRow>? = rows?.toList()
         private var active = true
@@ -43,8 +43,8 @@ sealed interface EmailEditorSurface {
         val onViewDetails: (() -> Unit)? = null,
         val onDelete: (() -> Unit)? = null,
         val busy: Boolean = false,
-        val strings: EmailDialogStrings = EmailDialogStrings(),
-        val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
+        val strings: EmailDialogStrings = EmailDialogWording.of(),
+        val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of()
     ) : EmailEditorSurface {
         val artworkAvailable: Boolean get() = thumbnailNames.isNotEmpty()
     }
@@ -55,7 +55,7 @@ sealed interface EmailEditorSurface {
         val failed: Boolean,
         val errorText: String? = null,
         val busy: Boolean = false,
-        val strings: EmailDialogStrings = EmailDialogStrings(),
+        val strings: EmailDialogStrings = EmailDialogWording.of(),
         val onSubmit: (PortableEmailSettingsDraft) -> Unit,
         val onDismiss: () -> Unit
     ) : EmailEditorSurface {
@@ -68,7 +68,7 @@ sealed interface EmailEditorSurface {
         val failed: Boolean,
         val errorText: String? = null,
         val busy: Boolean = false,
-        val strings: EmailDialogStrings = EmailDialogStrings(),
+        val strings: EmailDialogStrings = EmailDialogWording.of(),
         val onSubmit: (PortableEmailPasswordDraft) -> Unit,
         val onDismiss: () -> Unit
     ) : EmailEditorSurface {

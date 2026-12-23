@@ -21,8 +21,12 @@ final class AppRootViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = IosHostPalette.shared.background
+        // Before any shared screen mounts: dialogs opened without explicit words read this language.
+        SharedWordingLocale.shared.publish(tag: Locale.preferredLanguages.first)
+        applyAppearance()
         install(unlocked: store.isUnlocked)
+        NotificationCenter.default.addObserver(self, selector: #selector(applyAppearance),
+                                               name: HostAppearance.didChange, object: nil)
         subscription = store.$isUnlocked.receive(on: DispatchQueue.main)
             .sink { [weak self] unlocked in self?.install(unlocked: unlocked) }
         NotificationCenter.default.addObserver(self, selector: #selector(sceneActive),
@@ -40,7 +44,29 @@ final class AppRootViewController: UIViewController {
         if store.isUnlocked { store.noteUserActivity() }
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        HostAppearance.statusBarStyle(for: traitCollection)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        applyAppearance()
+    }
+
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        setNeedsStatusBarAppearanceUpdate()
+    }
+
+    /// The background is assigned again because dark and black share one interface style, so a
+    /// change between them never re-resolves a dynamic colour.
+    @objc private func applyAppearance() {
+        overrideUserInterfaceStyle = HostAppearance.interfaceStyle
+        view.window?.overrideUserInterfaceStyle = HostAppearance.interfaceStyle
+        view.backgroundColor = HostAppearance.background
+        current?.view.backgroundColor = HostAppearance.background
+        setNeedsStatusBarAppearanceUpdate()
+    }
 
     private func install(unlocked: Bool) {
         if unlocked && current is VaultComposeViewController { return }
@@ -227,10 +253,10 @@ final class AppRootViewController: UIViewController {
     private func setCovered(_ covered: Bool) {
         if covered, privacyCover == nil {
             let cover = UIView(frame: view.bounds)
-            cover.backgroundColor = IosHostPalette.shared.background
+            cover.backgroundColor = HostAppearance.background
             cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             let lock = UIImageView(image: UIImage(systemName: "lock.fill"))
-            lock.tintColor = IosHostPalette.shared.textHint
+            lock.tintColor = HostAppearance.textHint
             lock.translatesAutoresizingMaskIntoConstraints = false
             cover.addSubview(lock)
             NSLayoutConstraint.activate([

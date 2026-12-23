@@ -186,24 +186,24 @@ class NoLiteralSurvivesTest(unittest.TestCase):
 
     def test_the_defaults_are_still_the_english_text(self):
         # A host without resources (desktop, previews, tests) must render exactly what it did before.
-        self.assertIn("strings: EmailDialogStrings = EmailDialogStrings()",
+        self.assertIn("strings: EmailDialogStrings = EmailDialogWording.of()",
                       PASSWORD_DIALOG.read_text(encoding="utf-8"))
-        self.assertIn("strings: EmailDialogStrings = EmailDialogStrings()",
+        self.assertIn("strings: EmailDialogStrings = EmailDialogWording.of()",
                       EDIT_DIALOG.read_text(encoding="utf-8"))
 
 
 class TheHostsResolveTheStringsTest(unittest.TestCase):
     def test_the_wrappers_forward_a_resolved_value(self):
         edit = (UI_WRAPPERS / "EmailEditDialog.kt").read_text(encoding="utf-8")
-        self.assertIn("strings: EmailDialogStrings = EmailDialogStrings()", edit)
+        self.assertIn("strings: EmailDialogStrings = EmailDialogWording.of()", edit)
         self.assertIn("strings = strings", edit)
         password = (UI_WRAPPERS / "EmailPasswordDialog.kt").read_text(encoding="utf-8")
-        self.assertIn("strings: EmailDialogStrings = EmailDialogStrings()", password)
+        self.assertIn("strings: EmailDialogStrings = EmailDialogWording.of()", password)
         self.assertIn("strings = strings", password)
 
     def test_the_vault_view_passes_its_email_strings_down(self):
         view = VAULT_VIEW.read_text(encoding="utf-8")
-        self.assertIn("private val emailStrings: EmailDialogStrings = EmailDialogStrings()", view)
+        self.assertIn("private val emailStrings: EmailDialogStrings = EmailDialogWording.of()", view)
         self.assertIn("strings = emailStrings", view)
 
     def test_the_password_host_view_forwards_them(self):
@@ -213,12 +213,12 @@ class TheHostsResolveTheStringsTest(unittest.TestCase):
         for view in ("EmailSettingsComposeView", "EmailPasswordComposeView"):
             block = hosts[hosts.index("class %s(" % view):]
             block = block[:block.index("\n}\n")]
-            self.assertIn("private val strings: EmailDialogStrings = EmailDialogStrings()", block, view)
+            self.assertIn("private val strings: EmailDialogStrings = EmailDialogWording.of()", block, view)
             self.assertIn("strings = strings,", block, view)
 
     def test_the_settings_wrapper_forwards_it_too(self):
         wrapper = (UI_WRAPPERS / "EmailSettingsDialog.kt").read_text(encoding="utf-8")
-        self.assertIn("strings: EmailDialogStrings = EmailDialogStrings()", wrapper)
+        self.assertIn("strings: EmailDialogStrings = EmailDialogWording.of()", wrapper)
         self.assertIn("strings = strings", wrapper)
 
     def test_the_app_builds_them_from_resources(self):
@@ -246,9 +246,9 @@ class TheIphoneStillShowsDefaultsTest(unittest.TestCase):
     def test_ios_calls_the_three_dialogs_without_a_resolved_value(self):
         ios = (FOUNDATION / "SharedPortableSurface.kt").read_text()
         owner = (FOUNDATION / "EmailEditorSurface.kt").read_text()
-        self.assertEqual(3, owner.count("val strings: EmailDialogStrings = EmailDialogStrings()"))
+        self.assertEqual(3, owner.count("val strings: EmailDialogStrings = EmailDialogWording.of()"))
         self.assertEqual(4, owner.count("strings = surface.strings"))
-        self.assertIn("val strings: SharedEmailDetailsStrings = SharedEmailDetailsStrings()", owner)
+        self.assertIn("val strings: SharedEmailDetailsStrings = SharedEmailDetailsWording.of()", owner)
         for key, next_key, kind in (("emailEdit", "emailPasswordEdit", "Account"),
                                     ("emailPasswordEdit", "emailSettingsEdit", "Credentials"),
                                     ("emailSettingsEdit", "emailEditor", "Connections")):

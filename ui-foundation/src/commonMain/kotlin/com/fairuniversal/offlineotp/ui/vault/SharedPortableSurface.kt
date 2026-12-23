@@ -85,7 +85,7 @@ fun PortableSurfaceLayersContent(page: PortablePageRequest?, dialog: PortableDia
  * row comparison and the dialog's own button wording reading from the same source instead of one Kotlin
  * literal in the renderer each.
  */
-private val emailDetailsStrings = SharedEmailDetailsStrings()
+private val emailDetailsStrings get() = SharedEmailDetailsWording.of()
 
 /**
  * The entry form's wording, for the one part of it this host renders itself: the QR overlay the edit form
@@ -94,8 +94,8 @@ private val emailDetailsStrings = SharedEmailDetailsStrings()
  */
 private val manualEntryStrings = SharedManualEntryStrings()
 
-private val autoLockStrings = AutoLockStrings()
-private val storageLocationStrings = StorageLocationStrings()
+private val autoLockStrings get() = AutoLockWording.of()
+private val storageLocationStrings get() = StorageLocationWording.of()
 
 /** Common selection and argument assembly for portable surfaces. Native adapters must validate
  * each callback against the originating surface lifetime/session before passing it here.

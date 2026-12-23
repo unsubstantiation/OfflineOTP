@@ -79,7 +79,7 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
 
     def test_framework_appcompat_and_legacy_hooks_are_window_only(self):
         self.assertEqual("Theme.AppCompat.NoActionBar", self.default["Theme.OfflineOTP.DarkForest"][0])
-        for name in ("AppTheme.NoActionBar", "AppTheme.Dark.NoActionBar", "AppTheme.Black.NoActionBar", "Theme.Intro.Solid"):
+        for name in ("AppTheme.NoActionBar", "AppTheme.Dark.NoActionBar", "Theme.Intro.Solid"):
             self.assertEqual("@color/forest_background", inherited_item(self.default, name, "android:windowBackground"))
             self.assertEqual("false", inherited_item(self.default, name, "android:windowLightNavigationBar"))
         self.assertEqual("false", inherited_item(self.default, "Theme.Intro.Solid", "android:windowIsTranslucent"))
@@ -88,8 +88,22 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         for retired in ("forest_dialog_background.xml", "forest_popup_background.xml"):
             self.assertFalse((RES / "drawable" / retired).exists())
 
+    def test_the_light_and_black_windows_match_the_page_they_surround(self):
+        """The window shows behind the system bars; a dark strip above a light page is two themes."""
+        light = "AppTheme.Light.NoActionBar"
+        self.assertEqual("@color/forest_light_background", inherited_item(self.default, light, "android:windowBackground"))
+        for flag in ("android:windowLightStatusBar", "android:windowLightNavigationBar"):
+            self.assertEqual("true", inherited_item(self.default, light, flag))
+            self.assertEqual("false", inherited_item(self.default, "AppTheme.Black.NoActionBar", flag))
+        self.assertEqual("@color/forest_black_background",
+                         inherited_item(self.default, "AppTheme.Black.NoActionBar", "android:windowBackground"))
+        for background in ("forest_light_background", "forest_light_surface_elevated", "forest_light_appbar"):
+            for foreground in ("forest_light_text_primary", "forest_light_text_secondary", "forest_light_text_hint",
+                               "forest_light_accent"):
+                self.assertGreaterEqual(contrast(foreground, background), 4.5, (foreground, background))
+
     def test_dialog_popup_and_intro_controls_are_not_native_widget_styles(self):
-        self.assertEqual(12, len(self.default))
+        self.assertEqual(15, len(self.default))
         for name, (parent, items) in self.default.items():
             self.assertFalse(name.startswith(("Widget.", "TextAppearance.", "ShapeAppearance.", "ThemeOverlay.")), name)
             for key in items:
@@ -140,8 +154,9 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
             self.assertIsNone(root.find(".//com.google.android.material.appbar.AppBarLayout"), layout.name)
             self.assertIsNone(root.find(".//androidx.appcompat.widget.Toolbar"), layout.name)
         palette = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
-                          "ForestPalette.kt").read_text()
-        self.assertIn("val appBar = Color(0xFF1B4D2E)", palette)
+                          "ForestColors.kt").read_text()
+        dark = palette.split("val ForestDarkColors", 1)[1].split("val ForestLightColors", 1)[0]
+        self.assertIn("appBar = Color(0xFF1B4D2E)", dark)
 
     def test_the_setup_pages_are_legible_on_the_dark_background(self):
         """The wizard paints no surface, so it reads the theme's own colours and type scale.

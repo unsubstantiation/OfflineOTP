@@ -19,8 +19,8 @@ fun PreferencesExportDialog(
     errorText: String? = null,
     detail: String = "",
     busy: Boolean = false,
-    strings: PreferencesExportStrings = PreferencesExportStrings(),
-    progress: SharedProgressStrings = SharedProgressStrings()
+    strings: PreferencesExportStrings = PreferencesExportWording.of(),
+    progress: SharedProgressStrings = SharedProgressWording.of()
 ) {
     var includeBackupPassword by remember(inputKey) { mutableStateOf(false) }
     SharedDialogFrame(

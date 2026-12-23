@@ -43,7 +43,7 @@ fun HardwareCopyDialog(
     confirmLabel: String? = null,
     dismissLabel: String? = null,
     onSubmitWithTouch: ((CharArray, Boolean) -> Unit)? = null,
-    strings: HardwareCopyStrings = HardwareCopyStrings(),
+    strings: HardwareCopyStrings = HardwareCopyWording.of(),
     busy: Boolean = false,
     selectionNotice: String? = null,
     consentLabel: String? = null,

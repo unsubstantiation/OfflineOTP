@@ -21,8 +21,9 @@ ROOT = Path(__file__).resolve().parents[2]
 ADAPTERS = ROOT / "ui-foundation/src/jvmHostMain"
 ANDROID_HOSTS = [ROOT / "app/src/main", ROOT / "ui-foundation/src/androidMain"]
 
-# An adapter parameter that can fall back to English: `strings: XStrings = XStrings()`.
-STRING_PARAM = re.compile(r"(\w+): (\w*Strings) = \2\(\)")
+# An adapter parameter a caller can leave to its default: `strings: XStrings = XWording.of()`, or
+# `XStrings()` for a value no Android face maps.
+STRING_PARAM = re.compile(r"(\w+): ((\w*)Strings) = (?:\2\(\)|\3Wording\.of\(\))")
 
 
 def adapters() -> dict[str, str]:

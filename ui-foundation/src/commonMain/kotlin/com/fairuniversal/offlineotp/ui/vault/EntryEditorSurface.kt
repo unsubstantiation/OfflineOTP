@@ -39,7 +39,7 @@ sealed interface EntryEditorSurface {
         val onDelete: (() -> Unit)? = null,
         override val busy: Boolean = false,
         val strings: SharedManualEntryStrings = SharedManualEntryStrings(),
-        override val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
+        override val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of()
     ) : EntryEditorSurface
 
     class Password(
@@ -63,7 +63,7 @@ sealed interface EntryEditorSurface {
         val onDelete: (() -> Unit)? = null,
         override val busy: Boolean = false,
         val strings: SharedPasswordEntryStrings = SharedPasswordEntryStrings(),
-        override val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
+        override val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of()
     ) : EntryEditorSurface
 
     class Email(
@@ -83,8 +83,8 @@ sealed interface EntryEditorSurface {
         val onSwitchToPassword: (() -> Unit)? = null,
         val onSwitchToUriImport: (() -> Unit)? = null,
         override val busy: Boolean = false,
-        val strings: SharedEmailAccountStrings = SharedEmailAccountStrings(),
-        override val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings()
+        val strings: SharedEmailAccountStrings = SharedEmailAccountWording.of(),
+        override val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of()
     ) : EntryEditorSurface
 }
 

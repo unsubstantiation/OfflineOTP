@@ -220,6 +220,10 @@ fun main() {
         // painted from the stored setting. The desktop stores `ui_theme` (`system`, `light`, `dark`,
         // `black`); the value resolves through the shared `forestAppearanceFrom` — the same mapping
         // the iPhone applies — so `system` follows the OS via `isSystemInDarkTheme` like every build.
+        // Compose has no light/dark signal on Linux and answers "not dark" there; say so, or
+        // following the OS would mean a light app on every Debian desktop.
+        com.fairuniversal.offlineotp.ui.theme.ForestThemeState.applyOsSupport(
+            !System.getProperty("os.name").orEmpty().startsWith("Linux", ignoreCase = true))
         com.fairuniversal.offlineotp.ui.theme.ForestThemeState.applyStored(controller.savedTheme(), controller.savedThemeBlackAuto())
         // The stored per-app language, resolved before the first frame like the theme above.
         DesktopStrings.applyLanguageChoice(controller.savedLanguage())
@@ -1445,7 +1449,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             onBack = back,
             notice = aboutNotice,
             onDismissNotice = { aboutNotice = "" },
-            strings = com.fairuniversal.offlineotp.ui.vault.AboutStrings(),
+            strings = com.fairuniversal.offlineotp.ui.vault.AboutWording.of(DesktopStrings.locale),
             navigation = com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings(
                 back = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.navigationBack(DesktopStrings.locale))
         ) },

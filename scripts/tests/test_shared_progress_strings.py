@@ -109,7 +109,7 @@ class SharedProgressDialogsTest(unittest.TestCase):
     def test_each_dialog_takes_the_value_with_a_default(self):
         for name in sorted(DIALOGS):
             body = (VAULT / name).read_text(encoding="utf-8")
-            self.assertRegex(body, r"(strings|progress): SharedProgressStrings = SharedProgressStrings\(\)", name)
+            self.assertRegex(body, r"(strings|progress): SharedProgressStrings = SharedProgressWording\.of\(\)", name)
 
     def test_each_android_view_takes_the_value(self):
         """`:ui` cannot resolve Android resources itself, so the value arrives as a constructor parameter."""

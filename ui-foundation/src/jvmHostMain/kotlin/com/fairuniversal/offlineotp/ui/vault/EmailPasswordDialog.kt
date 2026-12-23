@@ -12,7 +12,7 @@ fun EmailPasswordDialog(
     onSubmit: (EmailPasswordInput) -> Unit,
     onDismiss: () -> Unit,
     errorText: String? = null,
-    strings: EmailDialogStrings = EmailDialogStrings()
+    strings: EmailDialogStrings = EmailDialogWording.of()
 ) {
     EmailEditorSurfaceContent(emailPasswordPresentation(
         inputKey = inputKey,
@@ -33,7 +33,7 @@ fun emailPasswordPresentation(
     onSubmit: (EmailPasswordInput) -> Unit,
     onDismiss: () -> Unit,
     errorText: String? = null,
-    strings: EmailDialogStrings = EmailDialogStrings()
+    strings: EmailDialogStrings = EmailDialogWording.of()
 ): EmailEditorSurface.Credentials {
     val input = initial.withoutSecrets()
     return EmailEditorSurface.Credentials(

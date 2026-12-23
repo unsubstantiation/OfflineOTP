@@ -34,6 +34,14 @@ OUT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/
 _generator = GENERATOR.read_text(encoding="utf-8")
 EXTRA_KEYS = set(re.findall(r'"([a-z0-9_]+)",?', re.search(r"EXTRA_KEYS = \((.*?)\n\)", _generator, re.S).group(1)))
 
+
+
+def wording_keys() -> set:
+    """The resources the generated wording resolvers read, and the array items they index."""
+    wording = load_generator().wording_generator()
+    return set(wording.keys()) | {f"{name}_{index}" for name in wording.arrays() for index in range(3)}
+
+
 BLOCK = re.compile(r'^        "([a-z][a-zA-Z0-9-]*)" to mapOf\(\n(.*?)^        \),$', re.M | re.S)
 ENTRY = re.compile(r'^            "([a-z0-9_]+)" to "(.*)",$', re.M)
 LANGUAGES = re.compile(r"    val LANGUAGES: Set<String> = setOf\(([^)]*)\)")
@@ -91,12 +99,13 @@ class ComposeLocalesGenerationTest(unittest.TestCase):
 
     def test_every_locale_block_parses_and_carries_known_keys(self):
         self.assertTrue(self.blocks, "no locale blocks found in %s" % OUT)
+        known = EXTRA_KEYS | wording_keys()
         for tag, body in self.blocks:
             entries = ENTRY.findall(body)
             self.assertTrue(entries, "%s has an empty key map" % tag)
             for key, value in entries:
                 self.assertTrue(
-                    key.startswith("compose_") or key in EXTRA_KEYS,
+                    key.startswith("compose_") or key in known,
                     "%s carries the unknown key %s" % (tag, key),
                 )
                 self.assertNotEqual("", value.strip(), "%s's %s is empty" % (tag, key))

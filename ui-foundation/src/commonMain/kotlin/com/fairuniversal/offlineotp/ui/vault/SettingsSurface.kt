@@ -23,7 +23,7 @@ sealed interface SettingsSurface {
         val failed: Boolean = false,
         val busy: Boolean = false,
         val error: String? = null,
-        val strings: SharedCardLayoutStrings = SharedCardLayoutStrings()
+        val strings: SharedCardLayoutStrings = SharedCardLayoutWording.of()
     ) : SettingsSurface {
         private var active = true
         fun save(selection: PortableCardDisplaySelection) {
@@ -62,7 +62,7 @@ sealed interface SettingsSurface {
         val blackInAuto: Boolean,
         val onSave: (String, Boolean) -> Unit,
         val onDismiss: () -> Unit,
-        val strings: AppearanceStrings = AppearanceStrings(),
+        val strings: AppearanceStrings = AppearanceWording.of(),
         val error: String? = null,
         val busy: Boolean = false
     ) : SettingsSurface
@@ -75,7 +75,7 @@ sealed interface SettingsSurface {
         val onSave: (Int, Boolean) -> Unit,
         val onDismiss: () -> Unit,
         val relockOnBackgroundLabel: String? = null,
-        val strings: AutoLockStrings = AutoLockStrings(),
+        val strings: AutoLockStrings = AutoLockWording.of(),
         val busy: Boolean = false,
         val error: String? = null
     ) : SettingsSurface
@@ -86,7 +86,7 @@ sealed interface SettingsSurface {
         val onDismiss: () -> Unit,
         val title: String? = null,
         val guidance: List<String>? = null,
-        val strings: StorageLocationStrings = StorageLocationStrings()
+        val strings: StorageLocationStrings = StorageLocationWording.of()
     ) : SettingsSurface
 
     class AboutPage(
@@ -107,7 +107,7 @@ sealed interface SettingsSurface {
         val onDismiss: () -> Unit,
         val onOpenLink: (String) -> Boolean,
         val libraries: List<PortableLibraryNotice>,
-        val strings: AboutStrings = AboutStrings()
+        val strings: AboutStrings = AboutWording.of()
     ) : SettingsSurface
 }
 

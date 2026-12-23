@@ -1,5 +1,5 @@
 import com.fairuniversal.offlineotp.SandboxHarness
-import com.fairuniversal.offlineotp.ui.theme.ForestPalette
+import com.fairuniversal.offlineotp.ui.theme.ForestDarkColors
 import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestTypeScale
 import com.fairuniversal.offlineotp.ui.theme.ForestType
@@ -4296,14 +4296,17 @@ fun main() {
         val fixture = SettingsFixture()
         val settings = fixture.settings
 
-        expect(settings.getTheme() == R.style.AppTheme_NoActionBar, { "the default appearance must follow the OS (light in this harness)" })
+        expect(settings.getTheme() == R.style.AppTheme_Dark_NoActionBar, { "the default appearance must be the shared Dark Forest default" })
+        expect(!fixture.store.contains(PreferencesExport.UI_THEME), { "reading the default must not store it as a choice" })
+        fixture.store.edit().putString(PreferencesExport.UI_THEME, "light").commit()
+        expect(settings.getTheme() == R.style.AppTheme_Light_NoActionBar, { "the light theme" })
         fixture.store.edit().putString(PreferencesExport.UI_THEME, "dark").commit()
         expect(settings.getTheme() == R.style.AppTheme_Dark_NoActionBar, { "the dark theme" })
         fixture.store.edit().putString(PreferencesExport.UI_THEME, "black").commit()
         expect(settings.getTheme() == R.style.AppTheme_Black_NoActionBar, { "the black theme" })
         fixture.store.edit().putString(PreferencesExport.UI_THEME, "purple").commit()
-        expect(settings.getTheme() == R.style.AppTheme_NoActionBar,
-                { "an unknown stored value must fall back to following the OS" })
+        expect(settings.getTheme() == R.style.AppTheme_Dark_NoActionBar,
+                { "an unknown stored value must fall back to the shared default" })
 
         // Follow-the-OS (`system`) needs API 29+ and reads the night mode from the configuration.
         val previousSdk = Build.VERSION.SDK_INT
@@ -4311,7 +4314,7 @@ fun main() {
             fixture.store.edit().putString(PreferencesExport.UI_THEME, "system").commit()
             fixture.store.edit().putBoolean(PreferencesExport.UI_THEME_BLACK_AUTO, false).commit()
             Build.VERSION.SDK_INT = Build.VERSION_CODES.Q - 1
-            expect(settings.getTheme() == R.style.AppTheme_NoActionBar,
+            expect(settings.getTheme() == R.style.AppTheme_Light_NoActionBar,
                     { "below API 29 the stored system theme follows the light default" })
 
             Build.VERSION.SDK_INT = Build.VERSION_CODES.Q
@@ -4322,10 +4325,10 @@ fun main() {
             expect(settings.getTheme() == R.style.AppTheme_Black_NoActionBar,
                     { "the black-in-auto flag must select the black theme in night mode" })
             fixture.context.config.uiMode = Configuration.UI_MODE_NIGHT_NO
-            expect(settings.getTheme() == R.style.AppTheme_NoActionBar,
+            expect(settings.getTheme() == R.style.AppTheme_Light_NoActionBar,
                     { "a non-night configuration following the OS must use the light theme" })
             fixture.context.config.uiMode = Configuration.UI_MODE_NIGHT_UNDEFINED
-            expect(settings.getTheme() == R.style.AppTheme_NoActionBar,
+            expect(settings.getTheme() == R.style.AppTheme_Light_NoActionBar,
                     { "an undefined night mode must fall back to the light theme" })
         } finally {
             Build.VERSION.SDK_INT = previousSdk
@@ -4638,7 +4641,7 @@ fun main() {
             Build.VERSION.SDK_INT = Build.VERSION_CODES.Q
             withPoisonedTransaction { activity.initialize() }
 
-            expect(activity.appliedTheme == R.style.AppTheme_NoActionBar,
+            expect(activity.appliedTheme == R.style.AppTheme_Dark_NoActionBar,
                     { "the wrong theme was applied: ${activity.appliedTheme}" })
 
             val flags = activity.getWindow().flagCalls.map { it.first }
@@ -6799,22 +6802,22 @@ fun main() {
 
         // Colour: every role is a palette entry. A role left to Material's baseline is a purple-grey
         // dialog, dropdown or field outline inside a green app.
-        expect(forestColorScheme.surfaceContainer == ForestPalette.surface &&
-            forestColorScheme.surfaceContainerHigh == ForestPalette.surfaceElevated &&
-            forestColorScheme.surfaceContainerHighest == ForestPalette.surfaceVariant,
+        expect(forestColorScheme.surfaceContainer == ForestDarkColors.surface &&
+            forestColorScheme.surfaceContainerHigh == ForestDarkColors.surfaceElevated &&
+            forestColorScheme.surfaceContainerHighest == ForestDarkColors.surfaceVariant,
             { "a Material surface role is not an app surface" })
-        expect(forestColorScheme.outline == ForestPalette.divider &&
-            forestColorScheme.outlineVariant == ForestPalette.divider,
+        expect(forestColorScheme.outline == ForestDarkColors.divider &&
+            forestColorScheme.outlineVariant == ForestDarkColors.divider,
             { "a Material outline is not the app divider" })
-        expect(forestColorScheme.onSurfaceVariant == ForestPalette.textSecondary &&
-            forestColorScheme.onSurface == ForestPalette.textPrimary,
+        expect(forestColorScheme.onSurfaceVariant == ForestDarkColors.textSecondary &&
+            forestColorScheme.onSurface == ForestDarkColors.textPrimary,
             { "Material content colours are not the app's text colours" })
-        expect(forestColorScheme.inverseSurface == ForestPalette.thumbnailBackground &&
-            forestColorScheme.inverseOnSurface == ForestPalette.backgroundDeep,
+        expect(forestColorScheme.inverseSurface == ForestDarkColors.thumbnailBackground &&
+            forestColorScheme.inverseOnSurface == ForestDarkColors.backgroundDeep,
             { "an inverted Material surface is not the palette's light tone" })
-        expect(forestColorScheme.primaryContainer == ForestPalette.colorPrimaryVariant &&
-            forestColorScheme.scrim == ForestPalette.scrim &&
-            forestColorScheme.error == ForestPalette.warning,
+        expect(forestColorScheme.primaryContainer == ForestDarkColors.colorPrimaryVariant &&
+            forestColorScheme.scrim == ForestDarkColors.scrim &&
+            forestColorScheme.error == ForestDarkColors.warning,
             { "a Material container, scrim or error role is not a palette entry" })
 
         // Corners: Material's five roles are the three generated radii.
@@ -9017,23 +9020,6 @@ fun main() {
         prompt.updateOperation(false, "late failure")
         prompt.submitPassword("late")
         expect(submissions == 2, { "dismissed biometric form dispatched a password" })
-    }
-
-    check("Preference import host consumes actions once and rejects dismissed callbacks") {
-        var imports = 0
-        var cancellations = 0
-        fun prompt() = com.fairuniversal.offlineotp.ui.host.PreferencesImportComposeView(
-            android.app.Activity(), 1, 0, "Apply", { imports++ }, { cancellations++ },
-            com.fairuniversal.offlineotp.ui.vault.PreferencesImportStrings())
-        val accepted = prompt()
-        accepted.confirm(); accepted.confirm(); accepted.cancel()
-        expect(imports == 1 && cancellations == 0, { "import confirmation replayed" })
-        val cancelled = prompt()
-        cancelled.cancel(); cancelled.confirm(); cancelled.cancel()
-        expect(imports == 1 && cancellations == 1, { "cancelled import applied or cancelled twice" })
-        val dismissed = prompt()
-        dismissed.dismiss(); dismissed.confirm(); dismissed.cancel()
-        expect(imports == 1 && cancellations == 1, { "externally dismissed import dispatched callbacks" })
     }
 
     check("Shared settings export rejects stale writes and wipes detached buffers") {

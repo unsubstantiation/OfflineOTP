@@ -44,12 +44,12 @@ fun emailEditPresentation(
     error: String?,
     onSubmit: (EmailEditInput) -> Unit,
     onDismiss: () -> Unit,
-    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerStrings(),
+    pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of(),
     artwork: VaultArtwork? = null,
 
     onViewDetails: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    strings: EmailDialogStrings = EmailDialogStrings()
+    strings: EmailDialogStrings = EmailDialogWording.of()
 ): EmailEditorSurface.Account {
     return EmailEditorSurface.Account(
         inputKey = inputKey,

@@ -106,12 +106,12 @@ class SshBossDialogsHaveNoLiteralTest(unittest.TestCase):
 
     def test_both_composables_take_the_value_with_a_default(self):
         text = DIALOG.read_text(encoding="utf-8")
-        self.assertEqual(2, text.count("strings: SshBossExportStrings = SshBossExportStrings()"),
+        self.assertEqual(2, text.count("strings: SshBossExportStrings = SshBossExportWording.of()"),
                          "the dialog and the choice list must both take the wording")
 
     def test_the_host_view_and_the_activity_resolve_a_value(self):
         view = HOST_VIEW.read_text(encoding="utf-8")
-        self.assertIn("private val sshBossStrings: SshBossExportStrings = SshBossExportStrings()", view)
+        self.assertIn("private val sshBossStrings: SshBossExportStrings = SshBossExportWording.of()", view)
         self.assertIn("error = editError, strings = sshBossStrings,", view)
         self.assertIn("sshBossStrings = AndroidSshBossExportStrings.of(this)",
                       ACTIVITY)

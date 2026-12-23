@@ -16,7 +16,7 @@ fun SshBossImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boole
                        onRead: (String) -> Unit, onConfirm: (Set<Int>) -> Unit, onDismiss: () -> Unit, choices: List<String>,
                        secretLabel: String? = null,
                        allowKeyFileSelection: Boolean = true,
-                       strings: SshBossImportStrings = SshBossImportStrings()) {
+                       strings: SshBossImportStrings = SshBossImportWording.of()) {
     var selected by remember(inputKey, count) { mutableStateOf<Set<Int>>(emptySet()) }
     var password by remember(inputKey) { mutableStateOf("") }
     fun dismiss() { password = ""; onDismiss() }
