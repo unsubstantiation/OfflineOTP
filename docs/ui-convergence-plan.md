@@ -466,7 +466,7 @@ required before code — both are called out above rather than buried in a diff.
 | JVM adapters | `bash scripts/kotlin-sandbox/compile-jvm-adapters.sh` | Adapter sources + tests against stubs |
 | Gradle (CI) | `:jvm-adapters:test`, `:desktop:test`, `:app:testFdroidDebugUnitTest` / `testPlayDebugUnitTest` | Real compilation and unit tests |
 | iOS (macOS CI) | iOS workflow device build + XCTest jobs | Swift/Kotlin-Native compilation; sandbox runs do not cover this |
-| Visual | `python3 scripts/compare_ui.py <android> <desktop> <ios>` | Pixel parity of captures (C7/C9) |
+| Visual | `python3 scripts/compare_ui.py captures/android captures/desktop captures/ios` (procedure: `docs/visual-captures.md`) | Pixel parity of captures (C7/C9) |
 
 ## Appendix: iOS unavailable settings rows (C5)
 
