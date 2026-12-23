@@ -6,7 +6,11 @@ object UnlockWordingResolver {
         val defaults = UnlockStrings()
         fun t(key: String, fallback: String) =
             com.fairuniversal.offlineotp.ui.portable.ComposeLocales.of(locale, key) ?: fallback
-        return defaults.copy(passwordLabel = t("compose_password_label", defaults.passwordLabel),
+        // The heading and its line resolve from the phone's auth resources too (chunk C8): hosts
+        // that pass their own title/message still win, because this only sets the shared value's.
+        return defaults.copy(title = t("auth_activity_title", defaults.title),
+            message = t("auth_msg_authenticate", defaults.message),
+            passwordLabel = t("compose_password_label", defaults.passwordLabel),
             unlockAction = t("auth_button_unlock", defaults.unlockAction),
             unlocking = t("compose_unlocking", defaults.unlocking))
     }

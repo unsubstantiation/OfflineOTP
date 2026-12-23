@@ -459,7 +459,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
                 onFinish = {})
         },
         unlock = {
-            unlockPresentation(strings = DesktopStrings.vault,
+            unlockPresentation(strings = DesktopStrings.vault, locale = DesktopStrings.locale,
                 error = if (hardwareDialog) null else failure,
                 busy = busy || hardwareDialog,
                 hostCanSubmit = !terminalFailure,

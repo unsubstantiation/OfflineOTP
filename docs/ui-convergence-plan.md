@@ -71,8 +71,8 @@ renamed here.
 | DV-10 | Settings actions (iOS) | 16 settings rows drawn disabled on iOS (list in the appendix). Some are Android-only concepts; others may be wireable preferences. Each needs a capability decision before wiring — a toggle that stores a protection the app does not apply is worse than a disabled row. | C5 in progress: backup-policy group audited; `separateBackupPassword`, `autoBackupMode`, `backupRetention`, `backupFolder` wired; remaining 12 recorded unavailable with reasons in the appendix |
 | DV-11 | Dialog chrome | Content is shared (`*Content` composables / portable surfaces), but mounting differs: Android Activities host `ComposeView` dialogs (`ui-foundation/androidMain/ComposeDialogViews.kt`, ~1,900 lines of wrappers), desktop composes dialogs inline, iOS uses the portable surface stack. Back-dismiss behaviour already needed a special rule on Android (`BaseActivity.dismissComposeDialogOnBack`). | C7 in progress: the frame is already one (`SharedDialogFrame` — scrim, sizing, scroll, action order); the remaining divergence is host state discipline (iOS `PortableSurfaceStack`, Android `ComposeDialogHostStack`, desktop ad-hoc state), desktop Escape, and Android stack adoption — audited with a migration map in C7, dead wrappers deleted, captures pending (C9) |
 | DV-12 | Swift literals | User-visible English still spelled in Swift: quick-unlock label (`ComposeUnlockHost.swift`, `"Unlock with \(biometryTitle)"`), unnamed hardware account (`HardwareOathReader.swift`), first-run restore backup name (`ComposeUnlockHost.swift`), duplicate-issuer title/message and “Add anyway” (`VaultStore.swift`; Android keys `dialog_title_duplicate_issuer` / `button_add_anyway` exist). | C6 — fixed: quick-unlock template (`UnlockWordingResolver.biometricUnlockLabel`), unnamed account (`VaultHardwareStrings`), selected-backup name (`BackupDialogStrings`), duplicate-issuer trio (`VaultControllerStrings`, reusing the phone’s `dialog_*` keys) — no user-visible literal remains at the four sites; the wider Swift census is recorded in C6 |
-| DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop has no quick-unlock button; Android/iOS label it differently. | C6 — template single-sourced (sentence in `UnlockStrings`, catalogue face via `UnlockWordingResolver`); C8 — screen-by-screen audit (desktop’s missing button and Android’s modality label recorded there) |
-| DV-14 | About screen | Same content, different presentation (Android page host, desktop dialog/page, iOS surface). F-Droid builds add donate links, Play builds do not (`AboutFlavorLinks`) — the one intentional build-dependent difference; needs an explicit decision, not an accident. | C8 |
+| DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop has no quick-unlock button; Android/iOS label it differently. | C6 — template single-sourced (sentence in `UnlockStrings`, catalogue face via `UnlockWordingResolver`); C8 — screen-by-screen audit (desktop’s missing button and Android’s modality label recorded there); C8 audit: heading/message now resolve from the catalogue on every host; remaining deltas recorded in C8 |
+| DV-14 | About screen | Same content, different presentation (Android page host, desktop page, iOS surface; dialog only before unlock on iOS) — in-vault presentation has since converged to pages. F-Droid builds add donate links, Play builds do not (`AboutFlavorLinks`) — the one intentional build-dependent difference; needs an explicit decision, not an accident. | C8 — decided: keep the flavor difference (Play set on Play/iOS/desktop, donation extras on Android-FDroid only; mechanism single-sourced in the flavor sets); iOS-only pre-unlock dialog recorded in C8 |
 | DV-15 | Settings snapshot | Assembled three times from three fact sources (DV-08/DV-09/DV-10 all read it). Any new row or fact must be added in three places today. | C4 — fixed: assembled once per host (`AndroidVaultSettingsSnapshot.of` on Android, one `settingsSnapshot` in `ComposeMain`, the existing iOS builder) and feeding both the settings page and the tools menu; a new fact is added once per host, in the builder, not per surface |
 | DV-16 | Tap-mode vocabulary | Android stored modes include `COPY_BACKGROUND` and `SEND_KEYSTROKES`; the portable model has only REVEAL/COPY/NOTHING, so `PortableTapMode.fromName` folds both specialized copies to COPY (and `storeToken` preserves their spelling when COPY is re-picked). The intent survives vault moves, but the gesture each host performs differs: Android copies in the background / sends keystrokes, desktop and iOS plain-copy. | C3 — accepted capability difference: folding + spelling preservation kept by design; Android performs the specialized gestures inside its guarded dispatch, others plain-copy |
 
@@ -381,11 +381,65 @@ mapped below and migrated only where the sandbox can prove it. C7 stays in progr
 - Sandbox evidence: stack-discipline tests and the Android host seam type-check pass; no
   rendering evidence (the same caveat as C1–C6).
 
-### C8 — Unlock & About audit (S)
+### C8 — Unlock & About audit (S) · done with this change
 
 DV-13, DV-14. Screen-by-screen table (heading, message, actions, links, presentation as
 page vs dialog) for Android/desktop/iOS from current builds; each difference gets a chunk
 or a recorded reason. Decide the F-Droid/Play About-links difference explicitly.
+
+Audit outcome (2026-12-22): both screens audited code-side on all three hosts; every
+difference below is fixed, given a chunk, or recorded keep-with-reason. No rendering
+evidence (the same sandbox caveat as C1–C7).
+
+**Unlock screen.** Presentation is converged: a full-window page on every host (Android
+Activity content, desktop window content, iOS full-screen composition), never a dialog.
+Heading and message were the remaining wording divergence: both strings are translated in
+all 30 locales on the phone (`auth_activity_title`, `auth_msg_authenticate`) but were
+missing from the generated catalogue, so iOS and desktop showed English in every locale.
+Fixed: both keys joined the catalogue (`EXTRA_KEYS`; regeneration adds them in 30 locales),
+`UnlockWordingResolver` assigns them, and the desktop projection now starts from the
+resolver’s face (ComposeMain passes `DesktopStrings.locale`), keeping its three
+VaultStrings-owned overrides. German assertions pin the wiring. Remaining recorded
+differences, each with its reason:
+
+- Password label: Android’s own credential field says “Password”
+  (`auth_hint_password`, translated ×30); the shared field says “Vault password”
+  (`compose_password_label`, translated in no locale — every host falls back to English).
+  Converging means either changing the shared wording or waiting on translations of the
+  shared key; recorded, not silently changed (future chunk: localization of the compose
+  face).
+- Biometric quick unlock: desktop has no button (no desktop biometrics — capability,
+  recorded in C6); Android uses its dedicated slot and fixed modality label, iOS the
+  template slot (C6). Recorded under DV-13.
+- Lock-screen biometric enrollment checkbox: Android only (its credential field hosts the
+  option); iOS/desktop enroll from settings. Recorded host convenience; converging means
+  growing the slot on the other hosts (deferred).
+- Hint line: iOS shows the vault folder path; Android/desktop pass no hint. Host-local
+  information, recorded.
+- The `onSecurityKeyUnlock` slot is passed by no host today (dormant in the shared
+  screen); recorded so a future host either wires it or deletes it deliberately.
+
+**About screen.** In-vault presentation is converged: a page over the vault on every host
+(Android `AboutPageHost`, desktop page over the vault, iOS stack page) — the register’s
+former “desktop dialog/page” is stale. Content is the generated catalog (`AboutInfo` from
+`shared/about/content.json`) plus host extras; link labels are English on every host
+(content.json carries one label per link), so localizing them would be a schema change to
+the catalog generator, recorded as such. Differences:
+
+- **Flavor links — decided: keep.** F-Droid builds add two author-donation links
+  (`AboutFlavorLinks.extras()`, fdroid source set); Play builds add none, and iOS/desktop
+  (no flavor, no donation channel) show the catalog only — the Play set. This is the one
+  intentional build-dependent difference: Play’s distribution terms restrict directing
+  users to external donation mechanisms, F-Droid’s do not. The gate is already honest —
+  flavor extras are trusted exactly as catalog links are (shipping them is the vetting) —
+  and the mechanism is single-sourced in the flavor source sets. Donation labels are
+  English literals in the fdroid set, uniform with the catalog’s English labels.
+- Pre-unlock About: iOS only (a dialog over the lock screen); Android and desktop reach
+  About after unlock. Recorded; converging means a shared-screen About slot plus wiring on
+  two hosts (future chunk, needs a device pass).
+- Version-tap easter egg (7 taps → special features): Android and desktop wire it; iOS
+  does not — and cannot usefully, because special features itself is one of the
+  recorded-unavailable iOS rows (DV-10 appendix). Recorded as capability, tied to DV-10.
 
 ### C9 — Visual verification pass (S, after C1–C8)
 
