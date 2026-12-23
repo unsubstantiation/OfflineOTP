@@ -36,9 +36,12 @@ class SettingsBackupOverviewConvergenceTest(unittest.TestCase):
         publish = source.split('private fun publishBackupOverview()', 1)[1].split('private fun dispatchBackupOverviewAction', 1)[0]
         self.assertIn('BackupOverviewSnapshot(ready, backupEnabled, restoreEnabled)', publish)
         self.assertIn('BackupOverviewProjection.groups(', publish)
-        self.assertIn('getString(R.string.backup_button_backup)', publish)
-        self.assertIn('getString(R.string.backup_button_restore)', publish)
-        self.assertIn('VaultTool.valueOf(tool).label(words)', publish)
+        # The page's words are the shared catalogue's row labels now (DV-08/C4): one label
+        # source for the page and the tools-menu shortcuts, timestamp state included.
+        self.assertIn('surfaces.backupRowLabels((settings ?: Settings(this)).getIsAppendingDateTimeToBackups())', publish)
+        self.assertIn('VaultWordingResolver.of(locale)', publish)
+        self.assertNotIn('VaultTool.label', publish)
+        self.assertNotIn('backup_button_backup', publish)
         for forbidden in ('PortableToolItem(', 'PortableToolGroup(', '.sections.map', 'val enabled ='):
             self.assertNotIn(forbidden, publish)
         dispatch = source.split('private fun dispatchBackupOverviewAction', 1)[1].split('private fun handOffToVaultScreen', 1)[0]

@@ -286,21 +286,25 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val overview = settingsOverview ?: return
         if (!overviewSessionReady()) return
         val s = settings ?: return
-        val display = s.currentCardDisplaySelection(this)
         val locale = com.fairuniversal.offlineotp.ui.AndroidLocale.of(this)
+        // The shared facts come from the one Android snapshot assembly the tools menu reads too
+        // (DV-15/C4); only the facts a portable snapshot cannot carry — the auth method, the
+        // encryption type, special features and the platform-plural auto-lock label — are read
+        // here, because the page still draws them from Android's own stores.
+        val snapshot = com.fairuniversal.offlineotp.ui.AndroidVaultSettingsSnapshot.of(this, s, entryCount, vaultFolderPath())
         val state = SettingsOverviewSnapshot(
-            biometricEnabled = BiometricKeyStore.isEnabled(this) && BiometricKeyStore.hasStoredKey(this),
+            biometricEnabled = snapshot.biometricEnabled,
             authenticationRequired = s.getAuthMethod() != AuthMethod.NONE,
             passwordEncryption = s.getEncryption() == EncryptionType.PASSWORD,
             passwordAuthentication = s.getAuthMethod() == AuthMethod.PASSWORD,
             specialFeaturesEnabled = s.getSpecialFeatures(),
             autoLockLabel = AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds()),
-            revealTimeoutSeconds = s.getTapToRevealTimeout(),
-            cardLayout = display.layout.name,
-            searchFieldsLabel = s.getSearchValues().joinToString { it.name.lowercase(Locale.ROOT) },
-            appearanceValue = s.getPortableAppearanceTheme(this),
-            entryCount = entryCount,
-            entryFolderPath = vaultFolderPath())
+            revealTimeoutSeconds = snapshot.revealTimeoutSeconds,
+            cardLayout = snapshot.cardLayout,
+            searchFieldsLabel = snapshot.searchFields.joinToString { it.lowercase(Locale.ROOT) },
+            appearanceValue = snapshot.themeMode,
+            entryCount = snapshot.entryCount,
+            entryFolderPath = snapshot.folderPath)
         val groups = SettingsOverviewProjection.groups(state, locale) { word ->
             getString(when (word) {
                 SettingsOverviewWord.AUTO_LOCK -> R.string.menu_main_auto_lock

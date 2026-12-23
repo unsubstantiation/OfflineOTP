@@ -1,47 +1,26 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-/** Secondary actions, ordered and grouped without retaining callbacks or session data. */
-enum class VaultTool(val group: Group) {
-    BACKUPS(Group.BACKUP),
-    IMPORT_URI(Group.IMPORT), IMPORT_PASSWORDS(Group.IMPORT), IMPORT_EMAIL(Group.IMPORT), IMPORT_THUNDERBIRD(Group.IMPORT), IMPORT_SSHBOSS(Group.IMPORT),
-    AUTOMATIC_BACKUP(Group.BACKUP), EXPORT_ARCHIVES(Group.BACKUP), EXPORT_PASSWORDS(Group.BACKUP), EXPORT_EMAIL(Group.BACKUP), EXPORT_THUNDERBIRD(Group.BACKUP), EXPORT_ENCRYPTED(Group.BACKUP), RESTORE_ENCRYPTED(Group.BACKUP), EXPORT_SSHBOSS(Group.BACKUP),
-    ENROLL_HARDWARE_UNLOCK(Group.SETTINGS), REMOVE_HARDWARE_UNLOCK(Group.SETTINGS), HARDWARE_COPY(Group.SETTINGS), HARDWARE_OATH(Group.SETTINGS), STORAGE_LOCATION(Group.SETTINGS), CHANGE_PASSWORD(Group.SETTINGS), CARD_LAYOUT(Group.SETTINGS), SEARCH_FIELDS(Group.SETTINGS), HIDE_ISSUER(Group.SETTINGS), AUTO_LOCK(Group.SETTINGS), BACKUP_TIMESTAMP(Group.SETTINGS), EXPORT_PREFERENCES(Group.SETTINGS), IMPORT_PREFERENCES(Group.SETTINGS), APPEARANCE(Group.SETTINGS), LANGUAGE(Group.SETTINGS), SETTINGS(Group.SETTINGS), ABOUT(Group.SETTINGS);
+import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
 
-    enum class Group { IMPORT, BACKUP, SETTINGS }
+/**
+ * Secondary actions, as dispatch keys only.
+ *
+ * What the tools menu shows, in what order, under which heading and in which words is no longer
+ * this enum's business: the menu is the shared snapshot projection
+ * (`VaultSettingsSurfaces.toolGroups`, the same one iOS renders), so labels have one catalogue
+ * ([com.fairuniversal.offlineotp.ui.portable.VaultSettingsStrings]) and availability is the
+ * snapshot's `unavailable` set (docs/ui-convergence-plan.md, DV-08/DV-09/C4). This enum keeps the
+ * upper-case keys the JVM hosts dispatch with, and the callback each key runs.
+ */
+enum class VaultTool {
+    BACKUPS,
+    IMPORT_URI, IMPORT_PASSWORDS, IMPORT_EMAIL, IMPORT_THUNDERBIRD, IMPORT_SSHBOSS,
+    AUTOMATIC_BACKUP, EXPORT_ARCHIVES, EXPORT_PASSWORDS, EXPORT_EMAIL, EXPORT_THUNDERBIRD, EXPORT_ENCRYPTED, RESTORE_ENCRYPTED, EXPORT_SSHBOSS,
+    ENROLL_HARDWARE_UNLOCK, REMOVE_HARDWARE_UNLOCK, HARDWARE_COPY, HARDWARE_OATH, STORAGE_LOCATION, CHANGE_PASSWORD, CARD_LAYOUT, SEARCH_FIELDS, HIDE_ISSUER, AUTO_LOCK, BACKUP_TIMESTAMP, EXPORT_PREFERENCES, IMPORT_PREFERENCES, APPEARANCE, LANGUAGE, SETTINGS, ABOUT;
 
-    fun label(strings: VaultStrings): String = when (this) {
-        BACKUPS -> strings.backupsPage
-        AUTOMATIC_BACKUP -> strings.automaticBackup
-        IMPORT_URI -> strings.importUri
-        IMPORT_PASSWORDS -> strings.importPasswords
-        IMPORT_EMAIL -> strings.importEmail
-        IMPORT_THUNDERBIRD -> strings.importThunderbird
-        IMPORT_SSHBOSS -> strings.importSshBoss
-        EXPORT_SSHBOSS -> strings.exportSshBoss
-        EXPORT_ARCHIVES -> strings.exportArchives
-        EXPORT_PASSWORDS -> strings.exportPasswords
-        EXPORT_EMAIL -> strings.exportEmail
-        EXPORT_THUNDERBIRD -> strings.exportThunderbird
-        EXPORT_ENCRYPTED -> strings.exportEncrypted
-        RESTORE_ENCRYPTED -> strings.restoreEncrypted
-        ENROLL_HARDWARE_UNLOCK -> strings.enrollHardwareUnlock
-        REMOVE_HARDWARE_UNLOCK -> strings.removeHardwareUnlock
-        HARDWARE_COPY -> strings.hardwareCopy
-        HARDWARE_OATH -> strings.hardwareOath
-        STORAGE_LOCATION -> strings.storageLocation
-        CHANGE_PASSWORD -> strings.changePassword
-        CARD_LAYOUT -> strings.cardLayout
-        SEARCH_FIELDS -> strings.searchFields
-        HIDE_ISSUER -> strings.hideIssuer
-        IMPORT_PREFERENCES -> strings.importPreferences
-        EXPORT_PREFERENCES -> strings.exportPreferences
-        APPEARANCE -> strings.appearance
-        LANGUAGE -> strings.language
-        AUTO_LOCK -> strings.autoLock
-        BACKUP_TIMESTAMP -> strings.backupTimestamp
-        SETTINGS -> strings.settingsAction
-        ABOUT -> strings.aboutApp
-    }
+    /** The shared page key for this tool (the lower-case vocabulary of the settings/backups pages). */
+    fun pageKey(): String = VaultSurfaceCatalogue.pageKey(name) ?: name.lowercase()
+
     private fun callback(actions: VaultActions): (() -> Unit)? = when (this) {
         BACKUPS -> actions.onOpenBackups
         AUTOMATIC_BACKUP -> actions.onAutomaticBackup
@@ -76,7 +55,16 @@ enum class VaultTool(val group: Group) {
         ABOUT -> actions.onOpenAbout
     }
     fun invoke(actions: VaultActions) { callback(actions)?.invoke() }
+
     companion object {
-        fun available(actions: VaultActions): List<VaultTool> = values().filter { it.callback(actions) != null }
+        /**
+         * The page keys of the tools [actions] does not wire, for the settings snapshot's
+         * `unavailable` set: an unwired JVM callback draws its row disabled on the page and
+         * keeps it out of the tools menu, exactly as an iOS `unavailableSettingsRows` entry
+         * does (DV-09/C4). Presence of a callback is never the menu's availability rule any
+         * more — it is only how a host states, in snapshot terms, what it cannot do.
+         */
+        fun unavailablePageKeys(actions: VaultActions): Set<String> =
+            values().filter { it.callback(actions) == null }.map { it.pageKey() }.toSet()
     }
 }

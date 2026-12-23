@@ -334,6 +334,7 @@ APP_SOURCES=(
     "$ROOT/ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/VaultComposeHost.kt"
     "$ROOT/ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt"
     "$KOTLIN_APP/ui/AndroidVaultStrings.kt"
+    "$KOTLIN_APP/ui/AndroidVaultSettingsSnapshot.kt"
     "$KOTLIN_APP/ui/AndroidLocale.kt"
     "$KOTLIN_APP/ui/AndroidSearchFields.kt"
     "$KOTLIN_APP/ui/AndroidBooleanSettings.kt"

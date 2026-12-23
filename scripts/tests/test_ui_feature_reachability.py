@@ -67,7 +67,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # callbacks it draws and the frame the Activity publishes must be the same set.
         main = read_main_activity()
         self.assertNotIn('openVaultToolsDialog', main)
-        frame = main.split('view.render(published.state, VaultActions(', 1)[1].split(').guarded', 1)[0]
+        frame = main.split('val actions = VaultActions(', 1)[1].split(').guarded', 1)[0]
         secondary = set(re.findall(r'-> actions\.(on\w+)', (MODEL / 'VaultTools.kt').read_text()))
         provided = set(re.findall(r'\b(on\w+)\s*=', frame)) & secondary
         # The three hardware rows are wired: the bar opens the hardware page on the command it

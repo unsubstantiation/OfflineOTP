@@ -38,13 +38,39 @@ object PortablePageChrome {
         searchFields = t(locale, "settings_title_search_includes") ?: english.searchFields,
         hideIssuer = t(locale, "settings_title_hide_issuer") ?: english.hideIssuer,
         entries = t(locale, "settings_info_entries") ?: english.entries,
-        storageLocation = t(locale, "settings_title_storage_location") ?: english.storageLocation,
-        hardwareOath = t(locale, "hardware_list") ?: english.hardwareOath,
-        hardwareSeedCopy = t(locale, "hardware_copy") ?: english.hardwareSeedCopy,
-        hardwareEnroll = t(locale, "hardware_enroll") ?: english.hardwareEnroll,
-        hardwareRemove = t(locale, "hardware_remove") ?: english.hardwareRemove,
-        prefsExport = t(locale, "settings_title_preferences_export") ?: english.prefsExport,
-        prefsImport = t(locale, "settings_title_preferences_import") ?: english.prefsImport,
+        storageLocation = t(locale, "compose_storage_location") ?: english.storageLocation,
+        // The hardware/settings shortcut rows resolve through the same compose_* keys the JVM
+        // tools bar reads (docs/ui-convergence-plan.md, DV-08/C4): one catalogue
+        // ([VaultSettingsStrings]) and one resource key per menu item on every build. The English
+        // fallback stays the [VaultSettingsStrings] default, so [english] locale renders the
+        // portable words the iPhone has always shown.
+        hardwareOath = t(locale, "compose_hardware_oath") ?: english.hardwareOath,
+        hardwareSeedCopy = t(locale, "compose_hardware_copy") ?: english.hardwareSeedCopy,
+        hardwareEnroll = t(locale, "compose_enroll_hardware_unlock") ?: english.hardwareEnroll,
+        hardwareRemove = t(locale, "compose_remove_hardware_unlock") ?: english.hardwareRemove,
+        prefsExport = t(locale, "compose_export_preferences") ?: english.prefsExport,
+        prefsImport = t(locale, "compose_import_preferences") ?: english.prefsImport,
+        // The backups-page rows the tools menu shortcuts and the expanded backups page share:
+        // the same compose_* keys SharedVaultStrings used to read into its own duplicate
+        // catalogue, now resolved here once (DV-08/C4). The timestamp row carries its stored
+        // state in the label, as it does on the backups page.
+        backupExport = t(locale, "compose_export_encrypted") ?: english.backupExport,
+        backupImport = t(locale, "compose_restore_encrypted") ?: english.backupImport,
+        automaticBackup = t(locale, "compose_automatic_backup") ?: english.automaticBackup,
+        timestampLabel = { on ->
+            t(locale, if (on) "compose_backup_timestamp_on" else "compose_backup_timestamp_off")
+                ?: english.timestampLabel(on)
+        },
+        csvExport = t(locale, "compose_export_passwords") ?: english.csvExport,
+        archiveExport = t(locale, "compose_export_archives") ?: english.archiveExport,
+        importPasswordsCsv = t(locale, "compose_import_passwords") ?: english.importPasswordsCsv,
+        uriImport = t(locale, "compose_import_uri") ?: english.uriImport,
+        fairEmailExport = t(locale, "compose_export_email") ?: english.fairEmailExport,
+        fairEmailImport = t(locale, "email_import") ?: english.fairEmailImport,
+        thunderbirdExport = t(locale, "compose_export_thunderbird") ?: english.thunderbirdExport,
+        thunderbirdImport = t(locale, "compose_import_thunderbird") ?: english.thunderbirdImport,
+        sshBossExport = t(locale, "sshboss_export") ?: english.sshBossExport,
+        sshBossImport = t(locale, "sshboss_import") ?: english.sshBossImport,
         about = t(locale, "about_tab_about") ?: english.about,
         appearance = t(locale, "settings_title_appearance") ?: english.appearance,
         authentication = t(locale, "settings_title_auth") ?: english.authentication,

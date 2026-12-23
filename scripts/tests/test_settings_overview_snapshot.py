@@ -57,7 +57,9 @@ class PortableVaultOverviewTest(unittest.TestCase):
 
     def test_the_desktop_passes_the_state_it_actually_has(self):
         source = read(DESKTOP_HOST)
-        call = source[source.index('PortableVaultOverview.snapshot('):]
+        # C4: the facts ride the one settings snapshot the tools menu and the settings page
+        # share, assembled just above the page that reads them.
+        call = source[source.index('val settingsSnapshot = '):]
         call = call[:call.index('VaultSecondaryPage.BACKUPS ->')]
         for fact in ('controller.savedTheme()', 'controller.savedSpecialFeatures()',
                      'controller.savedInactivityLockSeconds()', 'controller.savedTapToRevealTimeoutSeconds()',

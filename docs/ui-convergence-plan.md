@@ -66,14 +66,14 @@ renamed here.
 | DV-05 | Card taps | Tap mode was implemented three times with different gating: Android `NOTHING` still prompted for an mOTP PIN, desktop `NOTHING` was a no-op reachable through a clickable card, iOS `NOTHING` emitted no tap key at all. | C3 — fixed: one `VaultCardTapProjection`; NOTHING emits no tap anywhere |
 | DV-06 | Card commands | PRIVACY exists only on JVM (Android per-entry concealment); MOVE_UP/MOVE_DOWN exist only on iOS (JVM reorders via drag handles). Documented capability difference, scoped explicitly in the parity test. | C3 — recorded capability difference |
 | DV-07 | Reveal model | Android: per-entry override map + persisted per-entry key + own hide tasks. Presenter/iOS: one reveal set against a global timeout. This is the blocker recorded in `AndroidVaultController` for adopting `VaultPresenter`. | C3 — recorded exception: Android reveal production stays Android's; rendering parity is tested with revealed state as an input |
-| DV-08 | Tools-menu labels | Two English catalogues for the same menu items: JVM `VaultTool.label(VaultStrings)` (“Export browser passwords (plaintext)”) vs iOS `VaultSettingsStrings` (“Export passwords as browser CSV…”). They also read different resource keys per locale. | C4 |
-| DV-09 | Tools-menu availability | JVM: callback presence in `VaultActions`. iOS: settings/backups rows filtered to shortcuts minus the `unavailable` set. Same ordering function (`VaultToolMenu.groups`), different entry decisions. | C4 |
+| DV-08 | Tools-menu labels | Two English catalogues for the same menu items: JVM `VaultTool.label(VaultStrings)` (“Export browser passwords (plaintext)”) vs iOS `VaultSettingsStrings` (“Export passwords as browser CSV…”). They also read different resource keys per locale. | C4 — fixed: one catalogue (`VaultSettingsStrings` defaults + `PortablePageChrome` `compose_*` keys) on every host; `VaultTool.label` and the `VaultStrings` menu fields deleted |
+| DV-09 | Tools-menu availability | JVM: callback presence in `VaultActions`. iOS: settings/backups rows filtered to shortcuts minus the `unavailable` set. Same ordering function (`VaultToolMenu.groups`), different entry decisions. | C4 — fixed: availability is the snapshot's `unavailable` set on every host; JVM hosts state it via `VaultTool.unavailablePageKeys(actions)` plus the three JVM-absent keys (`qrCamera`, `qrImageFromTools`, `biometricUnlock`) |
 | DV-10 | Settings actions (iOS) | 16 settings rows drawn disabled on iOS (list in the appendix). Some are Android-only concepts; others may be wireable preferences. Each needs a capability decision before wiring — a toggle that stores a protection the app does not apply is worse than a disabled row. | C5 |
 | DV-11 | Dialog chrome | Content is shared (`*Content` composables / portable surfaces), but mounting differs: Android Activities host `ComposeView` dialogs (`ui-foundation/androidMain/ComposeDialogViews.kt`, ~1,900 lines of wrappers), desktop composes dialogs inline, iOS uses the portable surface stack. Back-dismiss behaviour already needed a special rule on Android (`BaseActivity.dismissComposeDialogOnBack`). | C7 |
 | DV-12 | Swift literals | User-visible English still spelled in Swift: quick-unlock label (`ComposeUnlockHost.swift`, `"Unlock with \(biometryTitle)"`), unnamed hardware account (`HardwareOathReader.swift`), first-run restore backup name (`ComposeUnlockHost.swift`), duplicate-issuer title/message and “Add anyway” (`VaultStore.swift`; Android keys `dialog_title_duplicate_issuer` / `button_add_anyway` exist). | C6 |
 | DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop has no quick-unlock button; Android/iOS label it differently. | C6/C8 |
 | DV-14 | About screen | Same content, different presentation (Android page host, desktop dialog/page, iOS surface). F-Droid builds add donate links, Play builds do not (`AboutFlavorLinks`) — the one intentional build-dependent difference; needs an explicit decision, not an accident. | C8 |
-| DV-15 | Settings snapshot | Assembled three times from three fact sources (DV-08/DV-09/DV-10 all read it). Any new row or fact must be added in three places today. | C4 |
+| DV-15 | Settings snapshot | Assembled three times from three fact sources (DV-08/DV-09/DV-10 all read it). Any new row or fact must be added in three places today. | C4 — fixed: assembled once per host (`AndroidVaultSettingsSnapshot.of` on Android, one `settingsSnapshot` in `ComposeMain`, the existing iOS builder) and feeding both the settings page and the tools menu; a new fact is added once per host, in the builder, not per surface |
 | DV-16 | Tap-mode vocabulary | Android stored modes include `COPY_BACKGROUND` and `SEND_KEYSTROKES`; the portable model has only REVEAL/COPY/NOTHING, so `PortableTapMode.fromName` folds both specialized copies to COPY (and `storeToken` preserves their spelling when COPY is re-picked). The intent survives vault moves, but the gesture each host performs differs: Android copies in the background / sends keystrokes, desktop and iOS plain-copy. | C3 — accepted capability difference: folding + spelling preservation kept by design; Android performs the specialized gestures inside its guarded dispatch, others plain-copy |
 
 ## Chunks
@@ -143,23 +143,70 @@ DV-05, DV-06, DV-07, DV-16. Decisions taken and implemented:
   tap/double-tap presence and semantic mapping for every mode; DV-16 behaviour is the
   documented fold-and-preserve design on every host.
 
-### C4 — One tools menu + one settings snapshot (M)
+### C4 — One tools menu + one settings snapshot (M) · done with this change
 
-DV-08, DV-09, DV-15. Steps:
+DV-08, DV-09, DV-15. Decisions taken and implemented:
 
-1. JVM hosts build a `VaultSettingsSnapshot` (facts they already read for the settings
-   page) and derive the menu through `VaultSettingsSurfaces.toolGroups`, exactly as iOS
-   does. `VaultView`/`vaultToolGroups` keep `VaultTool` for dispatch keys only; labels and
-   availability come from the snapshot path. Unwired JVM callbacks become `unavailable`
-   entries (page keys via `VaultSurfaceCatalogue.FEATURES`), replacing callback-presence
-   availability.
-2. Delete the duplicate label catalogue for menu items (`VaultTool.label` + the
-   `VaultStrings` menu fields it reads, or delegate them to `VaultSettingsStrings`), so
-   “Export passwords…” has one English default and one resource key on every build.
-3. Parity test: for equivalent snapshots, JVM and iOS menu keys/order/labels are identical
-   (extend `VaultSettingsSurfacesTest`/`VaultToolsTest`).
-- **Done when:** `grep VaultTool.label` has no production caller for menu rendering;
-  snapshot assembly exists once per host and feeds both the settings page and the menu.
+1. **The menu is the shared projection on every host.** JVM hosts build a
+   `VaultSettingsSnapshot` and derive the menu through
+   `VaultSettingsSurfaces.toolGroups(snapshot, appendDateTime, locale)`, exactly as iOS
+   does. `vaultToolGroups` (ui-foundation) does that derivation;
+   `VaultView`/`VaultViewHost` take the snapshot, the assigned `VaultSettingsSurfaces`
+   and the backup-timestamp flag, and the host publishes them atomically with the frame
+   (`render(state, actions, snapshot, surfaces, backupAppendDateTime)`), so a frame and
+   the menu it draws cannot disagree. The null-snapshot path (previews/tests) derives
+   facts from what is already on screen. Page keys dispatch back through
+   `VaultSurfaceCatalogue.toolKey` (plus `settings`/`backups`/`about`).
+2. **Labels have one catalogue.** `PortablePageChrome` resolves every settings/tools/
+   backups row through the `compose_*` keys (`compose_hardware_oath`,
+   `compose_export_encrypted`, `compose_import_uri`, …, with `email_import` and the
+   `sshboss_*` pair) over the `VaultSettingsStrings` English defaults. Deleted:
+   `VaultTool.label`/`Group`/`available`, the 34 menu fields on `VaultStrings` and their
+   `SharedVaultStrings` mappings. `VaultTool` is dispatch-only now (`pageKey()`,
+   `invoke`, and `unavailablePageKeys(actions)`). The backups page on Android and desktop
+   labels its rows from the same catalogue via `backupRowLabels(appendDateTime)`,
+   timestamp state included. Intentional wording change: JVM menu/backups labels now
+   use the portable English defaults where they differed (e.g. “Import an
+   otpauth:// link…”, “Create backup” → “Export encrypted backup”); locales follow the
+   catalogue keys, not the old per-platform ones.
+3. **Availability is the snapshot's `unavailable` set.** `toolGroups` filters the
+   settings/backups shortcut rows by it and includes the `settings`/`backups` page
+   entries only when not unavailable. JVM hosts state unwired callbacks through
+   `VaultTool.unavailablePageKeys(actions)` (page keys via
+   `VaultSurfaceCatalogue.pageKey`); the JVM-absent `qrCamera`, `qrImageFromTools` and
+   `biometricUnlock` rows are always in the JVM set, matching iOS stating them
+   unavailable. Callback presence is no longer a menu rule anywhere — on the JVM it is
+   only how a host *states* (in snapshot terms) what it cannot do.
+4. **One snapshot assembly per host, feeding page and menu.** Android:
+   `AndroidVaultSettingsSnapshot.of(context, settings, entryCount, folderPath,
+   unavailable)` builds it once; `MainActivityVaultView` publishes it with the frame and
+   `SettingsActivity` reuses the same builder for the shared overview facts (its
+   Android-only auth/encryption/auto-lock-label reads stay Android's). Desktop: one
+   `settingsSnapshot` in `ComposeMain` from the `saved*()` facts plus the lazily-read
+   quick-unlock enrollment (fact sources unchanged, card layout included), read by both
+   the tools menu and the settings page. iOS already had the reference builder.
+   Desktop's `effectiveStrings.backupTimestamp` override is gone — the timestamp word
+   comes from the catalogue on every surface that draws it.
+5. **Desktop backups-page dispatch fixed along the way.** The page's rows carry page
+   keys (`backupExport`, …) but the handler compared them to enum names
+   (`EXPORT_ENCRYPTED`), so no backups-page row on desktop ever ran its tool. It now
+   translates through `VaultSurfaceCatalogue.toolKey(key)` like `VaultView` does.
+6. **Resource consequences.** Three base-only names the old JVM catalogue was the last
+   reader of are deleted (`compose_about_app` — the about row now reads the translated
+   `about_tab_about`; `compose_backup_timestamp` — superseded by the on/off pair;
+   `menu_main_search_fields` — superseded by `settings_title_search_includes`), from the
+   base values, the locale generator's `EXTRA_KEYS`, and the sandbox R stub (regenerated;
+   `ComposeLocales.kt` is byte-identical). The translated `backup_button_backup` /
+   `backup_button_restore` are pinned DORMANT in the string census instead: their locale
+   families stay until a separate pruning slice, per that file's policy.
+- **Done when:** met — no production `VaultTool.label` caller;
+  `VaultToolsTest.menuProjectionMatchesThePortableSurfacesForEquivalentSnapshots` pins
+  JVM↔portable menu parity for equivalent snapshots, and `VaultToolMenuTest` pins
+  unavailable-row filtering on both pages. Verified in the sandbox (non-authoritative,
+  per the Verification section): desktop gate 503 tests (501 passed, 2 skipped),
+  ui-foundation gate 419 + 10 host tests, contract sandbox 477 ran / 0 failed, Android
+  test sources compile, Python guards 2292 OK (1 skipped), boundaries OK. Gradle and
+  on-device runs remain the release gates.
 
 ### C5 — iPhone settings actions (L, one group at a time)
 

@@ -695,7 +695,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         # lambda written here would link to setContent(Function0) and die at the first frame.
         self.assertIn("vaultComposeView(this, view)", activity)
         self.assertNotIn("setContent {", activity)
-        self.assertIn("view.render(published.state, VaultActions(", activity)
+        self.assertIn("view.render(published.state, actions, snapshot, surfaces,", activity)
         self.assertIn("composeVaultGeneration != generation", activity)
         self.assertIn("val appearance = controller.composeAppearance()", activity)
         # The vault frame is a FrameLayout built in the activity, so there is no layout that could
@@ -991,11 +991,12 @@ class ComposeUiWiringTest(unittest.TestCase):
 
     def test_secondary_tools_are_grouped_scrolled_and_closed_before_dispatch(self):
         screen = (UI_MAIN / "vault/VaultView.kt").read_text() + card_render_chain()
-        self.assertIn("toolGroups = vaultToolGroups(actions, strings)", screen)
+        self.assertIn("toolGroups = vaultToolGroups(actions, appearance, state, settingsSnapshot, settingsSurfaces, backupAppendDateTime)", screen)
         self.assertNotIn("actions.onImportSshBoss", screen)
         tools = (UI_MAIN / "vault/VaultToolsBar.kt").read_text()
         shared_tools = (UI_FOUNDATION / "vault/SharedVaultToolsDialog.kt").read_text()
-        self.assertIn("VaultTool.available(actions)", tools)
+        self.assertIn("VaultTool.unavailablePageKeys(actions)", tools)
+        self.assertIn("toolGroups(resolvedSnapshot, backupAppendDateTime", tools)
         self.assertIn("SharedVaultToolsBar(", screen)
         self.assertIn("actions.onAddEntry", screen)
         self.assertIn("SharedDialogFrame(", shared_tools)
@@ -1345,8 +1346,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("if (host.render(next))", text)
         self.assertIn("actions = renderedActions", text)
         for forbidden in ("SecretKey", "VaultSession", "DesktopVaultState", "PasswordVault",
-                          "SharedPreferences", "Settings"):
+                          "SharedPreferences"):
             self.assertNotIn(forbidden, text)
+        # No host settings object renders here (word-boundary: the portable
+        # VaultSettingsSnapshot the tools menu reads is a shared contract type, not a store).
+        self.assertNotRegex(text, r"(?<!Vault)\bSettings\b")
         self.assertNotIn("VaultEntryCard(", text)
         self.assertNotIn("Column(", text)
 

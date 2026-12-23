@@ -50,8 +50,9 @@ class ThunderbirdSupportTest(unittest.TestCase):
         # The add menu is gone; both tools are rows of the shared catalogue the tools bar renders.
         tools = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                  "VaultTools.kt").read_text(encoding="utf-8")
-        self.assertIn("IMPORT_THUNDERBIRD(Group.IMPORT)", tools)
-        self.assertIn("EXPORT_THUNDERBIRD(Group.BACKUP)", tools)
+        # C4: dispatch-only vocabulary; the menu rows themselves come from the shared catalogue.
+        self.assertIn("IMPORT_THUNDERBIRD -> actions.onImportThunderbird", tools)
+        self.assertIn("EXPORT_THUNDERBIRD -> actions.onExportThunderbird", tools)
         self.assertIn("onImportThunderbird = { chooseThunderbirdImport() }", main)
         self.assertIn("onExportThunderbird = { chooseThunderbirdExport() }", main)
         strings = (ROOT / "app/src/main/res/values/strings_main.xml").read_text(encoding="utf-8")
