@@ -69,7 +69,7 @@ renamed here.
 | DV-08 | Tools-menu labels | Two English catalogues for the same menu items: JVM `VaultTool.label(VaultStrings)` (“Export browser passwords (plaintext)”) vs iOS `VaultSettingsStrings` (“Export passwords as browser CSV…”). They also read different resource keys per locale. | C4 — fixed: one catalogue (`VaultSettingsStrings` defaults + `PortablePageChrome` `compose_*` keys) on every host; `VaultTool.label` and the `VaultStrings` menu fields deleted |
 | DV-09 | Tools-menu availability | JVM: callback presence in `VaultActions`. iOS: settings/backups rows filtered to shortcuts minus the `unavailable` set. Same ordering function (`VaultToolMenu.groups`), different entry decisions. | C4 — fixed: availability is the snapshot's `unavailable` set on every host; JVM hosts state it via `VaultTool.unavailablePageKeys(actions)` plus the three JVM-absent keys (`qrCamera`, `qrImageFromTools`, `biometricUnlock`) |
 | DV-10 | Settings actions (iOS) | 16 settings rows drawn disabled on iOS (list in the appendix). Some are Android-only concepts; others may be wireable preferences. Each needs a capability decision before wiring — a toggle that stores a protection the app does not apply is worse than a disabled row. | C5 in progress: backup-policy group audited; `separateBackupPassword`, `autoBackupMode`, `backupRetention`, `backupFolder` wired; remaining 12 recorded unavailable with reasons in the appendix |
-| DV-11 | Dialog chrome | Content is shared (`*Content` composables / portable surfaces), but mounting differs: Android Activities host `ComposeView` dialogs (`ui-foundation/androidMain/ComposeDialogViews.kt`, ~1,900 lines of wrappers), desktop composes dialogs inline, iOS uses the portable surface stack. Back-dismiss behaviour already needed a special rule on Android (`BaseActivity.dismissComposeDialogOnBack`). | C7 |
+| DV-11 | Dialog chrome | Content is shared (`*Content` composables / portable surfaces), but mounting differs: Android Activities host `ComposeView` dialogs (`ui-foundation/androidMain/ComposeDialogViews.kt`, ~1,900 lines of wrappers), desktop composes dialogs inline, iOS uses the portable surface stack. Back-dismiss behaviour already needed a special rule on Android (`BaseActivity.dismissComposeDialogOnBack`). | C7 in progress: the frame is already one (`SharedDialogFrame` — scrim, sizing, scroll, action order); the remaining divergence is host state discipline (iOS `PortableSurfaceStack`, Android `ComposeDialogHostStack`, desktop ad-hoc state), desktop Escape, and Android stack adoption — audited with a migration map in C7, dead wrappers deleted, captures pending (C9) |
 | DV-12 | Swift literals | User-visible English still spelled in Swift: quick-unlock label (`ComposeUnlockHost.swift`, `"Unlock with \(biometryTitle)"`), unnamed hardware account (`HardwareOathReader.swift`), first-run restore backup name (`ComposeUnlockHost.swift`), duplicate-issuer title/message and “Add anyway” (`VaultStore.swift`; Android keys `dialog_title_duplicate_issuer` / `button_add_anyway` exist). | C6 — fixed: quick-unlock template (`UnlockWordingResolver.biometricUnlockLabel`), unnamed account (`VaultHardwareStrings`), selected-backup name (`BackupDialogStrings`), duplicate-issuer trio (`VaultControllerStrings`, reusing the phone’s `dialog_*` keys) — no user-visible literal remains at the four sites; the wider Swift census is recorded in C6 |
 | DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop has no quick-unlock button; Android/iOS label it differently. | C6 — template single-sourced (sentence in `UnlockStrings`, catalogue face via `UnlockWordingResolver`); C8 — screen-by-screen audit (desktop’s missing button and Android’s modality label recorded there) |
 | DV-14 | About screen | Same content, different presentation (Android page host, desktop dialog/page, iOS surface). F-Droid builds add donate links, Play builds do not (`AboutFlavorLinks`) — the one intentional build-dependent difference; needs an explicit decision, not an accident. | C8 |
@@ -318,7 +318,7 @@ same caveat as C1–C5).
   English lives in `UnlockStrings`, keeping `UnlockWordingResolver` prose-free for the
   shared-prose census.
 
-### C7 — Dialog chrome parity (M)
+### C7 — Dialog chrome parity (M) · in progress
 
 DV-11. Content is shared; converge the frame: dialog sizing/scroll, scrim/back behaviour
 (Android's `dismissComposeDialogOnBack` rule ported as a documented expectation for the
@@ -326,6 +326,60 @@ other hosts), and progressive replacement of `ComposeDialogViews` wrappers with 
 `PortableSurfaceStack` discipline iOS uses. Verify with `scripts/compare_ui.py` captures
 per host (synthetic vaults, matched state) before/after each migrated dialog family
 (confirmations first, then choice/boolean settings — restoration plan U5).
+
+Audit outcome (2026-12-22): the frame half of DV-11 is already converged; the host half is
+mapped below and migrated only where the sandbox can prove it. C7 stays in progress.
+
+- **Frame (converged already).** Every shared dialog draws through `SharedDialogFrame`
+  (commonMain): its own scrim (tap-outside dismisses), width/height caps and bounded scroll
+  from `SurfaceRowMetrics`, one status line, confirm/dismiss as `ForestTextAction` in that
+  order, busy gating confirm only. `test_shared_dialog_frame.py` pins the shape (no Material
+  `AlertDialog`/`TextButton` anywhere in ui-foundation; every dialog file draws the frame or
+  routes to one that does). What differs per host is therefore not the dialog’s look but who
+  owns its lifecycle.
+- **Host state discipline (the remaining divergence).** iOS: one composition owned by
+  `PortableVaultPresentation`; `PortableSurfaceStack` holds the page and dialog slots with
+  epochs and tickets (stale-callback and refusal routing), pinned by the new
+  `PortableSurfaceStackTest`. Android: per-dialog `ComposeDialogHost` wrappers attached to
+  the Activity decor over `ComposeDialogHostStack`; each call site owns show/dismiss and its
+  listeners. Desktop: ad-hoc request/boolean state in `ComposeMain`, composed inline.
+  Sizing, scroll and scrim come from the shared frame on all three; window size is the
+  platform’s own (C9 captures).
+- **Back rule (documented expectation, ported).** Back/Escape closes the dialog on top and
+  nothing else runs; with no dialog open the host keeps its own back behaviour. Android
+  implements it (`dismissComposeDialogOnBack` first in every overriding Activity, inherited
+  from `BaseActivity` otherwise — pinned in `test_shared_dialog_frame.py`); the portable
+  stack states it as slot semantics (a null surface update dismisses only the dialog slot —
+  pinned by the C7 stack tests). `SharedDialogFrame`’s KDoc claimed an
+  `OnBackPressedCallback` that Android deliberately does not register (no
+  `androidx.activity` dependency by design); corrected to name the real rule. Desktop has no
+  Escape handling today — closing “the top” dialog needs the stack’s precedence to be
+  well-defined first, so it is gated on the desktop adoption below rather than hacked onto
+  boolean state.
+- **Android wrappers: census + dead-code removal.** All 58 host classes in
+  `ComposeDialogViews.kt` were counted against every call site. Two had no mount point and
+  were deleted: `CheckboxConfirmationComposeView` (its `ConfirmationSurface.Option` variant
+  has no producer on any host; the variant stays in the shared API) and
+  `PreferencesImportComposeView` (superseded by `PreferencesImportFlowComposeView`, which
+  mounts the same surface). `MultiChoiceSelectionComposeView` looked dead by the same count
+  but is the live base class of `CredentialExportSelectionComposeView`. Roster guards updated
+  to pin the absences.
+- **Migration map (recorded, not yet executed).** Confirmations first: the five
+  `DeleteConfirmationComposeView` sites (`MainActivityImportExport` ×3, `AboutPageHost`,
+  `EntryActionDialogs`) plus `HideableNoticeComposeView` already forward to
+  `ConfirmationSurfaceContent`; adopting the stack on Android means Activities publish
+  `PortableSurfaceState` into a host-owned stack and one decor-attached host renders the
+  slot, replacing per-site fields and listeners — then choice/boolean settings
+  (`BooleanSettingsComposeView`, `ChoiceSettingsComposeView`,
+  `SingleChoiceSelectionComposeView`, `NumericPreferenceComposeView`, same forwarding
+  shape). Desktop adoption: replace `ComposeMain`’s per-dialog request state with the same
+  stack (which also defines Escape precedence). Both migrations change lifecycle behaviour
+  (lock/background dismissal, listener ordering) that only device captures can evidence:
+  `scripts/compare_ui.py` needs matched synthetic-vault captures per platform, none exist in
+  the repo yet, and the sandbox has no renderer — so the migrations are recorded here rather
+  than landed blind. C9 owns the captures.
+- Sandbox evidence: stack-discipline tests and the Android host seam type-check pass; no
+  rendering evidence (the same caveat as C1–C6).
 
 ### C8 — Unlock & About audit (S)
 

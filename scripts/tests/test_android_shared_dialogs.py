@@ -44,7 +44,9 @@ class AndroidSharedDialogTest(unittest.TestCase):
             "PasswordImportDialog(",
             "TransferSurface.Password(",
             "TransferSurface.Archive(",
-            "ImportSurfaceContent(ImportSurface.Preferences(",
+            # The preferences-import form is mounted by the flow host, which renders the same
+            # surface through PreferencesImportFlowContent (chunk C7 removed the direct wrapper).
+            "PreferencesImportFlowContent(flow, detail, strings, onApplied, onDismiss)",
         ):
             self.assertIn(form, host)
         imports = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ImportSurface.kt").read_text()
@@ -156,7 +158,6 @@ class AndroidSharedDialogTest(unittest.TestCase):
         views = HOST.read_text(encoding="utf-8")
         self.assertIn("class MultiChoiceSelectionComposeView(", views)
         self.assertIn("class QrCodeComposeView(", views)
-        self.assertIn("class CheckboxConfirmationComposeView(", views)
         self.assertIn("class EncryptedRestorePasswordComposeView(", views)
         self.assertIn("class EncryptedExportComposeView(", views)
         self.assertIn("class UriImportComposeView(", views)
@@ -165,12 +166,16 @@ class AndroidSharedDialogTest(unittest.TestCase):
         self.assertIn("class ArchiveExportComposeView(", views)
         self.assertIn("class HardwareCopyComposeView(", views)
         self.assertIn("class StorageLocationComposeView(", views)
-        self.assertIn("class PreferencesImportComposeView(", views)
         self.assertIn("class BusyProgressComposeView(", views)
         self.assertIn("class HardwareConsentComposeView(", views)
         self.assertIn("class CardDisplayComposeView(", views)
         self.assertIn("class AutoLockComposeView(", views)
         self.assertIn("fun setOnDismissListener(", views)
+        # Two wrappers had no mount point anywhere (chunk C7 census): the checkbox-option
+        # confirmation has no producer on any host, and the direct preferences-import wrapper was
+        # superseded by PreferencesImportFlowComposeView, which mounts the same surface.
+        self.assertNotIn("class CheckboxConfirmationComposeView(", views)
+        self.assertNotIn("class PreferencesImportComposeView(", views)
 
         main_activity = read_main_activity()
         self.assertIn("CardDisplayComposeView(", main_activity)

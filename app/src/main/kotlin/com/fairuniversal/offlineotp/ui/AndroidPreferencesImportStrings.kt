@@ -7,7 +7,7 @@ import com.fairuniversal.offlineotp.ui.vault.PreferencesImportStrings
 /**
  * The Android face of the shared portable-preferences import confirmation.
  *
- * `PreferencesImportComposeView` opens it from the settings screen, so its chrome is translated:
+ * `PreferencesImportFlowComposeView` opens it from the settings screen, so its chrome is translated:
  * `compose_preferences_import_*`, with the buttons reusing `compose_cancel`. The platform name is passed by
  * the host view as "Android" and the two formatters place it inside the sentence, so a translation can move
  * it. The apply detail is mapped for parity, but Android always passes its own
