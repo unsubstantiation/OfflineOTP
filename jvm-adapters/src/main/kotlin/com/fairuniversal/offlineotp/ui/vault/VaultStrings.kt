@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.ui.portable.PortableCardStrings
 import com.fairuniversal.offlineotp.ui.portable.PortableCardText
 import com.fairuniversal.offlineotp.ui.portable.PortableVaultWording
 import com.fairuniversal.offlineotp.View.EntryListPresentation
@@ -78,11 +79,11 @@ data class VaultStrings(
     val customPeriod: (Int) -> String = { seconds -> "$seconds s" },
     /**
      * Accessibility description of the reveal command: the portable catalogue's sentence, so every
-     * build speaks the same words for the same button (docs/ui-convergence-plan.md, DV-04). No
-     * resource key exists for it yet (chunk C6); like the other format sentences it is a function
-     * field, so assigning a localized face later needs no catalogue-shape change.
+     * build speaks the same words for the same button (docs/ui-convergence-plan.md, DV-04). The
+     * default delegates to that one sentence; `SharedVaultStrings` assigns the locale's face from
+     * the catalogue key (chunk C6), like the other format sentences.
      */
-    val revealDescription: (String) -> String = { title -> "Show or hide the code for $title" }
+    val revealDescription: (String) -> String = PortableCardStrings().revealDescription
 ) {
     /** The counter line: the same label, space and value the Apple adapter builds. */
     fun counterText(value: String): String = PortableCardText.counter(counterLabel, value)

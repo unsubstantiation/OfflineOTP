@@ -36,7 +36,9 @@ final class UnlockCoordinator: NSObject, UnlockActions {
         presentation.updateHardware(available: store.hasHardwareUnlockRecord, visible: hardwareVisible, error: hardwareError,
             nfcAvailable: HardwareNativeOperation.supportsNFC, usbAvailable: HardwareNativeOperation.supportsUSBC)
         presentation.update(busy: hardwareBusy, error: store.message, creating: !store.hasVault,
-                             quickUnlockLabel: store.canUnlockWithBiometrics ? "Unlock with \(store.biometryTitle)" : nil,
+                             quickUnlockLabel: store.canUnlockWithBiometrics
+                                 ? UnlockWordingResolver.shared.biometricUnlockLabel(
+                                     title: store.biometryTitle, locale: Locale.preferredLanguages.first) : nil,
                              hint: store.folderPath)
     }
 
@@ -276,7 +278,8 @@ final class AboutComposeViewController: UIViewController {
 final class RestoreCoordinator: NSObject, NewVaultRestoreActions {
     let store: VaultStore
     private var data: Data
-    let presentation = NewVaultRestorePresentation(backupName: "Selected encrypted backup")
+    let presentation = NewVaultRestorePresentation(
+        backupName: BackupDialogWording.shared.of(locale: Locale.preferredLanguages.first).selectedBackupName)
     var onDismiss: (() -> Void)?
     private var active = true
 

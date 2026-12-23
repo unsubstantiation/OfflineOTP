@@ -80,6 +80,7 @@ object AndroidBackupDialogStrings {
             newVaultNote = res.getString(R.string.compose_backup_new_vault_note),
             chooseFullBackup = res.getString(R.string.compose_backup_new_vault_choose),
             noBackupSelected = res.getString(R.string.compose_backup_new_vault_none_selected),
+            selectedBackupName = res.getString(R.string.compose_backup_new_vault_selected),
             newVaultPasswordField = res.getString(R.string.compose_backup_new_vault_password_field),
             confirmNewVaultPasswordField = res.getString(R.string.compose_backup_new_vault_confirm_field),
             newVaultRestore = res.getString(R.string.compose_backup_new_vault_action),

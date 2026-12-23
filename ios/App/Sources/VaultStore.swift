@@ -1725,13 +1725,18 @@ public final class VaultStore: ObservableObject {
         /// the last code has arrived.
         case migration(MigrationImportStep)
 
-        /// The question the duplicate-issuer case asks, word for word as on Android.
-        public static let duplicateIssuerTitle = "Issuer already exists"
-        public static func duplicateIssuerMessage(_ issuer: String) -> String {
-            "An account for \(issuer) is already in your vault. Add another account from this "
-                + "issuer anyway?"
+        /// The question the duplicate-issuer case asks, word for word as on Android. The words live
+        /// in the shared controller catalogue (`VaultControllerStrings`), reused from the phone's
+        /// own resources, so this store spells none of them (docs/ui-convergence-plan.md, DV-12).
+        public static var duplicateIssuerTitle: String {
+            VaultSentences.shared.controllerStrings().duplicateIssuerTitle
         }
-        public static let addAnyway = "Add anyway"
+        public static func duplicateIssuerMessage(_ issuer: String) -> String {
+            VaultSentences.shared.controllerStrings().duplicateIssuerMessage(issuer: issuer)
+        }
+        public static var addAnyway: String {
+            VaultSentences.shared.controllerStrings().duplicateIssuerAddAnyway
+        }
 
         public var didAdd: Bool { self == .added }
     }

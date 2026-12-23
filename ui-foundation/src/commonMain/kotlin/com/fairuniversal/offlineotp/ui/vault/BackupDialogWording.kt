@@ -58,6 +58,7 @@ object BackupDialogWording {
             newVaultNote = t("compose_backup_new_vault_note", d.newVaultNote),
             chooseFullBackup = t("compose_backup_new_vault_choose", d.chooseFullBackup),
             noBackupSelected = t("compose_backup_new_vault_none_selected", d.noBackupSelected),
+            selectedBackupName = t("compose_backup_new_vault_selected", d.selectedBackupName),
             newVaultPasswordField = t("compose_backup_new_vault_password_field", d.newVaultPasswordField),
             confirmNewVaultPasswordField = t("compose_backup_new_vault_confirm_field", d.confirmNewVaultPasswordField),
             newVaultRestore = t("compose_backup_new_vault_action", d.newVaultRestore),

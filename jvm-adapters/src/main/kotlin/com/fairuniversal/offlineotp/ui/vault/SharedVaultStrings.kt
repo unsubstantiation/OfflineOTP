@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.ui.portable.ComposeLocales
+import com.fairuniversal.offlineotp.ui.portable.PortableCardStrings
 import java.util.Locale
 
 /**
@@ -81,7 +82,13 @@ object SharedVaultStrings {
         codeDescription = { spaced -> format(locale, "compose_code_description", spaced) ?: "Code $spaced" },
         previousCodeDescription = { spaced -> format(locale, "compose_code_previous_description", spaced) ?: "Previous token $spaced" },
         secondsRemaining = { seconds -> format(locale, "compose_code_seconds", seconds) ?: "${seconds}s" },
-        customPeriod = { seconds -> format(locale, "format_custom_period", seconds) ?: "$seconds s" }
+        customPeriod = { seconds -> format(locale, "format_custom_period", seconds) ?: "$seconds s" },
+        // The reveal command's accessibility description (DV-04, chunk C6): the portable face
+        // resolves the same key, so every build speaks the same words once a locale translates it.
+        revealDescription = { title ->
+            format(locale, "compose_card_reveal_description", title)
+                ?: PortableCardStrings().revealDescription(title)
+        }
     )
 
     /**

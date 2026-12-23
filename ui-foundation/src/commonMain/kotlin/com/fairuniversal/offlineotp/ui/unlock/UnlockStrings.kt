@@ -30,4 +30,11 @@ data class UnlockStrings(
     val quickUnlock: String = "Unlock with security key",
     /** Declared last so the four positional constructions above keep their meaning. */
     val message: String = "Authenticate to start OfflineOTP."
-)
+) {
+    /**
+     * The quick-unlock button's label when the host names its key (the iPhone names Face ID or
+     * Touch ID). The sentence lives here, with the screen's other words, so no host spells it
+     * again; `UnlockWordingResolver` substitutes the catalogue's face when a locale carries one.
+     */
+    fun biometricUnlockLabel(title: String): String = "Unlock with $title"
+}

@@ -91,6 +91,9 @@ EXTRA_KEYS = (
     "settings_title_clear_keystore", "settings_desc_tap_to_reveal_timeout",
     "settings_desc_auto_backup_password_enc", "button_ok", "about_toast_special_features",
     "about_toast_special_features_enabled",
+    # the duplicate-issuer question the import flows ask as a dialog (`VaultControllerStrings`);
+    # the keys already exist on the phone, so the shared faces reuse them under their own names
+    "dialog_title_duplicate_issuer", "dialog_msg_duplicate_issuer", "button_add_anyway",
 )
 
 STRING = re.compile(r'<string name="([a-z0-9_]+)">(.*?)</string>', re.S)

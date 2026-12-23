@@ -53,6 +53,29 @@ object VaultWordingResolver {
                 },
                 pinRequired = t("compose_pin_required", card.pinRequired),
                 noCode = t("compose_no_code", card.noCode),
+                // The command descriptions (DV-04, chunk C6): the entry's name goes inside the
+                // sentence, so a translation can move it. No locale carries these keys yet; the
+                // fallback is the catalogue's own English default, exactly as on the JVM face.
+                revealDescription = { title ->
+                    val pattern = ComposeLocales.of(locale, "compose_card_reveal_description")
+                    if (pattern != null) pattern.replace("%1${'$'}s", title) else card.revealDescription(title)
+                },
+                moveUp = { title ->
+                    val pattern = ComposeLocales.of(locale, "compose_card_move_up_description")
+                    if (pattern != null) pattern.replace("%1${'$'}s", title) else card.moveUp(title)
+                },
+                moveDown = { title ->
+                    val pattern = ComposeLocales.of(locale, "compose_card_move_down_description")
+                    if (pattern != null) pattern.replace("%1${'$'}s", title) else card.moveDown(title)
+                },
+                commandDescription = { label, title ->
+                    val pattern = ComposeLocales.of(locale, "compose_card_command_description")
+                    if (pattern != null) {
+                        pattern.replace("%1${'$'}s", label).replace("%2${'$'}s", title)
+                    } else {
+                        card.commandDescription(label, title)
+                    }
+                },
                 // Every command word resolves through the same catalogue keys the JVM hosts'
                 // SharedVaultStrings uses, so a translated locale shows translated card actions
                 // on the iPhone too instead of English fallbacks (docs/ui-convergence-plan.md,
@@ -79,7 +102,11 @@ object VaultWordingResolver {
         val controller = VaultHostWording.controller
         return VaultLocalizedWording(surface, locale = locale, controller = controller.copy(
             actionSave = t("button_save", controller.actionSave),
-            copiedToClipboard = t("toast_copied_to_clipboard", controller.copiedToClipboard)
+            copiedToClipboard = t("toast_copied_to_clipboard", controller.copiedToClipboard),
+            // The duplicate-issuer dialog's words, reused from the phone's own resources (DV-12).
+            duplicateIssuerTitle = t("dialog_title_duplicate_issuer", controller.duplicateIssuerTitle),
+            duplicateIssuerMessageFormat = t("dialog_msg_duplicate_issuer", controller.duplicateIssuerMessageFormat),
+            duplicateIssuerAddAnyway = t("button_add_anyway", controller.duplicateIssuerAddAnyway)
         ))
     }
 }

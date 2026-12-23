@@ -62,7 +62,7 @@ renamed here.
 | DV-01 | Card tile seed | Blank artwork mark: JVM seeded the letter tile from the entry title; portable seeded from `""`, so every unbranded entry shared one tile colour on iOS and a per-entry colour elsewhere. | C1 — fixed |
 | DV-02 | Card PIN hint | mOTP `pinRequired` reached the renderer visible-or-not by host: JVM passed `pinVisibleWhenConcealed = true`, portable the default `false`. | C1 — fixed |
 | DV-03 | Card command words | JVM labels localized through `VaultStrings`; portable `commandWord` localized only COPY_TOKEN/EDIT/PIN, the rest always English fallbacks. | C2 — fixed |
-| DV-04 | Card command descriptions | REVEAL accessibility text differed (“Reveal for X” JVM vs “Show or hide the code for X” iOS); all command descriptions are still English-only on every host (no catalogue keys exist yet). | C2 aligned; localization in C6 |
+| DV-04 | Card command descriptions | REVEAL accessibility text differed (“Reveal for X” JVM vs “Show or hide the code for X” iOS); all command descriptions were English-only on every host (no catalogue keys existed yet). | C2 aligned; C6 — keys added (`compose_card_*_description`), assigned in both resolvers; English fallback on every host until a locale translates them (the phone’s fallback is the same English) |
 | DV-05 | Card taps | Tap mode was implemented three times with different gating: Android `NOTHING` still prompted for an mOTP PIN, desktop `NOTHING` was a no-op reachable through a clickable card, iOS `NOTHING` emitted no tap key at all. | C3 — fixed: one `VaultCardTapProjection`; NOTHING emits no tap anywhere |
 | DV-06 | Card commands | PRIVACY exists only on JVM (Android per-entry concealment); MOVE_UP/MOVE_DOWN exist only on iOS (JVM reorders via drag handles). Documented capability difference, scoped explicitly in the parity test. | C3 — recorded capability difference |
 | DV-07 | Reveal model | Android: per-entry override map + persisted per-entry key + own hide tasks. Presenter/iOS: one reveal set against a global timeout. This is the blocker recorded in `AndroidVaultController` for adopting `VaultPresenter`. | C3 — recorded exception: Android reveal production stays Android's; rendering parity is tested with revealed state as an input |
@@ -70,8 +70,8 @@ renamed here.
 | DV-09 | Tools-menu availability | JVM: callback presence in `VaultActions`. iOS: settings/backups rows filtered to shortcuts minus the `unavailable` set. Same ordering function (`VaultToolMenu.groups`), different entry decisions. | C4 — fixed: availability is the snapshot's `unavailable` set on every host; JVM hosts state it via `VaultTool.unavailablePageKeys(actions)` plus the three JVM-absent keys (`qrCamera`, `qrImageFromTools`, `biometricUnlock`) |
 | DV-10 | Settings actions (iOS) | 16 settings rows drawn disabled on iOS (list in the appendix). Some are Android-only concepts; others may be wireable preferences. Each needs a capability decision before wiring — a toggle that stores a protection the app does not apply is worse than a disabled row. | C5 in progress: backup-policy group audited; `separateBackupPassword`, `autoBackupMode`, `backupRetention`, `backupFolder` wired; remaining 12 recorded unavailable with reasons in the appendix |
 | DV-11 | Dialog chrome | Content is shared (`*Content` composables / portable surfaces), but mounting differs: Android Activities host `ComposeView` dialogs (`ui-foundation/androidMain/ComposeDialogViews.kt`, ~1,900 lines of wrappers), desktop composes dialogs inline, iOS uses the portable surface stack. Back-dismiss behaviour already needed a special rule on Android (`BaseActivity.dismissComposeDialogOnBack`). | C7 |
-| DV-12 | Swift literals | User-visible English still spelled in Swift: quick-unlock label (`ComposeUnlockHost.swift`, `"Unlock with \(biometryTitle)"`), unnamed hardware account (`HardwareOathReader.swift`), first-run restore backup name (`ComposeUnlockHost.swift`), duplicate-issuer title/message and “Add anyway” (`VaultStore.swift`; Android keys `dialog_title_duplicate_issuer` / `button_add_anyway` exist). | C6 |
-| DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop has no quick-unlock button; Android/iOS label it differently. | C6/C8 |
+| DV-12 | Swift literals | User-visible English still spelled in Swift: quick-unlock label (`ComposeUnlockHost.swift`, `"Unlock with \(biometryTitle)"`), unnamed hardware account (`HardwareOathReader.swift`), first-run restore backup name (`ComposeUnlockHost.swift`), duplicate-issuer title/message and “Add anyway” (`VaultStore.swift`; Android keys `dialog_title_duplicate_issuer` / `button_add_anyway` exist). | C6 — fixed: quick-unlock template (`UnlockWordingResolver.biometricUnlockLabel`), unnamed account (`VaultHardwareStrings`), selected-backup name (`BackupDialogStrings`), duplicate-issuer trio (`VaultControllerStrings`, reusing the phone’s `dialog_*` keys) — no user-visible literal remains at the four sites; the wider Swift census is recorded in C6 |
+| DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop has no quick-unlock button; Android/iOS label it differently. | C6 — template single-sourced (sentence in `UnlockStrings`, catalogue face via `UnlockWordingResolver`); C8 — screen-by-screen audit (desktop’s missing button and Android’s modality label recorded there) |
 | DV-14 | About screen | Same content, different presentation (Android page host, desktop dialog/page, iOS surface). F-Droid builds add donate links, Play builds do not (`AboutFlavorLinks`) — the one intentional build-dependent difference; needs an explicit decision, not an accident. | C8 |
 | DV-15 | Settings snapshot | Assembled three times from three fact sources (DV-08/DV-09/DV-10 all read it). Any new row or fact must be added in three places today. | C4 — fixed: assembled once per host (`AndroidVaultSettingsSnapshot.of` on Android, one `settingsSnapshot` in `ComposeMain`, the existing iOS builder) and feeding both the settings page and the tools menu; a new fact is added once per host, in the builder, not per surface |
 | DV-16 | Tap-mode vocabulary | Android stored modes include `COPY_BACKGROUND` and `SEND_KEYSTROKES`; the portable model has only REVEAL/COPY/NOTHING, so `PortableTapMode.fromName` folds both specialized copies to COPY (and `storeToken` preserves their spelling when COPY is re-picked). The intent survives vault moves, but the gesture each host performs differs: Android copies in the background / sends keystrokes, desktop and iOS plain-copy. | C3 — accepted capability difference: folding + spelling preservation kept by design; Android performs the specialized gestures inside its guarded dispatch, others plain-copy |
@@ -254,7 +254,7 @@ Not yet verified on a macOS runner: the Swift changes above are type-consistent 
 existing host patterns but have no local compiler here (same sandbox caveat as C1–C4);
 the iOS device build and XCTest jobs remain the evidence.
 
-### C6 — Finish the wording pipeline (M)
+### C6 — Finish the wording pipeline (M) · done with this change
 
 DV-12, DV-13, DV-04 (localization half). Steps:
 
@@ -269,6 +269,54 @@ DV-12, DV-13, DV-04 (localization half). Steps:
 - **Done when:** no user-visible literal remains at the DV-12 sites (prose-census tests
   stay green) and a translated locale shows no English card/menu/unlock text on iOS;
   verified on a macOS runner, not only in the sandbox.
+
+Outcome (2026-12-22): steps 1–3 done in the sandbox; macOS-runner evidence pending (the
+same caveat as C1–C5).
+
+- Catalogue keys added to the base `strings_compose.xml` face: `compose_card_reveal_description`,
+  `compose_card_move_up_description`, `compose_card_move_down_description` and
+  `compose_card_command_description` (DV-04), `compose_biometric_unlock_label` (DV-13) and
+  `compose_backup_new_vault_selected` (DV-12). The duplicate-issuer keys already existed on
+  the phone (`dialog_title_duplicate_issuer`, `dialog_msg_duplicate_issuer`,
+  `button_add_anyway`); they joined the generator’s `EXTRA_KEYS` so their translations, when
+  they land, flow into `ComposeLocales`. Regeneration is byte-identical today: every new or
+  reused key is untranslated in all 30 locales, so every host falls back to the same English
+  default — the phone’s fallback behaviour, now on the shared faces too. The sandbox R stub
+  was regenerated (one new id; the sorted layout renumbers the rest).
+- Assigned in both resolvers: the portable `VaultWordingResolver` resolves all four card
+  descriptions and the duplicate-issuer trio; JVM `SharedVaultStrings` resolves the reveal
+  description (the one description field `VaultStrings` carries; its default now delegates
+  to `PortableCardStrings`, so the sentence has one English copy). `BackupDialogWording`
+  resolves the selected-backup name and `AndroidBackupDialogStrings` maps it from the new
+  resource, keeping the restore-dialog parity guard whole.
+- The four DV-12 Swift literals now read shared wording: the quick-unlock label via
+  `UnlockWordingResolver.biometricUnlockLabel(title:locale:)` (the sentence lives in
+  `UnlockStrings`; `biometryTitle` stays the host’s own proper noun); the unnamed hardware
+  account via `VaultSentences.hardwareStrings().unnamedAccount`; the first-run restore name
+  via `BackupDialogWording.selectedBackupName` (the iOS picker reports no file name, so the
+  shared sentence stands in for one, as the desktop shows the real name); the duplicate-issuer
+  trio via `VaultControllerStrings` passthroughs in `VaultStore.ImportOutcome` (the values
+  are unchanged, and the app-visible duplicate-issuer UX on iOS remains the shared
+  payload-import flow’s sentence).
+- DV-13: desktop has no quick-unlock button (no biometrics) — recorded as the capability
+  difference for C8’s audit, per step 3. Android keeps its fixed `biometric_unlock_button`
+  resource on its own authentication view; the shared screen’s hosts use the template.
+- Wider Swift census (not DV-12 sites), recorded rather than wired: `VaultStore`’s remaining
+  store messages are iOS-native (most have no Android twin — Android surfaces its controller’s
+  own sentences) and stay host-local English; `BiometricUnlock`’s sentences mirror Android
+  biometric resources that carry no translations and no catalogue keys
+  (`test_biometric_wording_parity` keeps the twins equal); OfflineOTPKit’s `BackupRestore`,
+  `EntryDraft` and `InterchangeAdapter` messages mirror Kotlin/JVM wording from a pure-Swift
+  target with no catalogue path (`EntryDraft`’s doc comment records the mirror); the two
+  `ComposeUnlockHost` hardware errors and `AppRootViewController`’s picker failure have no
+  shared twin. JVM card move/command descriptions stay English: the JVM card offers no move
+  commands and takes the generic description from `CardCommandStrings` (the DV-06-class
+  capability shape).
+- Guard notes: `test_vault_sentences` now counts function-declared formatters as catalogue
+  members (the counted-messages guard pins `VaultControllerStrings`’ lambda formatters by
+  name, so `duplicateIssuerMessage` arrives as a function); the quick-unlock template’s
+  English lives in `UnlockStrings`, keeping `UnlockWordingResolver` prose-free for the
+  shared-prose census.
 
 ### C7 — Dialog chrome parity (M)
 
