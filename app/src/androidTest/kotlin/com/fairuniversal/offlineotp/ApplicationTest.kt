@@ -52,7 +52,7 @@ class ApplicationTest {
     /**
      * The stored document format, byte-exact: field names, their order, the conditional
      * period/counter/pin fields and the re-encoded Base32 seed. An ordering or naming change
-     * in EntryJson fails here (and in the host-side EntryJson vectors).
+     * in EntryRecordWriter fails here (and in EntryRecordWriterTest and StoredEntryTest).
      */
     @Test
     fun testEntry() {

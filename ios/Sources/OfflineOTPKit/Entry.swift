@@ -21,7 +21,7 @@ public enum EntryKind: String, CaseIterable, Equatable {
     }
 }
 
-/// Per-kind seed limits, mirroring `EntryJson`'s choice of limit: the framed kinds carry much more
+/// Per-kind seed limits, mirroring the shared `EntryRecord`'s limits: the framed kinds carry much more
 /// material than an OTP seed, and applying one limit to all of them would either reject a real SSH
 /// key or let an oversized OTP seed through.
 public enum SecretLimit {
