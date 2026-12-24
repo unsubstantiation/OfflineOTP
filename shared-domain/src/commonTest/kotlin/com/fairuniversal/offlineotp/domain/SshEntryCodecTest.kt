@@ -73,7 +73,7 @@ class SshEntryCodecTest {
     @Test fun connectionIdentityExcludesPasswordButPreservesUnsetVersusExplicitPort() {
         val target = document(mapOf("ssh_host" to EntryText(" host "), "ssh_username" to EntryText(" ops "), "ssh_password" to EntryText(" pass ")))
         val connection = codec.connection(target)!!
-        assertEquals("ops@host", connection.summary); assertEquals(22, connection.displayPort)
+        assertEquals("ops@host", connection.summary)
         assertEquals(" pass ", connection.password); assertEquals(listOf("host", "0", "ops"), connection.identityKey)
         assertEquals(connection.identityKey, codec.identity(target))
         val explicit = codec.connection(document(mapOf("ssh_host" to EntryText("host"), "ssh_port" to EntryNumber("22"))))!!
@@ -83,6 +83,17 @@ class SshEntryCodecTest {
         val passwordOnly = codec.connection(document(mapOf("ssh_password" to EntryText("secret"))))!!
         assertNull(passwordOnly.summary); assertEquals(listOf("", "0", ""), passwordOnly.identityKey)
         assertEquals("SshDestination(redacted)", passwordOnly.toString())
+    }
+    @Test fun aTypedDestinationIsTrimmedBoundedAndFreeOfControlCharacters() {
+        assertNull(codec.destination("  ", 0, " ", "   "))
+        val typed = codec.destination(" example.com\n", 22, "alice\r", "correct horse")!!
+        assertEquals(listOf("example.com", "alice", "correct horse"), listOf(typed.host, typed.username, typed.password))
+        assertEquals(255, codec.destination("h".repeat(255), 0, "u".repeat(128), "p".repeat(256))!!.host.length)
+        for (refused in listOf<() -> Unit>({ codec.destination("exam ple.com", 0, "", "") }, { codec.destination("a\u00a0b", 0, "", "") },
+            { codec.destination("h", 0, "al\tice", "") }, { codec.destination("h", 0, "u", "line\nbreak") },
+            { codec.destination("h", -1, "", "") }, { codec.destination("h", 65536, "", "") },
+            { codec.destination("h".repeat(256), 0, "", "") }, { codec.destination("h", 0, "u".repeat(129), "") },
+            { codec.destination("h", 0, "", "p".repeat(257)) })) assertFailsWith<IllegalArgumentException> { refused() }
     }
     @Test fun documentLoadingRejectsInvalidTargetsRatherThanOnlyRejectingInTheForm() {
         for (fields in listOf(mapOf("ssh_host" to EntryText("bad host")), mapOf("ssh_username" to EntryText("bad\u007fuser")),

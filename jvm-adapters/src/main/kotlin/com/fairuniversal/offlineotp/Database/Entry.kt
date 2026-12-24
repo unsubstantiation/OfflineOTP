@@ -23,7 +23,6 @@
 
 package com.fairuniversal.offlineotp.Database
 
-import org.apache.commons.codec.binary.Base32
 import org.json.JSONException
 import org.json.JSONObject
 import com.fairuniversal.offlineotp.domain.OtpTiming
@@ -31,7 +30,13 @@ import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordMaterial
 import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
 import com.fairuniversal.offlineotp.domain.EntryRecordKind
-import com.fairuniversal.offlineotp.Utilities.SshConnection
+import com.fairuniversal.offlineotp.domain.EntryRecordWriter
+import com.fairuniversal.offlineotp.domain.EntryMetadata
+import com.fairuniversal.offlineotp.domain.EntryModelCodec
+import com.fairuniversal.offlineotp.domain.EntryModelSnapshot
+import com.fairuniversal.offlineotp.domain.EntryParameters
+import com.fairuniversal.offlineotp.domain.InterchangeEncoding
+import com.fairuniversal.offlineotp.domain.SshDestination
 import com.fairuniversal.offlineotp.Utilities.SshKeyMaterial
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
 import com.fairuniversal.offlineotp.Utilities.OtpParseResult
@@ -72,11 +77,10 @@ open class Entry {
     private var color = COLOR_DEFAULT
     private var pin = ""
     // Optional connection metadata; only SSH key entries may carry it.
-    private var sshConnection: SshConnection.Details? = null
+    private var sshConnection: SshDestination? = null
     private var listId = 0L
-    // Detached immutable JSON, never shared with a caller's mutable JSONObject/JSONArray.
-    private var extensionFields: String? = null
-    private var portableExtensions: Map<String, String>? = null
+    // Fields this version does not know, as the exact JSON text of each value.
+    private var extensionFields: Map<String, String> = emptyMap()
 
     constructor()
 
@@ -165,39 +169,34 @@ open class Entry {
         }
     }
 
-    /** Parses a stored JSON entry via [EntryJson], throwing on invalid input. */
-    @Throws(Exception::class)
-    constructor(jsonObj: JSONObject) {
-        val result = EntryJson.parse(jsonObj)
-        if (result is EntryJsonResult.Failure) {
-            throw IllegalArgumentException("Invalid entry JSON: " + result.error.name)
-        }
-        val value = (result as EntryJsonResult.Success).value
+    /** Adopts one entry the shared document codec has read and validated. */
+    constructor(model: EntryModelSnapshot) {
         try {
-            this.secret = value.copySecret()
-            this.label = value.label
-            this.hiddenLabel = value.hiddenLabel
-            this.issuer = value.issuer
-            this.type = OTPType.valueOf(value.kind.name)
-            this.period = value.period
-            this.digits = value.digits
-            this.counter = value.counter
-            this.algorithm = TokenCalculator.HashAlgorithm.valueOf(value.algorithm.name)
-            this.thumbnailName = ThumbnailCatalog.normalizeName(value.thumbnailName)
-            this.last_used = value.lastUsed
-            this.used_frequency = value.usedFrequency
-            this.detailsVisible = value.detailsVisible
-            this.pin = value.pin
-            this.sshConnection = value.sshConnection
+            this.type = OTPType.valueOf(model.kind)
+            this.secret = model.payloadBytes()
+            this.label = model.label
+            this.hiddenLabel = model.hiddenLabel
+            this.issuer = model.issuer
+            this.period = model.period
+            this.digits = model.digits
+            this.counter = model.counter
+            this.algorithm = TokenCalculator.HashAlgorithm.valueOf(model.algorithm)
+            this.thumbnailName = ThumbnailCatalog.normalizeName(model.thumbnail)
+            this.last_used = model.lastUsed
+            this.used_frequency = model.usedFrequency
+            this.detailsVisible = model.detailsVisible
+            this.pin = model.pin
+            this.sshConnection = model.sshConnection
+            this.extensionFields = model.extensionFieldsJson
             validate()
-            this.extensionFields = EntryJson.extensionFields(jsonObj)
         } catch (error: RuntimeException) {
             destroy()
             throw error
-        } finally {
-            value.close()
         }
     }
+
+    /** Reads one stored entry through the shared document codec. */
+    constructor(jsonObj: JSONObject) : this(snapshot(jsonObj.toString()))
 
     /**
      * Checks the entry's invariants: the seed bounds, the token parameters, the Steam digit count
@@ -248,61 +247,23 @@ open class Entry {
         issuer = ""
         label = ""
         hiddenLabel = ""
-        extensionFields = null
-        portableExtensions = null
+        extensionFields = emptyMap()
     }
 
     /** Preserve opaque newer-client fields when a form replaces the typed portion of an entry. */
-    fun preserveExtensionFieldsFrom(source: Entry) {
-        extensionFields = source.extensionFields
-        portableExtensions = source.portableExtensions?.toMap()
-    }
+    fun preserveExtensionFieldsFrom(source: Entry) { extensionFields = source.extensionFields }
 
-    /** Detached engine copy without reparsing opaque values through org.json numbers. */
-    fun detachedCopy(): Entry = Entry(nativeJSON()).also { it.preserveExtensionFieldsFrom(this) }
+    fun detachedCopy(): Entry = Entry(snapshot(portableJson()))
 
-    internal fun setPortableExtensions(fields: Map<String, String>) { portableExtensions = fields.toMap() }
+    /** This entry in the stored format. Unknown values keep their exact text. */
+    internal fun portableJson(): String = EntryRecordWriter.write(
+        EntryParameters(EntryRecordKind.valueOf(type.name), EntryRecordAlgorithm.valueOf(algorithm.name), period, digits, counter),
+        EntryMetadata(issuer, label, hiddenLabel, last_used, used_frequency, detailsVisible),
+        ownedSecret(), thumbnailName, pin, sshConnection, extensionFields)
 
-    /** Exact opaque JSON is kept outside org.json's coercing number representation. */
-    internal fun portableJson(): String {
-        val raw = portableExtensions ?: return toJSON().toString()
-        val base = nativeJSON().toString().dropLast(1)
-        val extras = raw.keys.sorted().joinToString(",") { com.fairuniversal.offlineotp.domain.EntryText(it).json() + ":" + raw.getValue(it) }
-        return base + (if (extras.isEmpty()) "" else "," + extras) + "}"
-    }
-
-    /** Native typed/material projection, before opaque extension fields. */
-    private fun nativeJSON(): JSONObject = EntryJson.serialize(
-        kind = EntryRecordKind.valueOf(type.name),
-        secret = ownedSecret(),
-        issuer = getIssuer(),
-        label = getLabel(),
-        hiddenLabel = getHiddenLabel(),
-        digits = getDigits(),
-        period = getPeriod(),
-        counter = getCounter(),
-        algorithm = EntryRecordAlgorithm.valueOf(algorithm.name),
-        thumbnailName = getThumbnailName(),
-        lastUsed = getLastUsed(),
-        usedFrequency = getUsedFrequency(),
-        pin = getPin(),
-        detailsVisible = detailsVisible,
-        sshConnection = sshConnection
-    )
-
-    /** org.json projection. Use VaultJson for lossless full-document transport. */
+    /** org.json view of [portableJson]. Use VaultJson for lossless full-document transport. */
     @Throws(JSONException::class)
-    fun toJSON(): JSONObject = nativeJSON().also { result ->
-        extensionFields?.let { text ->
-            val extras = JSONObject(text)
-            for (key in extras.keys().asSequence().toList().sorted()) result.put(key, extras.get(key))
-        }
-        portableExtensions?.let { fields ->
-            val text = fields.keys.sorted().joinToString(",", "{", "}") { com.fairuniversal.offlineotp.domain.EntryText(it).json() + ":" + fields.getValue(it) }
-            val extras = JSONObject(text)
-            for (key in extras.keys().asSequence().toList()) result.put(key, extras.get(key))
-        }
-    }
+    fun toJSON(): JSONObject = JSONObject(portableJson())
 
     /**
      * Serializes this entry to an otpauth:// URI string. Pure JVM percent-encoding (spaces become
@@ -376,10 +337,10 @@ open class Entry {
 
     /**
      * Optional host/port/user/password for this key, or null when the entry stores none. Values are
-     * built and validated by [SshConnection.of], so an entry never holds a partial or out-of-range
+     * built and validated by [com.fairuniversal.offlineotp.domain.SshEntryCodec.destination], so an entry never holds a partial or out-of-range
      * connection.
      */
-    fun getSshConnection(): SshConnection.Details? = sshConnection
+    fun getSshConnection(): SshDestination? = sshConnection
 
     /** Explicit access only: notes are never calculated or displayed as OTPs. */
     fun getNote(): String {
@@ -395,7 +356,7 @@ open class Entry {
     /** The secret as stored/displayed: Base32, or the raw secret for mOTP. */
     fun getSecretEncoded(): String {
         val seed = ownedSecret()
-        return if (type == OTPType.MOTP) String(seed) else String(Base32().encode(seed))
+        return if (type == OTPType.MOTP) String(seed) else InterchangeEncoding.base32(seed)
     }
 
     fun setSecret(secret: ByteArray?) {
@@ -660,7 +621,7 @@ open class Entry {
      * or login names without collapsing into one entry. The password is excluded: it is a secret
      * that changes independently of the target.
      */
-    private fun sshIdentity(): List<String>? = sshConnection?.identityKey()
+    private fun sshIdentity(): List<String>? = sshConnection?.identityKey
 
     /** Hashes entry fields using content-based secret hashing to match [equals]. */
     override fun hashCode(): Int {
@@ -741,7 +702,7 @@ open class Entry {
         @JvmStatic
         @JvmOverloads
         fun sshKey(publicKey: String, privateKey: String, issuer: String, label: String,
-                   connection: SshConnection.Details? = null): Entry {
+                   connection: SshDestination? = null): Entry {
             val value = Entry()
             try {
                 value.type = OTPType.SSH_KEY
@@ -767,7 +728,12 @@ open class Entry {
         const val COLOR_RED = 1
 
         /** The manual-entry seed decoder: canonical Base32, or IllegalArgumentException. */
-        private fun decodeSecret(encoded: String?): ByteArray =
-            EntryJson.decodeBase32Secret(encoded) ?: throw IllegalArgumentException("Invalid secret")
+        private fun decodeSecret(encoded: String?): ByteArray {
+            require(encoded != null && encoded.length <= InputPolicy.MAX_SECRET_BYTES * 2) { "Invalid secret" }
+            return InterchangeEncoding.unbase32(encoded)
+        }
+
+        private fun snapshot(json: String): EntryModelSnapshot =
+            EntryModelCodec().decode("[$json]").models?.singleOrNull() ?: throw IllegalArgumentException("Invalid entry")
     }
 }

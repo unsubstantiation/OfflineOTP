@@ -808,7 +808,7 @@ class VaultPresenterTest {
             "-----BEGIN OPENSSH PRIVATE KEY-----\nSECRET_PRIVATE_MATERIAL",
             "Prod Bastion",
             "deploy",
-            com.fairuniversal.offlineotp.Utilities.SshConnection.of("bastion.example.com", 2222, "ubuntu", "top-secret-ssh-pass")
+            com.fairuniversal.offlineotp.domain.SshEntryCodec().destination("bastion.example.com", 2222, "ubuntu", "top-secret-ssh-pass")
         )
         val sshDetails = com.fairuniversal.offlineotp.Utilities.EntryMetadataDetails.format(sshEntry)!!
         assertTrue(sshDetails.contains("Type: Keys"))

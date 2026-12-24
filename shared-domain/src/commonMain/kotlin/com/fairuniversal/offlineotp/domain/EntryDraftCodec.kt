@@ -114,13 +114,10 @@ class EntryDraftCodec {
         val secret = text("secret")
         val algorithm = text("algorithm", "SHA1")
         require(algorithm in EntryRecordAlgorithm.entries.map { it.name })
-        val output = linkedMapOf<String, EntryValue>()
-        fun put(name: String, value: String) { output[name] = EntryText(value) }
-        fun number(name: String, value: Long) { output[name] = EntryNumber(value.toString()) }
         var digits = 6
         var period = 30
         var counter = 0L
-        var ssh: Map<String, EntryValue> = emptyMap()
+        var ssh: SshDestination? = null
         val bytes = when (kind) {
             "SSH_KEY" -> {
                 if (label.isBlank() && issuer.isBlank()) reject(EntryDraftFailure.TITLE_REQUIRED)
@@ -156,21 +153,14 @@ class EntryDraftCodec {
         }
         try {
             if (bytes.isEmpty() || bytes.size > if (kind == "SSH_KEY") 65544 else InterchangeLimits.MAX_SECRET_BYTES) reject(EntryDraftFailure.INVALID_SECRET)
-            put("secret", InterchangeEncoding.base32(bytes))
+            validated(EntryRecordWriter.fields(
+                EntryParameters(EntryRecordKind.valueOf(kind),
+                    if (kind == "SSH_KEY") EntryRecordAlgorithm.SHA1 else EntryRecordAlgorithm.valueOf(algorithm), period, digits, counter),
+                // SSH entries carry no hidden label.
+                EntryMetadata(issuer, label, if (kind == "SSH_KEY") "" else text("hiddenLabel"),
+                    if (newEntry) now else 0, 0, detailsVisible = false),
+                bytes, thumbnail, text("pin"), ssh))
         } finally { bytes.fill(0) }
-        put("issuer", issuer); put("label", label); number("digits", digits.toLong())
-        put("type", kind); put("algorithm", if (kind == "SSH_KEY") "SHA1" else algorithm)
-        put("thumbnail", thumbnail); number("last_used", if (newEntry) now else 0); number("used_frequency", 0)
-        when (kind) {
-            "TOTP" -> number("period", period.toLong())
-            "STEAM" -> if (period != 30) number("period", period.toLong())
-            "HOTP" -> number("counter", counter)
-            "MOTP" -> if (text("pin").isNotEmpty()) put("pin", text("pin"))
-        }
-        // SSH entries carry no hidden label.
-        if (kind != "SSH_KEY" && text("hiddenLabel").isNotEmpty()) put("hidden_label", text("hiddenLabel"))
-        output.putAll(ssh)
-        validated(output)
     }
 
     /** Keep opaque extensions, exact Int64 usage, concealment and custom thumbnails on edits.
@@ -198,21 +188,11 @@ class EntryDraftCodec {
         } finally { old.destroy() }
     }
 
-    private fun sshConnection(fields: Map<String, String>): Map<String, EntryValue> {
+    private fun sshConnection(fields: Map<String, String>): SshDestination? {
         val codec = SshEntryCodec()
         val port = codec.parsePort(fields["sshPort"] ?: "") ?: reject(EntryDraftFailure.INVALID_SSH_PORT)
-        val connection = try { codec.destination(fields["sshHost"] ?: "", port,
-            fields["sshUsername"] ?: "", fields["sshPassword"] ?: "") }
+        return try { codec.destination(fields["sshHost"] ?: "", port, fields["sshUsername"] ?: "", fields["sshPassword"] ?: "") }
         catch (_: IllegalArgumentException) { reject(EntryDraftFailure.INVALID_SSH_CONNECTION) }
-        val host = connection?.host ?: ""
-        val user = connection?.username ?: ""
-        val password = connection?.password ?: ""
-        return buildMap {
-            if (host.isNotEmpty()) put("ssh_host", EntryText(host))
-            if (user.isNotEmpty()) put("ssh_username", EntryText(user))
-            if (password.isNotEmpty()) put("ssh_password", EntryText(password))
-            if (port != 0) put("ssh_port", EntryNumber(port.toString()))
-        }
     }
     private fun single(text: String): EntryRecord {
         val document = EntryDocumentCodec().decode(text).document ?: reject(EntryDraftFailure.INVALID_PARAMETERS)

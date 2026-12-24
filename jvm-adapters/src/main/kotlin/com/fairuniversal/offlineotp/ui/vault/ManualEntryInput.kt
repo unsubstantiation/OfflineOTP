@@ -1,9 +1,9 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Database.EntryDraft
-import com.fairuniversal.offlineotp.domain.EntryDraftEditPolicy
-import com.fairuniversal.offlineotp.Utilities.SshConnection
+import com.fairuniversal.offlineotp.Database.VaultJson
+import com.fairuniversal.offlineotp.domain.EntryDraftCodec
+import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 
@@ -22,47 +22,36 @@ data class ManualEntryInput(
     val clearPin: Boolean = false, val clearSshPassword: Boolean = false,
     val clearHiddenLabel: Boolean = false
 ) {
+    /**
+     * The entry this form describes, assembled by the shared draft codec the iPhone uses. A blank
+     * secret field keeps the stored value on an edit. Throws [IllegalArgumentException] when a value
+     * is refused.
+     */
     fun build(existing: Entry? = null): Entry {
-        require(type in EntryDraft.offerableTypes())
         require(thumbnailName == null || thumbnailName in ThumbnailCatalog.names || thumbnailName == existing?.getThumbnailName()) { "Unknown thumbnail" }
-        require(EntryDraftEditPolicy.permits(existing?.getType()?.name, type.name, secret,
-            clearPin, pin, clearSshPassword, sshPassword, clearHiddenLabel, hiddenLabel)) { "Invalid edit" }
-        val entered = EntryDraft.sanitizeSecret(type, secret)
-        val material = EntryDraftEditPolicy.materialPlan(existing?.getType()?.name, type.name,
-            entered.isEmpty(), entered.isEmpty(), publicKey.isEmpty(), pin.isEmpty(),
-            sshPassword.isEmpty(), hiddenLabel.isEmpty(), clearPin, clearSshPassword, clearHiddenLabel)
-        // Resolve previous material only if the common plan asks for it. The plan stores no secrets.
-        val priorKeys by lazy { existing?.takeIf { it.isSshKey() }?.getSshKeys() }
-        val resolvedSecret = material.secret.resolve(entered) {
-            when (type) {
-                Entry.OTPType.NOTE -> existing?.getNote().orEmpty()
-                Entry.OTPType.SSH_KEY -> priorKeys?.privateKey.orEmpty()
-                else -> existing?.getSecretEncoded().orEmpty()
-            }
-        }
-        val parameters = EntryDraftEditPolicy.parameters(type.name, existing == null, digits, timing, algorithm.name)
-        return EntryDraft.create(
-            type, issuer, label, resolvedSecret,
-            parameters.digits, parameters.timing, TokenCalculator.HashAlgorithm.valueOf(parameters.algorithm),
-            pin = material.pin.resolve(pin) { existing?.getPin().orEmpty() },
-            publicKey = material.publicKey.resolve(publicKey) { priorKeys?.publicKey.orEmpty() },
-            sshConnection = if (type == Entry.OTPType.SSH_KEY)
-                SshConnection.of(sshHost, SshConnection.port(sshPort), sshUser,
-                    material.sshPassword.resolve(sshPassword) { existing?.getSshConnection()?.password.orEmpty() }) else null,
-            hiddenLabel = material.hiddenLabel.resolve(hiddenLabel) { existing?.getHiddenLabel().orEmpty() }, newEntry = existing == null
-        ).also { replacement ->
-            if (existing != null) {
-                replacement.preserveExtensionFieldsFrom(existing)
-                replacement.setDetailsVisible(existing.areDetailsVisible())
-                replacement.setLastUsed(existing.getLastUsed())
-                replacement.setUsedFrequency(existing.getUsedFrequency())
-                replacement.setThumbnailName(existing.getThumbnailName())
-            }
-            thumbnailName?.let { replacement.setThumbnailName(it) }
-        }
+        val chosen = thumbnailName?.takeIf { it in ThumbnailCatalog.names }
+        val ssh = type == Entry.OTPType.SSH_KEY
+        val brand = if (ssh) issuer.ifEmpty { label } else issuer
+        val result = EntryDraftCodec().submit(
+            existingDocument = existing?.let { VaultJson.entriesToString(listOf(it)) }, kind = type.name,
+            fields = mapOf("issuer" to issuer, "label" to label, "hiddenLabel" to hiddenLabel,
+                "secret" to if (ssh) "" else secret, "privateKey" to if (ssh) secret else "", "publicKey" to publicKey,
+                "digits" to digits, "period" to timing, "counter" to timing, "algorithm" to algorithm.name, "pin" to pin,
+                "sshHost" to sshHost, "sshPort" to sshPort, "sshUsername" to sshUser, "sshPassword" to sshPassword,
+                "clearPin" to clearPin.toString(), "clearSshPassword" to clearSshPassword.toString(),
+                "clearHiddenLabel" to clearHiddenLabel.toString()),
+            thumbnail = chosen ?: ThumbnailCatalog.resolveName(brand),
+            existingDefaultThumbnail = existing?.let { ThumbnailCatalog.resolveName(it.getIssuer()) }.orEmpty(),
+            validThumbnailOverride = chosen,
+            preserveCustomThumbnail = existing?.getThumbnailName() in ThumbnailCatalog.names,
+            now = EntryUsage.now())
+        val json = result.json ?: throw IllegalArgumentException("Entry refused: ${result.error}")
+        return VaultJson.stringToEntries(json).single().also { built -> existing?.let { built.setColor(it.getColor()) } }
     }
 
     companion object {
+        /** The kinds the form offers; password and email entries have forms of their own. */
+        val offerableTypes: List<Entry.OTPType> = EntryDraftCodec().offerableKinds().map { Entry.OTPType.valueOf(it) }
         val otpTypes = listOf(Entry.OTPType.TOTP, Entry.OTPType.HOTP, Entry.OTPType.STEAM, Entry.OTPType.MOTP)
 
         /** Explicit edit form disclosure for notes and SSH public keys as well as OTP entries. */
@@ -81,7 +70,7 @@ data class ManualEntryInput(
 
         /** Seeds editable metadata only. Never preload OTP seeds, notes, keys, PINs or passwords. */
         fun fromEntry(entry: Entry): ManualEntryInput {
-            require(entry.getType() in EntryDraft.offerableTypes())
+            require(entry.getType() in offerableTypes)
             val connection = entry.takeIf { it.isSshKey() }?.getSshConnection()
             return ManualEntryInput(type = entry.getType(), issuer = entry.getIssuer(), label = entry.getLabel(),
                 digits = entry.getDigits().toString(),

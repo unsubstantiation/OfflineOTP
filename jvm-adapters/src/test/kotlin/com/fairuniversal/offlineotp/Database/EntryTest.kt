@@ -123,7 +123,7 @@ class EntryTest {
         assertTrue(entry.updateOTPAt(90L, false))
         val before = entry.getCurrentOTP()
 
-        entry.setSecret(EntryJson.decodeBase32Secret("JBSWY3DPEHPK3PXQ"))
+        entry.setSecret(com.fairuniversal.offlineotp.domain.InterchangeEncoding.unbase32("JBSWY3DPEHPK3PXQ"))
         // Same step, no forced update: the changed secret must still refresh the token.
         assertTrue(entry.updateOTPAt(90L, false))
         assertNotEquals(before, entry.getCurrentOTP())

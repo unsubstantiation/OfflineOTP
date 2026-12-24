@@ -1,6 +1,5 @@
-// Thin JVM adapter for the shared domain: org.json codecs, JCA crypto wiring, YubiKit clients and
-// commons-codec Base32. Both the Android :app and the desktop client depend on this module. A Python
-// source guard and the kotlin-sandbox adapters compile (which put no android.* stubs on the
+// Thin JVM adapter for the shared domain: org.json views, JCA crypto wiring and YubiKit clients. Both
+// the Android :app and the desktop client depend on this module. A Python source guard and the kotlin-sandbox adapters compile (which put no android.* stubs on the
 // classpath) enforce the boundary.
 apply plugin: 'org.jetbrains.kotlin.jvm'
 apply plugin: 'java-library'
@@ -25,11 +24,7 @@ dependencies {
         version { strictly '2.4.21' }
     }
 
-    // JVM secret/material adapters use commons-codec Base32; no commons type appears in the
-    // public API, so this stays an implementation dependency. Token algorithms are shared.
-    implementation 'commons-codec:commons-codec:1.23.0'
-
-    // org.json types appear in the Entry/EntryJson public surface (the JSONObject adapters). The
+    // org.json types appear in the public surface of Entry and the email material (JSONObject). The
     // desktop JVM has no platform org.json, so this is an api dependency, not implementation.
     api 'org.json:json:20260814'
 

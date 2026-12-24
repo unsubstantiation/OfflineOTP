@@ -110,7 +110,7 @@ object VaultCards {
      */
     fun detailLabel(entry: Entry): String = PortableCardDetail.detailLabel(
         entry.getHiddenLabel(),
-        if (entry.isSshKey()) runCatching { entry.getSshConnection()?.summary().orEmpty() }.getOrDefault("") else ""
+        if (entry.isSshKey()) runCatching { entry.getSshConnection()?.summary.orEmpty() }.getOrDefault("") else ""
     )
 
     /**

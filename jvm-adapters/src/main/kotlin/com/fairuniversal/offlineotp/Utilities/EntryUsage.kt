@@ -15,6 +15,10 @@ import com.fairuniversal.offlineotp.Database.Entry
  */
 object EntryUsage {
 
+    /** The instant a form stamps a new entry with; the portable codecs read no clock of their own. */
+    @JvmStatic
+    fun now(): Long = System.currentTimeMillis()
+
     /**
      * One step above the highest counter a client will advance to. Android's counter chip and the
      * desktop counter action both stop here instead of overflowing into a negative counter.

@@ -7,7 +7,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Database.EntryJson
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
 
@@ -72,7 +71,6 @@ class EmailMaterialTest {
         val source = sample()
         val entry = Entry.email(source.account, source.identity)
         assertTrue(entry.isEmail())
-        val document = EntryJson.parse(entry.toJSON()) as com.fairuniversal.offlineotp.Database.EntryJsonResult.Success
         val restored = Entry(entry.toJSON())
         try {
             val account = restored.getEmailAccount()

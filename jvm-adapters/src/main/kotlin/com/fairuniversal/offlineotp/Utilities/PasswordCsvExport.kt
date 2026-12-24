@@ -48,11 +48,8 @@ object PasswordCsvExport {
 
     /** Human-readable name of a dialect, used for the export warning and the file extension. */
     @JvmStatic
-    fun browserName(dialect: Dialect): String = when (dialect) {
-        Dialect.CHROME -> "Chrome"
-        Dialect.FIREFOX -> "Firefox"
-        Dialect.SAFARI -> "Safari"
-    }
+    fun browserName(dialect: Dialect): String =
+        com.fairuniversal.offlineotp.domain.CredentialPresentationCodec().browserName(dialect.name)
 
     /**
      * Decides whether [entry] can be exported as a browser CSV. The result depends only on the

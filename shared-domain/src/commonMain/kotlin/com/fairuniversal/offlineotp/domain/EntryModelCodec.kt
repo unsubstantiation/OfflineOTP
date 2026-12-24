@@ -19,11 +19,8 @@ class EntryModelSnapshot internal constructor(record: EntryRecord) {
     val encodedPayload = record.encodedPayload
     val thumbnail = (record.field("thumbnail") as? EntryText)?.value?.takeIf { it.length <= EntryMetadata.MAX_TEXT_CHARS } ?: "Default"
     val pin = if (kind == "MOTP") (record.field("pin") as? EntryText)?.value.orEmpty() else ""
-    private val ssh = if (kind == "SSH_KEY") SshEntryCodec().connection("[${record.json()}]") else null
-    val sshHost = ssh?.host
-    val sshPort = ssh?.port
-    val sshUsername = ssh?.username
-    val sshPassword = ssh?.password
+    /** Null for every other kind and for a key stored without connection details. */
+    val sshConnection: SshDestination? = if (kind == "SSH_KEY") SshEntryCodec().connection("[${record.json()}]") else null
     private val extensions = record.extensionFieldsJson()
     val extensionFieldsJson: Map<String, String> get() = extensions.toMap()
     val materialJson = checkNotNull(record.materialJson())
@@ -38,7 +35,7 @@ class EntryModelSnapshot internal constructor(record: EntryRecord) {
         recordJson = EntryObject(ordered).json()
         val bytes = payloadBytes()
         try {
-            val target = ssh?.identityKey?.map { EntryText(it) }?.let { EntryArray(it) } ?: EntryNull
+            val target = sshConnection?.identityKey?.map { EntryText(it) }?.let { EntryArray(it) } ?: EntryNull
             identityKey = EntryArray(listOf(EntryText(kind), EntryNumber(period.toString()), EntryNumber(counter.toString()),
                 EntryNumber(digits.toString()), EntryText(algorithm), EntryText(InterchangeEncoding.base32(bytes)),
                 EntryText(label), EntryText(issuer), EntryText(hiddenLabel), target)).json()

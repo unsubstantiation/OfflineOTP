@@ -55,7 +55,7 @@ class SharedEntryDraftTest {
     @Test fun notesUseCodepointBoundsAndRetainWhitespaceWhileMotpRequiresHex() {
         val note = " line one\n🔐 é "
         val f = fields(create("NOTE", mapOf("secret" to note, "digits" to "", "timing" to "")))
-        assertEquals("\"" + org.apache.commons.codec.binary.Base32().encodeAsString(note.toByteArray()) + "\"", f["secret"])
+        assertEquals("\"" + com.fairuniversal.offlineotp.domain.InterchangeEncoding.base32(note.toByteArray()) + "\"", f["secret"])
         assertNotNull(create("NOTE", mapOf("secret" to "🔐".repeat(200))).json)
         assertNull(create("NOTE", mapOf("secret" to "🔐".repeat(201))).json)
         assertEquals(EntryDraftFailure.TITLE_REQUIRED, create("NOTE", mapOf("label" to "   ")).error)
@@ -71,7 +71,7 @@ class SharedEntryDraftTest {
         assertEquals("\"host\"", f["ssh_host"])
         assertEquals("\" p \"", f["ssh_password"])
         assertEquals("2222", f["ssh_port"])
-        val material = org.apache.commons.codec.binary.Base32().decode(f.getValue("secret").trim('"'))
+        val material = com.fairuniversal.offlineotp.domain.InterchangeEncoding.unbase32(f.getValue("secret").trim('"'))
         val decoded = CredentialMaterialCodec().sshDecode(material)!!
         assertEquals(listOf(" public ", "private"), decoded.values)
         material.fill(0)

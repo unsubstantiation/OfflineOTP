@@ -2,12 +2,8 @@
 
 Three defects fixed in one pass, each pinned here:
 
-1. **Editing an existing entry could never save.** ``ManualEntryDialog`` validates the typed
-   secret with ``Entry.validateSecret(secret, type)`` for every entry type, but when editing,
-   the secret field is display-only (GONE, empty) and the edit branches never consume the
-   typed value. The strict validator rejects the empty string (``decodeBase32Secret("")``
-   returns null), so ``Save`` silently no-opped for TOTP/HOTP/STEAM entries. The fix gates
-   typed-secret validation (and the throwaway ``Entry`` construction) on ``isNewEntry``.
+1. **Editing an existing entry could never save**, because a blank secret field was validated as a
+   new secret. A blank field now keeps the stored value; the shared draft codec decides.
 
 2. **The custom-period card row was never wired.** Every card layout ships a
    ``customPeriodLayout``/``customPeriod`` row (alarm icon + bold label) and every translation
@@ -44,22 +40,14 @@ class ManualEntryEditSaveTest(unittest.TestCase):
 
     def test_an_empty_secret_on_edit_keeps_the_stored_one(self):
         text = self.INPUT.read_text(encoding="utf-8")
-        self.assertIn("val entered = EntryDraft.sanitizeSecret(type, secret)", text)
-        self.assertIn("EntryDraftEditPolicy.materialPlan", text)
-        self.assertIn("material.secret.resolve(entered)", text,
-                      "the common plan decides whether to fetch the stored secret")
-        self.assertIn("Entry.OTPType.NOTE -> existing?.getNote()", text)
-        self.assertIn("Entry.OTPType.SSH_KEY -> priorKeys?.privateKey.orEmpty()", text)
+        self.assertIn("EntryDraftCodec().submit(", text)
+        self.assertIn("existingDocument = existing?.let { VaultJson.entriesToString(listOf(it)) }", text)
         policy = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt").read_text(encoding="utf-8")
         self.assertIn("empty && mayRetain -> EntryDraftFieldSource.PREVIOUS", policy)
 
-    def test_new_entries_are_built_through_the_shared_draft(self):
+    def test_the_form_never_assembles_an_entry_itself(self):
         text = self.INPUT.read_text(encoding="utf-8")
-        self.assertIn("return EntryDraft.create(", text,
-                      "the model must build through EntryDraft, never by hand")
-        self.assertIn("newEntry = existing == null", text,
-                      "a new entry is stamped; an edit keeps the stamp it carries")
-        self.assertNotRegex(text, r"\bEntry\.sshKey\(", "the SSH assembly belongs to EntryDraft")
+        self.assertNotRegex(text, r"\bEntry\(|\bEntry\.sshKey\(")
 
     def test_edits_replace_through_the_adapter(self):
         text = (APP_KOTLIN / "View/AndroidVaultController.kt").read_text(encoding="utf-8")

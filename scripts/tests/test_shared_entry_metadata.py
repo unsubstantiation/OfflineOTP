@@ -21,10 +21,9 @@ class SharedEntryMetadataTest(unittest.TestCase):
         self.assertIn("api project(':shared-domain')", foundation)
 
     def test_both_adapters_use_shared_serialization_without_rebuilding_unknown_fields(self):
-        kotlin = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryJson.kt").read_text()
-        self.assertIn("import com.fairuniversal.offlineotp.domain.EntryMetadata", kotlin)
-        self.assertIn("EntryMetadataError.TEXT_TOO_LONG", kotlin)
-        self.assertIn("detailsVisible).toJson()", kotlin)
+        jvm = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database"
+        self.assertFalse((jvm / "EntryJson.kt").exists(), "the JVM reads and writes entries through the shared codec")
+        self.assertIn("EntryRecordWriter.write(", (jvm / "Entry.kt").read_text())
         self.assertFalse((ROOT / "ios/App/Sources/SharedEntryMetadataAdapter.swift").exists())
         adapter = (ROOT / "ios/App/Sources/SharedEntryDraftAdapter.swift").read_text()
         self.assertIn("EntryDraftCodec().preservingMetadata(", adapter)
@@ -78,10 +77,11 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
     def test_jvm_vault_io_and_aliases_use_the_portable_contract(self):
         root = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
         codec = (root / "Database/VaultJson.kt").read_text()
-        self.assertIn("EntryDocumentCodec().decode(data)", codec)
+        self.assertIn("EntryModelCodec().decode(data)", codec)
         self.assertIn("EntryDocumentCodec().roundTrip(document)", codec)
-        self.assertIn("record.materialJson()", codec)
-        self.assertIn("entry.setPortableExtensions(record.extensionFieldsJson())", codec)
+        entry = (root / "Database/Entry.kt").read_text()
+        self.assertIn("constructor(model: EntryModelSnapshot) {", entry)
+        self.assertIn("this.extensionFields = model.extensionFieldsJson", entry)
         enums = (root / "Utilities/OtpParseResult.kt").read_text()
         self.assertNotIn("typealias EntryRecordKind =", enums, 'the aliases are deleted; call sites use the common values')
         self.assertNotIn("typealias EntryRecordAlgorithm =", enums)
@@ -115,8 +115,8 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
                 continue  # Hardware expiry validation intentionally preserves fractional native time values.
             self.assertNotIn(".toDouble(", path.read_text())
         entry = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt").read_text()
-        self.assertIn("fun detachedCopy(): Entry = Entry(nativeJSON())", entry)
-        self.assertIn("raw.getValue(it)", entry)
+        self.assertIn("private var extensionFields: Map<String, String>", entry)
+        self.assertIn("EntryJsonText.parse(extensions.getValue(name))", (common / "EntryRecordWriter.kt").read_text())
         swift = (ROOT / "ios/Sources/OfflineOTPKit/Entry.swift").read_text()
         self.assertIn("public func compact() -> String { model.recordJson }", swift)
         self.assertNotIn("mutating func", swift)

@@ -17,29 +17,10 @@ class EntryMetadata(
         else -> null
     }
 
-    /** Metadata-only JSON patch; adapters overlay it on the original entry, never replace it.
-     * No number conversion through Double: counters/timestamps above 2^53 remain exact.
-     * No trimming or Unicode normalization.
-     */
-    fun toJson(): String {
-        require(validationError() == null) { "Invalid entry metadata" }
-        return buildString {
-            append("{\"issuer\":"); append(quote(issuer))
-            append(",\"label\":"); append(quote(label))
-            append(",\"last_used\":"); append(lastUsed)
-            append(",\"used_frequency\":"); append(usedFrequency)
-            if (hiddenLabel.isNotEmpty()) { append(",\"hidden_label\":"); append(quote(hiddenLabel)) }
-            if (detailsVisible) append(",\"details_visible\":true")
-            append('}')
-        }
-    }
-
     override fun toString(): String = "EntryMetadata(redacted)"
 
     companion object {
         const val MAX_TEXT_CHARS = PortableInputLimits.MAX_TEXT_CHARS
-
-        private fun quote(text: String): String = EntryJsonText.quote(text)
     }
 }
 

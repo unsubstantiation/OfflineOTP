@@ -301,31 +301,14 @@ class IosPackageTest(unittest.TestCase):
         self.assertIn("public static let email = 128 * 1024", entry)
         self.assertIn("public static let otp = InputPolicy.maxSecretBytes", entry)
 
-    def test_the_stored_field_order_matches_the_jvm_serializer(self):
-        """The order `EntryJson.serialize` appends keys in is part of the format."""
-        serializer = (CORE / "Database/EntryJson.kt").read_text(encoding="utf-8")
-        names = dict(re.findall(r'const val (JSON_[A-Z_]+) = "([a-z_]+)"', serializer))
-        body = serializer.split("fun serialize(", 1)[1].split("\n    /**", 1)[0]
-        written = []
-        for token in re.findall(r"jsonObj\.put\((JSON_[A-Z_]+)[,)]", body):
-            # `period` is written by the TOTP branch and again by the custom-Steam branch; only its
-            # first position matters for the stored order.
-            if names[token] not in written:
-                written.append(names[token])
-        self.assertGreaterEqual(len(written), 14, written)
-
-        swift = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryModelCodec.kt").read_text(encoding="utf-8")
-        block = swift.split("private val ORDER = listOf(", 1)[1].split(")", 1)[0]
-        order = re.findall(r'"([a-z_]+)"', block.replace("\n", " "))
-        # The Swift list may mention more keys (the ones only some kinds write sit in one place), so
-        # compare as an ordered subsequence: their relative order must be identical.
-        filtered = [name for name in order if name in written]
-        self.assertEqual(written, filtered,
-                         "the Swift field order no longer follows EntryJson.serialize")
-        # Only fields the serializer still writes belong in the Swift order; retired keys (the
-        # tag array removed with entry tags) may keep their constant for reading older files.
-        self.assertEqual(set(written) - set(order), set(),
-                         "a JSON field is missing from the Swift canonical order")
+    def test_the_model_order_follows_the_one_writer(self):
+        """Every build writes entries through `EntryRecordWriter`; the read model keeps its order."""
+        domain = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain"
+        body = (domain / "EntryRecordWriter.kt").read_text(encoding="utf-8").split("internal fun fields(", 1)[1]
+        written = list(dict.fromkeys(re.findall(r'(?:text|number|fields)[(\[]"([a-z_]+)"', body)))
+        self.assertEqual(18, len(written), written)
+        block = (domain / "EntryModelCodec.kt").read_text(encoding="utf-8").split("private val ORDER = listOf(", 1)[1].split(")", 1)[0]
+        self.assertEqual(written, re.findall(r'"([a-z_]+)"', block))
 
     def test_the_token_rules_match_the_calculator(self):
         calculator = (CORE / "Utilities/TokenCalculator.kt").read_text(encoding="utf-8")

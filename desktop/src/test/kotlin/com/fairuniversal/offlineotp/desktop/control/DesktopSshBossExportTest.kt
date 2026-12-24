@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
 import com.fairuniversal.offlineotp.Utilities.SshBossCredentials
-import com.fairuniversal.offlineotp.Utilities.SshConnection
+import com.fairuniversal.offlineotp.domain.SshEntryCodec
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
 import java.io.File
 import java.nio.file.Files
@@ -62,7 +62,7 @@ class DesktopSshBossExportTest {
         val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor()
         val credentials = password(); credentials.setDetailsVisible(false)
         state.add(credentials)
-        state.add(Entry.sshKey("public", "private key", "server", "SSH", SshConnection.of("server", 2222, "alice", "ssh-password")))
+        state.add(Entry.sshKey("public", "private key", "server", "SSH", SshEntryCodec().destination("server", 2222, "alice", "ssh-password")))
         state.add(ManualEntryInput(secret = "JBSWY3DPEHPK3PXP").build())
         state.add(ManualEntryInput(type = Entry.OTPType.NOTE, label = "note", secret = "not exported").build())
         state.add(Entry.passwordArchive("archive.txt", "not exported".toByteArray()))

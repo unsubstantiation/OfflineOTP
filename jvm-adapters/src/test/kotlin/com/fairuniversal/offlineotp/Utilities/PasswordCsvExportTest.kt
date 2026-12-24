@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.Utilities
 
 import com.fairuniversal.offlineotp.domain.BrowserCsvCodec
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Database.EntryDraft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -79,8 +78,7 @@ class PasswordCsvExportTest {
             "alice@host", "host",
             listOf("url" to "ssh://host:22", "username" to "alice", "password" to "pw", "sshboss_session_json" to "{}"))
         val archive = Entry.passwordArchive("browser.csv", chrome)
-        val note = EntryDraft.create(
-            Entry.OTPType.NOTE, "", "title", "some text", "6", "30", TokenCalculator.HashAlgorithm.SHA1)
+        val note = Entry(Entry.OTPType.NOTE, "some text", "", "title")
         try {
             assertTrue(PasswordCsvExport.support(session) is PasswordCsvExport.Support.Foreign)
             assertTrue(PasswordCsvExport.support(archive) is PasswordCsvExport.Support.NotPassword)

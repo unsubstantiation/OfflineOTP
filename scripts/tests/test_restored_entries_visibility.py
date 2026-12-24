@@ -9,7 +9,7 @@ FIRST_RUN = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/Finis
 ANDROID_IMPORT = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
 SESSION_IMPORT = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt"
 DESKTOP_NEW = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryTransaction.kt"
-DOCUMENT = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryJson.kt"
+DOMAIN = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain"
 APPLE_STORE = ROOT / "ios/App/Sources/VaultStore.swift"
 
 
@@ -58,9 +58,8 @@ class NewEntriesAreShownTest(unittest.TestCase):
     def test_the_document_format_still_means_concealed_when_the_field_is_absent(self):
         # The restore rule changes what an import installs, not what a document means: every reader,
         # including the Apple kit's Swift tests, keeps reading a missing field as concealed.
-        document = text(DOCUMENT)
-        self.assertIn("val detailsVisible = json.opt(JSON_DETAILS_VISIBLE) == true", document)
-        self.assertIn("if (detailsVisible) jsonObj.put(JSON_DETAILS_VISIBLE, true)", document)
+        self.assertIn('(fields["details_visible"] as? EntryBoolean)?.value == true', text(DOMAIN / "EntryRecord.kt"))
+        self.assertIn('if (metadata.detailsVisible) fields["details_visible"] = EntryBoolean(true)', text(DOMAIN / "EntryRecordWriter.kt"))
         self.assertIn("Concealed is the default a document without `details_visible` means",
                       text(ROOT / "ios/App/Tests/VaultStoreTests.swift"))
 

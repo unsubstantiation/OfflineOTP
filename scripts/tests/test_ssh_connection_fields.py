@@ -15,6 +15,7 @@ APP = ROOT / "app/src/main"
 UI_FOUNDATION = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 ADAPTERS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault"
 DESKTOP = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop"
+DOMAIN = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain"
 CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
@@ -24,36 +25,21 @@ def read(path):
 
 
 class CoreSshConnectionTest(unittest.TestCase):
-    def test_the_value_type_is_compiled_by_the_sandbox(self):
-        run = read(ROOT / "scripts/kotlin-sandbox/run.sh")
-        self.assertIn("Utilities/SshConnection.kt", run)
-        source = read(CORE / "Utilities/SshConnection.kt")
-        # Bounds live in one place and are shared by every editor.
-        for constant in ("MIN_PORT = 1", "MAX_PORT = 65535", "DEFAULT_PORT = 22"):
-            self.assertIn(constant, source)
+    def test_every_build_reads_one_destination_type(self):
+        self.assertFalse((CORE / "Utilities/SshConnection.kt").exists())
+        source = read(DOMAIN / "SshEntryCodec.kt")
+        for bound in ("MAX_HOST_CHARS = 255", "MAX_USERNAME_CHARS = 128", "MAX_PASSWORD_CHARS = 256", "in 1..65535"):
+            self.assertIn(bound, source)
         # The password must never leak through a generated toString().
-        self.assertIn('override fun toString(): String = "SshConnection.Details(redacted)"', source)
-        self.assertNotIn("data class Details", source)
+        self.assertIn('override fun toString() = "SshDestination(redacted)"', source)
+        self.assertNotIn("data class", source)
 
-    def test_the_json_keys_are_ssh_only_and_written_last(self):
-        json_source = read(CORE / "Database/EntryJson.kt")
-        for key in ("ssh_host", "ssh_port", "ssh_username", "ssh_password"):
-            self.assertIn(key, json_source)
-        # Only SSH key documents carry them, on both the read and the write path.
-        self.assertIn("val sshConnection = if (kind == EntryRecordKind.SSH_KEY) sshConnection(json) else null",
-                      json_source)
-        self.assertIn("if (kind == EntryRecordKind.SSH_KEY && sshConnection != null)", json_source)
-        # A port outside the range is rejected rather than silently replaced by the default.
-        self.assertIn("hasPort", json_source)
-        # Nothing is written for an entry without connection details, so legacy bytes are stable.
-        for guard in ("if (sshConnection.host.isNotEmpty())",
-                      "if (sshConnection.port != 0)",
-                      "if (sshConnection.username.isNotEmpty())",
-                      "if (sshConnection.password.isNotEmpty())"):
-            self.assertIn(guard, json_source)
-        # Written after every pre-existing field, which keeps old documents byte-identical.
-        self.assertGreater(json_source.index("JSON_SSH_HOST, sshConnection.host"),
-                           json_source.index("JSON_DETAILS_VISIBLE, true"))
+    def test_the_json_keys_are_ssh_only_and_unset_ones_are_not_written(self):
+        writer = read(DOMAIN / "EntryRecordWriter.kt")
+        block = writer.split("if (parameters.kind == EntryRecordKind.SSH_KEY && ssh != null) {", 1)[1]
+        for guard, key in (("ssh.host.isNotEmpty()", "ssh_host"), ("ssh.port != 0", "ssh_port"),
+                           ("ssh.username.isNotEmpty()", "ssh_username"), ("ssh.password.isNotEmpty()", "ssh_password")):
+            self.assertRegex(block, re.escape("if (" + guard + ") ") + r'\w+\("' + key + '"')
 
     def test_entries_keep_the_connection_beside_the_keys(self):
         entry = read(CORE / "Database/Entry.kt")
@@ -97,11 +83,6 @@ class SharedSshConnectionEditorTest(unittest.TestCase):
     def test_the_password_is_wiped_on_dismiss(self):
         self.assertIn('sshPassword = ""', self.input, "dismissal must clear the SSH password")
         self.assertIn("fun withoutSecrets()", self.input)
-
-    def test_a_bad_port_is_reported_with_our_own_wording(self):
-        connection = read(CORE / "Utilities/SshConnection.kt")
-        self.assertIn('require(INTEGER_TEXT.matches(value)) { "Port must be a whole number" }', connection)
-        self.assertIn("require(port in MIN_PORT..MAX_PORT)", connection)
 
     def test_the_copy_menu_offers_the_password_only_when_it_is_stored(self):
         adapter = read(APP / "kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt")

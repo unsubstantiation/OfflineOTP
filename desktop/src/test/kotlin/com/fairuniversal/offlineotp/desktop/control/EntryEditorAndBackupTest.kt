@@ -17,7 +17,7 @@ import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.CryptoPrimitives
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupHeader
-import com.fairuniversal.offlineotp.Utilities.SshConnection
+import com.fairuniversal.offlineotp.domain.SshEntryCodec
 import com.fairuniversal.offlineotp.Utilities.QrImageDecoder
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
@@ -237,7 +237,7 @@ class EntryEditorAndBackupTest {
     fun sshConnectionPasswordIsCopiedAndConnectionDetailsSurviveBackup() {
         val (_, controller, state) = harness()
         val editor = EntryEditor(controller, state)
-        val connection = SshConnection.of("server.example", 2222, "alice", "s3cret")!!
+        val connection = SshEntryCodec().destination("server.example", 2222, "alice", "s3cret")!!
         val entry = Entry.sshKey("ssh-ed25519 example public\n", "", "",
             "Server", connection)
         assertTrue(state.addSaved(controller, entry))
@@ -259,7 +259,7 @@ class EntryEditorAndBackupTest {
         assertEquals(2222, restored.port)
         assertEquals("alice", restored.username)
         assertEquals("s3cret", restored.password)
-        assertEquals("alice@server.example:2222", restored.summary())
+        assertEquals("alice@server.example:2222", restored.summary)
         val plain = otherState.entries().first { it.getLabel() == "Other" }
         assertEquals(null, plain.getSshConnection())
     }

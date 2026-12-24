@@ -54,11 +54,12 @@ class EntryRecord internal constructor(input: EntryObject) {
             EntryRecordKind.EMAIL -> CredentialMaterialCodec.MAX_EMAIL_BYTES
             else -> PortableInputLimits.MAX_SECRET_BYTES
         }
-        validateBase32(secret, limit)
-        if (kind == EntryRecordKind.NOTE) {
-            val noteBytes = InterchangeEncoding.unbase32(secret)
-            try { NoteTextPolicy.decode(noteBytes) } finally { noteBytes.fill(0) }
-        }
+        require(secret.length <= limit * 2)
+        val payload = InterchangeEncoding.unbase32(secret)
+        try {
+            require(payload.size in 1..limit)
+            if (kind == EntryRecordKind.NOTE) NoteTextPolicy.decode(payload)
+        } finally { payload.fill(0) }
         if (kind in listOf(EntryRecordKind.NOTE, EntryRecordKind.SSH_KEY, EntryRecordKind.PASSWORD, EntryRecordKind.PASSWORD_ARCHIVE)) require(metadata.label.isNotBlank())
         if (kind == EntryRecordKind.MOTP) require(optionalText(fields, "pin", "").length <= OtpInputLimits.MAX_PIN_CHARS)
         if (kind == EntryRecordKind.SSH_KEY) {
@@ -124,20 +125,5 @@ class EntryRecord internal constructor(input: EntryObject) {
             return text.toLongOrNull()
         }
         private fun usage(value: EntryValue?) = integerValue(value) ?: 0L
-        private fun validateBase32(text: String, limit: Int) {
-            require(text.isNotEmpty() && text.length <= limit * 2)
-            val raw = text.uppercase()
-            val body = raw.trimEnd('=')
-            val padding = raw.length - body.length
-            val remainder = body.length % 8
-            require(remainder in listOf(0, 2, 4, 5, 7))
-            val expectedPadding = (8 - remainder) % 8
-            require(padding == 0 || padding == expectedPadding)
-            val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-            require(body.all { it in alphabet })
-            require(body.length.toLong() * 5 / 8 in 1..limit.toLong())
-            val unused = body.length * 5 % 8
-            require(unused == 0 || alphabet.indexOf(body.last()) and ((1 shl unused) - 1) == 0)
-        }
     }
 }

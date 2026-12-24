@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.domain
 
 /** Seed-free target projection. The password is never part of the identity or summary. */
 class SshDestination internal constructor(val host: String, val port: Int, val username: String, val password: String) {
-    val displayPort: Int get() = if (port == 0) 22 else port
     val summary: String? get() = if (host.isEmpty()) null else {
         val target = if (port == 0 || port == 22) host else "$host:$port"
         if (username.isEmpty()) target else "$username@$target"
@@ -20,12 +19,14 @@ class SshEntryCodec {
         return value.toIntOrNull()?.takeIf { it in 1..65535 }
     }
     /** Null denotes an unset target; invalid targets throw only within common code. */
-    internal fun destination(host: String, port: Int, username: String, password: String): SshDestination? {
+    fun destination(host: String, port: Int, username: String, password: String): SshDestination? {
         val h = host.trim(); val u = username.trim()
-        require(h.length <= 255 && u.length <= 128 && password.length <= 256 && '\u0000' !in password)
-        require((h + u).none { it <= ' ' || it == '\u007f' })
+        // Whitespace alone is a space typed by accident, not a password.
+        val p = if (password.isBlank()) "" else password
+        require(h.length <= MAX_HOST_CHARS && u.length <= MAX_USERNAME_CHARS && p.length <= MAX_PASSWORD_CHARS)
+        require((h + u).none { it.isWhitespace() || it.isISOControl() } && p.none { it.isISOControl() })
         require(port == 0 || port in 1..65535)
-        return if (h.isEmpty() && port == 0 && u.isEmpty() && password.isEmpty()) null else SshDestination(h, port, u, password)
+        return if (h.isEmpty() && port == 0 && u.isEmpty() && p.isEmpty()) null else SshDestination(h, port, u, p)
     }
     private fun fromRecord(record: EntryRecord): SshDestination? {
         require(record.parameters.kind == EntryRecordKind.SSH_KEY)
@@ -58,5 +59,11 @@ class SshEntryCodec {
         require(record.parameters.kind == EntryRecordKind.SSH_KEY)
         val bytes = InterchangeEncoding.unbase32(record.encodedPayload)
         try { CredentialMaterialCodec().sshDecode(bytes) } finally { bytes.fill(0) }
+    }
+
+    companion object {
+        const val MAX_HOST_CHARS = 255
+        const val MAX_USERNAME_CHARS = 128
+        const val MAX_PASSWORD_CHARS = 256
     }
 }

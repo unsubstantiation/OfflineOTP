@@ -17,7 +17,12 @@ feature status are maintained in the project documentation.
   iPhone store each kept a second path for saving, copying or adding an entry that nothing called.
   Android and the desktop also had their own copy of the rules for email and password entries: building
   and editing them, FairEmail backups and browser CSV files. They now use the same shared code as the
-  iPhone.
+  iPhone. The same goes for the vault document: one reader and one writer now serve every build, and the
+  manual entry form is assembled by the code the iPhone already used.
+
+- **Manual entries follow the iPhone's rules on every build.** An mOTP secret must be hexadecimal. An
+  SSH password with a line break is refused; the iPhone stored one, and Android and the desktop then
+  could not open that vault.
 
 - **Cards are revealed and hidden the same way on every build.** Whether a card is open is saved with
   the entry, and one shared clock applies the reveal timeout. On Android that setting did nothing. A

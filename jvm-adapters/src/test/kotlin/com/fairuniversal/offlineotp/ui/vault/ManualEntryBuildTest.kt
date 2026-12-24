@@ -1,35 +1,19 @@
-/*
- * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
- *
- * JVM vectors for the draft builder both manual-entry dialogs use: which constructor each type
- * needs, how typed digits/period/counter are read, what a note or SSH key keeps verbatim, and the
- * usage stamp a new entry gets.
- */
-package com.fairuniversal.offlineotp.Database
+package com.fairuniversal.offlineotp.ui.vault
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.fairuniversal.offlineotp.Utilities.EntryUsage
-import com.fairuniversal.offlineotp.Utilities.SshConnection
+import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 
-
-class EntryDraftTest {
+/** What each kind reads from the manual form, how typed numbers are read, and the stamp a new entry gets. */
+class ManualEntryBuildTest {
 
     private fun create(
-        type: Entry.OTPType,
-        secret: String?,
-        digits: String = "6",
-        timing: String = "30",
-        pin: String = "",
-        publicKey: String = "",
-        connection: SshConnection.Details? = null,
-        newEntry: Boolean = false
-    ): Entry = EntryDraft.create(
-        type, "issuer", "label", secret, digits, timing, TokenCalculator.HashAlgorithm.SHA1,
-        pin = pin, publicKey = publicKey, sshConnection = connection, newEntry = newEntry)
+        type: Entry.OTPType, secret: String, digits: String = "6", timing: String = "30",
+        pin: String = "", publicKey: String = "", label: String = "label"
+    ): Entry = ManualEntryInput(type = type, issuer = "issuer", label = label, secret = secret, digits = digits,
+        timing = timing, pin = pin, publicKey = publicKey).build()
 
     @Test
     fun timeBasedDraftsKeepTheirTypedPeriodDigitsAndAlgorithm() {
@@ -53,9 +37,9 @@ class EntryDraftTest {
     @Test
     fun motpDraftKeepsTheRawSeedAndAnOptionalPin() {
         // mOTP has no digits field of its own, so an unreadable one cannot reject it.
-        val entry = create(Entry.OTPType.MOTP, "seed value", digits = "nonsense", timing = "", pin = "1234")
+        val entry = create(Entry.OTPType.MOTP, "0123456789abcdef", digits = "nonsense", timing = "", pin = "1234")
         try {
-            assertEquals("seed value", entry.getSecretEncoded())
+            assertEquals("0123456789abcdef", entry.getSecretEncoded())
             assertEquals("1234", entry.getPin())
         } finally { entry.destroy() }
     }
@@ -78,19 +62,19 @@ class EntryDraftTest {
     }
 
     @Test
-    fun sshDraftCarriesTheConnectionThatCameWithIt() {
-        val connection = SshConnection.of("example.com", 2222, "user", "secret")
-        val ssh = create(Entry.OTPType.SSH_KEY, "private",
-            publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA test@example",
-            connection = connection)
+    fun sshDraftCarriesItsConnection() {
+        val ssh = ManualEntryInput(type = Entry.OTPType.SSH_KEY, label = "label", secret = "private",
+            sshHost = "example.com", sshPort = "2222", sshUser = "user", sshPassword = "secret").build()
         try {
-            assertEquals(connection, ssh.getSshConnection())
+            val connection = ssh.getSshConnection()!!
+            assertEquals(listOf("example.com", "2222", "user", "secret"),
+                listOf(connection.host, connection.port.toString(), connection.username, connection.password))
         } finally { ssh.destroy() }
     }
 
     @Test
     fun aTypedDigitOrPeriodOrCounterMustBeANumber() {
-        for (type in listOf(Entry.OTPType.TOTP, Entry.OTPType.HOTP, Entry.OTPType.STEAM)) {
+        for (type in listOf(Entry.OTPType.TOTP, Entry.OTPType.HOTP)) {
             val rejected = try {
                 create(type, "JBSWY3DPEHPK3PXP", digits = "six").destroy()
                 false
@@ -136,9 +120,9 @@ class EntryDraftTest {
     fun aTitleIsRequiredWhereTheModelRequiresOne() {
         for (type in listOf(Entry.OTPType.NOTE, Entry.OTPType.SSH_KEY)) {
             val rejected = try {
-                EntryDraft.create(type, "issuer", "  ", "text", "6", "30",
-                    TokenCalculator.HashAlgorithm.SHA1,
-                    publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA").destroy()
+                // An SSH key may take its title from the issuer, so both are blank here.
+                ManualEntryInput(type = type, label = "  ", secret = "text",
+                    publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA").build().destroy()
                 false
             } catch (_: IllegalArgumentException) {
                 true
@@ -149,50 +133,38 @@ class EntryDraftTest {
 
     @Test
     fun onlyTheSecretOfAnOtpEntryLosesItsWhitespace() {
-        assertEquals("JBSWY3DPEHPK3PXP",
-            EntryDraft.sanitizeSecret(Entry.OTPType.TOTP, "JBSW Y3DP\nEHPK 3PXP"))
-        assertEquals("JBSWY3DPEHPK3PXP",
-            EntryDraft.sanitizeSecret(Entry.OTPType.STEAM, " JBSWY3DPEHPK3PXP "))
-        assertEquals("two words", EntryDraft.sanitizeSecret(Entry.OTPType.NOTE, "two words"))
-        assertEquals("private key\n", EntryDraft.sanitizeSecret(Entry.OTPType.SSH_KEY, "private key\n"))
+        val otp = create(Entry.OTPType.TOTP, " JBSW Y3DP\nEHPK 3PXP ")
+        val note = create(Entry.OTPType.NOTE, "two words ")
+        val key = create(Entry.OTPType.SSH_KEY, "private key\n")
+        try {
+            assertEquals("JBSWY3DPEHPK3PXP", otp.getSecretEncoded())
+            assertEquals("two words ", note.getNote())
+            assertEquals("private key\n", key.getSshKeys().privateKey)
+        } finally { otp.destroy(); note.destroy(); key.destroy() }
     }
 
     @Test
-    fun aNewEntryIsStampedAsUsedNowAndAnEditedDraftIsNot() {
+    fun aNewEntryIsStampedAsUsedNowAndAnEditKeepsItsStamp() {
         val before = System.currentTimeMillis()
-        val fresh = create(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", newEntry = true)
+        val fresh = create(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP")
+        val note = create(Entry.OTPType.NOTE, "text")
         try {
             assertTrue(fresh.getLastUsed() >= before)
+            assertTrue(note.getLastUsed() >= before)
             // A stamp is last-used only; the frequency still counts actual uses.
             assertEquals(0L, fresh.getUsedFrequency())
-        } finally { fresh.destroy() }
-
-        val edited = create(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP")
-        try {
-            assertEquals(0L, edited.getLastUsed())
-            assertEquals(0L, edited.getUsedFrequency())
-        } finally { edited.destroy() }
-
-        // The note and SSH paths are stamped too; both used to be assembled by hand on the phone.
-        val note = create(Entry.OTPType.NOTE, "text", newEntry = true)
-        try { assertTrue(note.getLastUsed() > 0L) } finally { note.destroy() }
-    }
-
-    @Test
-    fun aStampIsTheSameShapeAsTheOneAnImportGets() {
-        val fresh = create(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", newEntry = true)
-        val imported = create(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP")
-        try {
-            assertNotEquals(fresh.getLastUsed(), 0L)
-            EntryUsage.markImported(imported)
-            assertTrue(imported.getLastUsed() > 0L)
-            assertEquals(fresh.getUsedFrequency(), imported.getUsedFrequency())
-        } finally { fresh.destroy(); imported.destroy() }
+            fresh.setLastUsed(7L); fresh.setUsedFrequency(3L)
+            val edited = ManualEntryInput.fromEntry(fresh).copy(label = "renamed").build(fresh)
+            try {
+                assertEquals(7L, edited.getLastUsed())
+                assertEquals(3L, edited.getUsedFrequency())
+            } finally { edited.destroy() }
+        } finally { fresh.destroy(); note.destroy() }
     }
 
     @Test
     fun bothFormsOfferTheSameKinds() {
-        val offered = EntryDraft.offerableTypes()
+        val offered = ManualEntryInput.offerableTypes
         assertEquals(
             listOf(Entry.OTPType.TOTP, Entry.OTPType.HOTP, Entry.OTPType.MOTP, Entry.OTPType.STEAM,
                 Entry.OTPType.NOTE, Entry.OTPType.SSH_KEY),

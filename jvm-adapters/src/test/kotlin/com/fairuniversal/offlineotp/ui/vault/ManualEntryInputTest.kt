@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Database.EntryDraft
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -203,7 +202,7 @@ class ManualEntryInputTest {
 
     @Test
     fun everyOfferedTypeUsesTheSharedBuilder() {
-        for (type in EntryDraft.offerableTypes()) {
+        for (type in ManualEntryInput.offerableTypes) {
             val input = ManualEntryInput(type = type, issuer = "Example", label = "alice",
                 secret = when (type) {
                     Entry.OTPType.NOTE -> " note\ntext "

@@ -183,7 +183,7 @@ class SharedSshRetirementTest(unittest.TestCase):
         self.assertNotIn('SshConnection.of(', model)
         self.assertNotIn('public static func parse(', model)
         projection = read(IOS + 'SharedEntryDocumentAdapter.swift')
-        self.assertIn('var sshHost: String? { snapshot.sshHost }', projection)
+        self.assertIn('var sshHost: String? { snapshot.sshConnection?.host }', projection)
         self.assertIn('SshEntryCodec().connection(', read(DOMAIN + 'EntryModelCodec.kt'))
         display = read(IOS + 'SharedSshEntry.swift')
         self.assertIn('SshEntryCodec().connection(document:', display)

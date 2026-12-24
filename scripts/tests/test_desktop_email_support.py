@@ -83,13 +83,10 @@ class DesktopEmailSupportTest(unittest.TestCase):
 
     def test_email_entries_stay_out_of_the_otp_editors(self):
         android_model = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text(encoding="utf-8")
-        self.assertIn("EntryDraft.offerableTypes()", android_model,
-                      "the form Android opens offers only the kinds a manual entry may be")
         # The one shared list keeps both forms from offering an imported kind again: the JVM form
         # takes its offerable kinds from the shared draft codec's allowlist, which holds only the
         # kinds a manual entry may be.
-        draft = (CORE / "Database/EntryDraft.kt").read_text(encoding="utf-8")
-        self.assertIn("EntryDraftCodec().offerableKinds()", draft,
+        self.assertIn("EntryDraftCodec().offerableKinds()", android_model,
                       "the form's offerable kinds come from the shared draft codec")
         codec = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt").read_text(encoding="utf-8")
         self.assertIn('fun offerableKinds(): List<String> = listOf("TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY")',

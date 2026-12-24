@@ -42,7 +42,7 @@ class ManualEntryAndDialogFixTest(unittest.TestCase):
     def test_the_shared_model_bounds_a_motp_secret_and_the_steam_digits(self):
         model = read_text("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
         policy = read_text("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt")
-        self.assertIn("EntryDraftEditPolicy.parameters", model)
+        self.assertIn("EntryDraftCodec().submit(", model)
         self.assertIn('kind == "STEAM" && newEntry', policy, "Steam keeps its own digit count")
         input_policy = read_text("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
         self.assertIn("MAX_SECRET_BYTES", input_policy)
@@ -53,7 +53,7 @@ class ManualEntryAndDialogFixTest(unittest.TestCase):
     def test_leaving_steam_restores_the_digits_and_period(self):
         model = read_text("jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
         policy = read_text("shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt")
-        self.assertIn("EntryDraftEditPolicy.parameters", model)
+        self.assertIn("EntryDraftCodec().submit(", model)
         self.assertIn('EntryDraftParameters("5", "30", "SHA1")', policy)
         self.assertIn('EntryDraftParameters(digits, timing, algorithm)', policy)
 

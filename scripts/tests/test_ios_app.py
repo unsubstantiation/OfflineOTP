@@ -653,8 +653,8 @@ class IosAppTest(unittest.TestCase):
 
     def test_the_manual_form_offers_only_what_it_can_build(self):
         draft = (IOS / "Sources/OfflineOTPKit/EntryDraft.swift").read_text(encoding="utf-8")
-        shared = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/"
-                  "EntryDraft.kt").read_text(encoding="utf-8")
+        shared = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                  "ManualEntryInput.kt").read_text(encoding="utf-8")
         self.assertIn("EntryDraftCodec().offerableKinds().map { Entry.OTPType.valueOf(it) }", shared)
         self.assertNotIn("public enum EntryDraft {", draft)
         portable_draft = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt").read_text()
@@ -666,11 +666,9 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("controller.cycleEditorOption(action: command, fallbackKind: editorKind.rawValue,", host)
         self.assertIn("SharedEntryDraftAdapter.submit(", host)
         self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: entry, in: built)", host)
-        # The shared wording for a refused number, verbatim.
         for wording in ('"Digits must be a number"', '"Period must be a number"',
                         '"HOTP counter must be a number"'):
             self.assertIn(wording, draft)
-            self.assertIn(wording, shared)
 
     def test_the_views_do_not_compute_codes_or_touch_files(self):
         """A view asks the store or the format layer; it never reimplements either."""

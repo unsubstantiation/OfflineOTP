@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.Database
 
-import org.apache.commons.codec.binary.Base32
+import com.fairuniversal.offlineotp.domain.InterchangeEncoding
+import com.fairuniversal.offlineotp.domain.SshEntryCodec
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,7 +9,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
-import com.fairuniversal.offlineotp.Utilities.SshConnection
 import com.fairuniversal.offlineotp.Utilities.SshKeyMaterial
 
 class SshKeyEntryTest {
@@ -18,7 +18,7 @@ class SshKeyEntryTest {
     private fun entry(pub: String = publicKey, priv: String = privateKey) =
         Entry.sshKey(pub, priv, "", "server")
 
-    private fun connection() = SshConnection.of("example.com", 2222, "alice", "correct horse")!!
+    private fun connection() = SshEntryCodec().destination("example.com", 2222, "alice", "correct horse")!!
 
     @Test fun eitherOrBothFieldsRoundTripThroughEncryptedBackup() {
         for ((pub, priv) in listOf(publicKey to "", "" to privateKey, publicKey to privateKey)) {
@@ -49,13 +49,16 @@ class SshKeyEntryTest {
         assertEquals("SshKeyMaterial.Keys(redacted)", original.getSshKeys().toString())
     }
 
+    private fun refused(json: JSONObject): Boolean =
+        try { Entry(json).destroy(); false } catch (_: IllegalArgumentException) { true }
+
     @Test fun malformedOrTruncatedSshDocumentsFailClosed() {
         val invalid = listOf(byteArrayOf(0, 0, 0, 9), byteArrayOf(0, 0, 0, 1, 0xc3.toByte(), 0, 0, 0, 0),
             byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0), ByteArray(SshKeyMaterial.MAX_ENCODED_BYTES + 1))
         for (bytes in invalid) {
             val json = JSONObject().put("type", "SSH_KEY").put("label", "server")
-                .put("secret", Base32().encodeAsString(bytes))
-            assertTrue(EntryJson.parse(json) is EntryJsonResult.Failure)
+                .put("secret", InterchangeEncoding.base32(bytes))
+            assertTrue(refused(json))
         }
     }
 
@@ -70,7 +73,7 @@ class SshKeyEntryTest {
         assertEquals(2222, details.port)
         assertEquals("alice", details.username)
         assertEquals("correct horse", details.password)
-        assertEquals("alice@example.com:2222", details.summary())
+        assertEquals("alice@example.com:2222", details.summary)
         // The previously existing fields are untouched by the new ones.
         assertEquals(publicKey, restored.getSshKeys().publicKey)
         assertEquals(privateKey, restored.getSshKeys().privateKey)
@@ -88,7 +91,7 @@ class SshKeyEntryTest {
         assertNull(restored.getSshConnection())
 
         // Partial metadata is allowed: a host without a password is still stored.
-        val hostOnly = Entry.sshKey(publicKey, privateKey, "", "server", SshConnection.of("example.com", 0, "", "")).toJSON()
+        val hostOnly = Entry.sshKey(publicKey, privateKey, "", "server", SshEntryCodec().destination("example.com", 0, "", "")).toJSON()
         assertTrue(hostOnly.has("ssh_host"))
         assertFalse(hostOnly.has("ssh_port"))
         assertFalse(hostOnly.has("ssh_password"))
@@ -107,40 +110,40 @@ class SshKeyEntryTest {
         // Non-SSH documents that carry the keys anyway are ignored, not applied.
         val json = JSONObject().put("type", "TOTP").put("label", "OTP").put("issuer", "Issuer")
             .put("secret", "JBSWY3DPEHPK3PXP").put("ssh_host", "example.com")
-        val parsed = (EntryJson.parse(json) as EntryJsonResult.Success).value
-        assertNull(parsed.sshConnection)
-        parsed.close()
+        val parsed = Entry(json)
+        assertNull(parsed.getSshConnection())
+        parsed.destroy()
     }
 
     @Test fun unusableConnectionDocumentsAreRejected() {
         fun document(host: Any?, port: Any?): JSONObject {
             val json = JSONObject().put("type", "SSH_KEY").put("label", "server")
-                .put("secret", Base32().encodeAsString(SshKeyMaterial.encode(publicKey, privateKey)))
+                .put("secret", InterchangeEncoding.base32(SshKeyMaterial.encode(publicKey, privateKey)))
             if (host != null) json.put("ssh_host", host)
             if (port != null) json.put("ssh_port", port)
             return json
         }
-        assertTrue(EntryJson.parse(document("example.com", 2222)) is EntryJsonResult.Success)
+        assertFalse(refused(document("example.com", 2222)))
         for (json in listOf(
             document("example.com", 0),                      // a stored port is never 0
             document("example.com", 65536),                  // above the port range
             document("example.com", 22.5),                   // not a whole number
             document("exam ple.com", 22),                    // whitespace in a host name
-            document("h".repeat(SshConnection.MAX_HOST_CHARS + 1), 22),
+            document("h".repeat(SshEntryCodec.MAX_HOST_CHARS + 1), 22),
             document("example.com", null)                    // valid: port omitted
         ).dropLast(1)) {
-            assertTrue("$json", EntryJson.parse(json) is EntryJsonResult.Failure)
+            assertTrue("$json", refused(json))
         }
-        assertTrue(EntryJson.parse(document("example.com", null)) is EntryJsonResult.Success)
+        assertFalse(refused(document("example.com", null)))
     }
 
     @Test fun entriesDifferingOnlyByConnectionTargetAreNotDuplicates() {
         val one = Entry.sshKey(publicKey, privateKey, "", "server",
-            SshConnection.of("one.example.com", 22, "alice", ""))
+            SshEntryCodec().destination("one.example.com", 22, "alice", ""))
         val two = Entry.sshKey(publicKey, privateKey, "", "server",
-            SshConnection.of("two.example.com", 22, "alice", ""))
+            SshEntryCodec().destination("two.example.com", 22, "alice", ""))
         val sameTargetDifferentPassword = Entry.sshKey(publicKey, privateKey, "", "server",
-            SshConnection.of("one.example.com", 22, "alice", "other"))
+            SshEntryCodec().destination("one.example.com", 22, "alice", "other"))
         assertFalse(one == two)
         assertFalse(one.hashCode() == two.hashCode())
         // The password is not part of the identity, so the same key/target stays one entry.

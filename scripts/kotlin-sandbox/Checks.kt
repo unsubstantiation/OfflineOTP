@@ -41,12 +41,7 @@ import com.fairuniversal.offlineotp.Tasks.TaskStart
 import com.fairuniversal.offlineotp.Tasks.TaskState
 import com.fairuniversal.offlineotp.Tasks.UiBasedBackgroundTask
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Database.EntryDraft
 import com.fairuniversal.offlineotp.Database.EntryList
-import com.fairuniversal.offlineotp.Database.EntryJson
-import com.fairuniversal.offlineotp.Database.EntryJsonError
-import com.fairuniversal.offlineotp.Database.EntryJsonResult
-import com.fairuniversal.offlineotp.Database.ValidatedEntry
 import com.fairuniversal.offlineotp.Utilities.EntryThumbnail
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.Utilities.AutomaticBackupPruner
@@ -93,7 +88,6 @@ import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.applyCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.setSearchValues
 import com.fairuniversal.offlineotp.Utilities.PreferencesExport
-import com.fairuniversal.offlineotp.Utilities.SshConnection
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.CryptoPrimitives
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
@@ -161,7 +155,6 @@ import android.content.res.Resources
 import android.preference.FakeSharedPreferences
 import android.preference.PreferenceManager
 
-import org.json.JSONObject
 
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
@@ -229,21 +222,6 @@ private const val STORED_ENTRY_JSON =
             "\"label\":\"5 von 5 Sterne\",\"digits\":6,\"type\":\"TOTP\",\"algorithm\":\"SHA1\"," +
             "\"thumbnail\":\"Default\",\"last_used\":0,\"used_frequency\":0,\"period\":30" +
             "}"
-
-private fun entryDocument(secret: String = ENTRY_SEED, label: String = "synthetic"): JSONObject =
-    JSONObject().put("secret", secret).put("label", label)
-
-private fun entryValue(json: JSONObject): ValidatedEntry {
-    val result = EntryJson.parse(json)
-    expect(result is EntryJsonResult.Success, { "expected a parsed entry, got ${result}" })
-    return (result as EntryJsonResult.Success).value
-}
-
-private fun entryError(json: JSONObject): EntryJsonError {
-    val result = EntryJson.parse(json)
-    expect(result is EntryJsonResult.Failure, { "expected a rejected entry, got Success" })
-    return (result as EntryJsonResult.Failure).error
-}
 
 private fun ascii(text: String): ByteArray = text.toByteArray(StandardCharsets.US_ASCII)
 
@@ -1448,274 +1426,6 @@ fun main() {
         InputPolicy.tokenParameters(86400, 9, Long.MAX_VALUE - 1)
 
         expect(BoundedInputReader.MAX_DOCUMENT_BYTES == 16 * 1024 * 1024, { "document byte limit" })
-    }
-
-    check("entry documents keep the stored format, field order and defaults") {
-        val parsed = entryValue(JSONObject(STORED_ENTRY_JSON))
-        try {
-            expect(parsed.kind == EntryRecordKind.TOTP, { "kind" })
-            expect(parsed.label == "5 von 5 Sterne", { "label" })
-            expect(parsed.issuer.isEmpty(), { "issuer" })
-            expect(parsed.period == 30 && parsed.digits == 6 && parsed.counter == 0L, { "OTP parameters" })
-            expect(parsed.algorithm == EntryRecordAlgorithm.SHA1, { "algorithm" })
-            expect(parsed.thumbnailName == "Default", { "thumbnail" })
-            expect(parsed.lastUsed == 0L && parsed.usedFrequency == 0L, { "usage metadata" })
-            expect(parsed.copySecret().contentEquals("Das System ist sicher".toByteArray(StandardCharsets.UTF_8)),
-                    { "seed" })
-
-            // The stored format is the Java serializer's: same names, same order, same values.
-            val written = EntryJson.serialize(parsed.kind, parsed.copySecret(), parsed.issuer, parsed.label,
-                    parsed.digits, parsed.period, parsed.counter, parsed.algorithm, parsed.thumbnailName!!,
-                    parsed.lastUsed, parsed.usedFrequency, "")
-            expect(written.toString() == STORED_ENTRY_JSON, { "stored form changed: $written" })
-            expect(written.keys().asSequence().toList() == listOf("secret", "issuer", "label", "digits", "type",
-                    "algorithm", "thumbnail", "last_used", "used_frequency", "period"),
-                    { "field order changed: ${written.keys().asSequence().toList()}" })
-        } finally {
-            parsed.close()
-        }
-
-        // A legacy document that predates most fields keeps the documented defaults.
-        val legacy = entryValue(JSONObject().put("secret", ENTRY_SEED).put("label", "legacy"))
-        try {
-            expect(legacy.kind == EntryRecordKind.TOTP && legacy.period == 30 && legacy.digits == 6, { "legacy defaults" })
-            expect(legacy.counter == 0L && legacy.algorithm == EntryRecordAlgorithm.SHA1, { "legacy parameters" })
-            expect(legacy.issuer.isEmpty(), { "legacy text" })
-            expect(legacy.thumbnailName == null && legacy.lastUsed == 0L && legacy.usedFrequency == 0L,
-                    { "legacy metadata" })
-        } finally {
-            legacy.close()
-        }
-
-        // Steam keeps its own digit default, and a document may carry numbers as strings.
-        val steam = entryValue(entryDocument().put("type", "STEAM"))
-        try {
-            expect(steam.kind == EntryRecordKind.STEAM && steam.digits == 5, { "Steam digit default" })
-        } finally {
-            steam.close()
-        }
-        val strings = entryValue(entryDocument().put("period", "0030").put("digits", "8"))
-        try {
-            expect(strings.period == 30 && strings.digits == 8, { "numeric strings" })
-        } finally {
-            strings.close()
-        }
-
-        // HOTP writes its counter and no period; TOTP writes its period and no counter.
-        val hotp = EntryJson.serialize(EntryRecordKind.HOTP, ascii("12345678901234567890"), "", "hotp", 8, 30, 42L,
-                EntryRecordAlgorithm.SHA256, "GitHub", 5L, 7L, "")
-        expect(hotp.getString("type") == "HOTP" && hotp.getString("algorithm") == "SHA256", { "HOTP fields" })
-        expect(hotp.getLong("counter") == 42L && !hotp.has("period"), { "HOTP counter/period" })
-        expect(hotp.getLong("last_used") == 5L && hotp.getLong("used_frequency") == 7L, { "usage metadata" })
-        expect(!hotp.has("tags"), { "removed metadata was serialized" })
-        val totp = EntryJson.serialize(EntryRecordKind.TOTP, ascii("12345678901234567890"), "ACME", "totp", 6, 60, 0L,
-                EntryRecordAlgorithm.SHA1, "Default", 0L, 0L, "")
-        expect(totp.getInt("period") == 60 && !totp.has("counter"), { "TOTP period/counter" })
-        expect(totp.getString("issuer") == "ACME" && !totp.has("tags"), { "TOTP fields" })
-    }
-
-    check("the mOTP PIN is stored, round-trips and defaults to empty in older documents") {
-        // An mOTP entry that has a PIN carries it, and the document survives a round trip.
-        val written = EntryJson.serialize(EntryRecordKind.MOTP, ascii("0123456789abcdef"), "ACME", "alice", 6, 30, 0L,
-                EntryRecordAlgorithm.SHA1, "Default", 0L, 0L, "1234")
-        expect(written.has("pin") && written.getString("pin") == "1234", { "the PIN was not written" })
-        val parsed = entryValue(JSONObject(written.toString()))
-        try {
-            expect(parsed.kind == EntryRecordKind.MOTP && parsed.pin == "1234",
-                    { "the stored PIN did not survive the round trip" })
-            val again = EntryJson.serialize(parsed.kind, parsed.copySecret(), parsed.issuer, parsed.label,
-                    parsed.digits, parsed.period, parsed.counter, parsed.algorithm, parsed.thumbnailName!!,
-                    parsed.lastUsed, parsed.usedFrequency, parsed.pin)
-            expect(again.toString() == written.toString(), { "the mOTP document changed: $again" })
-        } finally {
-            parsed.close()
-        }
-
-        // Only an mOTP entry that actually has a PIN writes the field, so every document the Java
-        // serializer produced stays byte-identical.
-        expect(!EntryJson.serialize(EntryRecordKind.MOTP, ascii("0123456789abcdef"), "", "alice", 6, 30, 0L,
-                EntryRecordAlgorithm.SHA1, "Default", 0L, 0L, "").has("pin"),
-                { "an empty mOTP PIN must not be written" })
-        expect(!EntryJson.serialize(EntryRecordKind.TOTP, ascii("12345678901234567890"), "", "totp", 6, 30, 0L,
-                EntryRecordAlgorithm.SHA1, "Default", 0L, 0L, "1234").has("pin"),
-                { "a PIN on a non-mOTP entry must not be written" })
-
-        // A document written before the field existed reads back as an empty PIN.
-        val legacy = entryValue(entryDocument().put("type", "MOTP"))
-        try {
-            expect(legacy.kind == EntryRecordKind.MOTP && legacy.pin.isEmpty(), { "the legacy mOTP PIN default" })
-        } finally {
-            legacy.close()
-        }
-
-        // The PIN is bounded like the other entry text, and a non-string PIN is a rejected field.
-        expect(entryError(entryDocument().put("type", "MOTP")
-                .put("pin", "5".repeat(InputPolicy.MAX_PIN_CHARS + 1))) == EntryJsonError.TEXT_TOO_LONG,
-                { "an oversized PIN must be rejected" })
-        expect(entryError(entryDocument().put("type", "MOTP").put("pin", 5))
-                == EntryJsonError.INVALID_TEXT, { "a numeric PIN must be rejected" })
-
-        // The Entry adapter carries the stored PIN into the model and back into the document.
-        val entry = Entry(JSONObject(written.toString()))
-        try {
-            expect(entry.getPin() == "1234", { "the adapter did not carry the stored PIN" })
-            expect(entry.toJSON().toString() == written.toString(), { "the adapter round trip changed it" })
-        } finally {
-            entry.destroy()
-        }
-
-        // mOTP always rolls over on TokenCalculator.MOTP_STEP_SECONDS, never on the stored period
-        // (serialize() never writes one, the otpauth:// parser forces 30); a period on a foreign/crafted
-        // mOTP document must not surface as a misleading "custom period" and is ignored on parse.
-        val motpWithForeignPeriod = entryValue(entryDocument().put("type", "MOTP").put("pin", "1234").put("period", 60))
-        try {
-            expect(motpWithForeignPeriod.period == 30,
-                    { "a foreign period on an mOTP document must be ignored, got ${motpWithForeignPeriod.period}" })
-        } finally {
-            motpWithForeignPeriod.close()
-        }
-
-        // serialize() only ever writes "pin" for mOTP; a pin on another kind is foreign/crafted data and
-        // must not reach the parsed entry (Entry.getPin() is otherwise only read for mOTP token calc).
-        val totpWithForeignPin = entryValue(entryDocument().put("type", "TOTP").put("pin", "1234"))
-        try {
-            expect(totpWithForeignPin.pin.isEmpty(), { "a foreign PIN on a non-mOTP document must be ignored" })
-        } finally {
-            totpWithForeignPin.close()
-        }
-    }
-
-    check("entry documents reject malformed fields with a closed error set") {
-        expect(EntryJsonError.values().map { it.name } == listOf("INVALID_TEXT", "TEXT_TOO_LONG",
-                "MISSING_SECRET", "INVALID_SECRET", "INVALID_NUMBER", "MISSING_COUNTER",
-                "INVALID_PARAMETERS", "UNSUPPORTED_TYPE", "INVALID_ALGORITHM"),
-                { "the error set is no longer closed: ${EntryJsonError.values().map { it.name }}" })
-
-        // Same cases the device test EntryInputSecurityTest asserts an exception for.
-        expect(entryError(entryDocument().put("period", 0)) == EntryJsonError.INVALID_PARAMETERS, { "period 0" })
-        expect(entryError(entryDocument().put("period", -1)) == EntryJsonError.INVALID_PARAMETERS, { "period -1" })
-        expect(entryError(entryDocument().put("period", 86401)) == EntryJsonError.INVALID_PARAMETERS, { "period max" })
-        expect(entryError(entryDocument().put("period", 4294967326L)) == EntryJsonError.INVALID_NUMBER,
-                { "period beyond an int" })
-        expect(entryError(entryDocument().put("period", 1.5)) == EntryJsonError.INVALID_NUMBER, { "period 1.5" })
-        expect(entryError(entryDocument().put("period", "1.5")) == EntryJsonError.INVALID_NUMBER,
-                { "period \"1.5\"" })
-        expect(entryError(entryDocument().put("period", "9223372036854775808")) == EntryJsonError.INVALID_NUMBER,
-                { "period overflow" })
-        expect(entryError(entryDocument().put("digits", 10)) == EntryJsonError.INVALID_PARAMETERS, { "digits 10" })
-        expect(entryError(entryDocument().put("digits", 0)) == EntryJsonError.INVALID_PARAMETERS, { "digits 0" })
-        expect(entryError(entryDocument().put("type", "STEAM").put("digits", 6)) == EntryJsonError.INVALID_PARAMETERS,
-                { "Steam digits" })
-
-        // Counter-based entries require a usable counter.
-        expect(entryError(entryDocument().put("type", "HOTP")) == EntryJsonError.MISSING_COUNTER,
-                { "missing HOTP counter" })
-        expect(entryError(entryDocument().put("type", "HOTP").put("counter", Long.MAX_VALUE)) ==
-                EntryJsonError.INVALID_PARAMETERS, { "HOTP counter ceiling" })
-        expect(entryError(entryDocument().put("type", "HOTP").put("counter", -1)) == EntryJsonError.INVALID_PARAMETERS,
-                { "negative HOTP counter" })
-        val counter = entryValue(entryDocument().put("type", "HOTP").put("counter", 42L))
-        try {
-            expect(counter.kind == EntryRecordKind.HOTP && counter.counter == 42L, { "HOTP counter" })
-        } finally {
-            counter.close()
-        }
-
-        // Text fields: missing, JSON null and non-string values all reject, names stay case-sensitive.
-        expect(entryError(JSONObject().put("label", "no secret")) == EntryJsonError.MISSING_SECRET,
-                { "missing secret" })
-        expect(entryError(entryDocument().put("secret", JSONObject.NULL)) == EntryJsonError.INVALID_TEXT,
-                { "null secret" })
-        expect(entryError(entryDocument().put("secret", 5)) == EntryJsonError.INVALID_TEXT, { "numeric secret" })
-        expect(entryError(JSONObject().put("secret", ENTRY_SEED)) == EntryJsonError.INVALID_TEXT, { "missing label" })
-        expect(entryError(entryDocument().put("label", 5)) == EntryJsonError.INVALID_TEXT, { "numeric label" })
-        expect(entryError(entryDocument().put("type", "totp")) == EntryJsonError.UNSUPPORTED_TYPE,
-                { "lowercase type" })
-        expect(entryError(entryDocument().put("type", 7)) == EntryJsonError.INVALID_TEXT, { "numeric type" })
-        expect(entryError(entryDocument().put("algorithm", "sha1")) == EntryJsonError.INVALID_ALGORITHM,
-                { "lowercase algorithm" })
-        expect(entryError(entryDocument().put("algorithm", 5)) == EntryJsonError.INVALID_TEXT, { "numeric algorithm" })
-        expect(entryError(entryDocument().put("label", "x".repeat(InputPolicy.MAX_TEXT_CHARS + 1))) ==
-                EntryJsonError.TEXT_TOO_LONG, { "oversized label" })
-
-        // Seeds must be canonical Base32 and stay within the seed bounds.
-        expect(entryError(entryDocument(secret = "")) == EntryJsonError.INVALID_SECRET, { "empty seed" })
-        expect(entryError(entryDocument(secret = "!!!")) == EntryJsonError.INVALID_SECRET, { "non-Base32 seed" })
-        expect(entryError(entryDocument(secret = "$ENTRY_SEED=")) == EntryJsonError.INVALID_SECRET,
-                { "non-canonical seed" })
-        expect(entryError(entryDocument(secret = "A".repeat(InputPolicy.MAX_SECRET_BYTES * 2 + 1))) ==
-                EntryJsonError.INVALID_SECRET, { "oversized seed" })
-
-        // Removed entry metadata is ignored regardless of its former type or bounds.
-        for (payload in listOf<Any>(org.json.JSONArray().put(42), "not an array", org.json.JSONObject.NULL)) {
-            val value = Entry(entryDocument().put("tags", payload))
-            try { expect(!value.toJSON().has("tags"), { "removed metadata was retained" }) }
-            finally { value.destroy() }
-        }
-
-        // Seeds are accepted in either letter case and without padding.
-        val lower = entryValue(entryDocument(secret = ENTRY_SEED.lowercase()))
-        try {
-            expect(lower.copySecret().contentEquals(ascii("1234567890")), { "lowercase seed" })
-        } finally {
-            lower.close()
-        }
-
-        // Display metadata is best-effort: an unknown/oversized/absent name is not a rejection.
-        val unknownThumbnail = entryValue(entryDocument().put("thumbnail", "NotAThumbnail"))
-        try {
-            expect(unknownThumbnail.thumbnailName == "NotAThumbnail", { "unknown thumbnail name carried" })
-        } finally {
-            unknownThumbnail.close()
-        }
-        val oversizedThumbnail = entryValue(entryDocument().put("thumbnail", "x".repeat(InputPolicy.MAX_TEXT_CHARS + 1)))
-        try {
-            expect(oversizedThumbnail.thumbnailName == null, { "oversized thumbnail name dropped" })
-        } finally {
-            oversizedThumbnail.close()
-        }
-        val unreadableUsage = entryValue(entryDocument().put("last_used", "x").put("used_frequency", 1.5))
-        try {
-            expect(unreadableUsage.lastUsed == 0L && unreadableUsage.usedFrequency == 1L,
-                    { "usage fallbacks: ${unreadableUsage.lastUsed}/${unreadableUsage.usedFrequency}" })
-        } finally {
-            unreadableUsage.close()
-        }
-    }
-
-    check("entry document values are one-use, redacted and wipe their seed") {
-        val value = entryValue(entryDocument(label = "redact-me"))
-        val seedField = ValidatedEntry::class.java.getDeclaredField("seed")
-        seedField.isAccessible = true
-        val seed = seedField.get(value) as ByteArray
-        expect(seed.contentEquals(ascii("1234567890")), { "stored seed" })
-
-        val copy = value.copySecret()
-        copy.fill(0)
-        expect(value.copySecret().contentEquals(ascii("1234567890")),
-                { "a returned copy must not be the stored seed" })
-        expect(!value.toString().contains("redact-me") && !value.toString().contains("GEZD"),
-                { "value diagnostics leaked: $value" })
-        value.close()
-        expect(seed.all { it == 0.toByte() }, { "close() did not wipe the stored seed" })
-        value.close()
-        expectThrows(IllegalStateException::class.java) { value.copySecret() }
-
-        val success = EntryJsonResult.Success(entryValue(entryDocument()))
-        expect(!success.toString().contains("GEZD") && !success.toString().contains("synthetic"),
-                { "success diagnostics leaked: $success" })
-        (success.value).close()
-
-        val failure = EntryJson.parse(entryDocument(secret = "not-a-seed"))
-        expect(failure is EntryJsonResult.Failure, { "invalid seed accepted" })
-        expect(failure.toString() == "Failure(error=INVALID_SECRET)", { "failure diagnostics: $failure" })
-    }
-
-    check("entry secret decoding keeps the Base32 rules") {
-        expect(EntryJson.decodeBase32Secret(ENTRY_SEED)!!.contentEquals(ascii("1234567890")),
-                { "decodeBase32Secret" })
-        expect(EntryJson.decodeBase32Secret(null) == null, { "null seed" })
-        expect(EntryJson.decodeBase32Secret("$ENTRY_SEED=") == null, { "non-canonical seed" })
     }
 
     check("thumbnail names retain exact lookup semantics") {
@@ -3961,7 +3671,7 @@ fun main() {
         expect(noteDraft.secret == "full note body", { "NOTE edit form did not seed the body" })
 
         val keyEntry = Entry.sshKey("public-key", "private-key", "host", "Key",
-            SshConnection.of("edge.example", 2222, "alice", "s3cret"))
+            com.fairuniversal.offlineotp.domain.SshEntryCodec().destination("edge.example", 2222, "alice", "s3cret"))
         val keyDraft = com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.forEntryEdit(keyEntry)
         expect(keyDraft.type == Entry.OTPType.SSH_KEY, { "SSH edit form lost its kind" })
         expect(keyDraft.publicKey == "public-key", { "SSH edit form did not seed the public key" })
@@ -4019,7 +3729,7 @@ fun main() {
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
         val password = Entry.passwordFields("alice", "site", listOf("url" to "site", "username" to "alice", "password" to "keep", "notes" to "preserve"))
-        val keyEntry = Entry.sshKey("public", "private", "host", "Key", SshConnection.of("host", 22, "alice", "keep"))
+        val keyEntry = Entry.sshKey("public", "private", "host", "Key", com.fairuniversal.offlineotp.domain.SshEntryCodec().destination("host", 22, "alice", "keep"))
         password.setDetailsVisible(true); keyEntry.setDetailsVisible(true)
         val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
         val unlock = VaultSession.beginUnlock()
@@ -5171,52 +4881,6 @@ fun main() {
         }
     }
 
-    check("manual entry drafts assemble every offerable type through one builder") {
-        // Both dialogs clean the typed secret first: wrapping whitespace is a typing artefact.
-        val totp = EntryDraft.create(Entry.OTPType.TOTP, "issuer", "label",
-            EntryDraft.sanitizeSecret(Entry.OTPType.TOTP, "JBSW Y3DP\nEHPK 3PXP"),
-            " 8 ", " 45 ", TokenCalculator.HashAlgorithm.SHA1)
-        val hotp = EntryDraft.create(Entry.OTPType.HOTP, "issuer", "label",
-            "JBSWY3DPEHPK3PXP", "6", "17", TokenCalculator.HashAlgorithm.SHA256)
-        val note = EntryDraft.create(Entry.OTPType.NOTE, "issuer", "label",
-            "two\nlines", "nonsense", "", TokenCalculator.HashAlgorithm.SHA1)
-        val motp = EntryDraft.create(Entry.OTPType.MOTP, "issuer", "label",
-            "raw seed", "nonsense", "", TokenCalculator.HashAlgorithm.SHA1, pin = "1234")
-        try {
-            expect(totp.getDigits() == 8 && totp.getPeriod() == 45 && totp.getAlgorithm() == TokenCalculator.HashAlgorithm.SHA1,
-                    { "TOTP draft lost its typed parameters: ${totp.getDigits()}/${totp.getPeriod()}" })
-            expect(hotp.getCounter() == 17L, { "HOTP draft did not read the counter: ${hotp.getCounter()}" })
-            expect(note.getNote() == "two\nlines" && note.getDigits() == TokenCalculator.TOTP_DEFAULT_DIGITS,
-                    { "a note kept OTP parameters it cannot use" })
-            expect(motp.getSecretEncoded() == "raw seed" && motp.getPin() == "1234",
-                    { "mOTP draft changed its raw seed or lost its PIN" })
-            // A new entry is stamped as used now; an edited draft keeps the stamp it was given.
-            expect(totp.getLastUsed() == 0L && totp.getUsedFrequency() == 0L,
-                    { "an edit draft was stamped as new" })
-            val fresh = EntryDraft.create(Entry.OTPType.TOTP, "issuer", "label",
-                "JBSWY3DPEHPK3PXP", "6", "30", TokenCalculator.HashAlgorithm.SHA1, newEntry = true)
-            try {
-                expect(fresh.getLastUsed() > 0L, { "a new draft was not stamped as used now" })
-            } finally { fresh.destroy() }
-            // Unparsable form fields are a rejection the dialog can report, not a crash.
-            var rejected = 0
-            for (bad in listOf("six", "", "6.0")) {
-                try {
-                    EntryDraft.create(Entry.OTPType.TOTP, "issuer", "label", "JBSWY3DPEHPK3PXP",
-                        bad, "30", TokenCalculator.HashAlgorithm.SHA1)
-                } catch (_: IllegalArgumentException) { rejected++ }
-            }
-            expect(rejected == 3, { "only $rejected of 3 unparsable digits fields were rejected" })
-            try {
-                EntryDraft.create(Entry.OTPType.EMAIL, "issuer", "label", "{}", "6", "30",
-                    TokenCalculator.HashAlgorithm.SHA1)
-                throw AssertionError("the draft builder assembled an email entry")
-            } catch (_: IllegalArgumentException) { }
-        } finally {
-            totp.destroy(); hotp.destroy(); note.destroy(); motp.destroy()
-        }
-    }
-
     check("a provisioned password opens its own header and exports are Argon2id") {
         expectThrows(IllegalArgumentException::class.java) { DatabaseHelper.provisionPassword("") }
         val prepared = DatabaseHelper.provisionPassword("argon2id-passphrase")
@@ -5375,7 +5039,7 @@ fun main() {
             "-----BEGIN OPENSSH PRIVATE KEY-----\nZWRnZS1rZXk=\n-----END OPENSSH PRIVATE KEY-----\n",
             "",
             "Edge Node [SSHBoss SSH key]",
-            com.fairuniversal.offlineotp.Utilities.SshConnection.of("edge.example", 2222, "root", "")
+            com.fairuniversal.offlineotp.domain.SshEntryCodec().destination("edge.example", 2222, "root", "")
         )
         val linkedSession = Entry.passwordFields(
             "Edge Node",

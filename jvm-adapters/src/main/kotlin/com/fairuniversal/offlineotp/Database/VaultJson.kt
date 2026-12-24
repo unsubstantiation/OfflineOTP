@@ -3,15 +3,14 @@ package com.fairuniversal.offlineotp.Database
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 
-import org.json.JSONObject
 import com.fairuniversal.offlineotp.domain.EntryDocumentCodec
+import com.fairuniversal.offlineotp.domain.EntryModelCodec
 
 import java.util.ArrayList
 
 /**
- * JVM adapter for the portable, all-or-nothing entry document contract. Native material codecs
- * validate payloads; shared-domain owns the field bag, schema and JSON transport. Opaque extension
- * numbers never need to pass through org.json to survive a file read/edit/save.
+ * JVM adapter for the shared, all-or-nothing entry document contract. shared-domain reads, validates
+ * and writes every field, so unknown values survive a read, an edit and a save unchanged.
  *
  * The Android `DatabaseHelper` keeps a static surface and translates
  * [MalformedVaultException] back into its own `VaultException(CORRUPT)`; bounds violations remain
@@ -64,15 +63,8 @@ object VaultJson {
         try {
             if (data == null || data.length > BoundedInputReader.MAX_DOCUMENT_BYTES)
                 throw IllegalArgumentException()
-            InputPolicy.jsonDepth(data)
-            val document = EntryDocumentCodec().decode(data).document ?: throw IllegalArgumentException("Invalid entry document")
-            try {
-                for (record in document.entries) {
-                    val entry = Entry(JSONObject(requireNotNull(record.materialJson())))
-                    entry.setPortableExtensions(record.extensionFieldsJson())
-                    entries.add(entry)
-                }
-            } finally { document.destroy() }
+            val models = EntryModelCodec().decode(data).models ?: throw IllegalArgumentException("Invalid entry document")
+            for (model in models) entries.add(Entry(model))
             return entries
         } catch (error: MalformedVaultException) {
             throw error

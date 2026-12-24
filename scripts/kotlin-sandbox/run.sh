@@ -143,11 +143,9 @@ JVM_ADAPTERS_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/MigrationInterchangeCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryRecord.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryModelCodec.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryRecordWriter.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDocumentCodec.kt"
     "$KOTLIN_JVM_ADAPTERS/Database/Entry.kt"
-    "$KOTLIN_JVM_ADAPTERS/Database/EntryDraft.kt"
-    "$KOTLIN_JVM_ADAPTERS/Database/EntryJson.kt"
-    "$KOTLIN_JVM_ADAPTERS/Database/EntryJsonResult.kt"
     "$KOTLIN_JVM_ADAPTERS/Database/EntryList.kt"
     "$KOTLIN_JVM_ADAPTERS/Database/VaultJson.kt"
     "$KOTLIN_JVM_ADAPTERS/Tasks/AuthenticationOutcome.kt"
@@ -185,7 +183,6 @@ JVM_ADAPTERS_SOURCES=(
     "$KOTLIN_JVM_ADAPTERS/Utilities/AutomaticBackupCredentialCodec.kt"
     "$KOTLIN_JVM_ADAPTERS/Utilities/InputPolicy.kt"
     "$KOTLIN_JVM_ADAPTERS/Utilities/SshKeyMaterial.kt"
-    "$KOTLIN_JVM_ADAPTERS/Utilities/SshConnection.kt"
     "$KOTLIN_JVM_ADAPTERS/Utilities/LoginBackupKey.kt"
     "$KOTLIN_JVM_ADAPTERS/Utilities/OtpParseResult.kt"
     "$KOTLIN_JVM_ADAPTERS/Utilities/OtpUriParser.kt"
@@ -569,8 +566,6 @@ STUBS=("$SANDBOX"/stubs/android/*.kt
     "$SANDBOX/stubs/com/fairuniversal/offlineotp/R.kt"
     "$SANDBOX"/stubs/com/yubico/yubikit/*.kt
     "$SANDBOX"/stubs/org/json/*.kt
-    "$SANDBOX"/stubs/org/apache/commons/codec/binary/*.kt
-    "$SANDBOX"/stubs/org/apache/commons/codec/digest/*.kt
     "$SANDBOX/stubs-compose/android/androidx/compose/ui/viewinterop/AndroidView.kt"
     "$SANDBOX/stubs-compose/android/androidx/compose/ui/platform/ComposeView.kt"
     "$SANDBOX/stubs-compose/androidx/compose/foundation/Foundation.kt"
@@ -636,8 +631,7 @@ YUBIKIT_CORE_STUBS=(
     "$SANDBOX"/stubs/com/yubico/yubikit/clientdata.kt
     "$SANDBOX"/stubs/com/yubico/yubikit/webauthn.kt
 )
-JVM_ADAPTERS_STUBS=("$SANDBOX"/stubs/org/apache/commons/codec/binary/*.kt
-    "$SANDBOX"/stubs/org/json/*.kt
+JVM_ADAPTERS_STUBS=("$SANDBOX"/stubs/org/json/*.kt
     "${YUBIKIT_CORE_STUBS[@]}")
 
 rm -rf "$OUT"

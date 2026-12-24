@@ -3,9 +3,9 @@
 Generated from the tree on 2026-12-20. Classes:
 
 - **facade** — thin `@JvmStatic` wrapper over `:shared-domain` kept for the JVM/Android call sites; moves verbatim (package unchanged) to `:jvm-adapters` in B4; the wrapper itself is dismantled later by D1/E slices if/when call sites repoint.
-- **jvm-adapter** — genuine JVM-only code (org.json, JCA, YubiKit, commons-codec); moves verbatim to `:jvm-adapters` in B4.
+- **jvm-adapter** — genuine JVM-only code (org.json, JCA, YubiKit); moves verbatim to `:jvm-adapters` in B4.
 - **kotlin-candidate** — no JVM marker found; none qualify for porting to commonMain: all are already façades, or depend transitively on the JVM-bound roots (`Database/Entry*` for org.json, `Utilities/SessionContracts` for the JCA `SecretKey`, `Tasks/TaskContracts` for `JvmOperationLock`).
-- measured JVM roots (org.json / JCA / YubiKit / java.io plumbing): `Database/Entry.kt`, `Database/EntryJson.kt`, `Database/EntryList.kt`, `Database/VaultJson.kt`, `Utilities/SessionContracts.kt`, `Tasks/TaskContracts.kt`.
+- measured JVM roots (org.json / JCA / YubiKit / java.io plumbing): `Database/Entry.kt`, `Database/EntryList.kt`, `Database/VaultJson.kt`, `Utilities/SessionContracts.kt`, `Tasks/TaskContracts.kt`.
 
 **UPDATE (B2 landed):** the 5 alias files are **deleted**, not reclassified. Every `typealias` that pinned a `:shared-domain` symbol into `:core` is gone; all call sites import the `domain.*` owner directly. `Utilities/Blake2b.kt` no longer exists; the `OtpParseResult`/`SessionContracts`/`VaultContracts`/`View/SshCopyPolicy` rows below now describe only the real classes those files always held. `scripts/kotlin-sandbox/run.sh` no longer compiles a `:core` Blake2b source, and `test_shared_crypto_engine.py`, `test_shared_entry_metadata.py`, `test_android_ssh_copy.py` assert the aliases' absence.
 
@@ -15,9 +15,6 @@ Measured on 76 `:core` main files (7,815 LOC), not the 142/15,701 plan baseline 
 | File | Lines | Class | Markers | Non-core file mentions |
 | --- | --- | --- | --- | --- |
 | `com/fairuniversal/offlineotp/Database/Entry.kt` | 901 | jvm-adapter | org.json, org.apache.commons, java.util, java.nio | 628 |
-| `com/fairuniversal/offlineotp/Database/EntryDraft.kt` | 114 | facade | shared-domain | 73 |
-| `com/fairuniversal/offlineotp/Database/EntryJson.kt` | 346 | jvm-adapter | org.json, org.apache.commons, java.util | 49 |
-| `com/fairuniversal/offlineotp/Database/EntryJsonResult.kt` | 127 | kotlin-candidate |  | 2 |
 | `com/fairuniversal/offlineotp/Database/EntryList.kt` | 124 | jvm-adapter | java.util | 67 |
 | `com/fairuniversal/offlineotp/Database/VaultJson.kt` | 73 | jvm-adapter | org.json, java.util | 29 |
 | `com/fairuniversal/offlineotp/Tasks/AuthenticationOutcome.kt` | 17 | kotlin-candidate |  | 11 |
@@ -29,7 +26,6 @@ Measured on 76 `:core` main files (7,815 LOC), not the 142/15,701 plan baseline 
 | `com/fairuniversal/offlineotp/Utilities/BackupRetention.kt` | 77 | jvm-adapter | java.util | 27 |
 | `com/fairuniversal/offlineotp/Utilities/BackupScreenOffPolicy.kt` | 20 | kotlin-candidate |  | 4 |
 | `com/fairuniversal/offlineotp/Utilities/BoundedInputReader.kt` | 46 | jvm-adapter | java.io | 24 |
-| `com/fairuniversal/offlineotp/Utilities/BrowserPasswordCsv.kt` | 36 | facade | shared-domain | 21 |
 | `com/fairuniversal/offlineotp/Utilities/Constants.kt` | 180 | facade | shared-domain | 149 |
 | `com/fairuniversal/offlineotp/Utilities/CryptoPrimitives.kt` | 270 | jvm-adapter | javax.crypto, java.util, java.security | 37 |
 | `com/fairuniversal/offlineotp/Utilities/EmailEditInput.kt` | 76 | jvm-adapter | org.json | 15 |
@@ -44,7 +40,6 @@ Measured on 76 `:core` main files (7,815 LOC), not the 142/15,701 plan baseline 
 | `com/fairuniversal/offlineotp/Utilities/HardwareFidoClient.kt` | 82 | jvm-adapter | com.yubico, java.util, java.security | 10 |
 | `com/fairuniversal/offlineotp/Utilities/HardwareOathClient.kt` | 158 | jvm-adapter | com.yubico, java.nio | 20 |
 | `com/fairuniversal/offlineotp/Utilities/HardwareUnlockEnvelope.kt` | 39 | jvm-adapter | java.security | 42 |
-| `com/fairuniversal/offlineotp/Utilities/ImportBatch.kt` | 32 | kotlin-candidate |  | 2 |
 | `com/fairuniversal/offlineotp/Utilities/InputPolicy.kt` | 70 | facade | shared-domain | 59 |
 | `com/fairuniversal/offlineotp/Utilities/JvmOperationLock.kt` | 18 | jvm-adapter | java.util | 31 |
 | `com/fairuniversal/offlineotp/Utilities/JvmVaultCryptoPrimitives.kt` | 48 | jvm-adapter | javax.crypto, java.security | 11 |
@@ -67,10 +62,8 @@ Measured on 76 `:core` main files (7,815 LOC), not the 142/15,701 plan baseline 
 | `com/fairuniversal/offlineotp/Utilities/SecurityPorts.kt` | 26 | kotlin-candidate |  | 3 |
 | `com/fairuniversal/offlineotp/Utilities/SessionContracts.kt` | 194 | jvm-adapter | javax.crypto | 3 |
 | `com/fairuniversal/offlineotp/Utilities/SshBossCredentials.kt` | 149 | jvm-adapter | org.json, java.util, java.security, java.text | 23 |
-| `com/fairuniversal/offlineotp/Utilities/SshConnection.kt` | 128 | jvm-adapter | java.util | 22 |
 | `com/fairuniversal/offlineotp/Utilities/SshKeyMaterial.kt` | 21 | facade | shared-domain | 10 |
 | `com/fairuniversal/offlineotp/Utilities/TextCollation.kt` | 24 | jvm-adapter | java.text | 4 |
-| `com/fairuniversal/offlineotp/Utilities/ThunderbirdCsv.kt` | 38 | facade | shared-domain | 31 |
 | `com/fairuniversal/offlineotp/Utilities/ThunderbirdImport.kt` | 137 | jvm-adapter | java.util | 21 |
 | `com/fairuniversal/offlineotp/Utilities/TokenCalculator.kt` | 42 | jvm-adapter | javax.crypto | 34 |
 | `com/fairuniversal/offlineotp/Utilities/TokenFormat.kt` | 23 | jvm-adapter | java.util, java.text | 6 |

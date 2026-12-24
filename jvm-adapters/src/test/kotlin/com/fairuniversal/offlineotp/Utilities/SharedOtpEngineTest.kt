@@ -28,7 +28,7 @@ class SharedOtpEngineTest {
             val engine = OtpEngine(crypto)
             assertEquals("324550", engine.code(record, 1700000000))
             assertTrue(crypto.returned!!.all { it == 0.toByte() })
-            assertEquals("2KM2P", engine.steam(org.apache.commons.codec.binary.Base32().decode("JBSWY3DPEHPK3PXP"), 30, 1700000000, 5, EntryRecordAlgorithm.SHA1))
+            assertEquals("2KM2P", engine.steam(com.fairuniversal.offlineotp.domain.InterchangeEncoding.unbase32("JBSWY3DPEHPK3PXP"), 30, 1700000000, 5, EntryRecordAlgorithm.SHA1))
             assertEquals(original, record.json())
         } finally { document.destroy() }
     }
