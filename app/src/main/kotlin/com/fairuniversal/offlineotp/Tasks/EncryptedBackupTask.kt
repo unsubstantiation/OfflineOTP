@@ -15,7 +15,7 @@ import java.util.function.BooleanSupplier
 
 /** Writes a password-encrypted backup file. */
 open class EncryptedBackupTask : GenericBackupTask {
-    enum class Mode { USER, AUTO_EDIT, BROADCAST }
+    enum class Mode { USER, AUTO_EDIT }
 
     private val mode: Mode
     private val configuredLocation: Uri?
@@ -46,21 +46,12 @@ open class EncryptedBackupTask : GenericBackupTask {
     protected override fun onCancellation() { destroySnapshot() }
     protected override fun discardResult(result: BackupTaskResult) { destroySnapshot() }
 
-    /* A broadcast backup is detached from the UI session: only an explicit cancel (or a stopped
-     * worker) stops it, not a generation change caused by lock/unlock in the UI. */
-    override fun isCanceled(): Boolean {
-        return if (mode == Mode.BROADCAST) wasCanceled() else super.isCanceled()
-    }
-
     protected override fun canWrite(): Boolean {
         if (isCanceled() || !permitted.getAsBoolean() || password == null || password.isEmpty()) return false
         if (mode == Mode.USER) return VaultSession.getKey() != null
         if (LoginBackupPolicy.usesVaultCopy(applicationContext) || LoginBackupPolicy.usesLoginPassword(applicationContext)) return false
         if (configuredLocation == null || !settings.isBackupLocationSet()
                 || configuredLocation != settings.getBackupLocation() || password != settings.getBackupPasswordEnc()) return false
-        if (mode == Mode.BROADCAST) return settings.isEncryptedBackupBroadcastEnabled()
-                && settings.getAutoBackupEncryptedPasswordsEnabled()
-                && settings.getEncryption() == Constants.EncryptionType.KEYSTORE
         return VaultSession.getKey() != null && settings.getAutoBackupEncryptedPasswordsEnabled()
     }
 
@@ -76,7 +67,7 @@ open class EncryptedBackupTask : GenericBackupTask {
         return Constants.BackupType.ENCRYPTED
     }
 
-    /** Only the automatic modes (settings-driven or broadcast retry) prune; [Mode.USER] never does. */
+    /** Only the automatic mode prunes; [Mode.USER] never does. */
     protected override fun isAutomatic(): Boolean = mode != Mode.USER
 
     protected override fun doBackup(): Boolean {
@@ -86,15 +77,11 @@ open class EncryptedBackupTask : GenericBackupTask {
 }
 
 /** Full backup: authenticate and copy saved container bytes, with no entry serialization or KDF. */
-open class VaultSnapshotBackupTask(context: Context, uri: Uri?, private val migrationPassword: String? = null) : GenericBackupTask(context, uri) {
+open class VaultSnapshotBackupTask(context: Context, uri: Uri?) : GenericBackupTask(context, uri) {
     override fun getBackupType(): Constants.BackupType = Constants.BackupType.ENCRYPTED
 
     override fun doBackup(): Boolean = writePayload {
         synchronized(DatabaseHelper.DatabaseFileLock) {
-            check(canWrite())
-            if (migrationPassword != null) check(DatabaseHelper.migrateToContainer(
-                    applicationContext, migrationPassword, VaultSession.getKey(), this::canWrite)
-                is com.fairuniversal.offlineotp.Utilities.VaultWriteResult.Saved)
             check(canWrite())
             requireNotNull(DatabaseHelper.vaultSnapshot(applicationContext, VaultSession.getKey()))
         }

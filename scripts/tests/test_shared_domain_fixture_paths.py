@@ -15,7 +15,7 @@ class SharedDomainFixturePathsTest(unittest.TestCase):
         # The golden corpus is neutral since Chunk 1: one home for every host, not inside :desktop.
         golden = ROOT / 'corpus/golden'
         for name in ['portable-entry-documents.json', 'portable-entry-metadata.json',
-                     'entry-extension-fields.json', 'secrets.dat', 'argon2id-secrets.dat',
+                     'entry-extension-fields.json', 'secrets.dat', 
                      'expected-vault.json']:
             self.assertTrue((golden / name).is_file(), name)
         self.assertTrue((ROOT / 'ios/Tests/OfflineOTPKitTests/Fixtures/token-vectors.json').is_file())

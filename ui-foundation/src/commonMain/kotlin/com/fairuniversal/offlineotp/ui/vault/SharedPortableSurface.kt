@@ -633,15 +633,11 @@ fun RenderSharedSurface(
         "sshBossImport" -> {
             val choiceRows = rows.filter { it.key.startsWith("sshBossSelect:") }
             val count = choiceRows.size.takeIf { it > 0 }
-            val keySelected = rows.firstOrNull { it.key == "sshBossKey" }?.checked == true
             ImportSurfaceContent(ImportSurface.SshBoss(
                 inputKey = dialogKey,
                 busy = dialog.busy,
                 count = count,
                 failed = dialog.message.isNotEmpty(),
-                keySelected = keySelected,
-                onChooseKey = { onAction("sshBossKey") },
-                onClearKey = { onAction("sshBossClearKey") },
                 onRead = { password ->
                     surfaceActions.change("sshBossPassword", password)
                     onAction("sshBossRead")
@@ -652,8 +648,7 @@ fun RenderSharedSurface(
                 },
                 onDismiss = onDismiss,
                 choices = choiceRows.map { it.title },
-                secretLabel = strings.backupPasswordOrKey,
-                allowKeyFileSelection = false
+                secretLabel = strings.backupPassword
             ))
         }
         "uriImport" -> {

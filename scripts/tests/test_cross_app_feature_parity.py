@@ -34,7 +34,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertIn("fun preserveExtensionFieldsFrom(source: Entry)", entry)
         self.assertIn("extensionFields = null", entry)
         for path in [ANDROID / "View/AndroidVaultController.kt",
-                     DESKTOP / "control/DesktopEntryTransaction.kt",
+                     DESKTOP / "control/EntryEditor.kt",
                      ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"]:
             self.assertIn("preserveExtensionFieldsFrom(", path.read_text())
         for path in [ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/storage/EntryExtensionContractTest.kt",
@@ -50,12 +50,11 @@ class CrossAppFeatureParityTest(unittest.TestCase):
         self.assertTrue((CORE / "Utilities/SshKeyMaterial.kt").is_file())
         self.assertTrue((CORE / "Utilities/SshConnection.kt").is_file())
         self.assertTrue((CORE / "Utilities/PasswordMaterial.kt").is_file())
-        self.assertTrue((CORE / "Utilities/BrowserPasswordCsv.kt").is_file())
+        self.assertTrue((CORE / "Utilities/PasswordImport.kt").is_file())
+        self.assertTrue((CORE / "Utilities/FairEmailBackup.kt").is_file())
         self.assertTrue((CORE / "Utilities/EmailMaterial.kt").is_file())
         self.assertTrue((CORE / "Utilities/ThunderbirdImport.kt").is_file())
         self.assertTrue((CORE / "Utilities/SshBossCredentials.kt").is_file())
-        for shard in ("SshBossVault.kt", "SshBossIni.kt", "SshBoss1Codec.kt", "SshBossText.kt"):
-            self.assertTrue((CORE / f"Utilities/{shard}").is_file())
 
         # OfflineOTPKit (iOS)
         self.assertFalse((IOS_KIT / "SshMaterial.swift").exists())

@@ -140,16 +140,6 @@ extension SharedEmailEntryAdapter {
         let value = try view(entry)
         return EmailPasswordInput(incoming: "", outgoing: value.identitiesJson.map { _ in "" })
     }
-    static func settingsInput(_ entry: Entry) throws -> EmailSettingsInput {
-        let value = try view(entry)
-        func connection(_ value: EmailConnectionDraft) -> EmailConnectionInput {
-            EmailConnectionInput(host: value.host, port: value.port, encryption: Int(value.encryption),
-                username: value.username, authentication: value.authentication)
-        }
-        return EmailSettingsInput(protocolMode: Int(value.protocolMode), incoming: connection(value.incoming),
-            outgoing: value.outgoing.map(connection), identities: value.senders.map { EmailIdentityInput(name: $0.name, address: $0.address) },
-            accountName: value.accountName, removableIdentities: Set(value.removable.map { $0.intValue }))
-    }
     static func details(_ entry: Entry, revealSecrets: Bool) -> [CredentialDetail] {
         guard let document = try? SharedEntryDocumentAdapter().encode([entry]) else { return [] }
         return CredentialPresentationCodec().emailDetails(document: document, revealSecrets: revealSecrets)

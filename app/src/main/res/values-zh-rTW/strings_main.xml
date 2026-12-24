@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d 秒</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">隐藏</string>
-    <string name="label_type">類型</string>
-    <string name="label_secret">金鑰</string>
-    <string name="label_period">有效期</string>
-    <string name="label_digits">位數</string>
-    <string name="label_counter">計數器</string>
     <string name="label_issuer">發行者</string>
     <string name="label_label">標籤</string>
-    <string name="label_algorithm">演算法</string>
-    <string name="label_advanced">進階選單</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">關於</string>
-    <string name="menu_main_backup">備份</string>
-    <string name="menu_main_search">搜尋</string>
     <string name="menu_main_settings">設定</string>
     <string name="menu_popup_edit">編輯</string>
-    <string name="menu_popup_change_image">變更影像</string>
-    <string name="menu_popup_remove">移除</string>
-    <string name="menu_popup_show_qr_code">顯示 QR Code</string>
     <string name="menu_popup_establish_pin">輸入PIN 碼</string>
-    <string name="menu_send_keystrokes">以自動化鍵盤 (Keystrokes) 分享</string>
     <!-- Buttons -->
-    <string name="button_card_options">更多選項</string>
-    <string name="button_card_options_format">更多 %1$s 的選項</string>
     <string name="button_card_copy">複製權杖</string>
-    <string name="button_card_copy_format">複製 %1$s 的權杖</string>
     <string name="button_add">新增帳號</string>
-    <string name="button_close_menu">關閉選單</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">認證失敗，OfflineOTP 正在關閉！</string>
     <string name="toast_copied_to_clipboard">複製到剪貼簿</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">不支援 QR Code</string>
     <string name="toast_qr_failed_to_generate">生成 QR Code 失敗</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">無效的祕密</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">身分認證</string>
     <string name="dialog_title_remove">移除</string>
     <string name="dialog_title_counter">計數器</string>
     <string name="dialog_title_qr_code">QR Code</string>
     <string name="dialog_title_pin">PIN 碼</string>
     <string name="dialog_title_auto_time">自動判定時間</string>
-    <string name="dialog_msg_auth">請鍵入設備憑證來開啟 OfflineOTP。</string>
     <string name="dialog_msg_confirm_delete">確認要移除帳戶「%1$s」嗎？</string>
     <string name="dialog_msg_auto_time">請在手機<b>設置</b>中啟用<b>自動日期和時間</b>選項，以確保正確生成基於時間的一次性密碼(TOTP)。</string>
     <string name="dialog_hint_dont_show_again">不要再顯示此訊息。</string>
@@ -72,5 +50,4 @@
     <string name="shortcut_name_import_qr">匯入 QR code</string>
     <string name="shortcut_name_enter_details">鍵入詳細資訊</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">按下方的\"+\"以開始加入你的權杖</string>
 </resources>

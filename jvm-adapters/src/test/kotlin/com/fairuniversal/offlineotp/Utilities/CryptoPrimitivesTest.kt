@@ -1,16 +1,16 @@
 /*
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
- * JVM vectors for the PBKDF2 credential factory that the desktop password vault shares with the
- * Android AuthenticationTask. The RFC 6070 vector and the split ordering pin byte-identical
- * credentials across platforms.
+ * Published vectors for the JVM primitives: AES-GCM, and PBKDF2 for andOTP password backups.
  */
 package com.fairuniversal.offlineotp.Utilities
 
+import javax.crypto.AEADBadTagException
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Arrays
 
 class CryptoPrimitivesTest {
 
@@ -20,63 +20,57 @@ class CryptoPrimitivesTest {
     private fun ascii(value: String): ByteArray = value.toByteArray(Charsets.US_ASCII)
 
     @Test
-    fun pbkdf2CredentialsMatchRfc6070AndTheIndependentVector() {
-        // RFC 6070, PBKDF2-HMAC-SHA1, c = 4096, 200-bit vector; the factory derives 256 bits, so
-        // the published vector covers its 25-byte prefix.
-        val password = "passwordPASSWORDpassword"
-        val salt = ascii("saltSALTsaltSALTsaltSALTsaltSALTsalt")
-        val derived = CryptoPrimitives.generatePBKDF2Credentials(password, salt, 4096)
-
-        val combined = derived.key + derived.password
-        assertEquals("3d2eec4fe41c849b80c8d83662c0e44a8b291a964cf2f07038",
-            hex(combined.copyOfRange(0, 25)))
-
-        // The lower half is the AES key, the upper half is the stored verifier.
-        assertEquals(16, derived.key.size)
-        assertEquals(16, derived.password.size)
-        assertEquals(hex(combined.copyOfRange(0, 16)), hex(derived.key))
-        assertEquals(hex(combined.copyOfRange(16, 32)), hex(derived.password))
+    fun pbkdf2MatchesRfc6070() {
+        // RFC 6070, PBKDF2-HMAC-SHA1, c = 4096, 200-bit vector; the key is 256 bits, so the
+        // published vector covers its 25-byte prefix.
+        val derived = CryptoPrimitives.generateSymmetricKeyPBKDF2("passwordPASSWORDpassword", 4096,
+            ascii("saltSALTsaltSALTsaltSALTsaltSALTsalt")).encoded
+        assertEquals(32, derived.size)
+        assertEquals("3d2eec4fe41c849b80c8d83662c0e44a8b291a964cf2f07038", hex(derived.copyOfRange(0, 25)))
     }
 
     @Test
-    fun everyDerivationReturnsFreshWipeableArrays() {
-        val salt = ByteArray(16) { it.toByte() }
-        val first = CryptoPrimitives.generatePBKDF2Credentials("password", salt, 1000)
-        val second = CryptoPrimitives.generatePBKDF2Credentials("password", salt, 1000)
-
-        assertTrue(first.key !== second.key)
-        assertTrue(first.password !== second.password)
-        assertTrue(first.key.contentEquals(second.key))
-
-        Arrays.fill(first.key, 0)
-        Arrays.fill(first.password, 0)
-        // Wiping one result must never corrupt another derivation.
-        assertTrue(second.key.any { it != 0.toByte() })
+    fun aesGcmMatchesTheNistVector() {
+        // NIST GCM test case 2: zero key, zero nonce, one zero block; the frame is ciphertext then tag.
+        val key = SecretKeySpec(ByteArray(16), "AES")
+        val nonce = IvParameterSpec(ByteArray(12))
+        val sealed = CryptoPrimitives.encrypt(key, nonce, ByteArray(16))
+        assertEquals("0388dace60b6a392f328c2b971b2fe78ab6e47d42cec13bdf53a67b21257bddf", hex(sealed))
+        assertArrayEquals(ByteArray(16), CryptoPrimitives.decrypt(key, nonce, sealed))
+        for (index in sealed.indices) {
+            val tampered = sealed.copyOf().also { it[index] = (it[index].toInt() xor 1).toByte() }
+            try {
+                CryptoPrimitives.decrypt(key, nonce, tampered)
+                throw AssertionError("tampered byte $index accepted")
+            } catch (expected: AEADBadTagException) {
+                // required
+            }
+        }
     }
 
     @Test
-    fun invalidCredentialParametersAreRejectedBeforeTheProvider() {
+    fun invalidParametersAreRejectedBeforeTheProvider() {
         val salt = ByteArray(8) { 1 }
         val tooLong = "x".repeat(InputPolicy.MAX_TEXT_CHARS + 1)
         for (invalid in listOf<() -> Unit>(
-            { CryptoPrimitives.generatePBKDF2Credentials(null, salt, 1000) },
-            { CryptoPrimitives.generatePBKDF2Credentials("password", null, 1000) },
-            { CryptoPrimitives.generatePBKDF2Credentials("password", ByteArray(7), 1000) },
-            { CryptoPrimitives.generatePBKDF2Credentials("password", salt, 0) },
-            { CryptoPrimitives.generatePBKDF2Credentials("password", salt, 20_000_001) },
-            { CryptoPrimitives.generatePBKDF2Credentials(tooLong, salt, 1000) }
+            { CryptoPrimitives.generateSymmetricKeyPBKDF2(null, 1000, salt) },
+            { CryptoPrimitives.generateSymmetricKeyPBKDF2("password", 1000, null) },
+            { CryptoPrimitives.generateSymmetricKeyPBKDF2("password", 1000, ByteArray(7)) },
+            { CryptoPrimitives.generateSymmetricKeyPBKDF2("password", 0, salt) },
+            { CryptoPrimitives.generateSymmetricKeyPBKDF2("password",
+                com.fairuniversal.offlineotp.domain.KdfPolicy.MAX_BACKUP_PBKDF2 + 1, salt) },
+            { CryptoPrimitives.generateSymmetricKeyPBKDF2(tooLong, 1000, salt) }
         )) {
             try {
                 invalid()
-                throw AssertionError("invalid credential parameters accepted")
+                throw AssertionError("invalid key parameters accepted")
             } catch (expected: IllegalArgumentException) {
                 // required
             }
         }
 
         // The boundaries themselves remain accepted.
-        val boundary = CryptoPrimitives.generatePBKDF2Credentials(
-            "y".repeat(InputPolicy.MAX_TEXT_CHARS), salt, 1)
-        assertEquals(16, boundary.key.size)
+        assertEquals(32, CryptoPrimitives.generateSymmetricKeyPBKDF2(
+            "y".repeat(InputPolicy.MAX_TEXT_CHARS), 1, salt).encoded.size)
     }
 }

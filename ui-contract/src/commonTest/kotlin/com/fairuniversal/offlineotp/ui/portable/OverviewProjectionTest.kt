@@ -3,11 +3,9 @@ package com.fairuniversal.offlineotp.ui.portable
 import kotlin.test.*
 
 class OverviewProjectionTest {
-    private fun settings(auth: Boolean = true, enc: Boolean = true, password: Boolean = true,
-                         special: Boolean = true, biometric: Boolean = true,
-                         appearance: String = "system", entries: Int = 23,
+    private fun settings(biometric: Boolean = true, appearance: String = "system", entries: Int = 23,
                          folder: String = "/vault") =
-        SettingsOverviewSnapshot(auth, enc, password, special, "duration-localized", 23,
+        SettingsOverviewSnapshot("duration-localized", 23,
             "card-layout", "search-localized", biometricEnabled = biometric,
             appearanceValue = appearance, entryCount = entries, entryFolderPath = folder)
 
@@ -39,17 +37,13 @@ class OverviewProjectionTest {
         val full = SettingsOverviewProjection.groups(settings(), null) { it.name }
             .flatMap { it.items }.map { it.key }
         assertEquals(orderedKeys(VaultPageBody.SETTINGS), full)
-        for (auth in listOf(false, true)) for (enc in listOf(false, true))
-            for (password in listOf(false, true)) for (special in listOf(false, true))
-                for (biometric in listOf(false, true)) {
-                    val rows = SettingsOverviewProjection.groups(
-                        settings(auth, enc, password, special, biometric), null) { it.name }
-                        .flatMap { it.items }.associateBy { it.key }
-                    assertEquals(full, rows.keys.toList())
-                    assertEquals(auth, rows["autoLock"]?.enabled)
-                    assertEquals(enc && password && biometric, rows["biometricUnlock"]?.enabled)
-                    assertEquals(special, rows["resetKeyStore"]?.enabled)
-                }
+        for (biometric in listOf(false, true)) {
+            val rows = SettingsOverviewProjection.groups(settings(biometric), null) { it.name }
+                .flatMap { it.items }.associateBy { it.key }
+            assertEquals(full, rows.keys.toList())
+            assertEquals(biometric, rows["biometricUnlock"]?.enabled)
+            assertEquals(true, rows["autoLock"]?.enabled)
+        }
     }
 
     @Test fun theQuickUnlockRowSitsInItsOwnSectionBeforeSecurity() {

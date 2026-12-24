@@ -33,7 +33,7 @@ enum class VaultCommitDecision { COMMITTED, CANCELED, UNKNOWN;
     }
 }
 
-/** A staged migration is not a boolean: metadata may be committed even if promotion failed. */
+/** A staged write is not a boolean: metadata may be committed even if promotion failed. */
 sealed class VaultWriteResult {
     object Saved : VaultWriteResult()
     data class Rejected(val error: PersistenceWriteFailure) : VaultWriteResult()

@@ -43,7 +43,7 @@ class DesktopEntrySaveLifetimeTest {
             val loaded = controller.createVault("password") as VaultController.Session.Loaded
             val state = DesktopVaultState(loaded.key); val clock = Clock()
             val editor = EntryEditor(controller, state)
-            val entry = original(kind); assertTrue(editor.add(entry))
+            val entry = original(kind); assertTrue(state.addSaved(controller, entry))
             val edits = DesktopEntryEditing(state) { old, next ->
                 editor.replace(old, next).also { clock.now = 1001 }
             }
@@ -65,23 +65,6 @@ class DesktopEntrySaveLifetimeTest {
         }
     }
 
-    @Test fun bothCreationPathsLockAfterSaveCrossesDeadline() {
-        for (isEmail in listOf(false, true)) {
-            val state = state(); val clock = Clock(); var saved: Entry? = null
-            val creation = DesktopEntryCreation(state) { draft ->
-                saved = draft; state.add(draft); clock.now = 1001; true
-            }
-            val lifetime = DesktopSessionLifetime(clock, 1) { creation.close(); state.lock() }
-            try {
-                creation.open(); val request = creation.pending!!
-                val success = if (isEmail) creation.submitEmail(request, email, lifetime::checkActive)
-                    else creation.submit(request, manual, lifetime::checkActive)
-                assertFalse(success); assertTrue(state.isLocked); assertTrue(creation.pending == null)
-                assertEquals(0, saved!!.getSecretSize())
-            } finally { lifetime.close(); state.lock() }
-        }
-    }
-
     @Test fun deadlineBeforeBuildingOrBeforeSaveNeverCallsPersistence() {
         for (expireAt in 1..2) {
             val state = state(); val entry = manual.build(); state.add(entry)
@@ -90,9 +73,9 @@ class DesktopEntrySaveLifetimeTest {
             try {
                 edits.open(entry.getListId())
                 assertFalse(submit(edits, edits.pending!!, 0) { ++checks < expireAt })
-                val creation = DesktopEntryCreation(state) { calls++; true }
+                val creation = DesktopEntryCreation(state)
                 creation.open(); checks = 0
-                assertFalse(creation.submit(creation.pending!!, manual) { ++checks < expireAt })
+                assertFalse(creation.prepare(creation.pending!!, manual, { ++checks < expireAt }) { calls++ })
                 assertEquals(0, calls)
             } finally { edits.close(); state.lock() }
         }
@@ -112,14 +95,11 @@ class DesktopEntrySaveLifetimeTest {
             assertFalse(submit(edits, old, 0) { true })
             assertTrue(edits.pending === nextRequest)
             assertTrue(state.entries().single().getSecretSize() > 0)
-            lateinit var creation: DesktopEntryCreation
+            val creation = DesktopEntryCreation(state)
             var nextCreation: DesktopEntryCreation.Request? = null
-            creation = DesktopEntryCreation(state) { draft ->
-                state.add(draft); creation.open(); nextCreation = creation.pending; true
-            }
             creation.open(); val prior = creation.pending!!
-            assertFalse(creation.submitEmail(prior, email))
-            assertTrue(creation.pending === nextCreation)
+            creation.prepareEmail(prior, email, { true }) { creation.open(); nextCreation = creation.pending }
+            assertTrue(nextCreation != null && creation.pending === nextCreation)
         } finally { edits.close(); state.lock() }
     }
 
@@ -145,12 +125,12 @@ class DesktopEntrySaveLifetimeTest {
         val state = state(); val entry = manual.build(); state.add(entry)
         var saves = 0
         val edits = DesktopEntryEditing(state) { _, _ -> saves++; true }
-        val creation = DesktopEntryCreation(state) { saves++; true }
+        val creation = DesktopEntryCreation(state)
         try {
             edits.open(entry.getListId()); val request = edits.pending!!
             assertFalse(submit(edits, request, 0) { edits.dismiss(request); true })
             creation.open(); val add = creation.pending!!
-            assertFalse(creation.submit(add, manual) { creation.dismiss(add); true })
+            assertFalse(creation.prepare(add, manual, { creation.dismiss(add); true }) { saves++ })
             assertEquals(0, saves)
         } finally { edits.close(); creation.close(); state.lock() }
     }

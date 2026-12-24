@@ -1,19 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Segurtasun-kopiak</string>
-    <string name="backup_title_replace">Ordezkatu existitzen diren sarrerak</string>
-    <string name="backup_desc_replace">Aktibatuta badago sarrera zaharrak ezabatu egingo dira
-        segurtasun-kopia berreskuratzean eta segurtasun-kopia badago bakarrik. Desaktibatuta badago
-        sarrera zaharrak eta segurtasun-kopiaren edukiak elkartu egingo dira.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Segurtasun-kopia egiteak huts egin du</string>
     <string name="backup_receiver_title_backup_success">Backup Arrakastatsua</string>
-    <string name="backup_receiver_encrypted_disabled">Ezin dira zifratutako segurtasun-kopiak egin,
-        joan ezarpenetara hau aktibatzeko</string>
-    <string name="backup_receiver_no_location_set">Ez dago babeskopiak gordetzeko kokapenik, zehaztu bat
-        aplikazioaren ezarpenetan</string>
-    <string name="backup_receiver_no_password_set">Ez dago pasahitzik, zehaztu bat
-        aplikazioaren ezarpenetan</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Huts egin du segurtasun-kopia automatikoak</string>
     <string name="notification_channel_name_backup_success">Segurtasun-kopia automatikoa ondo egin da</string>
@@ -36,6 +26,4 @@
     <string name="backup_label_crypt">Segurtasun kopia AES 256-biteko zifratzea eta zuk ezarritako
         pasahitza erabiliz gordeko da. Babeskopia egiten den bakoitzean pasahitza
         idazten eze ibiltzeko, ezarpenetan defektuzko pasahitz bat ezarri dezakezu.</string>
-    <string name="backup_button_backup">Sortu babeskopia</string>
-    <string name="backup_button_restore">Berrezarri babeskopia</string>
 </resources>

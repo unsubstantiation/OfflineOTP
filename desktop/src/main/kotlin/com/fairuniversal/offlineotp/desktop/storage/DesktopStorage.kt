@@ -62,14 +62,14 @@ object DesktopStorage {
     @JvmOverloads
     fun open(directory: File = defaultDirectory()): PasswordVault {
         // Android's app-private storage is owner-only by platform default; the desktop has to ask
-        // for it. This also repairs a data directory created by an older, umask-default build.
+        // for it. This also tightens a data directory the user created or copied with a looser umask.
         PrivateFiles.ensureDirectory(directory)
         if (!directory.isDirectory || !directory.canWrite()) {
             throw java.io.IOException(
                 "The vault directory is not writable: $directory. Move the OfflineOTP folder " +
                     "somewhere writable, or pass -D$HOME_PROPERTY=<folder>.")
         }
-        // Files an older build may already have written with the process umask.
+        // Files copied in from elsewhere may carry the process umask.
         for (name in arrayOf(Constants.FILENAME_DATABASE, Constants.FILENAME_DATABASE_BACKUP,
                 SETTINGS_FILE, HARDWARE_UNLOCK_FILE)) {
             PrivateFiles.restrict(File(directory, name))

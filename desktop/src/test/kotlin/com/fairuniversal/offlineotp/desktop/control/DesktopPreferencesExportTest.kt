@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.desktop.control
 
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.PreferencesExport
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import java.io.File
@@ -34,8 +33,8 @@ class DesktopPreferencesExportTest {
         val state = DesktopVaultState(loaded.key); val worker = ManualExecutor(); val ui = ManualExecutor()
         val exporter = DesktopPreferencesExport(state, worker, ui::execute, controller::exportPreferences, {})
         try {
-            controller.trySaveInactivityLockSeconds(60)
-            controller.trySaveCardLayout(Constants.CardLayouts.COMPACT)
+            controller.trySaveAutoLockSettings(60, false)
+            controller.trySaveCardDisplaySelection(DesktopLayoutSettings.snapshot(controller).copy(layout = com.fairuniversal.offlineotp.ui.portable.PortableCardLayout.COMPACT))
             storage.preferences.putString("secret_backup_password", "must-not-export")
             storage.preferences.putString("unknown", "also-not-exported")
             val target = File(dir, "prefs.json")

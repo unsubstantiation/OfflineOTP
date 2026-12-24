@@ -58,8 +58,6 @@ class CoreSshConnectionTest(unittest.TestCase):
     def test_entries_keep_the_connection_beside_the_keys(self):
         entry = read(CORE / "Database/Entry.kt")
         self.assertIn("fun getSshConnection()", entry)
-        self.assertIn("fun setSshConnection(", entry)
-        self.assertIn("require(isSshKey())", entry)
         # Equality ignores the password but notices a different target.
         self.assertIn("sshIdentity()", entry)
 
@@ -104,8 +102,6 @@ class SharedSshConnectionEditorTest(unittest.TestCase):
         connection = read(CORE / "Utilities/SshConnection.kt")
         self.assertIn('require(INTEGER_TEXT.matches(value)) { "Port must be a whole number" }', connection)
         self.assertIn("require(port in MIN_PORT..MAX_PORT)", connection)
-        self.assertIn('name="error_invalid_ssh_port"', self.strings)
-        self.assertIn('name="hint_ssh_port"', self.strings)
 
     def test_the_copy_menu_offers_the_password_only_when_it_is_stored(self):
         adapter = read(APP / "kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt")

@@ -179,9 +179,6 @@ class VaultPageBodyTest(unittest.TestCase):
         self.assertNotIn("!in absent", contract)
         settings = (PORTABLE / "SettingsOverviewProjection.kt").read_text()
         # Every row is stated; the host's snapshot answers for it. No row disappears per build.
-        self.assertIn('enabled = state.passwordEncryption && state.passwordAuthentication && state.biometricEnabled', settings)
-        self.assertIn('enabled = state.authenticationRequired', settings)
-        self.assertIn('enabled = state.specialFeaturesEnabled', settings)
         backup = (PORTABLE / "BackupOverviewProjection.kt").read_text()
         self.assertIn('"backupExport" -> state.ready && state.exportEnabled', backup)
         self.assertIn('"backupImport" -> state.ready && state.restoreEnabled', backup)

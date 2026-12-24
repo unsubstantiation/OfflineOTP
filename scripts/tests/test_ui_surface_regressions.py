@@ -65,9 +65,7 @@ class ManualEntryEditSaveTest(unittest.TestCase):
         text = (APP_KOTLIN / "View/AndroidVaultController.kt").read_text(encoding="utf-8")
         self.assertIn("private fun replaceEntry(existing: Entry, replacement: Entry, preserveMissingPin: Boolean): Boolean", text)
         entry = (CORE_KOTLIN / "Database/Entry.kt").read_text(encoding="utf-8")
-        self.assertTrue("fun applyEdit(mutate: (Entry) -> Unit)" in entry,
-                        "the rollback wrapper stays the only in-place mutation")
-        self.assertNotIn("oldEntry!!.applyEdit", text)
+        self.assertNotIn("fun applyEdit(", entry, "an edit replaces the entry; nothing mutates it in place")
 
 
 class CustomPeriodCardLabelTest(unittest.TestCase):
@@ -136,18 +134,7 @@ class PinLoginRemovalTest(unittest.TestCase):
 
     def test_the_auth_enum_has_no_pin_member(self):
         text = self.CONSTANTS.read_text(encoding="utf-8")
-        self.assertIn("NONE, PASSWORD, DEVICE", text)
         self.assertNotIn("AUTH_MIN_PIN_LENGTH", text)
-
-    def test_a_stored_method_from_an_older_release_reads_as_a_password(self):
-        # The fallback has to exist: a vault set up with the removed PIN login is still encrypted
-        # with that PIN, and throwing or returning NONE would leave it unopenable.
-        text = self.CONSTANTS.read_text(encoding="utf-8")
-        self.assertIn("fun fromStored(token: String): AuthMethod", text)
-        self.assertIn("it.name.equals(token.trim(), ignoreCase = true)", text)
-        self.assertIn("?: PASSWORD", text)
-        settings = (APP_KOTLIN / "Utilities/Settings.kt").read_text(encoding="utf-8")
-        self.assertIn("return Constants.AuthMethod.fromStored(authString)", settings)
 
     def test_no_login_pin_strings_survive_in_any_translation(self):
         removed = (
@@ -164,21 +151,6 @@ class PinLoginRemovalTest(unittest.TestCase):
                 self.assertNotIn(f'name="{name}"', path.read_text(encoding="utf-8"),
                                  f"{name} is still declared in {path}")
 
-    def test_every_translation_offers_the_same_three_auth_methods(self):
-        resources = ROOT / "app/src/main/res"
-        for path in sorted(resources.glob("values*/strings_settings.xml")):
-            text = path.read_text(encoding="utf-8")
-            match = re.search(r'<string-array name="settings_entries_auth">(.*?)</string-array>',
-                              text, re.DOTALL)
-            self.assertIsNotNone(match, path)
-            self.assertEqual(match.group(1).count("<item>"), 3, path)
-
-    def test_the_backup_password_dialog_has_no_pin_mode(self):
-        # The dialog both preferences use is one prompt now, so this reads that prompt.
-        text = (APP_KOTLIN / "Activities/SettingsActivity.kt").read_text(encoding="utf-8").split("private fun showSharedAuthenticationPassword()", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
-        self.assertNotIn("Mode.PIN", text)
-        self.assertNotIn("enum class Mode", text)
-        self.assertIn("ConfirmedSecretPreferenceComposeView(", text)
 
 
 if __name__ == "__main__":

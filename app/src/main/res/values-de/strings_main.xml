@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Versteckt</string>
-    <string name="label_type">Typ</string>
-    <string name="label_secret">Geheimnis</string>
-    <string name="label_period">Zeitraum</string>
-    <string name="label_digits">Ziffern</string>
-    <string name="label_counter">Zähler</string>
     <string name="label_issuer">Aussteller</string>
     <string name="label_label">Beschriftung</string>
-    <string name="label_algorithm">Algorithmus</string>
-    <string name="label_advanced">Erweiterte Einstellungen</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">Über</string>
-    <string name="menu_main_backup">Backup</string>
-    <string name="menu_main_search">Suche</string>
     <string name="menu_main_settings">Einstellungen</string>
     <string name="menu_popup_edit">Bearbeiten</string>
-    <string name="menu_popup_change_image">Bild ändern</string>
-    <string name="menu_popup_remove">Entfernen</string>
-    <string name="menu_popup_show_qr_code">QR-Code anzeigen</string>
     <string name="menu_popup_establish_pin">Pin eingeben</string>
-    <string name="menu_send_keystrokes">Als Tastenanschläge teilen</string>
     <!-- Buttons -->
-    <string name="button_card_options">Weitere Optionen</string>
-    <string name="button_card_options_format">Weitere Optionen für %1$s</string>
     <string name="button_card_copy">Token kopieren</string>
-    <string name="button_card_copy_format">%1$s Token kopieren</string>
     <string name="button_add">Neues Konto hinzufügen</string>
-    <string name="button_close_menu">Menü schließen</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Authentifizierung fehlgeschlagen, OfflineOTP wird geschlossen!</string>
     <string name="toast_copied_to_clipboard">In Zwischenablage kopiert</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">QR-Code nicht unterstützt</string>
     <string name="toast_qr_failed_to_generate">Fehler beim Generieren des QR-Codes</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">Ungültiges Geheimnis</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Authentifizieren</string>
     <string name="dialog_title_remove">Entfernen</string>
     <string name="dialog_title_counter">Zähler</string>
     <string name="dialog_title_qr_code">QR-Code</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatische Zeit</string>
-    <string name="dialog_msg_auth">Bitte gib die Anmeldeinformationen deines Gerätes ein, um OfflineOTP zu starten.</string>
     <string name="dialog_msg_confirm_delete">Möchest du das Konto »%1$s« wirklich löschen?</string>
     <string name="dialog_msg_auto_time">Bitte aktivieren sie die Option <b>Automatische Datum &amp; Zeit</b> in Ihren Telefon <b>Einstellungen</b>, um die korrekte Generierung von Zeitbasierten Einmal Passwörtern (TOTP) zu gewärleisten.</string>
     <string name="dialog_hint_dont_show_again">Diese Nachricht nicht mehr anzeigen.</string>
@@ -72,5 +50,4 @@
     <string name="shortcut_name_import_qr">QR-Code importieren</string>
     <string name="shortcut_name_enter_details">Details eingeben</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Füge deinen Token hinzu, indem du auf \"+\" unten klickst</string>
 </resources>

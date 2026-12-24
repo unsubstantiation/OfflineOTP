@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.ui
 
 import android.content.Context
-import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.applyAutoLockSettings
@@ -19,7 +18,7 @@ object AndroidAutoLockSettings {
         return AutoLockFlow(object : AutoLockPort {
             override fun generation() = VaultSession.generation()
             override fun authorized() = isAuthorized() && VaultSession.isCurrent(generation) &&
-                VaultSession.getKey() != null && settings.getAuthMethod() != AuthMethod.NONE
+                VaultSession.getKey() != null
             override fun persist(seconds: Int, relockOnBackground: Boolean): Boolean = synchronized(VaultSession.MutationLock) {
                 authorized() && settings.applyAutoLockSettings(context, seconds, relockOnBackground)
             }

@@ -10,7 +10,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
 /** Android scheduling adapter over [TaskController] that delivers outcomes on the main thread. */
-abstract class UiBasedBackgroundTask<Result>(private val failedResult: Result) {
+abstract class UiBasedBackgroundTask<Result> {
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private val mainThreadHandler = Handler(Looper.getMainLooper())
     private val callbackLock = Any()
@@ -29,22 +29,6 @@ abstract class UiBasedBackgroundTask<Result>(private val failedResult: Result) {
     fun getState(): TaskState {
         isCanceled()
         return controller.snapshot()
-    }
-
-    /** Legacy callback adapter. New clients must handle Failure/Cancelled explicitly. */
-    fun setCallback(callback: UiCallback<Result>?) {
-        if (callback == null) {
-            setOutcomeCallback(null)
-            return
-        }
-        setOutcomeCallback { outcome ->
-            if (outcome is TaskOutcome.Value<*>) {
-                @Suppress("UNCHECKED_CAST")
-                callback.onResult(outcome.value as Result)
-            } else if (outcome is TaskOutcome.Failure) {
-                callback.onResult(failedResult)
-            }
-        }
     }
 
     fun setOutcomeCallback(callback: OutcomeCallback<Result>?) {
@@ -107,7 +91,6 @@ abstract class UiBasedBackgroundTask<Result>(private val failedResult: Result) {
                 TaskStart.CANCELED -> {
                     executor.shutdownNow()
                     cleanupCancellation()
-                    discardSafely(failedResult)
                     pending = if (controller.deliveryConsumed()) null else cancellation()
                     scheduleDelivery()
                     return
@@ -226,9 +209,5 @@ abstract class UiBasedBackgroundTask<Result>(private val failedResult: Result) {
 
     fun interface OutcomeCallback<Result> {
         fun onOutcome(outcome: TaskOutcome<Result>)
-    }
-
-    fun interface UiCallback<Result> {
-        fun onResult(result: Result)
     }
 }

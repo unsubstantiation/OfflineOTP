@@ -90,7 +90,6 @@ class SharedEntryDocumentWiringTest(unittest.TestCase):
         source = ROOT / "ios/App/Sources"
         store = (source / "VaultStore.swift").read_text()
         self.assertIn("let documents = SharedEntryDocumentAdapter()", store)
-        self.assertIn("settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())", store)
         self.assertEqual(2, len(re.findall(
             r"SharedBackupDocumentOpen\.openSelected\(password: (?:backupPassword|password), data: data, format: \$0, documents: (?:self\.)?entryDocuments",
             store)))

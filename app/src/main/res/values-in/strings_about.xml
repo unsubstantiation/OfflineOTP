@@ -3,15 +3,7 @@
     <string name="about_tab_about">Tentang</string>
     <string name="about_tab_libraries">Pustaka</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Log perubahan</string>
-    <string name="about_label_license">Lisensi</string>
-    <string name="about_label_source">Kode sumber</string>
-    <string name="about_label_version">Versi</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Pengembang utama</string>
-    <string name="about_label_developer">Pengembang</string>
-    <string name="about_label_donate">Donasi</string>
-    <string name="about_label_contributors">Kontributor</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Penyangkalan thumbnail</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Semua thumbnail adalah merek dagang dari pemilik yang bersangkutan.</string>
@@ -19,10 +11,5 @@
     <string name="about_thumbnails_disclaimer_no3"><b>3.</b> Thumbnail hanya bisa digunakan untuk mewakili perusahaan atau produk yang mereka rujuk.</string>
     <string name="about_thumbnails_disclaimer_no4"><b>4. Mohon untuk tidak menggunakan thumbnail untuk segala tujuan apa pun kecuali untuk mewakili merek atau layanan tersebut.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Dukung pengembangan</string>
-    <string name="about_desc_support">Cari tahu bagaimana Anda bisa membantu pengembangan OfflineOTP</string>
-    <string name="about_title_special_features">Fitur khusus</string>
-    <string name="about_toast_special_features">Fitur khusus telah aktif</string>
-    <string name="about_toast_special_features_enabled">Fitur khusus telah aktif</string>
     <string name="about_toast_copied_to_clipboard">Tautan donasi telah disalin ke papan klip</string>
 </resources>

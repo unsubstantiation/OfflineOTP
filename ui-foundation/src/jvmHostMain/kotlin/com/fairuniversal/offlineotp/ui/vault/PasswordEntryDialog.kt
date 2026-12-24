@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.runtime.Composable
-import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
+import com.fairuniversal.offlineotp.domain.BrowserCsvCodec
 import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.ui.portable.PortablePasswordEditDraft
 
@@ -101,7 +101,7 @@ fun passwordEntryPresentation(
         failed = failed,
         editing = editing,
         submitNotice = submitNotice,
-        maxFieldChars = BrowserPasswordCsv.MAX_FIELD_CHARS,
+        maxFieldChars = BrowserCsvCodec.MAX_FIELD_CHARS,
         errorText = errorText,
         thumbnailNames = ThumbnailCatalog.names,
         artwork = artwork,

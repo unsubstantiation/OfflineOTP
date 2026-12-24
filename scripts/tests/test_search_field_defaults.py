@@ -12,7 +12,6 @@ CONSTANTS = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Ut
 SETTINGS = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Settings.kt"
 APP_PREFERENCES = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AppPreferences.kt"
 SETTINGS_XML = ROOT / "app/src/main/res/values/settings.xml"
-PREFERENCES_XML = ROOT / "app/src/main/res/xml/preferences.xml"
 VAULT_STATE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt"
 DESKTOP_CONTROLLER = ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/VaultController.kt"
 APPLE_STORE = ROOT / "ios/App/Sources/VaultStore.swift"
@@ -41,23 +40,13 @@ class SearchFieldDefaultsTest(unittest.TestCase):
         names = [name.strip() for name in block.group(1).replace("\n", " ").split(",")]
         return [name for name in names if name]
 
-    def test_the_catalog_is_the_lower_case_tokens_the_preferences_store(self):
-        # Both hosts store the enum's own name and parse it case-insensitively; the Android
-        # multi-select's entry values are the lower-case spelling of the same tokens.
+    def test_the_catalog_offers_labels_and_issuers(self):
         self.assertEqual(["LABEL", "ISSUER"], self.catalog())
-        self.assertEqual([name.lower() for name in self.catalog()],
-                         array("settings_values_search_includes", self.resources))
 
     def test_a_fresh_vault_searches_every_field_the_settings_screen_offers(self):
         defaults = array("settings_defaults_search_includes", self.resources)
-        self.assertEqual(array("settings_values_search_includes", self.resources), defaults,
-                         "the first-run search must cover every field the screen offers")
         self.assertEqual([name.lower() for name in self.catalog()], defaults,
                          "the first-run search must cover the whole catalog")
-
-    def test_the_preference_screen_takes_that_array_as_its_default(self):
-        self.assertIn('android:defaultValue="@array/settings_defaults_search_includes"',
-                      PREFERENCES_XML.read_text())
 
     def test_the_reader_derives_the_default_from_the_catalog(self):
         # The reading default is the catalog, not a resource copy of it: this is what answers when
@@ -67,10 +56,7 @@ class SearchFieldDefaultsTest(unittest.TestCase):
         self.assertIn("Constants.SearchIncludes.values().map { it.name.lowercase() }", self.settings)
 
     def test_first_run_seeding_writes_the_array_that_is_pinned_to_the_catalog(self):
-        # AppPreferences writes preferences.xml's own default, so the screen and the stored value
-        # cannot disagree; test_a_fresh_vault_searches_every_field_the_settings_screen_offers and
-        # test_the_catalog_is_the_lower_case_tokens_the_preferences_store pin that array to the
-        # catalog, which is what keeps the two spellings equivalent.
+        # test_a_fresh_vault_searches_every_field_the_settings_screen_offers pins the array to the catalog.
         self.assertIn(
             "putStringSet(R.string.settings_key_search_includes, "
             "context.resources.getStringArray(R.array.settings_defaults_search_includes).toSet())",

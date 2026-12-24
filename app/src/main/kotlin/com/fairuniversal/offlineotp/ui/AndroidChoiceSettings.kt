@@ -18,7 +18,6 @@ object AndroidChoiceSettings {
             override fun authorized() = isAuthorized() && VaultSession.isCurrent(epoch) && VaultSession.getKey() != null &&
                 enabled(context, settings, kind)
             override fun read(kind: ChoiceSettingsKind): String = when (kind) {
-                ChoiceSettingsKind.SPECIAL_FEATURES -> settings.getSpecialFeatures().toString()
                 ChoiceSettingsKind.SINGLE_TAP -> settings.getTapSingle().name
                 ChoiceSettingsKind.DOUBLE_TAP -> settings.getTapDouble().name
                 ChoiceSettingsKind.AUTO_BACKUP_MODE -> settings.currentAutoBackupMode().name.lowercase(java.util.Locale.ROOT)
@@ -30,8 +29,6 @@ object AndroidChoiceSettings {
             }
             override fun labels(kind: ChoiceSettingsKind): Map<String, String>? {
                 val (values, labels) = when (kind) {
-                    ChoiceSettingsKind.SPECIAL_FEATURES ->
-                        kind.values to listOf(context.getString(R.string.settings_choice_disabled), context.getString(R.string.settings_choice_enabled))
                     ChoiceSettingsKind.SINGLE_TAP, ChoiceSettingsKind.DOUBLE_TAP ->
                         Constants.TapMode.values().map { it.name } to context.resources.getStringArray(R.array.settings_entries_tap).toList()
                     ChoiceSettingsKind.AUTO_BACKUP_MODE ->
@@ -51,7 +48,6 @@ object AndroidChoiceSettings {
             override fun save(kind: ChoiceSettingsKind, value: String): Boolean = synchronized(VaultSession.MutationLock) {
                 if (!authorized()) return@synchronized false
                 when (kind) {
-                    ChoiceSettingsKind.SPECIAL_FEATURES -> settings.applySpecialFeatures(context, value.toBooleanStrict())
                     ChoiceSettingsKind.SINGLE_TAP, ChoiceSettingsKind.DOUBLE_TAP ->
                         settings.applyTapAction(context, kind == ChoiceSettingsKind.DOUBLE_TAP, Constants.TapMode.valueOf(value))
                     ChoiceSettingsKind.AUTO_BACKUP_MODE -> settings.applyAutoBackupMode(context, Constants.AutoBackup.valueOf(value.uppercase(java.util.Locale.ROOT)))
@@ -62,7 +58,6 @@ object AndroidChoiceSettings {
             }
         }
         val titleId = when (kind) {
-            ChoiceSettingsKind.SPECIAL_FEATURES -> R.string.about_title_special_features
             ChoiceSettingsKind.SINGLE_TAP -> R.string.settings_title_tap_single
             ChoiceSettingsKind.DOUBLE_TAP -> R.string.settings_title_tap_double
             ChoiceSettingsKind.AUTO_BACKUP_MODE -> R.string.settings_title_auto_backup_password_enc
@@ -72,7 +67,6 @@ object AndroidChoiceSettings {
         return ChoiceSettingsFlow(kind, port, ChoiceSettingsStrings(
             title = context.getString(titleId),
             introduction = when (kind) {
-                ChoiceSettingsKind.SPECIAL_FEATURES -> context.getString(R.string.about_dialog_special_features)
                 ChoiceSettingsKind.BACKUP_RETENTION -> context.getString(R.string.settings_desc_auto_backup_keep)
                 ChoiceSettingsKind.AUTO_BACKUP_MODE -> context.getString(R.string.settings_desc_auto_backup_password_enc)
                 else -> ""

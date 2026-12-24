@@ -1,149 +1,82 @@
 package com.fairuniversal.offlineotp.Utilities
 
-import org.json.JSONException
-import org.json.JSONObject
 import com.fairuniversal.offlineotp.Database.Entry
+import com.fairuniversal.offlineotp.Database.VaultJson
+import com.fairuniversal.offlineotp.domain.EntryDetailsPresentation
+import com.fairuniversal.offlineotp.domain.SshBossBackupCrypto
+import com.fairuniversal.offlineotp.domain.SshBossBackupReader
+import com.fairuniversal.offlineotp.domain.SshBossExport
+import com.fairuniversal.offlineotp.domain.SshBossExportCrypto
 import com.fairuniversal.offlineotp.domain.SshBossInterchangeCodec
 import java.security.GeneralSecurityException
-import java.util.Locale
+import javax.crypto.spec.SecretKeySpec
 
 /**
- * Portable credential interchange with SSHBoss (`https://github.com/unsubstantiation/SSHBoss`).
- *
- * Supports:
- * 1. **SSHBoss v2 encrypted credential-vault interchange (`SSHBVLT2`)**:
- *    `[8-byte ASCII "SSHBVLT2"][16-byte Argon2id salt][12-byte GCM nonce][AES-256-GCM ct + 16-byte tag]`
- *    keyed by Argon2id v1.3 (`65,536 KiB` memory, `3` iterations, `1` lane, 256-bit key) with
- *    `"SSHBVLT2"` authenticated as GCM associated data, carrying both `SSH_KEY` and `PASSWORD`
- *    entries (with `sshboss_session_json`, `sshboss_ssh_key_label`, `sshboss_tunnel_key_label`).
- *    Supports both importing from and exporting back to SSHBoss (`Options → Credential vault`).
- * 2. **SSHBoss portable `BackupBundle` JSON (`version = 1`)**:
- *    Decrypts `sshboss1$` saved-session passwords using `sessions_key_b64` (or an explicit 32-byte
- *    `sessions.key`) and imports saved SSH/SFTP/SCP/FTP/WebDAV/S3/remote-desktop sessions.
- * 3. **SSHBoss `sessions.ini`**:
- *    Parses `[SiteName]` sections directly (plaintext or decrypted with an accompanying 32-byte
- *    `sessions.key`).
- *
- * This object is the public surface. The implementation is split by responsibility into
- * [SshBossVault] (the `SSHBVLT2` container and the credential-document round trip),
- * [SshBossIni] (`BackupBundle`/`sessions.ini` ingest and the session-JSON/URL rules),
- * shared [SshBossInterchangeCodec] (record interpretation), [SshBoss1Codec] (the `sshboss1$` password blob)
- * and [SshBossText] (stateless UTF-8/JSON helpers). Call sites keep using this object; the
- * constant columns and the `@JvmStatic` entry points are the stable API.
+ * Credential interchange with SSHBoss (`https://github.com/unsubstantiation/SSHBoss`): reads the
+ * encrypted category backup SSHBoss writes, and writes the encrypted credential file SSHBoss
+ * imports. Formats and record interpretation are shared; this adapter supplies the JVM primitives
+ * and the [Entry] conversion.
  */
 object SshBossCredentials {
-    const val FILE_MAGIC_TEXT = "SSHBVLT2"
+    const val MAX_FILE_BYTES = SshBossBackupReader.MAX_FILE_BYTES
 
-    const val ARGON2_MEMORY_KIB = 64 * 1024
-    const val ARGON2_ITERATIONS = 3
-    const val ARGON2_PARALLELISM = 1
-    const val SALT_BYTES = 16
-    const val NONCE_BYTES = 12
-    const val GCM_TAG_BYTES = 16
-    const val MIN_VAULT_BYTES = 8 + SALT_BYTES + NONCE_BYTES + GCM_TAG_BYTES
-    const val MAX_FILE_BYTES = com.fairuniversal.offlineotp.domain.SshBossBackupReader.MAX_FILE_BYTES
+    private object Crypto : SshBossBackupCrypto, SshBossExportCrypto {
+        override fun derive(password: String, salt: ByteArray): ByteArray =
+            Argon2id.deriveFromPassword(password, salt, 64 * 1024, 3, 1, Constants.ARGON2_HASH_LENGTH)
+        override fun open(key: ByteArray, nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray =
+            CryptoPrimitives.decryptWithAad(SecretKeySpec(key, "AES"), nonce, ciphertext, aad)
+        override fun seal(key: ByteArray, nonce: ByteArray, plaintext: ByteArray, aad: ByteArray): ByteArray =
+            CryptoPrimitives.encryptWithAad(SecretKeySpec(key, "AES"), nonce, plaintext, aad)
+    }
 
-    const val SESSION_JSON_COLUMN = "sshboss_session_json"
-    const val SSH_KEY_LABEL_COLUMN = "sshboss_ssh_key_label"
-    const val TUNNEL_KEY_LABEL_COLUMN = "sshboss_tunnel_key_label"
-
-    const val SSHBOSS1_PREFIX = "sshboss1$"
-    const val MASTER_KEY_BYTES = 32
-
-    /** True when [bytes] starts with the 8-byte `"SSHBVLT2"` encrypted credential-vault marker. */
+    /** True when [bytes] starts with the header of an encrypted SSHBoss backup. */
     @JvmStatic
-    fun isEncryptedVault(bytes: ByteArray?): Boolean = SshBossVault.isEncryptedVault(bytes)
+    fun isEncryptedVault(bytes: ByteArray?): Boolean = bytes != null && SshBossBackupReader.hasHeader(bytes)
 
-    /**
-     * True when [bytes] is a plaintext `sessions.ini` (or a `BackupBundle` JSON missing
-     * `sessions_key_b64`) that contains `sshboss1$` encrypted passwords requiring `sessions.key`.
-     */
-    @JvmStatic
-    fun needsSessionMasterKey(bytes: ByteArray?): Boolean = SshBossVault.needsSessionMasterKey(bytes)
-
-    /** Imports current encrypted schema-1 category backups; an external master key is rejected. */
-    @JvmStatic
-    @JvmOverloads
-    @Throws(GeneralSecurityException::class)
-    fun importBytes(
-        bytes: ByteArray?,
-        password: String? = null,
-        masterKeyBytes: ByteArray? = null
-    ): ArrayList<Entry> = SshBossVault.importBytes(bytes, password, masterKeyBytes)
-
-    /**
-     * Opens a current SSHBoss encrypted category backup and returns its serialized
-     * `VaultJson` string (used so [EncryptedBackupCodec.open] can also restore SSHBoss `.json.aes`
-     * exports seamlessly).
-     */
+    /** Imports the sessions and SSH keys of an encrypted SSHBoss backup. */
     @JvmStatic
     @Throws(GeneralSecurityException::class)
-    fun openVaultToJson(bytes: ByteArray, password: String): String = SshBossVault.openVaultToJson(bytes, password)
+    fun importBytes(bytes: ByteArray, password: String?): ArrayList<Entry> =
+        VaultJson.stringToEntries(openVaultToJson(bytes, password))
 
-    /**
-     * Decrypts and validates a current SSHBoss category backup, enriching paired
-     * `SSH_KEY` entries with their session/jump-host login password and connection host so both
-     * the SSH Keys tab and the Passwords tab carry complete, usable credentials.
-     */
+    /** The same backup as a serialized vault document, for [EncryptedBackupCodec.open]. */
     @JvmStatic
     @Throws(GeneralSecurityException::class)
-    fun openVault(bytes: ByteArray, password: String): ArrayList<Entry> = SshBossVault.openVault(bytes, password)
+    fun openVaultToJson(bytes: ByteArray, password: String?): String {
+        val reply = SshBossBackupReader(Crypto).open(bytes, password)
+        return reply.json ?: throw IllegalArgumentException("SSHBoss backup import failed: ${reply.error}")
+    }
 
-    /**
-     * Encrypts all `SSH_KEY` and `PASSWORD` entries from [entries] in SSHBoss's `SSHBVLT2`
-     * Argon2id + AES-256-GCM interchange format, ready for `Options → Credential vault → Import`
-     * in SSHBoss.
-     */
+    /** Encrypts all `SSH_KEY` and `PASSWORD` entries from [entries] for SSHBoss's credential-vault import. */
     @JvmStatic
     @JvmOverloads
     @Throws(GeneralSecurityException::class)
     fun exportVault(
         entries: List<Entry>,
         password: String,
-        salt: ByteArray = CryptoPrimitives.generateRandom(SALT_BYTES),
-        nonce: ByteArray = CryptoPrimitives.generateRandom(NONCE_BYTES)
-    ): ByteArray = SshBossVault.exportVault(entries, password, salt, nonce)
+        salt: ByteArray = CryptoPrimitives.generateRandom(SshBossExport.SALT_BYTES),
+        nonce: ByteArray = CryptoPrimitives.generateRandom(SshBossExport.NONCE_BYTES)
+    ): ByteArray = export(entries, password, salt, nonce)
 
     /** Explicit unencrypted export. Callers must obtain informed opt-in; never infer from a blank password. */
     @JvmStatic
-    fun exportPlain(entries: List<Entry>): ByteArray = SshBossVault.exportPlain(entries)
+    fun exportPlain(entries: List<Entry>): ByteArray = export(entries, null, null, null)
 
-    /**
-     * UTC timestamped filename matching SSHBoss's `offlineotp_vault::timestamped_filename`.
-     *
-     * The rule is `SshBossInterchangeCodec.sessionFilename`'s, not a second copy of it: the iPhone
-     * asks the same object, so the phone and the iPhone cannot disagree about the name of a file one
-     * writes and the other opens. This delegates rather than restating, and the `java.text` format
-     * string that used to sit here went with the copy.
-     */
+    private fun export(entries: List<Entry>, password: String?, salt: ByteArray?, nonce: ByteArray?): ByteArray {
+        // The shared writer keeps complete records and exact password payloads, so fields this
+        // build does not know survive.
+        val reply = SshBossExport(Crypto).exportFile(VaultJson.entriesToString(entries), password, salt, nonce)
+        return reply.bytes ?: throw IllegalArgumentException("SSHBoss export failed: ${reply.error}")
+    }
+
+    /** The shared UTC timestamped filename every client writes. */
     @JvmStatic
     @JvmOverloads
     fun exportFilename(epochMillis: Long = System.currentTimeMillis(), plainText: Boolean = false): String =
         SshBossInterchangeCodec.sessionFilename(epochMillis, plainText)
 
-    /**
-     * Formats a `PASSWORD` entry's fields for the Android/desktop details dialog, expanding
-     * `sshboss_session_json` into readable connection lines while keeping ordinary columns intact.
-     */
+    /** A `PASSWORD` entry's fields for the details dialog, with session data as readable lines. */
     @JvmStatic
-    fun formatPasswordDetails(fields: PasswordMaterial.Fields): String {
-        return com.fairuniversal.offlineotp.domain.EntryDetailsPresentation.format(
-            com.fairuniversal.offlineotp.domain.EntryDetailsPresentation.passwords(
-                fields.columns(), fields.columns().map { fields.value(it) }))
-    }
-
-    /**
-     * Parses a 32-byte SSHBoss `sessions.key` (raw 32 bytes or standard Base64 with optional
-     * surrounding ASCII whitespace).
-     */
-    @JvmStatic
-    fun parseMasterKey(content: ByteArray): ByteArray = SshBoss1Codec.parseMasterKey(content)
-
-    /**
-     * Decrypts and authenticates a SSHBoss `sshboss1$` saved-session password token using the 32-byte
-     * `sessions.key` master key.
-     */
-    @JvmStatic
-    fun decryptSshBoss1Password(encoded: String, masterKey: ByteArray): String =
-        SshBoss1Codec.decryptSshBoss1Password(encoded, masterKey)
+    fun formatPasswordDetails(fields: PasswordMaterial.Fields): String = EntryDetailsPresentation.format(
+        EntryDetailsPresentation.passwords(fields.columns(), fields.columns().map { fields.value(it) }))
 }

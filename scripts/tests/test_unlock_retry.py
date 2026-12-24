@@ -113,10 +113,7 @@ class AndroidKeepsTheUnlockPageTest(unittest.TestCase):
         mapping = self.activity.split('private fun unlockFailure(error: AuthenticationError)', 1)[1] \
             .split('}', 1)[0]
         self.assertIn('AuthenticationError.DENIED -> UnlockFailureKind.WRONG_PASSWORD', mapping)
-        self.assertIn('AuthenticationError.INVALID_CONFIGURATION -> UnlockFailureKind.VAULT_UNREADABLE',
-                      mapping)
-        self.assertIn('AuthenticationError.LEGACY_MIGRATION_FAILED -> UnlockFailureKind.CREDENTIALS_MISSING',
-                      mapping)
+        self.assertIn('AuthenticationError.VAULT_UNREADABLE -> UnlockFailureKind.VAULT_UNREADABLE', mapping)
         self.assertIn('private val unlockRetry = UnlockRetryPolicy()', self.activity)
 
     def test_the_biometric_handoff_failure_keeps_the_page_too(self):

@@ -46,8 +46,6 @@ object SharedVaultStrings {
         lockAction = t(locale, "compose_lock_action") ?: "Lock",
         clearFilters = t(locale, "compose_clear_filters") ?: "Clear",
         clearFiltersDescription = t(locale, "compose_clear_filters_description") ?: "Clear the search",
-        privacyReveal = t(locale, "privacy_reveal") ?: "Reveal entry details",
-        privacyHide = t(locale, "privacy_hide") ?: "Hide entry details",
         moveUp = t(locale, "compose_move_up") ?: "Move up",
         moveDown = t(locale, "compose_move_down") ?: "Move down",
         copyContent = t(locale, "compose_copy_content") ?: "Copy",

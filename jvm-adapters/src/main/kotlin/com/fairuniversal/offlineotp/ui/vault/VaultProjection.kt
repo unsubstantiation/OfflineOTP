@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryList
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.ui.portable.VaultRolloverProjection
 import com.fairuniversal.offlineotp.ui.portable.VaultEmptyStateKind
@@ -135,8 +134,7 @@ class VaultProjection(
      * Builds one row. [nowSeconds] is sampled once per frame by [snapshot].
      *
      * The row itself is [VaultCards.of]; the frame is the one host that also owns the tick, so it
-     * refreshes the cached code here (same reuse rule as the Android card and the Swing table:
-     * recompute only when the step changed) before asking for the card. A token failure must not
+     * refreshes the cached code here (recomputed only when the step changed) before asking for the card. A token failure must not
      * take the whole list down with it, hence the `runCatching`.
      */
     private fun card(entry: Entry, nowSeconds: Long, revealed: Boolean, appearance: VaultAppearance,

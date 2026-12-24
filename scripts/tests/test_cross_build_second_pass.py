@@ -140,8 +140,6 @@ class InputPolicyMirrorTest(unittest.TestCase):
             self.assertIn(call, read(ROOT / path), f"{path} no longer applies the image bounds")
 
     def test_text_bounds_count_utf16_units_on_both_language_boundaries(self):
-        swift = read(SWIFT_POLICY)
-        self.assertIn("value.utf16.count <= limit", swift)
         store = read(ROOT / "ios/App/Sources/VaultStore.swift")
         self.assertIn("password.utf16.count <= Int(PortableInputLimits.shared.maxTextChars)", store)
         kotlin = read(KOTLIN_ADAPTER_POLICY)
@@ -157,15 +155,10 @@ class InputPolicyMirrorTest(unittest.TestCase):
             self.assertIn(f"val {name}: Int get() = {constant}", shared)
 
     def test_the_password_range_agrees(self):
-        # Swift states a floor and a ceiling for the vault password; Kotlin states the same two numbers
-        # in two modules. The floor is the pair that would bite: a shorter password accepted on one
-        # build and refused on another.
+        # A shorter password accepted on one build and refused on another would strand a vault.
         swift = swift_policy()
         self.assertEqual(8, swift["minVaultPasswordChars"])
-        self.assertEqual(1024, swift["maxVaultPasswordChars"])
         self.assertEqual(8, eval(re.search(r"const val MIN_VAULT_PASSWORD_CHARS = ([0-9_]+)", read(KOTLIN_POLICY)).group(1).replace("_", "")))
-        self.assertIn("AUTH_MIN_PASSWORD_LENGTH = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS",
-                      read(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"))
         rekey = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableRekeyInput.kt")
         self.assertIn("const val MIN_PASSWORD_CHARS = PortableInputBounds.MIN_PASSWORD_CHARS", rekey)
         self.assertIn("const val MAX_PASSWORD_CHARS = PortableInputBounds.MAX_TEXT_CHARS", rekey)
@@ -290,10 +283,7 @@ class SshBossRuleTest(unittest.TestCase):
         They were two character-identical copies — one in `:jvm-adapters` behind `java.text`, one in
         `:shared-domain` — that agreed only for as long as nobody edited either.
         """
-        core_dir = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities"
-        core = "".join((core_dir / name).read_text() for name in
-                       ("SshBossCredentials.kt", "SshBossVault.kt", "SshBossIni.kt",
-                        "SshBoss1Codec.kt", "SshBossText.kt"))
+        core = read(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/SshBossCredentials.kt")
         shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt")
         self.assertIn("fun sessionFilename(epochMillis: Long, plainText: Boolean): String", shared)
         self.assertIn("private fun civilFromDays(", shared)

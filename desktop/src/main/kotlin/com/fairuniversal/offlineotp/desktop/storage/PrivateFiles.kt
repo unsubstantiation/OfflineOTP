@@ -20,7 +20,7 @@ import java.nio.file.attribute.PosixFilePermissions
  *
  * Staging files are restricted **before** any bytes are written, so a document is never briefly
  * world-readable while it is being written. Existing directories and files are tightened on open,
- * so an install created by an older build is repaired rather than left loose.
+ * so a folder copied in with looser permissions is repaired rather than left loose.
  *
  * Tightening only ever *removes* access. Group and other bits are cleared; the owner's own bits are
  * left exactly as they were. A directory the user made read-only stays read-only — the vault must

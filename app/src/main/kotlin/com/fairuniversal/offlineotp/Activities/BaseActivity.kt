@@ -32,7 +32,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.domain.SessionLockReason
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -68,7 +67,7 @@ abstract class BaseActivity : ThemedActivity() {
         if (!requiresVaultSession() || VaultSession.getKey() == null) return
         val delayMillis = try {
             val current = settings ?: return
-            if (current.getAuthMethod() == Constants.AuthMethod.NONE || !current.getAuthInactivity()) 0L
+            if (!current.getAuthInactivity()) 0L
             else 1000L * current.getAuthInactivityDelay()
         } catch (_: RuntimeException) {
             0L
@@ -168,7 +167,7 @@ abstract class BaseActivity : ThemedActivity() {
         super.onPause()
     }
 
-    /** Screenshots are blocked on this window unless the special-feature setting allows them. */
+    /** Screenshots are blocked on this window unless the screenshot setting allows them. */
     protected fun applyScreenshotPolicyForForeground() {
         Tools.applyScreenshotPolicy(getWindow(), settings?.getScreenshotsEnabled() == true)
     }

@@ -105,7 +105,6 @@ class NoLiteralSurvivesTest(unittest.TestCase):
         self.assertNotIn('Text(text = "', text)
         self.assertIn("title ?: strings.exportTitle", text)
         self.assertIn("Text(strings.fullVaultCopyNote)", text)
-        self.assertIn("Text(strings.migrateNote)", text)
         self.assertIn("strings.exportAction", text)
 
     def test_the_export_host_and_activity_pass_a_value(self):
@@ -169,7 +168,6 @@ class TheHostsResolveTheStringsTest(unittest.TestCase):
         self.assertEqual(2, hosts.count("private val strings: BackupDialogStrings = BackupDialogWording.of()"))
         self.assertIn("decodeDescription = decodeDescription,\n                strings = strings", hosts)
         self.assertIn("onDismiss = onDismiss, strings = strings", hosts)
-        self.assertIn("onSnapshot = onSnapshot, onMigrateAndSnapshot = onMigrateAndSnapshot,", hosts)
         self.assertIn("strings = strings\n            )", hosts)
 
     def test_the_app_builds_them_from_resources(self):

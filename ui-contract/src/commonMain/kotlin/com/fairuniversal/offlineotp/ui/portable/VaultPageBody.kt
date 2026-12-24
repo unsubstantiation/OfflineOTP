@@ -36,7 +36,6 @@ enum class VaultPageBody(
             VaultSurfaceCatalogue.APPEARANCE,
             VaultSurfaceCatalogue.BACKUP_POLICY,
             VaultSurfaceCatalogue.PREFERENCES,
-            VaultSurfaceCatalogue.SPECIAL,
             VaultSurfaceCatalogue.ABOUT
         )
     ),

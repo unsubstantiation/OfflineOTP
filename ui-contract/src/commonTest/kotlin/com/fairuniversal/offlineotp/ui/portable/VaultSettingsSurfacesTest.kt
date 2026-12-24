@@ -20,7 +20,6 @@ class VaultSettingsSurfacesTest {
         val byKey = rows.associateBy { it.key }
         // Quick unlock enrolls here as well as disables, so it is live before enrollment.
         assertTrue(byKey.getValue("biometricUnlock").enabled)
-        assertFalse(byKey.getValue("resetKeyStore").enabled)
         assertTrue(byKey.getValue("hardwareRemove").enabled)
         assertEquals("30 s", byKey.getValue("revealTimeout").value)
         assertEquals("3", byKey.getValue("info").value)

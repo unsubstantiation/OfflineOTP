@@ -3,15 +3,7 @@
     <string name="about_tab_about">Acerca de</string>
     <string name="about_tab_libraries">Biblioteques</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Registre de canvis</string>
-    <string name="about_label_license">Llicència</string>
-    <string name="about_label_source">Codi font</string>
-    <string name="about_label_version">Versió</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Programador principal</string>
-    <string name="about_label_developer">Autor</string>
-    <string name="about_label_donate">Feu una donació</string>
-    <string name="about_label_contributors">Col·laboradors</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Avís sobre les miniatures</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Totes les miniatures són marques registrades dels seus
@@ -23,10 +15,5 @@
     <string name="about_thumbnails_disclaimer_no4"><b>4. No utilitzeu les miniatures per a cap altre propòsit que no sigui
         representar aquella marca determinada o servei.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Doneu suport al desenvolupament</string>
-    <string name="about_desc_support">Vegeu com podeu donar suport al desenvolupament d\'OfflineOTP</string>
-    <string name="about_title_special_features">Característiques especials</string>
-    <string name="about_toast_special_features">Característiques especials habilitades</string>
-    <string name="about_toast_special_features_enabled">Característiques especials ja habilitades</string>
     <string name="about_toast_copied_to_clipboard">S\'ha copiat l\'enllaç de donació al porta-retalls</string>
 </resources>

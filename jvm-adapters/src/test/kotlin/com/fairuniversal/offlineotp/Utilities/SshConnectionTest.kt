@@ -38,7 +38,6 @@ class SshConnectionTest {
         assertEquals(22, details.port)
         assertEquals("alice", details.username)
         assertEquals(" secret ", details.password)
-        assertTrue(details.isSet())
     }
 
     @Test
@@ -102,9 +101,6 @@ class SshConnectionTest {
         val first = SshConnection.of("example.com", 22, "alice", "one")!!
         val sameTarget = SshConnection.of("example.com", 22, "alice", "two")!!
         val otherHost = SshConnection.of("other.example.com", 22, "alice", "one")!!
-        assertTrue(first.sameIdentity(sameTarget))
-        assertFalse(first.sameIdentity(otherHost))
-        assertFalse(first.sameIdentity(null))
         assertEquals(first.identityKey(), sameTarget.identityKey())
         assertNotEquals(first.identityKey(), otherHost.identityKey())
     }

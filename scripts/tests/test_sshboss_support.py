@@ -18,34 +18,21 @@ class SshBossSupportTest(unittest.TestCase):
         self.assertNotIn(".putIfAbsent(", source)
         self.assertEqual(2, source.count("if (label !in links) links[label] = Link("))
 
-    def test_core_sshboss_codec_supports_sshbossvlt2_backup_bundle_and_sessions_ini(self):
+    def test_jvm_adapter_supplies_primitives_to_the_shared_backup_reader_and_export(self):
         constants = (CORE / "Utilities/Constants.kt").read_text(encoding="utf-8")
         self.assertIn("INTENT_MAIN_SSHBOSS_IMPORT = 111", constants)
         self.assertIn("INTENT_MAIN_SSHBOSS_EXPORT = 112", constants)
 
         codec = (CORE / "Utilities/SshBossCredentials.kt").read_text(encoding="utf-8")
         for token in (
-            'FILE_MAGIC_TEXT = "SSHBVLT2"',
-            "ARGON2_MEMORY_KIB = 64 * 1024",
-            "ARGON2_ITERATIONS = 3",
-            "ARGON2_PARALLELISM = 1",
-            'SESSION_JSON_COLUMN = "sshboss_session_json"',
-            'SSH_KEY_LABEL_COLUMN = "sshboss_ssh_key_label"',
-            'TUNNEL_KEY_LABEL_COLUMN = "sshboss_tunnel_key_label"',
-            'SSHBOSS1_PREFIX = "sshboss1$"',
-            "fun openVault(",
             "fun exportVault(",
-            "fun decryptSshBoss1Password(",
+        "SshBossBackupReader(Crypto).open(bytes, password)",
+        "SshBossExport(Crypto).exportFile(",
+        "encryptWithAad",
+        "decryptWithAad",
             "fun formatPasswordDetails(",
         ):
             self.assertIn(token, codec)
-        # The crypto container moved into SshBossVault.kt; the public names stay on the object.
-        vault = (CORE / "Utilities/SshBossVault.kt").read_text(encoding="utf-8")
-        for token in (
-            "encryptWithAad",
-            "decryptWithAad",
-        ):
-            self.assertIn(token, vault)
 
         backup_codec = (CORE / "Utilities/EncryptedBackupCodec.kt").read_text(encoding="utf-8")
         # A SSHBVLT2 vault is not a portable backup: its reader stays in the JVM codec, is reached
@@ -60,13 +47,11 @@ class SshBossSupportTest(unittest.TestCase):
         self.assertIn("MAX_PASSWORD_FIELD_BYTES = 512 * 1024", material)
         self.assertIn("reader.text(MAX_PASSWORD_FIELD_BYTES, MAX_PASSWORD_FIELD_BYTES)", material)
         self.assertFalse((CORE / "Utilities/SshBossRows.kt").exists())
-        vault = (CORE / "Utilities/SshBossVault.kt").read_text()
-        self.assertIn("SshBossInterchangeCodec().importDocument(text)", vault)
-        self.assertIn(".exportPlain(VaultJson.entriesToString(credentials))", vault)
         self.assertFalse((IOS / "Sources/OfflineOTPKit/SshBossVault.swift").exists())
         shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt").read_text()
         self.assertIn("CredentialMaterialCodec().passwordDecode(bytes)", shared)
-        self.assertIn("CredentialMaterialCodec().passwordEncode(", shared)
+        document = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossCategoryDocument.kt").read_text()
+        self.assertIn("CredentialMaterialCodec().passwordEncode(", document)
         adapter = (IOS / "App/Sources/SharedSshBoss.swift").read_text()
         self.assertIn("IosSshBossEngine().importFile", adapter)
         # Large certificates are credential metadata, not an expanded CSV import allowance.
@@ -92,9 +77,10 @@ class SshBossSupportTest(unittest.TestCase):
         self.assertNotIn("func sshBossIni(", boundary)
         backup = (IOS / "App/Sources/SharedBackupDocumentOpen.swift").read_text()
         self.assertEqual(1, backup.count("guard let sshBossOpen else"))
-        transport = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossTransport.kt").read_text()
-        for required in ("key?.fill(0)", "plain?.fill(0)", "if (different != 0)", "expected?.fill(0)"):
-            self.assertIn(required, transport)
+        export = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossExport.kt").read_text()
+        self.assertIn("finally { key?.fill(0); plain?.fill(0) }", export)
+        reader = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossBackupReader.kt").read_text()
+        self.assertRegex(reader, r"finally \{[^}]*fill\(0\)")
 
     def test_android_sshboss_import_and_export_are_session_guarded_and_wipe_secrets(self):
         main = read_main_activity()
@@ -113,13 +99,8 @@ class SshBossSupportTest(unittest.TestCase):
             self.assertIn(token, main)
 
     def test_desktop_and_ios_expose_bidirectional_sshboss_interchange(self):
-
-
-        shared = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt").read_text()
         apple = (ROOT / "shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSshBossEngine.kt").read_text()
-        self.assertIn('MAGIC = "SSHBVLT2"', shared)
         self.assertIn('65536, 3, 1, 32', apple)
-        self.assertIn('decryptToken', (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossTransport.kt").read_text())
 
         ios_backup_view = (IOS / "App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
         screens = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSshBossSurfaces.kt').read_text()
@@ -146,7 +127,7 @@ class SshBossSupportTest(unittest.TestCase):
         self.assertIn("controller.beginSshBossImport(", submit)
         self.assertIn("controller.completeSshBossImport(", submit)
         self.assertLess(submit.index("guard completion.accepted"), submit.index("message(completion.message)"))
-        for token in ("sshBossCandidates = []", "sshBossPendingData = Data()", "sshBossMasterKeyData = Data()"):
+        for token in ("sshBossCandidates = []", "sshBossPendingData = Data()"):
             self.assertIn(token, submit)
         self.assertNotIn('draft[', submit)
         self.assertIn("class PortableSshBossReadRequest", common)
@@ -175,7 +156,6 @@ class SshBossSupportTest(unittest.TestCase):
         # The current import is password-only; the retired master-key file input is gone from the host.
         self.assertIn("SharedSshBoss.importData(sshBossPendingData, password: typedPassword)", ios)
         self.assertNotIn("masterKeyData:", ios)
-        self.assertIn('case "sshBossKey":', ios)
         self.assertIn("Warning: Exported secrets will be accessible by software on your device.",
                       (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSshBossStrings.kt').read_text())
         main = read_main_activity()
@@ -191,29 +171,15 @@ class SshBossSupportTest(unittest.TestCase):
         self.assertIn("fun exportPlain", codec)
         # The session name is the shared rule's, not a second copy in `:jvm-adapters`.
         self.assertIn("SshBossInterchangeCodec.sessionFilename(epochMillis, plainText)", codec)
-        vault = (CORE / "Utilities/SshBossVault.kt").read_text()
-        # The current backup is opened by the domain reader (8456584); plain documents still go
-        # through the shared interchange codec's record interpretation, not native row rebuilds.
-        self.assertIn("backupReader.open(bytes, password)", vault)
-        self.assertIn("SshBossInterchangeCodec().importDocument(text)", vault)
         self.assertIn('if (plainText) "" else ".aes"',
                       (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt").read_text())
 
-    def test_current_wire_identifiers_and_variable_length_token_labels(self):
-        shared = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossTransport.kt').read_text()
-        self.assertIn('encoded.drop(SshBossInterchangeCodec.PREFIX.length)', shared)
-        self.assertIn('ByteArray(tagLabel.size + cipherEnd)', shared)
-        self.assertIn('blob.copyInto(message, tagLabel.size, 0, cipherEnd)', shared)
-        self.assertNotIn('encoded.drop(6)', shared)
-        # The SSHBVLT2 interchange magic lives with the interchange codec; the protocol's
-        # SSHBoss prefix is the older `sshboss-` container marker, still read before the shared opener.
-        codec = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt').read_text()
-        self.assertIn('MAGIC = "SSHBVLT2".encodeToByteArray()', codec)
+    def test_current_wire_identifiers(self):
+        export = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossExport.kt').read_text()
+        self.assertIn('MAGIC = "SSHBVLT2".encodeToByteArray()', export)
+        self.assertIn('SshBossBinaryReply(MAGIC + salt + nonce + cipher, null)', export)
         policy = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt').read_text()
         self.assertIn('SSHBOSS_MAGIC = "sshboss-".encodeToByteArray()', policy)
-        self.assertIn('SshBossInterchangeCodec().importDocument(text)', (CORE / 'Utilities/SshBossVault.kt').read_text())
-        self.assertFalse((CORE / 'Utilities/LinScpCredentials.kt').exists())
-        self.assertFalse((ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/LinScpTransport.kt').exists())
 
 
 if __name__ == "__main__":

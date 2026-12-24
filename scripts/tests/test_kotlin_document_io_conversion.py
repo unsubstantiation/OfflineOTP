@@ -43,12 +43,11 @@ class BackupHelperGuardTest(unittest.TestCase):
         """Tasks route through the shared admitted worker."""
         tasks = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks"
         encrypted = (tasks / "EncryptedBackupTask.kt").read_text(encoding="utf-8")
-        change = (tasks / "ChangeEncryptionTask.kt").read_text(encoding="utf-8")
+        change = (tasks / "ChangeCredentialsTask.kt").read_text(encoding="utf-8")
         self.assertIn("writePayload { EncryptedBackupCodec.seal(requireNotNull(password), payload) }",
                       encrypted)
-        self.assertIn(
-            "EncryptionHelper.tryEncryptionChange(context, oldEncryptionKey, newEncryptionType, "
-            "newKeyMaterial, this) { !isCanceled() }", change)
+        self.assertIn("check(canWrite())", encrypted.split("open class VaultSnapshotBackupTask", 1)[1])
+        self.assertIn("if (isCanceled() || !VaultSession.isCurrent(epoch)) VaultCommitDecision.CANCELED", change)
 
     def test_backup_helper_delegates_framing_to_core_codec(self):
         """BackupHelper owns only document I/O; byte framing is delegated to the shared codec."""

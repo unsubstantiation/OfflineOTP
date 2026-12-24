@@ -78,23 +78,6 @@ class DesktopAutoLockSettingsTest {
         } finally { settings.close(); lifetime.close(); state.lock() }
     }
 
-    @Test fun replacingKeyBeforeOrAfterLazyFlowCreationCannotChangeTimeout() {
-        for (createFlowFirst in listOf(false, true)) {
-            val state = state(); val clock = Clock(); var writes = 0
-            val lifetime = DesktopSessionLifetime(clock, 30) { state.lock() }
-            val settings = DesktopAutoLockSettings(state, { 30 }, { _, _ -> writes++; true })
-            try {
-                settings.open(); val request = settings.pending!!
-                if (createFlowFirst) settings.flow(request, lifetime)
-                state.updateKey(SecretKeySpec(ByteArray(32) { 2 }, "AES"))
-                assertFalse(settings.submit(request, 0, lifetime))
-                assertEquals(0, writes); assertFalse(request.failed)
-                clock.now = 30_000
-                assertFalse(lifetime.checkActive())
-            } finally { settings.close(); lifetime.close(); state.lock() }
-        }
-    }
-
     @Test
     fun disabledAndImportedCustomTimeoutsArePreservedAndSlowWritesCannotReviveExpiry() {
         val state = state(); val clock = Clock(); var locks = 0
@@ -141,16 +124,16 @@ class DesktopAutoLockSettingsTest {
             assertFalse(defaultLifetime.checkActive())
             assertEquals(1, locks)
             defaultLifetime.close()
-            assertTrue(controller.trySaveInactivityLockSeconds(60))
+            assertTrue(controller.trySaveAutoLockSettings(60, false))
             assertEquals(60, VaultController(DesktopStorage.open(directory)).savedInactivityLockSeconds())
             assertTrue(BlockedVaultDirectory.block(directory))
-            assertFalse(controller.trySaveInactivityLockSeconds(0))
+            assertFalse(controller.trySaveAutoLockSettings(0, false))
             assertEquals(60, controller.savedInactivityLockSeconds())
-            assertFalse(controller.trySaveInactivityLockSeconds(900))
+            assertFalse(controller.trySaveAutoLockSettings(900, false))
             assertEquals(60, controller.savedInactivityLockSeconds())
             assertTrue(BlockedVaultDirectory.restore(directory))
             assertEquals(60, VaultController(DesktopStorage.open(directory)).savedInactivityLockSeconds())
-            assertTrue(controller.trySaveInactivityLockSeconds(0))
+            assertTrue(controller.trySaveAutoLockSettings(0, false))
             assertEquals(0, VaultController(DesktopStorage.open(directory)).savedInactivityLockSeconds())
         } finally { BlockedVaultDirectory.restore(directory); directory.deleteRecursively() }
     }

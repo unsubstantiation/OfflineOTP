@@ -44,12 +44,6 @@ class NoPlainTextBackupTest(unittest.TestCase):
                 self.assertIn(expected, branch.group(1),
                               "a backup-type branch no longer covers all supported types")
 
-    def test_settings_default_backup_type_is_encrypted(self):
-        settings = APP_KOTLIN / "Utilities/Settings.kt"
-        text = settings.read_text(encoding="utf-8")
-        self.assertIn(
-            'getString(R.string.settings_key_backup_default_type, Constants.BackupType.ENCRYPTED.name)',
-            text)
 
 
 if __name__ == "__main__":

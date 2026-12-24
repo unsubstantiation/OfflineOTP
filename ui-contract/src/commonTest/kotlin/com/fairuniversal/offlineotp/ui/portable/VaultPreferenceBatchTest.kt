@@ -25,7 +25,7 @@ class VaultPreferenceBatchTest {
     @Test fun searchSettingsReadLegacyValuesAndRejectEmptySubmissions() {
         assertEquals(listOf("LABEL", "ISSUER"), rules.storedSearchFields(null))
         assertEquals(listOf("LABEL", "ISSUER"), rules.storedSearchFields("unknown"))
-        assertEquals(listOf("ISSUER"), rules.storedSearchFields(" issuer,unknown\nISSUER "))
+        assertEquals(listOf("ISSUER"), rules.storedSearchFields(" issuer\nunknown\nISSUER "))
         val item = checkNotNull(rules.searchPreferenceBatch(listOf("ISSUER", "LABEL", "ISSUER"))).single()
         assertEquals("ui_search_includes", item.key)
         assertEquals("STRING_SET", item.kind)

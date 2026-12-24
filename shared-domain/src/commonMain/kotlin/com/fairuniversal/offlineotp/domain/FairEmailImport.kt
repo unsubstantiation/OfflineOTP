@@ -3,9 +3,9 @@ package com.fairuniversal.offlineotp.domain
 class FairEmailImportReply(val json: String?, val error: String?) {
     override fun toString() = "FairEmailImportReply(redacted)"
 }
-internal class FairEmailTransportFailure(val code: String) : IllegalArgumentException("FairEmail transport failed")
+class FairEmailTransportFailure(val code: String) : IllegalArgumentException("FairEmail transport failed")
 /** Returns owned outputs, borrows inputs. Providers must wipe partial outputs on failure. */
-internal interface FairEmailTransport {
+interface FairEmailTransport {
     fun derive(password: ByteArray, salt: ByteArray, version: Int): ByteArray
     fun decrypt(key: ByteArray, iv: ByteArray, ciphertext: ByteArray, version: Int): ByteArray
     fun gunzip(input: ByteArray, limit: Int): ByteArray
@@ -14,7 +14,7 @@ internal interface FairEmailTransport {
 /** Bounded format selection and secret ownership; no authentication-failure format fallback.
  * Version 0 is unauthenticated CBC for upstream read compatibility only, never a vault writer.
  */
-internal class FairEmailImport(private val transport: FairEmailTransport) {
+class FairEmailImport(private val transport: FairEmailTransport) {
     companion object {
         const val MAX_BYTES = 8 * 1024 * 1024
         private val MAGIC = "___FairEmail___".encodeToByteArray()

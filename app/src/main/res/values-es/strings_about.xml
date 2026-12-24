@@ -3,15 +3,7 @@
     <string name="about_tab_about">Acerca de</string>
     <string name="about_tab_libraries">Librerías</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Historial de cambios</string>
-    <string name="about_label_license">Licencia</string>
-    <string name="about_label_source">Código fuente</string>
-    <string name="about_label_version">Versión</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Desarrollador principal</string>
-    <string name="about_label_developer">Desarrollador</string>
-    <string name="about_label_donate">Donar</string>
-    <string name="about_label_contributors">Contribuidores</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Aviso sobre las miniaturas</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Todas las miniaturas son marcas registradas de sus respectivos dueños.</string>
@@ -19,10 +11,5 @@
     <string name="about_thumbnails_disclaimer_no3"><b>3.</b> Las minitaturas sólo deben ser utilizadas para representar a la compañía o el producto al que refieren.</string>
     <string name="about_thumbnails_disclaimer_no4"><b>4. Por favor, no utilice las miniaturas para ningún fin excepto el de representar aquella marca o servicio. </b></string>
     <!-- Support -->
-    <string name="about_title_support">Contribuir con el desarrollo</string>
-    <string name="about_desc_support">Averigua cómo puedes apoyar el desarrollo de OfflineOTP</string>
-    <string name="about_title_special_features">Funciones especiales</string>
-    <string name="about_toast_special_features">Funciones especiales activadas</string>
-    <string name="about_toast_special_features_enabled">Funciones especiales ya activadas</string>
     <string name="about_toast_copied_to_clipboard">Enlace de donación copiado al portapapeles</string>
 </resources>

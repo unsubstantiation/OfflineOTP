@@ -27,93 +27,25 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
-import android.os.SystemClock
 import android.util.Base64
 
 import com.fairuniversal.offlineotp.R
 
 import java.nio.charset.StandardCharsets
-import java.security.KeyPair
-import java.security.NoSuchAlgorithmException
-import java.security.spec.InvalidKeySpecException
 import java.util.Collections
-import java.util.HashSet
 import java.util.Locale
-import java.util.function.BooleanSupplier
 import javax.crypto.SecretKey
 
 /**
  * Typed accessors for the app's [SharedPreferences], addressed by string resource ID.
  *
- * Runs deprecated-preference migrations on construction when no staged vault transaction is pending.
+ * Finishes a staged vault transaction on construction, so no setting is read ahead of its vault.
  */
 open class Settings(private val context: Context) {
     private val settings: SharedPreferences = AppPreferences.getDefaultSharedPreferences(context)
 
     init {
-        if (DatabaseHelper.recoverPendingDatabase(context)) migrateDeprecatedSettings()
-    }
-
-    /** Migrates values that are stored under deprecated preference keys. */
-    private fun migrateDeprecatedSettings() {
-        if (settings.contains(getResString(R.string.settings_key_auth_password))) {
-            if (setAuthCredentials(getString(R.string.settings_key_auth_password, "")) != null)
-                remove(R.string.settings_key_auth_password)
-        }
-
-        // The PIN login is gone. Anything an older release left under its keys is secret material
-        // with no reader left, so it is deleted rather than migrated into credentials.
-        for (legacyPinKey in LEGACY_PIN_KEYS) {
-            if (settings.contains(legacyPinKey)) settings.edit().remove(legacyPinKey).apply()
-        }
-
-        // The theme mode key was misspelled as "perf_theme_mode" before; move the stored value over.
-        if (settings.contains("perf_theme_mode")) {
-            settings.edit()
-                .putString(getResString(R.string.settings_key_theme_mode), settings.getString("perf_theme_mode", ""))
-                .remove("perf_theme_mode")
-                .apply()
-        }
-
-        if (settings.contains(getResString(R.string.settings_key_locale))) {
-            val lang = getString(R.string.settings_key_locale, R.string.settings_default_lang)
-
-            if (oldLangs.contains(lang)) setLocale(newLangs[oldLangs.indexOf(lang)])
-
-            remove(R.string.settings_key_locale)
-        }
-
-        if (settings.contains(getResString(R.string.settings_key_tap_to_reveal))) {
-            if (getBoolean(R.string.settings_key_tap_to_reveal, false)) {
-                setString(R.string.settings_key_tap_single, Constants.TapMode.REVEAL.toString().lowercase(Locale.ENGLISH))
-            }
-            remove(R.string.settings_key_tap_to_reveal)
-        }
-
-        if (settings.contains(getResString(R.string.settings_key_label_scroll))) {
-            if (getBoolean(R.string.settings_key_label_scroll, false)) {
-                setString(R.string.settings_key_label_display, Constants.LabelDisplay.SCROLL.toString().lowercase(Locale.ENGLISH))
-            }
-            remove(R.string.settings_key_label_scroll)
-        }
-
-        if (settings.contains(getResString(R.string.settings_key_backup_password))) {
-            val plainPassword = getBackupPassword()
-
-            try {
-                val key: KeyPair? = KeyStoreHelper.loadOrGenerateAsymmetricKeyPair(context, Constants.KEYSTORE_ALIAS_PASSWORD)
-
-                if (key != null) {
-                    val encPassword = EncryptionHelper.encrypt(key.public, plainPassword.toByteArray(StandardCharsets.UTF_8))
-
-                    setString(R.string.settings_key_backup_password_enc, Base64.encodeToString(encPassword, Base64.URL_SAFE))
-
-                    remove(R.string.settings_key_backup_password)
-                }
-            } catch (_: Exception) {
-                // The legacy plaintext backup password is left in place; the app keeps working.
-            }
-        }
+        DatabaseHelper.recoverPendingDatabase(context)
     }
 
     private fun getResString(resId: Int): String {
@@ -159,21 +91,9 @@ open class Settings(private val context: Context) {
             .apply()
     }
 
-    private fun setInt(keyId: Int, value: Int) {
-        settings.edit()
-            .putInt(getResString(keyId), value)
-            .apply()
-    }
-
     private fun setString(keyId: Int, value: String) {
         settings.edit()
             .putString(getResString(keyId), value)
-            .apply()
-    }
-
-    private fun setStringSet(keyId: Int, value: Set<String>) {
-        settings.edit()
-            .putStringSet(getResString(keyId), value)
             .apply()
     }
 
@@ -184,62 +104,20 @@ open class Settings(private val context: Context) {
             .apply()
     }
 
-    /** Resets all settings; with `keep_auth` the credentials and salt survive. */
-    open fun clear(keep_auth: Boolean) {
+    /** Resets every setting. The vault, which carries its own credentials, stays set up. */
+    open fun clear() {
         synchronized(DatabaseHelper.DatabaseFileLock) {
             if (!DatabaseHelper.recoverPendingDatabase(context)) return
-            val authMethod = getAuthMethod()
-            val authCredentials = getAuthCredentials()
-            val authSalt = getString(R.string.settings_key_auth_salt, "")
-            val hasAuthKdf = settings.contains(getResString(R.string.settings_key_auth_kdf))
-            val authKdf = getAuthKdf()
-            val authMemoryKiB = getAuthMemoryKiB()
-            val authParallelism = getAuthParallelism()
-            val legacyPassword = getOldCredentials(Constants.AuthMethod.PASSWORD)
-            val encryptionType = getEncryption()
-            val authIterations = getIntValue(
-                R.string.settings_key_auth_iterations,
-                if (hasAuthKdf && authKdf == Constants.KDF_ARGON2ID) Constants.ARGON2_ITERATIONS
-                else Constants.PBKDF2_MIN_AUTH_ITERATIONS
-            )
-
-            val warningShown = getFirstTimeWarningShown()
-
-            val editor = settings.edit()
-            editor.clear()
-
-            editor.putBoolean(getResString(R.string.settings_key_security_backup_warning), warningShown)
-
-            if (keep_auth) {
-                editor.putString(getResString(R.string.settings_key_encryption), encryptionType.name.lowercase(Locale.ROOT))
-                // Stored values are machine tokens: case-map them with Locale.ROOT, never with the
-                // user's locale (Turkish "PIN" would otherwise be stored as "pın").
-                editor.putString(getResString(R.string.settings_key_auth), authMethod.name.lowercase(Locale.ROOT))
-
-                if (!authCredentials.isEmpty()) {
-                    editor.putString(getResString(R.string.settings_key_auth_credentials), authCredentials)
-                    editor.putInt(getResString(R.string.settings_key_auth_iterations), authIterations)
-                    editor.putString(getResString(R.string.settings_key_auth_salt), authSalt)
-                    if (hasAuthKdf) {
-                        editor.putString(getResString(R.string.settings_key_auth_kdf), authKdf)
-                        if (authKdf == Constants.KDF_ARGON2ID) {
-                            editor.putInt(getResString(R.string.settings_key_auth_memory_kib), authMemoryKiB)
-                            editor.putInt(getResString(R.string.settings_key_auth_parallelism), authParallelism)
-                        }
-                    }
-                }
-            }
-
-            if (keep_auth) {
-                if (!legacyPassword.isEmpty()) editor.putString(getResString(R.string.settings_key_auth_password_hash), legacyPassword)
-            }
+            val setupComplete = isSetupComplete()
+            val editor = settings.edit().clear()
+            editor.putBoolean(getResString(R.string.settings_key_setup_complete), setupComplete)
             if (!editor.commit()) return
 
-            AppPreferences.setDefaultValues(context, R.xml.preferences, true)
+            AppPreferences.setDefaultValues(context, true)
         }
     }
 
-    /** The existing store used by host transactions; opening it here preserves legacy file identity. */
+    /** The store host transactions commit to. */
     open fun preferenceStore(): SharedPreferences = settings
 
     /** Lets a listener react to changed preference values. */
@@ -261,215 +139,26 @@ open class Settings(private val context: Context) {
         return getInt(R.string.settings_key_tap_to_reveal_timeout, R.integer.settings_default_tap_to_reveal_timeout)
     }
 
-    open fun getAuthMethod(): Constants.AuthMethod {
-        if (DatabaseHelper.hasPortableVault(context)) return Constants.AuthMethod.PASSWORD
-        val authString = getString(R.string.settings_key_auth, Constants.AuthMethod.NONE.name.lowercase(Locale.ENGLISH))
-        return Constants.AuthMethod.fromStored(authString)
-    }
-
-    open fun setAuthMethod(authMethod: Constants.AuthMethod) {
-        setString(R.string.settings_key_auth, authMethod.name.lowercase(Locale.ENGLISH))
-    }
-
-    open fun removeAuthPasswordHash() {
-        remove(R.string.settings_key_auth_password_hash)
-    }
-
-    open fun getOldCredentials(method: Constants.AuthMethod): String {
-        return if (method == Constants.AuthMethod.PASSWORD)
-            getString(R.string.settings_key_auth_password_hash, "")
-        else
-            ""
-    }
-
-    open fun getAuthCredentials(): String {
-        return getString(R.string.settings_key_auth_credentials, "")
-    }
-
-    /** Uncommitted Argon2id (or legacy PBKDF2) authentication material and derived encryption key. */
-    class PreparedCredentials(
-        @JvmField val key: ByteArray,
-        @JvmField val verifier: String,
-        @JvmField val salt: String,
-        @JvmField val iterations: Int,
-        @JvmField val kdf: String,
-        @JvmField val memoryKiB: Int,
-        @JvmField val parallelism: Int
-    ) {
-        constructor(key: ByteArray, verifier: String, salt: String, iterations: Int) :
-            this(key, verifier, salt, iterations, Constants.KDF_PBKDF2, 0, 0)
-
-        fun containerHeader(): VaultContainer.Header = VaultContainer.fromParameters(
-            kdf, Base64.decode(salt, Base64.URL_SAFE), memoryKiB, iterations, parallelism)
-
-        fun destroy() {
-            key.fill(0)
-        }
-    }
-
-    /** Derive Argon2id credentials without changing the currently usable credentials. */
-    @Throws(NoSuchAlgorithmException::class, InvalidKeySpecException::class)
-    open fun prepareAuthCredentials(password: String?): PreparedCredentials {
-        if (password == null || password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS ||
-            com.fairuniversal.offlineotp.domain.UnicodeSurrogates.hasUnpairedSurrogates(password))
-            throw IllegalArgumentException("Invalid password length")
-        val salt = EncryptionHelper.generateRandom(Constants.ARGON2_SALT_LENGTH)
-        val memoryKiB = Constants.ARGON2_MEMORY_KIB
-        val iterations = Constants.ARGON2_ITERATIONS
-        val parallelism = Constants.ARGON2_PARALLELISM
-        val derived = EncryptionHelper.generateArgon2idCredentials(
-            password = password,
-            salt = salt,
-            memoryKiB = memoryKiB,
-            iterations = iterations,
-            parallelism = parallelism
-        )
-        try {
-            return PreparedCredentials(
-                derived.key,
-                Base64.encodeToString(derived.password, Base64.URL_SAFE),
-                Base64.encodeToString(salt, Base64.URL_SAFE),
-                iterations,
-                Constants.KDF_ARGON2ID,
-                memoryKiB,
-                parallelism
-            )
-        } finally {
-            derived.password.fill(0)
-        }
-    }
-
-    /** One synchronous preference commit, paired with the staged vault transaction. */
-    open fun commitVaultSettings(
-        transaction: String?, type: Constants.EncryptionType, auth: Constants.AuthMethod?,
-        credentials: PreparedCredentials?, initialize: Boolean
-    ): Boolean {
-        val editor = settings.edit()
-        if (transaction != null) {
-            editor.putString(DatabaseHelper.TRANSACTION_ID, transaction)
-            // Existing hardware/biometric wrappers contain the previous vault key; require re-enrollment.
-            HardwareUnlockStore.clearOnVaultChange(editor)
-            BiometricKeyStore.clearOnVaultChange(editor)
-        }
-        editor.putString(getResString(R.string.settings_key_encryption), type.name.lowercase(Locale.ROOT))
-        if (auth != null) editor.putString(getResString(R.string.settings_key_auth), auth.name.lowercase(Locale.ROOT))
-        if (credentials != null) {
-            editor.putString(getResString(R.string.settings_key_auth_credentials), credentials.verifier)
-                .putString(getResString(R.string.settings_key_auth_salt), credentials.salt)
-                .putInt(getResString(R.string.settings_key_auth_iterations), credentials.iterations)
-                .putString(getResString(R.string.settings_key_auth_kdf), credentials.kdf)
-                .remove(getResString(R.string.settings_key_auth_password_hash))
-                .remove(LEGACY_AUTH_PIN_HASH_KEY)
-            if (credentials.kdf == Constants.KDF_ARGON2ID) {
-                editor.putInt(getResString(R.string.settings_key_auth_memory_kib), credentials.memoryKiB)
-                    .putInt(getResString(R.string.settings_key_auth_parallelism), credentials.parallelism)
-            } else {
-                editor.remove(getResString(R.string.settings_key_auth_memory_kib))
-                    .remove(getResString(R.string.settings_key_auth_parallelism))
-            }
-        }
-        if (initialize) editor.putBoolean(getResString(R.string.settings_key_security_backup_warning), true)
-        editor.putBoolean(getResString(R.string.settings_key_enable_android_backup_service), false)
+    /**
+     * The single preference commit paired with a staged vault transaction.
+     *
+     * [backupPasswordRecord] is the separate backup password re-sealed under the replacement key;
+     * without it a rekey would leave a record that no key can open any more.
+     */
+    open fun commitVaultSettings(transaction: String, initialize: Boolean, backupPasswordRecord: String? = null): Boolean {
+        val editor = settings.edit().putString(DatabaseHelper.TRANSACTION_ID, transaction)
+        // Existing hardware/biometric wrappers contain the previous vault key; require re-enrollment.
+        HardwareUnlockStore.clearOnVaultChange(editor)
+        BiometricKeyStore.clearOnVaultChange(editor)
+        if (backupPasswordRecord != null)
+            editor.putString(getResString(R.string.settings_key_backup_password_enc), backupPasswordRecord)
+        if (initialize) editor.putBoolean(getResString(R.string.settings_key_setup_complete), true)
         return editor.commit()
     }
 
-    /** Legacy auth-only migration. Do not use this to change an encrypted vault's password. */
-    open fun setAuthCredentials(plainPassword: String?): ByteArray? {
-        return setAuthCredentials(plainPassword, BooleanSupplier { true })
-    }
-
-    open fun setAuthCredentials(plainPassword: String?, permitted: BooleanSupplier): ByteArray? {
-        var credentials: PreparedCredentials? = null
-        try {
-            val prepared = prepareAuthCredentials(plainPassword)
-            credentials = prepared
-            synchronized(DatabaseHelper.DatabaseFileLock) {
-                // Legacy verifier upgrades are auth-only. Never change a password vault's
-                // credentials without re-encrypting its authenticated ciphertext.
-                if (!permitted.asBoolean || getEncryption() != Constants.EncryptionType.KEYSTORE) return null
-                val key: SecretKey? = KeyStoreHelper.loadEncryptionKeyFromKeyStore(context, true)
-                val loaded = DatabaseHelper.readVault(context, key)
-                if (loaded !is VaultReadResult.Loaded) return null
-                loaded.close()
-                if (!permitted.asBoolean) return null
-                if (commitVaultSettings(null, getEncryption(), null, prepared, false)) return prepared.key.clone()
-            }
-        } catch (error: Exception) {
-            /* Keep the old credentials on failure. */
-        } finally {
-            credentials?.destroy()
-        }
-        return null
-    }
-
-    open fun setSalt(bytes: ByteArray) {
-        val encodedSalt = Base64.encodeToString(bytes, Base64.URL_SAFE)
-        setString(R.string.settings_key_auth_salt, encodedSalt)
-    }
-
-    open fun getSalt(): ByteArray {
-        val storedSalt = getString(R.string.settings_key_auth_salt, "")
-
-        if (storedSalt.isEmpty()) throw IllegalStateException("Missing authentication salt")
-        return Base64.decode(storedSalt, Base64.URL_SAFE)
-    }
-
-    open fun getIterations(): Int {
-        return getIntValue(R.string.settings_key_auth_iterations, Constants.PBKDF2_MIN_AUTH_ITERATIONS)
-    }
-
-    open fun setIterations(value: Int) {
-        setInt(R.string.settings_key_auth_iterations, value)
-    }
-
-    open fun getAuthKdf(): String {
-        val stored = getString(R.string.settings_key_auth_kdf, Constants.KDF_PBKDF2)
-            .trim()
-            .lowercase(Locale.ROOT)
-        return stored.ifEmpty { Constants.KDF_PBKDF2 }
-    }
-
-    open fun getAuthMemoryKiB(): Int {
-        return getIntValue(R.string.settings_key_auth_memory_kib, Constants.ARGON2_MEMORY_KIB)
-    }
-
-    open fun getAuthParallelism(): Int {
-        return getIntValue(R.string.settings_key_auth_parallelism, Constants.ARGON2_PARALLELISM)
-    }
-
-    @Throws(NoSuchAlgorithmException::class, InvalidKeySpecException::class)
-    open fun deriveVaultCredentials(plainPassword: String?): EncryptionHelper.PBKDF2Credentials {
-        val salt = getSalt()
-        return when (val kdf = getAuthKdf()) {
-            Constants.KDF_ARGON2ID -> EncryptionHelper.generateArgon2idCredentials(
-                password = plainPassword,
-                salt = salt,
-                memoryKiB = getAuthMemoryKiB(),
-                iterations = getIntValue(R.string.settings_key_auth_iterations, Constants.ARGON2_ITERATIONS),
-                parallelism = getAuthParallelism()
-            )
-            Constants.KDF_PBKDF2 -> EncryptionHelper.generatePBKDF2Credentials(
-                plainPassword,
-                salt,
-                getIterations()
-            )
-            else -> throw IllegalStateException("Unsupported authentication KDF: $kdf")
-        }
-    }
-
-    open fun getEncryption(): Constants.EncryptionType {
-        if (DatabaseHelper.hasPortableVault(context)) return Constants.EncryptionType.PASSWORD
-        val encType = getString(R.string.settings_key_encryption, R.string.settings_default_encryption)
-        return Constants.EncryptionType.valueOf(encType.uppercase(Locale.ROOT))
-    }
-
-    open fun setEncryption(encryptionType: Constants.EncryptionType) {
-        setEncryption(encryptionType.name.lowercase(Locale.ROOT))
-    }
-
-    open fun setEncryption(encryption: String) {
-        setString(R.string.settings_key_encryption, encryption)
-    }
+    /** Whether first-run setup created a vault. A vault file copied onto a new install counts too. */
+    open fun isSetupComplete(): Boolean =
+        DatabaseHelper.hasPortableVault(context) || getBoolean(R.string.settings_key_setup_complete, false)
 
     open fun getPanicResponse(): Set<String> {
         return getStringSet(R.string.settings_key_panic, Collections.emptySet())
@@ -542,23 +231,6 @@ open class Settings(private val context: Context) {
         return getInt(R.string.settings_key_label_size, R.integer.settings_default_label_size)
     }
 
-    open fun getFirstTimeWarningShown(): Boolean {
-        if (DatabaseHelper.hasPortableVault(context)) return true
-        return getBoolean(R.string.settings_key_security_backup_warning, false)
-    }
-
-    open fun setFirstTimeWarningShown(value: Boolean) {
-        setBoolean(R.string.settings_key_security_backup_warning, value)
-    }
-
-    open fun getSpecialFeatures(): Boolean {
-        return getBoolean(R.string.settings_key_special_features, false)
-    }
-
-    open fun setSpecialFeatures(value: Boolean) {
-        setBoolean(R.string.settings_key_special_features, value)
-    }
-
     /**
      * The fields a search covers. A vault that has never narrowed this search covers every field the
      * settings screen offers — the same answer the desktop and the Apple host give, where this used to
@@ -586,13 +258,7 @@ open class Settings(private val context: Context) {
         return getBoolean(R.string.settings_key_backup_ask, true)
     }
 
-    open fun getBackupPassword(): String {
-        return getString(R.string.settings_key_backup_password, "")
-    }
-
-    /** New records are vault-key-bound. Legacy device records are readable only while unlocked;
-     * explicit reconfiguration replaces them, never an implicit migration on ordinary open.
-     */
+    /** The separate backup password, sealed under the vault key and readable only while unlocked. */
     open fun getBackupPasswordEnc(): String {
         val base64Password = getString(R.string.settings_key_backup_password_enc, "")
         if (base64Password.isEmpty()) return ""
@@ -602,81 +268,39 @@ open class Settings(private val context: Context) {
             if (VaultSession.isCurrent(generation) && VaultSession.getKey() === vaultKey) value else ""
         }
         try {
-            if (base64Password.startsWith("vault-abp1:")) {
-                val encrypted = Base64.decode(base64Password.removePrefix("vault-abp1:"), Base64.URL_SAFE)
-                val plain = try { AutomaticBackupCredentialCodec.open(vaultKey, encrypted) } finally { encrypted.fill(0) }
-                try { return admitted(plain.decodeToString(throwOnInvalidSequence = true)) } finally { plain.fill(0) }
-            }
-            val encPassword = Base64.decode(base64Password, Base64.URL_SAFE)
-            val key: KeyPair = KeyStoreHelper.loadAsymmetricKeyPair(context, Constants.KEYSTORE_ALIAS_PASSWORD) ?: return ""
-            val plain = EncryptionHelper.decrypt(key.private, encPassword)
-            try {
-                return admitted(String(plain, StandardCharsets.UTF_8))
-            } finally {
-                plain.fill(0)
-            }
-        } catch (error: Exception) {
+            if (!base64Password.startsWith(BACKUP_PASSWORD_FORMAT)) return ""
+            val encrypted = Base64.decode(base64Password.removePrefix(BACKUP_PASSWORD_FORMAT), Base64.URL_SAFE)
+            val plain = try { AutomaticBackupCredentialCodec.open(vaultKey, encrypted) } finally { encrypted.fill(0) }
+            try { return admitted(plain.decodeToString(throwOnInvalidSequence = true)) } finally { plain.fill(0) }
+        } catch (_: Exception) {
             return ""
         }
     }
 
-    /** Persists a domain-separated vault-encrypted record. Rekey/recovery requires visible
-     * reconfiguration if the old record cannot be opened; it is never silently forgotten.
-     */
+    /** Seals [value] under the current vault key; an empty value clears the record. */
     open fun setBackupPassword(value: String): Boolean {
-        if (value.length > InputPolicy.MAX_TEXT_CHARS) return false
+        if (!com.fairuniversal.offlineotp.ui.portable.BackupPasswordPolicy.valid(value, value)) return false
         return try {
             if (value.isEmpty()) return settings.edit().putString(getResString(R.string.settings_key_backup_password_enc), "").commit()
             val key = VaultSession.getKey() ?: return false
             val generation = VaultSession.generation()
-            val plain = value.toByteArray(StandardCharsets.UTF_8)
-            val encrypted = try { AutomaticBackupCredentialCodec.seal(key, plain) } finally { plain.fill(0) }
-            try {
-                synchronized(VaultSession.MutationLock) {
-                    if (!VaultSession.isCurrent(generation) || VaultSession.getKey() !== key) return false
-                    settings.edit().putString(getResString(R.string.settings_key_backup_password_enc),
-                        "vault-abp1:" + Base64.encodeToString(encrypted, Base64.URL_SAFE)).commit()
-                }
-            } finally { encrypted.fill(0) }
+            val record = sealBackupPassword(key, value)
+            synchronized(VaultSession.MutationLock) {
+                if (!VaultSession.isCurrent(generation) || VaultSession.getKey() !== key) return false
+                settings.edit().putString(getResString(R.string.settings_key_backup_password_enc), record).commit()
+            }
         } catch (_: Exception) { false }
     }
 
-    open fun tryAcquireBroadcastBackupSlot(): Boolean {
-        synchronized(DatabaseHelper.DatabaseFileLock) {
-            val now = SystemClock.elapsedRealtime()
-            val last = settings.getLong("last_broadcast_backup_elapsed", -60000)
-            if (now >= last && now - last < 60000) return false
-            return settings.edit().putLong("last_broadcast_backup_elapsed", now).commit()
-        }
+    /** The stored form of the separate backup password under [key]. */
+    open fun sealBackupPassword(key: SecretKey, value: String): String {
+        val plain = value.toByteArray(StandardCharsets.UTF_8)
+        val encrypted = try { AutomaticBackupCredentialCodec.seal(key, plain) } finally { plain.fill(0) }
+        return try { BACKUP_PASSWORD_FORMAT + Base64.encodeToString(encrypted, Base64.URL_SAFE) } finally { encrypted.fill(0) }
     }
 
     open fun disableAutomaticBackups() {
-        settings.edit().putStringSet(getResString(R.string.settings_key_backup_broadcasts), Collections.emptySet())
-            .putString(getResString(R.string.settings_key_auto_backup_password_enc), "off").commit()
-    }
-
-    open fun getBackupBroadcasts(): Set<String> {
-        return getStringSet(R.string.settings_key_backup_broadcasts, Collections.emptySet())
-    }
-
-    open fun isEncryptedBackupBroadcastEnabled(): Boolean {
-        return getBackupBroadcasts().contains("encrypted")
-    }
-
-    /** Default new setups to the bundled engine; retain legacy configured providers and explicit choices. */
-
-    /** Thumbnails are hidden by setting their size to 0. */
-    open fun getThumbnailVisible(): Boolean {
-        return getThumbnailSize() > 0
-    }
-
-    open fun getThumbnailSize(): Int {
-        return try {
-            val dimen = getString(R.string.settings_key_thumbnail_size, context.resources.getString(R.string.settings_default_thumbnail_size))
-            DimensionConverter.stringToDimensionPixelSize(dimen, context.resources.displayMetrics)
-        } catch (_: Exception) {
-            context.resources.getDimensionPixelSize(R.dimen.card_thumbnail_size)
-        }
+        settings.edit().putString(getResString(R.string.settings_key_auto_backup_password_enc), "off").commit()
     }
 
     open fun getTokenSplitGroupSize(): Int {
@@ -692,14 +316,6 @@ open class Settings(private val context: Context) {
     /** Whether the app switcher should show a blank card instead of a screenshot of the app. */
     open fun getHideInAppSwitcher(): Boolean {
         return getBoolean(R.string.settings_key_hide_in_app_switcher, false)
-    }
-
-    open fun getAndroidBackupServiceEnabled(): Boolean {
-        return false
-    }
-
-    open fun setAndroidBackupServiceEnabled(value: Boolean) {
-        setBoolean(R.string.settings_key_enable_android_backup_service, false)
     }
 
     open fun getIsAppendingDateTimeToBackups(): Boolean {
@@ -800,20 +416,6 @@ open class Settings(private val context: Context) {
         return getBoolean(R.string.settings_key_auto_unlock_after_autofill, false)
     }
 
-    open fun setDefaultBackupType(type: Constants.BackupType) {
-        setString(R.string.settings_key_backup_default_type, type.name.lowercase(Locale.ENGLISH))
-    }
-
-    open fun getDefaultBackupType(): Constants.BackupType {
-        val defaultType = getString(R.string.settings_key_backup_default_type, Constants.BackupType.ENCRYPTED.name)
-        return try {
-            Constants.BackupType.valueOf(defaultType.uppercase(Locale.ENGLISH))
-        } catch (e: IllegalArgumentException) {
-            // Stored value is no longer a valid type (e.g. a removed plain-text setting)
-            Constants.BackupType.ENCRYPTED
-        }
-    }
-
     open fun getLabelDisplay(): Constants.LabelDisplay {
         val labelDisplay = getString(R.string.settings_key_label_display, R.string.settings_default_label_display)
         return PreferenceTokens.parse(Constants.LabelDisplay.values(), labelDisplay, Constants.LabelDisplay.TRUNCATE)
@@ -823,16 +425,8 @@ open class Settings(private val context: Context) {
         return getBoolean(R.string.settings_key_show_prev_token, true)
     }
 
-    companion object {
-        /** The plaintext PIN preference a removed login used to read, purged on first start. */
-        private const val LEGACY_AUTH_PIN_KEY = "pref_auth_pin"
-
-        /** The SHA-256 PIN verifier a removed login used to read; never written again. */
-        private const val LEGACY_AUTH_PIN_HASH_KEY = "pref_auth_pin_hash"
-
-        private val LEGACY_PIN_KEYS = listOf(LEGACY_AUTH_PIN_KEY, LEGACY_AUTH_PIN_HASH_KEY)
-
-        private val newLangs = listOf("ar", "bg", "ca", "cs", "de", "el", "en", "es", "fa", "fr", "gl", "hi", "hu", "it", "ja", "nl", "pl", "pt_BR", "ru", "sl", "sv", "tr", "uk", "zh_CN", "zh_TW")
-        private val oldLangs = listOf("ar_SA", "bg_BG", "ca_ES", "cs_CZ", "de_DE", "el_GR", "en_US", "es_ES", "fa_IR", "fr_FR", "gl_ES", "hi_IN", "hu_HU", "it_IT", "ja_JP", "nl_NL", "pl_PL", "pt_BR", "ru_RU", "sl_SI", "sv_SE", "tr_TR", "uk_UA", "zh_CN", "zh_TW")
+    private companion object {
+        /** Format tag of the separate backup password record. */
+        const val BACKUP_PASSWORD_FORMAT = "vault-abp1:"
     }
 }

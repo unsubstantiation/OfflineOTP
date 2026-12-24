@@ -25,7 +25,7 @@ class SharedFileArrivalTest(unittest.TestCase):
 
     def test_migration_candidate_policy_is_deleted_from_swift(self):
         store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
-        commit = store.split('    private func commitMigrationImport(', 1)[1].split('    private func insert(', 1)[0]
+        commit = store.split('    public func confirmPendingMigrationImport(', 1)[1].split('    private func insert(', 1)[0]
         self.assertIn('MigrationInstallPlanner().plan(', commit)
         self.assertIn('generation == authority, persistedRevision == revision, commit(proposed)', commit)
         for retired in ('var distinct', 'for entry in entries', 'var skipped', 'markImported(entry'):

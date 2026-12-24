@@ -7,12 +7,7 @@
     <string name="settings_category_title_backup">Copies de seguranza</string>
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">Escosa del tiempu d\'espera del toque pa descubrir</string>
-    <string name="settings_title_auth">Autenticación</string>
-    <string name="settings_title_encryption">Cifráu de la base de datos</string>
     <string name="settings_title_relock_screen_off">Volver bloquiar al apagar la pantalla</string>
-    <string name="settings_title_relock_background">Volver a bloquiar al tar en segundu planu</string>
-    <string name="settings_title_auth_inactivity">Volver bloquiar na inactividá</string>
-    <string name="settings_title_auth_inactivity_delay">Retrasu pal bloquéu por inactividá</string>
     <string name="settings_title_block_accessibility">Bloquiar tolos servicios d\'accesibilidá</string>
     <string name="settings_title_block_autofill">Bloquiar el rellenu automáticu</string>
     <string name="settings_title_auto_unlock_after_autofill">Unlock automatically after autofill</string>
@@ -21,8 +16,6 @@
     <string name="settings_title_theme_black_auto">Black theme</string>
     <string name="settings_title_theme">Estilu</string>
     <string name="settings_title_card_layout">Diseñu de les tarxetes</string>
-    <string name="settings_title_show_prev_token">Show previous token</string>
-    <string name="settings_title_label_size">Tamañu de la fonte de les etiquetes</string>
     <string name="settings_title_label_display">Label display</string>
     <string name="settings_title_tap_single">Un toque</string>
     <string name="settings_title_tap_double">Dos toques</string>
@@ -30,31 +23,17 @@
     <string name="settings_title_split_group_size">Dixebra de los códigos</string>
     <string name="settings_title_minimize_on_copy">Minimizar l\'aplicación dempués de compiar el códigu OTP</string>
     <string name="settings_title_search_includes">Comportamientu de la gueta</string>
-    <string name="settings_title_label_highlight_token">Rescamplar los pases que caduquen</string>
     <string name="settings_title_hide_global_timeout">Anubrir la barra d\'escosa de tiempu</string>
-    <string name="settings_title_show_individual_timeouts">Amosar les escoses de tiempu individuales</string>
     <string name="settings_title_focus_search_on_start">Focus search on app start</string>
     <string name="settings_title_hide_issuer">Hide Issuer</string>
     <string name="settings_title_backup_append_date">Amestar la data al nome del ficheru</string>
     <string name="settings_title_backup_ask">Pidir un nome de ficheru</string>
     <string name="settings_title_backup_location">Allugamientu predetermináu de les copies</string>
-    <string name="settings_title_backup_broadcasts">Espardimientu de copies de seguranza</string>
-    <string name="settings_title_special_features">Activar les carauterístiques especiales</string>
     <string name="settings_title_enable_screenshot">Activar captures de pantalla</string>
-    <string name="settings_title_clear_keystore">Llimpiar l\'almacén de claves</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Esbilla\'l tiempu (en segundos) tres el que
         van volver anubrise les entraes
         revelaes</string>
-    <string name="settings_desc_relock_screen_off">Rique l\'autenticación dempués de que la
-        pantalla del preséu s\'apague</string>
-    <string name="settings_desc_relock_background">Rique l\'autenticación dempués de que l\'aplicación se
-        mandare al segundu planu (por exemplu, primiendo\'l
-        botón d\'Aniciu)</string>
-    <string name="settings_desc_auth_inactivity">Rique l\'autenticación dempués de que\'l preséu tea
-        inactivu</string>
-    <string name="settings_desc_auth_inactivity_delay">Esbilla\'l tiempu (en segundos) tres el
-        que va volver riquise l\'autenticación</string>
     <string name="settings_desc_block_accessibility">Anubre los campos sensibles a los
         servicios d\'accesibilidá. <b>¡NUN actives esto si uses los servicios
 d\'accesibilidá!</b></string>
@@ -64,70 +43,24 @@ d\'accesibilidá!</b></string>
     <string name="settings_desc_auto_unlock_after_autofill">Unlock if the password has been filled
         in by autofill</string>
     <string name="settings_desc_theme_black_auto">Use the black theme in dark mode</string>
-    <string name="settings_desc_show_prev_token">Show the previous token in addition to the current one</string>
     <string name="settings_desc_minimize_on_copy">L\'aplicación va minimizase cuando copies el códigu OTP nel cartafueyu</string>
     <string name="settings_desc_search_includes">Especifica los valores que deberíen incluyise al guetar</string>
-    <string name="settings_desc_label_highlight_token">Rescampla los pases si caduquen en 8 segundos</string>
     <string name="settings_desc_hide_global_timeout">Anubre la barra d\'escosa de tiempu global de lo cimero de la pantalla</string>
-    <string name="settings_desc_show_individual_timeouts">Amuesa la barra d\'escosa de tiempu en cada entrada.
-        Esto pue facer que l\'aplicación vaiga lenta, activa esta opción
-        namás si ye preciso.</string>
     <string name="settings_desc_focus_search_on_start">Focus the search immediately after opening the app.</string>
-    <string name="settings_desc_hide_issuer">Hides issuer label on each card</string>
     <string name="settings_desc_backup_append_date">Amiesta la data actual al nome suxeríu de la copia
         de seguranza</string>
-    <string name="settings_desc_backup_location">Escueyi un allugamientu predetermináu pa copies de seguranza</string>
-    <string name="settings_desc_backup_location_set">Escoyóse l\'allugamientu de les copies de seguranza</string>
     <string name="settings_desc_auto_backup_password_enc">Crea una copia de seguranza cifrada cuando
         s\'amiesten o editen entraes, si se cumplen les condiciones</string>
-    <string name="settings_desc_special_features">Toca pa volver desactivar les carauterístiques especiales</string>
-    <string name="settings_desc_clear_keystore">Desanicia la clave de cifráu del almacén de claves</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">Esta carauterística rique una pantalla de
-        desbloquéu configurada (Axustes -&gt; Seguranza -&gt; Pantalla de bloquéu)</string>
-    <string name="settings_toast_encryption_changing">Tentando de camudar el cifráu de la base
-        de datos, espera</string>
     <string name="settings_toast_encryption_change_success">¡El cifráu de la base de datos camudó
         con ésitu!</string>
     <string name="settings_toast_encryption_change_failed">Fallu al camudar el cifráu de la base
         de datos, volviendo al estáu orixinal</string>
-    <string name="settings_toast_encryption_backup_failed">Fallu al crear una copia de
-        seguranza interna, ¡albortando!</string>
-    <string name="settings_toast_encryption_no_key">Fallu al consiguir la clave de cifráu, ¡albortando!</string>
     <string name="settings_toast_encryption_auth_failed">¡Falló l\'autenticación!</string>
-    <string name="settings_toast_android_sync_enabled">Android sync enabled</string>
-    <string name="settings_toast_android_sync_disabled">Android sync disabled</string>
-    <string name="settings_dialog_title_warning">Alvertencia</string>
-    <string name="settings_dialog_title_error">Fallu</string>
-    <string name="settings_dialog_title_clear_keystore">¿Llimpiar l\'almacén de claves?</string>
-    <string name="settings_dialog_title_android_sync">Sincronización d\'Android</string>
-    <string name="settings_dialog_msg_encryption_change">Agora OfflineOTP va tentar de camudar el cifráu
-        de la base de datos. En casu de fallu, una copia de seguranza va restaurase y
-        el cifráu nun va camudar.\n\n<b>Por embargu, siempres ye una bona idea tener una
-        copia en casu de qu\'asoceda daqué inesperao.</b></string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">En dalgunos casos, llimpiar l\'almacén
-        de claves pue ayudar a iguar problemes. ¡Namás deberíes siguir si sabes lo que tas faciendo!\n\n<b>Alvertencia</b>:
-        Darréu que\'l <b>cifráu de la base de datos</b> s\'afitó a <b>Almacén de claves d\'Android</b>,
-        vas perder toles cuentes. ¡Asegúrate de que tienes una copia de seguranza!\n\n<b>¿De xuru que
-        quies llimpiar l\'almacén de claves?</b></string>
     <!-- List entries -->
-    <string-array name="settings_entries_auth">
-        <item>Nenguna</item>
-        <item>Contraseña</item>
-        <item>Credenciales del preséu</item>
-    </string-array>
-    <string-array name="settings_entries_encryption">
-        <item>Almacén de claves d\'Android</item>
-        <item>Contraseña</item>
-    </string-array>
     <string-array name="settings_entries_panic">
         <item>Llimpiar toles cuentes</item>
         <item>Reafitar los axustes de l\'aplicación</item>
-    </string-array>
-    <string-array name="settings_entries_card_layout">
-        <item>Compautu</item>
-        <item>Por defeutu</item>
-        <item>Completu</item>
     </string-array>
     <string-array name="settings_entries_tap">
         <item>Nada</item>
@@ -135,14 +68,6 @@ d\'accesibilidá!</b></string>
         <item>Copiar</item>
         <item>Copiar y dir al segundu planu</item>
         <item>Share as Keystrokes</item>
-    </string-array>
-    <string-array name="settings_entries_search_includes">
-        <item>Nomes</item>
-        <item>Emisor</item>
-    </string-array>
-    <string-array name="settings_entries_theme_mode">
-        <item>Auto</item>
-        <item>Manual</item>
     </string-array>
     <string-array name="settings_entries_auto_backup_password_enc">
         <item>Non</item>
@@ -153,27 +78,6 @@ d\'accesibilidá!</b></string>
         <item>Claridá</item>
         <item>Escuridá</item>
         <item>Prietu</item>
-    </string-array>
-    <string-array name="settings_entries_label_display">
-        <item>Truncate</item>
-        <item>Scroll</item>
-        <item>Multiple lines</item>
-    </string-array>
-    <string-array name="settings_entries_thumbnail_size">
-        <item>Anúbrense</item>
-        <item>Nanu</item>
-        <item>Pequeñu</item>
-        <item>Por defeutu</item>
-        <item>Mediu</item>
-        <item>Grande</item>
-    </string-array>
-    <string-array name="settings_entries_split_group_size">
-        <item>Nun dixebrar</item>
-        <item>Tres dos caráuteres</item>
-        <item>Tres trés caráuteres</item>
-    </string-array>
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>Copies de seguranza cifraes</item>
     </string-array>
     <!-- Special -->
     <string name="settings_lang_sys_default">Lo predeterminao del sistema</string>

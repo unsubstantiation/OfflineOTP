@@ -16,8 +16,8 @@ interface PersistenceByteStore {
     @Throws(Exception::class) fun read(): ByteArray
     @Throws(Exception::class) fun writeAtomic(bytes: ByteArray)
 }
-/** One verified whole-snapshot settings publication after a self-contained promotion.
- * The platform capability must propagate errors, never discard them in nonthrowing setters. */
+/** Runs once after a verified promotion under a new key, so the platform can drop records that wrap
+ * the old key. The capability must propagate errors, never discard them. */
 interface VaultSettingsPublication {
     @Throws(Exception::class) fun publish()
 }
@@ -29,7 +29,7 @@ class PersistenceExecutionResult internal constructor(val failure: PersistenceEx
 
 /** Executes verification, rollback preservation and promotion. No automatic rollback on ambiguous
  * acknowledgment: quarantine this instance and retain both files for explicit authenticated recovery.
- * Self-contained container headers permit restart recovery without publishing stale KDF settings.
+ * Self-contained container headers permit restart recovery without any settings.
  */
 class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
     private val admission: VaultMutationAdmission = VaultMutationAdmission()) {
@@ -50,8 +50,8 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
     fun commit(vault: PersistenceByteStore, backup: PersistenceByteStore, candidate: ByteArray, key: ByteArray,
         document: String, expectedCurrent: ByteArray?, previousKey: ByteArray?, keepBackup: Boolean, initialize: Boolean,
         publication: VaultSettingsPublication? = null): PersistenceExecutionResult {
-        return commitAdmitted(vault, backup, candidate, key, document, expectedCurrent, previousKey,
-            keepBackup, initialize, publication) { true }
+        return commitWithKeys(vault, backup, candidate, decryption(key), document, expectedCurrent,
+            previousKey?.let { decryption(it) }, keepBackup, initialize, publication)
     }
 
     internal fun pendingFailure(vault: PersistenceByteStore, backup: PersistenceByteStore): PersistenceExecutionFailure? {
@@ -63,20 +63,11 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
         return null
     }
 
-    /** Cancellation is checked before any backup and after verified backup, never during promotion.
-     * Caller serialization is required; a permission predicate is not a filesystem lock. */
-    internal fun commitAdmitted(vault: PersistenceByteStore, backup: PersistenceByteStore, candidate: ByteArray, key: ByteArray,
-        document: String, expectedCurrent: ByteArray?, previousKey: ByteArray?, keepBackup: Boolean, initialize: Boolean,
-        publication: VaultSettingsPublication?, permitted: () -> Boolean): PersistenceExecutionResult {
-        return commitWithKeys(vault, backup, candidate, decryption(key), document, expectedCurrent,
-            previousKey?.let { decryption(it) }, keepBackup, initialize, publication, permitted)
-    }
-
     private fun commitWithKeys(vault: PersistenceByteStore, backup: PersistenceByteStore, candidate: ByteArray, key: VaultKeyDecryption,
         document: String, expectedCurrent: ByteArray?, previousKey: VaultKeyDecryption?, keepBackup: Boolean, initialize: Boolean,
-        publication: VaultSettingsPublication?, permitted: () -> Boolean): PersistenceExecutionResult {
+        publication: VaultSettingsPublication?): PersistenceExecutionResult {
         if (recoveryRequired) return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED)
-        if (candidate.size !in 29..MAX_BYTES || (initialize && (keepBackup || expectedCurrent != null))) return failure(PersistenceExecutionFailure.INVALID_INPUT)
+        if (candidate.size !in VaultProtocol.OVERHEAD_BYTES + 1..MAX_BYTES || (initialize && (keepBackup || expectedCurrent != null))) return failure(PersistenceExecutionFailure.INVALID_INPUT)
         if (EntryModelCodec().decode(document).models == null) return failure(PersistenceExecutionFailure.INVALID_INPUT)
         var current: ByteArray? = null
         try {
@@ -91,13 +82,11 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
                 if (expectedCurrent == null || !current.contentEquals(expectedCurrent)) return failure(PersistenceExecutionFailure.CONFLICT)
                 authenticate(current, previousKey ?: key, null)
             }
-            if (!permitted()) return failure(PersistenceExecutionFailure.CANCELED)
             if (keepBackup) {
                 val prior = current ?: return failure(PersistenceExecutionFailure.MISSING)
                 try { writeChecked(backup, prior) }
                 catch (_: Exception) { recoveryRequired = true; return failure(PersistenceExecutionFailure.BACKUP_FAILED) }
             }
-            if (!permitted()) return failure(PersistenceExecutionFailure.CANCELED)
             pendingFailure(vault, backup)?.let { return failure(it) }
             if (initialize) {
                 if (vault.exists().value || backup.exists().value || vault.hasPending().value || backup.hasPending().value) return failure(PersistenceExecutionFailure.CONFLICT)
@@ -142,7 +131,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
     } catch (_: Exception) { recoveryRequired = true; failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
     private fun read(store: PersistenceByteStore): ByteArray {
         val bytes = store.read()
-        if (bytes.size !in 29..MAX_BYTES) { bytes.fill(0); throw IllegalArgumentException() }
+        if (bytes.size !in VaultProtocol.OVERHEAD_BYTES + 1..MAX_BYTES) { bytes.fill(0); throw IllegalArgumentException() }
         return bytes
     }
     private fun writeChecked(store: PersistenceByteStore, bytes: ByteArray) {
@@ -169,7 +158,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
         finally { plaintext?.fill(0) }
     }
 
-    /** Normal save preserves the current format and never needs exportable key material. */
+    /** Normal save keeps the container header and never needs exportable key material. */
     fun saveWithKey(document: String, key: VaultKeyEncryption, vault: PersistenceByteStore,
         backup: PersistenceByteStore): PersistenceExecutionResult {
         if (recoveryRequired) return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED)
@@ -185,25 +174,24 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
             if (!vault.exists().value) return failure(PersistenceExecutionFailure.MISSING)
             prior = read(vault)
             authenticate(prior, key, null)
-            val protocol = VaultProtocol()
-            header = if (protocol.isVault(prior)) protocol.vaultHeader(prior, prior.size).header?.bytes()
-                ?: return failure(PersistenceExecutionFailure.INVALID_INPUT) else byteArrayOf()
+            header = VaultProtocol().vaultHeader(prior, prior.size).header?.bytes()
+                ?: return failure(PersistenceExecutionFailure.INVALID_INPUT)
             plain = document.encodeToByteArray(throwOnInvalidSequence = true)
             if (plain.size > VaultProtocol.MAX_PLAINTEXT_BYTES) return failure(PersistenceExecutionFailure.INVALID_INPUT)
             val sealed = key.seal(plain, header)
             try { nonce = sealed.nonceBytes(); ciphertext = sealed.ciphertextBytes() } finally { sealed.destroy() }
             if (nonce.size != 12 || ciphertext.size != plain.size + 16) return failure(PersistenceExecutionFailure.INVALID_INPUT)
             candidate = header + nonce + ciphertext
-            return commitWithKeys(vault, backup, candidate, key, document, prior, null, false, false, null) { true }
+            return commitWithKeys(vault, backup, candidate, key, document, prior, null, false, false, null)
         } catch (_: AuthenticationFailure) { return failure(PersistenceExecutionFailure.AUTHENTICATION_FAILED) }
         catch (_: IllegalArgumentException) { return failure(PersistenceExecutionFailure.INVALID_INPUT) }
         catch (_: Exception) { return failure(PersistenceExecutionFailure.IO_FAILURE) }
         finally { prior?.fill(0); plain?.fill(0); header?.fill(0); nonce?.fill(0); ciphertext?.fill(0); candidate?.fill(0) }
     }
-    /** Metadata-backed Android create/rekey. Caller holds the whole-operation lock.
+    /** Journalled Android create/rekey. Caller holds the whole-operation lock.
      * Existing documents are authenticated and retained exactly, without native model round trips. */
     fun changeKeyWithJournal(initialize: Boolean, initialDocument: String?, oldKey: VaultKeyDecryption?,
-        newKey: VaultKeyEncryption?, descriptor: ByteArray?, vault: PersistenceByteStore,
+        newKey: VaultKeyEncryption?, descriptor: ByteArray, vault: PersistenceByteStore,
         backup: PersistenceByteStore, transactions: JournalTransactionExecutor,
         journal: JournalTransactionPort, transactionId: String): JournalKeyChangeResult {
         if (recoveryRequired || transactions.blocked) return JournalKeyChangeResult(PersistenceExecutionFailure.RECOVERY_REQUIRED)
@@ -213,7 +201,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
         var candidate: ByteArray? = null
         var nonce: ByteArray? = null
         var ciphertext: ByteArray? = null
-        val header = descriptor?.copyOf() ?: byteArrayOf()
+        val header = descriptor.copyOf()
         try {
             pendingFailure(vault, backup)?.let { return JournalKeyChangeResult(it) }
             val document: String
@@ -235,18 +223,14 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
                     return JournalKeyChangeResult(PersistenceExecutionFailure.AUTHENTICATION_FAILED, readFailure = it)
                 }
                 document = checkNotNull(opened.document)
-                if (VaultProtocol().isVault(prior) && descriptor == null)
-                    return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
             }
             val parsed = EntryDocumentCodec().decode(document).document
                 ?: return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
             parsed.destroy()
-            if (descriptor != null) {
-                val metadata = VaultProtocol().vaultDescriptor(header).header
-                    ?: return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
-                if (newKey.portableKeySize() != metadata.keyBytes)
-                    return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
-            }
+            val metadata = VaultProtocol().vaultDescriptor(header).header
+                ?: return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
+            if (newKey.portableKeySize() != metadata.keyBytes)
+                return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)
             plain = document.encodeToByteArray(throwOnInvalidSequence = true)
             if (plain.size > VaultProtocol.MAX_PLAINTEXT_BYTES)
                 return JournalKeyChangeResult(PersistenceExecutionFailure.INVALID_INPUT)

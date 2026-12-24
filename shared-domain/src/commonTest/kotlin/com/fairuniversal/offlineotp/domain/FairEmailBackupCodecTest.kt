@@ -62,29 +62,16 @@ class FairEmailBackupCodecTest {
         assertNull(codec.exportPlain("invalid"))
         assertNull(codec.exportPlain(document.replace("EMAIL", "NOTE")))
     }
-    @Test fun legacySingleIdentityAndMixedSelectionRemainSupported() {
-        val imported = codec.importPlain(backup().encodeToByteArray(), 0).json!!
-        val parsed = EntryDocumentCodec().decode(imported).document!!
-        val legacy: String
-        try {
-            val row = parsed.entries.single()
-            val raw = InterchangeEncoding.unbase32((row.field("secret") as EntryText).value)
-            val material = try { EntryJsonText.parse(raw.decodeToString()) as EntryObject } finally { raw.fill(0) }
-            val fields = material.fields.toMutableMap()
-            fields["fairmail_identity"] = (fields.remove("fairmail_identities") as EntryArray).values.first()
-            val encoded = EntryObject(fields).json().encodeToByteArray()
-            val record = row.fields().toMutableMap()
-            try { record["secret"] = EntryText(InterchangeEncoding.base32(encoded)) } finally { encoded.fill(0) }
-            legacy = EntryObject(record).json()
-        } finally { parsed.destroy() }
+    @Test fun exportSkipsOtherEntriesInAMixedSelection() {
+        val account = codec.importPlain(backup().encodeToByteArray(), 0).json!!.removePrefix("[").removeSuffix("]")
         val note = """{"type":"NOTE","secret":"MZXW6===","label":"unrelated"}"""
-        val exported = codec.exportPlain("[$legacy,$note]")!!
+        val exported = codec.exportPlain("[$account,$note]")!!
         try {
             val root = EntryJsonText.parse(exported.decodeToString()) as EntryObject
             assertEquals(1, (root["accounts"] as EntryArray).values.size)
             assertNull(codec.importPlain(exported, 1).error)
         } finally { exported.fill(0) }
-        assertNull(codec.exportPlain("[$legacy,{}]"))
+        assertNull(codec.exportPlain("[$account,{}]"))
     }
     @Test fun rejectsMalformedAndInvalidRowsWithoutPartialDocument() {
         for (bad in listOf("[]", "invalid", "{\"accounts\":[]}", "{\"accounts\":[${backup()},{}]}",

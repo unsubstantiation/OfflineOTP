@@ -17,8 +17,8 @@ import com.fairuniversal.offlineotp.domain.EntryProposal
  */
 class DesktopEntryTransaction(private val state: DesktopVaultState, private val save: DesktopDetachedSave,
     private val lockSession: () -> Unit) : AutoCloseable {
-    enum class Kind { DELETE, ADVANCE_COUNTER, SET_PIN, ADD, REPLACE }
-    enum class Result { DELETED, COUNTER_ADVANCED, PIN_SAVED, ADDED, REPLACED, SAVE_FAILED }
+    enum class Kind { DELETE, ADVANCE_COUNTER, SET_PIN, ADD }
+    enum class Result { DELETED, COUNTER_ADVANCED, PIN_SAVED, ADDED, SAVE_FAILED }
     private val commits = EntryCommitExecutor()
     private var proposal: EntryProposal? = null
     private var ownedPin: CharArray? = null
@@ -34,18 +34,6 @@ class DesktopEntryTransaction(private val state: DesktopVaultState, private val 
         try { owned.validate() } catch (_: Exception) { owned.destroy(); return false }
         ownedDraft = owned
         val accepted = submit(owned, Kind.ADD, active, completed)
-        if (!accepted) { ownedDraft?.destroy(); ownedDraft = null }
-        return accepted
-    }
-
-    /** Copies the edited entry; target must still be the exact live instance. */
-    fun submitReplacement(target: Entry, replacement: Entry, active: () -> Boolean, completed: (Result) -> Unit): Boolean {
-        if (closed || pending || state.isLocked) return false
-        val owned = try { replacement.detachedCopy() } catch (_: Exception) { return false }
-        owned.preserveExtensionFieldsFrom(target)
-        try { owned.validate() } catch (_: Exception) { owned.destroy(); return false }
-        ownedDraft = owned
-        val accepted = submit(target, Kind.REPLACE, active, completed)
         if (!accepted) { ownedDraft?.destroy(); ownedDraft = null }
         return accepted
     }
@@ -68,7 +56,6 @@ class DesktopEntryTransaction(private val state: DesktopVaultState, private val 
     fun submit(target: Entry, kind: Kind, active: () -> Boolean, completed: (Result) -> Unit): Boolean {
         if (closed || pending || state.isLocked) return false
         if (kind == Kind.ADD && (ownedDraft !== target || state.entries().contains(target))) return false
-        if (kind == Kind.REPLACE && (ownedDraft == null || state.entries().any { it !== target && it == ownedDraft })) return false
         if (kind == Kind.SET_PIN && (ownedPin == null || target.getType() != Entry.OTPType.MOTP)) return false
         if (kind == Kind.ADVANCE_COUNTER && (!target.isCounterBased() || target.getCounter() < 0 ||
                 target.getCounter() >= EntryUsage.MAX_COUNTER)) return false
@@ -76,15 +63,14 @@ class DesktopEntryTransaction(private val state: DesktopVaultState, private val 
         val index = if (kind == Kind.ADD) -1 else source.indexOfFirst { it === target }
         if (kind != Kind.ADD && index < 0) return false
         val sourceDocument = try { VaultJson.entriesToString(source) } catch (_: Exception) { return false }
-        val proposedDocument = if (kind == Kind.ADD || kind == Kind.REPLACE) try {
-            VaultJson.entriesToString(arrayListOf(if (kind == Kind.ADD) target else checkNotNull(ownedDraft)))
+        val proposedDocument = if (kind == Kind.ADD) try {
+            VaultJson.entriesToString(arrayListOf(target))
         } catch (_: Exception) { return false } else null
         val admission = state.commitState()
         val nextCounter = if (kind == Kind.ADVANCE_COUNTER) CounterAdvance.next(target.getCounter()) ?: return false else 0L
         val prepared = try {
             when (kind) {
                 Kind.ADD -> commits.prepareAdd(sourceDocument, checkNotNull(proposedDocument), admission)
-                Kind.REPLACE -> commits.prepareReplace(sourceDocument, index, checkNotNull(proposedDocument), admission)
                 Kind.DELETE -> commits.prepareDelete(sourceDocument, index, admission)
                 Kind.ADVANCE_COUNTER -> commits.prepareAdvanceCounter(sourceDocument, index, admission)
                 Kind.SET_PIN -> commits.prepareSetPin(sourceDocument, index, String(checkNotNull(ownedPin)), admission)
@@ -123,11 +109,6 @@ class DesktopEntryTransaction(private val state: DesktopVaultState, private val 
                     check(state.add(target)) { "Candidate adoption failed" }
                     ownedDraft = null // Live state now owns the entry.
                     Result.ADDED
-                }
-                Kind.REPLACE -> {
-                    check(state.replace(target, checkNotNull(ownedDraft))) { "Replacement adoption failed" }
-                    ownedDraft = null
-                    Result.REPLACED
                 }
                 Kind.DELETE -> { state.removeAt(index); Result.DELETED }
                 Kind.ADVANCE_COUNTER -> {

@@ -213,11 +213,11 @@ class UiFeatureReachabilityTest(unittest.TestCase):
 
     def test_nested_import_and_backup_features_remain_visible(self):
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        for route in ('UriImportFlowContent(', 'CameraCaptureRequest(', 'onSnapshot =', 'onMigrateAndSnapshot =',
+        for route in ('UriImportFlowContent(', 'CameraCaptureRequest(', 'onSnapshot =', 
                       'onEnableSnapshots =', 'HardwareSurface.CopyWorkflow(', 'HardwareSurface.Oath('):
             self.assertIn(route, desktop)
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        for key in ('vaultSnapshot', 'migrateVaultSnapshot', 'automaticBackup',
+        for key in ('vaultSnapshot', 'automaticBackup',
                     'hardwareEnrollNFC', 'hardwareEnrollUSB', 'hardwareSeedNFC', 'hardwareSeedUSB'):
             catalogs = ''.join((ROOT / ('ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/' + name)).read_text()
                                for name in ['VaultSettingsSurfaces.kt', 'VaultOperationSurfaces.kt',

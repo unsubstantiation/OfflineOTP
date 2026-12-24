@@ -3,15 +3,7 @@
     <string name="about_tab_about">Sobre</string>
     <string name="about_tab_libraries">Librerías</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Cambios</string>
-    <string name="about_label_license">Licenza</string>
-    <string name="about_label_source">Código fonte</string>
-    <string name="about_label_version">Versión</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Desenvolvedora principal</string>
-    <string name="about_label_developer">Desenvolvedora</string>
-    <string name="about_label_donate">Doar</string>
-    <string name="about_label_contributors">Colaboradores</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Rexeitamento de responsabilidade</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Todas as imaxes son marcas rexistradas dos
@@ -23,10 +15,5 @@
     <string name="about_thumbnails_disclaimer_no4"><b>4. Por favor non utilice estas imaxes para ningún propósito
         excepto representar unha marca ou servizo particulares.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Apoiar o desenvolvemento</string>
-    <string name="about_desc_support">Descubre como podes axudar ao desenvolvemento de OfflineOTP</string>
-    <string name="about_title_special_features">Funcionalidades especiais</string>
-    <string name="about_toast_special_features">Funcionalidades especiais activadas</string>
-    <string name="about_toast_special_features_enabled">As funcionalidades especiais xa están activadas</string>
     <string name="about_toast_copied_to_clipboard">Ligazón de doazóns copiada ao portapapeis</string>
 </resources>

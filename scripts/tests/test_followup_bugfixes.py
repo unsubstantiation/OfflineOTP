@@ -34,12 +34,6 @@ class PasswordConfirmationImeGuardTest(unittest.TestCase):
         self.assertIn("imeAction: ImeAction = ImeAction.Done", field)
         self.assertIn("onNext = { if (enabled) onSubmit() }", field)
 
-    def test_editor_action_helper_does_not_throw_npe_on_null_key_event(self):
-        text = read_text(
-            "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/EditorActionHelper.kt"
-        )
-        self.assertNotIn("NullPointerException", text)
-        self.assertIn("val keyEvent = event ?: return false", text)
 
 
 class ManualEntryAndDialogFixTest(unittest.TestCase):
@@ -80,21 +74,13 @@ class LifecycleAndVaultSessionGuardTest(unittest.TestCase):
         for retired in ("toggleSharedTag", "setNoTagsToggle", "setTagToggle"):
             self.assertNotIn(retired, text)
 
-    def test_settings_clear_keystore_guards_on_vault_locked_and_clears_orphaned_backup_password(self):
-        text = read_text(
-            "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt"
-        )
-        self.assertIn("if (clearingKeyStore) return", text)
-        self.assertIn(".remove(getString(R.string.settings_key_backup_password_enc))", text)
-        self.assertIn("VaultSession.activate(key, unlockAttempt.generation)", text)
-
-    def test_shared_backup_password_adapter_loads_keystore_only_on_save(self):
-        text = read_text("app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt")
-        form = text.split("fun Settings.applySeparateBackupPassword", 1)[1].split("fun Settings.applySpecialFeatures", 1)[0]
-        self.assertIn('if (value.isEmpty()) "" else {', form)
-        self.assertIn("KeyStoreHelper.loadOrGenerateAsymmetricKeyPair", form)
-        self.assertNotIn("loadAsymmetricKeyPair", form)
-        self.assertIn("finally { plain.fill(0) }", form)
+    def test_shared_backup_password_is_sealed_under_the_session_vault_key(self):
+        text = read_text("app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Settings.kt")
+        store = text.split("open fun setBackupPassword(value:", 1)[1].split("open fun ", 1)[0]
+        self.assertIn("val key = VaultSession.getKey() ?: return false", store)
+        self.assertIn("val record = sealBackupPassword(key, value)", store)
+        self.assertIn("if (!VaultSession.isCurrent(generation) || VaultSession.getKey() !== key) return false", store)
+        self.assertNotIn("KeyStore", store)
 
     def test_backup_activity_preserves_running_task_type(self):
         text = read_text(
@@ -104,22 +90,12 @@ class LifecycleAndVaultSessionGuardTest(unittest.TestCase):
         self.assertIn("activePasswordDialog?.dismiss()", text)
 
     def test_transient_dialogs_are_guarded_and_a_hidden_entry_index_is_re_resolved(self):
-        # The `onViewRecycled` half of this guard described the retired device-suite renderer (P6); the
-        # dialog guard and the index re-resolution it also pinned are controller behaviour and stay.
         text = read_text(
             "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt"
         )
         self.assertIn("activeQrDialog?.dismiss()", text)
-        self.assertIn("val currentPos = presentation.indexOf(entry)", text)
+        self.assertIn("val position = presentation.indexOf(entry)\n            if (position < 0) return false", text)
 
-    def test_encrypted_backup_worker_guards_zero_message_id(self):
-        text = read_text(
-            "app/src/main/kotlin/com/fairuniversal/offlineotp/Tasks/EncryptedBackupWorker.kt"
-        )
-        self.assertIn(
-            "val resolvedMessageId = if (messageId != 0) messageId else R.string.backup_receiver_unexpected_error",
-            text,
-        )
 
 
 if __name__ == "__main__":

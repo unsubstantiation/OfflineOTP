@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d с</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Прихований</string>
-    <string name="label_type">Тип</string>
-    <string name="label_secret">Секрет</string>
-    <string name="label_period">Термін дії</string>
-    <string name="label_digits">Цифри</string>
-    <string name="label_counter">Лічильник</string>
     <string name="label_issuer">Issuer</string>
     <string name="label_label">Позначка</string>
-    <string name="label_algorithm">Алгоритм</string>
-    <string name="label_advanced">Розширені налаштування</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">Про програму</string>
-    <string name="menu_main_backup">Резервне копіювання</string>
-    <string name="menu_main_search">Пошук</string>
     <string name="menu_main_settings">Налаштування</string>
     <string name="menu_popup_edit">Edit</string>
-    <string name="menu_popup_change_image">Змінити зображення</string>
-    <string name="menu_popup_remove">Видалити</string>
-    <string name="menu_popup_show_qr_code">Show QR Code</string>
     <string name="menu_popup_establish_pin">Enter pin</string>
-    <string name="menu_send_keystrokes">Share as Keystrokes</string>
     <!-- Buttons -->
-    <string name="button_card_options">More options</string>
-    <string name="button_card_options_format">More options for %1$s</string>
     <string name="button_card_copy">Copy token</string>
-    <string name="button_card_copy_format">Copy %1$s token</string>
     <string name="button_add">Add new account</string>
-    <string name="button_close_menu">Close menu</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Автентифікація не пройдена, закриття OfflineOTP!</string>
     <string name="toast_copied_to_clipboard">Скопійовано до буфера обміну</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">QR Code not supported</string>
     <string name="toast_qr_failed_to_generate">Failed to generate QR Code</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">Invalid secret</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Автентифікація</string>
     <string name="dialog_title_remove">Видалити</string>
     <string name="dialog_title_counter">Лічильник</string>
     <string name="dialog_title_qr_code">QR Code</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatic time</string>
-    <string name="dialog_msg_auth">Будь ласка, підтвердіть дані вашого пристрою, щоб запустити OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Ви впевнені, що хочете видалити обліковий запис: \"%1$s\"?</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
@@ -74,5 +52,4 @@
     <string name="shortcut_name_import_qr">Import QR code</string>
     <string name="shortcut_name_enter_details">Введіть дані</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Start adding your tokens by pressing \"+\" at the bottom</string>
 </resources>

@@ -77,23 +77,6 @@ class DesktopLayoutSettingsTest {
             settings.close(); settings.open(); assertTrue(settings.pending == null)
         } finally { settings.close(); state.lock() }
     }
-    @Test fun replacingTheKeyBeforeOrAfterLazyFlowCreationRevokesTheOpenRequest() {
-        for (createFlowFirst in listOf(false, true)) {
-            val state = state(); var writes = 0; var applies = 0
-            val settings = DesktopLayoutSettings(state, { selection() }, { writes++; true })
-            try {
-                settings.open(); val request = settings.pending!!
-                if (createFlowFirst) settings.flow(request) { true }
-                state.updateKey(SecretKeySpec(ByteArray(32) { 2 }, "AES"))
-                assertFalse(settings.submit(request, selection(CardLayouts.FULL), { true }) { applies++ })
-                assertEquals(0, writes); assertEquals(0, applies)
-                assertFalse(request.failed)
-                settings.open()
-                assertTrue(settings.submit(settings.pending!!, selection(CardLayouts.COMPACT), { true }) { applies++ })
-                assertEquals(1, writes); assertEquals(1, applies)
-            } finally { settings.close(); state.lock() }
-        }
-    }
 
     @Test fun controllerReopensSavedLayoutDefaultsInvalidAndRollsBackFailedWrite() {
         val dir = Files.createTempDirectory("compose-layout-").toFile()
@@ -101,13 +84,13 @@ class DesktopLayoutSettingsTest {
         val controller = VaultController(storage)
         try {
             assertEquals(CardLayouts.DEFAULT, controller.savedCardLayout())
-            assertTrue(controller.trySaveCardLayout(CardLayouts.COMPACT))
+            assertTrue(controller.trySaveCardDisplaySelection(DesktopLayoutSettings.snapshot(controller).copy(layout = PortableCardLayout.COMPACT)))
             assertEquals(CardLayouts.COMPACT, VaultController(DesktopStorage.open(dir)).savedCardLayout())
             storage.preferences.putString(PreferencesExport.UI_CARD_LAYOUT, "unknown")
             assertEquals(CardLayouts.DEFAULT, controller.savedCardLayout())
-            assertTrue(controller.trySaveCardLayout(CardLayouts.FULL))
+            assertTrue(controller.trySaveCardDisplaySelection(DesktopLayoutSettings.snapshot(controller).copy(layout = PortableCardLayout.FULL)))
             dir.deleteRecursively(); dir.writeText("not a directory")
-            assertFalse(controller.trySaveCardLayout(CardLayouts.COMPACT))
+            assertFalse(controller.trySaveCardDisplaySelection(DesktopLayoutSettings.snapshot(controller).copy(layout = PortableCardLayout.COMPACT)))
             assertEquals(CardLayouts.FULL, controller.savedCardLayout())
         } finally { dir.deleteRecursively() }
     }
@@ -174,7 +157,6 @@ class DesktopLayoutSettingsTest {
             assertTrue(controller.savedHighlightToken())
             assertEquals(PortableTapMode.NOTHING, controller.savedTapSingle())
             assertEquals(PortableTapMode.NOTHING, controller.savedTapDouble())
-            assertFalse(controller.trySaveLabelSizeSp(99))
             settings.open()
             val req = settings.pending!!
             assertFalse(req.displaySelection.showIndividualCountdowns)
@@ -249,8 +231,6 @@ class DesktopLayoutSettingsTest {
                 ),
                 reopened.savedSearchIncludes()
             )
-            assertTrue(reopened.trySaveTokenGroupSize(null))
-            assertEquals(null, reopened.savedTokenGroupSize())
             settings.close()
         } finally {
             state.lock()

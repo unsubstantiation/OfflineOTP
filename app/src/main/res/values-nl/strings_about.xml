@@ -3,15 +3,7 @@
     <string name="about_tab_about">Over</string>
     <string name="about_tab_libraries">Bibliotheken</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Wijzigingen</string>
-    <string name="about_label_license">Licentie</string>
-    <string name="about_label_source">Broncode</string>
-    <string name="about_label_version">Versie</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Hoofdontwikkelaar</string>
-    <string name="about_label_developer">Ontwikkelaar</string>
-    <string name="about_label_donate">Doneer</string>
-    <string name="about_label_contributors">Bijdragers</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Miniatuur disclaimer</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> alle miniaturen zijn handelsmerken van hun respectieve eigenaren.</string>
@@ -20,10 +12,5 @@
     <string name="about_thumbnails_disclaimer_no4"><b>4. Gebruik geen miniaturen voor enig doel
         behalve het vertegenwoordigen van het betreffende merk of dienst.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Steun de App ontwikkeling</string>
-    <string name="about_desc_support">Ontdek hoe je de ontwikkeling van OfflineOTP kunt ondersteunen</string>
-    <string name="about_title_special_features">Speciale functies</string>
-    <string name="about_toast_special_features">Speciale functies zijn ingeschakeld</string>
-    <string name="about_toast_special_features_enabled">Speciale functies zijn al ingeschakeld</string>
     <string name="about_toast_copied_to_clipboard">Donatielink naar het klembord gekopieerd</string>
 </resources>

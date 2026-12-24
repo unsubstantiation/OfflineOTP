@@ -3,7 +3,6 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
-import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,7 +22,7 @@ class DesktopThunderbirdAndActionsTest {
     private fun testKey() = SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "AES")
 
     @Test
-    fun thunderbirdImportAndSelectiveExportRoundTripEmailAndPasswordCredentials() {
+    fun thunderbirdImportAndExportRoundTripEmailAccountsOnly() {
         val dir = Files.createTempDirectory("offlineotp-tb-test").toFile()
         try {
             val csv = """
@@ -60,13 +59,7 @@ class DesktopThunderbirdAndActionsTest {
                 "passwords.csv",
                 PasswordImport.Mode.INDIVIDUAL
             ).single()
-            val nonUriPw = PasswordImport.prepare(
-                "Title,URL,Username,Password,Notes\nLocalNote,,local-user,local-secret,\n".toByteArray(),
-                "passwords.csv",
-                PasswordImport.Mode.INDIVIDUAL
-            ).single()
             assertTrue(state.add(pwEntry))
-            assertTrue(state.add(nonUriPw))
 
             var writtenBytes: ByteArray? = null
             val exporter = DesktopThunderbirdExport(
@@ -78,7 +71,7 @@ class DesktopThunderbirdAndActionsTest {
             )
             assertTrue(exporter.open { true })
             val expReq = exporter.pending!!
-            assertEquals(2, expReq.candidates.size)
+            assertEquals(1, expReq.candidates.size)
             assertEquals(PlaintextExportStatus.SELECT, expReq.status)
 
             val target = File(dir, "exported.csv")
@@ -146,11 +139,6 @@ class DesktopThunderbirdAndActionsTest {
         assertTrue(actions.submitCounter(actions.pending!!, EntryUsage.MAX_COUNTER.toString(), revealed = true) { true })
         assertEquals(EntryUsage.MAX_COUNTER, hotp.getCounter())
 
-        assertTrue(actions.openThumbnail(hotp.getListId()) { true })
-        val validThumb = ThumbnailCatalog.names.first { it != ThumbnailCatalog.defaultName }
-        assertTrue(actions.submitThumbnail(actions.pending!!, validThumb) { true })
-        assertEquals(validThumb, hotp.getThumbnailName())
-
         // Password and password-archive entries edit artwork and extra columns via DesktopEntryEditing,
         // while exports remain vault-wide via DesktopPasswordExport.open and DesktopArchiveExport.open.
         val browserPw = PasswordImport.prepare(
@@ -166,6 +154,9 @@ class DesktopThunderbirdAndActionsTest {
         assertTrue(state.add(browserPw))
         assertTrue(state.add(archiveEntry))
 
+        val validThumb = com.fairuniversal.offlineotp.domain.ThumbnailCatalog.let { catalog ->
+            catalog.names.first { it != catalog.defaultName }
+        }
         val editing = DesktopEntryEditing(state, state::replace)
         editing.open(browserPw.getListId())
         val pwReq = editing.pending!!

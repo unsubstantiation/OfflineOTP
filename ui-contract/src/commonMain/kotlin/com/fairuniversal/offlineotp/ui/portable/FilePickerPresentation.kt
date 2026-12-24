@@ -4,7 +4,7 @@ import com.fairuniversal.offlineotp.domain.ExportFileNames
 
 enum class FilePickerPurpose {
     EXPORT_ARCHIVE, EXPORT_PASSWORDS, EXPORT_EMAIL, EXPORT_THUNDERBIRD,
-    OPEN_THUNDERBIRD, OPEN_SSHBOSS, OPEN_SSHBOSS_KEY, OPEN_PREFERENCES,
+    OPEN_THUNDERBIRD, OPEN_SSHBOSS, OPEN_PREFERENCES,
     OPEN_EMAIL, OPEN_PASSWORDS, OPEN_QR_IMAGE, OPEN_ENCRYPTED_BACKUP,
     EXPORT_SSHBOSS, EXPORT_PREFERENCES, EXPORT_ENCRYPTED_BACKUP
 }
@@ -21,7 +21,6 @@ object FilePickerPresentation {
         FilePickerPurpose.OPEN_EMAIL -> words.emailSource
         FilePickerPurpose.OPEN_THUNDERBIRD -> words.thunderbirdSource
         FilePickerPurpose.OPEN_SSHBOSS -> words.sshBossSource
-        FilePickerPurpose.OPEN_SSHBOSS_KEY -> words.sshBossKey
         FilePickerPurpose.OPEN_PREFERENCES -> words.preferencesSource
         FilePickerPurpose.OPEN_QR_IMAGE -> words.qrImage
         FilePickerPurpose.EXPORT_PASSWORDS, FilePickerPurpose.EXPORT_ARCHIVE -> words.passwordsDestination
@@ -40,7 +39,6 @@ object FilePickerPresentation {
         FilePickerPurpose.EXPORT_ENCRYPTED_BACKUP -> FilePickerRequest(words.encryptedBackup, true, requireNotNull(generatedFilename))
         FilePickerPurpose.OPEN_THUNDERBIRD -> FilePickerRequest(words.openThunderbird, false, null)
         FilePickerPurpose.OPEN_SSHBOSS -> FilePickerRequest(words.openSshBoss, false, null)
-        FilePickerPurpose.OPEN_SSHBOSS_KEY -> FilePickerRequest(words.openSshBossKey, false, null)
         FilePickerPurpose.OPEN_PREFERENCES -> FilePickerRequest(words.openPreferences, false, null)
         FilePickerPurpose.OPEN_EMAIL -> FilePickerRequest(words.openEmail, false, null)
         FilePickerPurpose.OPEN_PASSWORDS -> FilePickerRequest(words.openPasswords, false, null)

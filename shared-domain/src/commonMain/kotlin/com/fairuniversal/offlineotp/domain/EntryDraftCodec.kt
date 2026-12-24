@@ -83,7 +83,7 @@ class EntryDraftCodec {
             val privateKey = material.privateKey.resolve(text("privateKey")) { priorKeys[1] }
             val publicKey = material.publicKey.resolve(text("publicKey")) { priorKeys[0] }
             // Steam creation uses canonical parameters, but an edit must retain the selected
-            // algorithm/step: silently resetting a legacy entry changes its generated codes.
+            // algorithm/step: silently resetting them changes the entry's generated codes.
             val parameters = EntryDraftEditPolicy.parameters(kind, old == null, text("digits", "6"),
                 if (kind == "HOTP") text("counter", "0") else text("period", "30"),
                 text("algorithm", old?.parameters?.algorithm?.name ?: "SHA1"))
@@ -167,7 +167,7 @@ class EntryDraftCodec {
             "HOTP" -> number("counter", counter)
             "MOTP" -> if (text("pin").isNotEmpty()) put("pin", text("pin"))
         }
-        // The legacy SSH form intentionally never attached the hidden-label field.
+        // SSH entries carry no hidden label.
         if (kind != "SSH_KEY" && text("hiddenLabel").isNotEmpty()) put("hidden_label", text("hiddenLabel"))
         output.putAll(ssh)
         validated(output)

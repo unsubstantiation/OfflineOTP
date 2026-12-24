@@ -47,21 +47,21 @@ class EncryptedBackupCodecTest {
     }
 
     @Test
-    fun legacyPbkdf2BackupStillOpensCleanly() {
+    fun andOtpPbkdf2BackupOpens() {
         val iter = 140_000
         val salt = ByteArray(Constants.ENCRYPTION_IV_LENGTH) { (it + 3).toByte() }
         val key = CryptoPrimitives.generateSymmetricKeyPBKDF2(password, iter, salt)
         val encrypted = CryptoPrimitives.encrypt(key, plaintext.toByteArray(Charsets.UTF_8))
-        val legacyBlob = ByteBuffer.allocate(Constants.INT_LENGTH + salt.size + encrypted.size)
+        val blob = ByteBuffer.allocate(Int.SIZE_BYTES + salt.size + encrypted.size)
             .putInt(iter)
             .put(salt)
             .put(encrypted)
             .array()
 
-        val header = EncryptedBackupHeader.parse(legacyBlob)
+        val header = EncryptedBackupHeader.parse(blob)
         assertFalse(header.isArgon2id())
         assertEquals(EncryptedBackupHeader.Kdf.PBKDF2, header.getKdf())
-        assertEquals(plaintext, EncryptedBackupCodec.open(password, legacyBlob))
+        assertEquals(plaintext, EncryptedBackupCodec.open(password, blob))
     }
 
     @Test

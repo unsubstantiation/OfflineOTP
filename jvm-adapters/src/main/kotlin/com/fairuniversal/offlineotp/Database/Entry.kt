@@ -24,13 +24,11 @@
 package com.fairuniversal.offlineotp.Database
 
 import org.apache.commons.codec.binary.Base32
-import org.apache.commons.codec.binary.Hex
 import org.json.JSONException
 import org.json.JSONObject
 import com.fairuniversal.offlineotp.domain.OtpTiming
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordMaterial
-import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
 import com.fairuniversal.offlineotp.domain.EntryRecordAlgorithm
 import com.fairuniversal.offlineotp.domain.EntryRecordKind
 import com.fairuniversal.offlineotp.Utilities.SshConnection
@@ -67,7 +65,6 @@ open class Entry {
     private var visible = false
     // Separate from Android's temporary tap-to-reveal state; persisted with the entry.
     private var detailsVisible = false
-    private var hideTask: Runnable? = null
     private var last_update = 0L
     private var hasUpdatedTimeToken = false
     private var last_used = 0L
@@ -254,7 +251,6 @@ open class Entry {
         label = ""
         hiddenLabel = ""
         visible = false
-        hideTask = null
         extensionFields = null
         portableExtensions = null
     }
@@ -297,7 +293,7 @@ open class Entry {
         sshConnection = sshConnection
     )
 
-    /** Legacy org.json projection. Use VaultJson for lossless full-document transport. */
+    /** org.json projection. Use VaultJson for lossless full-document transport. */
     @Throws(JSONException::class)
     fun toJSON(): JSONObject = nativeJSON().also { result ->
         extensionFields?.let { text ->
@@ -381,12 +377,6 @@ open class Entry {
         return SshKeyMaterial.decode(ownedSecret())
     }
 
-    fun setSshKeys(publicKey: String, privateKey: String) {
-        require(isSshKey()) { "Not an SSH key entry" }
-        val encoded = SshKeyMaterial.encode(publicKey, privateKey)
-        try { setSecret(encoded) } finally { encoded.fill(0) }
-    }
-
     /**
      * Optional host/port/user/password for this key, or null when the entry stores none. Values are
      * built and validated by [SshConnection.of], so an entry never holds a partial or out-of-range
@@ -394,26 +384,10 @@ open class Entry {
      */
     fun getSshConnection(): SshConnection.Details? = sshConnection
 
-    /** Replaces the connection metadata; null removes it. SSH key entries only. */
-    fun setSshConnection(details: SshConnection.Details?) {
-        if (details != null) require(isSshKey()) { "Not an SSH key entry" }
-        sshConnection = details
-    }
-
-    /** True when at least one of host/port/user/password is stored. */
-    fun hasSshConnection(): Boolean = sshConnection?.isSet() ?: false
-
     /** Explicit access only: notes are never calculated or displayed as OTPs. */
     fun getNote(): String {
         require(isNote()) { "Not a note" }
         return InputPolicy.noteFromBytes(ownedSecret())
-    }
-
-    fun setNote(value: String) {
-        require(isNote()) { "Not a note" }
-        InputPolicy.note(value)
-        val bytes = value.toByteArray(StandardCharsets.UTF_8)
-        try { setSecret(bytes) } finally { bytes.fill(0) }
     }
 
     fun getSecret(): ByteArray? = secret?.clone()
@@ -506,11 +480,6 @@ open class Entry {
      */
     fun getTokenStepSeconds(): Int = if (type == OTPType.MOTP) TokenCalculator.MOTP_STEP_SECONDS else period
 
-    fun setPeriod(period: Int) {
-        if (this.period != period) invalidateCachedToken()
-        this.period = period
-    }
-
     fun getCounter(): Long = counter
 
     fun setCounter(counter: Long) {
@@ -519,11 +488,6 @@ open class Entry {
 
     fun getDigits(): Int = digits
 
-    fun setDigits(digits: Int) {
-        if (this.digits != digits) invalidateCachedToken()
-        this.digits = digits
-    }
-
     /** The persisted thumbnail name; the UI layer resolves it to a drawable (unknown names render as default). */
     fun getThumbnailName(): String = thumbnailName
 
@@ -531,47 +495,7 @@ open class Entry {
         thumbnailName = ThumbnailCatalog.normalizeName(value)
     }
 
-    /**
-     * Applies an edit and validates the entry. On a [RuntimeException], restores issuer, label,
-     * digits, period, counter, thumbnail, the SSH connection metadata and the secret before
-     * rethrowing. Other fields are not rolled back, so callers must not mutate them if they rely on
-     * this rollback.
-     */
-    fun applyEdit(mutate: (Entry) -> Unit) {
-        val previousIssuer = issuer
-        val previousLabel = label
-        val previousHiddenLabel = hiddenLabel
-        val previousDigits = digits
-        val previousPeriod = period
-        val previousCounter = counter
-        val previousThumbnail = thumbnailName
-        val previousSshConnection = sshConnection
-        val previousSecret = secret?.clone()
-        try {
-            mutate(this)
-            validate()
-        } catch (error: RuntimeException) {
-            // Restore the numeric parameters first: setIssuer() validates, so it must not run
-            // while a rejected period/digits/counter is still in place.
-            setPeriod(previousPeriod)
-            setDigits(previousDigits)
-            setCounter(previousCounter)
-            setLabel(previousLabel)
-            setHiddenLabel(previousHiddenLabel)
-            setSecret(previousSecret)
-            setIssuer(previousIssuer, false)
-            thumbnailName = previousThumbnail
-            sshConnection = previousSshConnection
-            throw error
-        } finally {
-            previousSecret?.fill(0)
-        }
-    }
-
     fun getAlgorithm(): TokenCalculator.HashAlgorithm = algorithm
-
-    /** Legacy stored-period check; use [hasNonDefaultTokenStep] for countdown display. */
-    fun hasNonDefaultPeriod(): Boolean = period != TokenCalculator.TOTP_DEFAULT_PERIOD
 
     /** Whether the actual rollover differs from the global 30-second TOTP countdown. */
     fun hasNonDefaultTokenStep(): Boolean =
@@ -589,12 +513,6 @@ open class Entry {
     fun setVisible(value: Boolean) {
         visible = value
     }
-
-    fun setHideTask(newTask: Runnable?) {
-        hideTask = newTask
-    }
-
-    fun getHideTask(): Runnable? = hideTask
 
     fun getLastUsed(): Long = last_used
 
@@ -718,7 +636,7 @@ open class Entry {
     }
 
     /** Sets the thumbnail name by exact, then fuzzy whole-word issuer match, then the default. */
-    private fun setThumbnailFromIssuer(issuer: String) {
+    internal fun setThumbnailFromIssuer(issuer: String) {
         this.thumbnailName = ThumbnailCatalog.resolveName(issuer)
     }
 
@@ -766,28 +684,6 @@ open class Entry {
     fun getColor(): Int = color
 
     companion object {
-        /** Imports a browser row while retaining all original columns inside the encrypted vault. */
-        @JvmStatic
-        fun password(columns: List<String>, row: BrowserPasswordCsv.Row): Entry {
-            val material = PasswordMaterial.encode(columns, row)
-            val value = Entry()
-            try {
-                val fields = PasswordMaterial.decode(material)
-                val issuer = fields.value("name").ifBlank { fields.value("title") }.ifBlank { fields.value("url") }
-                val username = fields.value("username")
-                value.type = OTPType.PASSWORD
-                value.secret = material.copyOf()
-                value.issuer = issuer
-                value.label = username.ifBlank { "Password" }
-                value.setThumbnailFromIssuer(issuer)
-                value.validate()
-                return value
-            } catch (error: RuntimeException) {
-                value.destroy()
-                throw error
-            } finally { material.fill(0) }
-        }
-
         /** Creates one encrypted Password entry from explicit named columns (e.g. SSHBoss sessions). */
         @JvmStatic
         @JvmOverloads
@@ -878,21 +774,6 @@ open class Entry {
 
         /** The color an entry switches to while its token is about to expire. */
         const val COLOR_RED = 1
-
-        /** True if the secret is valid Base32 (or hex for mOTP). */
-        @JvmStatic
-        fun validateSecret(secret: String?, type: OTPType?): Boolean {
-            try {
-                if (type == OTPType.MOTP)
-                    Hex.decodeHex(secret)
-                else
-                    decodeSecret(secret)
-            } catch (error: Exception) {
-                return false
-            }
-
-            return true
-        }
 
         /** The manual-entry seed decoder: canonical Base32, or IllegalArgumentException. */
         private fun decodeSecret(encoded: String?): ByteArray =

@@ -108,7 +108,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var emailSecretsVisible = false
     private var sshBossCandidates: [Entry] = []
     private var sshBossPendingData = Data()
-    private var sshBossMasterKeyData = Data()
     private var editorIndex: Int?
     private var editorKind: EntryKind = .totp
     private var active = true
@@ -149,12 +148,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         NotificationCenter.default.addObserver(self, selector: #selector(resumeSensitiveOperations),
             name: UIScene.didActivateNotification, object: nil)
         DispatchQueue.main.async { [weak self] in self?.restoreAutomaticBackups() }
-        if store.cardLayout == "DEFAULT",
-           let legacyLayout = UserDefaults.standard.string(forKey: "offlineotp.card_layout"),
-           ["DEFAULT", "COMPACT", "FULL"].contains(legacyLayout) {
-            store.setCardLayout(legacyLayout)
-            UserDefaults.standard.removeObject(forKey: "offlineotp.card_layout")
-        }
         presentation.registerArtworkXmlLoader { drawableFile in
             let url = Bundle.main.url(forResource: drawableFile, withExtension: "xml")
                 ?? Bundle.main.url(forResource: drawableFile, withExtension: "xml", subdirectory: "drawable")
@@ -528,7 +521,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         if cleanup.clearSshBossImport {
             sshBossPendingData = Data()
-            sshBossMasterKeyData = Data()
             sshBossCandidates = []
         }
         if cleanup.clearPendingImport {
@@ -563,7 +555,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         if cleanup.clearSshBossImport {
             sshBossPendingData = Data()
-            sshBossMasterKeyData = Data()
             sshBossCandidates = []
         }
         if cleanup.clearPendingImport {
@@ -727,7 +718,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return selectCopySurface(at: position)
         }
         if key == "sshBossImport" {
-            return controller.sshBossImportSurface(keySelected: !sshBossMasterKeyData.isEmpty)
+            return controller.sshBossImportSurface()
         }
         if key == "sshBossExport" {
             return controller.sshBossExportSurface()
@@ -1024,10 +1015,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     /// Shared settings-page rows this host cannot act on yet. They are drawn, disabled, in the same
     /// places as on Android and the desktop.
     private static let unavailableSettingsRows: Set<String> = [
-        "authentication", "encryption", "panicActions", "screenPrivacy", "inputProtection",
-        "vaultBehavior", "backupBroadcasts", "backupPasswordSource",
-        "backupFiles", "language",
-        "specialFeatures", "resetKeyStore"]
+        "panicActions", "screenPrivacy", "inputProtection", "vaultBehavior",
+        "backupPasswordSource", "backupFiles", "language"]
 
     private func settingsSnapshot() -> VaultSettingsSnapshot {
         VaultSettingsSnapshot(biometricAvailable: store.biometry.isAvailable,
@@ -1336,18 +1325,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
     }
 
-    private func submitBackupSnapshot(migrating: Bool) -> String? {
-        guard let request = controller.beginBackupSnapshot(migrating: migrating,
+    private func submitBackupSnapshot() -> String? {
+        guard let request = controller.beginBackupSnapshot(
                 sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
         presentation.updateSurface(state: controller.backupExportSurface())
-        let snapshot: VaultStore.ExportedBackup?
-        if request.mode == .migrateVaultCopy {
-            snapshot = request.takePassword().flatMap { store.migrateAndExportVaultSnapshot(password: $0) }
-        } else {
-            snapshot = store.exportVaultSnapshot()
-        }
+        let snapshot = store.exportVaultSnapshot()
         let completion = controller.completeBackupExport(request: request, generated: snapshot != nil,
             safeError: store.message, sessionGeneration: Int64(store.generation),
             authorized: active && foreground && store.isUnlocked)
@@ -1590,13 +1574,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     private func readSshBossImport() -> String? {
-        guard let request = controller.beginSshBossRead(hasFile: !sshBossPendingData.isEmpty, keyByteCount: Int64(sshBossMasterKeyData.count),
+        guard let request = controller.beginSshBossRead(hasFile: !sshBossPendingData.isEmpty,
             sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
             sshBossCandidates = []
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
         sshBossCandidates = []
-        presentation.updateSurface(state: controller.sshBossImportSurface(keySelected: !sshBossMasterKeyData.isEmpty))
+        presentation.updateSurface(state: controller.sshBossImportSurface())
         var candidates: [Entry] = []
         var decoded = false
         if let password = request.takePassword(), active && foreground && store.isUnlocked && request.authority == Int64(store.generation) {
@@ -1619,7 +1603,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
-        presentation.updateSurface(state: controller.sshBossImportSurface(keySelected: !sshBossMasterKeyData.isEmpty))
+        presentation.updateSurface(state: controller.sshBossImportSurface())
         let indices = request.indices.compactMap { Int($0) }
         var plan: RestorePlan?
         if active && foreground && store.isUnlocked && request.authority == Int64(store.generation) &&
@@ -1632,7 +1616,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         if completion.closeSurface {
             sshBossCandidates = []
             sshBossPendingData = Data()
-            sshBossMasterKeyData = Data()
             closeSurface()
             message(completion.message)
             return nil
@@ -2350,15 +2333,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "aboutLink":
             return nil
 
-        case "sshBossKey":
-            guard controller.acceptsSshBossSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else { return nil }
-            onImport("sshBossKey")
-            return nil
-        case "sshBossClearKey":
-            guard controller.invalidateSshBossRead() else { return nil }
-            sshBossMasterKeyData = Data()
-            sshBossCandidates = []
-            return nil
         case "sshBossRead":
             return readSshBossImport()
         case "sshBossPlain":
@@ -2377,10 +2351,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "thunderbirdExport":
             openEmailExport(operation: "thunderbirdExportSelect")
             return nil
-        case "migrateVaultSnapshot":
-            return submitBackupSnapshot(migrating: true)
         case "vaultSnapshot":
-            return submitBackupSnapshot(migrating: false)
+            return submitBackupSnapshot()
         case "copy", "copyNote", "copyPublic", "copyPrivate", "copySshPassword",
              "copyPassword", "copyUsername", "copyImapPassword", "copySmtpPassword":
             guard let index, store.entries.indices.contains(index) else { return wording.surface.operations.entryChanged }
@@ -2516,15 +2488,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     /// Native document pickers hand bytes to the shared restore dialog. Nothing is applied here.
     func imported(data: Data, kind: String) {
         guard active, foreground, store.isUnlocked, !data.isEmpty else { return }
-        if kind == "sshBossKey" {
-            guard controller.acceptsSshBossSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked),
-                controller.invalidateSshBossRead() else { return }
-            noteActivity()
-            sshBossCandidates = []
-            sshBossMasterKeyData = data
-            refresh()
-            return
-        }
         closeSurface()
         noteActivity()
         pendingImport = data
@@ -2536,10 +2499,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         if result.destination == "sshBossImport" {
             sshBossPendingData = pendingImport
             pendingImport = Data()
-            sshBossMasterKeyData = Data()
             sshBossCandidates = []
             controller.openSshBossImport(generation: Int64(store.generation))
-            presentation.updateSurface(state: controller.sshBossImportSurface(keySelected: false))
+            presentation.updateSurface(state: controller.sshBossImportSurface())
         } else if !result.destination.isEmpty {
             draft = result.draft
             openSurface(result.destination, keepDraft: true)
@@ -2904,7 +2866,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         pendingImport = Data()
         payloadImport.cancel()
         sshBossPendingData = Data()
-        sshBossMasterKeyData = Data()
         sshBossCandidates = []
         presentation.close()
     }

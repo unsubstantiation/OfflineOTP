@@ -22,9 +22,9 @@ class VaultCardsTest {
 
     private val secret = "JBSWY3DPEHPK3PXP"
 
-    private fun totp(revealed: Boolean = false): Entry =
+    private fun totp(revealed: Boolean = false, period: Int = 30): Entry =
         Entry(
-            Entry.OTPType.TOTP, secret, 30, 6, "GitHub", "alice",
+            Entry.OTPType.TOTP, secret, period, 6, "GitHub", "alice",
             TokenCalculator.HashAlgorithm.SHA1).apply {
             updateOTPAt(0L, true)
             setDetailsVisible(revealed)
@@ -44,7 +44,7 @@ class VaultCardsTest {
 
     @Test
     fun customPeriodIsTheRolloverIntervalNotTheRemainingTime() {
-        val entry = totp().apply { setPeriod(45) }
+        val entry = totp(period = 45)
         val card = VaultCards.of(entry, 1_000L, appearance = VaultAppearance(showIndividualCountdowns = false))
         assertEquals(45, card.customPeriodSeconds)
         assertEquals(44, card.remainingSeconds)
@@ -98,7 +98,7 @@ class VaultCardsTest {
 
     @Test
     fun customStepsKeepTheirCountdownExceptWhileMaskedByHostPolicy() {
-        val entry = totp().apply { setPeriod(60) }
+        val entry = totp(period = 60)
         val appearance = VaultAppearance(showIndividualCountdowns = false, hideCountdownWhenMasked = true)
         assertFalse(VaultCards.of(entry, 1_000L, revealed = false, appearance = appearance).showCountdown)
         assertTrue(VaultCards.of(entry, 1_000L, revealed = true, appearance = appearance).showCountdown)

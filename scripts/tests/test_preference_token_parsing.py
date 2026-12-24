@@ -74,11 +74,9 @@ class PreferenceTokenGuardTest(unittest.TestCase):
             self.assertIn(token, block, "%s must parse its own token type" % reader)
 
     def test_reads_that_must_not_fall_back_silently_stay_strict(self):
-        # A corrupt encryption or backup-mode token must not become a permissive default.
-        for getter in ("getEncryption", "getAutoBackupEncryptedSetting", "getDefaultBackupType"):
-            block = self.settings.split("fun %s(" % getter, 1)[1].split("open fun ", 1)[0]
-            self.assertIn("valueOf(", block,
-                          "%s lost its strict read; an unreadable token must not become a default" % getter)
+        # A corrupt backup-mode token must not become a permissive default.
+        block = self.settings.split("fun getAutoBackupEncryptedSetting(", 1)[1].split("open fun ", 1)[0]
+        self.assertIn("valueOf(", block)
 
     def test_the_pinned_test_proves_the_import_case_and_the_cross_locale_case(self):
         test = DESKTOP_TEST.read_text()

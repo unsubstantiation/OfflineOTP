@@ -43,8 +43,7 @@ class DesktopEntryCopy(
         return Frame(targets)
     }
 
-    fun open(frame: Frame, card: VaultCardState, revealed: Boolean = false): Request? {
-        @Suppress("UNUSED_PARAMETER") val ignoredReveal = revealed
+    fun open(frame: Frame, card: VaultCardState): Request? {
         pending = null
         val target = frame.targets[card] ?: return null
         if (!live(target)) return null
@@ -102,8 +101,7 @@ class DesktopEntryCopy(
     fun dismiss(request: Request) { if (pending === request) pending = null }
     fun close() { closed = true; pending = null; clipboard.close() }
 
-    fun copy(request: Request, field: EntryEditor.CopyField, revealed: Boolean = false, active: () -> Boolean = { true }): Result {
-        @Suppress("UNUSED_PARAMETER") val ignoredReveal = revealed
+    fun copy(request: Request, field: EntryEditor.CopyField, active: () -> Boolean = { true }): Result {
         if (pending !== request) return Result.UNAVAILABLE
         if (!active() || pending !== request) return Result.UNAVAILABLE
         if (!live(request.target)) {
@@ -117,7 +115,7 @@ class DesktopEntryCopy(
         if (field == EntryEditor.CopyField.TOKEN_OR_NOTE && target.isTimeBased()) {
             try { target.updateOTPAt(nowMillis() / 1000L, false) } catch (_: Exception) { return Result.UNAVAILABLE }
         }
-        val copied = editor.copyRevealed(target, field, true)
+        val copied = editor.copy(target, field)
         // Usage persistence may have blocked the UI past its deadline. Never publish the
         // captured secret after lock, target replacement or another copy dialog opening.
         if (!active() || !live(target) || pending != null) return Result.UNAVAILABLE

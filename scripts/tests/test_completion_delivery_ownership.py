@@ -41,7 +41,7 @@ class CompletionDeliveryOwnershipTest(unittest.TestCase):
         self.assertNotIn('"Export ', native)
         self.assertNotIn('"Open ', native)
         for purpose in ('EXPORT_ARCHIVE', 'EXPORT_PASSWORDS', 'EXPORT_EMAIL', 'EXPORT_THUNDERBIRD',
-                        'OPEN_THUNDERBIRD', 'OPEN_SSHBOSS', 'OPEN_SSHBOSS_KEY', 'OPEN_PREFERENCES',
+                        'OPEN_THUNDERBIRD', 'OPEN_SSHBOSS', 'OPEN_PREFERENCES',
                         'OPEN_EMAIL', 'OPEN_PASSWORDS', 'OPEN_QR_IMAGE', 'OPEN_ENCRYPTED_BACKUP',
                         'EXPORT_SSHBOSS', 'EXPORT_PREFERENCES', 'EXPORT_ENCRYPTED_BACKUP'):
             self.assertIn('FilePickerPurpose.' + purpose, native)
@@ -67,7 +67,6 @@ class CompletionDeliveryOwnershipTest(unittest.TestCase):
         self.assertIn('EncryptedExportInput.valid(password, confirmation)', desktop)
         self.assertIn('EncryptedExportInput.shared.validationError(password: password, confirmation: password,', apple)
         self.assertIn('if (!busy && EncryptedExportInput.valid(password, confirmation))', form)
-        self.assertIn('if (!busy && EncryptedExportInput.valid(recoveryPassword, recoveryPassword))', form)
         self.assertIn('if (!busy) { clear(); onSnapshot() }', form)
 
 

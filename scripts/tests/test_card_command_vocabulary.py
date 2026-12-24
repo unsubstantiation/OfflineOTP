@@ -39,7 +39,7 @@ CARD_SENDERS = [
 ]
 
 DECLARED = {
-    "copy", "copyAccount", "copyPassword", "reveal", "privacy", "pin", "step", "counter",
+    "copy", "copyAccount", "copyPassword", "reveal", "pin", "step", "counter",
     "details", "emailDetails", "edit", "delete", "moveUp", "moveDown", "confirm", "tap", "doubleTap",
 }
 
@@ -83,9 +83,9 @@ class VocabularyTest(unittest.TestCase):
         self.assertGreaterEqual(len(cases), 10, "the card dispatch lost its cases")
         self.assertEqual(set(), cases - DECLARED, "the phone answers a key no surface sends")
         # The keys the phone has no surface for: recorded, so closing one is noticed rather than
-        # assumed. `privacy` is the desktop's conceal toggle; `tap`/`doubleTap` are the JVM frame's
+        # assumed. `tap`/`doubleTap` are the JVM frame's
         # single- and double-tap mappings; `confirm` is a page row.
-        self.assertEqual({"tap", "doubleTap", "privacy", "confirm"}, DECLARED - cases)
+        self.assertEqual({"tap", "doubleTap", "confirm"}, DECLARED - cases)
 
     def test_the_jvm_dispatch_covers_the_keys_the_jvm_frame_sends(self):
         adapter = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt").read_text(encoding="utf-8")

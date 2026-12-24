@@ -126,7 +126,7 @@ def main():
                        ('fastlane/metadata/android/en-US/images/icon.png', 512)]:
         save(art, ROOT / path, size)
 
-    # Desktop uses the same artwork both as a Swing classpath resource and in jpackage.
+    # Desktop uses the same artwork both as a classpath resource and in jpackage.
     # Windows needs an ICO with multiple resolutions; Linux jpackage accepts the PNG.
     desktop_icon = ROOT / 'desktop/src/main/resources/offlineotp.png'
     save(art, desktop_icon, 256)
@@ -149,11 +149,10 @@ def main():
             adaptive.paste(patch, (x, y))
 
     # The debug source set intentionally carries no launcher artwork: it overlays main, which
-    # already has all of it. Write web icons and densities to main only; anything else here would
+    # already has all of it. Write densities to main only; anything else here would
     # silently re-ship duplicated resources in every debug build (ninth-pass audit, finding 8).
     for variant in ('main',):
         folder = ROOT / f'app/src/{variant}'
-        save(art, folder / 'ic_launcher-web.png', 512)
         for density, size in DENSITIES.items():
             for name in ('ic_launcher', 'ic_launcher_round'):
                 image = art.convert('RGBA')
@@ -162,9 +161,6 @@ def main():
                     ImageDraw.Draw(mask).ellipse((0, 0, image.width-1, image.height-1), fill=255)
                     image.putalpha(mask)
                 save(image, folder / f'res/mipmap-{density}/{name}.png', size)
-        # Replace the old vector resource, rather than leaving duplicate names.
-        vector = folder / 'res/drawable/ic_launcher_foreground.xml'
-        vector.unlink(missing_ok=True)
         save(adaptive, folder / 'res/drawable-nodpi/ic_launcher_foreground.png', 432)
         (folder / 'res/values/ic_launcher_background.xml').write_text(
             '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'

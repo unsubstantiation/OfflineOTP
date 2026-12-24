@@ -25,7 +25,7 @@ class EmailAccountDraftResult internal constructor(val materialJson: String?, va
 
 /** Email edits preserve complete records and opaque account/identity fields. No clocks or UI types. */
 class EmailEntryCodec {
-    /** Manual account defaults and legacy primary-identity edits. UUIDs are supplied by the native entropy port. */
+    /** Manual account defaults and primary-identity edits. UUIDs are supplied by the native entropy port. */
     fun manualAccount(existingDocument: String?, draft: Map<String, String>, accountUuid: String,
         identityUuid: String): EmailAccountDraftResult = try {
         require(draft.size <= 256 && accountUuid.isNotEmpty() && identityUuid.isNotEmpty())
@@ -40,8 +40,7 @@ class EmailEntryCodec {
                 val root = try { EntryJsonText.parse(bytes.decodeToString(throwOnInvalidSequence = true)) as EntryObject }
                     finally { bytes.fill(0) }
                 oldAccount = (root["fairmail_account"] as EntryObject).fields
-                oldIdentities = (root["fairmail_identities"] as? EntryArray)?.values
-                    ?: listOf(root["fairmail_identity"] ?: throw IllegalArgumentException())
+                oldIdentities = (root["fairmail_identities"] as EntryArray).values
             } finally { parsed.destroy() }
         }
         fun text(key: String) = draft[key].orEmpty()
@@ -124,8 +123,7 @@ class EmailEntryCodec {
         val root = try { EntryJsonText.parse(bytes.decodeToString(throwOnInvalidSequence = true)) as EntryObject }
             finally { bytes.fill(0) }
         val account = (root["fairmail_account"] as EntryObject).fields.toMutableMap()
-        val identities = (root["fairmail_identities"] as? EntryArray)?.values
-            ?: listOf(root["fairmail_identity"] ?: throw IllegalArgumentException())
+        val identities = (root["fairmail_identities"] as EntryArray).values
         require(outgoing.size == identities.size && outgoing.size in 1..128)
         if (incoming.isNotEmpty()) account["password"] = EntryText(incoming)
         val updated = identities.mapIndexed { index, value ->
@@ -144,8 +142,7 @@ class EmailEntryCodec {
         val root = try { EntryJsonText.parse(bytes.decodeToString(throwOnInvalidSequence = true)) as EntryObject }
             finally { bytes.fill(0) }
         val account = (root["fairmail_account"] as EntryObject).fields.toMutableMap()
-        val identities = ((root["fairmail_identities"] as? EntryArray)?.values
-            ?: listOf(root["fairmail_identity"] ?: throw IllegalArgumentException())).map { (it as EntryObject).fields.toMutableMap() }
+        val identities = (root["fairmail_identities"] as EntryArray).values.map { (it as EntryObject).fields.toMutableMap() }
         require(outgoing.size == identities.size && (senders == null || senders.size == identities.size))
         val removals = removed.toSet()
         require(added.size <= 16)

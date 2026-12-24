@@ -19,8 +19,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
 import android.widget.Filter
 import android.widget.Filterable
 
@@ -35,14 +33,12 @@ import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryList
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Tasks.BackupTaskResult
-import com.fairuniversal.offlineotp.Tasks.TaskOutcome
 import com.fairuniversal.offlineotp.Tasks.UiBasedBackgroundTask
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
 import com.fairuniversal.offlineotp.Utilities.EntryPersistence
 import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
-import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.Utilities.RestoredEntries
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
@@ -61,10 +57,8 @@ import com.fairuniversal.offlineotp.ui.host.EntryDetailsComposeView
 import com.fairuniversal.offlineotp.ui.host.QrCodeComposeView
 
 import java.util.ArrayList
-import java.util.HashMap
 import java.util.Collections
 import java.util.IdentityHashMap
-import java.util.concurrent.Callable
 import java.util.function.BiConsumer
 import java.util.function.Consumer
 
@@ -91,7 +85,6 @@ class AndroidVaultController(
     // shipped English — the same words the other two builds show, which is the point of the change.
     private val messages: VaultControllerStrings = VaultSentences.controller
     private val operations: VaultOperationStrings = VaultSentences.operations
-    private val taskHandler: Handler = Handler(Looper.getMainLooper())
     private var filter: EntryFilter? = null
     private val entries: EntryList = EntryList()
     // Explicit Compose Hide/Reveal persists across reloads and restarts without advancing HOTP.
@@ -197,20 +190,31 @@ class AndroidVaultController(
         }
     }
 
-    private fun toggleComposeReveal(position: Int, entry: Entry): Boolean {
+    /** Persists that a concealed entry's details may be shown; false leaves it concealed. */
+    private fun showStoredDetails(entry: Entry): Boolean = synchronized(VaultSession.MutationLock) {
+        val key = encryptionKey
+        if (key == null || VaultSession.getKey() !== key) return@synchronized false
+        entry.setDetailsVisible(true)
+        val result = persistence.save(entries.getEntries(), key, settings.getAutoBackupEncryptedPasswordsEnabled(),
+            backupFeedbackCallback())
+        if (result !is VaultWriteResult.Saved) {
+            entry.setDetailsVisible(false)
+            showFeedback(R.string.privacy_save_failed)
+        }
+        notifyEntryChanged(entry)
+        entry.areDetailsVisible()
+    }
+
+    private fun toggleComposeReveal(entry: Entry): Boolean {
         if (!entry.areDetailsVisible()) {
-            // Preserve a way to recover entries concealed by the retired privacy button.
-            cardActions.onPrivacyClicked(position)
-            if (!entry.areDetailsVisible()) return false
+            if (!showStoredDetails(entry)) return false
             composeRevealOverrides[entry] = true
         } else {
             composeRevealOverrides[entry] = !composeRevealed(entry)
         }
         val nowRevealed = composeRevealOverrides[entry] == true
         persistComposeRevealKey(composeVisibilityKey(entry), nowRevealed)
-        // Retire any old tap-reveal timeout; reveal/hide stays in place until explicitly changed.
-        entry.getHideTask()?.let { taskHandler.removeCallbacks(it) }
-        entry.setHideTask(null)
+        // Reveal and Hide stay in place until explicitly changed.
         entry.setVisible(nowRevealed)
         // Normal Hide/Reveal never advances HOTP or writes usage counters.
         notifyEntryChanged(entry)
@@ -228,7 +232,6 @@ class AndroidVaultController(
     private val persistence: EntryPersistence = EntryPersistence(context)
     private val settings: Settings = Settings(context)
     private val dialogs: EntryActionDialogs = EntryActionDialogs(context, settings)
-    private var callback: Callback? = null
     private var activeQrDialog: ComposeDialogHost? = null
     private var activeCopyChooserDialog: ComposeDialogHost? = null
     private var activePasswordDialog: ComposeDialogHost? = null
@@ -650,7 +653,7 @@ class AndroidVaultController(
             onShareKeystrokes = if (canShowQr) ({
                 navigateFromEditor(target, EntryEditKind.MANUAL, EntryEditorAction.SHARE_KEYSTROKES) { actual ->
                     val pos = presentation.indexOf(actual)
-                    if (actual.hasOtpUri() && pos >= 0 && !establishPinIfNeeded(pos)) sendKeystrokes(pos)
+                    if (actual.hasOtpUri() && pos >= 0 && !establishPinIfNeeded(pos)) sendKeystrokes(actual)
                 }
             }) else null,
 
@@ -684,7 +687,7 @@ class AndroidVaultController(
      * the theme's 20/13, 46 dp artwork against 40 dp, and countdowns against none.
      */
     fun composeAppearance(): VaultAppearance =
-        VaultAppearance.from(settings.currentCardDisplaySelection(context), showControls = true)
+        VaultAppearance.from(settings.currentCardDisplaySelection(context))
 
     /**
      * Read the already-published Android projection. Never call applyFilter here: doing so would
@@ -732,8 +735,7 @@ class AndroidVaultController(
      *    per-entry stored key (`persistComposeRevealKey`), then the entry type and the user's
      *    tap-to-reveal setting, and each reveal carries its own hide task. The presenter keeps one
      *    reveal set against a global clock with a single normalised timeout, which is the desktop's
-     *    model; adopting it here would drop stored per-entry visibility and the recovery path that
-     *    lets a user bring back an entry the retired privacy button concealed.
+     *    model; adopting it here would drop stored per-entry visibility.
      *  * **The remaining gate is not a phase check.** Non-reveal commands require the entry's details
      *    to be visible *now*, and row-specific rules decide the rest: MOTP needs a PIN (`ENTER_PIN`),
      *    email entries open a different editor, and Copy refuses an entry whose live token is not
@@ -746,8 +748,8 @@ class AndroidVaultController(
      * What *is* shared here, and stays: `EntryActionTarget.resolve` (the identity rule),
      * `EntryListPresentation`, `VaultFilter`, `VaultProjection`, `VaultAppearance`, the digits-only
      * copy rule and `PortableTapMode.normalizeRevealTimeoutSeconds`. The delta left for row 1 is the
-     * reveal model above — either the presenter grows per-entry persisted reveal with the Android
-     * privacy-recovery path, or this path stays Android's. It is recorded here rather than left as an
+     * reveal model above — either the presenter grows per-entry persisted reveal, or this path stays
+     * Android's. It is recorded here rather than left as an
      * open "adopt VaultPresenter" task, because the task as written would lose behaviour.
      */
     private fun dispatchFrameCommand(
@@ -759,13 +761,11 @@ class AndroidVaultController(
             val entry = target.resolve(entries, generation) ?: return false
             val position = presentation.indexOf(entry)
             if (position < 0) return false
-            if (command != AndroidCardCommand.PRIVACY && command != AndroidCardCommand.TOGGLE_REVEAL &&
-                !entry.areDetailsVisible()) return false
+            if (command != AndroidCardCommand.TOGGLE_REVEAL && !entry.areDetailsVisible()) return false
             // Obtain current token text from the live entry, never from a potentially stale frame.
             when (command) {
-                AndroidCardCommand.PRIVACY -> cardActions.onPrivacyClicked(position)
                 AndroidCardCommand.TOGGLE_REVEAL -> {
-                    if (!toggleComposeReveal(position, entry)) return false
+                    if (!toggleComposeReveal(entry)) return false
                 }
                 AndroidCardCommand.EDIT -> {
                     val opened = when {
@@ -780,7 +780,7 @@ class AndroidVaultController(
                     if (entry.isTimeBased()) entry.updateOTP(false)
                     if ((entry.isTimeBased() || entry.isCounterBased()) && !entry.hasCopyableToken() &&
                         !(entry.getType() == Entry.OTPType.MOTP && entry.getPin().isEmpty())) return false
-                    cardActions.onCopyButtonClicked("", position)
+                    if (!establishPinIfNeeded(position)) copyHandler(position, settings.isMinimizeAppOnCopyEnabled())
                 }
                 AndroidCardCommand.COPY_ACCOUNT -> {
                     if (!copyAccountValue(entry, settings.isMinimizeAppOnCopyEnabled())) return false
@@ -789,15 +789,15 @@ class AndroidVaultController(
                     if (!copyPasswordValue(position, entry, settings.isMinimizeAppOnCopyEnabled())) return false
                 }
                 AndroidCardCommand.REVEAL_TOKEN -> {
-                    if (!establishPinIfNeeded(position) && !toggleComposeReveal(position, entry)) return false
+                    if (!establishPinIfNeeded(position) && !toggleComposeReveal(entry)) return false
                 }
                 AndroidCardCommand.NEXT_COUNTER -> {
                     if (!entry.isCounterBased()) return false
-                    cardActions.onCounterClicked(position)
+                    advanceCounter(entry)
                 }
                 AndroidCardCommand.EDIT_COUNTER -> {
                     if (!entry.isCounterBased()) return false
-                    cardActions.onCounterLongPressed(position)
+                    setCounter(position)
                 }
                 AndroidCardCommand.ENTER_PIN -> {
                     if (entry.getType() != Entry.OTPType.MOTP) return false
@@ -815,25 +815,13 @@ class AndroidVaultController(
                     if (!presentation.canDrag() || !validDisplayedPosition(to)) return false
                     onItemMove(position, to)
                 }
-                AndroidCardCommand.SINGLE_TAP -> {
-                    // The frame only carries this tap when the shared tap projection makes it
-                    // exist (VaultCardTapProjection/DV-05): a NOTHING-mode card emits no tap key,
-                    // so the legacy NOTHING branch in dispatchCardTap (PIN prompt only) is no
-                    // longer reachable from Compose frames. The raw stored mode is still read
-                    // here, inside the generation guard, for COPY_BACKGROUND/SEND_KEYSTROKES.
-                    if (settings.getTapSingle() == Constants.TapMode.REVEAL) {
-                        if (!establishPinIfNeeded(position) && !toggleComposeReveal(position, entry)) return false
-                    } else {
-                        cardActions.onCardSingleClicked(position, "")
-                    }
-                }
-                AndroidCardCommand.DOUBLE_TAP -> {
-                    if (settings.getTapDouble() == Constants.TapMode.REVEAL) {
-                        if (!establishPinIfNeeded(position) && !toggleComposeReveal(position, entry)) return false
-                    } else {
-                        cardActions.onCardDoubleClicked(position, "")
-                    }
-                }
+                // The frame carries a tap only when the shared projection makes it exist
+                // (VaultCardTapProjection/DV-05). The stored mode is read here, inside the
+                // generation guard, because it also names Android's own two modes (DV-16).
+                AndroidCardCommand.SINGLE_TAP ->
+                    if (!performCardTap(position, entry, settings.getTapSingle())) return false
+                AndroidCardCommand.DOUBLE_TAP ->
+                    if (!performCardTap(position, entry, settings.getTapDouble())) return false
             }
             return true
         }
@@ -844,11 +832,7 @@ class AndroidVaultController(
     fun hasIssuer(issuer: String?): Boolean = entries.hasIssuer(issuer)
 
     fun saveAndRefresh(auto_backup: Boolean) {
-        saveAndRefresh(auto_backup, NO_POSITION)
-    }
-
-    fun saveAndRefresh(auto_backup: Boolean, itemPos: Int) {
-        entriesChanged(itemPos)
+        entriesChanged()
         saveEntries(auto_backup)
     }
 
@@ -943,7 +927,7 @@ class AndroidVaultController(
             replacement.setVisible(wasRevealed)
             persistComposeRevealKey(composeVisibilityKey(replacement), wasRevealed, obsoleteKey = oldVisibilityKey)
             old.destroy()
-                entriesChanged(presentation.indexOf(replacement))
+                entriesChanged()
             return true
         }
     }
@@ -998,7 +982,7 @@ class AndroidVaultController(
                     return if (loadEntries()) BatchImportResult(accepted.size, skipped) else null
                 }
                 retained.addAll(accepted)
-                        entriesChanged(NO_POSITION)
+                        entriesChanged()
                 if (publishCategory) (context as? MainActivity)?.showEntryCategory(accepted.first())
                 return BatchImportResult(accepted.size, skipped)
             }
@@ -1007,21 +991,13 @@ class AndroidVaultController(
         }
     }
 
-    /** Maps a position in the displayed list to the position in the persisted list. */
-    private fun getRealIndex(displayPosition: Int): Int = presentation.sourceIndex(displayPosition)
-
     private fun validDisplayedPosition(pos: Int): Boolean = pos >= 0 && pos < presentation.size()
 
     /** Re-sorts and re-filters the displayed list and notifies the view. */
-    private fun entriesChanged(itemPos: Int) {
+    private fun entriesChanged() {
         clearFilter()
         presentation.refresh()
         notifyDataSetChanged()
-
-        if (itemPos == NO_POSITION)
-            notifyDataSetChanged()
-        else if (validDisplayedPosition(itemPos))
-            notifyItemChanged(itemPos)
     }
 
     /** Saves the database and, if enabled, writes an encrypted automatic backup. */
@@ -1176,7 +1152,6 @@ class AndroidVaultController(
         composeRevealOverrides.clear()
         composeVisibilityKeys.clear()
         dismissTransientUi()
-        taskHandler.removeCallbacksAndMessages(null)
         for (entry in entries.getEntries()) entry.destroy()
         entries.updateEntries(ArrayList(), false)
         presentation.clear()
@@ -1198,12 +1173,11 @@ class AndroidVaultController(
             dismissTransientUi()
             composeRevealOverrides.clear()
             composeVisibilityKeys.clear()
-            taskHandler.removeCallbacksAndMessages(null)
             for (entry in entries.getEntries()) entry.destroy()
             entries.updateEntries(ArrayList(), false)
             entries.updateEntries(result.takeEntries(), true)
             clearFilter()
-            entriesChanged(NO_POSITION)
+            entriesChanged()
             return true
         }
     }
@@ -1312,96 +1286,18 @@ class AndroidVaultController(
             notifyDataSetChanged()
     }
 
-    /** Prepare cached token/color state for a renderer without retaining a ViewHolder. */
-    fun prepareEntry(position: Int): Entry {
-        val entry = presentation.get(position)
-        if (!entry.isTimeBased() || entry.getCurrentOTP() == null) entry.updateOTP(false)
-        if (settings.isHighlightTokenOptionEnabled() && (!settings.getTapToReveal() || entry.isVisible())) {
-            entry.hasColorChanged()
-        }
-        return entry
-    }
-
-    /** Single and double tap share one dispatch; only the configured mode and the single-tap PIN fallback differ. */
-    private fun dispatchCardTap(position: Int, text: String, tap: Constants.TapMode, isSingle: Boolean) {
+    /** Performs one configured tap; a mOTP entry without a PIN asks for it instead. */
+    private fun performCardTap(position: Int, entry: Entry, tap: Constants.TapMode): Boolean {
+        if (tap == Constants.TapMode.NOTHING || establishPinIfNeeded(position)) return true
         when (tap) {
-            Constants.TapMode.REVEAL -> {
-                if (!establishPinIfNeeded(position)) {
-                    cardTapToRevealHandler(position)
-                }
-            }
-            Constants.TapMode.COPY -> {
-                if (!establishPinIfNeeded(position)) {
-                    copyHandler(position, text, false)
-                }
-            }
-            Constants.TapMode.COPY_BACKGROUND -> {
-                if (!establishPinIfNeeded(position)) {
-                    copyHandler(position, text, true)
-                }
-            }
-            Constants.TapMode.SEND_KEYSTROKES -> {
-                if (!establishPinIfNeeded(position)) {
-                    sendKeystrokes(position)
-                }
-            }
-            else -> {
-                // If tap-to-reveal is disabled a single tap still needs to establish the PIN
-                if (isSingle && !settings.getTapToReveal())
-                    establishPinIfNeeded(position)
-            }
+            Constants.TapMode.REVEAL -> return toggleComposeReveal(entry)
+            Constants.TapMode.COPY -> copyHandler(position, false)
+            Constants.TapMode.COPY_BACKGROUND -> copyHandler(position, true)
+            Constants.TapMode.SEND_KEYSTROKES -> sendKeystrokes(entry)
+            Constants.TapMode.NOTHING -> Unit
         }
+        return true
     }
-
-    val cardActions: EntryCardEvents = object : EntryCardEvents {
-        override fun onMoveEventStart() {
-            callback?.onMoveEventStart()
-        }
-
-        override fun onMoveEventStop() {
-            callback?.onMoveEventStop()
-        }
-
-        override fun onPrivacyClicked(position: Int) {
-            synchronized(VaultSession.MutationLock) {
-                val key = encryptionKey
-                if (key == null || VaultSession.getKey() !== key || !validDisplayedPosition(position)) return
-                val entry = presentation.get(position)
-                entry.setDetailsVisible(!entry.areDetailsVisible())
-                val result = persistence.save(entries.getEntries(), key, settings.getAutoBackupEncryptedPasswordsEnabled(),
-                    backupFeedbackCallback())
-                if (result !is VaultWriteResult.Saved) {
-                    entry.setDetailsVisible(false)
-                    showFeedback(R.string.privacy_save_failed)
-                }
-                notifyEntryChanged(entry)
-            }
-        }
-
-        override fun onCopyButtonClicked(text: String, position: Int) {
-            if (!establishPinIfNeeded(position)) {
-                copyHandler(position, text, settings.isMinimizeAppOnCopyEnabled())
-            }
-        }
-
-        override fun onCardSingleClicked(position: Int, text: String) =
-            dispatchCardTap(position, text, settings.getTapSingle(), isSingle = true)
-
-        override fun onCardDoubleClicked(position: Int, text: String) =
-            dispatchCardTap(position, text, settings.getTapDouble(), isSingle = false)
-
-        override fun onCounterClicked(position: Int) {
-            if (!validDisplayedPosition(position)) return
-            val realIndex = getRealIndex(position)
-            if (!EntryIndexGuard.isValid(realIndex, entries.getEntries().size)) return
-            updateEntry(presentation.get(position), entries.getEntry(realIndex), position)
-        }
-
-        override fun onCounterLongPressed(position: Int) {
-            setCounter(position)
-        }
-    }
-
 
     /**
      * Prompts for the mOTP PIN when missing. Returns true when [position] is invalid or a PIN
@@ -1418,7 +1314,7 @@ class AndroidVaultController(
         return false
     }
 
-    private fun copyHandler(position: Int, text: String, dropToBackground: Boolean) {
+    private fun copyHandler(position: Int, dropToBackground: Boolean) {
         if (!validDisplayedPosition(position)) return
         val selected = presentation.get(position)
         val password = if (selected.isPassword()) selected.getPasswordFields().value("password") else ""
@@ -1434,7 +1330,7 @@ class AndroidVaultController(
             CredentialCopyRoute.PASSWORD -> password
             CredentialCopyRoute.USERNAME -> username
             CredentialCopyRoute.NOTE -> note
-            CredentialCopyRoute.TOKEN -> text.ifEmpty { selected.getCurrentOTP() ?: "" }
+            CredentialCopyRoute.TOKEN -> selected.getCurrentOTP().orEmpty()
         }
         if (otp.isEmpty()) return
         if (!recordCopyUse(selected)) {
@@ -1573,69 +1469,11 @@ class AndroidVaultController(
         })
     }
 
-    private fun cardTapToRevealHandler(position: Int) {
-        if (!validDisplayedPosition(position)) return
-        val entry = presentation.get(position)
-        val realIndex = entries.indexOf(entry)
-        if (!EntryIndexGuard.isValid(realIndex, entries.getEntries().size)) return
-        val realEntry = entries.getEntry(realIndex)
-        // A configured legacy tap deliberately resumes its own timed-reveal policy.
-        composeRevealOverrides.remove(entry)
-
-        if (entry.isVisible()) {
-            hideEntry(entry)
-        } else {
-            realEntry.getHideTask()?.let { taskHandler.removeCallbacks(it) }
-            val revealTimeoutSeconds = settings.getTapToRevealTimeout()
-            if (revealTimeoutSeconds > 0) {
-                realEntry.setHideTask(Runnable { hideEntry(entry) })
-                taskHandler.postDelayed(
-                    realEntry.getHideTask()!!,
-                    revealTimeoutSeconds * 1000L)
-            } else {
-                realEntry.setHideTask(null)
-            }
-
-            if (entry.isCounterBased()) {
-                updateEntry(entry, realEntry, position)
-            }
-            entry.setVisible(true)
-            notifyItemChanged(position)
-        }
-    }
-
-    private fun updateEntry(entry: Entry, realEntry: Entry, position: Int) {
+    private fun advanceCounter(entry: Entry) {
         // The one-step advance and its ceiling are shared with the desktop counter action.
         if (!EntryUsage.advanceHotp(entry)) return
-        notifyItemChanged(position)
-
-        realEntry.setCounter(entry.getCounter())
-        realEntry.updateOTP(false)
-
+        notifyEntryChanged(entry)
         saveEntries(settings.getAutoBackupEncryptedFullEnabled())
-    }
-
-    private fun hideEntry(entry: Entry) {
-        val pos = presentation.indexOf(entry)
-        val realIndex = entries.indexOf(entry)
-
-        // A delayed reveal timeout can race with lockEntries(), deletion, or a list reload. Once
-        // the entry has left the owned list this callback is stale; never index the list at -1.
-        if (!EntryIndexGuard.isValid(realIndex, entries.getEntries().size)) return
-
-        entries.getEntry(realIndex).setVisible(false)
-        entries.getEntry(realIndex).getHideTask()?.let { taskHandler.removeCallbacks(it) }
-        entries.getEntry(realIndex).setHideTask(null)
-
-        val updateNeeded = updateLastUsedAndFrequency(pos, realIndex)
-
-        val currentPos = presentation.indexOf(entry)
-        if (currentPos >= 0) {
-            presentation.get(currentPos).setVisible(false)
-
-            if (updateNeeded)
-                notifyItemChanged(currentPos)
-        }
     }
 
     private fun showActionDialog(position: Int, show: BiConsumer<EntryActionTarget, Entry>) {
@@ -1657,8 +1495,7 @@ class AndroidVaultController(
     }
 
     private fun notifyEntryChanged(entry: Entry) {
-        val position = presentation.indexOf(entry)
-        if (position >= 0) notifyItemChanged(position)
+        if (presentation.indexOf(entry) >= 0) notifyDataSetChanged()
     }
 
     private fun permitsEntryModal(action: String, entry: Entry): Boolean =
@@ -1679,51 +1516,18 @@ class AndroidVaultController(
         })
     }
 
-    /** Records usage; returns false for an invalid index or when resorting refreshed the full view. */
-    private fun updateLastUsedAndFrequency(position: Int, realIndex: Int): Boolean {
-        val ownedEntries = entries.getEntries()
-        if (!EntryIndexGuard.isValid(realIndex, ownedEntries.size)) return false
-        val safePosition = position.takeIf { it >= 0 && it < presentation.size() }
-        val realEntry = ownedEntries[realIndex]
-        val timeStamp = System.currentTimeMillis()
-
-        if (safePosition != null) {
-            // The stamping rule is shared with the desktop copy action, so the counters agree.
-            EntryUsage.recordUse(presentation.get(safePosition), timeStamp)
-        }
-
-        EntryUsage.recordUse(realEntry, timeStamp)
-        saveEntries(false)
-        // The row keeps its place — the user's order is the only order — so the frame republishes.
-        return true
-    }
-
     /** Swaps two entries within the selected tab, only in the unsorted, unfiltered view. */
     fun onItemMove(fromPosition: Int, toPosition: Int): Boolean {
         if (presentation.canDrag() && validDisplayedPosition(fromPosition) && validDisplayedPosition(toPosition)) {
             entries.swapEntries(presentation.sourceIndex(fromPosition), presentation.sourceIndex(toPosition))
 
             presentation.showReorderedEntries()
-            notifyItemMoved(fromPosition, toPosition)
+            notifyDataSetChanged()
 
             saveEntries(false)
         }
 
         return true
-    }
-
-    /** Dialogs render inputs; identity-based commands stay at the authorized mutation boundary. */
-    fun changeThumbnail(position: Int) {
-        showActionDialog(position, BiConsumer { target, entry ->
-            if (!permitsEntryModal("thumbnail", entry)) return@BiConsumer
-            dialogs.thumbnail(entry.getIssuer(), entry.getLabel(), Consumer { value ->
-                withTarget(target, Consumer { actual ->
-                    actual.setThumbnailName(value.name)
-                    saveEntries(settings.getAutoBackupEncryptedFullEnabled())
-                    notifyEntryChanged(actual)
-                })
-            })
-        })
     }
 
     fun establishPIN(position: Int) {
@@ -1752,13 +1556,11 @@ class AndroidVaultController(
                     val displayedIndex = presentation.indexOf(actual)
                     if (displayedIndex >= 0) {
                         presentation.removeDisplayed(displayedIndex)
-                        notifyItemRemoved(displayedIndex)
+                        notifyDataSetChanged()
                     }
                     entries.removeEntry(index)
                     composeRevealOverrides.remove(actual)
                     removePersistedComposeReveal(actual)
-                    actual.getHideTask()?.let { taskHandler.removeCallbacks(it) }
-                    actual.setHideTask(null)
                     try {
                         // saveAndRefresh, not a bare save: the removed entry may have carried the
                         // last use of a tag, so the drawer row (and its entry count) would
@@ -1776,9 +1578,8 @@ class AndroidVaultController(
      * Sends the current token as an ACTION_SEND intent of type "text/x-keystrokes", which apps
      * such as KDE Connect can pick up (e.g. to type it on a connected device).
      */
-    private fun sendKeystrokes(pos: Int) {
-        if (!validDisplayedPosition(pos)) return
-        val otp = presentation.get(pos).getCurrentOTP()
+    private fun sendKeystrokes(entry: Entry) {
+        val otp = entry.getCurrentOTP()
         if (otp.isNullOrEmpty()) return
         val sendIntent = Intent(Intent.ACTION_SEND)
         sendIntent.setType("text/x-keystrokes")
@@ -1789,7 +1590,9 @@ class AndroidVaultController(
         }
         try {
             this.context.startActivity(sendIntent)
-            updateLastUsedAndFrequency(pos, getRealIndex(pos))
+            // The stamping rule is shared with the desktop copy action, so the counters agree.
+            EntryUsage.recordUse(entry, System.currentTimeMillis())
+            saveEntries(false)
         } catch (_: ActivityNotFoundException) {
             showFeedback(R.string.toast_no_keystroke_receiver)
         }
@@ -1829,10 +1632,6 @@ class AndroidVaultController(
         } else {
             showFeedback(R.string.toast_qr_unsupported)
         }
-    }
-
-    fun setCallback(cb: Callback?) {
-        this.callback = cb
     }
 
     override fun getFilter(): Filter {
@@ -1880,27 +1679,14 @@ class AndroidVaultController(
         }
     }
 
-    interface Changes {
+    fun interface Changes {
         fun changed()
-        fun itemChanged(position: Int)
-        fun itemMoved(from: Int, to: Int)
-        fun itemRemoved(position: Int)
     }
 
     fun notifyDataSetChanged() = changes.changed()
-    private fun notifyItemChanged(position: Int) = changes.itemChanged(position)
-    private fun notifyItemMoved(from: Int, to: Int) = changes.itemMoved(from, to)
-    private fun notifyItemRemoved(position: Int) = changes.itemRemoved(position)
 
     private companion object {
-        const val NO_POSITION = -1
         const val PREF_COMPOSE_HIDDEN_ENTRIES = "pref_compose_hidden_entries"
         const val PREF_COMPOSE_REVEALED_ENTRIES = "pref_compose_revealed_entries"
-    }
-
-    /** Lets the activity react to drag/drop events (pausing the token updater). */
-    interface Callback {
-        fun onMoveEventStart()
-        fun onMoveEventStop()
     }
 }

@@ -21,7 +21,7 @@ class VaultContainerCryptoTest {
         override fun sha256(input: ByteArray): ByteArray = error("Unused")
         override fun hmacSha256(key: ByteArray, input: ByteArray): ByteArray = error("Unused")
     }
-    private fun header(kdf: String = "argon2id") = assertNotNull(VaultProtocol().makeVaultHeader(kdf, ByteArray(16), 32, 1, 1).header).bytes()
+    private fun header() = assertNotNull(VaultProtocol().makeVaultHeader(ByteArray(16), 32, 1, 1).header).bytes()
     @Test fun exactFramingRoundTripAndCleanupPreserveBorrowedInputs() {
         val primitives = Primitives(); val owner = VaultContainerCrypto(VaultCryptoEngine(primitives))
         val descriptor = header(); val before = descriptor.copyOf(); val key = ByteArray(32) { 2 }; val plaintext = byteArrayOf(1, 2, 3)

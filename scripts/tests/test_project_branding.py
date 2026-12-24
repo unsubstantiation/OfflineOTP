@@ -56,8 +56,9 @@ class ProjectBrandingTest(unittest.TestCase):
         self.assertEqual([], bad_files, "legacy package references remain in repository files")
 
     def test_upstream_attribution_is_not_rebranded(self):
-        self.assertIn("andOTP", resource("strings_about.xml", "about_label_main_developer"))
-        self.assertIn("andOTP", resource("strings_about.xml", "about_label_developer"))
+        content = json.loads((ROOT / "shared/about/content.json").read_text(encoding="utf-8"))
+        self.assertIn("andOTP", content["attribution"])
+        self.assertIn("andOTP", next(link["label"] for link in content["links"] if link["id"] == "author1"))
 
 
 if __name__ == "__main__":

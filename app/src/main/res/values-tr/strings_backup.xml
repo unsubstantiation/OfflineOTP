@@ -1,19 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Yedekler</string>
-    <string name="backup_title_replace">Mevcut girdiyi değiştir</string>
-    <string name="backup_desc_replace">Etkinleştirilirse, yedeklemeyi çekerken tüm eski girdiler değiştirilir ve sadece
-        yedek bulundurulur. Devre dışı bırakılırsa eski girdiler ve yedekler
-        birleştirilir.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Yedekleme başarısız</string>
     <string name="backup_receiver_title_backup_success">Yedekleme başarılı</string>
-    <string name="backup_receiver_encrypted_disabled">Şifrelenmiş biçimdeki yedeklemelere şimdilik izin verilmiyor.
-Lütfen ayarlar kısmından bu özelliği aktifleştirin</string>
-    <string name="backup_receiver_no_location_set">Bir yedekleme konumu ayarlanmamış, lütfen
-         uygulama ayarlarından bir yol seçin</string>
-    <string name="backup_receiver_no_password_set">Varsayılan parola ayarlanmamış, lütfen uygulama
-        ayarlarından bir parola ayarlayın</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Otomatik yedekleme başarısız</string>
     <string name="notification_channel_name_backup_success">Otomatik yedekleme başarılı</string>
@@ -36,6 +26,4 @@ olursa gözükmekte</string>
     <string name="backup_label_crypt">Yedek şifrelenmiş biçimde ve özel bir parola ile saklanacak.
         AES 256-bit şifreleme kullanılacak. Eğer her seferinde parola girmek istemiyorsanız
         uygulama ayarlarından varsayılan bir parola tanımlayabilirsiniz.</string>
-    <string name="backup_button_backup">Yedek oluştur</string>
-    <string name="backup_button_restore">Yedeği geri yükle</string>
 </resources>

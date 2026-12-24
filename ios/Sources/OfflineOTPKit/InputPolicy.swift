@@ -14,17 +14,7 @@ public enum InputPolicy {
     /// Mirrors `PortableInputLimits.MAX_NOTE_CHARACTERS`; pinned by the golden backup and parity tests.
     public static let maxNoteCharacters = 200
     public static let maxDocumentBytes = 16 * 1024 * 1024
-    public static let maxVaultPasswordChars = maxTextChars
-    /// The shortest password either client accepts when a vault is created (`Constants.AUTH_MIN_PASSWORD_LENGTH`).
+    /// The shortest password either client accepts when a vault is created (`PortableInputLimits.MIN_VAULT_PASSWORD_CHARS`).
     /// Enforced by the UIs, not by the vault engine.
     public static let minVaultPasswordChars = 8
-
-    public static func validateText(_ value: String?, limit: Int) throws {
-        guard let value else { return }
-        guard value.utf16.count <= limit else { throw InputPolicyError.textTooLong }
-    }
-}
-
-public enum InputPolicyError: Error, Equatable {
-    case textTooLong
 }

@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Datensicherungen</string>
-    <string name="backup_title_replace">Vorhandene Einträge ersetzen</string>
-    <string name="backup_desc_replace">Wenn aktiviert, dann werden beim Import einer Datensicherung alle vorhandenen Einträge ersetzt, sodass nur die Datensicherung übrig bleibt. Wenn deaktivert, dann werden die bestehenden Einträge mit dem Inhalt der Datensicherung zusammengeführt.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Sicherung fehlgeschlagen</string>
     <string name="backup_receiver_title_backup_success">Sicherung erfolgreich</string>
-    <string name="backup_receiver_encrypted_disabled">Verschlüsselte Sicherungen sind derzeit deaktiviert. Bitte öffne die Einstellungen, um diese zu aktivieren</string>
-    <string name="backup_receiver_no_location_set">Kein Sicherungsort festgelegt, bitte in der App-Einstellung einen festlegen</string>
-    <string name="backup_receiver_no_password_set">Kein Standard-Passwort festgelegt, bitte in der App-Einstellung einen festlegen</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Automatische Sicherung fehlgeschlagen</string>
     <string name="notification_channel_name_backup_success">Automatische Sicherung erfolgreich</string>
@@ -27,6 +22,4 @@
     <string name="backup_toast_import_failed">Import vom Externen Speicher fehlgeschlagen</string>
     <string name="backup_toast_file_selection_failed">Dialog zur Dateiauswahl kann nicht geöffnet werden!</string>
     <string name="backup_label_crypt">Die Sicherung wird verschlüsselt mit einem selbst erstellten Passwort mit AES 256-bit Verschlüsselung. Sie können einen Standard Passwort einstellen wenn sie nicht möchten, denn jedes mal einzugeben bei der Sicherung.</string>
-    <string name="backup_button_backup">Sicherung erstellen</string>
-    <string name="backup_button_restore">Sicherung wiederherstellen</string>
 </resources>

@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.view.View
 
 
 
@@ -14,7 +13,6 @@ import com.fairuniversal.offlineotp.Tasks.BackupTaskResult
 import com.fairuniversal.offlineotp.Tasks.EncryptedBackupTask
 import com.fairuniversal.offlineotp.Tasks.EncryptedRestoreTask
 import com.fairuniversal.offlineotp.Tasks.TaskFailure
-import com.fairuniversal.offlineotp.Tasks.TaskOutcome
 import com.fairuniversal.offlineotp.Tasks.UiBasedBackgroundTask
 import com.fairuniversal.offlineotp.Utilities.BackupHelper
 import com.fairuniversal.offlineotp.Utilities.BackupScreenOffPolicy
@@ -25,7 +23,6 @@ import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultRestoreOperation
 import com.fairuniversal.offlineotp.Utilities.VaultSession
-import com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
 import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
 import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage
 import com.fairuniversal.offlineotp.ui.portable.BackupOverviewSnapshot
@@ -739,7 +736,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
 
     private fun doRestoreCrypt(uri: Uri?) {
         if (!canOperate()) return
-        // Every file may have a different historical password, including after a password change.
+        // Every file may have its own password, including after a password change.
         waitingForPassword = true
         activePasswordDialog?.dismiss()
         var passwordSubmitted = false
@@ -783,7 +780,7 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
     private fun doRestoreCryptWithPassword(uri: Uri?, password: String, format: String? = null) {
         if (!canOperate()) return
         // ACTION_OPEN_DOCUMENT returns a SAF content URI. It remains usable for cloud and work
-        // profile providers even when legacy shared external storage is not mounted.
+        // profile providers even when shared external storage is not mounted.
         val task = EncryptedRestoreTask(this, uri, password, format)
         startBackgroundTask(task, BackupTaskResult.ResultType.RESTORE)
     }
@@ -835,14 +832,6 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
                         passwordSubmitted = true; waitingForPassword = false
                         closeDialog()
                         startBackgroundTask(com.fairuniversal.offlineotp.Tasks.VaultSnapshotBackupTask(this, uri), BackupTaskResult.ResultType.BACKUP)
-                    }
-                },
-                onMigrateAndSnapshot = { currentPassword ->
-                    if (activePasswordDialog === pwDialog && canOperate() &&
-                        flow.prepared(encryptedExportAuthority)) {
-                        passwordSubmitted = true; waitingForPassword = false
-                        closeDialog()
-                        startBackgroundTask(com.fairuniversal.offlineotp.Tasks.VaultSnapshotBackupTask(this, uri, currentPassword), BackupTaskResult.ResultType.BACKUP)
                     }
                 }
             )

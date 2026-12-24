@@ -59,14 +59,12 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
         self.assertIn(':app:assemblePlayRelease', android)
 
     def test_sshboss_uses_independent_crypto_and_preserves_expanded_fields(self):
-        swift = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/SshBossInterchangeCodec.kt').read_text() + (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSshBossEngine.kt').read_text()
-        kotlin_dir = ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities'
-        kotlin = "".join((kotlin_dir / name).read_text() for name in
-                         ("SshBossCredentials.kt", "SshBossVault.kt", "SshBossIni.kt",
-                          "SshBoss1Codec.kt", "SshBossText.kt"))
-        for text in (kotlin, swift):
-            self.assertIn('SSHBVLT2', text)
-            self.assertIn('sshboss1$', text)
+        domain = ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain'
+        shared = ''.join((domain / name).read_text() for name in ('SshBossExport.kt', 'SshBossBackupReader.kt'))
+        swift = (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSshBossEngine.kt').read_text()
+        kotlin = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/SshBossCredentials.kt').read_text()
+        self.assertIn('SSHBVLT2', shared)
+        for text in (shared, kotlin, swift):
             self.assertNotIn('OpenPgp', text)
         for required in ('Argon2id.deriveFromPassword', 'CryptoPrimitives.encryptWithAad',
                          'CryptoPrimitives.decryptWithAad'):

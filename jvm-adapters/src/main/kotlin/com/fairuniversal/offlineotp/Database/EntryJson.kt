@@ -211,7 +211,7 @@ object EntryJson {
             jsonObj.put(JSON_PIN, pin)
 
         if (hiddenLabel.isNotEmpty()) jsonObj.put(JSON_HIDDEN_LABEL, hiddenLabel)
-        // Preserve legacy bytes for the default (concealed) state.
+        // Concealed is the default and is not written.
         if (detailsVisible) jsonObj.put(JSON_DETAILS_VISIBLE, true)
 
         // Optional SSH connection metadata, written last and only when set: documents without it

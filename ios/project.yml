@@ -120,7 +120,6 @@ targets:
       - path: Tests/OfflineOTPKitTests/AutomaticBackupCredentialCodecTests.swift
       - path: Tests/OfflineOTPKitTests/HardwareUnlockEnvelopeTests.swift
       - path: Tests/OfflineOTPKitTests/GoldenCorpus.swift
-      - path: Tests/OfflineOTPKitTests/InputPolicyTests.swift
       # Folder references preserve the canonical bytes under the test bundle. App-hosted XCTest
       # must not depend on simulator access to the host checkout via #filePath.
       - path: ../corpus/golden

@@ -8,11 +8,8 @@ import com.fairuniversal.offlineotp.View.EntryListPresentation
 /**
  * Builds one [VaultCardState] from one borrowed entry.
  *
- * [VaultProjection] uses this to turn a whole frame at once; a host that paints one row at a time —
- * the Swing table asks for a card as it draws each cell — asks for one card instead of re-deriving
- * the same rules from the entry. That is the part the two clients used to duplicate: which code a
- * row shows, how it is grouped, whether the step is running out, and
- * which artwork identifies it.
+ * [VaultProjection] uses this to turn a whole frame at once. The rules live here once: which code a
+ * row shows, how it is grouped, whether the step is running out, and which artwork identifies it.
  *
  * The clock is an argument, so the same row shows the same second whether it was reached through a
  * frame or through a paint, and a test can pin it.

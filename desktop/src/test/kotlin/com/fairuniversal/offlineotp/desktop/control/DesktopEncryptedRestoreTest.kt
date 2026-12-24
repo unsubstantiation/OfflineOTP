@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.desktop.control
 
-import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
@@ -30,18 +29,6 @@ class DesktopEncryptedRestoreTest {
         } finally { restore.close(); state.lock() }
     }
 
-    @Test fun keyReplacementInvalidatesAPreviewWithoutInstallingIt() {
-        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var writes = 0
-        val restore = DesktopEncryptedRestore(state, worker, ui::execute, {}, { _, _ -> writes++; 0 },
-            decode = { _, _ -> arrayListOf(entry("imported")) })
-        try {
-            restore.open(File("unused")); val request = restore.pending!!
-            restore.submit(request, "p") { true }; worker.run(); ui.run()
-            state.updateKey(SecretKeySpec(ByteArray(32) { 2 }, "AES"))
-            assertFalse(restore.confirm(request, true) { true }); assertEquals(0, writes)
-        } finally { restore.close(); state.lock() }
-    }
-
     @Test fun realBackupRequiresConfirmationAndMergePersistsCurrentAccounts() {
         val dir = Files.createTempDirectory("compose-restore-").toFile()
         val controller = VaultController(DesktopStorage.open(dir))
@@ -52,7 +39,7 @@ class DesktopEncryptedRestoreTest {
         val backupEntries = arrayListOf(entry("imported"), entry("existing"))
         try {
             val existing = entry("existing")
-            assertTrue(EntryEditor(controller, state).add(existing))
+            assertTrue(state.addSaved(controller, existing))
             val source = File(dir, "backup.aes")
             source.writeBytes(EncryptedBackupCodec.seal("backup-password", VaultJson.entriesToString(backupEntries)))
             restore.open(source); val request = restore.pending!!
@@ -62,7 +49,7 @@ class DesktopEncryptedRestoreTest {
             assertEquals(2, request.count)
             assertEquals(1, state.entries().size)
             // An edit while decoding must be preserved by merge, not overwritten by a snapshot.
-            assertTrue(EntryEditor(controller, state).add(entry("added meanwhile")))
+            assertTrue(state.addSaved(controller, entry("added meanwhile")))
             assertTrue(restore.confirm(request, false) { true })
             assertEquals(1, restore.restoredCount)
             assertTrue(state.entries().any { it === existing })
@@ -82,7 +69,7 @@ class DesktopEncryptedRestoreTest {
         val restore = DesktopEncryptedRestore(state, worker, ui::execute, {}, BackupCoordinator(controller, state)::restoreEntries,
             decode = { _, _ -> arrayListOf(entry("replacement")) })
         try {
-            EntryEditor(controller, state).add(entry("old"))
+            state.addSaved(controller, entry("old"))
             restore.open(File("unused")); val request = restore.pending!!
             restore.submit(request, "p") { true }; worker.run(); ui.run()
             assertTrue(restore.confirm(request, true) { true })
@@ -174,7 +161,7 @@ class DesktopEncryptedRestoreTest {
         val restore = DesktopEncryptedRestore(state, worker, ui::execute, {}, BackupCoordinator(controller, state)::restoreEntries,
             decode = { _, _ -> arrayListOf(entry("new")) })
         try {
-            val existing = entry("old"); EntryEditor(controller, state).add(existing)
+            val existing = entry("old"); state.addSaved(controller, existing)
             restore.open(File("unused")); val request = restore.pending!!
             restore.submit(request, "p") { true }; worker.run(); ui.run()
             // Turning the storage directory into a file makes writes fail, even as root.

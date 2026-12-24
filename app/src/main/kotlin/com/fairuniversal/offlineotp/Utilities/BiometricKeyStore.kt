@@ -16,7 +16,6 @@ import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 
 import java.security.KeyStore
-import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -25,8 +24,8 @@ import javax.crypto.spec.GCMParameterSpec
 /**
  * Biometric quick unlock (fingerprint or face), mirroring the iOS Face ID / Touch ID quick unlock.
  *
- * The vault stays password-encrypted (Argon2id + AES-256-GCM, or legacy PBKDF2 + AES-128-GCM). What biometrics releases is the
- * *derived vault key* — the 32-byte AES-256 key (or 16-byte legacy key) that the password derives. The vault file, KDF,
+ * The vault stays password-encrypted (Argon2id + AES-256-GCM). What biometrics releases is the
+ * *derived vault key* — the 32-byte AES-256 key that the password derives. The vault file, KDF,
  * salt, verifier and GCM tag are untouched; the password still opens the file and a lost or
  * invalidated shortcut costs only the shortcut. Works with fingerprint or strong face
  * (BIOMETRIC_STRONG) — the system prompt shows whichever is enrolled.
@@ -539,6 +538,4 @@ object BiometricKeyStore {
         return try { BiometricError.valueOf(name) } catch (_: Exception) { BiometricError.FAILED }
     }
 
-    /** Convenience to get availability + wording for settings UI. */
-    fun currentAvailability(activity: Context): Availability = availability(activity)
 }

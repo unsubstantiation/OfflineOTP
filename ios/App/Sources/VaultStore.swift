@@ -81,9 +81,6 @@ public final class VaultStore: ObservableObject {
     /// `AndroidPreferencesPort` and the desktop's `DesktopPreferencesPort`.
     ///
     /// This client moves sort order and inactivity delay, not backup passwords or device-bound grants.
-    /// The `auth_*` entries live in the same file but belong to the
-    /// vault and are never readable through this port.
-    public var interchangePolicy: InterchangeAdapter { interchange }
 
     public var preferencesPort: PreferencesExport.AtomicSettingsPort { PreferencesPort(settings: settings) }
 
@@ -284,7 +281,7 @@ public final class VaultStore: ObservableObject {
         let documents = SharedEntryDocumentAdapter()
         self.entryDocuments = documents
         self.protocolPolicy = SharedVaultProtocolAdapter()
-        self.vault = PasswordVault(crypto: SharedVaultCrypto.make(), documents: documents, vaultFile: vaultFile, backupFile: backupFile, settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())
+        self.vault = PasswordVault(documents: documents, vaultFile: vaultFile, backupFile: backupFile, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())
         self.hasVault = vault.isInitialized
         self.inactivityLockSeconds = VaultStore.storedInactivityLockSeconds(
             settings.integer(VaultStore.inactivitySettingKey))
@@ -689,9 +686,7 @@ public final class VaultStore: ObservableObject {
     }
 
     /// The shared rule reads a stored label size: `0` (or a negative value) means "no
-    /// explicit size" and anything else is clamped into the supported band of 12 to 24 sp. This used to
-    /// reset an out-of-band value to 0 instead, so a size an import or an older build had left at 7 or
-    /// 99 disappeared here while the phone and the desktop clamped it.
+    /// explicit size" and anything else is clamped into the supported band of 12 to 24 sp.
     private static func storedLabelSizeSp(_ raw: Int?) -> Int {
         Int(PortableTapMode.companion.normalizeLabelSizeSp(value: raw.map { Int32(clamping: $0) } ?? displayDefaults.labelSizeSp))
     }
@@ -773,16 +768,6 @@ public final class VaultStore: ObservableObject {
         VaultStore.applySharedAppearance(theme, blackAuto: themeBlackAuto)
     }
 
-    /// Persists the Compose vault card density (`DEFAULT`, `COMPACT`, or `FULL`).
-    @discardableResult
-    public func setCardLayout(_ layout: String) -> Bool {
-        _ = settings.consumePersistFailure()
-        let resolved = VaultStore.storedCardLayout(layout)
-        cardLayout = resolved
-        settings.setString(VaultStore.cardLayoutSettingKey, resolved)
-        return !settings.consumePersistFailure()
-    }
-
     /// Persists whether backup filenames append a timestamp (`ui_backup_append_date_time`).
     @discardableResult
     public func setBackupAppendDateTime(_ append: Bool) -> Bool {
@@ -823,34 +808,6 @@ public final class VaultStore: ObservableObject {
         return !settings.consumePersistFailure()
     }
 
-    /// Persists whether the previous rolling code is shown on revealed OTP cards (`ui_show_prev_token`).
-    @discardableResult
-    public func setShowPreviousToken(_ show: Bool) -> Bool {
-        _ = settings.consumePersistFailure()
-        showPreviousToken = show
-        settings.setString(VaultStore.showPrevTokenSettingKey, show ? "true" : "false")
-        return !settings.consumePersistFailure()
-    }
-
-    /// Persists whether standard 30-second countdown rings are shown on OTP cards (`ui_show_individual_timeouts`).
-    @discardableResult
-    public func setShowIndividualTimeouts(_ show: Bool) -> Bool {
-        _ = settings.consumePersistFailure()
-        showIndividualTimeouts = show
-        settings.setString(VaultStore.showIndividualTimeoutsSettingKey, show ? "true" : "false")
-        return !settings.consumePersistFailure()
-    }
-
-    /// Persists explicit OTP digit grouping (`0` ungrouped, `2` pairs, `3` triplets).
-    @discardableResult
-    public func setTokenGroupSize(_ groupSize: Int) -> Bool {
-        _ = settings.consumePersistFailure()
-        let resolved = VaultStore.storedTokenGroupSize(groupSize)
-        tokenGroupSize = resolved
-        settings.setInteger(VaultStore.splitGroupSizeSettingKey, resolved)
-        return !settings.consumePersistFailure()
-    }
-
     /// Publish the shared selection only after its atomic write succeeds.
     public func persistSearchIncludes(selection: [String]) throws {
         guard isUnlocked, let batch = VaultPreferenceSurfaces().searchPreferenceBatch(selection: selection) else {
@@ -863,18 +820,6 @@ public final class VaultStore: ObservableObject {
     private static func storedInactivityLockSeconds(_ raw: Int?) -> Int {
         guard let raw else { return defaultInactivityLockSeconds }
         return max(0, raw)
-    }
-
-    /// Persists the idle auto-lock timeout (defaults to 10 minutes; `0` disables auto-lock).
-    @discardableResult
-    public func setInactivityLockSeconds(_ seconds: Int) -> Bool {
-        _ = settings.consumePersistFailure()
-        if isUnlocked && inactivity.expired(nowMillis: elapsedMillis()) { lock(); return true }
-        let clamped = max(0, seconds)
-        inactivityLockSeconds = clamped
-        settings.setInteger(VaultStore.inactivitySettingKey, clamped)
-        armInactivity()
-        return !settings.consumePersistFailure()
     }
 
     /// Resets the inactivity clock when the person interacts with the app.
@@ -1236,18 +1181,7 @@ public final class VaultStore: ObservableObject {
             let stamp = backupAppendDateTime ? BackupTimestamp.format(now) : nil
             return ExportedBackup(name: BackupExportNaming.shared.vaultSnapshot(timestamp: stamp), data: try vault.snapshot(key: key))
         } catch {
-            message = "Full file copies require a self-contained vault. Upgrade a legacy password vault by changing its vault password first."
-            return nil
-        }
-    }
-
-    public func migrateAndExportVaultSnapshot(password: String) -> ExportedBackup? {
-        guard isUnlocked else { return nil }
-        do {
-            try vault.migrateToContainer(password: password)
-            return exportVaultSnapshot()
-        } catch {
-            message = "Migration failed. Check the current vault password and available storage. The original vault has not been intentionally replaced on failure."
+            message = "Could not copy the vault file. Check available storage and try again."
             return nil
         }
     }
@@ -1450,31 +1384,6 @@ public final class VaultStore: ObservableObject {
         }
     }
 
-    /// Exports all revealed browser-imported `PASSWORD` entries as a CSV file, matching Android's
-    /// `+ → Export passwords…` and the desktop client's `Export passwords as browser CSV…`.
-    public func exportBrowserPasswordsCsv() -> ExportedBackup? {
-        guard isUnlocked else { return nil }
-        let revealed = entries.filter { isRevealed($0) }
-        let exportable = revealed.compactMap { entry -> (Entry, PasswordCsvExport.Dialect)? in
-            if case .exportable(let dialect) = SharedPasswordEntryAdapter.support(entry) {
-                return (entry, dialect)
-            }
-            return nil
-        }
-        guard !exportable.isEmpty else {
-            message = "Reveal at least one browser-imported password entry to export."
-            return nil
-        }
-        let chosen = SharedPasswordEntryAdapter.agreedDialect(exportable.map(\.0))
-        do {
-            let data = try SharedPasswordEntryAdapter.exportCsv(entries: exportable.map(\.0), dialect: chosen)
-            return ExportedBackup(name: ExportFileNames.shared.browserPasswords, data: data)
-        } catch {
-            message = "The browser password CSV could not be written."
-            return nil
-        }
-    }
-
     /// Exports the exact unparsed bytes of a stored `PASSWORD_ARCHIVE` entry under a safe fixed name.
     public func exportPasswordArchive(at index: Int) -> ExportedBackup? {
         guard isUnlocked, entries.indices.contains(index) else { return nil }
@@ -1648,7 +1557,7 @@ public final class VaultStore: ObservableObject {
         }
     }
 
-    /// Exports all or selected `EMAIL` (and legacy mail-scheme `PASSWORD`) entries as a Thunderbird CSV file.
+    /// Exports all or selected `EMAIL` entries as a Thunderbird CSV file.
     public func exportThunderbirdBackup(now: Date = Date(), selected: [Entry]? = nil) -> ExportedBackup? {
         guard isUnlocked else { return nil }
         do {
@@ -1658,7 +1567,7 @@ public final class VaultStore: ObservableObject {
             message = "There are no email credentials in this vault to export."
             return nil
         } catch {
-            message = "The Thunderbird CSV export could not be written."
+            message = VaultSentences.shared.controllerStrings().thunderbirdWriteFailed
             return nil
         }
     }
@@ -1753,25 +1662,6 @@ public final class VaultStore: ObservableObject {
         }
     }
 
-    /// Adds the entry a pasted `otpauth://` link describes. `allowDuplicateIssuer` carries the answer
-    /// to the **Add anyway** question.
-    public func importUri(_ text: String, allowDuplicateIssuer: Bool = false,
-                          now: Date = Date()) -> ImportOutcome {
-        // A pasted link may arrive with a stray newline from the clipboard; the parser itself stays
-        // byte-exact, as it is for a scanned payload.
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        do {
-            return insert(try SharedInterchangeAdapter.entry(interchange.otp(trimmed), now: EntryUsage.nowMillis(now)),
-                          allowDuplicateIssuer: allowDuplicateIssuer)
-        } catch let error as OtpParseError {
-            message = error.message
-            return .rejected(error.rawValue)
-        } catch {
-            message = "That link could not be turned into an entry."
-            return .rejected("UNKNOWN")
-        }
-    }
-
     /// Adds the entry a QR payload describes. A Google Authenticator export code is not one entry:
     /// it is routed to `addMigrationImportCode`, which collects the codes of one export and hands the
     /// accounts back for a single confirmation.
@@ -1839,7 +1729,7 @@ public final class VaultStore: ObservableObject {
     /// The rules are `MigrationAccountCollector`'s, which mirrors Android's: a code from a different
     /// export is refused but leaves the export open, a repeated code is refused, and an export that
     /// would not fit in the vault ends instead of importing part of it. Nothing is written until
-    /// `confirmMigrationImport`.
+    /// `confirmPendingMigrationImport`.
     @discardableResult
     public func addMigrationImportCode(_ text: String, allowAdditionalIssuers: Bool = false, now: Date = Date())
         -> MigrationImportStep {
@@ -1879,22 +1769,12 @@ public final class VaultStore: ObservableObject {
 
     /// Synchronous capability for the shared payload controller; the stored ticket remains one-use.
     public func confirmPendingMigrationImport() -> MigrationImportResult {
-        commitMigrationImport(expectedDocument: nil, now: Date())
-    }
-
-    /// Explicit native previews use the same common one-use document identity admission.
-    public func confirmMigrationImport(_ entries: [Entry], now: Date = Date()) -> MigrationImportResult {
-        guard let json = try? entryDocuments.encode(entries) else { cancelMigrationImport(); return .saveFailed }
-        return commitMigrationImport(expectedDocument: json, now: now)
-    }
-
-    private func commitMigrationImport(expectedDocument: String?, now: Date) -> MigrationImportResult {
         guard isUnlocked, !key.isEmpty else { cancelMigrationImport(); return .locked }
         guard let workflow = migrationImport else { return .saveFailed }
         let authority = generation
         let revision = persistedRevision
         let allowAdditional = migrationAllowAdditionalIssuers ?? false
-        let result = workflow.consume(expectedDocument: expectedDocument, currentGeneration: Int64(generation), sessionReady: isUnlocked)
+        let result = workflow.consume(currentGeneration: Int64(generation), sessionReady: isUnlocked)
         migrationImport = nil
         migrationAllowAdditionalIssuers = nil
         guard result.error == nil, let imported = result.json,
@@ -1904,7 +1784,7 @@ public final class VaultStore: ObservableObject {
         let adopted = ((try? entryDocuments.decode(imported))
             .flatMap { try? entryDocuments.encode(adoptVisible($0)) }) ?? imported
         let plan = MigrationInstallPlanner().plan(currentDocument: current, importedDocument: adopted,
-            now: EntryUsage.nowMillis(now), allowAdditional: allowAdditional)
+            now: EntryUsage.nowMillis(Date()), allowAdditional: allowAdditional)
         guard plan.error == nil, let json = plan.json, let proposed = try? entryDocuments.decode(json) else {
             message = plan.error
             return .saveFailed

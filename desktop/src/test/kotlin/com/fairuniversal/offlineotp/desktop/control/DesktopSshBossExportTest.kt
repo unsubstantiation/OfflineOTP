@@ -36,7 +36,7 @@ class DesktopSshBossExportTest {
                 try { assertEquals("other", imported.single().getLabel()) } finally { imported.forEach { it.destroy() } }
                 var rejectedAsBackup = false
                 try {
-                    val invalid = SshBossCredentials.importBytes(plaintext)
+                    val invalid = SshBossCredentials.importBytes(plaintext, null)
                     invalid.forEach { it.destroy() }
                 } catch (_: Exception) { rejectedAsBackup = true }
                 assertTrue(rejectedAsBackup)

@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d сек.</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Скрыто</string>
-    <string name="label_type">Тип</string>
-    <string name="label_secret">Секрет</string>
-    <string name="label_period">Срок действия</string>
-    <string name="label_digits">Цифры</string>
-    <string name="label_counter">Счётчик</string>
     <string name="label_issuer">Издатель</string>
     <string name="label_label">Ярлык</string>
-    <string name="label_algorithm">Алгоритм</string>
-    <string name="label_advanced">Дополнительные настройки</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">О программе</string>
-    <string name="menu_main_backup">Резервная копия</string>
-    <string name="menu_main_search">Поиск</string>
     <string name="menu_main_settings">Настройки</string>
     <string name="menu_popup_edit">Изменить</string>
-    <string name="menu_popup_change_image">Изменить изображение</string>
-    <string name="menu_popup_remove">Убрать</string>
-    <string name="menu_popup_show_qr_code">Показать QR-код</string>
     <string name="menu_popup_establish_pin">Введите PIN-код</string>
-    <string name="menu_send_keystrokes">Поделиться как нажатия на кнопки</string>
     <!-- Buttons -->
-    <string name="button_card_options">Дополнительные параметры</string>
-    <string name="button_card_options_format">Дополнительные параметры для %1$s</string>
     <string name="button_card_copy">Копировать токен</string>
-    <string name="button_card_copy_format">Копировать %1$s токен</string>
     <string name="button_add">Добавить новый аккаунт</string>
-    <string name="button_close_menu">Закрыть меню</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Ошибка аутентификации, OfflineOTP закрывается!</string>
     <string name="toast_copied_to_clipboard">Скопировано в буфер обмена</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">QR-код не поддерживается</string>
     <string name="toast_qr_failed_to_generate">Не удалось создать QR-код</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">Некорректный секрет</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Проверка подлинности</string>
     <string name="dialog_title_remove">Убрать</string>
     <string name="dialog_title_counter">Счётчик</string>
     <string name="dialog_title_qr_code">QR-код</string>
     <string name="dialog_title_pin">PIN-код</string>
     <string name="dialog_title_auto_time">Автоматическое время</string>
-    <string name="dialog_msg_auth">Пожалуйста, подтвердите учетные данные устройства для открытия OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Удалить учётную запись «%1$s»?</string>
     <string name="dialog_msg_auto_time">Включите <b>Автоматическую дату и время</b> в <b>Настройках</b> телефона для правильной генерации основанных на времени одноразовых паролей (TOTP).</string>
     <string name="dialog_hint_dont_show_again">Больше не показывать это сообщение</string>
@@ -72,5 +50,4 @@
     <string name="shortcut_name_import_qr">Импортировать QR-код</string>
     <string name="shortcut_name_enter_details">Введите детали</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Начните добавлять токены, нажав \"+\" внизу</string>
 </resources>

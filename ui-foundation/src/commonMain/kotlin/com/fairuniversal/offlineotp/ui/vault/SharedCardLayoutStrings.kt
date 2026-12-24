@@ -13,12 +13,8 @@ package com.fairuniversal.offlineotp.ui.vault
  * each, because a translator should not be asked for four copies of the same word and be free to make
  * them disagree.
  *
- * Two labels are composed here rather than taken from the `ui-contract` helpers
- * (`PortableCardLayout.thumbnailSizeLabel`, `PortableTapMode.revealTimeoutLabel`): those helpers answer
- * with English of their own (`Default`, `18 dp`, `Stay visible until hidden`, `12s`), which no value in
- * this module can reach. The dialog keeps using the helpers' normalisation and composes the words here,
- * so the default strings are unchanged and the wording is translatable. The helpers themselves still
- * serve other callers with their English and are recorded as remaining work, not migrated by this value.
+ * The `ui-contract` rules normalise the sizes and timeouts; the words are composed here so they can be
+ * translated.
  */
 data class SharedCardLayoutStrings(
     val title: String = "Card layout",

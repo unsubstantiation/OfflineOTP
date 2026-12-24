@@ -22,9 +22,9 @@ class EmailEntryInputTest {
             assertEquals(" outgoing secret ", account.identity.getString("password"))
             assertEquals(993, account.account.getInt("port"))
             assertEquals(465, account.identity.getInt("port"))
-            val bytes = EmailMaterial.exportBackup(listOf(account))
+            val bytes = com.fairuniversal.offlineotp.Utilities.FairEmailBackup.export(listOf(entry))
             try {
-                val imported = EmailMaterial.importBackup(bytes, null).single()
+                val imported = com.fairuniversal.offlineotp.Utilities.FairEmailBackup.prepare(bytes, null).single().getEmailAccount()
                 assertEquals(account.address, imported.address)
                 assertEquals("smtp-alice", imported.identity.getString("user"))
             } finally { bytes.fill(0) }

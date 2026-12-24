@@ -29,10 +29,8 @@ Measured on 76 `:core` main files (7,815 LOC), not the 142/15,701 plan baseline 
 | `com/fairuniversal/offlineotp/Utilities/BackupRetention.kt` | 77 | jvm-adapter | java.util | 27 |
 | `com/fairuniversal/offlineotp/Utilities/BackupScreenOffPolicy.kt` | 20 | kotlin-candidate |  | 4 |
 | `com/fairuniversal/offlineotp/Utilities/BoundedInputReader.kt` | 46 | jvm-adapter | java.io | 24 |
-| `com/fairuniversal/offlineotp/Utilities/BoundedOutput.kt` | 31 | jvm-adapter | java.io | 2 |
 | `com/fairuniversal/offlineotp/Utilities/BrowserPasswordCsv.kt` | 36 | facade | shared-domain | 21 |
 | `com/fairuniversal/offlineotp/Utilities/Constants.kt` | 180 | facade | shared-domain | 149 |
-| `com/fairuniversal/offlineotp/Utilities/CredentialPolicy.kt` | 15 | facade | shared-domain | 14 |
 | `com/fairuniversal/offlineotp/Utilities/CryptoPrimitives.kt` | 270 | jvm-adapter | javax.crypto, java.util, java.security | 37 |
 | `com/fairuniversal/offlineotp/Utilities/EmailEditInput.kt` | 76 | jvm-adapter | org.json | 15 |
 | `com/fairuniversal/offlineotp/Utilities/EmailMaterial.kt` | 489 | jvm-adapter | org.json, javax.crypto, java.io, java.util, java.nio | 49 |
@@ -68,11 +66,7 @@ Measured on 76 `:core` main files (7,815 LOC), not the 142/15,701 plan baseline 
 | `com/fairuniversal/offlineotp/Utilities/ScreenshotPolicy.kt` | 35 | kotlin-candidate |  | 18 |
 | `com/fairuniversal/offlineotp/Utilities/SecurityPorts.kt` | 26 | kotlin-candidate |  | 3 |
 | `com/fairuniversal/offlineotp/Utilities/SessionContracts.kt` | 194 | jvm-adapter | javax.crypto | 3 |
-| `com/fairuniversal/offlineotp/Utilities/SshBoss1Codec.kt` | 124 | jvm-adapter | javax.crypto, java.util, java.security, java.nio | 7 |
 | `com/fairuniversal/offlineotp/Utilities/SshBossCredentials.kt` | 149 | jvm-adapter | org.json, java.util, java.security, java.text | 23 |
-| `com/fairuniversal/offlineotp/Utilities/SshBossIni.kt` | 391 | jvm-adapter | org.json, java.util, java.nio | 9 |
-| `com/fairuniversal/offlineotp/Utilities/SshBossText.kt` | 49 | jvm-adapter | org.json, java.nio | 7 |
-| `com/fairuniversal/offlineotp/Utilities/SshBossVault.kt` | 106 | jvm-adapter | javax.crypto, java.nio | 13 |
 | `com/fairuniversal/offlineotp/Utilities/SshConnection.kt` | 128 | jvm-adapter | java.util | 22 |
 | `com/fairuniversal/offlineotp/Utilities/SshKeyMaterial.kt` | 21 | facade | shared-domain | 10 |
 | `com/fairuniversal/offlineotp/Utilities/TextCollation.kt` | 24 | jvm-adapter | java.text | 4 |
@@ -86,6 +80,5 @@ Measured on 76 `:core` main files (7,815 LOC), not the 142/15,701 plan baseline 
 | `com/fairuniversal/offlineotp/Utilities/VaultSession.kt` | 58 | jvm-adapter | javax.crypto | 165 |
 | `com/fairuniversal/offlineotp/Utilities/VaultStoragePorts.kt` | 96 | jvm-adapter | java.io, java.nio | 3 |
 | `com/fairuniversal/offlineotp/View/EntryActionTarget.kt` | 24 | kotlin-candidate |  | 3 |
-| `com/fairuniversal/offlineotp/View/EntryIndexGuard.kt` | 7 | kotlin-candidate |  | 4 |
 | `com/fairuniversal/offlineotp/View/EntryListPresentation.kt` | 142 | jvm-adapter | java.util | 38 |
 | `com/fairuniversal/offlineotp/View/SshCopyPolicy.kt` | 26 | facade | shared-domain | 12 |

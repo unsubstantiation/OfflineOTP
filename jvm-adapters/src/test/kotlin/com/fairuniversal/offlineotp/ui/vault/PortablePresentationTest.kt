@@ -1,6 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
+import com.fairuniversal.offlineotp.domain.BrowserCsvCodec
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
@@ -53,14 +53,12 @@ class PortablePresentationTest {
         mark = "Issuer")
 
     @Test
-    fun aConcealedCardCarriesNoDisplayableCode() {
+    fun theTitleFollowsTheIssuerSettingAndDiagnosticsHideTheCode() {
         val concealed = card(revealed = false)
-        assertEquals("", concealed.visibleCode())
         assertEquals("label", concealed.visibleTitle(hideIssuer = true))
         assertEquals("Issuer", concealed.visibleTitle(hideIssuer = false))
 
         val revealed = card(revealed = true)
-        assertEquals("123456", revealed.visibleCode())
         assertEquals("Issuer", revealed.visibleTitle(hideIssuer = true))
         assertFalse(revealed.toString().contains("123456"))
         assertFalse(revealed.toString().contains("654321"))
@@ -79,7 +77,7 @@ class PortablePresentationTest {
         assertEquals(InputPolicy.MAX_SHORT_TEXT_CHARS, PortableInputBounds.MAX_SHORT_TEXT_CHARS)
 
         assertEquals(InputPolicy.MAX_NOTE_CHARACTERS, PortableInputBounds.MAX_NOTE_CHARACTERS)
-        assertEquals(BrowserPasswordCsv.MAX_FIELD_CHARS, PortableInputBounds.MAX_PASSWORD_FIELD_CHARS)
+        assertEquals(BrowserCsvCodec.MAX_FIELD_CHARS, PortableInputBounds.MAX_PASSWORD_FIELD_CHARS)
         assertEquals(EmailMaterial.MAX_CREDENTIAL_CHARS, PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS)
         assertFalse(PortableDetailRow("Password", "top-secret").toString().contains("top-secret"))
         assertFalse(PortablePasswordEditDraft(password = "top-secret").toString().contains("top-secret"))
@@ -254,35 +252,35 @@ class PortablePresentationTest {
 
     @Test
     fun portableVaultStateRedactsQuery() {
-        val tenArg = PortableVaultState(
+        val state = PortableVaultState(
             listOf(PortableChip("All", 2, true)),
             "secret-query",
             listOf(card(revealed = false)),
             "",
             false
         )
-        assertFalse(tenArg.toString().contains("secret-query"))
+        assertFalse(state.toString().contains("secret-query"))
     }
 
     @Test
-    fun portableCardSupportsCustomPeriodCountdownCounterEmailAnd21ArgCompatibility() {
-        val legacy21 = PortableCard(
+    fun portableCardSupportsCustomPeriodCountdownCounterAndEmail() {
+        val standard = PortableCard(
             0, "Example", "alice", "alice", "654 321", "", "TOTP",
             15, true, false, true, "Example", false,
             true, true, false, "", "", false, false
         )
-        assertEquals(30, legacy21.periodSeconds)
-        assertTrue(legacy21.showCountdown)
-        assertEquals("", legacy21.counterLabel)
-        assertFalse(legacy21.isEmail)
-        assertEquals(0.5f, legacy21.countdownProgress)
+        assertEquals(30, standard.periodSeconds)
+        assertTrue(standard.showCountdown)
+        assertEquals("", standard.counterLabel)
+        assertFalse(standard.isEmail)
+        assertEquals(0.5f, standard.countdownProgress)
 
-        val sixtySec = legacy21.copy(periodSeconds = 60, secondsLeft = 15, showCountdown = false)
+        val sixtySec = standard.copy(periodSeconds = 60, secondsLeft = 15, showCountdown = false)
         assertEquals(0.25f, sixtySec.countdownProgress)
         assertFalse(sixtySec.showCountdown)
 
         // The frame carries the counter's own text; the line's wording is `PortableCardText`'s.
-        val hotpEmail = legacy21.copy(counterLabel = "42", isEmail = true, secondsLeft = 0)
+        val hotpEmail = standard.copy(counterLabel = "42", isEmail = true, secondsLeft = 0)
         assertEquals("42", hotpEmail.counterLabel)
         assertTrue(hotpEmail.isEmail)
         assertEquals(0f, hotpEmail.countdownProgress)
@@ -297,52 +295,52 @@ class PortablePresentationTest {
             PortableCardLayout.DEFAULT.thumbnailSizeDp
         )
 
-        val elevenArg = PortableVaultState(
+        val defaults = PortableVaultState(
             listOf(PortableChip("All", 1, true)),
             "",
-            listOf(legacy21),
+            listOf(standard),
             "",
             false
         )
-        assertEquals(PortableLabelDisplay.TRUNCATE, elevenArg.labelDisplay)
-        assertTrue(elevenArg.showThumbnails)
+        assertEquals(PortableLabelDisplay.TRUNCATE, defaults.labelDisplay)
+        assertTrue(defaults.showThumbnails)
 
-        val scrollHiddenThumbs = elevenArg.copy(labelDisplayName = "SCROLL", showThumbnails = false)
+        val scrollHiddenThumbs = defaults.copy(labelDisplayName = "SCROLL", showThumbnails = false)
         assertEquals(PortableLabelDisplay.SCROLL, scrollHiddenThumbs.labelDisplay)
         assertTrue(scrollHiddenThumbs.labelDisplay.scrollLabels)
         assertEquals(1, scrollHiddenThumbs.labelDisplay.labelMaxLines(PortableCardLayout.FULL))
         assertFalse(scrollHiddenThumbs.showThumbnails)
 
-        val multiline = elevenArg.copy(labelDisplayName = "MULTILINE")
+        val multiline = defaults.copy(labelDisplayName = "MULTILINE")
         assertEquals(10, multiline.labelDisplay.labelMaxLines(PortableCardLayout.COMPACT))
 
-        val legacy25 = PortableCard(
+        val sixtySecondCard = PortableCard(
             0, "Example", "alice", "alice", "654 321", "", "TOTP",
             15, true, false, true, "Example", false,
             true, true, false, "", "", false, false,
             60, true, "", false
         )
-        assertEquals("", legacy21.customPeriodLabel)
-        assertEquals("60s period", legacy25.customPeriodLabel)
+        assertFalse(standard.hasCustomPeriod)
+        assertTrue(sixtySecondCard.hasCustomPeriod)
 
-        val thirteenArg = PortableVaultState(
+        val scrolling = PortableVaultState(
             listOf(PortableChip("All", 1, true)),
             "",
-            listOf(legacy25),
+            listOf(sixtySecondCard),
             "",
             false,
             "SCROLL",
             false
         )
-        assertEquals(PortableCardDisplayDefaults.labelSizeSp, thirteenArg.labelSizeSp)
-        assertTrue(thirteenArg.highlightExpiringTokens)
+        assertEquals(PortableCardDisplayDefaults.labelSizeSp, scrolling.labelSizeSp)
+        assertTrue(scrolling.highlightExpiringTokens)
         assertEquals(
             PortableCardDisplayDefaults.tapSingle,
-            thirteenArg.tapSingle
+            scrolling.tapSingle
         )
         assertEquals(
             com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING,
-            thirteenArg.tapDouble
+            scrolling.tapDouble
         )
         assertEquals(18, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.normalizeLabelSizeSp(18))
         assertEquals(0, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.normalizeLabelSizeSp(0))

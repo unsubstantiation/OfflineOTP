@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d 秒</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">隐藏</string>
-    <string name="label_type">类型</string>
-    <string name="label_secret">密钥</string>
-    <string name="label_period">周期</string>
-    <string name="label_digits">数字</string>
-    <string name="label_counter">计数器</string>
     <string name="label_issuer">签发方</string>
     <string name="label_label">名称</string>
-    <string name="label_algorithm">算法</string>
-    <string name="label_advanced">高级选项</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">关于</string>
-    <string name="menu_main_backup">备份</string>
-    <string name="menu_main_search">搜索</string>
     <string name="menu_main_settings">设置</string>
     <string name="menu_popup_edit">编辑</string>
-    <string name="menu_popup_change_image">更改图像</string>
-    <string name="menu_popup_remove">移除</string>
-    <string name="menu_popup_show_qr_code">显示二维码</string>
     <string name="menu_popup_establish_pin">输入PIN</string>
-    <string name="menu_send_keystrokes">作为密钥库进行分享</string>
     <!-- Buttons -->
-    <string name="button_card_options">更多选项</string>
-    <string name="button_card_options_format">%1$s 的更多选项</string>
     <string name="button_card_copy">复制令牌</string>
-    <string name="button_card_copy_format">复制 %1$s 令牌</string>
     <string name="button_add">添加新账户</string>
-    <string name="button_close_menu">关闭菜单</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">验证失败，正在关闭 OfflineOTP！</string>
     <string name="toast_copied_to_clipboard">已复制到剪贴板</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">二维码不支持</string>
     <string name="toast_qr_failed_to_generate">生成二维码失败</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">密钥无效</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">验证身份</string>
     <string name="dialog_title_remove">移除</string>
     <string name="dialog_title_counter">计数器</string>
     <string name="dialog_title_qr_code">二维码</string>
     <string name="dialog_title_pin">PIN 码</string>
     <string name="dialog_title_auto_time">自动确定时间</string>
-    <string name="dialog_msg_auth">请输入您的设备凭据以启动 OfflineOTP。</string>
     <string name="dialog_msg_confirm_delete">您确定要删除账户“%1$s”吗？</string>
     <string name="dialog_msg_auto_time">请启用<b>自动确定日期&amp; 时间</b>选项，其位于
         你手机的<b>设置</b>内，这么做是为了确保正确生成
@@ -74,5 +52,4 @@
     <string name="shortcut_name_import_qr">导入二维码</string>
     <string name="shortcut_name_enter_details">输入详细信息</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">按底部的 “+” 开始添加你的令牌</string>
 </resources>

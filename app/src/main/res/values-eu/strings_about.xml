@@ -3,15 +3,7 @@
     <string name="about_tab_about">Honi buruz</string>
     <string name="about_tab_libraries">Liburutegiak</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Aldaketa erregistroa</string>
-    <string name="about_label_license">Lizentzia</string>
-    <string name="about_label_source">Iturburu kodea</string>
-    <string name="about_label_version">Bertsioa</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Garatzaile nagusia</string>
-    <string name="about_label_developer">Garatzailea</string>
-    <string name="about_label_donate">Dohaintza</string>
-    <string name="about_label_contributors">Laguntzaileak</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Irudi txikiei buruz</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Irudi txiki bakoitza bere jabearena da.</string>
@@ -22,10 +14,5 @@
     <string name="about_thumbnails_disclaimer_no4"><b>4. Mesedez ez erabili irudi txiki hauek
         beren marka adierazteko ez den ezertarako.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Babestu garapena</string>
-    <string name="about_desc_support">Irakurri gehiago OfflineOTPren garapenari nola lagundu jakiteko</string>
-    <string name="about_title_special_features">Ezaugarri bereziak</string>
-    <string name="about_toast_special_features">Ezaugarri bereziak aktibatuta</string>
-    <string name="about_toast_special_features_enabled">Ezaugarri bereziak jada aktibatuta daude</string>
     <string name="about_toast_copied_to_clipboard">Dohaintza egiteko esteka arbelera kopiatu da</string>
 </resources>

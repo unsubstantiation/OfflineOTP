@@ -16,23 +16,20 @@ class ComposeSettingsBoundaryTest(unittest.TestCase):
                       activity)
         changed = activity.split('override fun onSharedPreferenceChanged', 1)[1].split('override fun requiresVaultSession', 1)[0]
         self.assertIn('applyScreenshotPolicyForForeground()', changed)
-        self.assertIn('cancelUniqueWork(EncryptedBackupBroadcastReceiver.UNIQUE_WORK_NAME)', changed)
         self.assertIn('publishSettingsOverview()', changed)
-        self.assertIn('setAndroidBackupServiceEnabled(false)', changed)
 
     def test_security_and_provider_actions_still_use_guarded_compose_routes(self):
         activity = (APP / 'Activities/SettingsActivity.kt').read_text()
-        for route in ('"authentication" -> showSharedAuthentication()',
-                      '"encryption" -> showSharedEncryption()',
-                      '"resetKeyStore" -> showSharedKeyStoreReset()'):
-            self.assertIn(route, activity)
-        self.assertIn('credentialsTask?.let { it.setOutcomeCallback(null); it.cancel() }', activity)
-        # Every guarded prompt re-checks its ownership predicate before acting; the biometric
-        # enrollment dialog that captured `owned()` for `BiometricKeyStore.save(permitted = ...)` is
-        # gone with enrollment moving next to the unlock/setup password. The shared disable flow
-        # still threads an ownership predicate through every port call.
-        for guard in ('ownsHost() && canGoBack && overviewSessionReady()',):
-            self.assertIn(guard, activity)
+        # Every prompt re-checks ownership and the live session before acting; the shared disable
+        # flow threads the same predicate through every port call.
+        for prompt in ('showSharedCardDisplay()', 'showSharedAutoLock()', 'showSharedBiometricSelection()',
+                       'showSharedSeparateBackupPassword()', 'showSharedBackupPasswordSource()',
+                       'showSharedRevealTimeout()', 'showSharedChoiceSettings(', 'showSharedBooleanSettings(',
+                       'showSharedSearchFields()', 'confirmPreferencesExport()', 'confirmPreferencesImport('):
+            with self.subTest(prompt=prompt):
+                body = activity.split('fun ' + prompt, 1)[1].split('\n    }\n', 1)[0]
+                self.assertIn('if (!overviewSessionReady()', body)
+                self.assertRegex(body, r'(isOwned|ownsHost)\(\) && overviewSessionReady\(\)')
         disable = (APP / 'ui/AndroidBiometricDisable.kt').read_text()
         self.assertIn('override fun authorized() = isAuthorized() && VaultSession.isCurrent(epoch)', disable)
         self.assertIn('if (!authorized()) return@synchronized false', disable)

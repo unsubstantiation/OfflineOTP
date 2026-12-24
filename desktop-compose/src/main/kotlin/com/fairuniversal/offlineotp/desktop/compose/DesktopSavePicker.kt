@@ -52,7 +52,6 @@ internal object DesktopSavePicker {
     fun openThunderbirdCsv(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_THUNDERBIRD)
     fun thunderbirdExport(owner: Window): File? = pick(owner, FilePickerPurpose.EXPORT_THUNDERBIRD)
     fun openSshBossBackup(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_SSHBOSS)
-    fun openSshBossKey(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_SSHBOSS_KEY)
     fun openPreferences(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_PREFERENCES)
     fun openEmailBackup(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_EMAIL)
     fun openPasswordFile(owner: Window): File? = pick(owner, FilePickerPurpose.OPEN_PASSWORDS)

@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d сек</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Скрит</string>
-    <string name="label_type">Тип</string>
-    <string name="label_secret">Секретен</string>
-    <string name="label_period">Период</string>
-    <string name="label_digits">Цифри</string>
-    <string name="label_counter">Брояч</string>
     <string name="label_issuer">Издател</string>
     <string name="label_label">Етикет</string>
-    <string name="label_algorithm">Алгоритъм</string>
-    <string name="label_advanced">Разширени настройки</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">За приложението</string>
-    <string name="menu_main_backup">Резервно копие</string>
-    <string name="menu_main_search">Търсене</string>
     <string name="menu_main_settings">Настройки</string>
     <string name="menu_popup_edit">Редактиране</string>
-    <string name="menu_popup_change_image">Промяна на изображението</string>
-    <string name="menu_popup_remove">Премахване</string>
-    <string name="menu_popup_show_qr_code">Показване на QR кода</string>
     <string name="menu_popup_establish_pin">Enter pin</string>
-    <string name="menu_send_keystrokes">Share as Keystrokes</string>
     <!-- Buttons -->
-    <string name="button_card_options">More options</string>
-    <string name="button_card_options_format">More options for %1$s</string>
     <string name="button_card_copy">Copy token</string>
-    <string name="button_card_copy_format">Copy %1$s token</string>
     <string name="button_add">Add new account</string>
-    <string name="button_close_menu">Close menu</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Неуспешно удостоверяване, затваряне на OfflineOTP!</string>
     <string name="toast_copied_to_clipboard">Копирано в клипборда</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">QR кодът не се поддържа</string>
     <string name="toast_qr_failed_to_generate">Неуспешно генериране на QR код</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">Невалидна тайна</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Удостоверяване</string>
     <string name="dialog_title_remove">Премахване</string>
     <string name="dialog_title_counter">Брояч</string>
     <string name="dialog_title_qr_code">QR код</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatic time</string>
-    <string name="dialog_msg_auth">Моля, въведете идентификационните данни на устройството си, за да стартирате OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Сигурни ли сте, че искате да премахнете акаунт \"%1$s\"?</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
@@ -74,5 +52,4 @@
     <string name="shortcut_name_import_qr">Импортиране на QR код</string>
     <string name="shortcut_name_enter_details">Въведете детайли</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Start adding your tokens by pressing \"+\" at the bottom</string>
 </resources>

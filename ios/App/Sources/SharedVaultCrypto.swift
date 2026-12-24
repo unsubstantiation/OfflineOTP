@@ -24,10 +24,6 @@ struct SharedVaultCrypto: VaultCryptoProvider {
         defer { clear(bytes) }
         return (0..<Int(bytes.size)).map { UInt8(bitPattern: bytes.get(index: Int32($0))) }
     }
-    private func credentials(_ value: VaultCredentials) -> VaultCrypto.Credentials {
-        defer { value.destroy() }
-        return VaultCrypto.Credentials(key: take(value.keyBytes()), verifier: take(value.verifierBytes()))
-    }
     func sealFreshBackup(password: String, document: String) throws -> Data {
         let result = engine.sealFreshBackup(password: password, document: document)
         defer { result.destroy() }
@@ -36,22 +32,6 @@ struct SharedVaultCrypto: VaultCryptoProvider {
         case .password: throw EncryptedBackupError.invalidPassword
         case .size: throw EncryptedBackupError.tooLarge
         default: throw VaultCryptoError.derivationFailed
-        }
-    }
-    func openBackupPassword(password: String, bytes: Data) throws -> Data {
-        try using([Array(bytes)]) { buffers in
-            let result = engine.openBackupPassword(password: password, bytes: buffers[0])
-            defer { result.destroy() }
-            if let output = result.bytes() { return Data(take(output)) }
-            if result.unsupportedVersion { throw EncryptedBackupError.unsupportedVersion }
-            switch result.failure {
-            case .password: throw EncryptedBackupError.invalidPassword
-            case .tooLarge: throw EncryptedBackupError.tooLarge
-            case .truncated: throw EncryptedBackupError.truncated
-            case .iterations: throw EncryptedBackupError.unsupportedIterations
-            case .parameters: throw EncryptedBackupError.invalidParameters
-            default: throw VaultCryptoError.authenticationFailed
-            }
         }
     }
     func openContainer(_ bytes: Data, key: [UInt8]) throws -> Data {
@@ -75,10 +55,6 @@ struct SharedVaultCrypto: VaultCryptoProvider {
             throw VaultCryptoError.authenticationFailed
         }
     }
-    func headerFromSettings(strings: [String: String], integers: [String: Int]) throws -> Data {
-        let numbers = try integers.mapValues { KotlinInt(int: try i32($0)) }
-        return Data(take(try engine.headerFromSettings(strings: strings, integers: numbers)))
-    }
     func openContainerPassword(password: String, bytes: Data) throws -> Data {
         try using([Array(bytes)]) { buffers in
             let result = engine.openContainerPassword(password: password, bytes: buffers[0])
@@ -92,16 +68,8 @@ struct SharedVaultCrypto: VaultCryptoProvider {
         do { return try using([salt]) { take(try engine.argon2id(password: password, salt: $0[0], memoryKiB: i32(memoryKiB), iterations: i32(iterations), parallelism: i32(parallelism), tagLength: i32(tagLength))) } }
         catch { throw VaultCryptoError.derivationFailed }
     }
-    func argon2idCredentials(password: String, salt: [UInt8], memoryKiB: Int, iterations: Int, parallelism: Int) throws -> VaultCrypto.Credentials {
-        do { return try using([salt]) { credentials(try engine.argon2idCredentials(password: password, salt: $0[0], memoryKiB: i32(memoryKiB), iterations: i32(iterations), parallelism: i32(parallelism))) } }
-        catch { throw VaultCryptoError.derivationFailed }
-    }
     func pbkdf2(password: String, salt: [UInt8], iterations: Int) throws -> [UInt8] {
         do { return try using([salt]) { take(try engine.pbkdf2(password: password, salt: $0[0], iterations: i32(iterations))) } }
-        catch { throw VaultCryptoError.derivationFailed }
-    }
-    func credentials(password: String, salt: [UInt8], iterations: Int) throws -> VaultCrypto.Credentials {
-        do { return try using([salt]) { credentials(try engine.credentials(password: password, salt: $0[0], iterations: i32(iterations))) } }
         catch { throw VaultCryptoError.derivationFailed }
     }
     func seal(_ plaintext: Data, key: [UInt8], nonce: [UInt8], authenticating aad: Data) throws -> Data {
@@ -112,18 +80,11 @@ struct SharedVaultCrypto: VaultCryptoProvider {
         do { return try using([Array(sealed), key, Array(aad)]) { Data(take(try engine.open(sealed: $0[0], key: $0[1], aad: $0[2]))) } }
         catch { throw VaultCryptoError.authenticationFailed }
     }
-    func sealWithRandomNonce(_ plaintext: Data, key: [UInt8]) throws -> Data {
-        do { return try using([Array(plaintext), key]) { Data(take(try engine.sealRandom(plaintext: $0[0], key: $0[1]))) } }
-        catch { throw VaultCryptoError.authenticationFailed }
-    }
     func randomBytes(_ count: Int) throws -> [UInt8] {
         do { return take(try engine.random(count: i32(count))) } catch { throw VaultCryptoError.derivationFailed }
     }
     func sha256(_ data: Data) throws -> [UInt8] {
         try using([Array(data)]) { take(try engine.sha256(input: $0[0])) }
-    }
-    func hmacSha256(key: [UInt8], data: Data) throws -> [UInt8] {
-        try using([key, Array(data)]) { take(try engine.hmacSha256(key: $0[0], input: $0[1])) }
     }
     func constantTimeEquals(_ left: [UInt8], _ right: [UInt8]) -> Bool {
         (try? using([left, right]) { engine.constantTimeEquals(left: $0[0], right: $0[1]) }) ?? false

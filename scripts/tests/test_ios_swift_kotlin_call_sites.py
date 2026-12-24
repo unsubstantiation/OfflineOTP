@@ -248,8 +248,6 @@ class SwiftKotlinCallSiteTest(unittest.TestCase):
         # the secondary-constructor scan is intact.
         self.assertEqual(1, len(shapes["PortableVaultState"]))
         self.assertIn("strings", shapes["PortableVaultState"][0])
-        self.assertGreaterEqual(len(shapes["PortableCardDisplaySelection"]), 3,
-                                "the secondary constructors are part of the exported surface")
         self.assertNotIn("untaggedCount", shapes["PortableVaultState"][0],
                          "tags were removed, and with them the untagged chip count")
         calls = swift_constructions()

@@ -225,8 +225,7 @@ class IosPackageTest(unittest.TestCase):
         argon = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PortableArgon2id.kt").read_text()
         expectations = {
             "derivedKeyBytes": 256 // 8,
-            "vaultKeyBytes": kotlin_const("Utilities/Constants.kt", "ENCRYPTION_KEY_LENGTH"),
-            "saltBytes": kotlin_const("Utilities/Constants.kt", "PBKDF2_SALT_LENGTH"),
+            "saltBytes": 16,
             "nonceBytes": kotlin_const("Utilities/Constants.kt", "ENCRYPTION_IV_LENGTH"),
             "tagBytes": 128 // 8,
             "argon2MemoryKiB": kotlin_const("Utilities/Constants.kt", "ARGON2_MEMORY_KIB"),
@@ -283,7 +282,6 @@ class IosPackageTest(unittest.TestCase):
         # The UIs enforce a minimum password length; the vault engine deliberately does not.
         self.assertEqual(8, portable_limit("MIN_VAULT_PASSWORD_CHARS"))
         constants = (CORE / "Utilities/Constants.kt").read_text(encoding="utf-8")
-        self.assertIn("AUTH_MIN_PASSWORD_LENGTH = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS", constants)
         self.assertIn("public static let minVaultPasswordChars = 8", policy)
 
     def test_the_per_kind_seed_limits_match_the_material_classes(self):
@@ -351,16 +349,8 @@ class IosPackageTest(unittest.TestCase):
         self.assertIn("corpus/golden", corpus)
         self.assertIn('static let password = "golden-interop-password"', corpus)
         # The fixture parameters are restated in Swift, so they are pinned here instead.
-        self.assertIn("static let vaultSalt: [UInt8] = Array(0x00...0x0F)", corpus)
-        self.assertIn("static let vaultIterations = 4096", corpus)
-        self.assertIn("static let vaultVerifierBase64URL = "
-                      '"TJU9JVeBdEaFFFYX0KW4XA=="', corpus)
         self.assertIn("static let backupSalt: [UInt8] = Array(0x20...0x2B)", corpus)
         self.assertIn("static let backupNonce: [UInt8] = Array(0x30...0x3B)", corpus)
-        properties = (GOLDEN / "vault.properties").read_text(encoding="utf-8")
-        self.assertIn("auth_iterations=4096", properties)
-        self.assertIn("auth_salt=AAECAwQFBgcICQoLDA0ODw", properties)
-        self.assertIn("auth_credentials=TJU9JVeBdEaFFFYX0KW4XA", properties)
 
         every_test = "\n".join(swift_tests().values())
         for name in ("secrets.dat", "expected-vault.json", "otp_accounts.json.aes",

@@ -3,15 +3,7 @@
     <string name="about_tab_about">O aplikacji</string>
     <string name="about_tab_libraries">Biblioteki</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Dziennik zmian</string>
-    <string name="about_label_license">Licencja</string>
-    <string name="about_label_source">Kod źródłowy</string>
-    <string name="about_label_version">Wersja</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Główny programista</string>
-    <string name="about_label_developer">Programista</string>
-    <string name="about_label_donate">Wspomóż</string>
-    <string name="about_label_contributors">Współtwórcy</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Zrzeczenie</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Wszystkie miniaturki są znakami towarowymi ich odpowiednich właścicieli.</string>
@@ -19,10 +11,5 @@
     <string name="about_thumbnails_disclaimer_no3"><b>3.</b> Miniaturki powinny być używane wyłącznie w celu reprezentacji firmy lub produktu, którego dotyczą.</string>
     <string name="about_thumbnails_disclaimer_no4"><b>4. Proszę nie używaj tych miniaturek w innym celu, niż reprezentacja określonej marki czy usługi.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Wesprzyj rozwój</string>
-    <string name="about_desc_support">Dowiedz się, jak możesz wesprzeć rozwój OfflineOTP</string>
-    <string name="about_title_special_features">Specjalne funkcje</string>
-    <string name="about_toast_special_features">Specjalne funkcje włączone</string>
-    <string name="about_toast_special_features_enabled">Specjalne funkcje są już włączone</string>
     <string name="about_toast_copied_to_clipboard">Link darowizny skopiowano do schowka</string>
 </resources>

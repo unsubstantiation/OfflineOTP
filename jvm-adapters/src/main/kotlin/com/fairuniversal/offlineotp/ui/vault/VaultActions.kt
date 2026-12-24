@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
 /**
@@ -27,15 +26,13 @@ class VaultActions(
      */
     val onNextCounter: ((VaultCardState) -> Unit)? = null,
     /**
-     * Open the host's per-entry actions (edit, thumbnail, delete, export). Null hides the
-     * action, which is how a partially migrated host avoids advertising what it cannot do.
+     * Open the host's per-entry actions (edit, thumbnail, delete, export). Null hides the action.
      */
     val onEntryActions: ((VaultCardState) -> Unit)? = null,
     /** Request a PIN for an mOTP account. Null hides the input action. */
     val onEnterPin: ((VaultCardState) -> Unit)? = null,
     /** Request confirmed deletion; null hides Delete for read-only hosts. */
     val onDelete: ((VaultCardState) -> Unit)? = null,
-    val onTogglePrivacy: ((VaultCardState) -> Unit)? = null,
     val onCardTap: ((VaultCardState) -> Unit)? = null,
     val onCardDoubleTap: ((VaultCardState) -> Unit)? = null,
     val onEditCounter: ((VaultCardState) -> Unit)? = null,
@@ -131,7 +128,6 @@ class VaultActions(
         onEntryActions = onEntryActions?.let { action -> { if (isActive()) action(it) } },
         onEnterPin = onEnterPin?.let { action -> { if (isActive()) action(it) } },
         onDelete = onDelete?.let { action -> { if (isActive()) action(it) } },
-        onTogglePrivacy = onTogglePrivacy?.let { action -> { if (isActive()) action(it) } },
         onCardTap = onCardTap?.let { action -> { if (isActive()) action(it) } },
         onCardDoubleTap = onCardDoubleTap?.let { action -> { if (isActive()) action(it) } },
         onEditCounter = onEditCounter?.let { action -> { if (isActive()) action(it) } },

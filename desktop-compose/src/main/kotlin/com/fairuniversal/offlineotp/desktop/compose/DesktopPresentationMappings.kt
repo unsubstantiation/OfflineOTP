@@ -51,7 +51,6 @@ internal fun DesktopEntryTransaction.Result.toNoticeOutcome(): VaultTransactionO
     DesktopEntryTransaction.Result.COUNTER_ADVANCED -> VaultTransactionOutcome.COUNTER_ADVANCED
     DesktopEntryTransaction.Result.PIN_SAVED -> VaultTransactionOutcome.PIN_SAVED
     DesktopEntryTransaction.Result.ADDED -> VaultTransactionOutcome.ADDED
-    DesktopEntryTransaction.Result.REPLACED -> VaultTransactionOutcome.REPLACED
     DesktopEntryTransaction.Result.SAVE_FAILED -> VaultTransactionOutcome.SAVE_FAILED
 }
 

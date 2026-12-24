@@ -8,7 +8,6 @@ import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 
-import java.util.ArrayList
 
 /**
  * Which entries can be shown as a QR code, and what the payload is. Android hides

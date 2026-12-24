@@ -50,7 +50,6 @@ class VaultScreenRootTest(unittest.TestCase):
                 self.assertNotIn("topBarFollowsControls", text,
                                  "the controls-hidden rule is written once in the root, not per host")
         desktop = DESKTOP.read_text(encoding="utf-8")
-        self.assertIn("showControls = appearance.showControls", desktop)
         common = ROOT_FILE.with_name("SharedVaultScreenContent.kt").read_text()
         self.assertNotIn("hasTags", common)
 

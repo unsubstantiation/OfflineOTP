@@ -23,8 +23,8 @@ class AndroidWindowModernizationTest(unittest.TestCase):
         views = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
         self.assertNotIn('SOFT_INPUT_ADJUST_RESIZE', views)
         helper = (APP / 'Utilities/ActivityContentInsets.kt').read_text()
-        self.assertIn('window.decorView.findViewById<View>(android.R.id.content)', helper)
-        self.assertIn('WindowCompat.setDecorFitsSystemWindows(window, false)', helper)
+        self.assertIn('activity.findViewById<View>(android.R.id.content)', helper)
+        self.assertIn('WindowCompat.setDecorFitsSystemWindows(activity.getWindow(), false)', helper)
         self.assertIn('WindowInsetsCompat.Type.ime()', helper)
 
     def test_entry_edit_uses_compiler_proven_non_null_values(self):

@@ -13,21 +13,18 @@ class SettingsBackupOverviewConvergenceTest(unittest.TestCase):
         publish = source.split('private fun publishSettingsOverview()', 1)[1].split('private fun dispatchSettingsOverviewAction', 1)[0]
         self.assertIn('SettingsOverviewProjection.groups(state, locale)', publish)
         self.assertIn('if (!overviewSessionReady()) return', publish)
-        self.assertIn('busy = !canGoBack || overviewPickerPending', publish)
+        self.assertIn('busy = overviewPickerPending', publish)
         self.assertIn('getString(when (word)', publish)
         for forbidden in ('PortableToolItem(', 'PortableToolGroup(', '.sections.map', 'else ->'):
             self.assertNotIn(forbidden, publish)
         common = (COMMON / 'SettingsOverviewProjection.kt').read_text()
         self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS, items)', common)
-        for rule in ('state.authenticationRequired', 'state.passwordEncryption && state.passwordAuthentication',
-                     'state.specialFeaturesEnabled', 'value = state.appearanceValue',
-                     'enabled = state.passwordEncryption && state.passwordAuthentication && state.biometricEnabled'):
+        for rule in (
+                     'value = state.appearanceValue',):
             self.assertIn(rule, common)
         dispatch = source.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
-        self.assertIn('!overviewSessionReady() || !canGoBack || overviewPickerPending', dispatch)
-        self.assertIn('settingsConfirmationPrompt != null', dispatch)
+        self.assertIn('!overviewSessionReady() || overviewPickerPending || settingsConfirmationPrompt != null', dispatch)
         self.assertNotIn('biometricPrompt', source)
-        self.assertIn('enabled = state.authenticationRequired', common)
         self.assertIn('ChoiceSettingsKind.fromRoute(key)', dispatch)
         self.assertNotIn('Build.VERSION.SDK_INT', dispatch)
 

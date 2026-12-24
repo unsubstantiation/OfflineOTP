@@ -522,7 +522,6 @@ class NativeComposeFoundationTest(unittest.TestCase):
         store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text(encoding='utf-8')
         self.assertIn('public func setThumbnail(at index: Int, name: String) -> Bool', store)
         self.assertIn('public func passwordExportPlan() -> PasswordExportPlan', store)
-        self.assertIn('entries.filter { isRevealed($0) }', store)
         self.assertNotIn('entries.filter { $0.detailsVisible }', store)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
@@ -550,7 +549,6 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('command == "archiveExportSelect" || command == "exportArchive"', host)
         self.assertIn('PortableRow("qrImageFromTools", text.qrImage)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
         self.assertIn('count = rowValue("count").toIntOrNull(),', ios_vc)
-        self.assertIn('allowKeyFileSelection = false', ios_vc)
 
         unlock = (ROOT / 'ios/App/Sources/ComposeUnlockHost.swift').read_text(encoding='utf-8')
         self.assertIn('store.objectWillChange', unlock)

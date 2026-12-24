@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d 秒</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">非表示</string>
-    <string name="label_type">種類</string>
-    <string name="label_secret">秘密鍵</string>
-    <string name="label_period">周期</string>
-    <string name="label_digits">桁数</string>
-    <string name="label_counter">カウンター</string>
     <string name="label_issuer">発行者</string>
     <string name="label_label">ラベル</string>
-    <string name="label_algorithm">アルゴリズム</string>
-    <string name="label_advanced">詳細設定</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">アプリの概要</string>
-    <string name="menu_main_backup">バックアップ</string>
-    <string name="menu_main_search">検索</string>
     <string name="menu_main_settings">設定</string>
     <string name="menu_popup_edit">編集</string>
-    <string name="menu_popup_change_image">画像を変更</string>
-    <string name="menu_popup_remove">削除</string>
-    <string name="menu_popup_show_qr_code">QR コードを表示</string>
     <string name="menu_popup_establish_pin">PIN を入力</string>
-    <string name="menu_send_keystrokes">キーストロークとして共有</string>
     <!-- Buttons -->
-    <string name="button_card_options">その他設定</string>
-    <string name="button_card_options_format">%1$s のその他設定</string>
     <string name="button_card_copy">トークンをコピー</string>
-    <string name="button_card_copy_format">%1$s のトークンをコピー</string>
     <string name="button_add">新しいアカウントを追加</string>
-    <string name="button_close_menu">メニューを閉じる</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">認証に失敗しました、 OfflineOTP を終了します！</string>
     <string name="toast_copied_to_clipboard">クリップボードにコピーしました</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">この QR コードはサポートされていません</string>
     <string name="toast_qr_failed_to_generate">QR コードの生成に失敗しました</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">無効な秘密鍵です</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">認証</string>
     <string name="dialog_title_remove">削除</string>
     <string name="dialog_title_counter">カウンター</string>
     <string name="dialog_title_qr_code">QR コード</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">時刻の自動設定</string>
-    <string name="dialog_msg_auth">OfflineOTP を起動するためにデバイス認証情報を入力してください。</string>
     <string name="dialog_msg_confirm_delete">アカウント \"%1$s\" を削除してもよろしいですか？</string>
     <string name="dialog_msg_auto_time">あなたの端末の<b>設定</b>で<b>日付と時刻の自動設定</b>を有効すると、Time-based One-time Password (TOTP) が正確に動作します。</string>
     <string name="dialog_hint_dont_show_again">このメッセージを今後表示しない。</string>
@@ -72,5 +50,4 @@
     <string name="shortcut_name_import_qr">QR コードをインポート</string>
     <string name="shortcut_name_enter_details">詳細を入力</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">画面下部の「+」を押してトークンを追加できます</string>
 </resources>

@@ -94,7 +94,6 @@ sealed interface SettingsSurface {
         val onOpenLink: (String) -> Boolean,
         val libraries: List<PortableLibraryNotice>,
         val extraLinks: List<AboutLink>,
-        val onVersionTap: () -> Unit,
         val onBack: () -> Unit,
         val notice: String,
         val onDismissNotice: () -> Unit,
@@ -161,7 +160,7 @@ fun SettingsSurfaceContent(surface: SettingsSurface) {
         is SettingsSurface.AboutPage -> SharedFeedbackPage(surface.notice, surface.onDismissNotice) {
             SharedAboutScreen(
                 version = surface.version, onOpenLink = surface.onOpenLink, libraries = surface.libraries,
-                extraLinks = surface.extraLinks, onVersionTap = surface.onVersionTap, onBack = surface.onBack,
+                extraLinks = surface.extraLinks, onBack = surface.onBack,
                 strings = surface.strings, navigation = surface.navigation)
         }
         is SettingsSurface.About -> AboutDialog(

@@ -59,10 +59,8 @@ class SharedClientLogicTest(unittest.TestCase):
         # The HOTP advance and its ceiling are shared, not re-derived per client.
         self.assertIn("EntryUsage.advanceHotp(", text(APP / "View/AndroidVaultController.kt"))
         # Desktop stages the advance in the common owner; the ceiling itself is defined once.
-        self.assertIn("entryCommits.advanceCounter(", text(SESSION))
+        self.assertIn("commits.prepareAdvanceCounter(", text(DESKTOP / "control/DesktopEntryTransaction.kt"))
         self.assertIn("CounterAdvance.next(", text(CORE / "Utilities/EntryUsage.kt"))
-        self.assertIn("state.advanceCounter(", text(DESKTOP / "control/EntryEditor.kt"))
-        self.assertIn("state.deleteEntry(", text(DESKTOP / "control/EntryEditor.kt"))
         for root in (APP, DESKTOP):
             # Copying metadata is fine; *counting* a use is what must go through the helper.
             for path in sources(root):

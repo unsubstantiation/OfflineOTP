@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Ezkutua</string>
-    <string name="label_type">Mota</string>
-    <string name="label_secret">Sekretua</string>
-    <string name="label_period">Iraupena</string>
-    <string name="label_digits">Digituak</string>
-    <string name="label_counter">Kontagailua</string>
     <string name="label_issuer">Jaulkitzailea</string>
     <string name="label_label">Etiketa</string>
-    <string name="label_algorithm">Algoritmoa</string>
-    <string name="label_advanced">Aukera aurreratuak</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">Honi buruz</string>
-    <string name="menu_main_backup">Segurtasun kopia</string>
-    <string name="menu_main_search">Bilatu</string>
     <string name="menu_main_settings">Ezarpenak</string>
     <string name="menu_popup_edit">Editatu</string>
-    <string name="menu_popup_change_image">Irudia aldatu</string>
-    <string name="menu_popup_remove">Ezabatu</string>
-    <string name="menu_popup_show_qr_code">Erakutsi QR kodea</string>
     <string name="menu_popup_establish_pin">Sartu pina</string>
-    <string name="menu_send_keystrokes">Telkatua erabiltzea bezala partekatu</string>
     <!-- Buttons -->
-    <string name="button_card_options">Aukera gehiago</string>
-    <string name="button_card_options_format">Aukera gehiago: %1$s</string>
     <string name="button_card_copy">Kopiatu tokena</string>
-    <string name="button_card_copy_format">Kopiatu %1$s tokena</string>
     <string name="button_add">Gehitu kontu berria</string>
-    <string name="button_close_menu">Itxi menua</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Autentifikazioak huts egin du, OfflineOTP itxi egingo da!</string>
     <string name="toast_copied_to_clipboard">Arbelera kopiatu da</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">QR kode hau ez da zuzena</string>
     <string name="toast_qr_failed_to_generate">Huts egin du QR kodea sortzean</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">Sekretua ez da zuzena</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Autentifikatu</string>
     <string name="dialog_title_remove">Ezabatu</string>
     <string name="dialog_title_counter">Kontagailua</string>
     <string name="dialog_title_qr_code">QR kodea</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Ordu automatikoa</string>
-    <string name="dialog_msg_auth">Sartu zure gailuaren kredentzialak OfflineOTP hasteko.</string>
     <string name="dialog_msg_confirm_delete">\"%1$s\" ezabatu nahi duzu?</string>
     <string name="dialog_msg_auto_time">Aktibatu <b>Data eta ordu automatikoa</b> zure telefonoaren
         <b>Ezarpenak</b> atalean OTP gakoak ondo sortzen direla
@@ -74,5 +52,4 @@
     <string name="shortcut_name_import_qr">QR kodea inportatu</string>
     <string name="shortcut_name_enter_details">Xehetasunak idatzi</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Gehitu zure tokenak \"+\" botoia sakatuz</string>
 </resources>

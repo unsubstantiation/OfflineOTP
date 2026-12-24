@@ -6,7 +6,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
-/** Swing-free timer port. All public calls and callbacks run on the Compose window's AWT thread. */
+/** Timer port. All public calls and callbacks run on the Compose window's AWT thread. */
 internal class AwtScheduler : ScreenTimerController.Scheduler, AutoCloseable {
     private class Ticket { var future: ScheduledFuture<*>? = null }
     private val executor = Executors.newSingleThreadScheduledExecutor { task ->

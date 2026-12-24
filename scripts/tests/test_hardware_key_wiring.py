@@ -47,8 +47,6 @@ class HardwareKeyWiringTest(unittest.TestCase):
         auth = source("Activities/AuthenticateActivity.kt")
         self.assertIn("challenge.putExtra(Constants.EXTRA_AUTH_ALLOW_HARDWARE, true)", main)
         self.assertNotIn("EXTRA_AUTH_ALLOW_HARDWARE", settings)
-        self.assertIn("newEncryption.isNullOrEmpty() && authMethod == AuthMethod.PASSWORD", auth)
-        self.assertIn("settings?.getEncryption() == Constants.EncryptionType.PASSWORD", auth)
         self.assertIn("hardwareAttempt.complete(hardwareTicket, VaultSession.generation(), hardwarePending && !isFinishing(), resultCode == RESULT_OK)", auth)
         self.assertIn("finishWithResult(true, null, hardwareGeneration)", auth)
 

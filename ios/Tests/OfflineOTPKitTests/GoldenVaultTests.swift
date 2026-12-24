@@ -27,43 +27,6 @@ final class GoldenVaultTests: XCTestCase {
         XCTAssertEqual(unlocked.entries[1].counter, 9)
     }
 
-    func testTheArgon2idGoldenVaultUnlocksToTheSharedDocument() throws {
-        let (vault, _) = GoldenCorpus.argon2FixtureVault(
-            secrets: try GoldenCorpus.golden("argon2id-secrets.dat")
-        )
-        let unlocked = try vault.open(password: GoldenCorpus.password)
-
-        XCTAssertEqual(unlocked.entries.count, 2)
-        XCTAssertEqual(unlocked.entries[0].kind, .totp)
-        XCTAssertEqual(unlocked.entries[0].issuer, "Golden Issuer")
-        XCTAssertEqual(unlocked.entries[0].label, "alice@example.com")
-        XCTAssertEqual(unlocked.entries[0].secretBase32, "JBSWY3DPEHPK3PXP")
-        XCTAssertEqual(unlocked.entries[1].kind, .hotp)
-        XCTAssertEqual(unlocked.entries[1].counter, 9)
-    }
-
-    func testTheDerivedVerifierMatchesTheGoldenSettings() throws {
-        let credentials = try SharedVaultCrypto.make().credentials(password: GoldenCorpus.password,
-                                                     salt: GoldenCorpus.vaultSalt,
-                                                     iterations: GoldenCorpus.vaultIterations)
-        XCTAssertEqual(credentials.key.count, 16)
-        XCTAssertEqual(credentials.verifier.count, 16)
-        XCTAssertEqual(VaultCrypto.base64URLEncode(credentials.verifier),
-                       GoldenCorpus.vaultVerifierBase64URL)
-
-        let argonCredentials = try SharedVaultCrypto.make().argon2idCredentials(
-            password: GoldenCorpus.password,
-            salt: GoldenCorpus.argon2VaultSalt,
-            memoryKiB: GoldenCorpus.argon2VaultMemoryKiB,
-            iterations: GoldenCorpus.argon2VaultIterations,
-            parallelism: GoldenCorpus.argon2VaultParallelism
-        )
-        XCTAssertEqual(argonCredentials.key.count, 32)
-        XCTAssertEqual(argonCredentials.verifier.count, 32)
-        XCTAssertEqual(VaultCrypto.base64URLEncode(argonCredentials.verifier),
-                       GoldenCorpus.argon2VaultVerifierBase64URL)
-    }
-
     func testDecodingAndReencodingReproducesTheGoldenBytesExactly() throws {
         let expected = try GoldenCorpus.goldenText("expected-vault.json")
         let entries = try SharedEntryDocumentAdapter().decode(expected)

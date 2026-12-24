@@ -2,9 +2,8 @@ import Foundation
 import OfflineOTPKit
 import OfflineOTPPresentation
 
-/// Temporary model conversion and artwork lookup only. Kotlin owns form interpretation,
-/// validation, payload framing, field assembly and metadata preservation. Never fall back to
-/// the legacy Swift builder when the shared engine refuses an operation.
+/// Model conversion and artwork lookup only. Kotlin owns form interpretation, validation,
+/// payload framing, field assembly and metadata preservation.
 enum SharedEntryDraftAdapter {
     static var offerableKinds: [EntryKind] { EntryDraftCodec().offerableKinds().compactMap(EntryKind.init(rawValue:)) }
 

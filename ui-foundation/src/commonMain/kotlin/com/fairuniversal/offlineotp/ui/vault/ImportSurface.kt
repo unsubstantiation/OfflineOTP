@@ -25,15 +25,11 @@ sealed interface ImportSurface {
         val busy: Boolean,
         val count: Int?,
         val failed: Boolean,
-        val keySelected: Boolean,
-        val onChooseKey: () -> Unit,
-        val onClearKey: () -> Unit,
         val onRead: (String) -> Unit,
         val onConfirm: (Set<Int>) -> Unit,
         val onDismiss: () -> Unit,
         val choices: List<String>,
         val secretLabel: String? = null,
-        val allowKeyFileSelection: Boolean = true,
         val strings: SshBossImportStrings = SshBossImportWording.of()
     ) : ImportSurface
 
@@ -147,15 +143,11 @@ fun ImportSurfaceContent(surface: ImportSurface) {
             busy = surface.busy,
             count = surface.count,
             failed = surface.failed,
-            keySelected = surface.keySelected,
-            onChooseKey = surface.onChooseKey,
-            onClearKey = surface.onClearKey,
             onRead = surface.onRead,
             onConfirm = surface.onConfirm,
             onDismiss = surface.onDismiss,
             choices = surface.choices,
             secretLabel = surface.secretLabel,
-            allowKeyFileSelection = surface.allowKeyFileSelection,
             strings = surface.strings
         )
         is ImportSurface.Uri -> UriImportDialog(

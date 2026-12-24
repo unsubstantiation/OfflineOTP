@@ -41,7 +41,6 @@ object VaultSurfaceCatalogue {
     const val HARDWARE = "hardware"
     const val PREFERENCES = "preferences"
     const val BACKUP_POLICY = "backupPolicy"
-    const val SPECIAL = "special"
     const val ABOUT = "about"
     const val BACKUP = "backup"
     const val IMPORT_EXPORT = "importExport"
@@ -64,8 +63,6 @@ object VaultSurfaceCatalogue {
         row("biometricUnlock", SurfacePage.SETTINGS, QUICK_UNLOCK),
         row("autoLock", SurfacePage.SETTINGS, SECURITY),
         row("passwordChange", SurfacePage.SETTINGS, SECURITY),
-        row("authentication", SurfacePage.SETTINGS, SECURITY),
-        row("encryption", SurfacePage.SETTINGS, SECURITY),
         row("panicActions", SurfacePage.SETTINGS, SECURITY),
         row("screenPrivacy", SurfacePage.SETTINGS, SECURITY),
         row("inputProtection", SurfacePage.SETTINGS, SECURITY),
@@ -83,7 +80,6 @@ object VaultSurfaceCatalogue {
         row("vaultBehavior", SurfacePage.SETTINGS, APPEARANCE),
         row("singleTap", SurfacePage.SETTINGS, APPEARANCE),
         row("doubleTap", SurfacePage.SETTINGS, APPEARANCE),
-        row("backupBroadcasts", SurfacePage.SETTINGS, BACKUP_POLICY),
         row("separateBackupPassword", SurfacePage.SETTINGS, BACKUP_POLICY),
         row("backupPasswordSource", SurfacePage.SETTINGS, BACKUP_POLICY),
         row("autoBackupMode", SurfacePage.SETTINGS, BACKUP_POLICY),
@@ -94,8 +90,6 @@ object VaultSurfaceCatalogue {
         row("prefsImport", SurfacePage.SETTINGS, PREFERENCES),
         row("appearance", SurfacePage.SETTINGS, PREFERENCES),
         row("language", SurfacePage.SETTINGS, PREFERENCES),
-        row("specialFeatures", SurfacePage.SETTINGS, SPECIAL),
-        row("resetKeyStore", SurfacePage.SETTINGS, SPECIAL),
         row("about", SurfacePage.SETTINGS, ABOUT),
 
         // ---- backups: the one row set every build draws.

@@ -21,7 +21,6 @@ import android.content.Intent
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.Constants
-import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 
@@ -106,9 +105,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             onConfigureLayout = { openCardDisplayDialog() },
             onConfigureSearchFields = { openSearchFieldsDialog() },
             onToggleHideIssuer = { toggleHideIssuer() },
-            onConfigureAutoLock = if (settings!!.getAuthMethod() != AuthMethod.NONE) {
-                { openAutoLockDialog() }
-            } else null,
+            onConfigureAutoLock = { openAutoLockDialog() },
             onChangePassword = { openPasswordChangeDialog() },
             onToggleBackupTimestamp = { toggleBackupTimestamp() },
             onOpenAbout = { openAboutPage() },

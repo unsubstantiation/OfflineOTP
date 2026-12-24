@@ -5,12 +5,10 @@ import com.fairuniversal.offlineotp.domain.EntryDocumentCodec
 import com.fairuniversal.offlineotp.domain.EntryDraftCodec
 import com.fairuniversal.offlineotp.domain.EntryDraftFailure
 import com.fairuniversal.offlineotp.domain.EntryDraftResult
-import com.fairuniversal.offlineotp.domain.EntryText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SharedEntryDraftTest {

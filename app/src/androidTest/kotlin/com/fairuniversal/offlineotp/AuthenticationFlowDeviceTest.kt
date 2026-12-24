@@ -21,8 +21,6 @@ package com.fairuniversal.offlineotp
 
 import android.content.Context
 import android.os.SystemClock
-import android.widget.Button
-import android.widget.EditText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -37,7 +35,7 @@ import com.fairuniversal.offlineotp.Activities.AuthenticateActivity
 import com.fairuniversal.offlineotp.Activities.MainActivity
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
-import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
+import com.fairuniversal.offlineotp.Utilities.CryptoPrimitives
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupHeader
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.Settings
@@ -76,6 +74,7 @@ class AuthenticationFlowDeviceTest {
     fun synchronousPreferenceListenerCannotRecoverOrInitializeDuringMetadataCommit() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val key = installPasswordVault(context, PASSWORD)
+        val replacement = DatabaseHelper.provisionPassword(PASSWORD)
         val preferences = com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context)
         val callbacks = java.util.concurrent.atomic.AtomicInteger()
         var result: VaultWriteResult? = null
@@ -87,15 +86,13 @@ class AuthenticationFlowDeviceTest {
                 assertEquals(com.fairuniversal.offlineotp.Utilities.VaultReadResult.Unavailable(
                     com.fairuniversal.offlineotp.domain.PersistenceReadFailure.RECOVERY_REQUIRED),
                     DatabaseHelper.readVault(context, key))
-                // Settings startup must also defer recovery/migration during this callback.
-                Settings(context)
             }
         }
         try {
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 preferences.registerOnSharedPreferenceChangeListener(listener)
                 try {
-                    result = DatabaseHelper.changeVaultEncryption(context, key, key, false) { id ->
+                    result = DatabaseHelper.changeVaultEncryption(context, key, replacement, false, null) { id ->
                         VaultCommitDecision.fromCommit(preferences.edit()
                             .putString(DatabaseHelper.TRANSACTION_ID, id).commit())
                     }
@@ -104,7 +101,7 @@ class AuthenticationFlowDeviceTest {
             assertEquals("real preference listener was not invoked", 1, callbacks.get())
             assertEquals(VaultWriteResult.Saved, result)
             assertTrue(DatabaseHelper.recoverPendingDatabase(context))
-            val loaded = DatabaseHelper.readVault(context, key)
+            val loaded = DatabaseHelper.readVault(context, replacement.key)
             assertTrue(loaded is com.fairuniversal.offlineotp.Utilities.VaultReadResult.Loaded)
             (loaded as com.fairuniversal.offlineotp.Utilities.VaultReadResult.Loaded).close()
             assertTrue(!java.io.File(context.getFilesDir(), DatabaseHelper.PENDING_FILE).exists())
@@ -120,7 +117,8 @@ class AuthenticationFlowDeviceTest {
         try {
             val file = java.io.File(context.getFilesDir(), Constants.FILENAME_DATABASE)
             val prior = file.readBytes()
-            val result = DatabaseHelper.changeVaultEncryption(context, key, key, false) {
+            val result = DatabaseHelper.changeVaultEncryption(context, key,
+                DatabaseHelper.provisionPassword(PASSWORD), false, null) {
                 VaultCommitDecision.CANCELED
             }
             assertEquals(VaultWriteResult.Rejected(com.fairuniversal.offlineotp.domain.PersistenceWriteFailure.CANCELED), result)
@@ -137,68 +135,32 @@ class AuthenticationFlowDeviceTest {
     }
 
     @Test
-    fun explicitPasswordMigrationPreservesRollbackBytesAndPortableRecovery() {
+    fun aVaultFileCopiedOntoAFreshInstallOpensWithItsPassword() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val key = installPasswordVault(context, PASSWORD) // legacy raw fixture, deliberately not new setup
+        installPasswordVault(context, PASSWORD)
         try {
             val file = java.io.File(context.getFilesDir(), Constants.FILENAME_DATABASE)
-            val rollback = java.io.File(context.getFilesDir(), Constants.FILENAME_DATABASE_BACKUP)
-            val original = file.readBytes()
-            assertTrue(!com.fairuniversal.offlineotp.Utilities.VaultContainer.isContainer(original))
-            assertTrue(DatabaseHelper.migrateToContainer(context, "wrong password", key) { true } is VaultWriteResult.Rejected)
-            assertTrue(original.contentEquals(file.readBytes()))
-            var checks = 0
-            assertTrue(DatabaseHelper.migrateToContainer(context, PASSWORD, key) { ++checks < 2 } is VaultWriteResult.Rejected)
-            assertTrue(original.contentEquals(file.readBytes()))
-            assertTrue(DatabaseHelper.migrateToContainer(context, PASSWORD, key) { true } is VaultWriteResult.Saved)
-            assertTrue(original.contentEquals(rollback.readBytes()))
-            val copied = DatabaseHelper.vaultSnapshot(context, key)
-            assertTrue(copied.contentEquals(file.readBytes()))
-            assertEquals("[]", com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec.open(PASSWORD, copied))
-            assertTrue(DatabaseHelper.saveVault(context, arrayListOf(), key) is VaultWriteResult.Saved)
-            assertTrue(com.fairuniversal.offlineotp.Utilities.VaultContainer.isContainer(file.readBytes()))
-            assertEquals("[]", com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec.open(PASSWORD, file.readBytes()))
-        } finally { cleanUp(context) }
-    }
-
-    @Test
-    fun copiedPortableFileOverridesMissingOrStaleDeviceSettings() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val key = installPasswordVault(context, PASSWORD)
-        try {
-            assertTrue(DatabaseHelper.migrateToContainer(context, PASSWORD, key) { true } is VaultWriteResult.Saved)
-            val copied = java.io.File(context.getFilesDir(), Constants.FILENAME_DATABASE).readBytes()
-            // Simulate a file copied into a fresh installation, with no credential sidecar.
+            val copied = file.readBytes()
+            // The destination has the file but none of the preferences written beside it.
             DeviceTestSupport.wipePreferences(context)
-            val settings = Settings(context)
-            assertEquals(Constants.AuthMethod.PASSWORD, settings.getAuthMethod())
-            assertEquals(Constants.EncryptionType.PASSWORD, settings.getEncryption())
-            assertTrue(settings.getFirstTimeWarningShown())
+            assertTrue("a copied vault must not start first-run setup", Settings(context).isSetupComplete())
             val recovered = DatabaseHelper.portableRecoveryKey(context, PASSWORD)
             assertTrue(DatabaseHelper.vaultSnapshot(context, recovered).contentEquals(copied))
-            // Unrelated destination credentials must not override the authenticated file header.
-            com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context).edit()
-                .putString(context.getString(R.string.settings_key_auth_credentials), "c3RhbGU=")
-                .putString(context.getString(R.string.settings_key_auth_salt), "c3RhbGU=")
-                .commit()
-            settings.setAuthMethod(Constants.AuthMethod.DEVICE)
-            settings.setEncryption(Constants.EncryptionType.KEYSTORE)
-            assertTrue(DatabaseHelper.vaultSnapshot(context,
-                DatabaseHelper.portableRecoveryKey(context, PASSWORD)).contentEquals(copied))
+            assertEquals("[]", com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec.open(PASSWORD, copied))
             var rejected = false
             try { DatabaseHelper.portableRecoveryKey(context, "unrelated destination password") }
             catch (_: Exception) { rejected = true }
             assertTrue(rejected)
-            assertTrue(copied.contentEquals(java.io.File(context.getFilesDir(), Constants.FILENAME_DATABASE).readBytes()))
+            assertTrue(copied.contentEquals(file.readBytes()))
             DeviceTestSupport.startActivity(context, MainActivity::class.java)
             val prompt = DeviceTestSupport.awaitResumed<AuthenticateActivity>()
-            assertNotNull("copied vault must request its recovery password instead of setup/device auth", prompt)
+            assertNotNull("copied vault must request its password instead of setup", prompt)
             instrumentation.runOnMainSync {
                 credentialState(prompt!!).change(PASSWORD)
                 (AuthenticateActivity::class.java.getDeclaredField("sharedAuthentication").apply { isAccessible = true }
                     .get(prompt) as com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView).selectAction("unlock")
             }
-            assertTrue("copied vault recovery failed with unrelated settings", awaitVaultKey())
+            assertTrue("copied vault did not open", awaitVaultKey())
             assertNotNull(DeviceTestSupport.awaitResumed<MainActivity>())
         } finally { DeviceTestSupport.finishActivities(); cleanUp(context) }
     }
@@ -263,38 +225,6 @@ class AuthenticationFlowDeviceTest {
     }
 
     @Test
-    fun aVaultStoredAsAPinStillOpensThroughThePasswordPrompt() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        installPasswordVault(context, LEGACY_PIN)
-        try {
-            // What an older release left behind: the credential is a short PIN and the stored
-            // method names a login this build no longer offers.
-            com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context).edit()
-                .putString(context.getString(R.string.settings_key_auth), "pin")
-                .commit()
-            assertEquals("a removed method must read as a password, not crash",
-                Constants.AuthMethod.PASSWORD, Settings(context).getAuthMethod())
-
-            DeviceTestSupport.startActivity(context, MainActivity::class.java)
-            val prompt = DeviceTestSupport.awaitResumed<AuthenticateActivity>()
-            assertNotNull("the legacy vault did not ask for its credential", prompt)
-
-            instrumentation.runOnMainSync {
-                credentialState(prompt!!).change(LEGACY_PIN)
-                (AuthenticateActivity::class.java.getDeclaredField("sharedAuthentication").apply { isAccessible = true }
-                    .get(prompt) as com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView).selectAction("unlock")
-            }
-
-            assertTrue("the PIN credential no longer opened its vault", awaitVaultKey())
-            val main = DeviceTestSupport.awaitResumed<MainActivity>()
-            assertNotNull("the main screen did not come back", main)
-        } finally {
-            DeviceTestSupport.finishActivities()
-            cleanUp(context)
-        }
-    }
-
-    @Test
     fun aPasswordUnlockProvidesASeparatePortableBackupKey() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         installPasswordVault(context, PASSWORD)
@@ -314,7 +244,7 @@ class AuthenticationFlowDeviceTest {
                 val plaintext = "[]".toByteArray(Charsets.UTF_8)
                 val frame = EncryptedBackupHeader.parse(it.key.encrypt(plaintext))
                 val recoveryKey = frame.deriveKey(PASSWORD)
-                assertTrue(EncryptionHelper.decrypt(recoveryKey, frame.getEncrypted()).contentEquals(plaintext))
+                assertTrue(CryptoPrimitives.decrypt(recoveryKey, frame.getEncrypted()).contentEquals(plaintext))
             }
             VaultSession.lock()
             assertNull("locking retained the backup key", VaultSession.copyBackupKey())
@@ -372,17 +302,7 @@ class AuthenticationFlowDeviceTest {
     private fun installPasswordVault(context: Context, password: String): SecretKey {
         assumeTrue("a vault already exists; refusing to overwrite it", DatabaseHelper.canInitialize(context))
         DeviceTestSupport.freshPreferences(context)
-        val settings = Settings(context)
-        val prepared = settings.prepareAuthCredentials(password)
-        val key = EncryptionHelper.generateSymmetricKey(prepared.key)
-        try {
-            assertTrue("password vault initialization failed", DatabaseHelper.changeVaultEncryption(context, null, key, true) { id ->
-                VaultCommitDecision.fromCommit(settings.commitVaultSettings(id, Constants.EncryptionType.PASSWORD,
-                    Constants.AuthMethod.PASSWORD, prepared, true))
-            } is VaultWriteResult.Saved)
-        } finally {
-            prepared.destroy()
-        }
+        val key = DeviceTestSupport.createEmptyVault(context, password)
         VaultSession.lock()
         return key
     }
@@ -428,8 +348,6 @@ class AuthenticationFlowDeviceTest {
     }
 
     private companion object {
-        /** The credential an older release's PIN login would have left in the vault. */
-        const val LEGACY_PIN = "1234"
         const val PASSWORD = "correct horse battery staple"
         const val INACTIVITY_SECONDS = 4
     }

@@ -19,14 +19,6 @@ object VaultSession {
     @JvmStatic fun lock() = lock(SessionLockReason.EXPLICIT)
     @JvmStatic fun lock(reason: SessionLockReason) = controller.lock(reason)
 
-    /** Legacy bootstrap adapter; new async callers must pass their captured generation to activate. */
-    @JvmStatic
-    fun open(key: SecretKey) {
-        synchronized(MutationLock) {
-            if (activate(key, generation()) !is SessionCommandResult.Applied)
-                throw IllegalStateException("Session activation rejected")
-        }
-    }
     /** Password-derived backup material is never persisted and is revoked with the session. */
     fun offerBackupKey(key: LoginBackupKey, expected: Long): Boolean = controller.offerBackupKey(key, expected)
     fun replaceBackupKeyWithoutNotification(key: LoginBackupKey?, expected: Long): Boolean =
@@ -43,8 +35,7 @@ object VaultSession {
     fun offerDerivedKey(bytes: ByteArray?, expected: Long): Boolean {
         return bytes != null && publishDerived(bytes, expected) is SessionCommandResult.Applied
     }
-    /** Legacy one-use transport adapter; callers own and must wipe the returned array. */
-    @JvmStatic fun takeDerivedKey(): ByteArray? = takeDerivedKey(generation())
+    /** One-use handoff; callers own and must wipe the returned array. */
     @JvmStatic
     fun takeDerivedKey(expected: Long): ByteArray? {
         val result = consumeDerived(expected)

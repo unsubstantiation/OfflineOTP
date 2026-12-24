@@ -10,8 +10,7 @@ package com.fairuniversal.offlineotp.ui.portable
  *    nothing to copy does not become clickable just to do nothing.
  *  * `NOTHING` — no tap key is emitted and the card is not clickable. In particular a tap in
  *    this mode never prompts for an mOTP PIN: the PIN remains available as its own command
- *    wherever the card offers one. (Android's Compose path used to do exactly that through
- *    the legacy tap dispatch; the shared renderer now never delivers the tap.)
+ *    wherever the card offers one.
  *
  * JVM hosts keep the `tap`/`doubleTap` transport keys instead of the semantic ones: their
  * dispatch re-reads the mode inside the host's own guard (Android's generation-checked

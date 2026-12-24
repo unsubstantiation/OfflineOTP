@@ -46,17 +46,14 @@ class SharedBooleanSettingsFlowTest(unittest.TestCase):
         self.assertNotIn('ConfirmationSurface.MultiChoice(', block)
 
     def test_policy_schemas_and_effects_are_not_native_dialog_decisions(self):
-        activity = (APP / 'Activities/SettingsActivity.kt').read_text()
-        self.assertNotIn('private fun showSharedPolicyChecklist', activity)
         common = (COMMON / 'BooleanSettingsFlow.kt').read_text()
-        for value in ('PANIC_WIPE_ACCOUNTS("accounts")', 'PANIC_RESET_SETTINGS("settings")',
-                      'ENCRYPTED_BACKUP_BROADCAST("encrypted")'):
+        for value in ('PANIC_WIPE_ACCOUNTS("accounts")', 'PANIC_RESET_SETTINGS("settings")'):
             self.assertIn(value, common)
-        self.assertIn('val requestNotificationPermissionOnSave: Boolean get() = saved &&', common)
         native = (APP / 'Utilities/AndroidPreferencesPort.kt').read_text()
-        policy = native.split('enum class PolicyChecklist(', 1)[1].split('fun Settings.applyPolicyChecklist(', 1)[0]
-        self.assertIn('schema.fields.map { requireNotNull(it.policyValue) }', policy)
+        policy = native.split('fun Settings.applyPanicActions(', 1)[1].split('\n}\n', 1)[0]
+        self.assertIn('BooleanSettingsKind.PANIC.fields.map { it.policyValue }', policy)
+        self.assertIn('if (values.any { it !in allowed }) return false', policy)
         self.assertNotIn('setOf("accounts"', policy)
         adapter = (APP / 'ui/AndroidBooleanSettings.kt').read_text()
         self.assertIn('if (policyLabels == null) emptyMap()', adapter)
-        self.assertIn('values.toSet() != policy.allowed', adapter)
+        self.assertIn('values.toSet() != kind.fields.map { it.policyValue }.toSet()', adapter)

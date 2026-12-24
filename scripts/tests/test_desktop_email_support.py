@@ -63,7 +63,7 @@ class DesktopEmailSupportTest(unittest.TestCase):
         # org.json is reached through :jvm-adapters only (see test_desktop_module_boundary); the JSON
         # objects never appear as desktop types.
         self.assertNotIn("import org.json", control)
-        self.assertIn("const val MAX_IMPORT_BYTES = 8 * 1024 * 1024", control)
+        self.assertIn("const val MAX_IMPORT_BYTES = com.fairuniversal.offlineotp.domain.FairEmailImport.MAX_BYTES", control)
         # Both clients show the same rows, built once in :jvm-adapters.
         self.assertIn("EmailMaterial.details(", control)
 

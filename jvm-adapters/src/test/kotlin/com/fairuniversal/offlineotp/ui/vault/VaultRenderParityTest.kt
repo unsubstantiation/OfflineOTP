@@ -276,13 +276,12 @@ class VaultRenderParityTest {
     )
 
     /**
-     * Commands every host offers through the shared projection. PRIVACY is JVM-only (Android's
-     * per-entry concealment) and MOVE_UP/MOVE_DOWN are portable-only (the JVM hosts reorder with
-     * drag handles): recorded as DV-06 in docs/ui-convergence-plan.md, so they are scoped out
-     * here explicitly instead of the whole action list being ignored.
+     * MOVE_UP/MOVE_DOWN are portable-only (the JVM hosts reorder with drag handles): recorded as
+     * DV-06 in docs/ui-convergence-plan.md, so they are scoped out here explicitly instead of the
+     * whole action list being ignored.
      */
     private val hostSpecificCommands = setOf(
-        PortableCardCommands.PRIVACY, PortableCardCommands.MOVE_UP, PortableCardCommands.MOVE_DOWN
+        PortableCardCommands.MOVE_UP, PortableCardCommands.MOVE_DOWN
     )
 
     private fun visibleCommands(content: VaultCardContent): List<VisibleCommand> =

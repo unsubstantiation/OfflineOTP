@@ -20,8 +20,6 @@ object PortableCardCommands {
     const val COPY_PASSWORD = "copyPassword"
     /** Toggle the revealed state. */
     const val REVEAL = "reveal"
-    /** Toggle the card's own concealment, where the host has one. */
-    const val PRIVACY = "privacy"
     /** Request a PIN for an mOTP account. */
     const val PIN = "pin"
     /** Advance an HOTP counter and refresh. */
@@ -43,7 +41,7 @@ object PortableCardCommands {
 
     /** Every key a card or its action row may send. */
     val ALL: Set<String> = setOf(
-        COPY, COPY_ACCOUNT, COPY_PASSWORD, REVEAL, PRIVACY, PIN, STEP, COUNTER, DETAILS,
+        COPY, COPY_ACCOUNT, COPY_PASSWORD, REVEAL, PIN, STEP, COUNTER, DETAILS,
         EMAIL_DETAILS, EDIT, DELETE, MOVE_UP, MOVE_DOWN, CONFIRM, TAP, DOUBLE_TAP
     )
 }

@@ -15,7 +15,6 @@ sealed interface TransferSurface {
         val onSubmit: (String, String) -> Unit,
         val onDismiss: () -> Unit,
         val onSnapshot: (() -> Unit)? = null,
-        val onMigrateAndSnapshot: ((String) -> Unit)? = null,
         val title: String? = null,
         val description: String? = null,
         val strings: BackupDialogStrings = BackupDialogWording.of()
@@ -110,7 +109,6 @@ fun TransferSurfaceContent(surface: TransferSurface) {
             onSubmit = surface.onSubmit,
             onDismiss = surface.onDismiss,
             onSnapshot = surface.onSnapshot,
-            onMigrateAndSnapshot = surface.onMigrateAndSnapshot,
             title = surface.title,
             description = surface.description,
             strings = surface.strings

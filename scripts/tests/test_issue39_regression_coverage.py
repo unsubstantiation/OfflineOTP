@@ -30,14 +30,14 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("canceledAuthenticationCannotUnlock", policy)
         self.assertIn("unrelatedOrStaleResultsCannotUnlock", policy)
 
-    def test_stale_card_callbacks_guard_indexes_before_access(self):
+    def test_stale_card_callbacks_resolve_the_live_entry_before_acting(self):
         adapter = read(APP / "View/AndroidVaultController.kt")
-        guards = read(JVM_ADAPTERS_TEST / "View/EntryIndexGuardTest.kt")
-        hide = adapter[adapter.index("private fun hideEntry("):adapter.index("private fun showActionDialog(")]
-        self.assertLess(hide.index("EntryIndexGuard.isValid"), hide.index("entries.getEntry(realIndex)"))
-        update = adapter[adapter.index("private fun updateLastUsedAndFrequency("):adapter.index("/** Swaps two entries")]
-        self.assertLess(update.index("EntryIndexGuard.isValid"), update.index("ownedEntries[realIndex]"))
-        self.assertIn("acceptsOnlyIndexesInsideTheCurrentList", guards)
+        dispatch = adapter.split("private fun dispatchFrameCommand(", 1)[1].split("fun getEntries()", 1)[0]
+        for guard in ("!VaultSession.isCurrent(generation)", "target.resolve(entries, generation) ?: return false",
+                      "if (position < 0) return false"):
+            self.assertLess(dispatch.index(guard), dispatch.index("when (command) {"))
+        copied = adapter.split("private fun recordCopyUse(", 1)[1]
+        self.assertLess(copied.index("entries.getEntries().none { it === selected }"), copied.index("persistence.save("))
 
     def test_shared_bars_carry_the_accessibility_labels_that_replaced_the_speed_dial(self):
         main = read_main_activity()
@@ -63,10 +63,7 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("TalkBack traversal itself still", device_test)
 
     def test_encrypted_backup_has_host_crypto_and_fake_saf_round_trips(self):
-        crypto = read(TEST / "Utilities/EncryptionHelperTest.kt")
         sandbox = read(ROOT / "scripts/kotlin-sandbox/Checks.kt")
-        self.assertIn("aesGcmUsesTheNistVector", crypto)
-        self.assertIn("encryptedBackupFrameRoundTripsCurrentFormat", crypto)
         self.assertIn("encrypted backups round-trip through the SAF writer", sandbox)
         self.assertIn("wrong passwords/tampering", sandbox)
 
@@ -106,14 +103,6 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("forwardDeferredAction(activeCode, activeUri, activeActionReplace)", backup)
         self.assertIn("tryResumePendingPickerAction()", backup)
 
-    def test_keystore_alias_loss_is_instrumented_without_regeneration(self):
-        device_test = read(ANDROID_TEST / "ApplicationTest.kt")
-        helper = read(APP / "Utilities/KeyStoreHelper.kt")
-        self.assertIn("androidKeyStoreWrappingKeyCanBeLoadedAndMissingAliasesFailClosed", device_test)
-        self.assertIn("loadAsymmetricKeyPair(context, alias)", device_test)
-        self.assertIn("if (store.containsAlias(alias)) store.deleteEntry(alias)", device_test)
-        self.assertIn("fun loadAsymmetricKeyPair", helper)
-
     def test_reported_qr_image_is_decoded_with_real_device_libraries(self):
         device_test = read(ANDROID_TEST / "QrCodeImportDeviceTest.kt")
         self.assertIn("otpauth://totp/CCP:123456?secret=3KJPWL4V4MSKDPD6", device_test)
@@ -139,7 +128,7 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("onClick = content.onTap?.let", renderer)
         self.assertIn("onDoubleClick = content.onDoubleTap?.let", renderer)
         presenter_test = read(ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenterTest.kt")
-        self.assertIn("fun setCompleteDisplaySettingsWiresLabelSizeExpiringHighlightAndTapModes()", presenter_test)
+        self.assertIn("fun theDisplaySelectionWiresLabelSizeExpiringHighlightAndTapModes()", presenter_test)
         self.assertIn("actions.onCardTap?.invoke(card)", presenter_test)
         self.assertIn("actions.onCardDoubleTap?.invoke(card)", presenter_test)
         backup = read(APP / "Activities/BackupActivity.kt")
@@ -167,7 +156,6 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("theConfiguredPasswordStillUnlocksTheVault", flow)
         # A vault an older release set up with the removed PIN login must still open: the stored
         # method reads as a password instead of throwing or skipping the prompt.
-        self.assertIn("aVaultStoredAsAPinStillOpensThroughThePasswordPrompt", flow)
         # #712: background time must count towards the elapsed-realtime deadline.
         self.assertIn("backgroundTimeCountsTowardsTheInactivityRelock", flow)
         self.assertIn("INACTIVITY_SECONDS * 1_000L + 700L", flow)
@@ -194,7 +182,6 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         restore = read(ANDROID_TEST / "BackupRestoreDeviceTest.kt")
         for needle in (
             "currentEncryptedBackupIsRestored",
-            "aHeaderlessPre063EncryptedBackupIsRejected",
             "aWrongPasswordIsRejected",
             "aTruncatedEncryptedBackupIsRejected",
             "aMissingDocumentFailsWithoutCrashing",

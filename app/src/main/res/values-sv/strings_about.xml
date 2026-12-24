@@ -3,15 +3,7 @@
     <string name="about_tab_about">Om</string>
     <string name="about_tab_libraries">Bibliotek</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Uppdateringslog</string>
-    <string name="about_label_license">Licens</string>
-    <string name="about_label_source">Källkod</string>
-    <string name="about_label_version">Version</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Huvudsaklig utvecklare</string>
-    <string name="about_label_developer">Utvecklare</string>
-    <string name="about_label_donate">Donera</string>
-    <string name="about_label_contributors">Bidragsgivare</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Miniatyrbilds-ansvarsfriskrivning</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Alla miniatyrbilder är varumärken som tillhör deras
@@ -23,10 +15,5 @@
     <string name="about_thumbnails_disclaimer_no4"><b>4. Använd inte miniatyrbilder för något
         ändamål förutom att representera det specifika varumärket eller tjänsten.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Stöd utvecklingen</string>
-    <string name="about_desc_support">Ta reda på hur du kan stödja utvecklingen av OfflineOTP</string>
-    <string name="about_title_special_features">Specialfunktioner</string>
-    <string name="about_toast_special_features">Speciella funktioner aktiverade</string>
-    <string name="about_toast_special_features_enabled">Specialfunktioner som redan aktiverats</string>
     <string name="about_toast_copied_to_clipboard">Donationslänk kopierad till urklipp</string>
 </resources>

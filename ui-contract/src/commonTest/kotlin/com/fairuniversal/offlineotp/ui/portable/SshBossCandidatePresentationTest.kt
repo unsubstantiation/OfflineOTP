@@ -18,17 +18,7 @@ class SshBossCandidatePresentationTest {
         val candidate = PortableInterchangeCandidate(7, "SSH_KEY", "alice\u202E")
         assertEquals("SSH_KEY:alice", surfaces.exportScreen(listOf(candidate), listOf("7"), emptyMap())
             .sections.flatMap { it.rows }.first().title)
-        assertEquals("SSH_KEY:alice", surfaces.importScreen(listOf(candidate), listOf("7"), false, "", "")
+        assertEquals("SSH_KEY:alice", surfaces.importScreen(listOf(candidate), listOf("7"), "", "")
             .sections.flatMap { it.rows }.last().title)
     }
-    @Test fun keyFilePresenceIsMetadataAndDoesNotDependOnTranslatedStatusText() {
-        val surface = VaultSshBossSurfaces().also { it.strings = VaultSshBossStrings(keySelected = "translated") }
-        for (selected in listOf(false, true)) {
-            val key = surface.importScreen(emptyList(), emptyList(), selected, "", "")
-                .sections.flatMap { it.rows }.single { it.key == "sshBossKey" }
-            assertEquals(selected, key.checked)
-            assertEquals(if (selected) "translated" else "", key.detail)
-        }
-    }
-
 }

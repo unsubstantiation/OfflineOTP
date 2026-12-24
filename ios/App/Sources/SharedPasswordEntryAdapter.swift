@@ -2,7 +2,7 @@ import Foundation
 import OfflineOTPKit
 import OfflineOTPPresentation
 
-/// Temporary legacy-model conversion and artwork lookup. Kotlin owns complete record assembly.
+/// Model conversion and artwork lookup. Kotlin owns complete record assembly.
 enum SharedPasswordEntryAdapter {
     static func create(issuer: String = "", url: String = "", username: String = "", password: String,
                        note: String = "", thumbnail: String = "", now: Int64) throws -> Entry {

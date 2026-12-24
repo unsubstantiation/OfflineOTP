@@ -1,16 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Backups</string>
-    <string name="backup_title_replace">Substituir as contas existentes</string>
-    <string name="backup_desc_replace">Se ativado, todas as contas antigas serão substituídas         ao restaurar um backup e apenas as contas do backup estarão presentes. Se desativado, todas as contas antigas e         o conteúdo do backup serão unificados.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Erro ao fazer backup</string>
     <string name="backup_receiver_title_backup_success">Backup realizado com sucesso</string>
-    <string name="backup_receiver_encrypted_disabled">Backups criptografados não são permitidos,         vá até as Configurações para habilitá-los</string>
-    <string name="backup_receiver_no_location_set">Não foi definido um local para backup, indique um nas
-        configurações dos aplicativos</string>
-    <string name="backup_receiver_no_password_set">Não foi definida uma senha padrão, indique uma nas
-        configurações dos aplicativos</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Falha ao realizar o backup automático</string>
     <string name="notification_channel_name_backup_success">Backup automático concluído</string>
@@ -31,6 +24,4 @@
     <string name="backup_label_crypt">O backup será armazenado de forma criptografada com uma senha personalizada
         usando criptografia AES 256-bit. Você pode definir a senha padrão nas
         configurações se não quiser digitar todas as vezes que criar um backup.</string>
-    <string name="backup_button_backup">Criar backup</string>
-    <string name="backup_button_restore">Restaurar backup</string>
 </resources>

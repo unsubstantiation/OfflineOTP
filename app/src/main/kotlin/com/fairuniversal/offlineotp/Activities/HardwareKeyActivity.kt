@@ -13,7 +13,6 @@ import com.fairuniversal.offlineotp.ui.portable.HardwareEnrollmentFlow
 import com.fairuniversal.offlineotp.ui.portable.HardwareCommandAuthority
 import com.fairuniversal.offlineotp.ui.portable.HardwareRemovalFlow
 import com.fairuniversal.offlineotp.ui.portable.HardwareConsentKind
-import com.fairuniversal.offlineotp.ui.portable.HardwareConsentText
 import com.fairuniversal.offlineotp.ui.AndroidHardwareConsent
 import com.fairuniversal.offlineotp.ui.host.HardwareConsentComposeView
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAccount
@@ -25,7 +24,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
-import android.view.ViewGroup
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.yubico.yubikit.core.YubiKeyDevice
 import com.yubico.yubikit.core.application.CommandState
@@ -480,7 +478,7 @@ class HardwarePageController(
         if (revision != listRevision || !sessionReady()) { pin.fill('\u0000'); return }
         var owned: CharArray? = pin
         lateinit var view: HardwareConsentComposeView
-        val flow = AndroidHardwareConsent.flow(activity, HardwareConsentKind.ADVANCE_COUNTER, settingsProvider,
+        val flow = AndroidHardwareConsent.flow(activity, HardwareConsentKind.ADVANCE_COUNTER,
             revision = { listRevision }, isAuthorized = { composeDialog === view && sessionReady() && !deviceBusy })
         view = HardwareConsentComposeView(activity, flow,
             onConfirmed = { unused ->
@@ -600,13 +598,8 @@ class HardwarePageController(
 
     private fun confirmEnrollment() {
         lateinit var view: HardwareConsentComposeView
-        val flow = AndroidHardwareConsent.flow(activity, HardwareConsentKind.ENROLL_UNLOCK, settingsProvider,
+        val flow = AndroidHardwareConsent.flow(activity, HardwareConsentKind.ENROLL_UNLOCK,
             revision = { listRevision }, isAuthorized = { composeDialog === view && sessionReady() && !deviceBusy })
-        if (!flow.available) {
-            hardwareStatus = flow.text(HardwareConsentText.PASSWORD_REQUIRED)
-            publishHardwarePage()
-            return
-        }
         view = HardwareConsentComposeView(activity, flow,
             onConfirmed = { typedPin -> dismissComposeDialog(view); enroll(typedPin) },
             onDismiss = { dismissComposeDialog(view) })
@@ -653,7 +646,7 @@ class HardwarePageController(
     private fun confirmRemoval() {
         val removal = HardwareRemovalFlow(generation)
         lateinit var view: HardwareConsentComposeView
-        val flow = AndroidHardwareConsent.flow(activity, HardwareConsentKind.REMOVE_UNLOCK, settingsProvider,
+        val flow = AndroidHardwareConsent.flow(activity, HardwareConsentKind.REMOVE_UNLOCK,
             revision = { listRevision }, isAuthorized = { composeDialog === view && sessionReady() && !deviceBusy })
         view = HardwareConsentComposeView(activity, flow,
             onConfirmed = { unused ->

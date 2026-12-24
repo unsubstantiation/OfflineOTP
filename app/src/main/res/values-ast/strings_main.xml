@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Anubrióse</string>
-    <string name="label_type">Triba</string>
-    <string name="label_secret">Secretu</string>
-    <string name="label_period">Periodu</string>
-    <string name="label_digits">Díxitos</string>
-    <string name="label_counter">Contador</string>
     <string name="label_issuer">Emisor</string>
     <string name="label_label">Etiqueta</string>
-    <string name="label_algorithm">Algoritmu</string>
-    <string name="label_advanced">Opciones avanzaes</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">Tocante a</string>
-    <string name="menu_main_backup">Copia seguranza</string>
-    <string name="menu_main_search">Guetar</string>
     <string name="menu_main_settings">Axustes</string>
     <string name="menu_popup_edit">Editar</string>
-    <string name="menu_popup_change_image">Camudar imaxe</string>
-    <string name="menu_popup_remove">Desaniciar</string>
-    <string name="menu_popup_show_qr_code">Amosar el códigu QR</string>
     <string name="menu_popup_establish_pin">Enter pin</string>
-    <string name="menu_send_keystrokes">Share as Keystrokes</string>
     <!-- Buttons -->
-    <string name="button_card_options">Más opciones</string>
-    <string name="button_card_options_format">Más opciones de %1$s</string>
     <string name="button_card_copy">Copiar el pase</string>
-    <string name="button_card_copy_format">Copiar el pase de %1$s</string>
     <string name="button_add">Amestar una cuenta</string>
-    <string name="button_close_menu">Zarrar el menú</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Falló l\'autenticación, ¡zarrando OfflineOTP!</string>
     <string name="toast_copied_to_clipboard">Copióse al cartafueyu</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">El códigu QR nun se sofita</string>
     <string name="toast_qr_failed_to_generate">Fallu al xenerar el códigu QR</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">El secretu nun ye válidu</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Autenticación</string>
     <string name="dialog_title_remove">Desaniciar</string>
     <string name="dialog_title_counter">Contador</string>
     <string name="dialog_title_qr_code">Códigu QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatic time</string>
-    <string name="dialog_msg_auth">Introduz les credenciales del preséu p\'aniciar OfflineOTP, por favor.</string>
     <string name="dialog_msg_confirm_delete">¿De xuru que quies desaniciar la cuenta «%1$s»?</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
@@ -74,5 +52,4 @@
     <string name="shortcut_name_import_qr">Importar un códigu QR</string>
     <string name="shortcut_name_enter_details">Amestar a mano</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Start adding your tokens by pressing \"+\" at the bottom</string>
 </resources>

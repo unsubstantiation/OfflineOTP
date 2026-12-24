@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.Activities
 
-import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultModalKind
 import com.fairuniversal.offlineotp.ui.AndroidArchiveExportStrings
 import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
@@ -12,7 +11,6 @@ import com.fairuniversal.offlineotp.ui.host.ArchiveExportComposeView
 import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
-import com.fairuniversal.offlineotp.ui.host.EntryDetailsComposeView
 import com.fairuniversal.offlineotp.ui.host.PasswordChangeComposeView
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Tasks.AuthenticationOutcome
@@ -20,8 +18,6 @@ import com.fairuniversal.offlineotp.Tasks.AuthenticationTask
 import com.fairuniversal.offlineotp.Tasks.ChangeCredentialsTask
 import com.fairuniversal.offlineotp.Tasks.TaskOutcome
 import com.fairuniversal.offlineotp.Utilities.Constants
-import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
-import com.fairuniversal.offlineotp.Utilities.Constants.EncryptionType
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 
@@ -123,8 +119,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
                 StorageLocationComposeView(
                 activity = this,
                 directory = getFilesDir().absolutePath,
-                filenames = listOf(Constants.FILENAME_ENCRYPTED_KEY, Constants.FILENAME_DATABASE,
-                    Constants.FILENAME_DATABASE_BACKUP),
+                filenames = listOf(Constants.FILENAME_DATABASE, Constants.FILENAME_DATABASE_BACKUP),
                 title = getString(R.string.settings_title_storage_location),
                 onDismiss = closeHost,
                 strings = AndroidStorageLocationStrings.of(this)
@@ -209,7 +204,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
 
 
     internal fun MainActivity.openAutoLockDialog() {
-        if (VaultSession.getKey() == null || isFinishing() || settings!!.getAuthMethod() == AuthMethod.NONE) return
+        if (VaultSession.getKey() == null || isFinishing()) return
         vaultModalNavigation.open(VaultModalKind.AUTO_LOCK) {
             showTrackedPrompt({ autoLockPrompt }, { autoLockPrompt = it }) { closeHost, isOwned ->
                 AutoLockComposeView(this,
@@ -237,10 +232,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
 
 
     internal fun MainActivity.openPasswordChangeDialog() {
-        val currentSettings = settings ?: return
         if (VaultSession.getKey() == null || isFinishing()) return
-        if (currentSettings.getEncryption() != EncryptionType.PASSWORD ||
-            currentSettings.getAuthMethod() != AuthMethod.PASSWORD) return
         if ((passwordChangePrompt as? PasswordChangeComposeView)?.busy == true) return
         cancelActivePasswordChangeTask()
         passwordChangePrompt?.dismiss()
@@ -263,126 +255,102 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
                 val dialog = host
                 val activeKey = VaultSession.getKey()
                 val generation = VaultSession.generation()
-                if (dialog == null || passwordChangePrompt !== dialog || activeKey == null || isFinishing() ||
-                    currentSettings.getEncryption() != EncryptionType.PASSWORD ||
-                    currentSettings.getAuthMethod() != AuthMethod.PASSWORD) {
+                if (dialog == null || passwordChangePrompt !== dialog || activeKey == null || isFinishing()) {
                     closeHost()
                 } else if (com.fairuniversal.offlineotp.ui.portable.PortableRekeyInput.validationError(
                         current, next, confirmation) != null) {
                     dialog.updateState(busy = false, invalid = true, errorText = null, resetFields = true)
                 } else {
-                    var existingAuth = currentSettings.getAuthCredentials()
-                    var isUpgrade = false
-                    if (existingAuth.isEmpty()) {
-                        existingAuth = currentSettings.getOldCredentials(AuthMethod.PASSWORD)
-                        isUpgrade = true
-                    }
-                    if (existingAuth.isEmpty()) {
-                        dialog.updateState(
-                            busy = false,
-                            invalid = false,
-                            errorText = getString(R.string.auth_toast_password_missing),
-                            resetFields = true
-                        )
-                    } else {
-                        dialog.updateState(busy = true, invalid = false, errorText = null, result = null)
-                        cancelActivePasswordChangeTask()
-                        val verifyTask = AuthenticationTask(this, isUpgrade, existingAuth, current)
-                        activePasswordChangeTask = verifyTask
-                        verifyTask.setOutcomeCallback { verifyOutcome ->
-                            if (activePasswordChangeTask !== verifyTask) {
-                                verifyTask.disposeOutcome(verifyOutcome)
+                    dialog.updateState(busy = true, invalid = false, errorText = null, result = null)
+                    cancelActivePasswordChangeTask()
+                    val verifyTask = AuthenticationTask(this, current)
+                    activePasswordChangeTask = verifyTask
+                    verifyTask.setOutcomeCallback { verifyOutcome ->
+                        if (activePasswordChangeTask !== verifyTask) {
+                            verifyTask.disposeOutcome(verifyOutcome)
+                            return@setOutcomeCallback
+                        }
+                        activePasswordChangeTask = null
+                        if (verifyOutcome !is TaskOutcome.Value) {
+                            verifyTask.disposeOutcome(verifyOutcome)
+                            if (passwordChangePrompt === dialog && !isFinishing()) {
+                                dialog.updateState(
+                                    busy = false,
+                                    invalid = false,
+                                    errorText = getString(R.string.settings_toast_encryption_change_failed),
+                                    resetFields = true
+                                )
+                            }
+                            return@setOutcomeCallback
+                        }
+                        val authResult = verifyOutcome.value
+                        if (authResult !is AuthenticationOutcome.Verified) {
+                            if (passwordChangePrompt === dialog && !isFinishing()) {
+                                dialog.updateState(
+                                    busy = false,
+                                    invalid = false,
+                                    errorText = getString(R.string.settings_toast_biometric_wrong_password),
+                                    resetFields = true
+                                )
+                            }
+                            return@setOutcomeCallback
+                        }
+                        try {
+                            if (passwordChangePrompt !== dialog || isFinishing() ||
+                                !VaultSession.isCurrent(generation) || VaultSession.getKey() !== activeKey) {
+                                closeHost()
                                 return@setOutcomeCallback
                             }
-                            activePasswordChangeTask = null
-                            if (verifyOutcome !is TaskOutcome.Value) {
-                                verifyTask.disposeOutcome(verifyOutcome)
-                                if (passwordChangePrompt === dialog && !isFinishing()) {
-                                    dialog.updateState(
-                                        busy = false,
-                                        invalid = false,
-                                        errorText = getString(R.string.settings_toast_encryption_change_failed),
-                                        resetFields = true
-                                    )
-                                }
-                                return@setOutcomeCallback
-                            }
-                            val authResult = verifyOutcome.value
-                            if (authResult !is AuthenticationOutcome.Verified) {
-                                if (passwordChangePrompt === dialog && !isFinishing()) {
-                                    dialog.updateState(
-                                        busy = false,
-                                        invalid = false,
-                                        errorText = getString(R.string.settings_toast_biometric_wrong_password),
-                                        resetFields = true
-                                    )
-                                }
-                                return@setOutcomeCallback
-                            }
-                            try {
-                                if (passwordChangePrompt !== dialog || isFinishing() ||
-                                    !VaultSession.isCurrent(generation) || VaultSession.getKey() !== activeKey) {
-                                    closeHost()
+                            val rekeyTask = ChangeCredentialsTask(this, activeKey, next)
+                            activePasswordChangeTask = rekeyTask
+                            rekeyTask.setOutcomeCallback { rekeyOutcome ->
+                                if (activePasswordChangeTask !== rekeyTask) {
+                                    rekeyTask.disposeOutcome(rekeyOutcome)
                                     return@setOutcomeCallback
                                 }
-                                val rekeyTask = ChangeCredentialsTask(
-                                    this,
-                                    EncryptionType.PASSWORD,
-                                    activeKey,
-                                    AuthMethod.PASSWORD,
-                                    next
-                                )
-                                activePasswordChangeTask = rekeyTask
-                                rekeyTask.setOutcomeCallback { rekeyOutcome ->
-                                    if (activePasswordChangeTask !== rekeyTask) {
-                                        rekeyTask.disposeOutcome(rekeyOutcome)
-                                        return@setOutcomeCallback
-                                    }
-                                    activePasswordChangeTask = null
-                                    val changed = (rekeyOutcome as? TaskOutcome.Value)?.value
-                                    val nextKey = changed?.newEncryptionKey
-                                    if (changed != null && changed.success && nextKey != null) {
-                                        val activated = synchronized(VaultSession.MutationLock) {
-                                            if (VaultSession.isCurrent(generation) &&
-                                                VaultSession.activate(nextKey, generation) is SessionCommandResult.Applied) {
-                                                adapter?.encryptionKey = nextKey
-                                                true
-                                            } else {
-                                                false
-                                            }
-                                        }
-                                        if (activated) {
-                                            publishComposeVault()
-                                            if (passwordChangePrompt === dialog && !isFinishing()) {
-                                                dialog.updateState(
-                                                    busy = false,
-                                                    invalid = false,
-                                                    errorText = null,
-                                                    result = getString(R.string.settings_toast_encryption_change_success)
-                                                )
-                                            }
+                                activePasswordChangeTask = null
+                                val nextKey = (rekeyOutcome as? TaskOutcome.Value)?.value?.newEncryptionKey
+                                if (nextKey != null) {
+                                    val activated = synchronized(VaultSession.MutationLock) {
+                                        if (VaultSession.isCurrent(generation) &&
+                                            VaultSession.activate(nextKey, generation) is SessionCommandResult.Applied) {
+                                            adapter?.encryptionKey = nextKey
+                                            true
                                         } else {
-                                            VaultSession.lock()
+                                            false
                                         }
-                                    } else {
-                                        rekeyTask.disposeOutcome(rekeyOutcome)
+                                    }
+                                    if (activated) {
+                                        publishComposeVault()
                                         if (passwordChangePrompt === dialog && !isFinishing()) {
                                             dialog.updateState(
                                                 busy = false,
                                                 invalid = false,
-                                                errorText = getString(R.string.settings_toast_encryption_change_failed),
-                                                resetFields = true
+                                                errorText = null,
+                                                result = getString(R.string.settings_toast_encryption_change_success)
                                             )
                                         }
+                                    } else {
+                                        VaultSession.lock()
+                                    }
+                                } else {
+                                    rekeyTask.disposeOutcome(rekeyOutcome)
+                                    if (passwordChangePrompt === dialog && !isFinishing()) {
+                                        dialog.updateState(
+                                            busy = false,
+                                            invalid = false,
+                                            errorText = getString(R.string.settings_toast_encryption_change_failed),
+                                            resetFields = true
+                                        )
                                     }
                                 }
-                                rekeyTask.execute()
-                            } finally {
-                                authResult.close()
                             }
+                            rekeyTask.execute()
+                        } finally {
+                            authResult.close()
                         }
-                        verifyTask.execute()
                     }
+                    verifyTask.execute()
                 }
             },
             onDismiss = closeHost
@@ -452,6 +420,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
                             },
                             onChooseFolder = { requestAutomaticBackupFolder() },
                             onRunNow = { runAutomaticBackupNow() },
+                            onEnabled = { com.fairuniversal.offlineotp.Utilities.NotificationHelper.requestNotificationPermission(this) },
                             onDismiss = closeHost)
                     })
             }

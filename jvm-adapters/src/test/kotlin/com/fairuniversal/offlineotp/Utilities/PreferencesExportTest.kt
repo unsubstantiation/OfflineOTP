@@ -35,7 +35,7 @@ class PreferencesExportTest {
     }
 
     private fun full(): FakePort = FakePort(backupPassword = "backup-pw")
-        .seed("pref_auth", PreferencesExport.Value.Text("password"))
+        .seed("pref_card_layout", PreferencesExport.Value.Text("compact"))
         .seed("pref_auth_inactivity", PreferencesExport.Value.Bool(true))
         .seed("pref_auth_inactivity_timeout", PreferencesExport.Value.IntValue(30))
         .seed("pref_search_includes", PreferencesExport.Value.TextSet(listOf("label", "issuer")))
@@ -51,7 +51,7 @@ class PreferencesExportTest {
             val result = PreferencesExport.import(export.bytes, target)
             assertEquals(5, result.applied)
             assertTrue(result.includesSecrets)
-            assertEquals(PreferencesExport.Value.Text("password"), target.writes["pref_auth"])
+            assertEquals(PreferencesExport.Value.Text("compact"), target.writes["pref_card_layout"])
             assertEquals(PreferencesExport.Value.Bool(true), target.writes["pref_auth_inactivity"])
             assertEquals(PreferencesExport.Value.IntValue(30), target.writes["pref_auth_inactivity_timeout"])
             assertEquals(PreferencesExport.Value.TextSet(listOf("label", "issuer")),
@@ -87,37 +87,30 @@ class PreferencesExportTest {
 
     @Test
     fun deviceBoundKeysNeverAppearAndAreRefusedOnImport() {
-        // The Keystore-wrapped backup password, the vault KDF parameters and the SAF tree URI all
+        // The Keystore-wrapped backup password, the hardware-unlock envelope and the SAF tree URI
         // look like ordinary settings in the store; none of them may leave this device.
         val source = FakePort()
             .seed("pref_backup_password_enc", PreferencesExport.Value.Text("keystore-wrapped"))
-            .seed("pref_auth_salt", PreferencesExport.Value.Text("c2FsdA=="))
-            .seed("pref_auth_iterations", PreferencesExport.Value.IntValue(128000))
             .seed("pref_hardware_unlock", PreferencesExport.Value.Text("envelope"))
             .seed("pref_backup_location", PreferencesExport.Value.Text("content://tree/x"))
-            .seed("pref_openpgp_secret_file", PreferencesExport.Value.Text("content://key/secret"))
-            .seed("pref_openpgp_recipient_files", PreferencesExport.Value.TextSet(listOf("content://key/a.asc")))
-            .seed("pref_auth", PreferencesExport.Value.Text("password"))
+            .seed("pref_card_layout", PreferencesExport.Value.Text("compact"))
         val export = PreferencesExport.export(source, includeSecrets = true)
         val text = String(export.bytes, Charsets.UTF_8)
-        for (key in listOf("pref_backup_password_enc", "pref_auth_salt", "pref_auth_iterations",
-            "pref_hardware_unlock", "pref_backup_location", "pref_openpgp_secret_file",
-            "pref_openpgp_recipient_files")) {
+        for (key in listOf("pref_backup_password_enc", "pref_hardware_unlock", "pref_backup_location")) {
             assertFalse("$key leaked: $text", text.contains(key))
         }
-        assertTrue(text, text.contains("pref_auth"))
+        assertTrue(text, text.contains("pref_card_layout"))
         // Device-bound keys are not even named: a shareable file must not disclose which security
         // feature this device has configured. They are documented statically instead.
         for (key in listOf("pref_backup_password_enc", "pref_hardware_unlock")) {
             assertFalse("$key enumerated as skipped", export.skipped.contains(key))
-            assertNotNull(PreferencesExport.whyNotExported(key))
         }
         // A hand-edited file cannot smuggle one back in.
-        val doctored = text.replace("\"pref_auth\"", "\"pref_auth_salt\":\"c2FsdA==\",\"pref_auth\"")
+        val doctored = text.replace("\"pref_card_layout\"", "\"pref_hardware_unlock\":\"c2FsdA==\",\"pref_card_layout\"")
         val target = FakePort()
         val result = PreferencesExport.import(doctored.toByteArray(), target)
-        assertTrue(result.refusedKeys.contains("pref_auth_salt"))
-        assertNull(target.writes["pref_auth_salt"])
+        assertTrue(result.refusedKeys.contains("pref_hardware_unlock"))
+        assertNull(target.writes["pref_hardware_unlock"])
     }
 
     @Test
@@ -126,11 +119,11 @@ class PreferencesExportTest {
         val source = full()
         val export = PreferencesExport.export(source, includeSecrets = false)
         val text = String(export.bytes, Charsets.UTF_8)
-            .replace("\"pref_auth\"", "\"pref_from_the_future\":{\"x\":1},\"pref_auth\"")
+            .replace("\"pref_card_layout\"", "\"pref_from_the_future\":{\"x\":1},\"pref_card_layout\"")
         val target = FakePort()
         val result = PreferencesExport.import(text.toByteArray(), target)
         assertTrue(result.unknownKeys.contains("pref_from_the_future"))
-        assertEquals(PreferencesExport.Value.Text("password"), target.writes["pref_auth"])
+        assertEquals(PreferencesExport.Value.Text("compact"), target.writes["pref_card_layout"])
     }
 
     @Test
@@ -171,7 +164,7 @@ class PreferencesExportTest {
         // A reinstall cannot unwrap the old Keystore key: there is no password to move, and writing
         // an empty one would silently disable the other device's backups.
         val source = FakePort(backupPassword = null)
-            .seed("pref_auth", PreferencesExport.Value.Text("password"))
+            .seed("pref_card_layout", PreferencesExport.Value.Text("compact"))
         val export = PreferencesExport.export(source, includeSecrets = true)
         val text = String(export.bytes, Charsets.UTF_8)
         assertFalse(text, text.contains(PreferencesExport.SECRET_BACKUP_PASSWORD))
@@ -212,12 +205,12 @@ class PreferencesExportTest {
 
     @Test
     fun aNamedPlatformWithoutACatalogIsRefusedInsteadOfExchangingNothing() {
-        // `ios` is a platform name the Swift kit declares, but the shared exchange has no catalog for
-        // it: an empty catalog would export zero keys and import zero settings while reporting success.
+        // iPhone files go through `IosPreferencesCodec`; this exchange has no `ios` catalog, and an empty
+        // catalog would export zero keys and import zero settings while reporting success.
         val port = full()
         val document = PreferencesExport.export(port, includeSecrets = false,
             platform = PreferencesExport.PLATFORM_ANDROID).bytes
-        for (platform in listOf(PreferencesExport.PLATFORM_IOS, "windows", "")) {
+        for (platform in listOf("ios", "windows", "")) {
             assertEquals(platform, refusalOnExport(port, platform))
             assertEquals(platform, refusalOnImport(document, port, platform))
         }
@@ -275,7 +268,6 @@ class PreferencesExportTest {
         val retention = PreferencesExport.setting("pref_backup_auto_keep")
         assertNotNull(retention)
         assertEquals(PreferencesExport.Kind.STRING, retention!!.kind)
-        assertFalse(PreferencesExport.isDeviceBound("pref_backup_auto_keep"))
     }
     @Test fun integersAndVersionCannotBeCoercedTruncatedOrWrappedBeforeImport() {
         for (bad in listOf("1.5", "4294967296", "-2147483649", "2147483648", "true", "\"30\"")) {

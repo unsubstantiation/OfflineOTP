@@ -32,7 +32,6 @@ class EntryActionConvergenceTest(unittest.TestCase):
         self.assertNotIn('EntryActionSurfaceContent(', block)
         for value in ('kind = actionRequest.surface', 'detailsText = actionRequest.detailsText.takeIf { revealed }',
                       'if (revealed) actionRequest.qrMatrix?.bits.orEmpty() else ""',
-                      'submitThumbnail(actionRequest, chosen, lifetime::checkActive)',
                       'submitCounter(actionRequest, value, presenter.isRevealed(actionRequest.entryId), lifetime::checkActive)',
                       'entryActions.dismiss(actionRequest)'):
             self.assertIn(value, block)

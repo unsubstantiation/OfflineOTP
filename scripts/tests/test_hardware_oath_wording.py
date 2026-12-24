@@ -78,7 +78,6 @@ ANDROID_FACES = {
     "seedNoCandidates": "hardware_no_candidates",
     "seedDone": "hardware_copy_done",
     "enrollDone": "hardware_enroll_done",
-    "enrollUncertain": "hardware_enroll_uncertain",
     "removeDone": "hardware_remove_done",
     "removeConfirm": "hardware_remove_confirm",
 }

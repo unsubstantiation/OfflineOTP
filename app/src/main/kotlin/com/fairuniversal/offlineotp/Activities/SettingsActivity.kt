@@ -4,44 +4,22 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.DocumentsContract
-import android.view.View
-
-
 
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.ui.portable.VaultModalKind
 import com.fairuniversal.offlineotp.ui.portable.VaultModalNavigation
 import com.fairuniversal.offlineotp.ui.portable.VaultModalPort
-import com.fairuniversal.offlineotp.Utilities.AndroidPreferencesPort
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
-import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
-import com.fairuniversal.offlineotp.Utilities.getPortableAppearanceTheme
-import com.fairuniversal.offlineotp.Receivers.EncryptedBackupBroadcastReceiver
-import com.fairuniversal.offlineotp.Tasks.ChangeEncryptionTask
-import com.fairuniversal.offlineotp.Utilities.BackupHelper
 import com.fairuniversal.offlineotp.Utilities.Constants
-import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage
 import com.fairuniversal.offlineotp.ui.host.TimedNotice
-import com.fairuniversal.offlineotp.Utilities.Constants.EncryptionType
-import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
-import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
-import com.fairuniversal.offlineotp.Utilities.EncryptionHelper.EncryptionChangeResult
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
-import com.fairuniversal.offlineotp.Utilities.KeyStoreHelper
-import com.fairuniversal.offlineotp.Utilities.NotificationHelper
 import com.fairuniversal.offlineotp.Utilities.PreferencesExport
-import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
-import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.Settings
-import com.fairuniversal.offlineotp.Utilities.Tools
-import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
-import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.ui.host.VaultPageComposeView
 import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
@@ -53,32 +31,21 @@ import com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot
 import com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection
 import com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
-import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
-import com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
 import com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView
-import com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.PreferencesExportComposeView
-import com.fairuniversal.offlineotp.ui.host.EntryDetailsComposeView
 import com.fairuniversal.offlineotp.ui.AndroidPreferencesImportStrings
 import com.fairuniversal.offlineotp.ui.AndroidPreferencesExportStrings
 import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
 import com.fairuniversal.offlineotp.domain.ExportFileNames
 
-import java.util.function.BooleanSupplier
-import com.fairuniversal.offlineotp.ui.portable.SecurityOperation
-import com.fairuniversal.offlineotp.ui.portable.SecurityOperationOutcome
-import com.fairuniversal.offlineotp.ui.portable.SecurityOperationPresentation
-import com.fairuniversal.offlineotp.ui.portable.SecurityOperationCompletion
-import com.fairuniversal.offlineotp.ui.AndroidSecurityOperationStrings
 import java.util.Locale
 
 import javax.crypto.SecretKey
 
-/** Settings screen that manages preferences, backup folder access, and background encryption changes. */
-open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result>(),
-    SharedPreferences.OnSharedPreferenceChangeListener, EncryptionHelper.EncryptionChangeCallback {
+/** Settings screen that manages preferences and backup folder access. */
+open class SettingsActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceChangeListener {
 
     private var settingsOverview: VaultPageComposeView? = null
     private var overviewPickerPending = false
@@ -87,12 +54,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     private var prefs: SharedPreferences? = null
 
     private var encryptionKey: SecretKey? = null
-    private val encryptionAuthentication = com.fairuniversal.offlineotp.ui.portable.EncryptionAuthenticationFlow()
-    private val authenticationGeneration: Long get() = encryptionAuthentication.pendingGeneration
-    private var encryptionChanged = false
-    private var clearingKeyStore = false
-
-    internal var inProgress: ComposeDialogHost? = null
     internal var settingsConfirmationPrompt: ComposeDialogHost? = null
     /**
      * This screen's form slot, governed by the same shared replacement rule as the vault's: one
@@ -102,7 +63,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         object : VaultModalPort {
             override fun generation() = VaultSession.generation()
             // No session-key gate here beyond the window's own: every flow on this screen already
-            // authorizes itself (`isOwned() && canGoBack && overviewSessionReady()`), and adding a
+            // authorizes itself (`isOwned() && overviewSessionReady()`), and adding a
             // second, blunter rule would refuse prompts the screen still admits.
             override fun authorized() = !isFinishing()
             // One visible form slot: whichever kind the policy retires, this is the prompt it means.
@@ -114,15 +75,9 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             override fun clearFeedback() = Unit
         }
     )
-    private var canGoBack = true
-    private val securityProgress = com.fairuniversal.offlineotp.ui.portable.SecurityTaskProgress()
-
     internal fun dismissSettingsPrompts() {
         settingsConfirmationPrompt?.dismiss()
         settingsConfirmationPrompt = null
-        inProgress?.dismiss()
-        inProgress = null
-        securityProgress.detached()
     }
 
     internal fun showSettingsPrompt(host: ComposeDialogHost) {
@@ -162,18 +117,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 if (settingsConfirmationPrompt === created) settingsConfirmationPrompt = null
                 onDismiss?.invoke()
             }
-        }
-    }
-
-    internal fun showSettingsNotice(titleId: Int, messageId: Int) {
-        showTrackedSettingsPrompt { closeHost, isOwned ->
-            EntryDetailsComposeView(
-                activity = this,
-                title = getString(titleId),
-                body = getString(messageId),
-                confirmLabel = getString(R.string.button_ok),
-                onDismiss = closeHost
-            )
         }
     }
 
@@ -221,7 +164,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     }
 
     private companion object {
-        const val STATE_AUTH_GENERATION = "settings_auth_generation"
         const val STATE_SETTINGS_PICKER = "settings_picker_pending"
         const val STATE_ENTRY_COUNT = "settings_entry_count"
     }
@@ -237,17 +179,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             finish()
             return
         }
-        if (savedInstanceState != null) {
-            encryptionChanged = savedInstanceState.getBoolean(Constants.EXTRA_SETTINGS_ENCRYPTION_CHANGED, false)
-            val savedAuthGeneration = savedInstanceState.getLong(STATE_AUTH_GENERATION, -1L)
-            if (savedAuthGeneration >= 0L && VaultSession.isCurrent(savedAuthGeneration)) {
-                encryptionAuthentication.restore(savedAuthGeneration, VaultSession.generation())
-            }
-        }
 
-        // Compose is the only settings UI. Platform backup stays disabled without inflating
-        // an invisible native preference tree merely to initialize a disabled checkbox.
-        if (settings!!.getAndroidBackupServiceEnabled()) settings!!.setAndroidBackupServiceEnabled(false)
         val sharedPreferences = settings!!.preferenceStore()
         prefs = sharedPreferences
         sharedPreferences.registerOnSharedPreferenceChangeListener(this)
@@ -288,16 +220,10 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val s = settings ?: return
         val locale = com.fairuniversal.offlineotp.ui.AndroidLocale.of(this)
         // The shared facts come from the one Android snapshot assembly the tools menu reads too
-        // (DV-15/C4); only the facts a portable snapshot cannot carry — the auth method, the
-        // encryption type, special features and the platform-plural auto-lock label — are read
-        // here, because the page still draws them from Android's own stores.
+        // (DV-15/C4); only the platform-plural auto-lock label is added here.
         val snapshot = com.fairuniversal.offlineotp.ui.AndroidVaultSettingsSnapshot.of(this, s, entryCount, vaultFolderPath())
         val state = SettingsOverviewSnapshot(
             biometricEnabled = snapshot.biometricEnabled,
-            authenticationRequired = s.getAuthMethod() != AuthMethod.NONE,
-            passwordEncryption = s.getEncryption() == EncryptionType.PASSWORD,
-            passwordAuthentication = s.getAuthMethod() == AuthMethod.PASSWORD,
-            specialFeaturesEnabled = s.getSpecialFeatures(),
             autoLockLabel = AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds()),
             revealTimeoutSeconds = snapshot.revealTimeoutSeconds,
             cardLayout = snapshot.cardLayout,
@@ -308,8 +234,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         val groups = SettingsOverviewProjection.groups(state, locale) { word ->
             getString(when (word) {
                 SettingsOverviewWord.AUTO_LOCK -> R.string.menu_main_auto_lock
-                SettingsOverviewWord.AUTH -> R.string.settings_title_auth
-                SettingsOverviewWord.ENCRYPTION -> R.string.settings_title_encryption
                 SettingsOverviewWord.BIOMETRIC -> R.string.biometric_disable_setting
                 SettingsOverviewWord.PANIC -> R.string.settings_title_panic
                 SettingsOverviewWord.SCREEN_PRIVACY -> R.string.settings_title_screen_privacy
@@ -321,7 +245,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 SettingsOverviewWord.TAP_SINGLE -> R.string.settings_title_tap_single
                 SettingsOverviewWord.TAP_DOUBLE -> R.string.settings_title_tap_double
                 SettingsOverviewWord.SEARCH_INCLUDES -> R.string.settings_title_search_includes
-                SettingsOverviewWord.BACKUP_BROADCASTS -> R.string.settings_title_backup_broadcasts
                 SettingsOverviewWord.BACKUP_PASSWORD -> R.string.settings_title_backup_password
                 SettingsOverviewWord.BACKUP_PASSWORD_SOURCE -> R.string.settings_title_backup_password_source
                 SettingsOverviewWord.AUTO_BACKUP_PASSWORD_ENC -> R.string.settings_title_auto_backup_password_enc
@@ -335,8 +258,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 SettingsOverviewWord.COPY -> R.string.hardware_copy
                 SettingsOverviewWord.ENROLL -> R.string.hardware_enroll
                 SettingsOverviewWord.REMOVE -> R.string.hardware_remove
-                SettingsOverviewWord.SPECIAL_FEATURES -> R.string.settings_title_special_features
-                SettingsOverviewWord.CLEAR_KEYSTORE -> R.string.settings_title_clear_keystore
                 SettingsOverviewWord.CHANGE_PASSWORD -> R.string.menu_main_change_password
                 SettingsOverviewWord.HIDE_ISSUER -> R.string.settings_title_hide_issuer
                 SettingsOverviewWord.ABOUT -> R.string.about_tab_about
@@ -346,13 +267,13 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
         overview.render(
             groups = groups,
-            busy = !canGoBack || overviewPickerPending,
+            busy = overviewPickerPending,
             locale = locale
         )
     }
 
     private fun dispatchSettingsOverviewAction(key: String) {
-        if (!overviewSessionReady() || !canGoBack || overviewPickerPending || settingsConfirmationPrompt != null) return
+        if (!overviewSessionReady() || overviewPickerPending || settingsConfirmationPrompt != null) return
         com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.fromRoute(key)?.let {
             showSharedBooleanSettings(it)
             return
@@ -366,14 +287,11 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
             "cardLayout" -> showSharedCardDisplay()
             "searchIncludes" -> showSharedSearchFields()
             "autoLock" -> showSharedAutoLock()
-            "authentication" -> showSharedAuthentication()
-            "encryption" -> showSharedEncryption()
             "biometricUnlock" -> showSharedBiometricSelection()
             "hardwareOath" -> openHardwarePage(HardwarePageAction.LIST)
             "hardwareSeedCopy" -> openHardwarePage(HardwarePageAction.COPY)
             "hardwareEnroll" -> openHardwarePage(HardwarePageAction.ENROLL)
             "hardwareRemove" -> openHardwarePage(HardwarePageAction.REMOVE)
-            "resetKeyStore" -> showSharedKeyStoreReset()
             "separateBackupPassword" -> showSharedSeparateBackupPassword()
             "backupPasswordSource" -> showSharedBackupPasswordSource()
             "backupFolder" -> requestBackupAccess()
@@ -388,22 +306,22 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     }
 
     private fun showSharedCardDisplay() {
-        if (!overviewSessionReady() || !canGoBack) return
+        if (!overviewSessionReady()) return
         showTrackedSettingsPrompt { closeHost, isOwned ->
             CardDisplayComposeView(this,
                 flow = com.fairuniversal.offlineotp.ui.AndroidCardDisplaySettings.flow(this, settings!!,
-                    isAuthorized = { isOwned() && canGoBack && overviewSessionReady() }),
+                    isAuthorized = { isOwned() && overviewSessionReady() }),
                 onSaved = { closeHost(); publishSettingsOverview() },
                 onDismiss = closeHost, strings = AndroidSharedCardLayoutStrings.of(this))
         }
     }
 
     private fun showSharedAutoLock() {
-        if (!overviewSessionReady() || !canGoBack || settings!!.getAuthMethod() == AuthMethod.NONE) return
+        if (!overviewSessionReady()) return
         showTrackedSettingsPrompt { closeHost, isOwned ->
             AutoLockComposeView(this,
                 flow = com.fairuniversal.offlineotp.ui.AndroidAutoLockSettings.flow(this, settings!!,
-                    isAuthorized = { isOwned() && canGoBack && overviewSessionReady() },
+                    isAuthorized = { isOwned() && overviewSessionReady() },
                     // This Activity does not own the vault timer; MainActivity reads the committed policy.
                     activateTimer = { true }),
                 onSaved = { closeHost(); publishSettingsOverview() }, onDismiss = closeHost,
@@ -411,97 +329,13 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
     }
 
-    private var credentialsTask: com.fairuniversal.offlineotp.Tasks.ChangeCredentialsTask? = null
-    private val credentialsFlow = com.fairuniversal.offlineotp.ui.portable.CredentialsChangeFlow(
-        object : com.fairuniversal.offlineotp.ui.portable.CredentialsChangePort {
-            override fun generation() = VaultSession.generation()
-            override fun authorized() = overviewSessionReady()
-        })
-
-
-    private fun showSharedAuthentication() {
-        if (!overviewSessionReady() || !canGoBack) return
-        var ownsHost: () -> Boolean = { false }
-        val flow = com.fairuniversal.offlineotp.ui.AndroidAuthenticationSelection.flow(this, settings!!) {
-            ownsHost() && canGoBack && overviewSessionReady()
-        }
-        if (!flow.available) return
-        showTrackedSettingsPrompt { closeHost, isOwned ->
-            ownsHost = isOwned
-            com.fairuniversal.offlineotp.ui.host.AuthenticationSelectionComposeView(this, flow,
-                onSelected = { action ->
-                    closeHost()
-                    when (action) {
-                        com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionAction.PASSWORD_ENTRY -> showSharedAuthenticationPassword()
-                        com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionAction.DISABLE -> startSharedCredentialsChange(AuthMethod.NONE, "")
-                        com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionAction.DEVICE -> startSharedCredentialsChange(AuthMethod.DEVICE, "")
-                    }
-                }, onDismiss = closeHost)
-        }
-    }
-
-    private fun startSharedCredentialsChange(method: AuthMethod, password: String) {
-        if (!overviewSessionReady() || !canGoBack || credentialsTask != null) return
-        val encryption = settings!!.getEncryption()
-        val ticket = credentialsFlow.begin(
-            com.fairuniversal.offlineotp.ui.portable.AuthenticationMethod.valueOf(method.name),
-            com.fairuniversal.offlineotp.ui.portable.VaultEncryptionMethod.valueOf(encryption.name), password) ?: return
-        try {
-            val task = com.fairuniversal.offlineotp.Tasks.ChangeCredentialsTask(this, encryption, encryptionKey, method, password)
-            credentialsTask = task
-            applySecurityTaskState(SecurityOperation.CREDENTIALS, true)
-            task.setOutcomeCallback { outcome ->
-                try {
-                    if (credentialsTask !== task || !credentialsFlow.owns(ticket)) return@setOutcomeCallback
-                    credentialsTask = null
-                    applySecurityTaskState(SecurityOperation.CREDENTIALS, false)
-                    val result = (outcome as? com.fairuniversal.offlineotp.Tasks.TaskOutcome.Value)?.value
-                    val completion = credentialsFlow.complete(ticket,
-                        if (result?.success == true) SecurityOperationOutcome.SUCCESS else SecurityOperationOutcome.CHANGE_FAILURE,
-                        result?.newEncryptionKey != null && result.encryptionType != null)
-                    if (completion != null) publishSecurityCompletion(completion, result?.encryptionType, result?.newEncryptionKey)
-                } finally { task.disposeOutcome(outcome) }
-            }
-            task.execute()
-        } catch (_: Exception) {
-            if (credentialsFlow.owns(ticket)) {
-                credentialsTask?.let { it.setOutcomeCallback(null); it.cancel() }
-                credentialsTask = null
-                applySecurityTaskState(SecurityOperation.CREDENTIALS, false)
-                credentialsFlow.complete(ticket, SecurityOperationOutcome.TASK_CREATION_FAILED, false)?.let {
-                    publishSecurityCompletion(it, null, null)
-                }
-            }
-        }
-    }
-
-    private fun showSharedEncryption() {
-        if (!overviewSessionReady() || !canGoBack) return
-        var ownsHost: () -> Boolean = { false }
-        val flow = com.fairuniversal.offlineotp.ui.AndroidEncryptionSelection.flow(this, settings!!) {
-            ownsHost() && canGoBack && overviewSessionReady()
-        }
-        if (!flow.available) return
-        showTrackedSettingsPrompt { closeHost, isOwned ->
-            ownsHost = isOwned
-            com.fairuniversal.offlineotp.ui.host.EncryptionSelectionComposeView(this, flow,
-                onSelected = { action ->
-                    closeHost()
-                    when (action) {
-                        com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.UNCHANGED -> Unit
-                        com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.AUTHENTICATE_PASSWORD -> tryEncryptionChangeWithAuth(EncryptionType.PASSWORD)
-                        com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.DEVICE_KEY -> startEncryptionChangeTask(EncryptionType.KEYSTORE, null)
-                    }
-                }, onDismiss = closeHost)
-        }
-    }
 
     /** Enrollment lives next to the unlock/setup password; Settings only revokes it. */
     private fun showSharedBiometricSelection() {
-        if (!overviewSessionReady() || !canGoBack) return
+        if (!overviewSessionReady()) return
         var ownsHost: () -> Boolean = { false }
         val flow = com.fairuniversal.offlineotp.ui.AndroidBiometricDisable.flow(this) {
-            ownsHost() && canGoBack && overviewSessionReady()
+            ownsHost() && overviewSessionReady()
         }
         if (!flow.available) return
         showTrackedSettingsPrompt { closeHost, isOwned ->
@@ -512,70 +346,44 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
     }
 
-    private fun showSharedKeyStoreReset() {
-        if (!overviewSessionReady() || !canGoBack || settingsConfirmationPrompt != null) return
-        var ownsHost: () -> Boolean = { false }
-        val flow = com.fairuniversal.offlineotp.ui.AndroidKeyStoreReset.flow(this, settings!!) {
-            ownsHost() && canGoBack && overviewSessionReady()
-        }
-        if (!flow.available) return
-        showTrackedSettingsPrompt { closeHost, isOwned ->
-            ownsHost = isOwned
-            com.fairuniversal.offlineotp.ui.host.KeyStoreResetComposeView(this, flow,
-                onConfirmed = { closeHost(); clearKeyStore(); publishSettingsOverview() }, onDismiss = closeHost)
-        }
-    }
-
-    private fun showSharedAuthenticationPassword() {
-        if (!overviewSessionReady() || !canGoBack) return
-        showTrackedSettingsPrompt { closeHost, isOwned ->
-            ConfirmedSecretPreferenceComposeView(this,
-                entry = com.fairuniversal.offlineotp.ui.AndroidAuthenticationPasswordEntry.entry(this) {
-                    isOwned() && canGoBack && overviewSessionReady()
-                }, blockAccessibility = settings!!.getBlockAccessibility(), blockAutofill = settings!!.getBlockAutofill(),
-                onSave = { value -> closeHost(); startSharedCredentialsChange(AuthMethod.PASSWORD, value) },
-                onDismiss = closeHost)
-        }
-    }
-
     private fun showSharedSeparateBackupPassword() {
-        if (!overviewSessionReady() || !canGoBack) return
+        if (!overviewSessionReady()) return
         showTrackedSettingsPrompt { closeHost, isOwned ->
             com.fairuniversal.offlineotp.ui.host.BackupPasswordComposeView(this,
                 flow = com.fairuniversal.offlineotp.ui.AndroidBackupPasswordSettings.flow(this, settings!!) {
-                    isOwned() && canGoBack && overviewSessionReady()
+                    isOwned() && overviewSessionReady()
                 }, blockAccessibility = settings!!.getBlockAccessibility(), blockAutofill = settings!!.getBlockAutofill(),
                 onSaved = { closeHost(); publishSettingsOverview() }, onDismiss = closeHost)
         }
     }
 
     private fun showSharedBackupPasswordSource() {
-        if (!overviewSessionReady() || !canGoBack) return
+        if (!overviewSessionReady()) return
         showTrackedSettingsPrompt { closeHost, isOwned ->
             com.fairuniversal.offlineotp.ui.host.BackupSourceComposeView(this,
                 flow = com.fairuniversal.offlineotp.ui.AndroidBackupSourceSettings.flow(this, settings!!) {
-                    isOwned() && canGoBack && overviewSessionReady()
+                    isOwned() && overviewSessionReady()
                 }, onSaved = { closeHost(); publishSettingsOverview() }, onDismiss = closeHost)
         }
     }
 
     private fun showSharedRevealTimeout() {
-        if (!overviewSessionReady() || !canGoBack) return
+        if (!overviewSessionReady()) return
         showTrackedSettingsPrompt { closeHost, isOwned ->
             NumericPreferenceComposeView(this,
                 flow = com.fairuniversal.offlineotp.ui.AndroidNumericSettings.revealTimeout(this, settings!!) {
-                    isOwned() && canGoBack && overviewSessionReady()
+                    isOwned() && overviewSessionReady()
                 }, onSaved = { closeHost(); publishSettingsOverview() }, onDismiss = closeHost)
         }
     }
 
     /** The appearance row: the one shared switch, over this build's stored portable pair. */
     private fun openAppearancePrompt() {
-        if (!overviewSessionReady() || !canGoBack) return
+        if (!overviewSessionReady()) return
         showTrackedSettingsPrompt { closeHost, isOwned ->
             com.fairuniversal.offlineotp.ui.host.AppearanceComposeView(this,
                 flow = com.fairuniversal.offlineotp.ui.AndroidAppearanceSettings.flow(this, settings!!) {
-                    isOwned() && canGoBack && overviewSessionReady()
+                    isOwned() && overviewSessionReady()
                 },
                 onSaved = { closeHost(); publishSettingsOverview() }, onDismiss = closeHost,
                 strings = com.fairuniversal.offlineotp.ui.AndroidAppearanceStrings.of(this))
@@ -599,7 +407,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     /** The hide-issuer row: the stored flag is this build's own, so the page flips it and restates the facts. */
     private fun toggleSharedHideIssuer() {
         val s = settings
-        if (s == null || !overviewSessionReady() || !canGoBack) return
+        if (s == null || !overviewSessionReady()) return
         s.setBoolean(R.string.settings_key_hide_issuer, !s.isHideIssuerEnabled())
         publishSettingsOverview()
     }
@@ -614,12 +422,12 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         java.io.File(getFilesDir(), Constants.FILENAME_DATABASE).parent ?: getFilesDir().absolutePath
 
     private fun showSharedChoiceSettings(kind: com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind) {
-        if (!overviewSessionReady() || !canGoBack ||
+        if (!overviewSessionReady() ||
             !com.fairuniversal.offlineotp.ui.AndroidChoiceSettings.enabled(this, settings!!, kind)) return
         showTrackedSettingsPrompt { closeHost, isOwned ->
             com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView(this,
                 flow = com.fairuniversal.offlineotp.ui.AndroidChoiceSettings.flow(this, settings!!, kind,
-                    isAuthorized = { isOwned() && canGoBack && overviewSessionReady() },
+                    isAuthorized = { isOwned() && overviewSessionReady() },
                     appearanceWrite = { write ->
                         appearanceWriteInProgress = true
                         try { write() } finally { appearanceWriteInProgress = false }
@@ -632,27 +440,26 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     }
 
     private fun showSharedBooleanSettings(kind: com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind) {
-        if (!overviewSessionReady() || !canGoBack) return
+        if (!overviewSessionReady()) return
         showTrackedSettingsPrompt { closeHost, isOwned ->
             com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView(this,
                 flow = com.fairuniversal.offlineotp.ui.AndroidBooleanSettings.flow(this, settings!!, kind) {
-                    isOwned() && canGoBack && overviewSessionReady()
+                    isOwned() && overviewSessionReady()
                 },
                 onSaved = { effects ->
                     closeHost()
                     if (effects.refreshScreenPrivacy) applyScreenshotPolicyForForeground()
-                    if (effects.requestNotificationPermission) NotificationHelper.requestNotificationPermission(this)
                     publishSettingsOverview()
                 }, onDismiss = closeHost)
         }
     }
 
     private fun showSharedSearchFields() {
-        if (!overviewSessionReady() || !canGoBack) return
+        if (!overviewSessionReady()) return
         showTrackedSettingsPrompt { closeHost, isOwned ->
             com.fairuniversal.offlineotp.ui.host.SearchFieldsComposeView(this,
                 flow = com.fairuniversal.offlineotp.ui.AndroidSearchFields.flow(this, settings!!) {
-                    isOwned() && canGoBack && overviewSessionReady()
+                    isOwned() && overviewSessionReady()
                 },
                 onSaved = { closeHost(); publishSettingsOverview() },
                 onDismiss = closeHost)
@@ -674,46 +481,24 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         super.onSaveInstanceState(outState)
         saveImportFeedback(outState)
 
-        outState.putBoolean(Constants.EXTRA_SETTINGS_ENCRYPTION_CHANGED, encryptionChanged)
-        outState.putLong(STATE_AUTH_GENERATION, authenticationGeneration)
         outState.putInt(STATE_ENTRY_COUNT, entryCount)
         outState.putBoolean(STATE_SETTINGS_PICKER, overviewPickerPending)
     }
 
-    /** Finishes and reports to MainActivity whether the encryption changed. */
-    fun finishWithResult() {
-        val data = Intent()
-
-        data.putExtra(Constants.EXTRA_SETTINGS_ENCRYPTION_CHANGED, encryptionChanged)
-
-        setResult(RESULT_OK, data)
-        finish()
-    }
-
     override fun onSupportNavigateUp(): Boolean {
-        if (canGoBack)
-            finishWithResult()
-
+        finish()
         return true
     }
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
         if (dismissComposeDialogOnBack()) return
-        if (canGoBack) {
-            finishWithResult()
-            super.onBackPressed()
-        }
+        super.onBackPressed()
     }
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
         if (isFinishing() || key == null) return
         if (appearanceWriteInProgress && com.fairuniversal.offlineotp.ui.AndroidChoiceSettings.isAppearanceKey(this, key)) return
-        if (key == getString(R.string.settings_key_backup_broadcasts) &&
-                !settings!!.isEncryptedBackupBroadcastEnabled()) {
-            androidx.work.WorkManager.getInstance(this)
-                .cancelUniqueWork(EncryptedBackupBroadcastReceiver.UNIQUE_WORK_NAME)
-        }
 
         // Both switches decide one flag, so either change re-applies the policy for this window.
         if (key == getString(R.string.settings_key_enable_screenshot) ||
@@ -724,24 +509,8 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         if (key == com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME ||
                 key == com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO ||
                 key == getString(R.string.settings_key_lang) ||
-                key == getString(R.string.settings_key_special_features) ||
                 key == getString(R.string.settings_key_backup_location)) {
             recreate()
-        } else if (key == getString(R.string.settings_key_encryption)) {
-            if (settings!!.getEncryption() != EncryptionType.PASSWORD) {
-                if (settings!!.getAndroidBackupServiceEnabled()) {
-                    showSettingsNotice(
-                        R.string.settings_dialog_title_android_sync,
-                        R.string.settings_dialog_msg_android_sync_disabled_encryption
-                    )
-                }
-
-                settings!!.setAndroidBackupServiceEnabled(false)
-            }
-        } else if (key == getString(R.string.settings_key_enable_android_backup_service)) {
-            val message = if (settings!!.getAndroidBackupServiceEnabled())
-                R.string.settings_toast_android_sync_enabled else R.string.settings_toast_android_sync_disabled
-            showSettingsFeedback(message)
         }
 
         publishSettingsOverview()
@@ -753,135 +522,10 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         importFeedback = null
         clearPreferencesExport()
         clearSettingsFeedback()
-        credentialsTask?.let { it.setOutcomeCallback(null); it.cancel() }
-        credentialsTask = null
-        if (clearingKeyStore) return
-        encryptionAuthentication.close()
-        credentialsFlow.close()
-        securityProgress.close()
-        canGoBack = securityProgress.canNavigate
         settingsOverview?.clear()
         dismissSettingsPrompts()
         encryptionKey = null
-        cancelBackgroundTask()
         finish()
-    }
-
-    internal fun clearKeyStore() {
-        clearingKeyStore = true
-        try {
-            KeyStoreHelper.wipeKeys(this)
-            try { BiometricKeyStore.clear(this) } catch (_: Exception) { }
-            settings!!.preferenceStore()
-                .edit()
-                .remove(getString(R.string.settings_key_backup_password_enc))
-                .apply()
-            if (settings!!.getEncryption() == EncryptionType.KEYSTORE) {
-                DatabaseHelper.wipeDatabase(this)
-                generateNewEncryptionKey()
-            }
-        } finally {
-            clearingKeyStore = false
-        }
-    }
-
-    /** Generates a new KeyStore key after all keys were wiped. */
-    private fun generateNewEncryptionKey() {
-        if (settings!!.getEncryption() == EncryptionType.KEYSTORE) {
-            val unlockAttempt = VaultSession.beginUnlock()
-            val key = KeyStoreHelper.createEncryptionKey(this)
-            if (key == null || DatabaseHelper.changeVaultEncryption(this, null, key, true,
-                    { id ->
-                        VaultCommitDecision.fromCommit(
-                            settings!!.commitVaultSettings(id, EncryptionType.KEYSTORE, null, null, true))
-                    }) !is VaultWriteResult.Saved ||
-                    VaultSession.activate(key, unlockAttempt.generation) !is SessionCommandResult.Applied) {
-                VaultSession.lock()
-                encryptionKey = null
-                finish()
-                return
-            }
-            encryptionKey = key
-            encryptionChanged = true
-            overviewGeneration = VaultSession.generation()
-            publishSettingsOverview()
-        }
-    }
-
-    /** Asks for the password before switching to password encryption. */
-    private fun tryEncryptionChangeWithAuth(newEnc: EncryptionType) {
-        if (!encryptionAuthentication.begin(VaultSession.generation())) return
-        val authIntent = Intent(this, AuthenticateActivity::class.java)
-        authIntent.putExtra(Constants.EXTRA_AUTH_NEW_ENCRYPTION, newEnc.name)
-        authIntent.putExtra(Constants.EXTRA_AUTH_MESSAGE, R.string.auth_msg_confirm_encryption)
-        overviewPickerPending = true
-        publishSettingsOverview()
-        try { startActivityForResult(authIntent, Constants.INTENT_SETTINGS_AUTHENTICATE) }
-        catch (_: RuntimeException) {
-            overviewPickerPending = false
-            encryptionAuthentication.launchFailed()
-            publishSettingsOverview()
-        }
-    }
-
-    override fun onSuccessfulEncryptionChange(newEncryptionType: EncryptionType, newEncryptionKey: SecretKey) {
-        if (isFinishing() || VaultSession.getKey() == null) return
-        if (VaultSession.activate(newEncryptionKey, VaultSession.generation()) !is SessionCommandResult.Applied) return
-        encryptionKey = newEncryptionKey
-        encryptionChanged = true
-        overviewGeneration = VaultSession.generation()
-
-        publishSettingsOverview()
-    }
-
-    override fun onTaskResult(result: ChangeEncryptionTask.Result) {
-        val outcome = when (result.result) {
-            EncryptionChangeResult.SUCCESS -> SecurityOperationOutcome.SUCCESS
-            EncryptionChangeResult.MISSING_NEW_KEY -> SecurityOperationOutcome.MISSING_NEW_KEY
-            EncryptionChangeResult.DECRYPTION_FAILED -> SecurityOperationOutcome.DECRYPTION_FAILED
-            EncryptionChangeResult.TASK_CREATION_FAILED -> SecurityOperationOutcome.TASK_CREATION_FAILED
-            EncryptionChangeResult.BACKUP_FAILURE -> SecurityOperationOutcome.BACKUP_FAILURE
-            EncryptionChangeResult.CHANGE_FAILURE -> SecurityOperationOutcome.CHANGE_FAILURE
-        }
-        publishSecurityCompletion(SecurityOperationPresentation.completion(SecurityOperation.ENCRYPTION, outcome,
-            result.encryptionType != null && result.newEncryptionKey != null), result.encryptionType, result.newEncryptionKey)
-    }
-
-    /** Native key publication and feedback effects execute only the common presentation plan. */
-    private fun publishSecurityCompletion(completion: SecurityOperationCompletion, type: EncryptionType?, key: SecretKey?) {
-        if (completion.publishReplacementKey && type != null && key != null) onSuccessfulEncryptionChange(type, key)
-        if (completion.refreshSettings) publishSettingsOverview()
-        completion.feedback?.let { showSettingsFeedback(AndroidSecurityOperationStrings.text(this, it)) }
-    }
-
-    /** Re-encrypts the database with the new key in the background. */
-    private fun startEncryptionChangeTask(newEnc: EncryptionType, newKey: ByteArray?) {
-        val task = ChangeEncryptionTask(this, encryptionKey, newEnc, newKey)
-        startBackgroundTask(task)
-    }
-
-    override fun setupUiForTaskState(taskRunning: Boolean) {
-        applySecurityTaskState(SecurityOperation.ENCRYPTION, taskRunning)
-    }
-
-    private fun applySecurityTaskState(source: SecurityOperation, taskRunning: Boolean) {
-        val effect = securityProgress.update(taskRunning, source)
-        canGoBack = securityProgress.canNavigate
-        when (effect) {
-            com.fairuniversal.offlineotp.ui.portable.SecurityProgressWindowEffect.ATTACH -> {
-                val dialog = com.fairuniversal.offlineotp.ui.host.SecurityTaskProgressComposeView(this, securityProgress) {
-                    AndroidSecurityOperationStrings.text(this, it)
-                }
-                inProgress = dialog
-                dialog.show()
-            }
-            com.fairuniversal.offlineotp.ui.portable.SecurityProgressWindowEffect.DETACH -> {
-                inProgress?.dismiss()
-                inProgress = null
-            }
-            com.fairuniversal.offlineotp.ui.portable.SecurityProgressWindowEffect.NONE -> Unit
-        }
-        publishSettingsOverview()
     }
 
     private fun launchSettingsDocumentPicker(intent: Intent, requestCode: Int) {
@@ -925,7 +569,6 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
                 activity = this,
                 directory = getFilesDir().absolutePath,
                 filenames = listOf(
-                    Constants.FILENAME_ENCRYPTED_KEY,
                     Constants.FILENAME_DATABASE,
                     Constants.FILENAME_DATABASE_BACKUP
                 ),
@@ -937,7 +580,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     }
 
     private val preferencesExportFlow by lazy {
-        com.fairuniversal.offlineotp.ui.AndroidPreferencesExportFlow.flow(this) { overviewSessionReady() && canGoBack }
+        com.fairuniversal.offlineotp.ui.AndroidPreferencesExportFlow.flow(this) { overviewSessionReady() }
     }
 
     private fun clearPreferencesExport() { preferencesExportFlow.clear() }
@@ -953,11 +596,11 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
 
     /** Asks whether the file should carry the backup password, then opens the picker. */
     fun confirmPreferencesExport() {
-        if (!overviewSessionReady() || !canGoBack) return
+        if (!overviewSessionReady()) return
         showTrackedSettingsPrompt { closeHost, isOwned ->
             PreferencesExportComposeView(activity = this,
                 disclosure = com.fairuniversal.offlineotp.ui.AndroidPreferencesExportDisclosure.disclosure(this) {
-                    isOwned() && overviewSessionReady() && canGoBack
+                    isOwned() && overviewSessionReady()
                 }, onConfirm = { includeSecrets -> closeHost(); startPreferencesExport(includeSecrets = includeSecrets) },
                 onDismiss = closeHost, exportStrings = AndroidPreferencesExportStrings.of(this),
                 strings = AndroidSharedProgressStrings.of(this))
@@ -995,7 +638,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     }
 
     private fun confirmPreferencesImport(uri: Uri) {
-        if (!overviewSessionReady() || !canGoBack) return
+        if (!overviewSessionReady()) return
         val bytes = try {
             getContentResolver().openInputStream(uri).use { BoundedInputReader.read(it, PreferencesExport.MAX_BYTES) }
         } catch (_: RuntimeException) {
@@ -1004,7 +647,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         }
         var ownsHost: () -> Boolean = { true }
         val flow = com.fairuniversal.offlineotp.ui.AndroidPreferencesImportFlow.flow(this, bytes) {
-            ownsHost() && overviewSessionReady() && canGoBack
+            ownsHost() && overviewSessionReady()
         }
         if (!flow.readPreview()) {
             flow.failure?.let {
@@ -1037,27 +680,7 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
         super.onActivityResult(requestCode, resultCode, data)
         completeSettingsDocumentPicker(requestCode)
 
-        if (requestCode == Constants.INTENT_SETTINGS_AUTHENTICATE) {
-            overviewPickerPending = false
-            publishSettingsOverview()
-            val decision = encryptionAuthentication.consume(
-                when (resultCode) {
-                    RESULT_OK -> com.fairuniversal.offlineotp.ui.portable.EncryptionAuthenticationResult.OK
-                    RESULT_CANCELED -> com.fairuniversal.offlineotp.ui.portable.EncryptionAuthenticationResult.CANCELED
-                    else -> com.fairuniversal.offlineotp.ui.portable.EncryptionAuthenticationResult.FAILED
-                }, data != null, VaultSession.generation(), overviewSessionReady())
-            if (decision.readKey) {
-                val authKey = VaultSession.takeDerivedKey(decision.generation)
-                try {
-                    val method = data?.getStringExtra(Constants.EXTRA_AUTH_NEW_ENCRYPTION)
-                    if (encryptionAuthentication.validKeyResult(method, authKey != null && authKey.isNotEmpty()))
-                        startEncryptionChangeTask(EncryptionType.PASSWORD, authKey)
-                    else showSettingsFeedback(AndroidSecurityOperationStrings.text(this,
-                        com.fairuniversal.offlineotp.ui.portable.SecurityOperationText.NO_KEY))
-                } finally { authKey?.fill(0) }
-            }
-            decision.feedback?.let { showSettingsFeedback(AndroidSecurityOperationStrings.text(this, it)) }
-        } else if (requestCode == Constants.INTENT_SETTINGS_PREFERENCES_EXPORT) {
+        if (requestCode == Constants.INTENT_SETTINGS_PREFERENCES_EXPORT) {
             if (resultCode == RESULT_OK && data?.data != null) savePreferencesExport(data.data!!)
             else { clearPreferencesExport() }
         } else if (requestCode == Constants.INTENT_SETTINGS_PREFERENCES_IMPORT) {
@@ -1079,18 +702,10 @@ open class SettingsActivity : BackgroundTaskActivity<ChangeEncryptionTask.Result
     }
 
     override fun onDestroy() {
-        encryptionAuthentication.close()
-        credentialsFlow.close()
-        securityProgress.close()
-        canGoBack = securityProgress.canNavigate
         clearPreferencesExport()
         clearSettingsFeedback()
-        credentialsTask?.let { it.setOutcomeCallback(null); it.cancel() }
-        credentialsTask = null
         settingsOverview?.clear()
         settingsOverview = null
-        inProgress?.dismiss()
-        inProgress = null
         dismissSettingsPrompts()
         settingsModalNavigation.close()
         prefs?.unregisterOnSharedPreferenceChangeListener(this)

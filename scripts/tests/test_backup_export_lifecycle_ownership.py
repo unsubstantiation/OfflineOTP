@@ -36,12 +36,12 @@ class BackupExportLifecycleOwnershipTest(unittest.TestCase):
         host = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/BackupActivity.kt').read_text()
         self.assertIn('EncryptedBackupExportFlow(VaultSession.generation())', host)
         open_export = host.split('private fun doBackupCrypt(', 1)[1].split('private fun abandonEncryptedExport(', 1)[0]
+        self.assertEqual(open_export.count('flow.prepared(encryptedExportAuthority)'), 2,
+                         'both document writers must claim the shared preparation step')
         # Admission precedes the password form, so a re-entrant submission cannot start a second
         # export onto the document this one already created.
         self.assertLess(open_export.index('flow.begin(encryptedExportAuthority)'),
                         open_export.index('EncryptedExportComposeView('))
-        self.assertEqual(open_export.count('flow.prepared(encryptedExportAuthority)'), 3,
-                         'confirm, snapshot and migrate-and-snapshot must each admit through the flow')
         # Abandonment never deletes a document a running write owns.
         abandon = host.split('private fun abandonEncryptedExport(', 1)[1].split('private fun doBackupCryptWithPassword(', 1)[0]
         self.assertIn('val writing = flow.phase == EncryptedBackupExportPhase.WRITING', abandon)
@@ -69,13 +69,11 @@ class BackupExportLifecycleOwnershipTest(unittest.TestCase):
     def test_portable_snapshot_and_migration_share_export_completion(self):
         common = (PORTABLE / 'PortableVaultController.kt').read_text()
         self.assertIn('fun beginBackupSnapshot(', common)
-        self.assertIn('BackupExportMode.MIGRATE_VAULT_COPY', common)
         completion = common.split('fun completeBackupExport(', 1)[1].split('/** Rendering snapshots', 1)[0]
         self.assertIn('request.flow.complete(', completion)
         self.assertIn('ownsSubmission(request)', completion)
         self.assertIn('request.discard()', completion)
         native = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('controller.beginBackupSnapshot(migrating: migrating,', native)
         self.assertIn('controller.completeBackupExport(request: request, generated: snapshot != nil,', native)
         self.assertIn('controller.confirmSurfaceAdmission(sessionGeneration:', native)
         self.assertNotIn('The vault session changed. Close and reopen this dialog.', native)

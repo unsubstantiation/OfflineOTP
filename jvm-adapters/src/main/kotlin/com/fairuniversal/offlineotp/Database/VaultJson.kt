@@ -13,9 +13,9 @@ import java.util.ArrayList
  * validate payloads; shared-domain owns the field bag, schema and JSON transport. Opaque extension
  * numbers never need to pass through org.json to survive a file read/edit/save.
  *
- * The Android `DatabaseHelper` keeps its historical static surface and translates
+ * The Android `DatabaseHelper` keeps a static surface and translates
  * [MalformedVaultException] back into its own `VaultException(CORRUPT)`; bounds violations remain
- * [IllegalArgumentException] exactly as before.
+ * [IllegalArgumentException].
  */
 object VaultJson {
 
@@ -44,6 +44,17 @@ object VaultJson {
         } catch (error: Exception) {
             throw MalformedVaultException(cause = error)
         }
+    }
+
+    /**
+     * Runs one shared document edit on a copy of [entry]; null from [edit] means the shared rules
+     * refused it. The caller owns the result and [entry] is untouched.
+     */
+    @JvmStatic
+    fun edited(entry: Entry, edit: (String) -> String?): Entry {
+        val json = edit(entriesToString(listOf(entry))) ?: throw IllegalArgumentException("Invalid entry edit")
+        // The runtime tint is the one field the document does not carry.
+        return stringToEntries(json).single().also { it.setColor(entry.getColor()) }
     }
 
     /** All-or-nothing parser. Never return a prefix of a malformed backup. */

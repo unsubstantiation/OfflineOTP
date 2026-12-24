@@ -43,7 +43,7 @@ final class SharedVaultProtocolAdapterTests: XCTestCase {
                 let header = try VaultContainer.header(full, protocolPolicy: shared)
                 XCTAssertEqual(header.memoryKiB, row.memory); XCTAssertEqual(header.iterations, row.iterations)
                 XCTAssertEqual(header.parallelism, row.lanes); XCTAssertEqual(Data(header.salt), try hex(XCTUnwrap(row.saltHex)))
-                XCTAssertEqual(try shared.makeVaultHeader(kdf: header.kdf, salt: header.salt, memoryKiB: header.memoryKiB,
+                XCTAssertEqual(try shared.makeVaultHeader(salt: header.salt, memoryKiB: header.memoryKiB,
                     iterations: header.iterations, parallelism: header.parallelism), Data(full.prefix(40)))
             } else {
                 let header = try shared.backupHeader(full)

@@ -41,9 +41,6 @@ class VaultSettingsSurfaces {
         val text = strings
         val search = text.searchSummary(listOf("LABEL" to text.searchAccount, "ISSUER" to text.searchIssuer).filter { it.first in state.searchFields }.map { it.second })
         val groups = SettingsOverviewProjection.groups(SettingsOverviewSnapshot(
-            // This vault is always password-protected, and this host has no special-features mode.
-            authenticationRequired = true, passwordEncryption = true, passwordAuthentication = true,
-            specialFeaturesEnabled = false,
             autoLockLabel = text.timeout(state.inactivitySeconds),
             revealTimeoutSeconds = state.revealTimeoutSeconds,
             cardLayout = text.layoutDetail(state.cardLayout), searchFieldsLabel = search,

@@ -253,20 +253,14 @@ class PortableVaultController {
             submitError = it
             return null
         }
-        draft = draft - setOf("backupPassword", "backupConfirm", "migrationPassword")
+        draft = draft - setOf("backupPassword", "backupConfirm")
         return PortableBackupExportRequest(password, sessionGeneration, BackupExportMode.PASSWORD).also { pending = it }
     }
 
-    fun beginBackupSnapshot(migrating: Boolean, sessionGeneration: Long, authorized: Boolean): PortableBackupExportRequest? {
+    fun beginBackupSnapshot(sessionGeneration: Long, authorized: Boolean): PortableBackupExportRequest? {
         if (!backupExportAllowed(sessionGeneration, authorized)) return null
-        val password = if (migrating) draft["migrationPassword"].orEmpty() else null
-        draft = draft - setOf("backupPassword", "backupConfirm", "migrationPassword")
-        if (password != null) EncryptedExportInput.validationError(password, password, strings)?.let {
-            submitError = it
-            return null
-        }
-        return PortableBackupExportRequest(password, sessionGeneration,
-            if (migrating) BackupExportMode.MIGRATE_VAULT_COPY else BackupExportMode.FULL_VAULT_COPY).also { pending = it }
+        draft = draft - setOf("backupPassword", "backupConfirm")
+        return PortableBackupExportRequest(null, sessionGeneration, BackupExportMode.FULL_VAULT_COPY).also { pending = it }
     }
 
     /** A successful completion permits offering the encrypted result to a file/share capability.
@@ -580,8 +574,8 @@ class PortableVaultController {
         open("sshBossImport", generation, false)
     }
 
-    fun sshBossImportSurface(keySelected: Boolean): PortableSurfaceState = withSubmissionState(sshBoss().importScreen(
-        sshBossImportCandidates.orEmpty(), draft["selectedIndices"].orEmpty().split(','), keySelected,
+    fun sshBossImportSurface(): PortableSurfaceState = withSubmissionState(sshBoss().importScreen(
+        sshBossImportCandidates.orEmpty(), draft["selectedIndices"].orEmpty().split(','),
         draft["sshBossPassword"].orEmpty(), ""))
 
     fun acceptsSshBossSource(sessionGeneration: Long, authorized: Boolean): Boolean = authorized && !submitting &&
@@ -595,7 +589,7 @@ class PortableVaultController {
         return true
     }
 
-    fun beginSshBossRead(hasFile: Boolean, keyByteCount: Long, sessionGeneration: Long,
+    fun beginSshBossRead(hasFile: Boolean, sessionGeneration: Long,
                         authorized: Boolean): PortableSshBossReadRequest? {
         if (submitting) return null
         val password = draft["sshBossPassword"].orEmpty()
@@ -606,7 +600,7 @@ class PortableVaultController {
             submitError = strings.sshBossImportStale
             return null
         }
-        if (keyByteCount !in 0..4096 || password.length > PortableInputBounds.MAX_TEXT_CHARS) {
+        if (password.length > PortableInputBounds.MAX_TEXT_CHARS) {
             submitError = strings.sshBossOversized
             return null
         }
@@ -761,22 +755,6 @@ class PortableVaultController {
             sessionGeneration, currentRevision, request.indices.size)
         close()
         return consent
-    }
-
-    fun completeEmailExport(request: PortableEmailExportRequest, generated: Boolean, safeError: String?, currentRevision: Long,
-                            sessionGeneration: Long, authorized: Boolean): PortableSubmitCompletion {
-        if (!acceptCompletion(request, sessionGeneration, authorized)) return PortableSubmitCompletion(false, false, "")
-        if (currentRevision != request.revision) {
-            submitError = strings.sshBossExportStale
-            return PortableSubmitCompletion(true, false, submitError)
-        }
-        if (!generated) {
-            submitError = safeError ?: if (request.operation == "fairEmailExportSelect") strings.fairEmailWriteFailed
-                else strings.thunderbirdWriteFailed
-            return PortableSubmitCompletion(true, false, submitError)
-        }
-        close()
-        return PortableSubmitCompletion(true, true, "")
     }
 
     fun restoreSurface(): PortableSurfaceState = withSubmissionState(operations().restore(draft))
@@ -1425,7 +1403,7 @@ class PortableArtworkRequest internal constructor(val entryIndex: Long, val name
                                                  generation: Long) : PortableSubmitRequest("thumbnailEdit", generation)
 class PortableArtworkSubmission(val request: PortableArtworkRequest?, val message: String, val closeSurface: Boolean)
 
-enum class BackupExportMode { PASSWORD, FULL_VAULT_COPY, MIGRATE_VAULT_COPY }
+enum class BackupExportMode { PASSWORD, FULL_VAULT_COPY }
 
 class PortableBackupExportRequest internal constructor(password: String?, generation: Long, val mode: BackupExportMode) : PortableSubmitRequest("backupExportDialog", generation) {
     internal val flow = EncryptedBackupExportFlow(generation)

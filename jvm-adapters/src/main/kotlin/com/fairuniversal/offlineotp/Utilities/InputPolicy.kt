@@ -1,6 +1,6 @@
 package com.fairuniversal.offlineotp.Utilities
 
-/** Shared limits for all entry/import paths, including legacy JSON. */
+/** Shared limits for all entry/import paths. */
 object InputPolicy {
     const val MAX_URI_CHARS = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_URI_CHARS
     const val MAX_ENTRIES = com.fairuniversal.offlineotp.domain.PortableInputLimits.MAX_ENTRIES
@@ -23,7 +23,6 @@ object InputPolicy {
     // The rule is the shared one: the iPhone's reader is Kotlin in `:ui-foundation` and cannot see
     // `:jvm-adapters`, so a bound stated only here is a bound one build does not apply.
     const val MAX_IMAGE_DIMENSION = com.fairuniversal.offlineotp.domain.ImageLimits.MAX_DIMENSION
-    const val MAX_IMAGE_PIXELS = com.fairuniversal.offlineotp.domain.ImageLimits.MAX_PIXELS
 
 
     @JvmStatic
@@ -64,7 +63,7 @@ object InputPolicy {
 
     @JvmStatic
     fun tokenParameters(period: Int, digits: Int, counter: Long) {
-        // Keep legacy custom 1–9 digit OTPs, but never overflow the int modulus.
+        // 1–9 digit OTPs are allowed, but never overflow the int modulus.
         com.fairuniversal.offlineotp.domain.EntryParameters.validate(period, digits, counter)
     }
 }

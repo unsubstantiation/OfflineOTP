@@ -8,7 +8,7 @@ import java.security.SecureRandom
  * The JVM face of the hardware-unlock envelope. The wire format itself — bounds, header layout,
  * the HMAC wrapping-key derivation and the authenticated open — is owned by
  * `com.fairuniversal.offlineotp.domain.HardwareUnlockEnvelopeCodec` in `:shared-domain`, the same
- * implementation the iPhone runs; this object keeps the historical API its callers already use
+ * implementation the iPhone runs; this object keeps the JVM API its callers use
  * ([SALT_BYTES], [PRF_BYTES], [Request], the injectable [SecureRandom]) and projects nothing else.
  *
  * A bounded, authenticated wrapper for an existing exportable vault key. A FIDO2 PRF output is

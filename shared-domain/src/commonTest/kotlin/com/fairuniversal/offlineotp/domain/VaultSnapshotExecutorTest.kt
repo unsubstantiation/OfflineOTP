@@ -4,7 +4,7 @@ import kotlin.test.*
 
 class VaultSnapshotExecutorTest {
     private class Port : VaultSnapshotPort {
-        var source = checkNotNull(VaultProtocol().makeVaultHeader("argon2id", ByteArray(16), 32, 1, 1).header).bytes() + ByteArray(30)
+        var source = checkNotNull(VaultProtocol().makeVaultHeader(ByteArray(16), 32, 1, 1).header).bytes() + ByteArray(30)
         var plain = "[]".encodeToByteArray()
         var authenticationCalls = 0
         var authenticationFailure = false

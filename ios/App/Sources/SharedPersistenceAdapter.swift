@@ -20,32 +20,8 @@ private final class PersistenceStoreBridge: NSObject, PersistenceByteStore {
     }
 }
 
-/// Synchronous publication capability; Kotlin decides failure/quarantine, not this bridge.
-private final class SettingsPublicationBridge: NSObject, VaultSettingsPublication {
-    private let action: () throws -> Void
-    init(_ action: @escaping () throws -> Void) { self.action = action; super.init() }
-    func publish() throws { try action() }
-}
-
-private final class CredentialPublicationBridge: NSObject, VaultCredentialPublication {
-    private let settings: KeyValueSettings
-    init(_ settings: KeyValueSettings) { self.settings = settings; super.init() }
-    func publish(strings: [String: String], integers: [String: KotlinInt]) throws {
-        try settings.publish(strings: strings, integers: integers.mapValues { Int($0.intValue) })
-    }
-}
-
 struct SharedPersistenceAdapter: PersistenceAdapter {
     private let engine = IosVaultPersistence()
-    private func credentialSettings(_ settings: KeyValueSettings) -> ([String: String], [String: KotlinLong]) {
-        var strings: [String: String] = [:]
-        var integers: [String: KotlinLong] = [:]
-        for key in [VaultSettingsKeys.authSalt, VaultSettingsKeys.authCredentials, VaultSettingsKeys.authKdf] { strings[key] = settings.string(key) }
-        for key in [VaultSettingsKeys.authMemoryKiB, VaultSettingsKeys.authIterations, VaultSettingsKeys.authParallelism] {
-            integers[key] = settings.integer(key).map { KotlinLong(longLong: Int64($0)) }
-        }
-        return (strings, integers)
-    }
     private func opened(_ result: VaultPasswordOperationResult) throws -> VaultPasswordOpened {
         defer { result.destroy() }
         try checked(result)
@@ -53,9 +29,8 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
         defer { for index in 0..<key.size { key.set(index: index, value: 0) } }
         return VaultPasswordOpened(key: (0..<Int(key.size)).map { UInt8(bitPattern: key.get(index: Int32($0))) }, plaintext: Data(document.utf8))
     }
-    func openPassword(password: String, vault: AtomicByteStore, settings: KeyValueSettings) throws -> VaultPasswordOpened {
-        let (strings, integers) = credentialSettings(settings)
-        return try opened(engine.openPassword(password: password, vault: PersistenceStoreBridge(vault), strings: strings, integers: integers))
+    func openPassword(password: String, vault: AtomicByteStore) throws -> VaultPasswordOpened {
+        try opened(engine.openPassword(password: password, vault: PersistenceStoreBridge(vault)))
     }
     private func readError(_ failure: PersistenceReadFailure) -> Error {
         switch failure {
@@ -100,24 +75,15 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
             }
         }
     }
-    func create(password: String, document: String, vault: AtomicByteStore, backup: AtomicByteStore, settings: KeyValueSettings) throws {
+    func create(password: String, document: String, vault: AtomicByteStore, backup: AtomicByteStore) throws {
         let result = engine.create(password: password, document: document, vault: PersistenceStoreBridge(vault),
-            backup: PersistenceStoreBridge(backup), publication: CredentialPublicationBridge(settings))
+            backup: PersistenceStoreBridge(backup))
         defer { result.destroy() }
         try checked(result)
     }
-    func convertToContainer(password: String, vault: AtomicByteStore, backup: AtomicByteStore, settings: KeyValueSettings) throws {
-        let (strings, integers) = credentialSettings(settings)
-        let result = engine.convertToContainer(password: password, vault: PersistenceStoreBridge(vault),
-            backup: PersistenceStoreBridge(backup), strings: strings, integers: integers)
-        defer { result.destroy() }
-        try checked(result)
-    }
-    func rekey(currentPassword: String, newPassword: String, vault: AtomicByteStore, backup: AtomicByteStore, settings: KeyValueSettings) throws -> VaultPasswordOpened {
-        let (strings, integers) = credentialSettings(settings)
-        return try opened(engine.rekey(currentPassword: currentPassword, newPassword: newPassword,
-            vault: PersistenceStoreBridge(vault), backup: PersistenceStoreBridge(backup), strings: strings,
-            integers: integers, publication: CredentialPublicationBridge(settings)))
+    func rekey(currentPassword: String, newPassword: String, vault: AtomicByteStore, backup: AtomicByteStore) throws -> VaultPasswordOpened {
+        try opened(engine.rekey(currentPassword: currentPassword, newPassword: newPassword,
+            vault: PersistenceStoreBridge(vault), backup: PersistenceStoreBridge(backup)))
     }
     private func using<T>(_ arrays: [[UInt8]], _ block: ([KotlinByteArray]) throws -> T) throws -> T {
         guard arrays.allSatisfy({ $0.count <= 16 * 1024 * 1024 }) else { throw PersistenceWriteFailure.invalidInput }
@@ -141,20 +107,6 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
     }
     func canInitialize(vault: AtomicByteStore, backup: AtomicByteStore) -> Bool {
         engine.canInitialize(vault: PersistenceStoreBridge(vault), backup: PersistenceStoreBridge(backup))
-    }
-    func commit(vault: AtomicByteStore, backup: AtomicByteStore, candidate: Data, key: [UInt8], document: String,
-                expectedCurrent: Data?, previousKey: [UInt8]?, keepBackup: Bool, initialize: Bool,
-                publication: (() throws -> Void)?) throws {
-        let result = try using([Array(candidate), key, expectedCurrent.map(Array.init) ?? [], previousKey ?? []]) {
-            engine.commit(vault: PersistenceStoreBridge(vault), backup: PersistenceStoreBridge(backup), candidate: $0[0], key: $0[1], document: document,
-                expectedCurrent: expectedCurrent == nil ? nil : $0[2], previousKey: previousKey == nil ? nil : $0[3], keepBackup: keepBackup, initialize: initialize,
-                publication: publication.map { SettingsPublicationBridge($0) })
-        }
-        guard result.saved else {
-            if engine.recoveryRequired { throw PersistenceWriteFailure.recoveryRequired }
-            if result.failure == .alreadyExists { throw PersistenceWriteFailure.alreadyExists }
-            throw PersistenceWriteFailure.ioFailure
-        }
     }
     func backup(vault: AtomicByteStore, backup: AtomicByteStore, key: [UInt8]) -> Bool {
         (try? using([key]) { engine.backup(vault: PersistenceStoreBridge(vault), backup: PersistenceStoreBridge(backup), key: $0[0]).saved }) ?? false

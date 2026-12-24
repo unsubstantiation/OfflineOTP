@@ -19,7 +19,6 @@ object VaultCardCommandProjection {
         }
         addCommand(PortableCardCommands.MOVE_UP, VaultCardCommandWord.MOVE_UP)
         addCommand(PortableCardCommands.MOVE_DOWN, VaultCardCommandWord.MOVE_DOWN)
-        addCommand(PortableCardCommands.PRIVACY, if (facts.detailsVisible) VaultCardCommandWord.PRIVACY_HIDE else VaultCardCommandWord.PRIVACY_REVEAL)
         if (facts.detailsVisible) {
             if (facts.hasCode || facts.copyable) addCommand(PortableCardCommands.COPY,
                 if (facts.hasCode) VaultCardCommandWord.COPY_TOKEN else VaultCardCommandWord.COPY_CONTENT, facts.copyable)
@@ -29,8 +28,7 @@ object VaultCardCommandProjection {
             if (facts.counter) addCommand(PortableCardCommands.STEP, VaultCardCommandWord.STEP,
                 longPress = PortableCardCommands.COUNTER.takeIf { it in capabilities })
         }
-        if ((!facts.detailsVisible && PortableCardCommands.PRIVACY !in capabilities) ||
-            (facts.detailsVisible && (facts.hasCode || !facts.isOtp)))
+        if (!facts.detailsVisible || facts.hasCode || !facts.isOtp)
             addCommand(PortableCardCommands.REVEAL, if (facts.revealed) VaultCardCommandWord.HIDE else VaultCardCommandWord.REVEAL)
         if (facts.detailsVisible && facts.revealed) {
             if (facts.email) addCommand(PortableCardCommands.EMAIL_DETAILS, VaultCardCommandWord.EMAIL_DETAILS)

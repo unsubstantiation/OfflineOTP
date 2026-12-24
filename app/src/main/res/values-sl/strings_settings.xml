@@ -7,12 +7,7 @@
     <string name="settings_category_title_backup">Varnostna kopija</string>
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">Časovna omejitev za razkritje ob dotiku</string>
-    <string name="settings_title_auth">Avtentikacija</string>
-    <string name="settings_title_encryption">Kodiranje zbirke podatkov</string>
     <string name="settings_title_relock_screen_off">Ponovno zaklepanje ob zaklenitvi zaslona</string>
-    <string name="settings_title_relock_background">Re-lock when going into the background</string>
-    <string name="settings_title_auth_inactivity">Re-lock on inactivity</string>
-    <string name="settings_title_auth_inactivity_delay">Delay for inactivity re-lock</string>
     <string name="settings_title_block_accessibility">Block accessibility services</string>
     <string name="settings_title_block_autofill">Block autofill</string>
     <string name="settings_title_auto_unlock_after_autofill">Unlock automatically after autofill</string>
@@ -21,8 +16,6 @@
     <string name="settings_title_theme_black_auto">Black theme</string>
     <string name="settings_title_theme">Tema</string>
     <string name="settings_title_card_layout">Card layout</string>
-    <string name="settings_title_show_prev_token">Show previous token</string>
-    <string name="settings_title_label_size">Velikost pisave</string>
     <string name="settings_title_label_display">Label display</string>
     <string name="settings_title_tap_single">Single-tap</string>
     <string name="settings_title_tap_double">Double-tap</string>
@@ -30,29 +23,16 @@
     <string name="settings_title_split_group_size">Razdeli žeton s prostorom</string>
     <string name="settings_title_minimize_on_copy">Minimize app after copying OTP</string>
     <string name="settings_title_search_includes">Search behavior</string>
-    <string name="settings_title_label_highlight_token">Highlight expiring tokens</string>
     <string name="settings_title_hide_global_timeout">Hide global timeout bar</string>
-    <string name="settings_title_show_individual_timeouts">Show individual timeouts</string>
     <string name="settings_title_focus_search_on_start">Focus search on app start</string>
     <string name="settings_title_hide_issuer">Hide Issuer</string>
     <string name="settings_title_backup_append_date">Pripni datum imenu datoteke</string>
     <string name="settings_title_backup_ask">Vprašaj za ime datoteke</string>
     <string name="settings_title_backup_location">Default backup location</string>
-    <string name="settings_title_backup_broadcasts">Varnostno kopiranje preko zunanjih naprav</string>
-    <string name="settings_title_special_features">Omogočite posebne možnosti</string>
     <string name="settings_title_enable_screenshot">Omogoči zajemanje posnetka zaslona</string>
-    <string name="settings_title_clear_keystore">Izbriši KeyStore</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Izberite čas (v sekundah) po katerem se
         skrijejo izbrani računi</string>
-    <string name="settings_desc_relock_screen_off">Zahtevaj ponovno avtentikacijo po
-        zaklepanju zaslona</string>
-    <string name="settings_desc_relock_background">Require authentication after the app was sent to
-        the background (e.g. by pressing the home button)</string>
-    <string name="settings_desc_auth_inactivity">Require authentication after the device has been
-        inactive</string>
-    <string name="settings_desc_auth_inactivity_delay">Select the time (in sec) after which to
-        require reauthentication</string>
     <string name="settings_desc_block_accessibility">Hide sensitive fields from the accessibility
         services. <b>DO NOT enable this if you rely on the accessibility services!</b></string>
     <string name="settings_desc_block_autofill">Block autofill services from accessing password
@@ -60,69 +40,24 @@
     <string name="settings_desc_auto_unlock_after_autofill">Unlock if the password has been filled
         in by autofill</string>
     <string name="settings_desc_theme_black_auto">Use the black theme in dark mode</string>
-    <string name="settings_desc_show_prev_token">Show the previous token in addition to the current one</string>
     <string name="settings_desc_minimize_on_copy">App will be minimized when you copy the OTP to clipboard</string>
     <string name="settings_desc_search_includes">Specify which values should be included when searching</string>
-    <string name="settings_desc_label_highlight_token">Highlights token in red if it\'s expiring in 8 seconds</string>
     <string name="settings_desc_hide_global_timeout">Hide the global timeout bar shown at the top of the screen</string>
-    <string name="settings_desc_show_individual_timeouts">Show an individual timeout bar for every entry.
-        This can slow down the app, only enable if really necessary.</string>
     <string name="settings_desc_focus_search_on_start">Focus the search immediately after opening the app.</string>
-    <string name="settings_desc_hide_issuer">Hides issuer label on each card</string>
     <string name="settings_desc_backup_append_date">Dodaj trenutni datum in čas kot predlog
         imena varnostne kopije</string>
-    <string name="settings_desc_backup_location">Choose a default backup location</string>
-    <string name="settings_desc_backup_location_set">Backup location has been chosen</string>
     <string name="settings_desc_auto_backup_password_enc">Creates a new encrypted backup when new
         entries are added, or edited, if settings conditions are met</string>
-    <string name="settings_desc_special_features">Odoznači za ponovno onemogočenje posebnih funkcij</string>
-    <string name="settings_desc_clear_keystore">Izbrišite kodirni ključ iz KeyStore</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">Ta funkcija zahteva, da imate nastavljeno
-        zaklepanje zaslona ( Nastavitve -&gt; Varnost -&gt; Zaklepanje zaslona)</string>
-    <string name="settings_toast_encryption_changing">Poskus spreminjanja kodiranja zbirke podatkov je v teku,
-        prosim počakajte!</string>
     <string name="settings_toast_encryption_change_success">Uspešno spremenjeno kodiranje
         zbirke podatkov!</string>
     <string name="settings_toast_encryption_change_failed">Spreminjanje kodiranje zbirke podatkov ni uspelo,
         obnavljanja prejšnjega načina kodiranja!</string>
-    <string name="settings_toast_encryption_backup_failed">Notranja varnostna kopija ni
-        uspela, v preklicu!</string>
-    <string name="settings_toast_encryption_no_key">Kodirnega ključa ni bilo mogoče pridobiti, v preklicu!</string>
     <string name="settings_toast_encryption_auth_failed">Preverjanje pristnosti ni uspelo!</string>
-    <string name="settings_toast_android_sync_enabled">Android sync enabled</string>
-    <string name="settings_toast_android_sync_disabled">Android sync disabled</string>
-    <string name="settings_dialog_title_warning">Opozorilo</string>
-    <string name="settings_dialog_title_error">Napaka</string>
-    <string name="settings_dialog_title_clear_keystore">Izbriši KeyStore?</string>
-    <string name="settings_dialog_title_android_sync">Android sinhronizacija</string>
-    <string name="settings_dialog_msg_encryption_change">OfflineOTP bo sedaj poskusil spremeniti kodiranje zbirke podatkov.
-        V primeru napake bo obnovljena notranja varnostna kopija in kodiranje bo
-        ostalo nespremenjeno.\n\n<b>Kakorkoli, vedno je dobro za vsak slučaj imeti napravljeno
-        varnostno kopijo, če se zgodi kaj nepričakovanega!</b></string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">V nekaterih primerih lahko brisanje KeyStore
-        pomaga rešiti probleme. Svetovano je, da nadaljujete, če veste kaj delate!\n\n <b>Opozorilo</b>:
-        Ker je  <b>Kodiranje zbirke podatkov</b>nastavljeno na <b>Android KeyStore</b> bostei pri tem izgubili
-        vse vaše račune. Preverite, da imate ustvarjeno varnostno kopijo.\n\n<b> Ali ste prepričani, da želite
-        izbrisati KeyStore?</b></string>
     <!-- List entries -->
-    <string-array name="settings_entries_auth">
-        <item>Brez</item>
-        <item>Geslo</item>
-        <item>Podatki naprave</item>
-    </string-array>
-    <string-array name="settings_entries_encryption">
-        <item>Android KeyStore</item>
-        <item>Geslo</item>
-    </string-array>
     <string-array name="settings_entries_panic">
         <item>Izbrišite vse račune</item>
         <item>Ponastavi nastavitve aplikacije</item>
-    </string-array>
-    <string-array name="settings_entries_card_layout">
-        <item>Compact</item>
-        <item>Default</item>
-        <item>Full</item>
     </string-array>
     <string-array name="settings_entries_tap">
         <item>Nothing</item>
@@ -130,14 +65,6 @@
         <item>Copy</item>
         <item>Copy and go to background</item>
         <item>Share as Keystrokes</item>
-    </string-array>
-    <string-array name="settings_entries_search_includes">
-        <item>Label</item>
-        <item>Issuer</item>
-    </string-array>
-    <string-array name="settings_entries_theme_mode">
-        <item>Auto</item>
-        <item>Manual</item>
     </string-array>
     <string-array name="settings_entries_auto_backup_password_enc">
         <item>Off</item>
@@ -148,27 +75,6 @@
         <item>Svetla tema</item>
         <item>Temna tema</item>
         <item>Črna tema</item>
-    </string-array>
-    <string-array name="settings_entries_label_display">
-        <item>Truncate</item>
-        <item>Scroll</item>
-        <item>Multiple lines</item>
-    </string-array>
-    <string-array name="settings_entries_thumbnail_size">
-        <item>Skrit</item>
-        <item>Tiny</item>
-        <item>Small</item>
-        <item>Default</item>
-        <item>Medium</item>
-        <item>Large</item>
-    </string-array>
-    <string-array name="settings_entries_split_group_size">
-        <item>Ne razdeli</item>
-        <item>Po dveh vnešenih znakih</item>
-        <item>Po treh vnešenih znakih</item>
-    </string-array>
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>Kodirane varnostne kopije</item>
     </string-array>
     <!-- Special -->
     <string name="settings_lang_sys_default">Privzeto</string>

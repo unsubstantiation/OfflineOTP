@@ -2,20 +2,16 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /** Localized resource identities; hosts supply words, never row ordering or enablement. */
 enum class SettingsOverviewWord {
-    AUTO_LOCK, AUTH, ENCRYPTION, BIOMETRIC, PANIC, SCREEN_PRIVACY, INPUT_PROTECTION,
+    AUTO_LOCK, BIOMETRIC, PANIC, SCREEN_PRIVACY, INPUT_PROTECTION,
     TAP_TO_REVEAL_TIMEOUT, LANG, APPEARANCE, CARD_LAYOUT, VAULT_BEHAVIOR,
-    TAP_SINGLE, TAP_DOUBLE, SEARCH_INCLUDES, HIDE_ISSUER, CHANGE_PASSWORD, BACKUP_BROADCASTS,
+    TAP_SINGLE, TAP_DOUBLE, SEARCH_INCLUDES, HIDE_ISSUER, CHANGE_PASSWORD,
     BACKUP_PASSWORD, BACKUP_PASSWORD_SOURCE, AUTO_BACKUP_PASSWORD_ENC, BACKUP_FILES,
     AUTO_BACKUP_KEEP, BACKUP_LOCATION, STORAGE_LOCATION, PREFERENCES_EXPORT, PREFERENCES_IMPORT,
-    LIST, COPY, ENROLL, REMOVE, SPECIAL_FEATURES, CLEAR_KEYSTORE, ABOUT, INFO
+    LIST, COPY, ENROLL, REMOVE, ABOUT, INFO
 }
 
 /** Nonsecret engine/capability values. No Activity, resource identifiers or effect callbacks. */
 data class SettingsOverviewSnapshot(
-    val authenticationRequired: Boolean,
-    val passwordEncryption: Boolean,
-    val passwordAuthentication: Boolean,
-    val specialFeaturesEnabled: Boolean,
     val autoLockLabel: String,
     val revealTimeoutSeconds: Int,
     val cardLayout: String,
@@ -36,16 +32,13 @@ data class SettingsOverviewSnapshot(
  * The settings page, from the one shared body.
  *
  * Every row is drawn on every build. What a host cannot answer is stated through the snapshot: the
- * auto-lock row is disabled while no authentication method is configured, the quick-unlock row is
- * disabled while quick unlock is not enrolled, and the reset row is disabled while special features
- * are off — values and enablement are the host's facts; presence never is.
+ * quick-unlock row is disabled while quick unlock is not enrolled — values and enablement are the
+ * host's facts; presence never is.
  */
 object SettingsOverviewProjection {
     /** The page strings' word for [word], for every host that has no resource catalogue of its own. */
     fun word(word: SettingsOverviewWord, words: VaultSettingsStrings): String = when (word) {
         SettingsOverviewWord.AUTO_LOCK -> words.autoLock
-        SettingsOverviewWord.AUTH -> words.authentication
-        SettingsOverviewWord.ENCRYPTION -> words.encryption
         SettingsOverviewWord.BIOMETRIC -> words.biometric
         SettingsOverviewWord.PANIC -> words.panic
         SettingsOverviewWord.SCREEN_PRIVACY -> words.screenPrivacy
@@ -60,7 +53,6 @@ object SettingsOverviewProjection {
         SettingsOverviewWord.SEARCH_INCLUDES -> words.searchFields
         SettingsOverviewWord.HIDE_ISSUER -> words.hideIssuer
         SettingsOverviewWord.CHANGE_PASSWORD -> words.changePassword
-        SettingsOverviewWord.BACKUP_BROADCASTS -> words.backupBroadcasts
         SettingsOverviewWord.BACKUP_PASSWORD -> words.backupPassword
         SettingsOverviewWord.BACKUP_PASSWORD_SOURCE -> words.backupPasswordSource
         SettingsOverviewWord.AUTO_BACKUP_PASSWORD_ENC -> words.autoBackupMode
@@ -74,8 +66,6 @@ object SettingsOverviewProjection {
         SettingsOverviewWord.COPY -> words.hardwareSeedCopy
         SettingsOverviewWord.ENROLL -> words.hardwareEnroll
         SettingsOverviewWord.REMOVE -> words.hardwareRemove
-        SettingsOverviewWord.SPECIAL_FEATURES -> words.specialFeatures
-        SettingsOverviewWord.CLEAR_KEYSTORE -> words.clearKeystore
         SettingsOverviewWord.ABOUT -> words.about
         SettingsOverviewWord.INFO -> words.entries
     }
@@ -85,13 +75,10 @@ object SettingsOverviewProjection {
         val items = linkedMapOf<String, PortableToolItem>()
 
         items["biometricUnlock"] = PortableToolItem("biometricUnlock", words(SettingsOverviewWord.BIOMETRIC),
-            enabled = state.passwordEncryption && state.passwordAuthentication && state.biometricEnabled)
+            enabled = state.biometricEnabled)
         items["autoLock"] = PortableToolItem("autoLock", words(SettingsOverviewWord.AUTO_LOCK),
-            value = if (state.authenticationRequired) state.autoLockLabel else "",
-            enabled = state.authenticationRequired)
+            value = state.autoLockLabel)
         items["passwordChange"] = PortableToolItem("passwordChange", words(SettingsOverviewWord.CHANGE_PASSWORD))
-        items["authentication"] = PortableToolItem("authentication", words(SettingsOverviewWord.AUTH))
-        items["encryption"] = PortableToolItem("encryption", words(SettingsOverviewWord.ENCRYPTION))
         items["panicActions"] = PortableToolItem("panicActions", words(SettingsOverviewWord.PANIC))
         items["screenPrivacy"] = PortableToolItem("screenPrivacy", words(SettingsOverviewWord.SCREEN_PRIVACY))
         items["inputProtection"] = PortableToolItem("inputProtection", words(SettingsOverviewWord.INPUT_PROTECTION))
@@ -113,7 +100,6 @@ object SettingsOverviewProjection {
         items["vaultBehavior"] = PortableToolItem("vaultBehavior", words(SettingsOverviewWord.VAULT_BEHAVIOR))
         items["singleTap"] = PortableToolItem("singleTap", words(SettingsOverviewWord.TAP_SINGLE))
         items["doubleTap"] = PortableToolItem("doubleTap", words(SettingsOverviewWord.TAP_DOUBLE))
-        items["backupBroadcasts"] = PortableToolItem("backupBroadcasts", words(SettingsOverviewWord.BACKUP_BROADCASTS))
         items["separateBackupPassword"] = PortableToolItem("separateBackupPassword",
             words(SettingsOverviewWord.BACKUP_PASSWORD))
         items["backupPasswordSource"] = PortableToolItem("backupPasswordSource",
@@ -128,9 +114,6 @@ object SettingsOverviewProjection {
         items["appearance"] = PortableToolItem("appearance", words(SettingsOverviewWord.APPEARANCE),
             value = state.appearanceValue)
         items["language"] = PortableToolItem("language", words(SettingsOverviewWord.LANG))
-        items["specialFeatures"] = PortableToolItem("specialFeatures", words(SettingsOverviewWord.SPECIAL_FEATURES))
-        items["resetKeyStore"] = PortableToolItem("resetKeyStore", words(SettingsOverviewWord.CLEAR_KEYSTORE),
-            enabled = state.specialFeaturesEnabled)
         items["about"] = PortableToolItem("about", words(SettingsOverviewWord.ABOUT))
         for (key in state.unavailable) items[key]?.let { items[key] = it.copy(enabled = false) }
         return sharedPageGroups(VaultPageBody.SETTINGS, items) {

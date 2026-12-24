@@ -2,46 +2,15 @@ package com.fairuniversal.offlineotp.Utilities
 
 import android.content.Context
 import android.content.res.Resources
-import android.graphics.ColorFilter
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
 import android.view.Window
 import android.view.WindowManager
 
-import com.fairuniversal.offlineotp.R
 
 import java.util.Calendar
 import java.util.Locale
 
 /** Small helpers for theming, token formatting and the clipboard. */
 object Tools {
-    /** Resolves a theme color attribute to its color value. */
-    @JvmStatic fun getThemeColor(context: Context, colorAttr: Int): Int {
-        val theme = context.theme
-        val arr = theme.obtainStyledAttributes(intArrayOf(colorAttr))
-
-        val colorValue = arr.getColor(0, -1)
-        arr.recycle()
-
-        return colorValue
-    }
-
-    /** Resolves a theme attribute to a resource ID. */
-    @JvmStatic fun getThemeResource(context: Context, styleAttr: Int): Int {
-        val theme = context.theme
-        val arr = theme.obtainStyledAttributes(intArrayOf(styleAttr))
-
-        val styleValue = arr.getResourceId(0, -1)
-        arr.recycle()
-
-        return styleValue
-    }
-
-    /** A color filter for tinting icons with the current theme color. */
-    @JvmStatic fun getThemeColorFilter(context: Context, colorAttr: Int): ColorFilter {
-        return PorterDuffColorFilter(getThemeColor(context, colorAttr), PorterDuff.Mode.SRC_IN)
-    }
-
     @JvmStatic fun getSystemLocale(): Locale {
         return Resources.getSystem().configuration.locales[0]
     }
@@ -49,10 +18,6 @@ object Tools {
     /** Formats the token with leading zeros (without grouping separators). */
     @JvmStatic
     fun formatTokenString(token: Int, digits: Int): String = TokenFormat.formatTokenString(token, digits)
-
-    /** Groups the token from the right at [chunkSize] characters, the rule every host uses. */
-    @JvmStatic fun formatToken(s: String?, chunkSize: Int): String? =
-        s?.let { com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat.grouped(it, chunkSize) }
 
     /** The current date/time in the format used for backup file names. */
     @JvmStatic fun getDateTimeString(): String =

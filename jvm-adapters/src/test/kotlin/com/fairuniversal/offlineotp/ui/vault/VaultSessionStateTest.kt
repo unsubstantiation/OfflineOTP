@@ -34,19 +34,18 @@ class VaultSessionStateTest {
     @Test fun aHostNeedsOnlyCapabilitiesToOwnTheList() {
         val state = state()
         val first = entry("alice")
-        assertTrue(state.commitAdd(first) { persist(it) })
+        assertTrue(state.add(first))
         assertEquals(1, state.size())
         assertTrue(first === state.entryAt(0))
         assertTrue(first === state.entryById(first.getListId()))
         assertTrue(state.containsEntry(first))
-        assertEquals(listOf(1), saves)
         state.lock()
     }
 
     @Test fun borrowedReadsCannotResizeOrReorderTheVault() {
         val state = state()
-        state.commitAdd(entry("alice")) { persist(it) }
-        state.commitAdd(entry("bob")) { persist(it) }
+        state.add(entry("alice"))
+        state.add(entry("bob"))
         val borrowed = state.entries()
         var rejected = false
         try { (borrowed as MutableList<Entry>).clear() } catch (_: UnsupportedOperationException) {
@@ -61,11 +60,11 @@ class VaultSessionStateTest {
     @Test fun aFailedWriteLeavesTheLiveVaultUntouched() {
         val state = state()
         val first = entry("alice")
-        state.commitAdd(first) { persist(it) }
-        val rejected = entry("bob")
-        assertFalse(state.commitAdd(rejected) { _ -> false })
+        state.add(first)
+        assertEquals(null, state.importEntries(arrayListOf(entry("bob")), 1L) { false })
+        assertFalse(state.recordUse(first.getListId(), 1L) { false })
+        assertEquals(0L, first.getUsedFrequency())
         assertEquals(1, state.size())
-        assertFalse(state.containsEntry(rejected))
         assertTrue(state.containsEntry(first))
         state.lock()
     }
@@ -79,36 +78,18 @@ class VaultSessionStateTest {
         assertEquals(listOf("key-1"), wiped)
     }
 
-    @Test fun replacingTheKeyWipesOnlyTheSupersededMaterial() {
-        val state = state("key-1")
-        state.updateKey("key-2")
-        assertEquals("key-2", state.key)
-        assertEquals(listOf("key-1"), wiped)
-        state.updateKey("key-2")
-        assertEquals(listOf("key-1"), wiped)
-        state.lock()
-        assertEquals(listOf("key-1", "key-2"), wiped)
-    }
-
     @Test fun aLockedSessionRejectsEveryMutationAndDelayedAdoption() {
         val state = state()
-        state.commitAdd(entry("alice")) { persist(it) }
+        state.add(entry("alice"))
         val live = state.entryAt(0)!!
         state.lock()
         assertEquals(0, state.size())
         assertNull(state.entryAt(0))
         assertFalse(state.containsEntry(live))
-        assertFalse(state.commitAdd(entry("bob")) { persist(it) })
+        assertEquals(null, state.importEntries(arrayListOf(entry("bob")), 1L) { persist(it) })
         assertFalse(state.recordUse(live.getListId(), 1L) { persist(it) })
-        assertFalse(state.deleteEntry(live.getListId()) { persist(it) })
         assertFalse(state.adoptCounter(live.getListId(), 3L))
+        assertEquals(emptyList<Int>(), saves)
     }
 
-    @Test fun tokenRefreshIsOwnerStateNotHostState() {
-        val state = state()
-        state.commitAdd(entry("alice")) { persist(it) }
-        assertEquals(1, state.refreshTokens())
-        state.lock()
-        assertEquals(0, state.refreshTokens())
-    }
 }

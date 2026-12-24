@@ -1,18 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Copias de apoio</string>
-    <string name="backup_title_replace">Substituír as entradas existentes</string>
-    <string name="backup_desc_replace">Se a activas, todas as entradas antigas reemplazaranse ao importar
-   a copia e só aparecerán as da copia. Sa a desactivas aparecerán tanto as entradas antigas como as do respaldo.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Erro na copia de apoio</string>
     <string name="backup_receiver_title_backup_success">Copia realizada correctamente</string>
-    <string name="backup_receiver_encrypted_disabled">Actualmente non se permiten as copias cifradas,
-        vai aos Axustes para activalos</string>
-    <string name="backup_receiver_no_location_set">Non se estableceu a localización para a copia,
-        establécea nos axustes da app</string>
-    <string name="backup_receiver_no_password_set">Sen contrasinal por defecto, establéceo
-        nos axustes da app</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Fallo na copia automática</string>
     <string name="notification_channel_name_backup_success">Copia automática correcta</string>
@@ -35,6 +26,4 @@
     <string name="backup_label_crypt">A copia vaise gardar cifrada cun contrasinal personal
         utilizando cifrado AES 256-bit. Podes configurar o contrasinal por defecto nos axustes se
         non queres ter que escribilo cada vez que fas unha copia de apoio.</string>
-    <string name="backup_button_backup">Crear copia de apoio</string>
-    <string name="backup_button_restore">Restablecer copia de apoio</string>
 </resources>

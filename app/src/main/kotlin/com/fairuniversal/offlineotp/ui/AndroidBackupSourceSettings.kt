@@ -17,12 +17,11 @@ object AndroidBackupSourceSettings {
                 LoginBackupPolicy.usesLoginPassword(context) -> BackupPasswordSource.VAULT_PASSWORD
                 else -> BackupPasswordSource.SEPARATE_PASSWORD
             }
-            override fun hasLegacyPassword() = settings.hasLegacyBackupPassword(context)
-            override fun save(source: BackupPasswordSource, removeLegacy: Boolean): Boolean = synchronized(VaultSession.MutationLock) {
+            override fun save(source: BackupPasswordSource): Boolean = synchronized(VaultSession.MutationLock) {
                 if (!authorized()) return@synchronized false
                 when (source) {
                     BackupPasswordSource.VAULT_COPY -> settings.applyVaultCopyBackupSource(context)
-                    BackupPasswordSource.VAULT_PASSWORD -> settings.applyBackupPasswordSource(context, useLogin = true, removeLegacy = removeLegacy)
+                    BackupPasswordSource.VAULT_PASSWORD -> settings.applyBackupPasswordSource(context, useLogin = true)
                     BackupPasswordSource.SEPARATE_PASSWORD -> settings.applyBackupPasswordSource(context, useLogin = false)
                 }
             }
@@ -31,13 +30,9 @@ object AndroidBackupSourceSettings {
                 BackupSourceText.TITLE -> R.string.settings_title_backup_password_source
                 BackupSourceText.VAULT_PASSWORD -> R.string.settings_backup_password_source_app
                 BackupSourceText.SEPARATE_PASSWORD -> R.string.settings_backup_password_source_separate
-                BackupSourceText.REMOVE_TITLE -> R.string.settings_dialog_title_remove_old_backup_password
-                BackupSourceText.REMOVE_WARNING -> R.string.settings_dialog_msg_remove_old_backup_password
                 BackupSourceText.SAVE -> R.string.button_ok
                 BackupSourceText.CANCEL -> R.string.button_cancel
                 BackupSourceText.SAVE_FAILED -> R.string.settings_save_failed
-                BackupSourceText.REMOVE_FAILED -> R.string.settings_toast_remove_old_backup_password_failed
-                BackupSourceText.MIGRATION_REQUIRED -> R.string.settings_backup_vault_copy_requires_migration
                 BackupSourceText.VAULT_COPY, BackupSourceText.INTRO -> null
             }
             if (id == null) word.fallback else context.getString(id)

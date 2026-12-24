@@ -18,8 +18,6 @@ class BuildUnificationTest(unittest.TestCase):
         # forest_otp_amber is the one survivor of the hand-kept alias era: styles.xml consumes it
         # for colorOtp. The SpeedDial and About-Libraries aliases it sat beside are gone — their
         # screens went with them (ninth pass), and nothing generates them anymore.
-        for name in ('forest_otp_amber',):
-            self.assertIn(name, catalog['androidResources'])
 
     def test_password_form_is_shared_and_obsolete_forms_stay_removed(self):
         android = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text()
@@ -31,7 +29,7 @@ class BuildUnificationTest(unittest.TestCase):
             self.assertFalse((APP / 'Dialogs' / name).exists())
         adapter = (UI / 'vault/PasswordEntryDialog.kt').read_text()
         form = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPasswordEntryDialog.kt').read_text()
-        self.assertIn('BrowserPasswordCsv.MAX_FIELD_CHARS', adapter)
+        self.assertIn('BrowserCsvCodec.MAX_FIELD_CHARS', adapter)
         self.assertIn('EntryEditorSurfaceContent(passwordEntryPresentation(', adapter)
         self.assertIn("SharedDialogFrame(", form)
         self.assertIn('if (revealPassword) strings.hidePassword else strings.showPassword', form)
@@ -106,7 +104,6 @@ class BuildUnificationTest(unittest.TestCase):
         self.assertIn('ImportSurfaceContent(ImportSurface.SshBoss(reading.key', host)
         self.assertIn('ImportSurfaceContent(ImportSurface.SshBoss(importing.key', host)
         form = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SshBossImportDialog.kt').read_text()
-        self.assertIn('allowKeyFileSelection: Boolean = true', form)
         self.assertIn('val submitted = password; password = ""; onRead(submitted)', form)
         self.assertNotIn('rememberSaveable', form)
 

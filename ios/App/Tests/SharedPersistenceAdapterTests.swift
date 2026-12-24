@@ -52,10 +52,5 @@ final class SharedPersistenceAdapterTests: XCTestCase {
                                      livePromotion: false, expectedMatches: false, blocked: false), .discard)
         XCTAssertEqual(policy.journal(present: true, valid: false, markerMatches: false,
                                      livePromotion: false, expectedMatches: false, blocked: false), .block)
-        let flow = PersistenceWorkflow(requiresBackup: false, metadataTransaction: true)
-        XCTAssertTrue(flow.verified(permitted: true)); XCTAssertTrue(flow.staged())
-        XCTAssertFalse(flow.metadataCommitted(decision: .unknown, markerMatches: true))
-        XCTAssertEqual(flow.phase, .recoveryRequired)
-        XCTAssertFalse(flow.promoted())
     }
 }

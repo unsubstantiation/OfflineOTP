@@ -3,15 +3,7 @@
     <string name="about_tab_about">Tocante a</string>
     <string name="about_tab_libraries">Biblioteques</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Rexistru de cambeos</string>
-    <string name="about_label_license">Llicencia</string>
-    <string name="about_label_source">Códigu fonte</string>
-    <string name="about_label_version">Versión</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Densendolcador principal</string>
-    <string name="about_label_developer">Desendolcador</string>
-    <string name="about_label_donate">Donar</string>
-    <string name="about_label_contributors">Collaboradores</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Avisu de renuncia de les miniatures</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Toles miniatures son marques rexistraes
@@ -23,10 +15,5 @@
     <string name="about_thumbnails_disclaimer_no4"><b>4. Nun uses les miniatures pa otru
         propósitu que nun seya\'l de representar una marca o serviciu en particular.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Sofita\'l desendolcu</string>
-    <string name="about_desc_support">Descubri cómo pues sofitar el desendolcu d\'OfflineOTP</string>
-    <string name="about_title_special_features">Carauterístiques especiales</string>
-    <string name="about_toast_special_features">Activáronse les carauterístiques especial</string>
-    <string name="about_toast_special_features_enabled">Les carauterístiques especiales yá s\'activaron</string>
     <string name="about_toast_copied_to_clipboard">L\'enllaz de donación copióse al cartafueyu</string>
 </resources>

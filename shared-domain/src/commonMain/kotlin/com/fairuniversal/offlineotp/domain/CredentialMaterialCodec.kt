@@ -41,9 +41,8 @@ class CredentialMaterialCodec {
         encode(null, 0, listOf(publicKey, privateKey), MAX_SSH_ENCODED_BYTES, MAX_SSH_KEY_BYTES)
     }
     fun sshDecode(bytes: ByteArray): CredentialFields? = safely {
-        require(bytes.size in 8..MAX_SSH_ENCODED_BYTES + 4)
+        require(bytes.size in 8..MAX_SSH_ENCODED_BYTES)
         val reader = Reader(bytes)
-        if (bytes.size >= 12 && reader.peek() == 0x53534831) reader.int()
         val publicKey = reader.text(MAX_SSH_KEY_BYTES, MAX_SSH_KEY_BYTES); val privateKey = reader.text(MAX_SSH_KEY_BYTES, MAX_SSH_KEY_BYTES)
         require(reader.done() && (publicKey.isNotBlank() || privateKey.isNotBlank()))
         require('\u0000' !in publicKey && '\u0000' !in privateKey)
@@ -54,8 +53,7 @@ class CredentialMaterialCodec {
         require(bytes.isNotEmpty() && bytes.size <= MAX_EMAIL_BYTES)
         val root = EntryJsonText.parse(bytes.decodeToString(throwOnInvalidSequence = true)) as EntryObject
         val account = root["fairmail_account"] as EntryObject
-        val identities = (root["fairmail_identities"] as? EntryArray)?.values
-            ?: listOf(root["fairmail_identity"] ?: throw IllegalArgumentException())
+        val identities = (root["fairmail_identities"] as EntryArray).values
         require(identities.size in 1..128)
         fun integer(obj: EntryObject, key: String): Int? = (obj[key] as? EntryNumber)?.decimal?.toIntOrNull()
         fun text(obj: EntryObject, key: String): String = (obj[key] as? EntryText)?.value ?: throw IllegalArgumentException()
@@ -101,7 +99,6 @@ class CredentialMaterialCodec {
     }
     private class Reader(private val bytes: ByteArray) {
         private var offset = 0
-        fun peek(): Int { val prior = offset; val value = int(); offset = prior; return value }
         fun int(): Int {
             require(offset <= bytes.size - 4)
             var value = 0; repeat(4) { value = (value shl 8) or (bytes[offset++].toInt() and 255) }; return value

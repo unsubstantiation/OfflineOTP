@@ -5,10 +5,6 @@
 
     <string name="settings_title_screen_privacy">Screen privacy</string>
     <string name="settings_desc_screen_privacy">Choose whether screenshots are allowed, previews are hidden in the app switcher, and the vault re-locks when the screen turns off. Hiding the preview can also block screenshots on this Android version.</string>
-    <string-array name="settings_entries_black_auto">
-        <item>Use dark theme</item>
-        <item>Use black theme</item>
-    </string-array>
     <string name="settings_title_input_protection">Accessibility and autofill</string>
     <string name="settings_title_backup_files">Backup files and destination</string>
     <string name="settings_title_vault_behavior">Vault behavior</string>
@@ -17,8 +13,6 @@
     <string name="settings_backup_password_source_app">Use app password</string>
     <string name="settings_backup_password_source_separate">Use separate backup password (configure above)</string>
     <string name="settings_desc_shared_backup_password">Enter and confirm a separate backup password. Leave both fields blank to clear it. Existing backups still need their original password. This does not change the selected backup password source. New saved passwords are protected by the unlocked vault key; after vault-key recovery or a key change, re-enter this password if automatic export cannot resume.</string>
-    <string name="settings_choice_disabled">Disabled</string>
-    <string name="settings_choice_enabled">Enabled</string>
     <string name="settings_activity_title">Settings</string>
     <string name="settings_save_failed">Could not save settings. Please try again.</string>
 
@@ -42,14 +36,9 @@
 
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">Tap-to-reveal timeout</string>
-    <string name="settings_title_auth">Authentication</string>
-    <string name="settings_title_encryption">Database encryption</string>
     <string name="settings_title_panic">Panic actions</string>
     <string name="settings_title_relock_screen_off">Re-lock on screen off</string>
-    <string name="settings_title_relock_background">Re-lock when going into the background</string>
     <string name="settings_title_hide_in_app_switcher">Hide in the app switcher</string>
-    <string name="settings_title_auth_inactivity">Re-lock on inactivity</string>
-    <string name="settings_title_auth_inactivity_delay">Delay for inactivity re-lock</string>
     <string name="settings_title_block_accessibility">Block accessibility services</string>
     <string name="settings_title_block_autofill">Block autofill</string>
     <string name="settings_title_auto_unlock_after_autofill">Unlock automatically after autofill</string>
@@ -97,8 +86,6 @@
     <string name="compose_card_layout_selected">Selected: %1$s</string>
     <string name="compose_card_layout_save_failed">Could not save the layout. The current layout has not changed.</string>
     <string name="compose_card_layout_saving">Saving…</string>
-    <string name="settings_title_show_prev_token">Show previous token</string>
-    <string name="settings_title_label_size">Label font size</string>
     <string name="settings_title_label_display">Label display</string>
     <string name="settings_title_tap_single">Single-tap</string>
     <string name="settings_title_tap_double">Double-tap</string>
@@ -106,9 +93,7 @@
     <string name="settings_title_split_group_size">Token grouping</string>
     <string name="settings_title_minimize_on_copy">Minimize on copy</string>
     <string name="settings_title_search_includes">Search behavior</string>
-    <string name="settings_title_label_highlight_token">Highlight expiring tokens</string>
     <string name="settings_title_hide_global_timeout">Hide global timeout bar</string>
-    <string name="settings_title_show_individual_timeouts">Show individual timeouts</string>
     <string name="settings_title_focus_search_on_start">Focus search on app start</string>
     <string name="settings_title_hide_issuer">Hide issuer</string>
 
@@ -117,13 +102,9 @@
     <string name="settings_title_backup_location">Default backup location</string>
     <string name="settings_title_backup_password">Separate backup password</string>
     <string name="settings_title_auto_backup_password_enc">Automatic backup</string>
-    <string name="settings_title_auto_backup_use_login">Use app password for encrypted backups</string>
     <string name="settings_title_preferences_export">Export preferences…</string>
-    <string name="settings_desc_preferences_export">Save the app settings as a portable JSON file for another install.</string>
     <string name="settings_title_preferences_import">Import preferences…</string>
-    <string name="settings_desc_preferences_import">Restore settings from a preferences file. Unknown settings are skipped and device-bound ones are refused.</string>
     <string name="settings_title_storage_location">Storage location</string>
-    <string name="settings_desc_storage_location">View the private vault directory and managed filenames.</string>
     <string name="storage_location_guidance_private">The app data directory holds the encrypted vault, rollback backup, wrapped key file, and optional hardware-unlock record. External exports may contain plaintext secrets and are not listed here.</string>
     <string name="storage_location_guidance_backup">Files live inside private Android app storage. Use password-encrypted backups in Backup &amp; restore to move accounts to another device.</string>
     <string name="preferences_export_question">Include the backup password in the file?</string>
@@ -140,65 +121,34 @@
     <string name="preferences_import_failed">The preferences could not be imported. Nothing was changed.</string>
     <string name="settings_title_auto_backup_keep">Keep automatic backups</string>
 
-    <string name="settings_title_backup_broadcasts">Backup broadcasts</string>
-
-    <string name="settings_title_special_features">Enable special features</string>
     <string name="settings_title_enable_screenshot">Enable screenshots</string>
-    <string name="settings_title_clear_keystore">Clear KeyStore</string>
 
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">Seconds before a revealed token is hidden again</string>
-    <string name="settings_desc_panic">Actions performed when a panic trigger is received</string>
-    <string name="settings_desc_relock_screen_off">Require authentication after the screen turns off</string>
-    <string name="settings_desc_relock_background">Require authentication after the app goes to the background</string>
-    <string name="settings_desc_hide_in_app_switcher">Black out the app switcher preview instead of
-        showing the last screen. Screenshots stay blocked while the app is open.</string>
-    <string name="settings_desc_auth_inactivity">Require authentication after a period of inactivity</string>
-    <string name="settings_desc_auth_inactivity_delay">Seconds of inactivity before authentication is required</string>
     <string name="settings_desc_block_accessibility">Hide password fields from accessibility services. Do not
         enable if you use them.</string>
     <string name="settings_desc_block_autofill">Block autofill from accessing password fields</string>
     <string name="settings_desc_auto_unlock_after_autofill">Unlock after autofill fills the password</string>
 
     <string name="settings_desc_theme_black_auto">Use the black theme in dark mode</string>
-    <string name="settings_desc_show_prev_token">Show the previous token in addition to the current one</string>
     <string name="settings_desc_minimize_on_copy">Minimize the app after copying a token</string>
     <string name="settings_desc_search_includes">Values included when searching</string>
-    <string name="settings_desc_label_highlight_token">Show the token in red during its last 8 seconds</string>
     <string name="settings_desc_hide_global_timeout">Hide the global timeout bar shown at the top of the screen</string>
-    <string name="settings_desc_show_individual_timeouts">Show a timeout bar for every entry. May slow down the
-        app.</string>
     <string name="settings_desc_focus_search_on_start">Focus search when the app opens</string>
-    <string name="settings_desc_hide_issuer">Hide the issuer label on each card</string>
 
     <string name="settings_desc_backup_append_date">Append the current date and time to the suggested
         backup filename</string>
     <string name="settings_desc_backup_ask">Ask for a filename when creating a backup</string>
-    <string name="settings_desc_backup_location">Choose a default backup location</string>
-    <string name="settings_desc_backup_location_set">Backup location has been chosen</string>
-    <string name="settings_desc_backup_password">Used when app-password mode is off. Storing this separate password
-        uses Android KeyStore. Leave empty to ask when exporting manually.</string>
 
     <string name="settings_desc_auto_backup_password_enc">Create a new encrypted backup after entries are added or
         edited</string>
-    <string name="settings_desc_auto_backup_use_login">Password login only. Uses the app password without storing it.
-        Old backups still need their original password. Choose a strong passphrase; backups permit offline guessing.</string>
     <string name="settings_desc_auto_backup_keep">Delete the oldest automatic backups once this many are in the
         backup folder. Only backups this app wrote automatically are removed, never your own exports. Off keeps
         everything.</string>
     <string name="settings_desc_auto_backup_requirements">Choose a backup folder and unlock with the app password.
         Alternatively, turn off app-password mode and set a separate backup password.</string>
 
-    <string name="settings_desc_backup_broadcasts">Allow same-signature apps to retry pending legacy backups</string>
-
-
-    <string name="settings_desc_special_features">Shows screenshot and KeyStore options in Settings</string>
-    <string name="settings_desc_enable_screenshot">Allow screenshots in the app</string>
-    <string name="settings_desc_clear_keystore">Delete the encryption key from the KeyStore</string>
-
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">Set up a secure lock screen first (Settings → Security →
-        Screen lock)</string>
 
     <string name="biometric_disable_setting">Disable Biometric Unlock</string>
     <string name="biometric_disable_confirmation">Require the vault password instead of biometric unlock on this device?</string>
@@ -216,70 +166,16 @@
     <string name="settings_toast_biometric_locked_out">Too many attempts. Enter your password to unlock.</string>
     <string name="settings_dialog_biometric_enable">Enter the vault password to turn this on.</string>
 
-
-    <string name="settings_toast_encryption_changing">Changing database encryption…</string>
     <string name="settings_toast_encryption_change_success">Database encryption changed.</string>
     <string name="settings_toast_encryption_change_failed">Could not change database encryption. The previous
         encryption is still active.</string>
-    <string name="settings_toast_encryption_backup_failed">Could not create the internal backup. Aborting.</string>
-    <string name="settings_toast_encryption_no_key">Could not load the encryption key. Aborting.</string>
     <string name="settings_toast_encryption_auth_failed">Authentication failed.</string>
 
-    <string name="settings_toast_auth_upgrade_failed">Could not upgrade the password encryption. Reset it in
-        Settings.</string>
-
-    <string name="settings_toast_android_sync_enabled">Android cloud backup enabled</string>
-    <string name="settings_toast_android_sync_disabled">Android cloud backup disabled</string>
-
-    <string name="settings_dialog_title_warning">Warning</string>
-    <string name="settings_dialog_title_error">Error</string>
-    <string name="settings_dialog_title_clear_keystore">Clear the KeyStore?</string>
-    <string name="settings_dialog_title_remove_old_backup_password">Remove the old stored backup password?</string>
-    <string name="settings_dialog_msg_remove_old_backup_password">An older version stored a separate backup password
-        on this device. Switching modes removes that stored copy. Older backups still need their original password;
-        make sure you know it before continuing.</string>
-    <string name="settings_toast_remove_old_backup_password_failed">Could not remove the old stored backup password.</string>
-    <string name="settings_dialog_title_android_sync">Android cloud backup</string>
-
-    <string name="settings_dialog_msg_encryption_change">OfflineOTP will change the database encryption. If it fails,
-        an internal backup is restored and the encryption stays unchanged.\n\n<b>Create a backup
-        before continuing.</b></string>
-    <string name="settings_dialog_msg_auth_invalid_with_encryption">Password authentication requires the \"Password\"
-        database encryption.</string>
-    <string name="settings_dialog_msg_encryption_invalid_with_auth">Set Authentication to \"Password\" first.</string>
-    <string name="settings_dialog_msg_encryption_invalid_without_credentials">Set a password before changing the encryption.</string>
-
-    <string name="settings_dialog_msg_clear_keystore_password">Clearing the KeyStore can fix some problems. With
-        <b>Password</b> encryption you should not lose data, but keep a backup.\n\n<b>Clear the
-        KeyStore?</b></string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">Clearing the KeyStore can fix some problems. With
-        <b>Android KeyStore</b> encryption you will lose all accounts. Keep a backup.\n\n<b>Clear the
-        KeyStore?</b></string>
-
-    <string name="settings_dialog_msg_android_sync_disabled_encryption">Android cloud backup is disabled and cannot be used with
-        KeyStore encryption. <b>Create a manual backup.</b></string>
-
     <!-- List entries -->
-    <string-array name="settings_entries_auth">
-        <item>None</item>
-        <item>Password</item>
-        <item>Device credentials</item>
-    </string-array>
-
-    <string-array name="settings_entries_encryption">
-        <item>Android KeyStore</item>
-        <item>Password</item>
-    </string-array>
 
     <string-array name="settings_entries_panic">
         <item>Wipe all accounts</item>
         <item>Reset app settings</item>
-    </string-array>
-
-    <string-array name="settings_entries_card_layout">
-        <item>Compact</item>
-        <item>Default</item>
-        <item>Full</item>
     </string-array>
 
     <string-array name="settings_entries_tap">
@@ -288,16 +184,6 @@
         <item>Copy</item>
         <item>Copy and go to background</item>
         <item>Share as keystrokes</item>
-    </string-array>
-
-    <string-array name="settings_entries_search_includes">
-        <item>Account</item>
-        <item>Issuer</item>
-    </string-array>
-
-    <string-array name="settings_entries_theme_mode">
-        <item>Auto</item>
-        <item>Manual</item>
     </string-array>
 
     <string-array name="settings_entries_auto_backup_password_enc">
@@ -322,38 +208,10 @@
         <item>50</item>
     </string-array>
 
-
-
     <string-array name="settings_entries_theme">
         <item>Light theme</item>
         <item>Dark theme</item>
         <item>Black theme</item>
-    </string-array>
-
-    <string-array name="settings_entries_label_display">
-        <item>Truncate</item>
-        <item>Scroll</item>
-        <item>Multiple lines</item>
-    </string-array>
-
-    <string-array name="settings_entries_thumbnail_size">
-        <item>Hidden</item>
-        <item>Tiny</item>
-        <item>Small</item>
-        <item>Default</item>
-        <item>Medium</item>
-        <item>Large</item>
-    </string-array>
-
-    <string-array name="settings_entries_split_group_size">
-        <item>Don\'t split</item>
-        <item>After two characters</item>
-        <item>After three characters</item>
-    </string-array>
-
-
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>Full Encrypted Backups</item>
     </string-array>
 
     <!-- Special -->
@@ -364,5 +222,4 @@
     <string name="settings_hint_password_confirm">Confirm password</string>
 
     <string name="settings_label_short_password">Password must be at least %1$d characters.</string>
-    <string name="settings_backup_vault_copy_requires_migration">Full file copies require a self-contained vault. Open Backups, choose the legacy migration action and verify the current vault password first. Device-only vaults must first switch to password authentication and password encryption.</string>
 </resources>

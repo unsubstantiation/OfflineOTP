@@ -7,8 +7,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager.LayoutParams
 
-
-
 import com.fairuniversal.offlineotp.ui.host.AuthenticationComposeView
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Tasks.AuthenticationError
@@ -19,14 +17,14 @@ import com.fairuniversal.offlineotp.ui.portable.UnlockFailureKind
 import com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy
 import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
 import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.CrashGuard
-import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
 import com.fairuniversal.offlineotp.Utilities.HardwareUnlockStore
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 
 import java.util.Arrays
 
-/** Prompts for the password or PIN and hands the derived key to [VaultSession]. */
+/** Prompts for the vault password and hands the derived key to [VaultSession]. */
 open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>() {
 
     private var sharedAuthentication: AuthenticationComposeView? = null
@@ -39,11 +37,6 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         sharedAuthentication?.render(authTaskRunning || hardwarePending || biometricPending || passwordEnrollment.pending,
             hardwareAllowed, biometricAllowed, authForeground, settings?.getAutoUnlockAfterAutofill() == true)
     }
-
-    private var authMethod: AuthMethod = AuthMethod.NONE
-    private var newEncryption: String? = ""
-    private var existingAuthCredentials: String = ""
-    private var isAuthUpgrade: Boolean = false
 
     private var hardwareAllowed = false
     private var hardwarePending = false
@@ -63,28 +56,9 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         super.onCreate(savedInstanceState)
         applyScreenshotPolicyForForeground()
         val failure = savedInstanceState?.getInt("terminal_auth_failure", 0) ?: 0
-        if (failure == R.string.auth_toast_password_missing || failure == R.string.settings_toast_auth_upgrade_failed) {
-            showTerminalFailure(failure)
-            return
-        }
-
-        authMethod = settings!!.getAuthMethod()
-        newEncryption = getIntent()?.getStringExtra(Constants.EXTRA_AUTH_NEW_ENCRYPTION)
-        existingAuthCredentials = settings!!.getAuthCredentials()
-        val portableVault = com.fairuniversal.offlineotp.Utilities.DatabaseHelper.hasPortableVault(this)
-        if (existingAuthCredentials.isEmpty() && !portableVault) {
-            existingAuthCredentials = settings!!.getOldCredentials(authMethod)
-            isAuthUpgrade = true
-        }
-
-        // Abort if no current or legacy credentials are stored.
-        if (existingAuthCredentials.isEmpty() && !portableVault) {
-            showTerminalFailure(R.string.auth_toast_password_missing)
-            return
-        }
-        // Only password authentication uses this screen.
-        if (authMethod != AuthMethod.PASSWORD) {
-            finishWithResult(false, null)
+        // Without a vault file there is nothing a password could open.
+        if (failure == R.string.security_vault_error || !DatabaseHelper.hasPortableVault(this)) {
+            showTerminalFailure(R.string.security_vault_error)
             return
         }
 
@@ -135,8 +109,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
 
     private fun initializeQuickUnlockAvailability() {
         hardwareAllowed = getIntent()?.getBooleanExtra(Constants.EXTRA_AUTH_ALLOW_HARDWARE, false) == true &&
-            newEncryption.isNullOrEmpty() && authMethod == AuthMethod.PASSWORD &&
-            settings?.getEncryption() == Constants.EncryptionType.PASSWORD && HardwareUnlockStore.read(this) != null
+            HardwareUnlockStore.read(this) != null
         biometricAllowed = shouldOfferBiometric()
     }
 
@@ -152,15 +125,11 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         }
     }
 
-    private fun canEnrollBiometrics(): Boolean = newEncryption.isNullOrEmpty() &&
-        authMethod == AuthMethod.PASSWORD && settings?.getEncryption() == Constants.EncryptionType.PASSWORD &&
+    private fun canEnrollBiometrics(): Boolean =
         !(BiometricKeyStore.isEnabled(this) && BiometricKeyStore.hasStoredKey(this)) &&
         BiometricKeyStore.availability(this).isAvailable
 
     private fun shouldOfferBiometric(): Boolean {
-        if (!newEncryption.isNullOrEmpty()) return false
-        if (authMethod != AuthMethod.PASSWORD) return false
-        if (settings?.getEncryption() != Constants.EncryptionType.PASSWORD) return false
         if (!BiometricKeyStore.isEnabled(this)) return false
         if (!BiometricKeyStore.hasStoredKey(this)) return false
         return BiometricKeyStore.availability(this).isAvailable
@@ -253,7 +222,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     private fun startAuthTask(plainPassword: String) {
         if (terminalFailureMessage != 0 || !authForeground || authTaskRunning || biometricPending || hardwarePending || passwordEnrollment.pending || isFinishing()) return
         sharedAuthentication?.clearFeedback()
-        val task = AuthenticationTask(this, isAuthUpgrade, existingAuthCredentials, plainPassword)
+        val task = AuthenticationTask(this, plainPassword)
         try {
             startBackgroundTask(task)
         } finally {
@@ -281,9 +250,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
                 // activity, and the frame read that cancellation as a terminal failure and closed
                 // OfflineOTP on one typo.
                 stayForFailure(failure, R.string.settings_toast_biometric_wrong_password)
-            } else if (result.error == AuthenticationError.LEGACY_MIGRATION_FAILED)
-                showTerminalFailure(R.string.settings_toast_auth_upgrade_failed)
-            else finishWithResult(false, null)
+            } else showTerminalFailure(R.string.security_vault_error)
             return
         }
         val verified = result as AuthenticationOutcome.Verified
@@ -304,8 +271,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     /** The host's own enum mapped onto the shared decision; the rule itself lives in `:ui-contract`. */
     private fun unlockFailure(error: AuthenticationError): UnlockFailureKind = when (error) {
         AuthenticationError.DENIED -> UnlockFailureKind.WRONG_PASSWORD
-        AuthenticationError.LEGACY_MIGRATION_FAILED -> UnlockFailureKind.CREDENTIALS_MISSING
-        AuthenticationError.INVALID_CONFIGURATION -> UnlockFailureKind.VAULT_UNREADABLE
+        AuthenticationError.VAULT_UNREADABLE -> UnlockFailureKind.VAULT_UNREADABLE
     }
 
     /**
@@ -381,9 +347,6 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         clearPasswordInput()
         val data = Intent()
         if (success) passwordEnrollment.appendNotice(data)
-        val requested = newEncryption
-        if (requested != null && requested.isNotEmpty())
-            data.putExtra(Constants.EXTRA_AUTH_NEW_ENCRYPTION, requested)
         var ok = success
         if (encryptionKey != null) {
             ok = ok && VaultSession.offerDerivedKey(encryptionKey, expected)

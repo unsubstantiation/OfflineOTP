@@ -7,15 +7,14 @@ class VaultCardCommandProjectionTest {
         val facts = VaultCardCommandFacts(revealed = true, hasCode = true, copyable = true, account = true,
             password = true, pin = true, counter = true, email = true)
         val commands = VaultCardCommandProjection.commands(facts, PortableCardCommands.ALL, "title")
-        assertEquals(listOf("moveUp", "moveDown", "privacy", "copy", "copyAccount", "copyPassword", "pin", "step", "reveal", "emailDetails", "edit"), commands.map { it.key })
+        assertEquals(listOf("moveUp", "moveDown", "copy", "copyAccount", "copyPassword", "pin", "step", "reveal", "emailDetails", "edit"), commands.map { it.key })
         assertTrue(VaultCardCommandProjection.commands(facts, emptySet(), "title").isEmpty())
     }
-    @Test fun concealedPrivacySuppressesSensitiveCommands() {
+    @Test fun concealedDetailsLeaveOnlyReveal() {
         val facts = VaultCardCommandFacts(detailsVisible = false, revealed = true, hasCode = true, copyable = true,
             account = true, password = true, pin = true, counter = true, email = true)
         val capabilities = PortableCardCommands.ALL - setOf(PortableCardCommands.MOVE_UP, PortableCardCommands.MOVE_DOWN)
-        assertEquals(listOf("privacy"), VaultCardCommandProjection.commands(facts, capabilities, "title").map { it.key })
-        assertEquals(listOf("reveal"), VaultCardCommandProjection.commands(facts, capabilities - PortableCardCommands.PRIVACY, "title").map { it.key })
+        assertEquals(listOf("reveal"), VaultCardCommandProjection.commands(facts, capabilities, "title").map { it.key })
     }
     @Test fun editorAndEmailDetailsRequireRevealAndEditorSupport() {
         val capabilities = setOf(PortableCardCommands.EDIT, PortableCardCommands.EMAIL_DETAILS)

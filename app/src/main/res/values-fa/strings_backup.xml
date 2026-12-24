@@ -1,16 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">نسخه‌های پشتیبان</string>
-    <string name="backup_title_replace">موارد موجود را جایگزین کن</string>
-    <string name="backup_desc_replace">اگر فعال باشد، در زمان وارد کردن یک پشتیبان، همه موارد قدیمی جایگزین می‌شوند و فقط پشتیبان باقی می‌ماند. اگر غیرفعال باشد، موارد قدیمی و محتوای پشتیبان با هم ترکیب می‌شوند.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">شکست در پشتیبان‌گیری</string>
     <string name="backup_receiver_title_backup_success">پشتیبان‌گیری با موفقیت انجام شد</string>
-    <string name="backup_receiver_encrypted_disabled">پشتیبان‌های رمزگذاری شده در حال حاضر مجاز نیستند، لطفا به تنظیمات بروید و آن‌ها را فعال کنید</string>
-    <string name="backup_receiver_custom_encryption_failed">رمزنگاری بر اساس گذرواژه/ پین، توسط
-Broadcast Backup پشتیبانی نمی‌شود</string>
-    <string name="backup_receiver_no_location_set">هیچ مکانی برای ذخیره فایل پشتیبان تنظیم نشده، لطفا در تنظیمات برنامه آن را تنظیم کنید</string>
-    <string name="backup_receiver_no_password_set">هیچ رمز عبور پیشفرضی تنظیم نشده، لطفا در تنظیمات برنامه آن را تنظیم کنید</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">پشتیبان‌گیری خودکار شکست خورد</string>
     <string name="notification_channel_name_backup_success">پشتیبان‌گیری خودکار با موفقیت انجام شد</string>
@@ -29,6 +22,4 @@ Broadcast Backup پشتیبانی نمی‌شود</string>
     <string name="backup_toast_import_failed">وارد کردن از حافظه جانبی با مشکل مواجه شد</string>
     <string name="backup_toast_file_selection_failed">ناتوانی در باز کردن پنجره انتخاب پرونده!</string>
     <string name="backup_label_crypt">پشتیبان به صورت رمزگذاری شده با یک رمز عبور شخصی با استفاده از رمزگذاری ۲۵۶-بیتی AES ذخیره می‌شود. اگر نمی‌خواهید که هر بار برای پشتیبان‌گیری رمزعبور را وارد کنید، می‌توانید یک رمز عبور پیشفرض در تنظیمات قرار دهید.</string>
-    <string name="backup_button_backup">ساخت پشتیبان</string>
-    <string name="backup_button_restore">بازگردانی پشتیبان</string>
 </resources>

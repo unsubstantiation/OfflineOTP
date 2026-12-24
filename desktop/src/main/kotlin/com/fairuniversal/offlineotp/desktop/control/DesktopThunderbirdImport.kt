@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
-import com.fairuniversal.offlineotp.Utilities.ThunderbirdCsv
+import com.fairuniversal.offlineotp.domain.ThunderbirdCsvCodec
 import com.fairuniversal.offlineotp.Utilities.ThunderbirdImport
 import java.io.File
 import java.util.concurrent.Executor
@@ -33,7 +33,7 @@ class DesktopThunderbirdImport(
 
     companion object {
         private fun readThunderbird(source: File, @Suppress("UNUSED_PARAMETER") unused: Unit): ArrayList<Entry> {
-            val bytes = source.inputStream().use { BoundedInputReader.read(it, ThunderbirdCsv.MAX_FILE_BYTES) }
+            val bytes = source.inputStream().use { BoundedInputReader.read(it, ThunderbirdCsvCodec.MAX_FILE_BYTES) }
             return try {
                 ThunderbirdImport.prepare(bytes)
             } finally {

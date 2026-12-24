@@ -3,15 +3,7 @@
     <string name="about_tab_about">關於</string>
     <string name="about_tab_libraries">函式庫</string>
     <!-- Misc -->
-    <string name="about_label_changelog">更新記錄</string>
-    <string name="about_label_license">授權</string>
-    <string name="about_label_source">原始碼</string>
-    <string name="about_label_version">版本</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">首席開發人員</string>
-    <string name="about_label_developer">開發人員</string>
-    <string name="about_label_donate">捐獻</string>
-    <string name="about_label_contributors">貢獻者</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">縮圖免責聲明</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> 所有縮圖是其各自擁有者的商標</string>
@@ -19,10 +11,5 @@
     <string name="about_thumbnails_disclaimer_no3"><b>3.</b> 縮圖只應用於代表他們所指的公司或產品。</string>
     <string name="about_thumbnails_disclaimer_no4"><b>4. 除了代表特定的品牌或服務外，請不要使用為任何目的而使用縮圖</b></string>
     <!-- Support -->
-    <string name="about_title_support">支援開發</string>
-    <string name="about_desc_support">了解如何支援 sndOTP 的開發</string>
-    <string name="about_title_special_features">特殊功能</string>
-    <string name="about_toast_special_features">啟用特殊功能</string>
-    <string name="about_toast_special_features_enabled">特殊功能已啟用</string>
     <string name="about_toast_copied_to_clipboard">捐贈連結已複製到剪貼簿</string>
 </resources>

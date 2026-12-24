@@ -19,8 +19,6 @@ class DesktopHardwareOath(private val state: DesktopVaultState, private val work
     private val calculate: (CharArray?, String, HardwareOathClient.Account, HardwareKeyManager.CancelToken) -> HardwareKeyManager.Result<HardwareOathClient.Account>,
     private val delete: ((CharArray?, String, HardwareOathClient.Account, HardwareKeyManager.CancelToken) -> HardwareKeyManager.Result<Unit>)? = null,
     private val rename: ((CharArray?, String, HardwareOathClient.Account, String, String, HardwareKeyManager.CancelToken) -> HardwareKeyManager.Result<Unit>)? = null) {
-    val canRename: Boolean get() = rename != null
-    val canDelete: Boolean get() = delete != null
     private companion object {
         /** Host copy for a key that lists neither an issuer nor a usable account name. */
         const val UNNAMED = "Unnamed account"

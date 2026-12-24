@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Skryté</string>
-    <string name="label_type">Druh</string>
-    <string name="label_secret">Klíč</string>
-    <string name="label_period">Interval</string>
-    <string name="label_digits">Číslice</string>
-    <string name="label_counter">Počítadlo</string>
     <string name="label_issuer">Vydavatel</string>
     <string name="label_label">Popis</string>
-    <string name="label_algorithm">Algoritmus</string>
-    <string name="label_advanced">Pokročilé volby</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">O aplikaci</string>
-    <string name="menu_main_backup">Zálohování</string>
-    <string name="menu_main_search">Hledat</string>
     <string name="menu_main_settings">Nastavení</string>
     <string name="menu_popup_edit">Upravit</string>
-    <string name="menu_popup_change_image">Změnit obrázek</string>
-    <string name="menu_popup_remove">Smazat</string>
-    <string name="menu_popup_show_qr_code">Ukaž QR kód</string>
     <string name="menu_popup_establish_pin">Enter pin</string>
-    <string name="menu_send_keystrokes">Share as Keystrokes</string>
     <!-- Buttons -->
-    <string name="button_card_options">Další volby</string>
-    <string name="button_card_options_format">Další volby pro %1$s</string>
     <string name="button_card_copy">Kopírovat token</string>
-    <string name="button_card_copy_format">Kopírovat %1$s token</string>
     <string name="button_add">Přidat nový účet</string>
-    <string name="button_close_menu">Zavřít nabídku</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Ověření se nezdařilo, zavírám OfflineOTP!</string>
     <string name="toast_copied_to_clipboard">Zkopírováno do schránky</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">QR kód není podporován</string>
     <string name="toast_qr_failed_to_generate">Generování QR kódu se nezdařilo</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">Neplatný klíč</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Ověřit</string>
     <string name="dialog_title_remove">Smazat</string>
     <string name="dialog_title_counter">Počítadlo</string>
     <string name="dialog_title_qr_code">QR kód</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatic time</string>
-    <string name="dialog_msg_auth">Prosím, zadejte heslo zařízení ke spuštění OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Jste si jistí, že chcete odebrat účet \"%1$s\"?</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
@@ -74,5 +52,4 @@
     <string name="shortcut_name_import_qr">Importovat QR kód</string>
     <string name="shortcut_name_enter_details">Zadat detaily</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Start adding your tokens by pressing \"+\" at the bottom</string>
 </resources>

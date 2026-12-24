@@ -11,26 +11,23 @@ class SshEntryCodecTest {
         return EntryArray(listOf(EntryObject(mapOf("type" to EntryText("SSH_KEY"), "label" to EntryText("key"),
             "secret" to EntryText(secret)) + extra))).json()
     }
-    @Test fun fullSizeCanonicalAndLegacyFramesRetainTheirDistinctLimits() {
+    @Test fun aFullSizeFrameIsTheLimit() {
         val key = "x".repeat(CredentialMaterialCodec.MAX_SSH_KEY_BYTES)
-        val canonical = material.sshEncode(key, key)!!
-        val legacy = byteArrayOf(0x53, 0x53, 0x48, 0x31) + canonical
+        val frame = material.sshEncode(key, key)!!
         try {
-            assertEquals(CredentialMaterialCodec.MAX_SSH_ENCODED_BYTES, canonical.size)
-            assertEquals(listOf(key, key), material.sshDecode(canonical)!!.values)
-            assertEquals(listOf(key, key), material.sshDecode(legacy)!!.values)
-            assertNull(material.sshDecode(legacy + byteArrayOf(0)))
-        } finally { canonical.fill(0); legacy.fill(0) }
+            assertEquals(CredentialMaterialCodec.MAX_SSH_ENCODED_BYTES, frame.size)
+            assertEquals(listOf(key, key), material.sshDecode(frame)!!.values)
+            assertNull(material.sshDecode(frame + byteArrayOf(0)))
+            // A prefixed frame is not a second format.
+            assertNull(material.sshDecode("SSH1".encodeToByteArray() + frame))
+        } finally { frame.fill(0) }
     }
-    @Test fun canonicalAndLegacyFramingPreserveDecodedTextAndBorrowedBytes() {
+    @Test fun framingPreservesDecodedTextAndBorrowedBytes() {
         val bytes = material.sshEncode("  ssh-ed25519 AAAA user@host\n", "\nPRIVATE\nKEY\n")!!
         val borrowed = bytes.copyOf()
         try {
             assertEquals(listOf("  ssh-ed25519 AAAA user@host\n", "\nPRIVATE\nKEY\n"), material.sshDecode(bytes)!!.values)
             assertContentEquals(borrowed, bytes)
-            val legacy = byteArrayOf(0x53, 0x53, 0x48, 0x31) + bytes
-            try { assertEquals(material.sshDecode(bytes)!!.values, material.sshDecode(legacy)!!.values) }
-            finally { legacy.fill(0) }
             val padded = byteArrayOf(0, 0, 0, 3, 32, 65, 32, 0, 0, 0, 0)
             assertEquals(listOf(" A ", ""), material.sshDecode(padded)!!.values)
         } finally { bytes.fill(0); borrowed.fill(0) }
@@ -110,14 +107,15 @@ class SshEntryCodecTest {
         val result = EntryDraftCodec().create("SSH_KEY", fields, "Server", true, 9007199254740993)
         assertNull(result.error)
         val json = result.json!!
-        assertEquals(listOf("PUBLIC", "PRIVATE"), codec.keys(json)!!.values)
+        // Key text is stored verbatim; only the connection fields are trimmed.
+        assertEquals(listOf(" PUBLIC \n", "PRIVATE"), codec.keys(json)!!.values)
         assertEquals("deploy@host:2222", codec.connection(json)!!.summary)
         val withExtension = json.replace("\"type\":\"SSH_KEY\"", "\"future\":{\"n\":9007199254740993},\"type\":\"SSH_KEY\"")
         val replacement = EntryDraftCodec().create("SSH_KEY", fields + ("privateKey" to "ROTATED"), "Default", false, 0).json!!
         val edited = EntryDraftCodec().preservingMetadata(withExtension, replacement, "Default", null, true)
         assertNull(edited.error)
         assertTrue(edited.json!!.contains("9007199254740993")); assertTrue(edited.json.contains("future"))
-        assertEquals(listOf("PUBLIC", "ROTATED"), codec.keys(edited.json)!!.values)
+        assertEquals(listOf(" PUBLIC \n", "ROTATED"), codec.keys(edited.json)!!.values)
         for ((change, failure) in listOf(mapOf("sshPort" to "+22") to EntryDraftFailure.INVALID_SSH_PORT,
             mapOf("sshHost" to "bad host") to EntryDraftFailure.INVALID_SSH_CONNECTION,
             mapOf("publicKey" to "", "privateKey" to "") to EntryDraftFailure.SSH_KEY_REQUIRED)) {

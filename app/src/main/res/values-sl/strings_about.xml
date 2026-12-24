@@ -3,15 +3,7 @@
     <string name="about_tab_about">O programu</string>
     <string name="about_tab_libraries">Knjižnice</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Zadnje spremembe</string>
-    <string name="about_label_license">Licenca</string>
-    <string name="about_label_source">Izvorna koda</string>
-    <string name="about_label_version">Različica</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Glavni razvijalec</string>
-    <string name="about_label_developer">Razvijalec</string>
-    <string name="about_label_donate">Prispevaj</string>
-    <string name="about_label_contributors">Sodelavci</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Oznanilo sličic</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Vse sličice so blagovne znamke njihovih lastnikov.</string>
@@ -22,10 +14,5 @@
     <string name="about_thumbnails_disclaimer_no4"><b>4. Ne uporabljajte sličic za kakršenkoli namen kot
         predstavljanje določene blagovne znamke ali storitve.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Podprite razvoj</string>
-    <string name="about_desc_support">Find out how you can support the development of OfflineOTP</string>
-    <string name="about_title_special_features">Posebne funkcije</string>
-    <string name="about_toast_special_features">Posebne funkcije so omogočene</string>
-    <string name="about_toast_special_features_enabled">Posebne funkcije so že omogočene</string>
     <string name="about_toast_copied_to_clipboard">Povezava za finančno podporo je kopirana v odložišče</string>
 </resources>

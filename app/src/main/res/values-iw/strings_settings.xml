@@ -7,12 +7,7 @@
     <string name="settings_category_title_backup">גיבוי</string>
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">פסק זמן להקש כדי לחשוף</string>
-    <string name="settings_title_auth">אימות</string>
-    <string name="settings_title_encryption">הצפנת נתונים</string>
     <string name="settings_title_relock_screen_off">נעל מחדש בכיבוי המסך</string>
-    <string name="settings_title_relock_background">נעל מחדש במעבר לאפליקציה אחרת</string>
-    <string name="settings_title_auth_inactivity">נעל מחדש לאחר חוסר פעילות</string>
-    <string name="settings_title_auth_inactivity_delay">עיכוב נעילה מחדש לאחר חוסר פעילות</string>
     <string name="settings_title_block_accessibility">חסום שירותי נגישות</string>
     <string name="settings_title_block_autofill">חסום מילוי אוטומטי</string>
     <string name="settings_title_auto_unlock_after_autofill">Unlock automatically after autofill</string>
@@ -21,8 +16,6 @@
     <string name="settings_title_theme_black_auto">Black theme</string>
     <string name="settings_title_theme">ערכת נושא</string>
     <string name="settings_title_card_layout">פריסת כרטיס</string>
-    <string name="settings_title_show_prev_token">Show previous token</string>
-    <string name="settings_title_label_size">גודל גופן של תווית</string>
     <string name="settings_title_label_display">Label display</string>
     <string name="settings_title_tap_single">לחיצה-אחת</string>
     <string name="settings_title_tap_double">לחיצה-כפולה</string>
@@ -30,29 +23,16 @@
     <string name="settings_title_split_group_size">פצל אסימון עם רווח</string>
     <string name="settings_title_minimize_on_copy">מזער את האפליקציה לאחר העתקת OTP</string>
     <string name="settings_title_search_includes">התנהגות חיפוש</string>
-    <string name="settings_title_label_highlight_token">הדגש אסימונים שפג תוקפם</string>
     <string name="settings_title_hide_global_timeout">הסתר את סרגל פסק הזמן הראשי</string>
-    <string name="settings_title_show_individual_timeouts">הראה פסק זמן אישי</string>
     <string name="settings_title_focus_search_on_start">Focus search on app start</string>
     <string name="settings_title_hide_issuer">Hide Issuer</string>
     <string name="settings_title_backup_append_date">הוסף תאריך לשם הקובץ</string>
     <string name="settings_title_backup_ask">בקש שם קובץ</string>
     <string name="settings_title_backup_location">מיקום ברירת מחדל לגיבוי</string>
-    <string name="settings_title_backup_broadcasts">שידורי גיבוי</string>
-    <string name="settings_title_special_features">אפשר תכונות מיוחדות</string>
     <string name="settings_title_enable_screenshot">אפשר צילומי מסך</string>
-    <string name="settings_title_clear_keystore">נקה KeyStore</string>
     <!-- Descriptions -->
     <string name="settings_desc_tap_to_reveal_timeout">בחר את הזמן (בשניות) שאחריו להסתיר
         שוב ערכים שנחשפו</string>
-    <string name="settings_desc_relock_screen_off">דרוש אימות לאחר שמסך המכשיר
-        כובה</string>
-    <string name="settings_desc_relock_background">דרוש אימות לאחר שליחת האפליקציה
-        לרקע (למשל על ידי לחיצה על כפתור הבית)</string>
-    <string name="settings_desc_auth_inactivity">דרוש אימות לאחר שהמכשיר
-         לא היה פעיל</string>
-    <string name="settings_desc_auth_inactivity_delay">בחר את הזמן (בשניות) שאחריו
-        יהיה צורך באימות מחדש</string>
     <string name="settings_desc_block_accessibility">הסתר שדות רגישים משירותי
         הנגישות. <b>אל תאפשר זאת אם אתה מסתמך על שירותי הנגישות!</b></string>
     <string name="settings_desc_block_autofill">חסום משירותי מילוי אוטומטי גישה לשדות סיסמאות
@@ -60,66 +40,23 @@
     <string name="settings_desc_auto_unlock_after_autofill">Unlock if the password has been filled
         in by autofill</string>
     <string name="settings_desc_theme_black_auto">Use the black theme in dark mode</string>
-    <string name="settings_desc_show_prev_token">Show the previous token in addition to the current one</string>
     <string name="settings_desc_minimize_on_copy">האפליקציה תמוזער כאשר תעתיק את ה- OTP ללוח</string>
     <string name="settings_desc_search_includes">ציין אילו ערכים צריכים להיכלל בעת חיפוש</string>
-    <string name="settings_desc_label_highlight_token">הדגשות האסימון באדום אם הוא יפוג בעוד 8 שניות</string>
     <string name="settings_desc_hide_global_timeout">הסתר את סרגל פסק הזמן הגלובלי המוצג בראש המסך</string>
-    <string name="settings_desc_show_individual_timeouts">הראה סרגל פסק זמן יחודי לכל ערך.
-        זה יכול להאט את האפליקציה, להפעיל אם באמת צריך.</string>
     <string name="settings_desc_focus_search_on_start">Focus the search immediately after opening the app.</string>
-    <string name="settings_desc_hide_issuer">Hides issuer label on each card</string>
     <string name="settings_desc_backup_append_date">הוסף את התאריך והשעה הנוכחיים לשם קובץ הגיבוי
          המוצע</string>
-    <string name="settings_desc_backup_location">בחר מיקום ברירת מחדל לגיבוי</string>
-    <string name="settings_desc_backup_location_set">נבחר מיקום גיבוי</string>
     <string name="settings_desc_auto_backup_password_enc">יוצר גיבוי מוצפן חדש כאשר
         ערכים חדשים נוספים, או נערכים, אם מתקיימים תנאי ההגדרות</string>
-    <string name="settings_desc_special_features">בטל את הסימון כדי להשבית את התכונות המיוחדות בשנית</string>
-    <string name="settings_desc_clear_keystore">מחק את מפתח ההצפנה מ- KeyStore</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">תכונה זו דורשת מסך נעילה מאובטח
-        שיהיה מוגדר (הגדרות -&gt; אבטחה -&gt; נעילת מסך)</string>
-    <string name="settings_toast_encryption_changing">מנסה לשנות את הצפנת מסד הנתונים,
-        אנא המתן!</string>
     <string name="settings_toast_encryption_change_success">שינוי הצפנת מסד הנתונים         הוצלח!</string>
     <string name="settings_toast_encryption_change_failed">שינוי הצפנת מסד הנתונים נכשל,
         חוזר למצב המקורי!</string>
-    <string name="settings_toast_encryption_backup_failed">יצירת גיבוי פנימי          נכשלה, מבטל!</string>
-    <string name="settings_toast_encryption_no_key">השגת מפתח ההצפנה נכשלה, מבטל!</string>
     <string name="settings_toast_encryption_auth_failed">אימות נכשל!</string>
-    <string name="settings_toast_android_sync_enabled">Android sync enabled</string>
-    <string name="settings_toast_android_sync_disabled">Android sync disabled</string>
-    <string name="settings_dialog_title_warning">אזהרה</string>
-    <string name="settings_dialog_title_error">שגיאה</string>
-    <string name="settings_dialog_title_clear_keystore">לנקות את ה- KeyStore?</string>
-    <string name="settings_dialog_title_android_sync">סנכרון אנדרואיד</string>
-    <string name="settings_dialog_msg_encryption_change">OfflineOTP תנסה כעת לשנות את
-        הצפנת מסד הנתונים. במקרה של תקלה ישוחזר גיבוי פנימי וההצפנה
-        תשאר ללא שינוי.\n\n<b> עם זאת, זה תמיד רעיון טוב שיהיה לך גיבוי למקרה
-        שקורה משהו לא צפוי!</b></string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">בחלק מהמקרים ניקוי ה- KeyStore
-        יכול לעזור בפתרון בעיות. עליך להמשיך רק אם אתה יודע מה אתה עושה!\n\n <b>אזהרה</b>:
-        מכיוון <b>שהצפנת מסד הנתונים</b> מוגדרת ל-  <b>Android KeyStore</b> אתה תאבד את
-        כל החשבונות שלך. וודא שיש לך גיבוי.\n\n<b> האם אתה באמת בטוח שאתה רוצה לנקות את ה-
-        KeyStore?</b></string>
     <!-- List entries -->
-    <string-array name="settings_entries_auth">        <item>אף אחד</item>
-        <item>סיסמה</item>
-        <item>אישורי מכשיר</item>
-</string-array>
-    <string-array name="settings_entries_encryption">
-        <item>KeyStore אנדרואיד</item>
-        <item>סיסמה</item>
-    </string-array>
     <string-array name="settings_entries_panic">
         <item>מחק את כל החשבונות</item>
         <item>איפוס הגדרות אפליקציה</item>
-    </string-array>
-    <string-array name="settings_entries_card_layout">
-        <item>קומפקטי</item>
-        <item>ברירת מחדל</item>
-        <item>מלא</item>
     </string-array>
     <string-array name="settings_entries_tap">
         <item>כלום</item>
@@ -127,14 +64,6 @@
         <item>העתק</item>
         <item>העתק ולך לרקע</item>
         <item>Share as Keystrokes</item>
-    </string-array>
-    <string-array name="settings_entries_search_includes">
-        <item>תווית</item>
-        <item>מנפיק</item>
-    </string-array>
-    <string-array name="settings_entries_theme_mode">
-        <item>Auto</item>
-        <item>Manual</item>
     </string-array>
     <string-array name="settings_entries_auto_backup_password_enc">
         <item>כבוי</item>
@@ -145,27 +74,6 @@
         <item>ערכת נושא בהירה</item>
         <item>ערכת נושא כהה</item>
         <item>ערכת נושא שחורה</item>
-    </string-array>
-    <string-array name="settings_entries_label_display">
-        <item>Truncate</item>
-        <item>Scroll</item>
-        <item>Multiple lines</item>
-    </string-array>
-    <string-array name="settings_entries_thumbnail_size">
-        <item>מוסתר</item>
-        <item>זעיר</item>
-        <item>קטן</item>
-        <item>ברירת מחדל</item>
-        <item>בינוני</item>
-        <item>גדול</item>
-    </string-array>
-    <string-array name="settings_entries_split_group_size">
-        <item>אל תפצל</item>
-        <item>לאחר שני תווים</item>
-        <item>לאחר שלושה תווים</item>
-    </string-array>
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>גיבויים מוצפנים</item>
     </string-array>
     <!-- Special -->
     <string name="settings_lang_sys_default">ברירת המחדל של המערכת</string>

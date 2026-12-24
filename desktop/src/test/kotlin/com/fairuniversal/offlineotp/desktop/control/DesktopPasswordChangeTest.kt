@@ -28,7 +28,7 @@ class DesktopPasswordChangeTest {
         val controller = VaultController(DesktopStorage.open(dir))
         val loaded = controller.createVault("old-password") as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key); val worker = ManualExecutor(); val ui = ManualExecutor()
-        assertTrue(EntryEditor(controller, state).add(entry()))
+        assertTrue(state.addSaved(controller, entry()))
         val owner = DesktopPasswordChange(state, worker, ui::execute, state::lock, controller::changePassword, {})
         try {
             assertTrue(owner.submit("old-password", "new-password", "new-password") { true })

@@ -94,15 +94,6 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-
-        <receiver
-            android:name=".Receivers.EncryptedBackupBroadcastReceiver"
-            android:permission="${applicationId}.permission.CONTROL_VAULT"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.fairuniversal.offlineotp.broadcast.ENCRYPTED_BACKUP" />
-            </intent-filter>
-        </receiver>
     </application>
 
     <!-- Android 13+: needed to show backup notifications (requested at runtime) -->

@@ -31,11 +31,9 @@ class AndroidSharedDialogTest(unittest.TestCase):
     def test_android_hosts_render_the_shared_forms(self):
         host = HOST.read_text(encoding="utf-8")
         for form in (
-            "SettingsSurfaceContent(SettingsSurface.Biometric(",
             "ConfirmationSurfaceContent(ConfirmationSurface.Message(",
             "EntryActionSurfaceContent(EntryActionSurface.Pin(",
             "EntryActionSurfaceContent(EntryActionSurface.Number(",
-            "ThumbnailPickerDialog(",
             "ConfirmationSurfaceContent(ConfirmationSurface.Hideable(",
             "ActionChooserSurfaceContent(ActionChooserSurface(",
             "EmailDetailsDialog(",
@@ -92,7 +90,6 @@ class AndroidSharedDialogTest(unittest.TestCase):
             "CounterEntryComposeView(",
             "PinEntryComposeView(",
             "DeleteConfirmationComposeView(",
-            "ThumbnailPickerComposeView(",
         ):
             self.assertIn(view_cls, actions)
         self.assertNotIn("AlertDialog.Builder", actions)
@@ -142,7 +139,6 @@ class AndroidSharedDialogTest(unittest.TestCase):
 
         settings = SETTINGS.read_text(encoding="utf-8")
         self.assertIn("PreferencesExportComposeView(", settings)
-        self.assertIn("EntryDetailsComposeView(", settings)
         self.assertIn("PreferencesImportFlowComposeView(", settings)
         self.assertIn("StorageLocationComposeView(", settings)
         self.assertIn("dismissSettingsPrompts()", settings)
@@ -201,7 +197,6 @@ class AndroidSharedDialogTest(unittest.TestCase):
         self.assertNotIn("AlertDialog", hardware)
 
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text(encoding="utf-8")
-        self.assertIn("SecurityTaskProgressComposeView(", settings)
         self.assertNotIn("AlertDialog", settings)
 
         hardware_unlock = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/HardwareUnlockActivity.kt").read_text(encoding="utf-8")

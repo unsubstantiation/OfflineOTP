@@ -7,7 +7,6 @@ from pathlib import Path
 from host_sources import read_main_activity
 
 ROOT = Path(__file__).resolve().parents[2]
-VALUES = ROOT / "app/src/main/res/values"
 LAYOUT = ROOT / "app/src/main/res/layout/fragment_about.xml"
 FRAGMENT = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Fragments/BaseAboutFragment.kt"
 
@@ -17,18 +16,11 @@ RELEASES = "https://github.com/unsubstantiation/OfflineOTP/releases"
 
 
 class AboutSectionTest(unittest.TestCase):
-    def test_android_strings_contain_required_copyright_and_links(self):
-        strings = (VALUES / "strings_about.xml").read_text(encoding="utf-8")
-        self.assertIn(REQUIRED_COPYRIGHT, strings,
-                      "about_copyright must contain Copyright (c) 2026 unsubstantiation")
-        self.assertIn(WEBSITE, strings, "About must reference http://fairuniversal.com")
-        self.assertIn(RELEASES, strings, "About must reference releases URL")
-        # Labels for the two link rows
-        self.assertIn("about_label_website", strings)
-        self.assertIn("about_label_releases", strings)
-        # The copyright string itself must contain both URLs (user-visible requirement)
-        # Find the about_copyright line
-        self.assertIn(WEBSITE + " and " + RELEASES, strings.replace("\n", ""))
+    def test_shared_content_contains_required_copyright_and_links(self):
+        content = json.loads((ROOT / "shared/about/content.json").read_text(encoding="utf-8"))
+        self.assertIn(REQUIRED_COPYRIGHT, content["copyright"])
+        self.assertIn(WEBSITE + " and " + RELEASES, content["copyright"])
+        self.assertIn("andOTP", content["attribution"])
 
     def test_android_uses_shared_catalog_page_not_legacy_fragments(self):
         activity = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text()

@@ -15,9 +15,8 @@ class VaultPasswordProvisioningTest {
             if (fail) error("derivation failed")
             return raw
         }
-        override fun pbkdf2(password: String, salt: ByteArray, iterations: Int): ByteArray = error("No legacy provisioning")
     }
-    @Test fun stagesExactSettingsWithoutPublishingAndOwnsDestroyableKey() {
+    @Test fun stagesTheContainerHeaderAndOwnsDestroyableKey() {
         val provider = Derivation()
         val salt = ByteArray(16) { it.toByte() }
         var entropyCalls = 0
@@ -25,10 +24,9 @@ class VaultPasswordProvisioningTest {
             assertEquals(16, count); entropyCalls++; salt
         }.provision("password")
         assertEquals(1, entropyCalls); assertEquals(1, provider.calls)
-        assertEquals(mapOf("auth_method" to "password", "encryption" to "password", "auth_kdf" to "argon2id",
-            "auth_salt" to "AAECAwQFBgcICQoLDA0ODw==",
-            "auth_credentials" to "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8="), result.strings)
-        assertEquals(mapOf("auth_memory_kib" to 65536, "auth_iterations" to 3, "auth_parallelism" to 4), result.integers)
+        val header = assertNotNull(VaultProtocol().vaultDescriptor(result.headerBytes()).header)
+        assertContentEquals(ByteArray(16) { it.toByte() }, header.salt())
+        assertEquals(65536, header.memoryKiB); assertEquals(3, header.iterations); assertEquals(4, header.parallelism)
         assertContentEquals(ByteArray(32) { it.toByte() }, result.keyBytes())
         assertTrue(salt.all { it == 0.toByte() }); assertTrue(provider.raw.all { it == 0.toByte() })
         val copy = result.keyBytes(); copy.fill(0)

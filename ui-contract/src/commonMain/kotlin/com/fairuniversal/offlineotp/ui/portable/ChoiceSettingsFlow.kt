@@ -8,7 +8,6 @@ enum class ChoiceSettingsKind(val title: String, val values: List<String>, val i
         "nl", "pl", "pt_BR", "sk", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "ja", "zh_CN", "zh_TW")),
     SINGLE_TAP("Single tap", listOf("NOTHING", "REVEAL", "COPY", "COPY_BACKGROUND", "SEND_KEYSTROKES")),
     DOUBLE_TAP("Double tap", SINGLE_TAP.values),
-    SPECIAL_FEATURES("Special features", listOf("false", "true"), ChoiceSettingsDefaults.SPECIAL_FEATURES_INTRODUCTION),
     AUTO_BACKUP_MODE("Automatic backups", listOf("off", "new_entries", "all_edits")),
     BACKUP_RETENTION(ChoiceSettingsDefaults.BACKUP_RETENTION_TITLE, AutomaticBackupRetention.KEEP_CHOICES.map { it.toString() },
         ChoiceSettingsDefaults.BACKUP_RETENTION_INTRODUCTION);
@@ -23,7 +22,6 @@ enum class ChoiceSettingsKind(val title: String, val values: List<String>, val i
             "language" -> LANGUAGE
             "singleTap" -> SINGLE_TAP; "doubleTap" -> DOUBLE_TAP; "backupRetention" -> BACKUP_RETENTION
             "autoBackupMode" -> AUTO_BACKUP_MODE
-            "specialFeatures" -> SPECIAL_FEATURES
             else -> null
         }
     }

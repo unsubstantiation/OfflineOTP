@@ -13,7 +13,7 @@ object AndroidBackupPasswordSettings {
             override fun generation() = VaultSession.generation()
             override fun authorized() = isAuthorized() && VaultSession.isCurrent(epoch) && VaultSession.getKey() != null
             override fun save(value: String): Boolean = synchronized(VaultSession.MutationLock) {
-                authorized() && settings.applySeparateBackupPassword(context, value)
+                authorized() && settings.setBackupPassword(value)
             }
         }) { word -> context.getString(when (word) {
             BackupPasswordText.TITLE -> R.string.settings_title_backup_password

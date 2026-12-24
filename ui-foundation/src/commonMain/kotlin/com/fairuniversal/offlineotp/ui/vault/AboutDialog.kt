@@ -64,7 +64,6 @@ fun AboutContent(
     onOpenLink: (String) -> Boolean,
     libraries: List<PortableLibraryNotice>,
     extraLinks: List<AboutLink> = emptyList(),
-    onVersionTap: (() -> Unit)? = null,
     strings: AboutStrings = AboutWording.of(),
     /**
      * Whether the body scrolls inside a bounded window ([AboutMetrics.DIALOG_WINDOW_DP]) or grows with
@@ -88,11 +87,7 @@ fun AboutContent(
                 Text(text = strings.description, style = ForestType.body, color = ForestPalette.textPrimary)
                 Text(text = strings.cryptographyLine(strings.cryptographyValue), style = ForestType.label, color = ForestPalette.textSecondary)
                 Text(text = strings.networkLine(strings.networkValue), style = ForestType.label, color = ForestPalette.textSecondary)
-                if (onVersionTap == null) {
-                    Text(text = strings.versionLine(version), style = ForestType.label, color = ForestPalette.accent)
-                } else {
-                    ForestTextAction(text = strings.versionLine(version), onClick = onVersionTap)
-                }
+                Text(text = strings.versionLine(version), style = ForestType.label, color = ForestPalette.accent)
                 Text(text = strings.buildTimeLine(strings.buildTimeValue), style = ForestType.label, color = ForestPalette.textSecondary)
                 Text(text = AboutInfo.copyright, style = ForestType.body, color = ForestPalette.textPrimary)
                 Text(text = AboutInfo.attribution, style = ForestType.body, color = ForestPalette.textSecondary)
@@ -178,7 +173,6 @@ fun SharedAboutScreen(
     onOpenLink: (String) -> Boolean,
     libraries: List<PortableLibraryNotice>,
     extraLinks: List<AboutLink> = emptyList(),
-    onVersionTap: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     strings: AboutStrings = AboutWording.of(),
     navigation: SharedNavigationStrings = SharedNavigationStrings()
@@ -195,7 +189,7 @@ fun SharedAboutScreen(
         fields = {
             AboutContent(
                 version = version, onOpenLink = onOpenLink, libraries = libraries,
-                extraLinks = extraLinks, onVersionTap = onVersionTap, strings = strings,
+                extraLinks = extraLinks, strings = strings,
                 windowed = false
             )
         }

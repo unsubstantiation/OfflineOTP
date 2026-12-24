@@ -41,8 +41,6 @@ class VaultAppearanceDefaultsTest {
         assertFalse(fresh.focusSearchOnStart)
         assertFalse("a tap-to-reveal vault is the user's choice, not the default", fresh.hideCountdownWhenMasked)
         assertEquals(OtpTiming.EXPIRY_WARNING_SECONDS, fresh.expiringSeconds)
-        // The phone has no toolbar migration switch; the vault screen's chrome is always on.
-        assertTrue(fresh.showControls)
     }
 
     @Test

@@ -44,12 +44,9 @@ class BackupDocumentOpen(engine: VaultCryptoEngine) {
     private val protocol = VaultProtocol()
     private val passwords = BackupPasswordOpen(engine)
     private val containers = VaultPasswordOpen(
-        VaultPasswordCredentials(object : VaultPasswordDerivation {
-            override fun argon2id(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int,
-                parallelism: Int): ByteArray = engine.argon2id(password, salt, memoryKiB, iterations, parallelism, 64)
-            override fun pbkdf2(password: String, salt: ByteArray, iterations: Int): ByteArray =
-                engine.pbkdf2(password, salt, iterations)
-        }), engine)
+        VaultPasswordCredentials { password, salt, memoryKiB, iterations, parallelism ->
+            engine.argon2id(password, salt, memoryKiB, iterations, parallelism, VaultPasswordCredentials.DERIVED_BYTES)
+        }, engine)
 
     /** The reader [format] selects for these bytes, or null when no reader claims them. */
     fun route(prefix: ByteArray, totalBytes: Int, format: String): BackupRoute? =

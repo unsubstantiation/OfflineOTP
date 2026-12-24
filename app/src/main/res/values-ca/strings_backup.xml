@@ -1,19 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Còpies de seguretat</string>
-    <string name="backup_title_replace">Substitueix els comptes existents</string>
-    <string name="backup_desc_replace">Si està activat les entrades antigues són substituïdes quan s\'importa una
-        còpia de seguretat i només hi queda la còpia. Si no, les entrades velles i les còpies de seguretat
-        es fusionen.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">La còpia de seguretat ha fallat</string>
     <string name="backup_receiver_title_backup_success">S\'ha realitzat la còpia de seguretat</string>
-    <string name="backup_receiver_encrypted_disabled">Les còpies de seguretat xifrades no són permeses,
-        podeu activar-les a Preferències</string>
-    <string name="backup_receiver_no_location_set">No ha s\'ha establert la localització de la còpia de seguretat,
-         establiu-ne una en la configuració de l\'aplicació</string>
-    <string name="backup_receiver_no_password_set">No s\'ha establert encara cap contrasenya,
-        establiu-ne una en la configuració</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">La còpia de seguretat automàtica ha fallat</string>
     <string name="notification_channel_name_backup_success">La còpia de seguretat automàtica s\'ha realitzat</string>
@@ -36,6 +26,4 @@
     <string name="backup_label_crypt">La còpia de seguretat s\'emmagatzemarà encriptada amb una contrasenya
         AES 256-bit. Podeu establir una contrasenya per defecte en la configuració si no
          voleu haver d\'escriure-la cada vegada que creeu una còpia de seguretat.</string>
-    <string name="backup_button_backup">Crea una còpia de seguretat</string>
-    <string name="backup_button_restore">Restaura còpia de seguretat</string>
 </resources>

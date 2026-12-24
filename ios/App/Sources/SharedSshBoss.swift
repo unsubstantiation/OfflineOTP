@@ -4,29 +4,25 @@ import OfflineOTPPresentation
 
 /// Complete-document conversion and presentation error mapping only; no SSHBoss policy/crypto.
 enum SharedSshBoss {
-    enum Failure: Error { case invalidFormat, missingMasterKey, invalidMasterKey, emptyCredentials }
+    enum Failure: Error { case invalidFormat, emptyCredentials }
     private static func bytes(_ data: Data) -> KotlinByteArray {
         let output = KotlinByteArray(size: Int32(data.count))
         for (index, byte) in data.enumerated() { output.set(index: Int32(index), value: Int8(bitPattern: byte)) }
         return output
     }
     private static func clear(_ bytes: KotlinByteArray) { for index in 0..<bytes.size { bytes.set(index: index, value: 0) } }
-    static func needsSessionMasterKey(_ data: Data) -> Bool {
-        return false
-    }
-    static func importDocument(_ data: Data, password: String? = nil, masterKeyData: Data? = nil) throws -> String {
-        guard !data.isEmpty, data.count <= Int(PortableInputLimits.shared.maxDocumentBytes) + 63,
-              masterKeyData == nil else { throw Failure.invalidFormat }
-        let input = bytes(data); let master = masterKeyData.map(bytes)
-        defer { clear(input); if let master { clear(master) } }
-        let result = IosSshBossEngine().importFile(bytes: input, password: password, masterKey: master)
+    static func importDocument(_ data: Data, password: String? = nil) throws -> String {
+        guard !data.isEmpty, data.count <= Int(PortableInputLimits.shared.maxDocumentBytes) + 63 else { throw Failure.invalidFormat }
+        let input = bytes(data)
+        defer { clear(input) }
+        let result = IosSshBossEngine().importFile(bytes: input, password: password)
         try check(result.error)
         guard let json = result.json else { throw Failure.invalidFormat }
         return json
     }
     static func openDocument(_ password: String, _ data: Data) throws -> String { try importDocument(data, password: password) }
-    static func importData(_ data: Data, password: String? = nil, masterKeyData: Data? = nil) throws -> [Entry] {
-        try SharedEntryDocumentAdapter().decode(importDocument(data, password: password, masterKeyData: masterKeyData))
+    static func importData(_ data: Data, password: String? = nil) throws -> [Entry] {
+        try SharedEntryDocumentAdapter().decode(importDocument(data, password: password))
     }
     static func export(_ entries: [Entry], password: String?) throws -> Data {
         guard entries.contains(where: { $0.kind == .sshKey || $0.kind == .password }) else { throw Failure.emptyCredentials }
@@ -42,8 +38,6 @@ enum SharedSshBoss {
     private static func check(_ code: String?) throws {
         switch code {
         case nil: return
-        case "MISSING_MASTER_KEY": throw Failure.missingMasterKey
-        case "INVALID_MASTER_KEY": throw Failure.invalidMasterKey
         case "AUTHENTICATION": throw VaultCryptoError.authenticationFailed
         case "INVALID_PASSWORD": throw EncryptedBackupError.invalidPassword
         default: throw Failure.invalidFormat

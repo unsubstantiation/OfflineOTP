@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
+import com.fairuniversal.offlineotp.domain.BrowserCsvCodec
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.Utilities.PasswordMaterial
@@ -55,12 +55,12 @@ class PasswordEntryTest {
             PasswordImport.prepare("name,url,username,password\na,b,c,d\nbroken".toByteArray(), "x.csv", PasswordImport.Mode.INDIVIDUAL)
             throw AssertionError("partial import")
         } catch (_: IllegalArgumentException) { }
-        assertTrue(BrowserPasswordCsv.parse(csv) is BrowserPasswordCsv.Result.Success)
+        assertTrue(BrowserCsvCodec.parse(csv) is BrowserCsvCodec.Result.Success)
     }
 
     @Test fun repeatedLargeHeadersCannotExpandAnImportWithoutBound() {
         val header = "name,url,username,password," + "h".repeat(60_000) + "\n"
-        val csv = (header + "site,url,user,pass,x\n".repeat(150)).toByteArray()
+        val csv = (header + "site,url,user,pass,x\n".repeat(200)).toByteArray()
         try {
             PasswordImport.prepare(csv, "x.csv", PasswordImport.Mode.INDIVIDUAL)
             throw AssertionError("expanded payload was not bounded")

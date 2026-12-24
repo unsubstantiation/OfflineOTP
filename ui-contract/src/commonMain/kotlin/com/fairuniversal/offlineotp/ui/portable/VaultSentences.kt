@@ -5,8 +5,7 @@ package com.fairuniversal.offlineotp.ui.portable
  *
  * Each catalogue is a `data class` so a host *can* build a translated instance, and Android does
  * exactly that where it has string resources (`AndroidBackupDialogStrings`, `VaultStrings`, the
- * resources behind `BiometricWording`). Historically desktop and iOS duplicated these defaults;
- * callers without a localized face still read them here rather than retyping them. The iOS vault
+ * resources behind `BiometricWording`). Callers without a localized face still read them here rather than retyping them. The iOS vault
  * host now resolves available catalogue entries through [VaultWordingResolver]; many untranslated
  * fields and other iOS surfaces still use these English defaults.
  *
@@ -41,8 +40,6 @@ object VaultSentences {
     val hardware: VaultHardwareStrings = VaultHardwareStrings()
 
     fun controllerStrings(): VaultControllerStrings = controller
-
-    fun operationStrings(): VaultOperationStrings = operations
 
     fun preferenceStrings(): VaultPreferenceStrings = preferences
 

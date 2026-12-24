@@ -1,8 +1,8 @@
 package com.fairuniversal.offlineotp.Utilities
 
 /**
- * One answer to "what does this stored token mean?", for a preference that another host, an Android
- * resource list or an older build may have written.
+ * One answer to "what does this stored token mean?", for a preference that another host or an Android
+ * resource list may have written.
  *
  * The desktop read four display settings with `Enum.valueOf`, which accepts only the exact stored
  * spelling, while Android trimmed the value and ignored case. An exported Android document stores

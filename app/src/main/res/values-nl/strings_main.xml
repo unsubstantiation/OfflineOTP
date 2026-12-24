@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Verborgen</string>
-    <string name="label_type">Soort</string>
-    <string name="label_secret">Geheim</string>
-    <string name="label_period">Periode</string>
-    <string name="label_digits">Cijfers</string>
-    <string name="label_counter">Teller</string>
     <string name="label_issuer">Uitgever</string>
     <string name="label_label">Etiket</string>
-    <string name="label_algorithm">Algoritme</string>
-    <string name="label_advanced">Geavanceerde opties</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">Over</string>
-    <string name="menu_main_backup">Reservekopie</string>
-    <string name="menu_main_search">Zoeken</string>
     <string name="menu_main_settings">Instellingen</string>
     <string name="menu_popup_edit">Bewerken</string>
-    <string name="menu_popup_change_image">Afbeelding wijzigen</string>
-    <string name="menu_popup_remove">Verwijderen</string>
-    <string name="menu_popup_show_qr_code">QR-code weergeven</string>
     <string name="menu_popup_establish_pin">Voer pin-code in</string>
-    <string name="menu_send_keystrokes">Deel als toetsaanslagen</string>
     <!-- Buttons -->
-    <string name="button_card_options">Meer opties</string>
-    <string name="button_card_options_format">Meer opties voor %1$s</string>
     <string name="button_card_copy">Kopieer token</string>
-    <string name="button_card_copy_format">Kopieer %1$s token</string>
     <string name="button_add">Nieuw account toevoegen</string>
-    <string name="button_close_menu">Menu sluiten</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Verificatie is mislukt, OfflineOTP wordt afgesloten!</string>
     <string name="toast_copied_to_clipboard">Gekopieerd naar klembord</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">QR-Code niet ondersteund</string>
     <string name="toast_qr_failed_to_generate">Genereren van QR-code mislukt</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">Ongeldig geheim</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Verifiëren</string>
     <string name="dialog_title_remove">Verwijderen</string>
     <string name="dialog_title_counter">Teller</string>
     <string name="dialog_title_qr_code">QR-code</string>
     <string name="dialog_title_pin">Pincode</string>
     <string name="dialog_title_auto_time">Automatische tijd</string>
-    <string name="dialog_msg_auth">Voer de referenties van uw apparaat in om te beginnen met OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Weet je zeker dat je account \"%1$s\" wil verwijderen?</string>
     <string name="dialog_msg_auto_time">Schakel de optie <b>Automatische datum &amp; tijd</b> in in de <b>Instellingen</b> van je telefoon zodat de juiste tijd wordt gebruikt bij het genereren van éénmalige wachtwoorden (TOTP).</string>
     <string name="dialog_hint_dont_show_again">Dit bericht niet meer weergeven.</string>
@@ -72,5 +50,4 @@
     <string name="shortcut_name_import_qr">Importeer QR code</string>
     <string name="shortcut_name_enter_details">Details ingeven</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Begin met het toevoegen van token door op het plusje (+) onderaan te drukken</string>
 </resources>

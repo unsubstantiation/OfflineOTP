@@ -7,8 +7,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat
  *
  * Nothing here reads a clock, an entry or a setting: [remainingSeconds] and [progress] take the
  * sample time as an argument, so the layout and the countdown can be checked on a host JVM without
- * a device clock. The rules mirror what the Android card and the Swing table already do, which is
- * the point of moving them here instead of leaving one copy per client.
+ * a device clock.
  */
 object TokenDisplay {
 

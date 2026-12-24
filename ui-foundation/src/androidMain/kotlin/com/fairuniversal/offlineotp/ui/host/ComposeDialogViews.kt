@@ -29,16 +29,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.EmailMaterial
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
-import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import com.fairuniversal.offlineotp.ui.vault.HardwareSurface
 import com.fairuniversal.offlineotp.ui.vault.AboutStrings
-import com.fairuniversal.offlineotp.ui.vault.ArchiveExportDialog
 import com.fairuniversal.offlineotp.ui.vault.ArchiveExportStrings
 import com.fairuniversal.offlineotp.ui.vault.AutoLockOptions
 import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
@@ -61,7 +58,6 @@ import com.fairuniversal.offlineotp.ui.vault.SharedCardLayoutWording
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailDialogStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailDialogWording
-import com.fairuniversal.offlineotp.ui.vault.EmailImportDialog
 import com.fairuniversal.offlineotp.ui.vault.EmailImportStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedEmailDetailsStrings
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordDialog
@@ -70,25 +66,16 @@ import com.fairuniversal.offlineotp.ui.vault.EmailSettingsDialog
 import com.fairuniversal.offlineotp.Utilities.EmailSettingsInput
 import com.fairuniversal.offlineotp.ui.vault.TransferSurface
 import com.fairuniversal.offlineotp.ui.vault.TransferSurfaceContent
-import com.fairuniversal.offlineotp.ui.vault.EntryConfirmationDialog
 import com.fairuniversal.offlineotp.ui.vault.HardwareSurfaceContent
 import com.fairuniversal.offlineotp.ui.vault.HardwareOathDialogStrings
-import com.fairuniversal.offlineotp.ui.vault.HideableDialog
-import com.fairuniversal.offlineotp.ui.vault.MultiChoiceSelectionDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeStrings
-import com.fairuniversal.offlineotp.ui.vault.PasswordExportDialog
 import com.fairuniversal.offlineotp.ui.vault.PasswordExportStrings
 import com.fairuniversal.offlineotp.ui.vault.PasswordImportDialog
-import com.fairuniversal.offlineotp.ui.vault.PreferencesImportDialog
 import com.fairuniversal.offlineotp.ui.vault.PreferencesImportStrings
-import com.fairuniversal.offlineotp.ui.vault.SharedThumbnailPickerStrings
 import com.fairuniversal.offlineotp.ui.vault.SharedPasswordImportStrings
 import com.fairuniversal.offlineotp.ui.vault.SettingsSurface
 import com.fairuniversal.offlineotp.ui.vault.SettingsSurfaceContent
-import com.fairuniversal.offlineotp.ui.vault.ThumbnailPickerDialog
-import com.fairuniversal.offlineotp.ui.vault.UriImportDialog
 import com.fairuniversal.offlineotp.ui.vault.UriImportStrings
-import com.fairuniversal.offlineotp.ui.vault.VaultArtwork
 /**
  * Android hosts for shared Compose dialogs that are also used by the desktop and iOS clients.
  *
@@ -141,53 +128,6 @@ abstract class ComposeDialogHost(private val activity: Activity) : AbstractCompo
         dismissListener = null
         if (hadAttachment || listener != null) {
             listener?.invoke()
-        }
-    }
-}
-
-/** Shared biometric-enable password form; the host owns verification and key-store access. */
-class BiometricEnableComposeView(
-    activity: Activity,
-    private val title: String,
-    private val detail: String,
-    private val passwordLabel: String,
-    private val confirmLabel: String,
-    private val cancelLabel: String,
-    private val onConfirm: (String) -> String?,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-
-    private var busy by mutableStateOf(false)
-    private var operationError by mutableStateOf<String?>(null)
-
-    fun updateOperation(pending: Boolean, error: String? = null) {
-        if (dismissals > 0) return
-        busy = pending
-        operationError = error
-    }
-
-    fun submitPassword(password: String): String? {
-        if (dismissals > 0 || busy) return null
-        operationError = null
-        return onConfirm(password)
-    }
-
-    @Composable
-    override fun Content() {
-        ForestTheme {
-            SettingsSurfaceContent(SettingsSurface.Biometric(
-                inputKey = this,
-                title = title,
-                detail = detail,
-                passwordLabel = passwordLabel,
-                confirmLabel = confirmLabel,
-                cancelLabel = cancelLabel,
-                initialError = null,
-                onConfirm = ::submitPassword,
-                onDismiss = onDismiss,
-                busy = busy,
-                operationError = operationError
-            ))
         }
     }
 }
@@ -300,38 +240,6 @@ class CounterEntryComposeView(
                 onDismiss = onDismiss,
                 strings = strings
             ))
-        }
-    }
-}
-
-/** Shared thumbnail picker; images load lazily through the host's bounded bitmap loader. */
-class ThumbnailPickerComposeView(
-    activity: Activity,
-    private val title: String,
-    private val selected: String?,
-    private val unchangedLabel: String,
-    private val strings: SharedThumbnailPickerStrings,
-    artworkLoader: ((String) -> Bitmap?)? = null,
-    private val onSelect: (String?) -> Unit,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-
-    private val artwork: VaultArtwork? = artworkLoader?.let { loader ->
-        VaultArtwork { name -> loader(name)?.asImageBitmap() }
-    }
-
-    @Composable
-    override fun Content() {
-        ForestTheme {
-            ThumbnailPickerDialog(
-                title = title,
-                selected = selected,
-                artwork = artwork,
-                unchangedLabel = unchangedLabel,
-                onSelect = onSelect,
-                onDismiss = onDismiss,
-                strings = strings
-            )
         }
     }
 }
@@ -693,7 +601,6 @@ class EncryptedExportComposeView(
     private val onConfirm: (String) -> String?,
     private val onDismiss: () -> Unit,
     private val onSnapshot: (() -> Unit)? = null,
-    private val onMigrateAndSnapshot: ((String) -> Unit)? = null,
     private val strings: BackupDialogStrings = BackupDialogWording.of(),
     private val words: com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings = com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings()
 ) : ComposeDialogHost(activity) {
@@ -705,7 +612,7 @@ class EncryptedExportComposeView(
                 inputKey = this@EncryptedExportComposeView,
                 authorized = { dismissals == 0 && authorized() },
                 onConfirm = onConfirm, onDismiss = onDismiss,
-                onSnapshot = onSnapshot, onMigrateAndSnapshot = onMigrateAndSnapshot,
+                onSnapshot = onSnapshot,
                 strings = strings, words = words)
         }
     }
@@ -914,18 +821,6 @@ class StorageLocationComposeView(
                 strings = strings
             ))
         }
-    }
-}
-
-/** Window attachment only; common security progress owns modality and wording identities. */
-class SecurityTaskProgressComposeView(activity: Activity,
-    private val progress: com.fairuniversal.offlineotp.ui.portable.SecurityTaskProgress,
-    private val text: (com.fairuniversal.offlineotp.ui.portable.SecurityOperationText) -> String
-) : ComposeDialogHost(activity) {
-    private val attachment = progress.attachmentGeneration
-    override fun onHostDismissed() { progress.detached(attachment) }
-    @Composable override fun Content() {
-        ForestTheme { com.fairuniversal.offlineotp.ui.vault.SecurityTaskProgressContent(progress, text) }
     }
 }
 
@@ -1292,48 +1187,6 @@ class HardwareUnlockComposeView(
 }
 
 
-/** Platform-neutral single-choice preference form with a single-use host callback. */
-/** Capability-backed shared preference operation; lifetime disposal revokes pending work. */
-/** Native window attachment for the shared source-selection and consent operation. */
-class KeyStoreResetComposeView(activity: Activity,
-    private val flow: com.fairuniversal.offlineotp.ui.portable.KeyStoreResetFlow,
-    private val onConfirmed: () -> Unit, private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-    override fun onHostDismissed() { flow.close() }
-    fun confirm() { if (flow.confirm()) onConfirmed() }
-    @Composable override fun Content() {
-        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.KeyStoreReset(flow),
-            { if (it is SettingsCompletion.Saved) onConfirmed() }, onDismiss) }
-    }
-}
-
-class EncryptionSelectionComposeView(activity: Activity,
-    private val flow: com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionFlow,
-    private val onSelected: (com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction) -> Unit,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-    override fun onHostDismissed() { flow.close() }
-    fun confirmSelection(index: Int) { flow.submit(index)?.let(onSelected) }
-    fun confirmChange() { flow.confirm()?.let(onSelected) }
-    @Composable override fun Content() {
-        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.Encryption(flow),
-            { if (it is SettingsCompletion.Encryption) onSelected(it.action) }, onDismiss) }
-    }
-}
-
-class AuthenticationSelectionComposeView(activity: Activity,
-    private val flow: com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionFlow,
-    private val onSelected: (com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionAction) -> Unit,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-    override fun onHostDismissed() { flow.close() }
-    fun confirmSelection(index: Int) { flow.submit(index)?.let(onSelected) }
-    @Composable override fun Content() {
-        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.Authentication(flow),
-            { if (it is SettingsCompletion.Authentication) onSelected(it.action) }, onDismiss) }
-    }
-}
-
 class BiometricDisableComposeView(activity: Activity,
     private val flow: com.fairuniversal.offlineotp.ui.portable.BiometricDisableFlow,
     private val onDisabled: (String) -> Unit, private val onDismiss: () -> Unit
@@ -1382,7 +1235,6 @@ class BackupSourceComposeView(
 ) : ComposeDialogHost(activity) {
     override fun onHostDismissed() { flow.close() }
     fun confirmSelection(index: Int) { if (flow.submit(index)) onSaved() }
-    fun confirmLegacyRemoval() { if (flow.confirmLegacyRemoval()) onSaved() }
     @Composable
     override fun Content() {
         ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.BackupSource(flow),
@@ -1594,35 +1446,6 @@ class AuthenticationComposeView(context: android.content.Context,
     }
 }
 
-/** Android supplies protection policy, not native credential widgets. */
-class ConfirmedSecretPreferenceComposeView(activity: Activity,
-    entry: com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntry,
-    blockAccessibility: Boolean, blockAutofill: Boolean,
-    private val onSave: (String) -> Unit, private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-    private val form = com.fairuniversal.offlineotp.ui.vault.AuthenticationPasswordForm(entry)
-    private val protectedContent = object : AbstractComposeView(activity) {
-        init {
-            isSaveEnabled = false
-            if (blockAccessibility) setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
-            if (blockAutofill) setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS)
-        }
-        @Composable override fun Content() {
-            ForestTheme { com.fairuniversal.offlineotp.ui.vault.AuthenticationPasswordFields(form, onSave) }
-        }
-    }
-    init { isSaveEnabled = false }
-    override fun onHostDismissed() { form.close() }
-    fun confirm() { form.take()?.let(onSave) }
-    @Composable override fun Content() {
-        ForestTheme {
-            com.fairuniversal.offlineotp.ui.vault.AuthenticationPasswordEntryContent(form, onSave, onDismiss) {
-                androidx.compose.ui.viewinterop.AndroidView(factory = { protectedContent })
-            }
-        }
-    }
-}
-
 /** Full-screen shared About content. Android supplies only metadata and external intents. */
 class AboutScreenComposeView(
     activity: Activity,
@@ -1630,7 +1453,6 @@ class AboutScreenComposeView(
     val libraries: List<com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice>,
     private val extraLinks: List<com.fairuniversal.offlineotp.ui.vault.AboutLink>,
     private val onOpenLink: (String) -> Boolean,
-    private val onVersionTap: () -> Unit,
     private val onClose: () -> Unit,
     private val strings: AboutStrings,
     private val navigation: SharedNavigationStrings
@@ -1653,7 +1475,7 @@ class AboutScreenComposeView(
             val expected = revision
             SettingsSurfaceContent(SettingsSurface.AboutPage(
                 version = version, onOpenLink = onOpenLink, libraries = libraries,
-                extraLinks = extraLinks, onVersionTap = onVersionTap, onBack = onClose,
+                extraLinks = extraLinks, onBack = onClose,
                 notice = notice, onDismissNotice = { dismissNotice(expected) },
                 strings = strings, navigation = navigation))
         }

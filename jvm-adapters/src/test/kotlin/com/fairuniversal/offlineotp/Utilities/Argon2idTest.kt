@@ -108,20 +108,10 @@ class Argon2idTest {
             hex(production)
         )
 
-        val credentials = CryptoPrimitives.generateArgon2idCredentials(
-            password = "golden-interop-password",
-            salt = salt
-        )
-        assertEquals(32, credentials.key!!.size)
-        assertEquals(32, credentials.password!!.size)
-        assertEquals(
-            "931bc0ec226b1e7407439637dfa1b3e8b319b1193da7f3df11f13be52c540c5b",
-            hex(credentials.key)
-        )
-        assertEquals(
-            "5527fcaf7633c24e07a358b501003a1ecb5232698349fee4144714f93d31c399",
-            hex(credentials.password)
-        )
+        // The vault key is the lower half of the 512-bit derivation.
+        val vaultKey = VaultContainer.deriveKey("golden-interop-password", VaultContainer.fromParameters(
+            salt, Constants.ARGON2_MEMORY_KIB, Constants.ARGON2_ITERATIONS, Constants.ARGON2_PARALLELISM))
+        assertEquals("931bc0ec226b1e7407439637dfa1b3e8b319b1193da7f3df11f13be52c540c5b", hex(vaultKey.encoded))
     }
 
     @Test

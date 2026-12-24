@@ -1,19 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Backups</string>
-    <string name="backup_title_replace">Sostituire le voci esistenti</string>
-    <string name="backup_desc_replace">Se abilitato, tutte le voci verranno sostituite e saranno presenti
-        solo quelle del backup importato. Se disabilitato, le vecchie voci e e quelle contenute nei
-        backup verranno unite.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Backup fallito</string>
     <string name="backup_receiver_title_backup_success">Backup eseguito con successo</string>
-    <string name="backup_receiver_encrypted_disabled">Attualmente i backup crittografati non sono permessi,
-        vai nelle Impostazioni per abilitarli</string>
-    <string name="backup_receiver_no_location_set">Nessuna posizione di backup impostata, scegline una nelle
-        impostazioni dell\'app</string>
-    <string name="backup_receiver_no_password_set">Nessuna password predefinita impostata, scegline una nelle
-        impostazioni dell\'app</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Backup automatico fallito</string>
     <string name="notification_channel_name_backup_success">Backup automatico eseguito con successo</string>
@@ -36,6 +26,4 @@
     <string name="backup_label_crypt">Il backup verrà salvato crittografato con una password personalizzata
         usando la crittografia AES a 256 bit. Puoi impostare una password predefinita nelle impostazioni se
         non vuoi doverla inserire ogni volta che crei un backup.</string>
-    <string name="backup_button_backup">Crea backup</string>
-    <string name="backup_button_restore">Ripristina backup</string>
 </resources>

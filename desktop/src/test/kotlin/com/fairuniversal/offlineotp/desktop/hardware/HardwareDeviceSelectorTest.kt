@@ -9,7 +9,6 @@ package com.fairuniversal.offlineotp.desktop.hardware
 
 import com.yubico.yubikit.core.YubiKeyDevice
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,7 +40,6 @@ class HardwareDeviceSelectorTest {
     @Test
     fun emptyScanMeansNoKeyAndANullSelection() {
         val source = FakeSource(emptyList())
-        assertFalse(HardwareDeviceSelector.isKeyPresent(source))
         assertNull(HardwareDeviceSelector.firstAvailable(source))
     }
 
@@ -51,7 +49,6 @@ class HardwareDeviceSelectorTest {
         val second = fakeDevice()
         val source = FakeSource(listOf(first, second))
 
-        assertTrue(HardwareDeviceSelector.isKeyPresent(source))
         // The shim lacks assertSame; identity comparison is the actual assertion.
         assertTrue(first === HardwareDeviceSelector.firstAvailable(source))
     }
@@ -59,9 +56,8 @@ class HardwareDeviceSelectorTest {
     @Test
     fun eachPolicyCheckScansOnceAndCloseIsForwarded() {
         val source = FakeSource(listOf(fakeDevice()))
-        HardwareDeviceSelector.isKeyPresent(source)
         HardwareDeviceSelector.firstAvailable(source)
-        assertEquals(2, source.scans)
+        assertEquals(1, source.scans)
 
         source.close()
         assertTrue(source.closed)

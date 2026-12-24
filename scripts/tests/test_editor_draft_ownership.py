@@ -49,7 +49,7 @@ class EditorDraftOwnershipTest(unittest.TestCase):
         surfaces = (PORTABLE / 'VaultOperationSurfaces.kt').read_text()
         for source in (model, codec, seeds, surfaces):
             self.assertIn('PasswordEditFieldPolicy.secret(', source)
-        self.assertIn('PasswordEditFieldPolicy.secret(norm) && typed.isEmpty()', model)
+        self.assertIn('PasswordEntryCodec().edit(document, draft,', model)
         self.assertIn('PasswordEditFieldPolicy.secret(names[i]) && typed.isEmpty()', codec)
         self.assertNotIn('PASSWORD_COLUMN_NAMES', model)
         self.assertIn('PortableEmailAccountDraft()', seeds)

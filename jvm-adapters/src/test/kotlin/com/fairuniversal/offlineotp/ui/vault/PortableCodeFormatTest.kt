@@ -23,28 +23,11 @@ class PortableCodeFormatTest {
         }
     }
 
-    @Test fun spokenCodesPreserveEachCharacter() {
-        assertEquals("3 2 4 5 5 0", PortableCodeFormat.spoken("324550"))
-        assertEquals("1 8 9 4 8 8 5 0", PortableCodeFormat.spoken("18948850"))
-        assertEquals("2 K M 2 P", PortableCodeFormat.spoken("2KM2P"))
-        assertEquals("6 9 3 a e 2", PortableCodeFormat.spoken("693ae2"))
-        assertEquals("", PortableCodeFormat.spoken(""))
-    }
-
-    @Test fun countdownWordingHandlesSingularZeroAndAbsentValues() {
-        assertEquals("12 seconds left", PortableCodeFormat.remainingDescription(12))
-        assertEquals("1 second left", PortableCodeFormat.remainingDescription(1))
-        assertEquals("0 seconds left", PortableCodeFormat.remainingDescription(0))
-        assertEquals("", PortableCodeFormat.remainingDescription(null))
-    }
-
     @Test fun stepsCountDownAndRestartAtFullPeriod() {
         val start = 1_700_000_010L
         assertEquals(30, PortableCodeFormat.secondsRemaining("TOTP", 30, start))
         assertEquals(1, PortableCodeFormat.secondsRemaining("TOTP", 30, start + 29))
         assertEquals(30, PortableCodeFormat.secondsRemaining("TOTP", 30, start + 30))
-        assertTrue(1.0 == PortableCodeFormat.fractionRemaining("TOTP", 30, start))
-        assertTrue(0.5 == PortableCodeFormat.fractionRemaining("TOTP", 30, start + 15))
         assertEquals(1, PortableCodeFormat.secondsRemaining("STEAM", 30, -1))
     }
 
@@ -59,7 +42,6 @@ class PortableCodeFormatTest {
         for (kind in listOf("HOTP", "NOTE", "UNKNOWN")) {
             assertNull(PortableCodeFormat.secondsRemaining(kind, 30, 1_700_000_000L))
             assertNull(PortableCodeFormat.stepSeconds(kind, 30))
-            assertTrue(0.0 == PortableCodeFormat.fractionRemaining(kind, 30, 0))
         }
         assertNull(PortableCodeFormat.secondsRemaining("TOTP", 0, 0))
         assertNull(PortableCodeFormat.secondsRemaining("TOTP", -30, 0))

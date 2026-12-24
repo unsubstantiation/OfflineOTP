@@ -16,9 +16,7 @@ import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.View.EntryListPresentation
-import com.fairuniversal.offlineotp.ui.vault.VaultFilter
 import javax.crypto.KeyGenerator
-import java.util.ArrayList
 
 class DesktopVaultStateTest {
 
@@ -27,101 +25,6 @@ class DesktopVaultStateTest {
     private fun entry(issuer: String, label: String, secret: String = "JBSWY3DPEHPK3PXP"): Entry =
         Entry(Entry.OTPType.TOTP, secret, 30, 6, issuer, label,
             TokenCalculator.HashAlgorithm.SHA1)
-
-    @Test
-    fun deletionSavesRemainingEntriesBeforeRemovingAndDestroyingTheTarget() {
-        val state = state()
-        val first = entry("First", "alice")
-        val second = entry("Second", "bob")
-        state.add(first)
-        state.add(second)
-        var writes = 0
-        assertTrue(state.deleteEntry(first.getListId()) { remaining ->
-            writes++
-            assertEquals(listOf(second), remaining)
-            assertEquals(2, state.entries().size)
-            assertEquals("First", first.getIssuer())
-            true
-        })
-        assertEquals(1, writes)
-        assertEquals(listOf(second), state.entries())
-        assertEquals("", first.getIssuer())
-        assertEquals("Second", second.getIssuer())
-    }
-
-    @Test
-    fun failedDeletionLeavesTheEntryAndSelectionIntactUntilRetry() {
-        val state = state()
-        val target = entry("Bank", "alice")
-        state.add(target)
-        state.ui().search("alice")
-        val filter = state.ui().filter
-        assertFalse(state.deleteEntry(target.getListId()) { false })
-        assertFalse(state.deleteEntry(target.getListId()) { throw IllegalStateException("write failed") })
-        assertEquals(listOf(target), state.entries())
-        assertEquals("Bank", target.getIssuer())
-        assertEquals(filter, state.ui().filter)
-        assertEquals(1, state.ui().rows().size())
-        assertTrue(state.deleteEntry(target.getListId()) { true })
-        assertTrue(state.entries().isEmpty())
-        assertEquals(0, state.ui().rows().size())
-    }
-
-    @Test
-    fun delayedDeletionUsesIdentityRatherThanDisplayedPosition() {
-        val state = state()
-        val first = entry("Zebra", "alice")
-        val second = entry("Alpha", "bob")
-        state.add(first)
-        state.add(second)
-        val id = second.getListId()
-        state.ui().search("alice")
-        assertTrue(state.deleteEntry(id) { remaining -> remaining == arrayListOf(first) })
-        assertEquals(listOf(first), state.entries())
-        var writes = 0
-        assertFalse(state.deleteEntry(id) { writes++; true })
-        val firstId = first.getListId()
-        state.lock()
-        assertFalse(state.deleteEntry(firstId) { writes++; true })
-        assertEquals(0, writes)
-    }
-
-    @Test fun deletionCannotAdoptAfterLockRekeyOrReplacementDuringPersistence() {
-        for (action in listOf("lock", "rekey", "replace", "metadata")) {
-            val state = state()
-            val target = entry("Bank", "alice")
-            state.add(target)
-            assertFalse(state.deleteEntry(target.getListId()) { detached ->
-                assertTrue(detached.isEmpty())
-                when (action) {
-                    "lock" -> state.lock()
-                    "rekey" -> state.updateKey(KeyGenerator.getInstance("AES").generateKey())
-                    "replace" -> state.replace(target, entry("Other", "bob"))
-                    "metadata" -> target.setIssuer("Updated", false)
-                }
-                true
-            })
-            if (action != "lock") assertEquals(1, state.entries().size)
-            state.lock()
-        }
-    }
-
-    @Test fun deletionUsesDetachedProjectionAndRejectsNestedDeletion() {
-        val state = state()
-        val first = entry("First", "alice"); val second = entry("Second", "bob")
-        state.add(first); state.add(second)
-        var nestedWrites = 0
-        assertTrue(state.deleteEntry(first.getListId()) { detached ->
-            assertFalse(detached.single() === second)
-            assertFalse(state.deleteEntry(second.getListId()) { nestedWrites++; true })
-            assertEquals("Second", second.getIssuer())
-            true
-        })
-        assertEquals(0, nestedWrites)
-        assertEquals(listOf(second), state.entries())
-        assertEquals("Second", second.getIssuer())
-        state.lock()
-    }
 
     @Test fun explicitMetadataEditsPersistProposalsBeforeChangingLiveFields() {
         val state = state()
@@ -136,171 +39,28 @@ class DesktopVaultStateTest {
             true
         })
         assertEquals(7L, hotp.getCounter())
-        assertFalse(state.setThumbnail(id, "Amazon") { throw IllegalStateException("IO") })
-        assertEquals("Default", hotp.getThumbnailName())
-        assertTrue(state.setThumbnail(id, "Amazon") { proposed ->
-            assertEquals("Default", hotp.getThumbnailName())
-            assertEquals("Amazon", proposed.single().getThumbnailName())
-            true
-        })
-        state.lock()
-    }
-
-    @Test fun metadataEditsRejectReentryStaleCompletionAndChangedProposal() {
-        for (mode in listOf("lock", "rekey", "replace", "proposal")) {
-            val state = state()
-            val entry = entry("Bank", "alice")
-            state.add(entry)
-            var nestedWrites = 0
-            assertFalse(state.setThumbnail(entry.getListId(), "Amazon") { proposal ->
-                assertFalse(state.setThumbnail(entry.getListId(), "Amazon") { nestedWrites++; true })
-                when (mode) {
-                    "lock" -> state.lock()
-                    "rekey" -> state.updateKey(KeyGenerator.getInstance("AES").generateKey())
-                    "replace" -> state.replace(entry, entry("Other", "bob"))
-                    "proposal" -> proposal.single().setThumbnailName("GitHub")
-                }
-                true
-            })
-            assertEquals(0, nestedWrites)
-            if (mode == "rekey" || mode == "proposal") assertEquals("Default", entry.getThumbnailName())
-            state.lock()
-        }
-    }
-
-    private fun motp() = Entry(
-        Entry.OTPType.MOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Router", "admin",
-        TokenCalculator.HashAlgorithm.SHA1)
-
-    @Test
-    fun submittingAPinPersistsItAndMakesTheTokenCopyable() {
-        val state = state()
-        val entry = motp()
-        state.add(entry)
-        assertTrue(state.submitPin(entry.getListId(), "0123") { proposed ->
-            assertEquals("", entry.getPin())
-            assertEquals("0123", proposed.single().getPin())
-            true
-        })
-        assertEquals("0123", entry.getPin())
-        assertTrue(entry.hasCopyableToken())
-    }
-
-    @Test
-    fun failedPinWritesRestoreTheOldPinAndAllowRetry() {
-        val state = state()
-        val entry = motp()
-        state.add(entry)
-        assertFalse(state.submitPin(entry.getListId(), "0123") { false })
-        assertEquals("", entry.getPin())
-        assertFalse(entry.hasCopyableToken())
-        entry.setPin("9876")
-        assertFalse(state.submitPin(entry.getListId(), "0123") { throw IllegalStateException("write") })
-        assertEquals("9876", entry.getPin())
-        assertTrue(state.submitPin(entry.getListId(), "0123") { true })
-        assertEquals("0123", entry.getPin())
-    }
-
-    @Test
-    fun invalidOrStalePinSubmissionsNeverPersist() {
-        val state = state()
-        val entry = motp()
-        state.add(entry)
-        var writes = 0
-        val persist: (ArrayList<Entry>) -> Boolean = { writes++; true }
-        val id = entry.getListId()
-        assertFalse(state.submitPin(id, "", persist))
-        assertFalse(state.submitPin(id, "1".repeat(com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_PIN_CHARS + 1), persist))
-        val time = entry("Service", "alice")
-        state.add(time)
-        assertFalse(state.submitPin(time.getListId(), "0123", persist))
-        state.removeAt(0)
-        assertFalse(state.submitPin(id, "0123", persist))
-        val fresh = motp()
-        state.add(fresh)
-        val freshId = fresh.getListId()
-        state.lock()
-        assertFalse(state.submitPin(freshId, "0123", persist))
-        assertEquals(0, writes)
-    }
-
-    @Test fun delayedPinAndCounterActionsRejectLockRekeyAndReplacement() {
-        for (action in listOf("lock", "rekey", "replace")) {
-            val state = state()
-            val target = motp()
-            state.add(target)
-            assertFalse(state.submitPin(target.getListId(), "0123") {
-                when (action) {
-                    "lock" -> state.lock()
-                    "rekey" -> state.updateKey(KeyGenerator.getInstance("AES").generateKey())
-                    else -> state.replace(target, motp())
-                }
-                true
-            })
-            assertEquals("", target.getPin())
-            state.lock()
-
-            val counters = state()
-            val hotp = hotp()
-            counters.add(hotp)
-            assertFalse(counters.advanceCounter(hotp.getListId()) {
-                when (action) {
-                    "lock" -> counters.lock()
-                    "rekey" -> counters.updateKey(KeyGenerator.getInstance("AES").generateKey())
-                    else -> counters.replace(hotp, hotp(8))
-                }
-                true
-            })
-            assertEquals(7L, hotp.getCounter())
-            counters.lock()
-        }
-    }
-
-    @Test fun nestedPinAndCounterCommitsAreRejectedWithoutWrites() {
-        val state = state()
-        val target = motp()
-        val other = hotp()
-        state.add(target); state.add(other)
-        var nestedWrites = 0
-        assertTrue(state.submitPin(target.getListId(), "0123") {
-            assertFalse(state.advanceCounter(other.getListId()) { nestedWrites++; true })
-            true
-        })
-        assertTrue(state.advanceCounter(other.getListId()) {
-            assertFalse(state.submitPin(target.getListId(), "9876") { nestedWrites++; true })
-            true
-        })
-        assertEquals(0, nestedWrites)
-        assertEquals("0123", target.getPin())
-        assertEquals(8L, other.getCounter())
+        assertFalse(state.setCounter(id, 9) { throw IllegalStateException("IO") })
+        assertEquals(7L, hotp.getCounter())
         state.lock()
     }
 
     @Test fun documentMutationsAdoptOnlyAcceptedCurrentResults() {
         val locked = state()
-        locked.add(entry("Bank", "alice"))
-        assertFalse(locked.commitAdd(entry("Other", "bob")) { proposed ->
-            assertEquals(2, proposed.size)
+        val bank = entry("Bank", "alice")
+        locked.add(bank)
+        assertFalse(locked.commitReplace(bank, entry("Other", "bob")) { proposed ->
+            assertEquals("Other", proposed.single().getIssuer())
             locked.lock()
             true
         })
         assertTrue(locked.isLocked)
         assertEquals(0, locked.entries().size)
 
-        val rekeyed = state()
-        val existing = entry("Bank", "alice")
-        rekeyed.add(existing)
-        assertFalse(rekeyed.commitReplace(existing, entry("Renamed", "alice")) {
-            rekeyed.updateKey(KeyGenerator.getInstance("AES").generateKey())
-            true
-        })
-        assertTrue(rekeyed.entries().single() === existing)
-        assertEquals("Bank", existing.getIssuer())
-
         val nested = state()
-        nested.add(entry("Bank", "alice"))
+        val first = entry("Bank", "alice")
+        nested.add(first); nested.add(entry("Other", "bob"))
         var writes = 0
-        assertTrue(nested.commitAdd(entry("Other", "bob")) {
+        assertTrue(nested.commitReplace(first, entry("Renamed", "alice")) {
             assertFalse(nested.commitMove(0, 1) { writes++; true })
             true
         })
@@ -326,21 +86,16 @@ class DesktopVaultStateTest {
         assertEquals(0L, entry.getLastUsed())
         state.lock()
 
-        val rekeyed = state()
+        val fresh = state()
         val live = entry("Other", "bob")
-        rekeyed.add(live)
-        assertFalse(rekeyed.recordUse(live.getListId(), 7L) {
-            rekeyed.updateKey(KeyGenerator.getInstance("AES").generateKey())
-            true
-        })
-        assertEquals(0L, live.getUsedFrequency())
-        assertTrue(rekeyed.recordUse(live.getListId(), 7L) { true })
+        fresh.add(live)
+        assertTrue(fresh.recordUse(live.getListId(), 7L) { true })
         assertEquals(7L, live.getLastUsed())
         assertEquals(1L, live.getUsedFrequency())
-        rekeyed.lock()
+        fresh.lock()
     }
 
-    @Test fun commonSessionAuthorityOwnsDesktopLockAndRekey() {
+    @Test fun commonSessionAuthorityOwnsTheDesktopLock() {
         val state = state()
         assertFalse(state.isLocked)
         state.lock()
@@ -348,16 +103,6 @@ class DesktopVaultStateTest {
         val lockedGeneration = state.generation
         state.lock()
         assertEquals(lockedGeneration, state.generation)
-
-        val rekeyed = state()
-        assertFalse(rekeyed.isLocked)
-        val before = rekeyed.generation
-        rekeyed.updateKey(KeyGenerator.getInstance("AES").generateKey())
-        assertEquals(before + 1, rekeyed.generation)
-        assertFalse(rekeyed.isLocked)
-        rekeyed.lock()
-        assertTrue(rekeyed.isLocked)
-        assertEquals(before + 2, rekeyed.generation)
     }
 
     @Test fun borrowedReadsCannotReorderOrResizeTheLiveVault() {
@@ -387,83 +132,13 @@ class DesktopVaultStateTest {
         val existing = entry("Bank", "alice")
         state.add(existing)
         val restored = arrayListOf(entry("Restored", "bob"))
-        val rekeyed = state.also { }
-        assertFalse(rekeyed.commitRestored(restored, destroyPrevious = true) { proposed ->
-            assertEquals(1, proposed.size)
-            rekeyed.updateKey(KeyGenerator.getInstance("AES").generateKey())
-            true
-        })
-        assertTrue(rekeyed.entries().single() === existing)
-        assertFalse(rekeyed.commitRestored(restored, destroyPrevious = true) { false })
-        assertTrue(rekeyed.entries().single() === existing)
-        assertTrue(rekeyed.commitRestored(restored, destroyPrevious = true) { true })
-        assertEquals(listOf("bob"), rekeyed.entries().map { it.getLabel() })
-        assertTrue(rekeyed.entries().none { it === existing })
+        assertFalse(state.commitRestored(restored, destroyPrevious = true) { false })
+        assertTrue(state.entries().single() === existing)
+        assertTrue(state.commitRestored(restored, destroyPrevious = true) { true })
+        assertEquals(listOf("bob"), state.entries().map { it.getLabel() })
+        assertTrue(state.entries().none { it === existing })
         assertEquals("", existing.getIssuer())
-        rekeyed.lock()
-    }
-
-    private fun hotp(counter: Long = 7L) = Entry(
-        Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", counter, 6, "Bank", "alice",
-        TokenCalculator.HashAlgorithm.SHA1)
-
-    @Test
-    fun confirmedCounterIsPersistedBeforeReportingSuccess() {
-        val state = state()
-        val entry = hotp()
-        state.add(entry)
-        var writes = 0
-        assertTrue(state.advanceCounter(entry.getListId()) { proposed ->
-            writes++
-            assertEquals(7L, entry.getCounter())
-            assertEquals(8L, proposed.single().getCounter())
-            true
-        })
-        assertEquals(1, writes)
-        assertEquals(8L, entry.getCounter())
-    }
-
-    @Test
-    fun failedCounterWritesRollBackAndRetryOnlyAdvancesOnce() {
-        val state = state()
-        val entry = hotp()
-        state.add(entry)
-        assertFalse(state.advanceCounter(entry.getListId()) { false })
-        assertEquals(7L, entry.getCounter())
-        assertFalse(state.advanceCounter(entry.getListId()) { throw IllegalStateException("write failed") })
-        assertEquals(7L, entry.getCounter())
-        assertTrue(state.advanceCounter(entry.getListId()) { true })
-        assertEquals(8L, entry.getCounter())
-    }
-
-    @Test
-    fun delayedCounterActionCannotWriteAfterRemovalOrLock() {
-        val state = state()
-        val first = hotp()
-        state.add(first)
-        val id = first.getListId()
-        state.removeAt(0)
-        state.add(hotp())
-        var writes = 0
-        assertFalse(state.advanceCounter(id) { writes++; true })
-        val nextId = state.entries().single().getListId()
         state.lock()
-        assertFalse(state.advanceCounter(nextId) { writes++; true })
-        assertEquals(0, writes)
-    }
-
-    @Test
-    fun counterActionRejectsTimeTokensAndExhaustedCounters() {
-        val state = state()
-        val time = entry("Service", "alice")
-        state.add(time)
-        var writes = 0
-        assertFalse(state.advanceCounter(time.getListId()) { writes++; true })
-        val exhausted = hotp(Long.MAX_VALUE - 1L)
-        state.add(exhausted)
-        assertFalse(state.advanceCounter(exhausted.getListId()) { writes++; true })
-        assertEquals(0, writes)
-        assertEquals(Long.MAX_VALUE - 1L, exhausted.getCounter())
     }
 
     @Test
@@ -548,39 +223,6 @@ class DesktopVaultStateTest {
     }
 
     @Test
-    fun manualOrderMovesRowsOnlyInTheUnsortedUnfilteredView() {
-        val state = state()
-        val first = entry("Zeta", "charlie")
-        val second = entry("Alpha", "bob")
-        val third = entry("Beta", "alice")
-        listOf(first, second, third).forEach { assertTrue(state.add(it)) }
-        state.ui().category(EntryListPresentation.Category.OTP)
-
-        fun order() = (0 until state.ui().rows().size()).map { state.ui().rows().get(it).getLabel() }
-        assertEquals(listOf("charlie", "bob", "alice"), order())
-
-        // The shared canDrag() rule allows a swap in the unsorted, unfiltered view.
-        assertTrue(state.ui().rows().canDrag())
-        assertTrue(state.move(0, 1))
-        assertEquals(listOf("bob", "charlie", "alice"), order())
-        // The swap is in the vault order too, not only in the projection.
-        assertEquals(listOf("bob", "charlie", "alice"), state.entries().map { it.getLabel() })
-
-        // Out-of-range rows are refused rather than throwing.
-        assertFalse(state.move(0, 5))
-        assertFalse(state.move(-1, 0))
-
-        // A search ends the manual view: while it narrows the list, a row's neighbours on screen are
-        // not its neighbours in the vault.
-        state.ui().search("b")
-        assertFalse(state.ui().rows().canDrag())
-        assertFalse(state.move(0, 1))
-        state.ui().search("")
-        // Clearing it hands the list back in the order the vault holds, which never changed.
-        assertEquals(listOf("bob", "charlie", "alice"), order())
-    }
-
-    @Test
     fun aLiveSearchSurvivesTabChangesLikeAndroid() {
         val state = state()
         val alice = entry("Service", "alice")
@@ -656,8 +298,7 @@ class DesktopVaultStateTest {
         state.add(entry("Issuer", "label"))
         assertEquals(null, state.entries()[0].getCurrentOTP())
 
-        val updated = state.refreshTokens()
-        assertEquals(1, updated)
+        state.ui().reapply()
         assertNotNull(state.entries()[0].getCurrentOTP())
         assertEquals(6, state.entries()[0].getCurrentOTP()!!.length)
     }

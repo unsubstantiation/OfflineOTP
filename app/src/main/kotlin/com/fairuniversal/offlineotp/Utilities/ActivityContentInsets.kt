@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.Utilities
 
 import android.app.Activity
 import android.view.View
-import android.view.Window
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -15,17 +14,9 @@ object ActivityContentInsets {
         applyTo(content)
     }
 
-    /** Dialogs need their own inset owner; the activity listener cannot protect another window. */
-    fun installDialog(window: Window?) {
-        if (window == null) return
-        val content = window.decorView.findViewById<View>(android.R.id.content) ?: return
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        applyTo(content)
-    }
-
     internal fun applyTo(content: View) {
         // Capture once, not on each dispatch: rotation, IME and navigation-mode changes must not
-        // accumulate padding. Children (including legacy fitsSystemWindows roots) get consumed
+        // accumulate padding. Children (including fitsSystemWindows roots) get consumed
         // insets because this host already keeps both View and Compose content in the safe area.
         val left = content.paddingLeft
         val top = content.paddingTop

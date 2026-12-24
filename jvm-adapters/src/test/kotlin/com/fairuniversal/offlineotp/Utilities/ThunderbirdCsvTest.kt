@@ -1,14 +1,16 @@
 package com.fairuniversal.offlineotp.Utilities
 
+import com.fairuniversal.offlineotp.domain.ThunderbirdCsvCodec
+import com.fairuniversal.offlineotp.Database.Entry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ThunderbirdCsvTest {
-    private fun parse(text: String) = ThunderbirdCsv.parse(text.toByteArray(Charsets.UTF_8))
-    private fun success(text: String) = parse(text) as ThunderbirdCsv.Result.Success
-    private fun fails(text: String, error: ThunderbirdCsv.Error) {
-        assertEquals(error, (parse(text) as ThunderbirdCsv.Result.Failure).error)
+    private fun parse(text: String) = ThunderbirdCsvCodec.parse(text.toByteArray(Charsets.UTF_8))
+    private fun success(text: String) = parse(text) as ThunderbirdCsvCodec.Result.Success
+    private fun fails(text: String, error: ThunderbirdCsvCodec.Error) {
+        assertEquals(error, (parse(text) as ThunderbirdCsvCodec.Result.Failure).error)
     }
 
     @Test fun urlAndHostnameVariantsParse() {
@@ -61,14 +63,17 @@ class ThunderbirdCsvTest {
             "mail.example.com", 993, 0, 0, "alice@example.com", "p@ssword", 1,
             "smtp.example.com", 465, 0, "alice@example.com", "s3cret", 1
         )
-        val fairEmailBytes = EmailMaterial.exportBackup(listOf(fairEmailAccount))
-        val fromFairEmail = EmailMaterial.importBackup(fairEmailBytes)
+        val fairEmailBytes = FairEmailBackup.export(listOf(
+            Entry.email(fairEmailAccount.account, fairEmailAccount.identity, fairEmailAccount.identities)))
+        val fromFairEmail = FairEmailBackup.prepare(fairEmailBytes, null).map { it.getEmailAccount() }
         assertEquals(1, fromFairEmail.size)
         // Export the same account as Thunderbird CSV
-        val tbBytes = EmailMaterial.exportThunderbirdCsv(fromFairEmail)
-        assertTrue(tbBytes.isNotEmpty())
-        val fromThunderbird = EmailMaterial.importThunderbirdCsv(tbBytes)
+        val entry = Entry.email(fromFairEmail[0].account, fromFairEmail[0].identity, fromFairEmail[0].identities)
+        val tbBytes = ThunderbirdImport.exportCsv(listOf(entry))
+        val imported = ThunderbirdImport.prepare(tbBytes)
+        val fromThunderbird = imported.map { it.getEmailAccount() }
         assertEquals(1, fromThunderbird.size)
+        entry.destroy(); imported.forEach { it.destroy() }
         assertEquals(fromFairEmail[0].address, fromThunderbird[0].address)
         assertEquals(fromFairEmail[0].account.getString("host"), fromThunderbird[0].account.getString("host"))
         fairEmailBytes.fill(0)
@@ -76,15 +81,15 @@ class ThunderbirdCsvTest {
     }
 
     @Test fun rejectsMalformed() {
-        fails("hostname,username,password\na,b", ThunderbirdCsv.Error.INVALID_CSV)
-        fails("hostname,username,password\n", ThunderbirdCsv.Error.INVALID_CSV)
-        fails("url,username,password\na,b,c,\"unterminated", ThunderbirdCsv.Error.INVALID_CSV)
-        fails("hostname,username,password,PASSWORD\na,b,c,d", ThunderbirdCsv.Error.INVALID_CSV)
+        fails("hostname,username,password\na,b", ThunderbirdCsvCodec.Error.INVALID_CSV)
+        fails("hostname,username,password\n", ThunderbirdCsvCodec.Error.INVALID_CSV)
+        fails("url,username,password\na,b,c,\"unterminated", ThunderbirdCsvCodec.Error.INVALID_CSV)
+        fails("hostname,username,password,PASSWORD\na,b,c,d", ThunderbirdCsvCodec.Error.INVALID_CSV)
     }
 
     @Test fun boundedInput() {
-        fails("hostname,username,password\n" + "a,b,c\n".repeat(ThunderbirdCsv.MAX_ROWS + 1), ThunderbirdCsv.Error.TOO_MANY_ROWS)
-        assertEquals(ThunderbirdCsv.Error.TOO_LARGE,
-            (ThunderbirdCsv.parse(ByteArray(ThunderbirdCsv.MAX_FILE_BYTES + 1)) as ThunderbirdCsv.Result.Failure).error)
+        fails("hostname,username,password\n" + "a,b,c\n".repeat(ThunderbirdCsvCodec.MAX_ROWS + 1), ThunderbirdCsvCodec.Error.TOO_MANY_ROWS)
+        assertEquals(ThunderbirdCsvCodec.Error.TOO_LARGE,
+            (ThunderbirdCsvCodec.parse(ByteArray(ThunderbirdCsvCodec.MAX_FILE_BYTES + 1)) as ThunderbirdCsvCodec.Result.Failure).error)
     }
 }

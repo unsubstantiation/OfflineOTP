@@ -2,13 +2,11 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.ui.portable.*
 import com.fairuniversal.offlineotp.ui.portable.VaultCardContent
-import com.fairuniversal.offlineotp.ui.portable.VaultCardCommand
 
 /** JVM entry/frame adapter only; the renderer consumes no core enum, entry or callback container. */
 fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: VaultAppearance, actions: VaultActions): VaultCardContent {
     val capabilities = buildSet {
         add(PortableCardCommands.COPY); add(PortableCardCommands.REVEAL)
-        if (actions.onTogglePrivacy != null) add(PortableCardCommands.PRIVACY)
         if (actions.onCopyAccount != null) add(PortableCardCommands.COPY_ACCOUNT)
         if (actions.onCopyPassword != null) add(PortableCardCommands.COPY_PASSWORD)
         if (actions.onEnterPin != null) add(PortableCardCommands.PIN)
@@ -23,8 +21,6 @@ fun vaultCardContent(card: VaultCardState, strings: VaultStrings, appearance: Va
         pin = card.pinRequired, counter = card.counter != null, email = card.kind == VaultEntryKind.EMAILS,
         editable = card.kind != VaultEntryKind.PASSWORDS || card.canEditPassword), capabilities, card.title,
         word = { word -> when (word) {
-            VaultCardCommandWord.PRIVACY_HIDE -> strings.privacyHide
-            VaultCardCommandWord.PRIVACY_REVEAL -> strings.privacyReveal
             VaultCardCommandWord.COPY_TOKEN -> strings.copyAction
             VaultCardCommandWord.COPY_CONTENT -> strings.copyContent
             VaultCardCommandWord.COPY_ACCOUNT -> strings.copyAccount
@@ -90,7 +86,6 @@ fun dispatchVaultCardCommand(card: VaultCardState, key: String, actions: VaultAc
     when (key) {
         PortableCardCommands.TAP -> (actions.onCardTap ?: actions.onToggleReveal)(card)
         PortableCardCommands.DOUBLE_TAP -> actions.onCardDoubleTap?.invoke(card)
-        PortableCardCommands.PRIVACY -> actions.onTogglePrivacy?.invoke(card)
         PortableCardCommands.COPY -> actions.onCopyToken(card)
         PortableCardCommands.COPY_ACCOUNT -> actions.onCopyAccount?.invoke(card)
         PortableCardCommands.COPY_PASSWORD -> actions.onCopyPassword?.invoke(card)

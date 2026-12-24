@@ -6,9 +6,9 @@
  *
  * Two device-only facts drive the helpers below:
  *
- *  - MainActivity starts the first-run wizard while `pref_security_backup_warning_shown` is
- *    false, and a wizard on top keeps MainActivity from ever reaching RESUMED. Every test that
- *    launches MainActivity therefore applies the XML defaults and marks the warning as seen.
+ *  - MainActivity starts the first-run wizard until setup has completed, and a wizard on top
+ *    keeps MainActivity from ever reaching RESUMED. Every test that launches MainActivity
+ *    therefore applies the default preferences and marks setup as complete.
  *  - MainActivity deliberately finishes itself on failed authentication and on screen-off
  *    teardown. ActivityScenario.close() throws once an activity has finished itself, so the
  *    fail-closed tests close the scenario tolerantly.
@@ -25,50 +25,57 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
-import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import org.junit.Assert.assertTrue
+import javax.crypto.SecretKey
 
 internal object DeviceTestSupport {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
     /**
-     * Clears every stored preference, re-applies the XML defaults, and records that the one-time
-     * backup warning has been shown so MainActivity does not divert to the first-run wizard.
+     * Clears every stored preference, re-applies the defaults, and marks setup as complete so
+     * MainActivity does not divert to the first-run wizard.
      */
     fun freshPreferences(context: Context): SharedPreferences {
         val preferences = AppPreferences.getDefaultSharedPreferences(context)
         preferences.edit().clear().commit()
-        AppPreferences.setDefaultValues(context, R.xml.preferences, true)
+        AppPreferences.setDefaultValues(context, true)
         preferences.edit()
-            .putBoolean(context.getString(R.string.settings_key_security_backup_warning), true)
+            .putBoolean(context.getString(R.string.settings_key_setup_complete), true)
             .commit()
         return preferences
     }
 
     /**
-     * Creates an empty, unlocked PASSWORD vault for a device test and fails the test when either
-     * step does. [keyMaterial] seeds the throwaway symmetric key so concurrent tests never share
-     * one. Callers must `assumeTrue(DatabaseHelper.canInitialize(context))` first.
+     * Creates an empty vault under [password] and returns its key; the session stays locked.
+     * Callers must `assumeTrue(DatabaseHelper.canInitialize(context))` first.
      */
-    fun createEmptyPasswordVault(context: Context, keyMaterial: Byte) {
+    fun createEmptyVault(context: Context, password: String): SecretKey {
         val settings = Settings(context)
-        val generation = VaultSession.beginUnlock().generation
-        val key = EncryptionHelper.generateSymmetricKey(ByteArray(32) { keyMaterial })
-        // The vault and the session must exist before MainActivity starts: launching it without a
-        // vault makes it report an unavailable vault and revoke the generation.
-        val initialized = DatabaseHelper.changeVaultEncryption(context, null, key, true) { transactionId ->
-            VaultCommitDecision.fromCommit(settings.commitVaultSettings(
-                transactionId, Constants.EncryptionType.PASSWORD, Constants.AuthMethod.NONE,
-                null, true))
+        val credentials = DatabaseHelper.provisionPassword(password)
+        val initialized = DatabaseHelper.changeVaultEncryption(context, null, credentials, true, null) { id ->
+            VaultCommitDecision.fromCommit(settings.commitVaultSettings(id, true))
         }
         assertTrue("could not create an empty test vault", initialized is VaultWriteResult.Saved)
+        return credentials.key
+    }
+
+    /**
+     * Creates an empty vault and unlocks it. Both must exist before MainActivity starts: launching
+     * it without a vault makes it report an unavailable vault and revoke the generation.
+     */
+    fun createUnlockedVault(context: Context, password: String = "device test passphrase") {
+        val generation = VaultSession.beginUnlock().generation
+        openSession(createEmptyVault(context, password), generation)
+    }
+
+    /** Unlocks the session with [key] without going through the authentication screen. */
+    fun openSession(key: SecretKey, generation: Long = VaultSession.generation()) {
         assertTrue("could not activate the test vault",
             VaultSession.activate(key, generation) is SessionCommandResult.Applied)
     }

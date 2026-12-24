@@ -57,7 +57,7 @@ class SharedBackupWorkerTest(unittest.TestCase):
         self.assertIn('class PendingBackupLauncher(', common)
         self.assertIn('if (success) port.complete()', common)
         self.assertIn('finally { port.release() }', common)
-        for relative in ['Utilities/EntryPersistence.kt', 'Tasks/EncryptedBackupWorker.kt']:
+        for relative in ['Utilities/EntryPersistence.kt']:
             adapter = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp' / relative).read_text()
             self.assertIn('PendingBackupLauncher(', adapter)
             self.assertIn('PendingBackupLaunchPort', adapter)

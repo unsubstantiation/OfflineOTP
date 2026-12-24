@@ -57,9 +57,7 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
  * Stable wire identifiers shared with native codecs. Two source families, no trial decryption.
  *
  * `vault-copy` means a backup this app made: the saved vault container or the `OOTP` Argon2id export,
- * told apart by magic bytes before any password is used. The legacy PBKDF2 `OOTP` export that older
- * OfflineOTP versions wrote is not a source any more — it reads only as the andOTP 0.6.3+ backup whose
- * wire format it shares.
+ * told apart by magic bytes before any password is used.
  *
  * The andOTP family has exactly one supported shape: the 0.6.3+ encrypted backup. The unencrypted and
  * pre-0.6.3 files are not supported anywhere in this app, so they are not offered and the picker has

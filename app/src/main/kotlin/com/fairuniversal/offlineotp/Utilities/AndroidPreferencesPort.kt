@@ -18,8 +18,8 @@ import java.util.Locale
  * value is of another type reads as absent instead of being coerced, because the export must not
  * invent a setting that the app itself would not read back the same way.
  *
- * The backup password is the one value that is not plain preference text — it is wrapped by the
- * device's Keystore — so it goes through [Settings.getBackupPasswordEnc]/`setBackupPassword`
+ * The backup password is the one value that is not plain preference text — it is sealed under the
+ * vault key — so it goes through [Settings.getBackupPasswordEnc]/`setBackupPassword`
  * rather than the generic path. That is also why it is the only secret the export can carry.
  */
 class AndroidPreferencesPort(
@@ -71,7 +71,7 @@ class AndroidPreferencesPort(
             PreferencesExport.Kind.STRING, PreferencesExport.Kind.SECRET -> {
                 val typed = value as? PreferencesExport.Value.Text
                     ?: throw IllegalArgumentException("$key is not text")
-                // The backup password keeps its Keystore wrapping; it never lands in the prefs as
+                // The backup password stays sealed under the vault key; it never lands in the prefs as
                 // plaintext, which is why it is written through Settings rather than the editor.
                 if (kind == PreferencesExport.Kind.SECRET) {
                     if (!settings.setBackupPassword(typed.value)) {
@@ -260,10 +260,6 @@ enum class AppearancePreference(val keyId: Int, val entriesId: Int, val valuesId
     LANGUAGE(R.string.settings_key_lang, R.array.settings_entries_lang, R.array.settings_values_lang, R.string.settings_default_lang)
 }
 
-fun Settings.currentAppearanceValue(context: Context, preference: AppearancePreference): String =
-    AppPreferences.getDefaultSharedPreferences(context).getString(context.getString(preference.keyId),
-        context.getString(preference.defaultId)) ?: context.getString(preference.defaultId)
-
 fun Settings.applyAppearanceValue(context: Context, preference: AppearancePreference, value: String): Boolean {
     if (value !in context.resources.getStringArray(preference.valuesId)) return false
     return AppPreferences.getDefaultSharedPreferences(context).edit()
@@ -273,56 +269,16 @@ fun Settings.applyAppearanceValue(context: Context, preference: AppearancePrefer
 
 private val PORTABLE_APPEARANCE_LOCK = Any()
 
-/** The `ui_theme` allowlist, matching the portable vault's stored vocabulary on every client. */
-internal val PORTABLE_THEMES = listOf("system", "light", "dark", "black")
-
-private fun portableThemeDefault(stored: String?): String =
-    com.fairuniversal.offlineotp.ui.portable.PortableAppearance.value(stored)
-
-/**
- * The appearance pair every client stores: `ui_theme` and its `ui_theme_black_auto` sibling.
- *
- * This build used to keep `pref_theme_mode`/`pref_theme`/`pref_theme_black_auto`; a vault created
- * before the switch is migrated once, here, on first read after the upgrade — the derived pair is
- * written to the portable keys and the retired keys are removed, so no surface can answer from a
- * stale copy again.
- */
+/** The appearance pair every client stores: `ui_theme` and its `ui_theme_black_auto` sibling. */
 fun Settings.currentPortableAppearance(context: Context): Pair<String, Boolean> =
     synchronized(PORTABLE_APPEARANCE_LOCK) {
         val store = AppPreferences.getDefaultSharedPreferences(context)
-        if (store.contains(PreferencesExport.UI_THEME)) {
-            return@synchronized portableThemeDefault(store.getString(PreferencesExport.UI_THEME, null)) to
-                store.getBoolean(PreferencesExport.UI_THEME_BLACK_AUTO, false)
-        }
-        // Nothing was ever chosen: the shared default, unwritten, so it stays a default.
-        if (listOf(R.string.settings_key_theme_mode, R.string.settings_key_theme,
-                R.string.settings_key_theme_black_auto).none { store.contains(context.getString(it)) }) {
-            return@synchronized portableThemeDefault(null) to false
-        }
-        val mode = store.getString(context.getString(R.string.settings_key_theme_mode),
-            context.getString(R.string.settings_default_theme_mode))
-        val theme: String; val blackAuto: Boolean
-        if (mode == "auto") {
-            theme = "system"
-            blackAuto = store.getBoolean(context.getString(R.string.settings_key_theme_black_auto), false)
-        } else {
-            // manual + unknown choice: the historical light default
-            theme = store.getString(context.getString(R.string.settings_key_theme),
-                context.getString(R.string.settings_default_theme))?.trim()?.lowercase(java.util.Locale.ROOT)
-                ?.takeIf { it in com.fairuniversal.offlineotp.ui.portable.PortableAppearance.themes } ?: "light"
-            blackAuto = false
-        }
-        store.edit()
-            .putString(PreferencesExport.UI_THEME, theme)
-            .putBoolean(PreferencesExport.UI_THEME_BLACK_AUTO, blackAuto)
-            .remove(context.getString(R.string.settings_key_theme_mode))
-            .remove(context.getString(R.string.settings_key_theme))
-            .remove(context.getString(R.string.settings_key_theme_black_auto))
-            .commit()
-        theme to blackAuto
+        com.fairuniversal.offlineotp.ui.portable.PortableAppearance.value(
+            store.getString(PreferencesExport.UI_THEME, null)) to
+            store.getBoolean(PreferencesExport.UI_THEME_BLACK_AUTO, false)
     }
 
-/** The `ui_theme` value; the migration above keeps reads portable from the first call. */
+/** The `ui_theme` value. */
 fun Settings.getPortableAppearanceTheme(context: Context): String = currentPortableAppearance(context).first
 
 /** The black-in-auto sibling; meaningful only while the theme is `system`. */
@@ -332,7 +288,7 @@ fun Settings.getPortableAppearanceBlackAuto(context: Context): Boolean = current
 fun Settings.applyPortableAppearance(context: Context, theme: String, blackAuto: Boolean): Boolean =
     synchronized(PORTABLE_APPEARANCE_LOCK) {
         val portable = theme.trim().lowercase(java.util.Locale.ROOT)
-        if (portable !in PORTABLE_THEMES) return@synchronized false
+        if (portable !in com.fairuniversal.offlineotp.ui.portable.PortableAppearance.values) return@synchronized false
         val store = AppPreferences.getDefaultSharedPreferences(context)
         val effectiveBlackAuto = portable == "system" && blackAuto
         store.edit()
@@ -406,33 +362,20 @@ fun Settings.applyAutoBackupMode(context: Context, mode: Constants.AutoBackup): 
         .putString(context.getString(R.string.settings_key_auto_backup_password_enc), mode.name.lowercase(Locale.ROOT)).commit()
 }
 
-/** Fixed platform policy allowlist: UI configuration never executes the selected actions. */
-enum class PolicyChecklist(val keyId: Int, val schema: com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind) {
-    PANIC(R.string.settings_key_panic, com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.PANIC),
-    BACKUP_BROADCASTS(R.string.settings_key_backup_broadcasts, com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.BACKUP_BROADCASTS);
-    val allowed: Set<String> get() = schema.fields.map { requireNotNull(it.policyValue) }.toSet()
-}
-
-fun Settings.applyPolicyChecklist(context: Context, policy: PolicyChecklist, values: Set<String>): Boolean {
-    if (values.any { it !in policy.allowed }) return false
+/** UI configuration never executes the selected actions; it stores the shared schema's own tokens. */
+fun Settings.applyPanicActions(context: Context, values: Set<String>): Boolean {
+    val allowed = com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.PANIC.fields.map { it.policyValue }
+    if (values.any { it !in allowed }) return false
     return AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putStringSet(context.getString(policy.keyId), LinkedHashSet(values)).commit()
+        .putStringSet(context.getString(R.string.settings_key_panic), LinkedHashSet(values)).commit()
 }
 
-/** Only the obsolete plaintext value requires deletion consent; wrapped credentials remain intact. */
-fun Settings.hasLegacyBackupPassword(context: Context): Boolean =
-    !AppPreferences.getDefaultSharedPreferences(context)
-        .getString(context.getString(R.string.settings_key_backup_password), "").isNullOrEmpty()
-
-/** Atomically select a source and, only with explicit consent, remove obsolete plaintext storage. */
-fun Settings.applyBackupPasswordSource(context: Context, useLogin: Boolean, removeLegacy: Boolean = false): Boolean {
-    if (useLogin && hasLegacyBackupPassword(context) && !removeLegacy) return false
-    val editor = AppPreferences.getDefaultSharedPreferences(context).edit()
+/** Atomically selects which password protects future exports; a stored separate password stays. */
+fun Settings.applyBackupPasswordSource(context: Context, useLogin: Boolean): Boolean =
+    AppPreferences.getDefaultSharedPreferences(context).edit()
         .putBoolean(context.getString(R.string.settings_key_auto_backup_use_login), useLogin)
         .remove(LoginBackupPolicy.VAULT_COPY)
-    if (useLogin && removeLegacy) editor.remove(context.getString(R.string.settings_key_backup_password))
-    return editor.commit()
-}
+        .commit()
 
 /** Select full-file copies explicitly without deleting any previously configured export password. */
 fun Settings.applyVaultCopyBackupSource(context: Context): Boolean {
@@ -442,22 +385,3 @@ fun Settings.applyVaultCopyBackupSource(context: Context): Boolean {
         .putBoolean(LoginBackupPolicy.VAULT_COPY, true).commit()
 }
 
-/** Wrap a newly entered separate password; empty input clears it without needing a usable KeyStore. */
-fun Settings.applySeparateBackupPassword(context: Context, value: String): Boolean {
-    if (!com.fairuniversal.offlineotp.ui.portable.BackupPasswordPolicy.valid(value, value)) return false
-    return try {
-        val encoded = if (value.isEmpty()) "" else {
-            val pair = KeyStoreHelper.loadOrGenerateAsymmetricKeyPair(context, Constants.KEYSTORE_ALIAS_PASSWORD) ?: return false
-            val plain = value.toByteArray(Charsets.UTF_8)
-            try {
-                android.util.Base64.encodeToString(EncryptionHelper.encrypt(pair.public, plain), android.util.Base64.URL_SAFE)
-            } finally { plain.fill(0) }
-        }
-        AppPreferences.getDefaultSharedPreferences(context).edit()
-            .putString(context.getString(R.string.settings_key_backup_password_enc), encoded).commit()
-    } catch (_: Exception) { false }
-}
-
-fun Settings.applySpecialFeatures(context: Context, enabled: Boolean): Boolean =
-    AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putBoolean(context.getString(R.string.settings_key_special_features), enabled).commit()

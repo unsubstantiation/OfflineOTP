@@ -59,7 +59,7 @@ fun VaultView(
         onCardCommand = { card, command -> dispatchVaultCardCommand(card, command, actions) },
         title = strings.appTitle,
         lock = VaultScreenAction(strings.lockAction, invoke = actions.onLock),
-        showControls = appearance.showControls, hasEntries = state.totalEntries > 0,
+        hasEntries = state.totalEntries > 0,
         globalProgress = state.globalProgress, globalExpiring = state.globalExpiring,
         hideGlobalTimeout = appearance.hideGlobalTimeout,
         toolGroups = vaultToolGroups(actions, appearance, state, settingsSnapshot, settingsSurfaces, backupAppendDateTime),
@@ -355,8 +355,8 @@ class VaultViewHost(
         val reading = sshBossRead
         if (reading != null) {
             ImportSurfaceContent(ImportSurface.SshBoss(reading.key, busy = false, count = null, failed = editError != null,
-                keySelected = false, onChooseKey = {}, onClearKey = {}, onConfirm = {}, choices = emptyList(),
-                secretLabel = reading.secretLabel, allowKeyFileSelection = false,
+                onConfirm = {}, choices = emptyList(),
+                secretLabel = reading.secretLabel,
                 strings = sshBossImportStrings,
                 onRead = { secret ->
                     if (ownsSshBossRead(reading.key)) {
@@ -370,7 +370,7 @@ class VaultViewHost(
         val importing = sshBossImport
         if (importing != null) {
             ImportSurfaceContent(ImportSurface.SshBoss(importing.key, busy = false, count = importing.choices.size, failed = editError != null,
-                keySelected = false, onChooseKey = {}, onClearKey = {}, onRead = {}, choices = importing.choices,
+                onRead = {}, choices = importing.choices,
                 onConfirm = { selected ->
                     if (ownsSshBossImport(importing.key)) {
                         val failure = importing.submit(selected)

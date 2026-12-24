@@ -13,7 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryList
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -40,12 +39,7 @@ class EntrySearchDeviceTest {
             instrumentation.runOnMainSync {
                 val unlock = VaultSession.beginUnlock()
                 assertTrue(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied)
-                val created = AndroidVaultController(context,  object : AndroidVaultController.Changes {
-                    override fun changed() { notifications++ }
-                    override fun itemChanged(position: Int) { notifications++ }
-                    override fun itemMoved(from: Int, to: Int) { notifications++ }
-                    override fun itemRemoved(position: Int) { notifications++ }
-                })
+                val created = AndroidVaultController(context, AndroidVaultController.Changes { notifications++ })
                 adapter = created
                 created.encryptionKey = key
                 val field = com.fairuniversal.offlineotp.View.AndroidVaultController::class.java.getDeclaredField("entries")
@@ -88,7 +82,7 @@ class EntrySearchDeviceTest {
                 assertFalse(frame.perform(second.getListId(), AndroidCardCommand.COPY))
                 current.lockEntries()
                 assertNull(current.composeFrame(1_000L, VaultStrings.English))
-                assertFalse(frame.perform(second.getListId(), AndroidCardCommand.PRIVACY))
+                assertFalse(frame.perform(second.getListId(), AndroidCardCommand.TOGGLE_REVEAL))
                 assertEquals(0, current.getItemCount())
             }
         } finally {

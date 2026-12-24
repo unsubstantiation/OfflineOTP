@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Utilities.SshBossCredentials
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import java.io.File
 import java.nio.file.Files
@@ -27,7 +26,7 @@ class DesktopSshBossImportTest {
         val importer = DesktopSshBossImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
         try {
             importer.open(source); val request = importer.pending!!
-            assertTrue(importer.submit(request, DesktopSshBossImport.Input("backup-password")) { true })
+            assertTrue(importer.submit(request, "backup-password") { true })
             worker.run(); ui.run()
             assertFalse(request.failed)
             assertEquals(2, request.count)
@@ -42,21 +41,16 @@ class DesktopSshBossImportTest {
         } finally { importer.close() }
     }
 
-    @Test fun wrongPasswordAndMasterKeyFileAreRejectedAndCorrectPasswordCanRetry() = harness { dir, controller, state ->
+    @Test fun wrongPasswordIsRejectedAndCorrectPasswordCanRetry() = harness { dir, controller, state ->
         val source = File(dir, "current.sshboss").apply { writeBytes(fixture()) }
-        val unusedKey = File(dir, "sessions.key")
         val worker = ManualExecutor(); val ui = ManualExecutor()
         val importer = DesktopSshBossImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
         try {
             importer.open(source); val request = importer.pending!!
-            importer.submit(request, DesktopSshBossImport.Input("wrong")) { true }; worker.run(); ui.run()
+            importer.submit(request, "wrong") { true }; worker.run(); ui.run()
             assertTrue(request.failed); assertTrue(request.count == null); assertTrue(state.entries().isEmpty())
 
-            importer.submit(request, DesktopSshBossImport.Input("backup-password", unusedKey)) { true }
-            worker.run(); ui.run()
-            assertTrue(request.failed); assertTrue(request.count == null); assertTrue(state.entries().isEmpty())
-
-            importer.submit(request, DesktopSshBossImport.Input("backup-password")) { true }
+            importer.submit(request, "backup-password") { true }
             worker.run(); ui.run()
             assertFalse(request.failed); assertEquals(2, request.count)
             importer.dismiss(request)
@@ -70,7 +64,7 @@ class DesktopSshBossImportTest {
         val importer = DesktopSshBossImport(state, worker, ui::execute, {}, EntryEditor(controller, state)::importEntries)
         try {
             importer.open(source); val request = importer.pending!!
-            importer.submit(request, DesktopSshBossImport.Input("backup-password")) { true }
+            importer.submit(request, "backup-password") { true }
             worker.run(); ui.run()
             val labels = request.choiceLabels
             assertEquals(2, labels.size)
@@ -96,11 +90,11 @@ class DesktopSshBossImportTest {
             decode = { _, _ -> decodes++; entries })
         try {
             importer.open(File(dir, "unused")); val old = importer.pending!!
-            importer.submit(old, DesktopSshBossImport.Input("never-read")) { true }; importer.dismiss(old); worker.run()
+            importer.submit(old, "never-read") { true }; importer.dismiss(old); worker.run()
             assertEquals(0, decodes)
             importer.open(File(dir, "unused")); val current = importer.pending!!
-            assertFalse(importer.submit(old, DesktopSshBossImport.Input("stale")) { true })
-            importer.submit(current, DesktopSshBossImport.Input("secret")) { true }; worker.run()
+            assertFalse(importer.submit(old, "stale") { true })
+            importer.submit(current, "secret") { true }; worker.run()
             importer.close(); ui.run()
             assertEquals(1, decodes)
             assertEquals(0, entry.getSecretSize()); assertTrue(entries.isEmpty()); assertTrue(state.entries().isEmpty())

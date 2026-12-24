@@ -30,7 +30,6 @@ import android.graphics.Canvas
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.content.res.AppCompatResources
 import com.fairuniversal.offlineotp.R
-import java.util.regex.Pattern
 
 /** Native bitmap backend for bundled brand icons; common Compose owns fallback tiles. */
 open class EntryThumbnail {
@@ -563,16 +562,6 @@ open class EntryThumbnail {
             fun valueOfIgnoreCase(thumbnail: String?): EntryThumbnails {
                 for (entry in values()) {
                     if (entry.name.equals(thumbnail, ignoreCase = true)) return entry
-                }
-                throw IllegalArgumentException()
-            }
-
-            /** First whole-word match, ignoring case, in declaration order. */
-            @JvmStatic
-            fun valueOfFuzzy(thumbnail: String): EntryThumbnails {
-                for (entry in values()) {
-                    val re = Pattern.compile("\\b" + Pattern.quote(entry.name) + "\\b", Pattern.CASE_INSENSITIVE)
-                    if (re.matcher(thumbnail).find()) return entry
                 }
                 throw IllegalArgumentException()
             }

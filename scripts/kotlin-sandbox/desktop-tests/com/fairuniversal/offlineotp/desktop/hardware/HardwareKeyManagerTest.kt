@@ -275,15 +275,12 @@ class HardwareKeyManagerTest {
         val manager = manager(FakeSource(listOf(smartCardDevice())), dir)
         assertTrue(manager.enroll(null, vaultKey, HardwareKeyManager.CancelToken())
             is HardwareKeyManager.Result.Ok)
-        assertTrue(manager.isEnrolled())
+        assertTrue(DesktopHardwareUnlockStore(dir).readEnvelope() != null)
 
         rearmAssertion(id) { ByteArray(32) { (it + 1).toByte() } }
         val recovered = manager.unlockWithKey(null, HardwareKeyManager.CancelToken())
         assertTrue(recovered is HardwareKeyManager.Result.Ok)
         assertArrayEquals(vaultKey.encoded, (recovered as HardwareKeyManager.Result.Ok).value.encoded)
-
-        assertTrue(manager.removeEnrollment())
-        assertTrue(!manager.isEnrolled())
     }
 
     @Test
@@ -309,7 +306,7 @@ class HardwareKeyManagerTest {
         val token = HardwareKeyManager.CancelToken().also { it.cancel() }
         val canceled = manager(FakeSource(listOf(smartCardDevice())), dir)
         assertTrue(canceled.enroll(null, vaultKey, token) is HardwareKeyManager.Result.Canceled)
-        assertTrue(!canceled.isEnrolled())
+        assertTrue(DesktopHardwareUnlockStore(dir).readEnvelope() == null)
         // A pre-canceled token must not reach the device at all.
         assertEquals(callsBeforeCancel, FidoSandbox.makeCalls)
     }

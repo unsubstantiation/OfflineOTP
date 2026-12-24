@@ -4,7 +4,6 @@ import com.fairuniversal.offlineotp.domain.EntryListPolicy
 import com.fairuniversal.offlineotp.domain.EntryListRow
 import com.fairuniversal.offlineotp.domain.EntryListSelection
 import com.fairuniversal.offlineotp.domain.EntryMetadata
-import com.fairuniversal.offlineotp.domain.EntryTextPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

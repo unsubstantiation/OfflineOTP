@@ -73,8 +73,6 @@ object PortablePageChrome {
         sshBossImport = t(locale, "sshboss_import") ?: english.sshBossImport,
         about = t(locale, "about_tab_about") ?: english.about,
         appearance = t(locale, "settings_title_appearance") ?: english.appearance,
-        authentication = t(locale, "settings_title_auth") ?: english.authentication,
-        encryption = t(locale, "settings_title_encryption") ?: english.encryption,
         biometric = t(locale, "biometric_disable_setting") ?: english.biometric,
         panic = t(locale, "settings_title_panic") ?: english.panic,
         screenPrivacy = t(locale, "settings_title_screen_privacy") ?: english.screenPrivacy,
@@ -86,15 +84,12 @@ object PortablePageChrome {
         vaultBehavior = t(locale, "settings_title_vault_behavior") ?: english.vaultBehavior,
         tapSingle = t(locale, "settings_title_tap_single") ?: english.tapSingle,
         tapDouble = t(locale, "settings_title_tap_double") ?: english.tapDouble,
-        backupBroadcasts = t(locale, "settings_title_backup_broadcasts") ?: english.backupBroadcasts,
         backupPassword = t(locale, "settings_title_backup_password") ?: english.backupPassword,
         backupPasswordSource = t(locale, "settings_title_backup_password_source") ?: english.backupPasswordSource,
         autoBackupMode = t(locale, "settings_title_auto_backup_password_enc") ?: english.autoBackupMode,
         backupFiles = t(locale, "settings_title_backup_files") ?: english.backupFiles,
         backupRetention = t(locale, "settings_title_auto_backup_keep") ?: english.backupRetention,
-        backupLocation = t(locale, "settings_title_backup_location") ?: english.backupLocation,
-        specialFeatures = t(locale, "settings_title_special_features") ?: english.specialFeatures,
-        clearKeystore = t(locale, "settings_title_clear_keystore") ?: english.clearKeystore
+        backupLocation = t(locale, "settings_title_backup_location") ?: english.backupLocation
     )
 
     /** The heading above one section of a page; a section no build shows a heading for resolves to "". */
@@ -105,7 +100,6 @@ object PortablePageChrome {
         VaultSurfaceCatalogue.HARDWARE -> t(locale, "hardware_title") ?: "Hardware keys"
         VaultSurfaceCatalogue.APPEARANCE -> t(locale, "settings_category_title_ui") ?: "User interface"
         VaultSurfaceCatalogue.BACKUP_POLICY -> t(locale, "settings_category_title_backup") ?: "Backup"
-        VaultSurfaceCatalogue.SPECIAL -> t(locale, "about_title_special_features") ?: "Special features"
         VaultSurfaceCatalogue.PREFERENCES -> t(locale, "settings_category_title_preferences") ?: "Preferences"
         VaultSurfaceCatalogue.ABOUT -> t(locale, "about_tab_about") ?: "About"
         VaultSurfaceCatalogue.BACKUP -> t(locale, "settings_category_title_backup") ?: "Backup"

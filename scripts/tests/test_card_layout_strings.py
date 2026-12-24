@@ -14,10 +14,7 @@ These guards keep the mapping whole and the literals out:
 * the dialog contains no visible literal and references every field;
 * the option words are shared, not duplicated: `Default` labels the layout, the label size and the
   grouping, and the tap words label both gesture lists, so a translator is asked once per word;
-* the value keeps `:ui-contract`'s normalisation and supplies the words. The contract helpers
-  (`PortableCardLayout.thumbnailSizeLabel`, `PortableTapMode.revealTimeoutLabel`) still answer English for
-  their other callers, and that is recorded here as remaining work rather than glossed over: if someone
-  migrates them, this test fails and the record has to be corrected.
+* the value keeps `:ui-contract`'s normalisation and supplies the words.
 
 What this does not prove: no Android build, no device, no desktop window. Nothing here shows the sections
 fit on a small screen or that a translated option word is shorter than the English one it replaces.
@@ -30,7 +27,6 @@ ROOT = Path(__file__).resolve().parents[2]
 VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault"
 STRINGS = VAULT / "SharedCardLayoutStrings.kt"
 DIALOG = VAULT / "SharedCardLayoutDialog.kt"
-CONTRACT = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt"
 
 LITERAL = re.compile(r'(?:Text|ForestTextAction)\(\s*(?:text\s*=\s*)?"', re.S)
 
@@ -75,20 +71,9 @@ class CardLayoutStringsTest(unittest.TestCase):
         self.assertIn("strings: SharedCardLayoutStrings = SharedCardLayoutWording.of()",
                       DIALOG.read_text(encoding="utf-8"))
 
-    def test_the_contract_helpers_still_answer_english(self):
-        # Recorded, not fixed: these two live in `:ui-contract`, which other screens also read, so
-        # migrating them is its own decision. The dialog composes its own words and leaves the
-        # normalisation to these helpers; if they stop answering English, correct this record.
-        contract = CONTRACT.read_text(encoding="utf-8")
-        self.assertIn('return if (normalized <= 0) "Default" else "$normalized dp"', contract)
-        # The reveal-timeout label's words moved to `PortableCardStrings`; the shape stayed here.
-        self.assertIn('if (seconds <= 0) strings.stayVisible else "${seconds}s"', contract)
-        self.assertIn('val stayVisible: String = "Stay visible until hidden"',
-                      (CONTRACT.parent / "PortableCardStrings.kt").read_text(encoding="utf-8"))
+    def test_the_dialog_normalises_the_size_through_the_contract(self):
         dialog = DIALOG.read_text(encoding="utf-8")
         self.assertIn("PortableCardLayout.normalizeThumbnailSizeDp(dpValue)", dialog)
-        self.assertNotIn("thumbnailSizeLabel(", dialog)
-        self.assertNotIn("revealTimeoutLabel(", dialog)
 
     def test_only_the_mapper_constructs_the_value(self):
         # A mapper is the one place an Android source may build a shared wording value: it resolves the

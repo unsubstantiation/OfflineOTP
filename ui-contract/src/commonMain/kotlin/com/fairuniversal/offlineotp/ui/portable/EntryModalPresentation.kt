@@ -25,7 +25,6 @@ object EntryModalPresentation {
         PortableEntryActionKind.PASSWORD_DETAILS -> namedTitle(words.passwordDetailsTitle, name, words)
         PortableEntryActionKind.ENTRY_DETAILS -> namedTitle(words.details, name, words)
         PortableEntryActionKind.COUNTER -> words.setHotpCounter
-        PortableEntryActionKind.THUMBNAIL -> words.chooseArtwork
     }
     fun handles(action: String): Boolean = action in setOf("pin", "counter", "thumbnail", "details",
         "emailDetails", "qr", "qrFromEdit", "edit", "delete")

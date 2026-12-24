@@ -531,9 +531,6 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("MIN_VAULT_PASSWORD_CHARS = 8", portable_limits)
         policy = (IOS / "Sources/OfflineOTPKit/InputPolicy.swift").read_text(encoding="utf-8")
         self.assertIn("minVaultPasswordChars = 8", policy)
-        constants = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
-                     ).read_text(encoding="utf-8")
-        self.assertIn("AUTH_MIN_PASSWORD_LENGTH = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS", constants)
         # A wrong password must not be explained in terms a reader could act on.
         catalogue = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
                      / "VaultControllerStrings.kt").read_text(encoding="utf-8")
@@ -673,9 +670,6 @@ class IosAppTest(unittest.TestCase):
                         '"HOTP counter must be a number"'):
             self.assertIn(wording, draft)
             self.assertIn(wording, shared)
-
-    def test_an_edit_keeps_the_metadata_the_form_does_not_show(self):
-        draft = (IOS / "Sources/OfflineOTPKit/EntryDraft.swift").read_text(encoding="utf-8")
 
     def test_the_views_do_not_compute_codes_or_touch_files(self):
         """A view asks the store or the format layer; it never reimplements either."""
@@ -985,11 +979,6 @@ class IosAppTest(unittest.TestCase):
 
     def test_a_code_is_announced_one_character_at_a_time_and_fits_a_thumb(self):
         """TalkBack and VoiceOver read the same Compose semantics, not a SwiftUI copy."""
-        code = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCodeFormat.kt").read_text()
-        self.assertIn("fun spoken(code: String): String", code)
-        self.assertIn('code.toCharArray().joinToString(" ")', code)
-        self.assertIn("fun remainingDescription(seconds: Int?): String", code)
-        self.assertIn("strings.secondsLeft(it)", code)
         # The words themselves are the card catalogue's now, singular and plural in one function.
         card = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt").read_text()
         self.assertIn('val secondsLeft: (Int) -> String', card)

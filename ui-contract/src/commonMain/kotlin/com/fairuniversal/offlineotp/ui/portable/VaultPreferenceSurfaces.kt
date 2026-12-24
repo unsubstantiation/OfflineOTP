@@ -34,7 +34,7 @@ class VaultPreferenceSurfaces {
     /** The appearance pair is validated whole; anything outside the vocabulary is refused. */
     fun appearanceChanges(draft: Map<String, String>): Map<String, String>? {
         val theme = (draft["theme"] ?: PortableAppearance.DEFAULT).trim().lowercase()
-        if (theme !in setOf(PortableAppearance.SYSTEM, *PortableAppearance.themes.toTypedArray())) return null
+        if (theme !in PortableAppearance.values) return null
         val blackAuto = draft["blackInAuto"] ?: "false"
         if (blackAuto !in setOf("true", "false")) return null
         return mapOf("theme" to theme, "blackInAuto" to (theme == "system" && blackAuto == "true").toString())
@@ -186,8 +186,8 @@ class VaultPreferenceSurfaces {
     fun searchSelection(raw: String): List<String> = raw.split(',').map { it.trim().uppercase() }
         .filter { value -> SEARCH_FIELDS.any { it == value } }.distinct()
 
-    /** Read the plist string, including legacy comma-separated values. Empty/unknown means all fields. */
-    fun storedSearchFields(raw: String?): List<String> = raw.orEmpty().split(',', '\n')
+    /** Reads the newline-separated plist string. Empty/unknown means all fields. */
+    fun storedSearchFields(raw: String?): List<String> = raw.orEmpty().split('\n')
         .map { it.trim().uppercase() }.toSet().let { selected ->
             SEARCH_FIELDS.filter { it in selected }.ifEmpty { SEARCH_FIELDS.toList() }
         }

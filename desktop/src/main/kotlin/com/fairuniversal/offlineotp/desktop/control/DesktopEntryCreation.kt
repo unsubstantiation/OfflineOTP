@@ -7,7 +7,7 @@ import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
 import com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput
 
 /** Identity-bound add dialog. Owns requests, never form secrets; called only on the UI thread. */
-class DesktopEntryCreation(private val state: DesktopVaultState, private val save: (Entry) -> Boolean = { false }) {
+class DesktopEntryCreation(private val state: DesktopVaultState) {
     enum class Failure { INVALID_INPUT, SAVE_FAILED }
     class Request internal constructor(val initialCategory: EntryListPresentation.Category? = null) {
         internal val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
@@ -26,13 +26,6 @@ class DesktopEntryCreation(private val state: DesktopVaultState, private val sav
     }
     fun dismiss(request: Request) { if (pending === request) { request.submission.close(); pending = null } }
     fun close() { pending?.submission?.close(); closed = true; pending = null }
-
-    fun submit(request: Request, input: ManualEntryInput, active: () -> Boolean = { true }): Boolean =
-        submitDraft(request, active) { input.build() }
-    fun submitPassword(request: Request, input: PasswordEntryInput, active: () -> Boolean = { true }): Boolean =
-        submitDraft(request, active) { input.buildNew() }
-    fun submitEmail(request: Request, input: EmailEntryInput, active: () -> Boolean = { true }): Boolean =
-        submitDraft(request, active) { input.build() }
 
     /** Validate a form and lend its draft to a synchronous handoff that MUST copy it.
      * Returns true for a completed handoff, not for a persisted write. */
@@ -67,16 +60,4 @@ class DesktopEntryCreation(private val state: DesktopVaultState, private val sav
 
     private fun current(request: Request) = !closed && !state.isLocked && pending === request
 
-    private fun submitDraft(request: Request, active: () -> Boolean, build: () -> Entry): Boolean {
-        val outcome = request.submission.execute(
-            before = { current(request) && active() && current(request) },
-            after = { active() && current(request) }, build = build, persist = save,
-            release = { if (!state.containsEntry(it)) it.destroy() })
-        return when (outcome) {
-            com.fairuniversal.offlineotp.ui.portable.EditorSubmissionOutcome.SAVED -> { pending = null; true }
-            com.fairuniversal.offlineotp.ui.portable.EditorSubmissionOutcome.INVALID -> { request.failure = Failure.INVALID_INPUT; false }
-            com.fairuniversal.offlineotp.ui.portable.EditorSubmissionOutcome.FAILED -> { request.failure = Failure.SAVE_FAILED; false }
-            else -> false
-        }
-    }
 }

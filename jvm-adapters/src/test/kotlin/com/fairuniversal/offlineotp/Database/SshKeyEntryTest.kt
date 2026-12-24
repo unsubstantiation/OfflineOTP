@@ -46,9 +46,6 @@ class SshKeyEntryTest {
             catch (_: IllegalArgumentException) { }
         }
         val original = entry()
-        try { original.setSshKeys("", ""); throw AssertionError("empty keys accepted") }
-        catch (_: IllegalArgumentException) { }
-        assertEquals(privateKey, original.getSshKeys().privateKey)
         assertEquals("SshKeyMaterial.Keys(redacted)", original.getSshKeys().toString())
     }
 
@@ -60,16 +57,6 @@ class SshKeyEntryTest {
                 .put("secret", Base32().encodeAsString(bytes))
             assertTrue(EntryJson.parse(json) is EntryJsonResult.Failure)
         }
-    }
-
-    @Test fun failedEditRestoresBothFields() {
-        val original = entry()
-        try {
-            original.applyEdit { it.setSshKeys("another", "another private"); it.setLabel("") }
-            throw AssertionError("invalid edit accepted")
-        } catch (_: IllegalArgumentException) { }
-        assertEquals(publicKey, original.getSshKeys().publicKey)
-        assertEquals(privateKey, original.getSshKeys().privateKey)
     }
 
     @Test fun connectionFieldsSurviveTheEncryptedVaultAndBackup() {
@@ -84,7 +71,6 @@ class SshKeyEntryTest {
         assertEquals("alice", details.username)
         assertEquals("correct horse", details.password)
         assertEquals("alice@example.com:2222", details.summary())
-        assertTrue(restored.hasSshConnection())
         // The previously existing fields are untouched by the new ones.
         assertEquals(publicKey, restored.getSshKeys().publicKey)
         assertEquals(privateKey, restored.getSshKeys().privateKey)
@@ -99,35 +85,24 @@ class SshKeyEntryTest {
         assertFalse(withoutConnection.toJSON().has("ssh_password"))
         // A document written without the fields parses back to "no connection" rather than blanks.
         val restored = Entry(withoutConnection.toJSON())
-        assertFalse(restored.hasSshConnection())
         assertNull(restored.getSshConnection())
 
         // Partial metadata is allowed: a host without a password is still stored.
-        withoutConnection.setSshConnection(SshConnection.of("example.com", 0, "", ""))
-        assertTrue(withoutConnection.toJSON().has("ssh_host"))
-        assertFalse(withoutConnection.toJSON().has("ssh_port"))
-        assertFalse(withoutConnection.toJSON().has("ssh_password"))
-        val partial = Entry(withoutConnection.toJSON()).getSshConnection()!!
+        val hostOnly = Entry.sshKey(publicKey, privateKey, "", "server", SshConnection.of("example.com", 0, "", "")).toJSON()
+        assertTrue(hostOnly.has("ssh_host"))
+        assertFalse(hostOnly.has("ssh_port"))
+        assertFalse(hostOnly.has("ssh_password"))
+        val partial = Entry(hostOnly).getSshConnection()!!
         assertEquals("example.com", partial.host)
         assertEquals(0, partial.port)
         assertEquals("", partial.password)
-
-        withoutConnection.setSshConnection(null)
-        assertFalse(withoutConnection.hasSshConnection())
-        assertFalse(withoutConnection.toJSON().has("ssh_host"))
     }
 
     @Test fun onlySshKeyEntriesCarryConnectionMetadata() {
-        val totp = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Issuer", "OTP",
-            com.fairuniversal.offlineotp.Utilities.TokenCalculator.HashAlgorithm.SHA1)
-        try { totp.setSshConnection(connection()); throw AssertionError("TOTP accepted SSH metadata") }
-        catch (_: IllegalArgumentException) { }
-
         // Changing the type away from SSH_KEY drops the metadata instead of storing it on a TOTP.
         val key = Entry.sshKey(publicKey, privateKey, "", "server", connection())
         key.setType(Entry.OTPType.TOTP)
         assertNull(key.getSshConnection())
-        assertFalse(key.hasSshConnection())
 
         // Non-SSH documents that carry the keys anyway are ignored, not applied.
         val json = JSONObject().put("type", "TOTP").put("label", "OTP").put("issuer", "Issuer")
@@ -173,16 +148,4 @@ class SshKeyEntryTest {
         assertEquals(one.hashCode(), sameTargetDifferentPassword.hashCode())
     }
 
-    @Test fun failedEditRestoresTheConnectionMetadata() {
-        val original = Entry.sshKey(publicKey, privateKey, "", "server", connection())
-        try {
-            original.applyEdit {
-                it.setSshConnection(SshConnection.of("rejected.example.com", 22, "bob", ""))
-                it.setLabel("")
-            }
-            throw AssertionError("invalid edit accepted")
-        } catch (_: IllegalArgumentException) { }
-        assertEquals("example.com", original.getSshConnection()!!.host)
-        assertEquals("alice", original.getSshConnection()!!.username)
-    }
 }

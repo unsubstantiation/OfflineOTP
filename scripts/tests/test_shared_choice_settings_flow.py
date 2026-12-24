@@ -60,11 +60,3 @@ class SharedChoiceSettingsFlowTest(unittest.TestCase):
         self.assertIn('ChoiceSettingsKind.AUTO_BACKUP_MODE.optionEnabled(', block)
         self.assertNotIn('mode != Constants.AutoBackup.OFF', block)
 
-    def test_special_features_has_common_schema_and_native_conversion_only(self):
-        common = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ChoiceSettingsFlow.kt').read_text()
-        self.assertIn('SPECIAL_FEATURES("Special features", listOf("false", "true")', common)
-        self.assertIn('"specialFeatures" -> SPECIAL_FEATURES', common)
-        adapter = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidChoiceSettings.kt').read_text()
-        self.assertIn('settings.getSpecialFeatures().toString()', adapter)
-        self.assertIn('settings.applySpecialFeatures(context, value.toBooleanStrict())', adapter)
-        self.assertIn('R.string.about_dialog_special_features', adapter)

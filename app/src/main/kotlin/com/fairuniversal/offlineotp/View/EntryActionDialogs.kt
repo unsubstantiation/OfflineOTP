@@ -3,16 +3,13 @@ package com.fairuniversal.offlineotp.View
 import android.app.Activity
 import android.content.Context
 import com.fairuniversal.offlineotp.R
-import com.fairuniversal.offlineotp.Utilities.EntryThumbnail
 import com.fairuniversal.offlineotp.domain.CounterAdvance
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
-import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
 import com.fairuniversal.offlineotp.ui.host.CounterEntryComposeView
 import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.host.PinEntryComposeView
-import com.fairuniversal.offlineotp.ui.host.ThumbnailPickerComposeView
 import java.util.ArrayList
 import java.util.Locale
 import java.util.function.Consumer
@@ -120,37 +117,6 @@ class EntryActionDialogs(private val context: Context, @Suppress("UNUSED_PARAMET
         view.show()
     }
 
-    fun thumbnail(@Suppress("UNUSED_PARAMETER") issuer: String, @Suppress("UNUSED_PARAMETER") label: String,
-                  select: Consumer<EntryThumbnail.EntryThumbnails>) {
-        val activity = context as? Activity ?: return
-        val pending = object { var host: ComposeDialogHost? = null }
-        val view = ThumbnailPickerComposeView(
-            activity = activity,
-            title = context.getString(R.string.menu_popup_change_image),
-            selected = null,
-            unchangedLabel = EntryThumbnail.EntryThumbnails.Default.name,
-            strings = AndroidSharedThumbnailPickerStrings.of(activity),
-            artworkLoader = artwork::load,
-            onSelect = { chosen ->
-                val resolved = EntryThumbnail.EntryThumbnails.fromName(chosen)
-                select.accept(resolved)
-                untrack(pending.host)
-            },
-            onDismiss = { untrack(pending.host) }
-        )
-        pending.host = view
-        track(view)
-    }
-
     companion object {
-        /**
-         * Whether [text] may be saved as an HOTP counter.
-         *
-         * The rule is [CounterAdvance.isValidText] — the same function the desktop asks — so the
-         * accepted forms cannot differ between the two builds again. The dialog used to hold its
-         * own copy, which did not trim and paraphrased the ceiling as `0 until Long.MAX_VALUE`.
-         */
-        @JvmStatic
-        fun isValidCounter(text: String): Boolean = CounterAdvance.isValidText(text)
     }
 }

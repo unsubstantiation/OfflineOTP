@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.ui.portable
 
 /** Semantic preference fields, not native preference keys or presentation indices. */
-enum class BooleanSetting(val policyValue: String? = null) { ALLOW_SCREENSHOTS, HIDE_IN_APP_SWITCHER, RELOCK_ON_SCREEN_OFF, BLOCK_ACCESSIBILITY, BLOCK_AUTOFILL, AUTO_UNLOCK_AFTER_AUTOFILL, MINIMIZE_ON_COPY, FOCUS_SEARCH_ON_START, HIDE_GLOBAL_TIMEOUT, APPEND_DATE_TIME, ASK_FOR_DESTINATION, PANIC_WIPE_ACCOUNTS("accounts"), PANIC_RESET_SETTINGS("settings"), ENCRYPTED_BACKUP_BROADCAST("encrypted") }
+enum class BooleanSetting(val policyValue: String? = null) { ALLOW_SCREENSHOTS, HIDE_IN_APP_SWITCHER, RELOCK_ON_SCREEN_OFF, BLOCK_ACCESSIBILITY, BLOCK_AUTOFILL, AUTO_UNLOCK_AFTER_AUTOFILL, MINIMIZE_ON_COPY, FOCUS_SEARCH_ON_START, HIDE_GLOBAL_TIMEOUT, APPEND_DATE_TIME, ASK_FOR_DESTINATION, PANIC_WIPE_ACCOUNTS("accounts"), PANIC_RESET_SETTINGS("settings") }
 
 /** Common wording identities. Native resource adapters translate identities, never order rows. */
 /** Shared field order, message composition and capability-specific form identity. */
@@ -10,8 +10,6 @@ enum class BooleanSettingsKind(val route: String, val title: BooleanSettingsText
     PANIC("panicActions", BooleanSettingsText.PANIC_TITLE,
         listOf(BooleanSetting.PANIC_WIPE_ACCOUNTS, BooleanSetting.PANIC_RESET_SETTINGS),
         listOf(BooleanSettingsText.PANIC_INTRO)),
-    BACKUP_BROADCASTS("backupBroadcasts", BooleanSettingsText.BACKUP_BROADCASTS_TITLE,
-        listOf(BooleanSetting.ENCRYPTED_BACKUP_BROADCAST), listOf(BooleanSettingsText.BACKUP_BROADCASTS_INTRO)),
     SCREEN_PRIVACY("screenPrivacy", BooleanSettingsText.SCREEN_PRIVACY_TITLE,
         listOf(BooleanSetting.ALLOW_SCREENSHOTS, BooleanSetting.HIDE_IN_APP_SWITCHER, BooleanSetting.RELOCK_ON_SCREEN_OFF),
         listOf(BooleanSettingsText.SCREEN_PRIVACY_INTRO)),
@@ -36,7 +34,7 @@ interface BooleanSettingsPort {
 }
 
 /** Native capabilities requested by an accepted save; no effect is invoked from common code. */
-class BooleanSettingsEffects(val refreshScreenPrivacy: Boolean, val requestNotificationPermission: Boolean)
+class BooleanSettingsEffects(val refreshScreenPrivacy: Boolean)
 
 /** Whole-form validation, failure retention and single-use completion are shared, not Activity logic. */
 class BooleanSettingsFlow(
@@ -51,12 +49,10 @@ class BooleanSettingsFlow(
     private var closed = false
     private var submitting = false
     private var error = ""
-    /** Effect capability requested only after a successful encrypted-broadcast selection save. */
+    /** Effects are requested only after a successful save. */
     private var saved = false
-    val requestNotificationPermissionOnSave: Boolean get() = saved &&
-        kind == BooleanSettingsKind.BACKUP_BROADCASTS && values[BooleanSetting.ENCRYPTED_BACKUP_BROADCAST] == true
     val effectsOnSave: BooleanSettingsEffects get() = BooleanSettingsEffects(
-        saved && kind == BooleanSettingsKind.SCREEN_PRIVACY, requestNotificationPermissionOnSave)
+        saved && kind == BooleanSettingsKind.SCREEN_PRIVACY)
     val state: PortableSurfaceState get() = PortableSurfaceState(
         kind.route, words(kind.title), listOf(PortableSection(
             kind.paragraphs.joinToString("\n\n", transform = words),

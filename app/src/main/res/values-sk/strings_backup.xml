@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Zálohy</string>
-    <string name="backup_title_replace">Nahradiť existujúce záznamy</string>
-    <string name="backup_desc_replace">Ak je povolené, všetky pôvodné záznamy sú pri importu zálohy nahradené a zostáva iba obsah zálohy. Ak je zakázané, obsah zálohy bude pridaný k pôvodným položkám.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Zálohovanie zlyhalo</string>
     <string name="backup_receiver_title_backup_success">Zálohovanie prebehlo úspešne</string>
-    <string name="backup_receiver_encrypted_disabled">Šifrované zálohy nie sú v tejto chvíli povolené, pre ich sprístupnenie prejdite prosím do Nastavení</string>
-    <string name="backup_receiver_no_location_set">Nebola nastavená žiadna cesta pre zálohy. Prosím, nastavte ju v nastaveniach aplikácie</string>
-    <string name="backup_receiver_no_password_set">Nebolo nastavené žiadne predvolené heslo. Prosím, nastavte ho v nastaveniach aplikácie</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Automatické zálohovanie zlyhalo</string>
     <string name="notification_channel_name_backup_success">Automatické zálohovanie prebehlo úspešne</string>
@@ -27,6 +22,4 @@
     <string name="backup_toast_import_failed">Importovanie z externého úložiska zlyhalo</string>
     <string name="backup_toast_file_selection_failed">Nepodarilo sa otvoriť dialóg pre výber súboru!</string>
     <string name="backup_label_crypt">Záloha bude uložená v súbore zašifrovanom heslom použitím algoritmu AES 256-bit. Môžete si nastaviť predvolené heslo v nastaveniach ak ho nechcete zadávať zakaždým, keď vytvárate zálohu.</string>
-    <string name="backup_button_backup">Vytvoriť zálohu</string>
-    <string name="backup_button_restore">Obnoviť zálohu</string>
 </resources>

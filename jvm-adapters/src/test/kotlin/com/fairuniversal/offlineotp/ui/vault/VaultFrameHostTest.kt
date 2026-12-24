@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,20 +40,20 @@ class VaultFrameHostTest {
         assertEquals(1, first)
         assertEquals(1, second)
         val extra = host.guard(VaultActions(
-            onTogglePrivacy = { calls++ }, onCardTap = { calls++ }, onCardDoubleTap = { calls++ },
+            onCardTap = { calls++ }, onCardDoubleTap = { calls++ },
             onEditCounter = { calls++ }, onMoveUp = { calls++ }, onMoveDown = { calls++ }
         ))
         fun invokeExtras() {
-            extra.onTogglePrivacy!!(card); extra.onCardTap!!(card); extra.onCardDoubleTap!!(card)
+            extra.onCardTap!!(card); extra.onCardDoubleTap!!(card)
             extra.onEditCounter!!(card); extra.onMoveUp!!(card); extra.onMoveDown!!(card)
         }
         invokeExtras()
-        assertEquals(6, calls)
+        assertEquals(5, calls)
         host.close()
         invokeExtras()
         old.onCopyToken(card)
         fresh.onCopyToken(card)
-        assertEquals(6, calls)
+        assertEquals(5, calls)
         assertEquals(1, first)
         assertEquals(1, second)
     }

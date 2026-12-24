@@ -24,9 +24,9 @@ struct SharedVaultProtocolAdapter: VaultProtocolAdapter {
         }
         return data(header.bytes())
     }
-    func makeVaultHeader(kdf: String, salt: [UInt8], memoryKiB: Int, iterations: Int, parallelism: Int) throws -> Data {
+    func makeVaultHeader(salt: [UInt8], memoryKiB: Int, iterations: Int, parallelism: Int) throws -> Data {
         guard let memory = Int32(exactly: memoryKiB), let rounds = Int32(exactly: iterations), let lanes = Int32(exactly: parallelism),
-              let header = policy.makeVaultHeader(kdf: kdf, salt: bytes(Data(salt)), memoryKiB: memory,
+              let header = policy.makeVaultHeader(salt: bytes(Data(salt)), memoryKiB: memory,
                 iterations: rounds, parallelism: lanes).header else { throw VaultOpenError.corrupt }
         return data(header.bytes())
     }

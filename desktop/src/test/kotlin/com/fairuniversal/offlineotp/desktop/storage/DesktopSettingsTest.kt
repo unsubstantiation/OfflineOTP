@@ -9,7 +9,7 @@ package com.fairuniversal.offlineotp.desktop.storage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.fairuniversal.offlineotp.Utilities.VaultSettingsKeys
+import com.fairuniversal.offlineotp.Utilities.PreferencesExport
 import java.io.File
 import java.nio.file.Files
 
@@ -27,30 +27,30 @@ class DesktopSettingsTest {
         assertEquals("fallback", settings.getString("missing", "fallback"))
         assertEquals(42, settings.getInt("missing-int", 42))
 
-        settings.putString(VaultSettingsKeys.AUTH_SALT, "AAECAwQFBgcICQoLDA0ODw==")
-        settings.putInt(VaultSettingsKeys.AUTH_ITERATIONS, 4096)
+        settings.putString(PreferencesExport.UI_LANGUAGE, "pt_BR")
+        settings.putInt(PreferencesExport.UI_LABEL_SIZE_SP, 18)
 
-        assertEquals("AAECAwQFBgcICQoLDA0ODw==",
-            settings.getString(VaultSettingsKeys.AUTH_SALT, ""))
-        assertEquals(4096, settings.getInt(VaultSettingsKeys.AUTH_ITERATIONS, 0))
+        assertEquals("pt_BR",
+            settings.getString(PreferencesExport.UI_LANGUAGE, ""))
+        assertEquals(18, settings.getInt(PreferencesExport.UI_LABEL_SIZE_SP, 0))
         assertTrue(file.exists())
     }
 
     @Test
     fun valuesPersistAcrossANewInstanceAndCanBeRemoved() {
         val (file, settings) = newSettings()
-        settings.putString(VaultSettingsKeys.AUTH_CREDENTIALS, "verifier==")
-        settings.putInt(VaultSettingsKeys.AUTH_ITERATIONS, 30000)
+        settings.putString(PreferencesExport.UI_LANGUAGE, "sv")
+        settings.putInt(PreferencesExport.UI_LABEL_SIZE_SP, 22)
 
         val reloaded = DesktopSettings(file)
-        assertEquals("verifier==", reloaded.getString(VaultSettingsKeys.AUTH_CREDENTIALS, ""))
-        assertEquals(30000, reloaded.getInt(VaultSettingsKeys.AUTH_ITERATIONS, 0))
+        assertEquals("sv", reloaded.getString(PreferencesExport.UI_LANGUAGE, ""))
+        assertEquals(22, reloaded.getInt(PreferencesExport.UI_LABEL_SIZE_SP, 0))
 
-        reloaded.remove(VaultSettingsKeys.AUTH_CREDENTIALS)
-        assertEquals("", reloaded.getString(VaultSettingsKeys.AUTH_CREDENTIALS, ""))
+        reloaded.remove(PreferencesExport.UI_LANGUAGE)
+        assertEquals("", reloaded.getString(PreferencesExport.UI_LANGUAGE, ""))
 
         val afterRemoval = DesktopSettings(file)
-        assertEquals("", afterRemoval.getString(VaultSettingsKeys.AUTH_CREDENTIALS, ""))
-        assertEquals(30000, afterRemoval.getInt(VaultSettingsKeys.AUTH_ITERATIONS, 0))
+        assertEquals("", afterRemoval.getString(PreferencesExport.UI_LANGUAGE, ""))
+        assertEquals(22, afterRemoval.getInt(PreferencesExport.UI_LABEL_SIZE_SP, 0))
     }
 }

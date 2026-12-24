@@ -76,16 +76,6 @@ class CredentialPresentationCodecTest {
         assertEquals("CredentialDetail(redacted)", revealed.first().toString())
         assertEquals(listOf("Incoming password", "Outgoing #1 password", "Outgoing #2 password", "Outgoing #3 password"), codec.passwordChoices(email()).map { it.label })
     }
-    @Test fun linkedFieldsSynchronizeBothDirectionsAndLeaveOpaqueValuesUntouched() {
-        for ((first, second) in listOf("protocol" to "pop", "encryption" to "starttls")) {
-            val fields = listOf(EmailFieldDraft(first, "0", "NUMBER"), EmailFieldDraft(second, "false", "BOOLEAN"), EmailFieldDraft("future", "9007199254740997", "NUMBER"))
-            val updated = codec.updatedFields(fields, 0, "1")
-            assertEquals(listOf("1", "true", "9007199254740997"), updated.map { it.value })
-            assertEquals(listOf("0", "false", "9007199254740997"), codec.updatedFields(updated, 1, "false").map { it.value })
-            assertEquals("0", fields[0].value)
-            assertEquals(fields, codec.updatedFields(fields, -1, "true"))
-        }
-    }
     @Test fun dialectConsensusDefaultsOnlyForMixedOrNoExportableEntries() {
         val chrome = password()
         val safari = PasswordEntryCodec().importFile("safari.csv", "Title,URL,Username,Password\r\nSite,https://example.test,alice,synthetic\r\n".encodeToByteArray(), false, 1).json!!

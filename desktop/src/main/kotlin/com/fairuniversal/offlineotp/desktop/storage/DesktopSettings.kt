@@ -9,9 +9,7 @@ import java.util.Properties
 
 /**
  * [KeyValueSettings] backed by a plain Java properties file next to the vault. All values are
- * strings or ints (including the Base64 URL-safe salt and verifier), so the file stays portable
- * and human-inspectable without carrying any secrets beyond the verifier that Android stores the
- * same way. Each mutation is persisted through a synced temp file and an atomic move, matching the
+ * strings or ints, so the file stays human-inspectable, and it carries no secrets. Each mutation is persisted through a synced temp file and an atomic move, matching the
  * durability guarantees of [NioAtomicFileStore].
  */
 class DesktopSettings(private val file: File,

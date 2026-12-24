@@ -10,9 +10,8 @@ import java.util.Locale
  * stored inside the encrypted vault and its encrypted backups and never appear in an `otpauth://`
  * URI or QR export.
  *
- * Every field is optional and independent: an entry without connection data serializes exactly like
- * the documents written before these fields existed, so existing vaults stay byte-identical and
- * older builds simply ignore the extra keys.
+ * Every field is optional and independent: an entry without connection data writes none of
+ * these keys.
  */
 object SshConnection {
     /** A stored port is 1..65535; 0 means "not stored", and the UIs suggest [DEFAULT_PORT]. */
@@ -36,10 +35,6 @@ object SshConnection {
         val username: String,
         val password: String
     ) {
-        /** True when at least one field carries a value. */
-        fun isSet(): Boolean =
-            host.isNotEmpty() || port != 0 || username.isNotEmpty() || password.isNotEmpty()
-
         /**
          * `user@host:port` for a card face, or null when there is no host to show. A user name or
          * port without a host is kept in the vault but is not a usable connection summary.
@@ -49,13 +44,6 @@ object SshConnection {
             val target = if (port == 0 || port == DEFAULT_PORT) host else "$host:$port"
             return if (username.isEmpty()) target else "$username@$target"
         }
-
-        /**
-         * Identity of the connection target. The password is deliberately excluded: it is a secret
-         * that changes independently of which server/user a key belongs to.
-         */
-        fun sameIdentity(other: Details?): Boolean =
-            other != null && host == other.host && port == other.port && username == other.username
 
         /** Stable, non-secret identity used by `Entry.equals`/`hashCode`. */
         internal fun identityKey(): List<String> = listOf(host, port.toString(), username)

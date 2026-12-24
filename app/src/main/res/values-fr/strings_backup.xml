@@ -1,16 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Sauvegardes</string>
-    <string name="backup_title_replace">Remplacer les entrées existantes</string>
-    <string name="backup_desc_replace">Si activé, à l\'import d\'une sauvegarde toutes les entrées seront supprimées et remplacées par les entrées de la sauvegarde. Si désactivé, les entrées seront fusionnées avec celles de la sauvegarde.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">La sauvegarde a échoué</string>
     <string name="backup_receiver_title_backup_success">Sauvegarde réussie</string>
-    <string name="backup_receiver_encrypted_disabled">Les sauvegardes chiffrées ne sont actuellement pas autorisées, veuillez aller dans les Paramètres afin de les activer</string>
-    <string name="backup_receiver_no_location_set">Aucun emplacement de sauvegarde défini, veuillez en définir un
-        dans les paramètres des applications</string>
-    <string name="backup_receiver_no_password_set">Aucun mot de passe par défaut défini, veuillez en définir un
-        dans les paramètres des applications</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Échec de la sauvegarde automatique</string>
     <string name="notification_channel_name_backup_success">Succès de la sauvegarde automatique</string>
@@ -31,6 +24,4 @@
     <string name="backup_label_crypt">La sauvegarde sera stockée chiffrée avec un mot de passe personnalisé
         en utilisant le chiffrement AES 256-bit. Vous pouvez configurer un mot de passe par défaut dans les paramètres si vous
         ne voulez pas avoir à le saisir chaque fois que vous créez une sauvegarde.</string>
-    <string name="backup_button_backup">Créer une sauvegarde</string>
-    <string name="backup_button_restore">Restaurer une sauvegarde</string>
 </resources>

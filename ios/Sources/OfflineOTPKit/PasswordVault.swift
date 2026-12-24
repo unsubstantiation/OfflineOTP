@@ -13,20 +13,16 @@ extension AtomicByteStore {
     public func hasPending() -> Bool { false }
 }
 
-/// The small flat key/value surface a password vault needs — the port of `KeyValueSettings`.
+/// The small flat key/value store for this client's preferences — the port of `KeyValueSettings`.
 public protocol KeyValueSettings: AnyObject {
     func string(_ key: String) -> String?
     func setString(_ key: String, _ value: String)
     func integer(_ key: String) -> Int?
     func setInteger(_ key: String, _ value: Int)
 
-    /// Required whole-snapshot publication. Transaction-critical failures must propagate.
-    func publish(strings: [String: String], integers: [String: Int]) throws
-
     /// Deletes a value.
     ///
     /// Settings import/reset needs to distinguish an absent value from a stored default.
-    /// Password rekey publishes settings only after the self-contained vault is promoted.
     /// Defaulted to doing nothing so an adapter that cannot delete still compiles — a store that
     /// can, must.
     func remove(_ key: String)
@@ -48,45 +44,24 @@ extension KeyValueSettings {
     public func consumePersistFailure() -> Bool { false }
 }
 
-/// Stable setting names, shared with `VaultSettingsKeys` in `:jvm-adapters`.
-public enum VaultSettingsKeys {
-    public static let authMethod = "auth_method"
-    public static let encryption = "encryption"
-    public static let authKdf = "auth_kdf"
-    public static let authCredentials = "auth_credentials"
-    public static let authSalt = "auth_salt"
-    public static let authIterations = "auth_iterations"
-    public static let authMemoryKiB = "auth_memory_kib"
-    public static let authParallelism = "auth_parallelism"
-}
-
 /// A password-encrypted vault, byte-compatible with the Android app and the desktop client.
 ///
-/// `secrets.dat` is a nonce-prefixed AES-256-GCM blob over the compact vault document, keyed by the
-/// lower 32 bytes (256 bits) of the 64-byte Argon2id output (legacy PBKDF2 vaults use the lower 16
-/// bytes of the 32-byte PBKDF2 output with AES-128-GCM); the settings hold the 16-byte salt, the KDF
-/// parameters and the Base64 URL-safe verifier (the upper half). The verifier is only a fast
-/// pre-check — the GCM tag is the real gate, which is why an unknown password is reported as an
-/// authentication failure and nothing else is revealed.
-///
-/// Android KeyStore vaults are out of scope: they have no portable equivalent.
+/// `secrets.dat` is a self-contained container: an authenticated 40-byte header with the Argon2id salt
+/// and parameters, then AES-256-GCM over the vault document. The GCM tag is the only password check,
+/// so a wrong password is reported as an authentication failure and nothing else is revealed.
 public final class PasswordVault {
     public let vaultFile: AtomicByteStore
     public let backupFile: AtomicByteStore
-    public let settings: KeyValueSettings
     private let storageLock = NSRecursiveLock()
-    private let crypto: VaultCrypto
     private let documents: EntryDocumentAdapter
     private let protocolPolicy: VaultProtocolAdapter
     private let persistence: PersistenceAdapter
 
-    public init(crypto: VaultCrypto, documents: EntryDocumentAdapter, vaultFile: AtomicByteStore, backupFile: AtomicByteStore, settings: KeyValueSettings,
+    public init(documents: EntryDocumentAdapter, vaultFile: AtomicByteStore, backupFile: AtomicByteStore,
                 protocolPolicy: VaultProtocolAdapter,
                 persistence: PersistenceAdapter) {
         self.vaultFile = vaultFile
         self.backupFile = backupFile
-        self.settings = settings
-        self.crypto = crypto
         self.documents = documents
         self.protocolPolicy = protocolPolicy
         self.persistence = persistence
@@ -100,24 +75,17 @@ public final class PasswordVault {
 
     public var isInitialized: Bool { vaultFile.exists() || backupFile.exists() || vaultFile.hasPending() || backupFile.hasPending() }
 
-    /// A stable name for *this* vault, derived from its stored salt.
+    /// A stable name for *this* vault, derived from the salt in its header.
     ///
-    /// Nothing secret: the salt sits next to the verifier in the settings file and is useless without
-    /// the password. It is here so a device-held unlock key — a Keychain item the system releases only
+    /// Nothing secret: the salt is in the file's plain header and is useless without the password. It is here so a device-held unlock key — a Keychain item the system releases only
     /// after Face ID — can be filed under the vault it belongs to, instead of one slot per app that
     /// would be handed to whichever vault happened to be opened next. A copy of the same vault has the
     /// same identifier and the same key; a different vault never shares one.
     public var vaultIdentifier: String? {
         storageLock.lock(); defer { storageLock.unlock() }
-        if let bytes = try? vaultFile.read(), VaultContainer.isContainer(bytes) {
-            guard let header = try? VaultContainer.header(bytes, protocolPolicy: protocolPolicy) else { return nil }
-            return VaultCrypto.base64URLEncode(header.salt)
-        }
-        guard let saltText = settings.string(VaultSettingsKeys.authSalt),
-              let salt = VaultCrypto.base64URLDecode(saltText), !salt.isEmpty else {
-            return nil
-        }
-        return VaultCrypto.base64URLEncode(salt)
+        guard let bytes = try? vaultFile.read(),
+              let header = try? VaultContainer.header(bytes, protocolPolicy: protocolPolicy) else { return nil }
+        return VaultCrypto.base64URLEncode(header.salt)
     }
 
     /// Provisions fresh credentials and writes an empty encrypted vault.
@@ -128,13 +96,13 @@ public final class PasswordVault {
         storageLock.lock(); defer { storageLock.unlock() }
         let document: String
         do { document = try documents.encode(entries) } catch { throw PersistenceWriteFailure.invalidInput }
-        try persistence.create(password: password, document: document, vault: vaultFile, backup: backupFile, settings: settings)
+        try persistence.create(password: password, document: document, vault: vaultFile, backup: backupFile)
     }
 
-    /// Verifies the password against the stored verifier, then decrypts the vault.
+    /// Derives the key from the header and decrypts the vault.
     public func open(password: String) throws -> Unlocked {
         storageLock.lock(); defer { storageLock.unlock() }
-        let opened = try persistence.openPassword(password: password, vault: vaultFile, settings: settings)
+        let opened = try persistence.openPassword(password: password, vault: vaultFile)
         var plaintext = opened.plaintext
         defer { plaintext.resetBytes(in: 0..<plaintext.count) }
         do {
@@ -173,12 +141,12 @@ public final class PasswordVault {
     }
 
     /// Verifies `currentPassword`, provisions fresh Argon2id credentials for `newPassword`,
-    /// and promotes a verified self-contained vault before publishing compatibility settings.
+    /// and promotes a verified vault.
     /// Ambiguous promotion never triggers an automatic overwrite with the rollback copy.
     public func changePassword(currentPassword: String, newPassword: String) throws -> Unlocked {
         storageLock.lock(); defer { storageLock.unlock() }
         let opened = try persistence.rekey(currentPassword: currentPassword, newPassword: newPassword,
-            vault: vaultFile, backup: backupFile, settings: settings)
+            vault: vaultFile, backup: backupFile)
         var plaintext = opened.plaintext
         defer { plaintext.resetBytes(in: 0..<plaintext.count) }
         guard let document = String(data: plaintext, encoding: .utf8) else { throw VaultOpenError.corrupt }
@@ -190,13 +158,6 @@ public final class PasswordVault {
         storageLock.lock(); defer { storageLock.unlock() }
         return try persistence.snapshot(key: key, vault: vaultFile)
     }
-
-    /// Never performed by open/save. Keep original bytes in .bck before atomic promotion.
-    public func migrateToContainer(password: String) throws {
-        storageLock.lock(); defer { storageLock.unlock() }
-        try persistence.convertToContainer(password: password, vault: vaultFile, backup: backupFile, settings: settings)
-    }
-
 }
 
 public enum VaultOpenError: Error, Equatable {

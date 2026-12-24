@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.domain
 
 /** First portable entry slice. Seed/key material, kind-specific fields and opaque extensions stay in the
  * existing engine record. Never rebuild an entire record from this deliberately partial model.
- * Usage values are signed 64-bit legacy values; decoding adapters retain their existing defaults.
+ * Usage values are signed 64-bit values; decoding adapters retain their existing defaults.
  */
 class EntryMetadata(
     val issuer: String,

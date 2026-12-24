@@ -3,15 +3,7 @@
     <string name="about_tab_about">О апликацији</string>
     <string name="about_tab_libraries">Библиотеке</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Историја измена</string>
-    <string name="about_label_license">Лиценца</string>
-    <string name="about_label_source">Изворни код</string>
-    <string name="about_label_version">Верзија</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Главни програмер</string>
-    <string name="about_label_developer">Програмер</string>
-    <string name="about_label_donate">Донирај</string>
-    <string name="about_label_contributors">Сарадници</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Одговорности за сличице</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Све сличице су њихови заштитни знаци
@@ -23,10 +15,5 @@
     <string name="about_thumbnails_disclaimer_no4"><b>4. Молимо вас да не користите сличице ни за једну
         сврху осим представљања те одређене марке или услуге.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Подржите развој</string>
-    <string name="about_desc_support">Сазнајте како можете подржати развој од OfflineOTP</string>
-    <string name="about_title_special_features">Специјалне функције</string>
-    <string name="about_toast_special_features">Омогућене специјалне функције</string>
-    <string name="about_toast_special_features_enabled">Специјалне функције су већ омогућене</string>
     <string name="about_toast_copied_to_clipboard">Веза за донацију копирана је у оставу</string>
 </resources>

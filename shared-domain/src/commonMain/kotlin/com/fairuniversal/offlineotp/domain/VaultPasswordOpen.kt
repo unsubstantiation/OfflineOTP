@@ -10,50 +10,36 @@ class VaultPasswordOpenResult internal constructor(
 }
 
 /** Password authentication and byte decryption only. No file IO, mutation or session publication.
- * Container metadata is authoritative: a container failure never tries sidecar credentials.
- * Outputs are available together only after authentication; callers destroy the result.
+ * The container header is the only credential metadata. Outputs are available together only after
+ * authentication; callers destroy the result.
  */
-class VaultPasswordOpen(private val passwords: VaultPasswordCredentials, private val crypto: VaultCryptoEngine) {
+class VaultPasswordOpen(private val passwords: VaultPasswordCredentials, crypto: VaultCryptoEngine) {
     private val protocol = VaultProtocol()
     private val containers = VaultContainerCrypto(crypto)
-    private val stored = VaultStoredPasswordCredentials(passwords)
-    fun open(password: String, bytes: ByteArray, strings: Map<String, String>, integers: Map<String, Int>): VaultPasswordOpenResult {
+    fun open(password: String, bytes: ByteArray): VaultPasswordOpenResult {
         if (password.isEmpty()) return failed(PersistenceReadFailure.AUTHENTICATION_FAILED)
+        val header = protocol.vaultHeader(bytes, bytes.size).header ?: return failed(PersistenceReadFailure.CORRUPT)
+        if (password.length > 1024) return failed(PersistenceReadFailure.AUTHENTICATION_FAILED)
         var credentials: VaultCredentials? = null
         var key: ByteArray? = null
-        var plaintext: ByteArray? = null
         try {
-            if (protocol.isVault(bytes)) {
-                val header = protocol.vaultHeader(bytes, bytes.size).header ?: return failed(PersistenceReadFailure.CORRUPT)
-                if (password.length > 1024) return failed(PersistenceReadFailure.AUTHENTICATION_FAILED)
-                credentials = try { passwords.deriveHeader(password, header) }
-                    catch (_: Exception) { return failed(PersistenceReadFailure.CORRUPT) }
-                key = credentials.keyBytes()
-                val opened = containers.open(bytes, key)
-                try {
-                    if (opened.failure != null) return failed(PersistenceReadFailure.AUTHENTICATION_FAILED)
-                    plaintext = opened.bytes() ?: return failed(PersistenceReadFailure.CORRUPT)
-                } finally { opened.destroy() }
-            } else {
-                credentials = try { stored.authenticate(password, strings, integers) }
-                    catch (_: Exception) { return failed(PersistenceReadFailure.CORRUPT) }
-                if (credentials == null) return failed(PersistenceReadFailure.AUTHENTICATION_FAILED)
-                key = credentials.keyBytes()
-                plaintext = try { crypto.open(bytes, key, byteArrayOf()) }
-                    catch (_: Exception) { return failed(PersistenceReadFailure.AUTHENTICATION_FAILED) }
-            }
-            val result = VaultPasswordOpenResult(key, plaintext, null)
-            key = null; plaintext = null
-            return result
-        } finally { credentials?.destroy(); key?.fill(0); plaintext?.fill(0) }
+            credentials = try { passwords.derive(password, header) }
+                catch (_: Exception) { return failed(PersistenceReadFailure.CORRUPT) }
+            key = credentials.keyBytes()
+            val opened = containers.open(bytes, key)
+            try {
+                if (opened.failure != null) return failed(PersistenceReadFailure.AUTHENTICATION_FAILED)
+                val result = VaultPasswordOpenResult(key, opened.bytes(), null)
+                key = null
+                return result
+            } finally { opened.destroy() }
+        } finally { credentials?.destroy(); key?.fill(0) }
     }
-    /** Explicit vault-copy opening: non-container bytes never enter legacy authentication.
-     * Key material remains inside the shared result and is destroyed before plaintext escapes.
-     */
+    /** Explicit vault-copy opening. Key material is destroyed before plaintext escapes. */
     fun openContainer(password: String, bytes: ByteArray): VaultContainerCryptoResult {
         if (protocol.vaultHeader(bytes, bytes.size).header == null)
             return VaultContainerCryptoResult(null, VaultContainerCryptoFailure.FORMAT)
-        val opened = open(password, bytes, emptyMap(), emptyMap())
+        val opened = open(password, bytes)
         return try {
             if (opened.failure != null) VaultContainerCryptoResult(null,
                 if (opened.failure == PersistenceReadFailure.AUTHENTICATION_FAILED) VaultContainerCryptoFailure.KEY

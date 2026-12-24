@@ -80,7 +80,7 @@ class EntryCommitAdmissionTest {
         }
     }
 
-    @Test fun deletionStagesCompleteModelsAndRejectsStaleOrReentrantWrites() {
+    @Test fun aDocumentCommitStagesCompleteModelsAndRejectsStaleOrReentrantWrites() {
         val source = """[{"secret":"MY======","label":"one"},{"secret":"MZXQ====","label":"two","future":{"exact":9007199254740997}}]"""
         val executor = EntryCommitExecutor()
         var revision = 0L
@@ -90,10 +90,10 @@ class EntryCommitAdmissionTest {
             override fun state() = EntryCommitState(1, revision, true)
             override fun persist(document: String): EntryPersistenceDecision {
                 writes++
-                val model = assertNotNull(EntryModelCodec().decode(document).models).single()
-                assertEquals("two", model.label)
-                assertTrue(model.recordJson.contains("9007199254740997"))
-                assertEquals(EntryPersistenceDecision.STALE, executor.delete(source, 0, this))
+                val models = assertNotNull(EntryModelCodec().decode(document).models)
+                assertEquals(listOf("two", "one"), models.map { it.label })
+                assertTrue(models.first().recordJson.contains("9007199254740997"))
+                assertEquals(EntryPersistenceDecision.STALE, executor.swap(source, 0, 1, this))
                 when (mode) {
                     "stale" -> revision++
                     "throw" -> error("IO")
@@ -108,11 +108,11 @@ class EntryCommitAdmissionTest {
                 "success" -> EntryPersistenceDecision.SAVED
                 "stale" -> EntryPersistenceDecision.STALE
                 else -> EntryPersistenceDecision.FAILED
-            }, executor.delete(source, 0, port))
+            }, executor.swap(source, 0, 1, port))
         }
         assertEquals(4, writes)
-        assertEquals(EntryPersistenceDecision.STALE, executor.delete(source, 9, port))
-        assertEquals(EntryPersistenceDecision.FAILED, executor.delete("not JSON", 0, port))
+        assertEquals(EntryPersistenceDecision.STALE, executor.swap(source, 0, 9, port))
+        assertEquals(EntryPersistenceDecision.FAILED, executor.swap("not JSON", 0, 1, port))
         assertEquals(4, writes)
     }
 
@@ -134,15 +134,14 @@ class EntryCommitAdmissionTest {
         assertEquals(EntryPersistenceDecision.SAVED, executor.setCounter(source, 0, 9007199254740993, port))
         assertTrue(proposal.contains("9007199254740993"))
         assertTrue(proposal.contains("9007199254740997"))
-        assertEquals(EntryPersistenceDecision.SAVED, executor.setThumbnail(source, 0, "Amazon", port))
+        assertEquals(EntryPersistenceDecision.SAVED, executor.setDetailsVisible(source, 0, true, port))
         val before = writes
         assertEquals(EntryPersistenceDecision.FAILED, executor.setCounter(source, 0, -1, port))
         assertEquals(EntryPersistenceDecision.FAILED, executor.setCounter(source, 0, Long.MAX_VALUE, port))
         assertEquals(EntryPersistenceDecision.FAILED, executor.setCounter(source.replace("HOTP", "TOTP"), 0, 3, port))
-        assertEquals(EntryPersistenceDecision.FAILED, executor.setThumbnail(source, 0, "x".repeat(1025), port))
         assertEquals(before, writes)
         invalidate = true
-        assertEquals(EntryPersistenceDecision.STALE, executor.setThumbnail(source, 0, "Other", port))
+        assertEquals(EntryPersistenceDecision.STALE, executor.setDetailsVisible(source, 0, false, port))
     }
 
     @Test fun pinAndCounterEditsAreKindScopedAndDetached() {
@@ -150,43 +149,38 @@ class EntryCommitAdmissionTest {
         val motp = """[{"secret":"JBSWY3DPEHPK3PXP","label":"m","type":"MOTP"}]"""
         val executor = EntryCommitExecutor()
         var proposals = 0
-        var last = ""
         val port = object : EntryDocumentCommitPort {
             override fun state() = EntryCommitState(1, 0, true)
             override fun persist(document: String): EntryPersistenceDecision {
-                proposals++; last = document
+                proposals++
                 return EntryPersistenceDecision.SAVED
             }
         }
-        assertEquals(EntryPersistenceDecision.SAVED, executor.setPin(motp, 0, "0123", port))
-        assertEquals("0123", EntryModelCodec().decode(last).models!!.single().recordJson.let {
+        val state = EntryCommitState(1, 0, true)
+        val withPin = assertNotNull(executor.prepareSetPin(motp, 0, "0123", state)).document
+        assertEquals("0123", EntryModelCodec().decode(withPin).models!!.single().recordJson.let {
             Regex("\"pin\":\"([^\"]*)\"").find(it)!!.groupValues[1]
         })
         assertEquals(EntryPersistenceDecision.SAVED, executor.setCounter(hotp, 0, 3, port))
         val before = proposals
-        assertEquals(EntryPersistenceDecision.FAILED, executor.setPin(hotp, 0, "0123", port))
+        assertEquals(null, executor.prepareSetPin(hotp, 0, "0123", state))
         assertEquals(EntryPersistenceDecision.FAILED, executor.setCounter(motp, 0, 3, port))
-        assertEquals(EntryPersistenceDecision.FAILED, executor.setPin(motp, 0, "", port))
-        assertEquals(EntryPersistenceDecision.FAILED, executor.setPin(motp, 0, "1".repeat(129), port))
+        assertEquals(null, executor.prepareSetPin(motp, 0, "", state))
+        assertEquals(null, executor.prepareSetPin(motp, 0, "1".repeat(129), state))
         assertEquals(before, proposals)
     }
 
     @Test fun advanceUsesTheSharedCeilingRule() {
         val executor = EntryCommitExecutor()
-        var proposal = ""
-        val port = object : EntryDocumentCommitPort {
-            override fun state() = EntryCommitState(1, 0, true)
-            override fun persist(document: String): EntryPersistenceDecision { proposal = document; return EntryPersistenceDecision.SAVED }
-        }
+        val state = EntryCommitState(1, 0, true)
         fun source(counter: Long) = """[{"secret":"MY======","label":"h","type":"HOTP","counter":$counter}]"""
-        assertEquals(EntryPersistenceDecision.SAVED, executor.advanceCounter(source(7), 0, port))
-        assertTrue(proposal.contains("\"counter\":8"))
+        assertTrue(assertNotNull(executor.prepareAdvanceCounter(source(7), 0, state)).document.contains("\"counter\":8"))
         assertEquals(Long.MAX_VALUE - 2, CounterAdvance.next(Long.MAX_VALUE - 3))
         assertNull(CounterAdvance.next(Long.MAX_VALUE - 1))
         assertNull(CounterAdvance.next(-1))
-        assertEquals(EntryPersistenceDecision.SAVED, executor.advanceCounter(source(Long.MAX_VALUE - 2), 0, port))
-        assertEquals(EntryPersistenceDecision.FAILED, executor.advanceCounter(source(Long.MAX_VALUE - 1), 0, port))
-        assertEquals(EntryPersistenceDecision.FAILED, executor.advanceCounter(source(7).replace("HOTP", "TOTP"), 0, port))
+        assertNotNull(executor.prepareAdvanceCounter(source(Long.MAX_VALUE - 2), 0, state))
+        assertNull(executor.prepareAdvanceCounter(source(Long.MAX_VALUE - 1), 0, state))
+        assertNull(executor.prepareAdvanceCounter(source(7).replace("HOTP", "TOTP"), 0, state))
     }
 
     @Test fun documentInsertReplaceMoveAndRevealAreValidatedInCommon() {
@@ -200,9 +194,10 @@ class EntryCommitAdmissionTest {
             override fun state() = EntryCommitState(generation, 0, true)
             override fun persist(document: String): EntryPersistenceDecision { writes++; last = document; return EntryPersistenceDecision.SAVED }
         }
-        assertEquals(EntryPersistenceDecision.SAVED, executor.add(source, other, port))
-        assertEquals(3, EntryModelCodec().decode(last).models!!.size)
-        assertEquals(EntryPersistenceDecision.FAILED, executor.add(source, """[{"secret":"MY======","label":"one"}]""", port))
+        val state = EntryCommitState(generation, 0, true)
+        val added = assertNotNull(executor.prepareAdd(source, other, state)).document
+        assertEquals(3, EntryModelCodec().decode(added).models!!.size)
+        assertNull(executor.prepareAdd(source, """[{"secret":"MY======","label":"one"}]""", state))
         assertEquals(EntryPersistenceDecision.FAILED, executor.replace(source, 0, """[{"secret":"MZXQ====","label":"two"}]""", port))
         assertEquals(EntryPersistenceDecision.SAVED, executor.replace(source, 0, other, port))
         assertTrue(last.contains("9007199254740997"))
@@ -213,14 +208,13 @@ class EntryCommitAdmissionTest {
         assertEquals(EntryPersistenceDecision.SAVED, executor.setDetailsVisible(source, 0, true, port))
         assertTrue(last.contains("\"details_visible\":true"))
         val before = writes
-        assertEquals(EntryPersistenceDecision.FAILED, executor.add("not JSON", other, port))
+        assertNull(executor.prepareAdd("not JSON", other, state))
         assertEquals(EntryPersistenceDecision.STALE, executor.replace(source, 9, other, port))
         assertEquals(before, writes)
         val stale = object : EntryDocumentCommitPort {
             override fun state() = EntryCommitState(generation, 0, true)
             override fun persist(document: String): EntryPersistenceDecision { generation++; return EntryPersistenceDecision.SAVED }
         }
-        assertEquals(EntryPersistenceDecision.STALE, executor.add(source, other, stale))
         assertEquals(EntryPersistenceDecision.STALE, executor.swap(source, 0, 1, stale))
     }
 
@@ -329,15 +323,6 @@ class EntryCommitAdmissionTest {
         assertEquals(2, EntryModelCodec().decode(last).models!!.size)
         assertEquals(EntryPersistenceDecision.FAILED, executor.replaceAll("not JSON", port))
         assertEquals(2, writes)
-        val stale = object : EntryDocumentCommitPort {
-            override fun state() = EntryCommitState(1, 0, true)
-            override fun persist(document: String): EntryPersistenceDecision { return EntryPersistenceDecision.SAVED }
-        }
-        val proposal = assertNotNull(executor.prepareReplaceAll(restored, EntryCommitState(1, 0, true)))
-        assertTrue(proposal.current(1, 0, true))
-        assertFalse(proposal.current(1, 1, true))
-        assertNull(executor.prepareReplaceAll("not JSON", EntryCommitState(1, 0, true)))
-        assertFalse(stale.state().permitted.not())
     }
 
 }

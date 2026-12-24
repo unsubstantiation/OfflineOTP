@@ -5,21 +5,10 @@
 
     <string name="backup_activity_title">Backups</string>
 
-    <string name="backup_title_replace">Replace existing entries</string>
-    <string name="backup_desc_replace">Replace current entries with the backup contents. When off, the
-        backup is merged with the current entries.</string>
-
     <!-- Dialogs -->
 
     <string name="backup_receiver_title_backup_failed">Backup failed</string>
     <string name="backup_receiver_title_backup_success">Backup successful</string>
-    <string name="backup_receiver_unexpected_error">Could not start the backup.</string>
-
-    <string name="backup_receiver_encrypted_disabled">Full Encrypted Backups are disabled. Enable them in Settings.</string>
-
-    <string name="backup_receiver_custom_encryption_failed">Broadcast backups require Android KeyStore encryption.</string>
-    <string name="backup_receiver_no_location_set">No backup location set. Set one in Settings.</string>
-    <string name="backup_receiver_no_password_set">No backup password set. Set one in Settings.</string>
 
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Automatic backup failed</string>
@@ -47,7 +36,5 @@
     <string name="backup_label_crypt">The Full Encrypted Backup is encrypted with a custom password using AES-256. Set a
         default password in Settings to avoid entering it every time.</string>
 
-    <string name="backup_button_backup">Create backup</string>
-    <string name="backup_button_restore">Restore backup</string>
     <string name="backup_desc_vault_locked_picker">The vault locked while the file picker was open. The selected file will continue after you unlock.</string>
 </resources>

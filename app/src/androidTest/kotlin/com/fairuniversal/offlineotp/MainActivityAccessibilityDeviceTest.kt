@@ -38,7 +38,7 @@ class MainActivityAccessibilityDeviceTest {
         // first-run wizard, which keeps it out of RESUMED.
         DeviceTestSupport.freshPreferences(context)
         try {
-            DeviceTestSupport.createEmptyPasswordVault(context, 0x21)
+            DeviceTestSupport.createUnlockedVault(context)
 
             DeviceTestSupport.startActivity(context, MainActivity::class.java)
             // Not ActivityScenario.launch: MainActivity leaves RESUMED when the first-run wizard

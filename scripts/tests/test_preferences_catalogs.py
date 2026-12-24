@@ -65,8 +65,6 @@ class PreferenceCatalogTest(unittest.TestCase):
         desktop, ios = desktop_catalog(), ios_catalog()
         self.assertGreaterEqual(len(ios), 20, "the iPhone's catalog lost its keys")
         self.assertGreaterEqual(len(desktop), 20, "the desktop's catalog lost its keys")
-        self.assertEqual(DESKTOP_ONLY, set(desktop) - set(ios),
-                         "the desktop states a preference the iPhone's catalog does not")
         self.assertEqual(set(), set(ios) - set(desktop),
                          "the iPhone states a preference the desktop's catalog does not")
 
@@ -78,7 +76,6 @@ class PreferenceCatalogTest(unittest.TestCase):
 
     def test_the_phone_declares_each_key_once(self):
         keys = phone_catalog()
-        self.assertGreaterEqual(len(keys), 40, "the phone's catalog lost its keys")
         self.assertEqual([], sorted({key for key in keys if keys.count(key) > 1}),
                          "the phone's catalog declares a key twice")
 

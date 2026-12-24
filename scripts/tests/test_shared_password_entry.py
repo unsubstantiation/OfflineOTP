@@ -12,7 +12,7 @@ class SharedPasswordEntryTest(unittest.TestCase):
         self.assertIn('SharedPasswordEntryAdapter.create(', store)
         self.assertNotIn('PasswordCsvExport.create(', store)
         self.assertNotIn('PasswordCsvExport.exportCsv(', store)
-        self.assertEqual(2, store.count('SharedPasswordEntryAdapter.exportCsv('))
+        self.assertEqual(1, store.count('SharedPasswordEntryAdapter.exportCsv('))
         host = (APP / 'ComposeVaultHost.swift').read_text()
         editor = host.split('private func submitPasswordEntry()', 1)[1].split('private func submitEmailEdit()', 1)[0]
         self.assertIn('SharedPasswordEntryAdapter.edit(entry, draft: fields,', editor)

@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
 
@@ -14,7 +13,7 @@ class EntryEditor(
     private val controller: VaultController,
     private val state: DesktopVaultState
 ) {
-    /** Outcome of a clipboard copy request; the Swing shell only touches the clipboard on [Copied]. */
+    /** Outcome of a clipboard copy request; [DesktopEntryCopy] only touches the clipboard on [Copied]. */
     sealed class TokenCopyResult {
         data class Copied(val token: String) : TokenCopyResult() {
             override fun toString(): String = "TokenCopyResult.Copied(redacted)"
@@ -33,27 +32,12 @@ class EntryEditor(
         }
     }
 
-    /**
-     * Adds one entry. Refuses an equal entry or a vault that already holds [InputPolicy.MAX_ENTRIES]
-     * entries, the same ceiling Android applies before it adds, so neither client can build a vault
-     * the other will not extend.
-     */
-    fun add(entry: Entry): Boolean = state.commitAdd(entry) { proposed ->
-        controller.save(state.key, proposed)
-    }
-
     /** Saves a deduplicated batch once before publishing it to the UI. Consumes incoming entries. */
     fun importEntries(incoming: List<Entry>): Int? = try {
         state.importEntries(ArrayList(incoming), System.currentTimeMillis()) { proposed -> controller.save(state.key, proposed) }
     } finally {
         // Only entries the owner adopted are retained; every other instance is wiped here.
         incoming.forEach { entry -> if (!state.containsEntry(entry)) entry.destroy() }
-    }
-
-    fun copyPassword(entry: Entry): TokenCopyResult {
-        if (!entry.areDetailsVisible() || !entry.isPassword()) return TokenCopyResult.Unavailable
-        val password = entry.getPasswordFields().value("password")
-        return if (password.isEmpty()) TokenCopyResult.Unavailable else recordCopy(entry, password)
     }
 
     fun replace(existing: Entry, replacement: Entry): Boolean {
@@ -77,46 +61,6 @@ class EntryEditor(
         return state.commitMove(from, to) { proposed -> controller.save(state.key, proposed) }
     }
 
-    fun removeAt(position: Int): Boolean {
-        val entry = state.entryAt(position) ?: return false
-        return remove(entry)
-    }
-
-    /** A delayed confirmation must still refer to the same live entry, not a reused row/id. */
-    fun remove(entry: Entry): Boolean {
-        if (!state.containsEntry(entry)) return false
-        return state.deleteEntry(entry.getListId()) { remaining -> controller.save(state.key, remaining) }
-    }
-
-    /**
-     * Records one clipboard use of [entry]'s current token, mirroring the Android
-     * `updateLastUsedAndFrequency` path: stamp last-used, increment the usage frequency, re-sort
-     * the projection when it follows usage, and persist. The token itself is returned for the UI
-     * layer to place on the clipboard; this headless class never touches AWT.
-     */
-    fun copyToken(entry: Entry): TokenCopyResult {
-        if (!entry.areDetailsVisible() || (!entry.isNote() && !entry.hasCopyableToken())) return TokenCopyResult.Unavailable
-        val token = if (entry.isNote()) entry.getNote() else entry.getCurrentOTP()!!
-        return recordCopy(entry, token)
-    }
-
-    /** Copy only the explicitly chosen SSH key; never concatenate or expose the other field. */
-    fun copySshKey(entry: Entry, privateKey: Boolean): TokenCopyResult {
-        if (!entry.areDetailsVisible() || !entry.isSshKey()) return TokenCopyResult.Unavailable
-        val keys = entry.getSshKeys()
-        val value = if (privateKey) keys.privateKey else keys.publicKey
-        if (value.isBlank()) return TokenCopyResult.Unavailable
-        return recordCopy(entry, value)
-    }
-
-    /** Copy the stored SSH connection password, if the entry has one and details are revealed. */
-    fun copySshPassword(entry: Entry): TokenCopyResult {
-        if (!entry.areDetailsVisible() || !entry.isSshKey()) return TokenCopyResult.Unavailable
-        val password = entry.getSshConnection()?.password.orEmpty()
-        if (password.isBlank()) return TokenCopyResult.Unavailable
-        return recordCopy(entry, password)
-    }
-
     enum class CopyField {
         TOKEN_OR_NOTE,
         ACCOUNT,
@@ -131,8 +75,7 @@ class EntryEditor(
     }
 
     /** Copy credentials from a live unlocked entry; Hide/Reveal controls visual display only. */
-    fun copyRevealed(entry: Entry, field: CopyField, revealed: Boolean): TokenCopyResult {
-        @Suppress("UNUSED_PARAMETER") val ignoredReveal = revealed
+    fun copy(entry: Entry, field: CopyField): TokenCopyResult {
         if (state.isLocked || !state.containsEntry(entry)) return TokenCopyResult.Unavailable
         val text = when (field) {
             CopyField.TOKEN_OR_NOTE -> when {
@@ -169,17 +112,6 @@ class EntryEditor(
         if (state.isLocked || !state.containsEntry(entry)) return TokenCopyResult.Unavailable
         val saved = state.recordUse(entry.getListId(), System.currentTimeMillis()) { proposed -> controller.save(state.key, proposed) }
         return if (saved) TokenCopyResult.Copied(token) else TokenCopyResult.PersistenceFailed
-    }
-
-    /**
-     * Explicitly advances an HOTP counter — the desktop counterpart of tapping the Android
-     * counter chip — recomputes the cached token and persists. Returns false for non-HOTP
-     * entries, at the [Long] counter ceiling, or when the vault write fails.
-     */
-    fun advanceHotp(entry: Entry): Boolean {
-        if (!entry.areDetailsVisible() || !state.containsEntry(entry)) return false
-        // Share stable-id validation, the counter ceiling and detached proposal commit with Compose.
-        return state.advanceCounter(entry.getListId()) { proposed -> controller.save(state.key, proposed) }
     }
 
 }

@@ -10,8 +10,8 @@ GOLDEN = ROOT / 'corpus/golden'
 MAX = 16 * 1024 * 1024
 salt = bytes(range(16))
 
-def vault(algorithm=1, memory=32, iterations=1, lanes=1):
-    return b'OTPVLT\r\n' + bytes([1, 1, algorithm, 0]) + struct.pack('>iii', memory, iterations, lanes) + salt
+def vault(memory=32, iterations=1, lanes=1):
+    return b'OTPVLT\r\n' + bytes([1, 1, 1, 0]) + struct.pack('>iii', memory, iterations, lanes) + salt
 
 def backup(memory=32, iterations=1, lanes=1):
     return b'OOTP\x01' + struct.pack('>iiB', memory, iterations, lanes) + salt
@@ -23,12 +23,9 @@ def row(name, family, prefix, size, error=None, **expected):
 def good(name, family, prefix, size, argon=True, memory=32, iterations=1, lanes=1):
     row(name, family, prefix, size, kdf='ARGON2ID' if argon else 'PBKDF2_SHA1', memory=memory,
         iterations=iterations, lanes=lanes, saltHex=(salt if family == 'vault' or argon else salt[:12]).hex(),
-        offset=40 if family == 'vault' else 30 if argon else 16,
-        keyBytes=32 if argon or family == 'backup' else 16,
-        derivedBytes=64 if argon and family == 'vault' else 32)
+        offset=40 if family == 'vault' else 30 if argon else 16, keyBytes=32)
 
 good('vault-argon', 'vault', vault(), 70)
-good('vault-pbkdf2', 'vault', vault(2, 0, 1, 0), 70, False, 0, 1, 0)
 good('backup-argon', 'backup', backup(), 60)
 good('backup-pbkdf2', 'backup', struct.pack('>i', 1) + salt[:12], 46, False, 0, 1, 0)
 for family, base, minimum in [('vault', vault(), 69), ('backup', backup(), 58)]:
@@ -46,21 +43,18 @@ for family, base, minimum in [('vault', vault(), 69), ('backup', backup(), 58)]:
 for index in [9,11]:
     value=bytearray(vault()); value[index]=1 if index==11 else 2
     row(f'vault-reserved-{index}', 'vault', value, 70, 'VERSION')
-value=bytearray(vault()); value[10]=3
-row('vault-unknown-kdf', 'vault', value, 70, 'PARAMETERS')
+for kdf in [0,2]:
+    value=bytearray(vault()); value[10]=kdf
+    row(f'vault-unknown-kdf-{kdf}', 'vault', value, 70, 'PARAMETERS')
 for iterations in [0,-1,1000001,20000000,2147483647]:
     row(f'backup-pbkdf2-{iterations}', 'backup', struct.pack('>i',iterations)+salt[:12],44,'PARAMETERS')
-for iterations in [0,-1,20000001,2147483647]:
-    row(f'vault-pbkdf2-{iterations}', 'vault', vault(2,0,iterations,0),69,'PARAMETERS')
 good('backup-pbkdf2-ceiling','backup',struct.pack('>i',1000000)+salt[:12],44,False,0,1000000,0)
-good('vault-pbkdf2-ceiling','vault',vault(2,0,20000000,0),69,False,0,20000000,0)
-for memory,lanes in [(1,0),(0,1)]: row('vault-pbkdf2-reserved-'+str(memory)+str(lanes),'vault',vault(2,memory,1,lanes),69,'PARAMETERS')
 routes=[]
 def route(name, prefix, size, fmt, expected=None):
     routes.append(dict(name=name,prefixHex=prefix.hex(),totalBytes=size,format=fmt,route=expected))
-# No selection reads the KDF, not the author: Argon2id can only be this app's own export, PBKDF2 only an
-# andOTP 0.6.3+ backup, because the legacy OfflineOTP PBKDF2 export is retired. There is no encoding to
-# choose beyond `andotp`, and the unencrypted and pre-0.6.3 files have no route at all.
+# The framing carries the KDF, not the author: Argon2id can only be this app's own export, PBKDF2 only an
+# andOTP 0.6.3+ backup. There is no encoding to choose beyond `andotp`, and unencrypted and pre-0.6.3
+# files have no route at all.
 for family,prefix,size,auto in [('vault',vault(),70,'VAULT_COPY'),('argon',backup(),60,'PORTABLE'),('pbkdf2',struct.pack('>i',1)+salt[:12],46,'ANDOTP_PBKDF2'),('sshboss',b'sshboss-26-11-20-00',70,'SSHBOSS'),('plain',b'[]',2,None)]:
     route(f'{family}-auto',prefix,size,'auto',expected=auto)
     for fmt,want in [('vault-copy','VAULT_COPY' if family=='vault' else 'PORTABLE' if family=='argon' else None),('offlineotp',None),('andotp','ANDOTP_PBKDF2' if family=='pbkdf2' else None),('bad',None)]:

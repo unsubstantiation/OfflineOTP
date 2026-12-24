@@ -48,13 +48,4 @@ class SecureNoteTest {
         assertEquals(200, InputPolicy.MAX_NOTE_CHARACTERS)
     }
 
-    @Test fun failedNoteEditRestoresOriginalText() {
-        val value = note("original")
-        try {
-            value.applyEdit { it.setNote("replacement"); it.setLabel("") }
-            throw AssertionError("invalid edit accepted")
-        } catch (_: IllegalArgumentException) { }
-        assertEquals("original", value.getNote())
-        assertEquals("Private key", value.getLabel())
-    }
 }

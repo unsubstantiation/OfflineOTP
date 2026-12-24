@@ -11,22 +11,18 @@ The base encrypted vault/backup blobs below use the password `golden-interop-pas
 
 | File | Format | Fixed parameters |
 | --- | --- | --- |
-| `argon2id-secrets.dat` | nonce-prefixed AES-256-GCM over the vault JSON | Argon2id v1.3 (`65536` KiB, `t = 3`, `p = 4`, 512-bit output), salt `00..0f`; GCM nonce `10..1b`; key = lower 32 bytes |
-| `argon2id-vault.properties` | desktop settings for the Argon2id vault | `auth_kdf=argon2id`, `auth_memory_kib=65536`, `auth_iterations=3`, `auth_parallelism=4`, Base64 URL-safe 32-byte verifier and 16-byte salt |
 | `argon2id-otp_accounts.json.aes` | `"OOTP" ‖ 0x01 ‖ BE32(65536) ‖ BE32(3) ‖ 0x04 ‖ 16-byte salt ‖ 12-byte nonce ‖ GCM ct ‖ 16-byte tag` | Argon2id v1.3 (`65536` KiB, `t = 3`, `p = 4`, 256-bit key), salt `40..4f`, nonce `50..5b` |
-| `secrets.dat` | legacy nonce-prefixed AES-128-GCM over the vault JSON | PBKDF2 salt `00..0f`, 4096 iterations; GCM nonce `10..1b`; key = lower 16-byte PBKDF2 half |
-| `vault.properties` | legacy desktop settings for the PBKDF2 vault | Base64 URL-safe verifier (upper PBKDF2 half) and salt, iteration count 4096 |
-| `otp_accounts.json.aes` | legacy `4-byte BE iterations ‖ 12-byte salt ‖ 12-byte nonce ‖ GCM ct ‖ 16-byte tag` | 140000 iterations, salt `20..2b`, nonce `30..3b` |
+| `secrets.dat` | vault container: `"OTPVLT\r\n" ‖ 01 01 01 00 ‖ BE32(65536) ‖ BE32(3) ‖ BE32(4) ‖ 16-byte salt ‖ 12-byte nonce ‖ GCM ct ‖ 16-byte tag`; the 40-byte header is AAD | Argon2id v1.3 (`65536` KiB, `t = 3`, `p = 4`, 512-bit output, key = lower 32 bytes), salt `00..0f`, nonce `10..1b` |
+| `otp_accounts.json.aes` | andOTP password backup: `4-byte BE iterations ‖ 12-byte salt ‖ 12-byte nonce ‖ GCM ct ‖ 16-byte tag` | 140000 iterations, salt `20..2b`, nonce `30..3b` |
 | `expected-vault.json` | compact `VaultJson` document | plaintext shared by all encrypted blobs |
 
 ## Regeneration
 
 The checked-in generator is `scripts/packaging/GoldenFixturesGenerator.kt`, driven by
 `scripts/packaging/generate-golden-fixtures.sh`. It compiles against the sandbox-built `:jvm-adapters`
-output (`reports/kotlin-sandbox/desktop/jvm-adapters`) and the Kotlin stdlib, calling only
+output (`reports/kotlin-sandbox/desktop/jvm-adapters`) and the Kotlin stdlib, using
 `CryptoPrimitives` and the same byte framing the codecs use, with the fixed salts/nonces above
-instead of random bytes. `vault.properties` has its `Properties.store` timestamp comments stripped
-so the file is deterministic.
+instead of random bytes.
 
 ```
 scripts/kotlin-sandbox/compile-desktop.sh      # builds the :jvm-adapters output the generator uses
@@ -85,7 +81,7 @@ Swift tests consume the same document for typed-edit/save/reload preservation. J
 still use their validated canonical codec; preserving opaque keys does not prove all known-field
 normalization/default semantics match Swift. Swift consumers have not been executed in Linux.
 
-### Portable protocol policy (chunk 3)
+### Portable protocol policy
 
 `portable-vault-protocol.json` contains synthetic framing/dispatch metadata, including legal upper
 bounds which must be parsed without deriving keys. Regenerate with

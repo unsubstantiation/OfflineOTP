@@ -11,9 +11,6 @@ class VaultWordingResolverTest {
         assertEquals("Abbrechen", german.surface.operations.cancel)
         assertEquals("Zähler", german.surface.card.counter)
         assertEquals("Token kopieren", german.surface.card.commandWord(VaultCardCommandWord.COPY_TOKEN))
-        // No German face for privacy_reveal: the fallback is the shared catalogue's English
-        // default, the same sentence the JVM hosts show (DV-03).
-        assertEquals("Reveal entry details", german.surface.card.commandWord(VaultCardCommandWord.PRIVACY_REVEAL))
         assertEquals("Einstellungen", german.surface.settings.title)
         assertEquals(VaultHostWording.surface.operations.unsupportedAction, german.surface.operations.unsupportedAction)
         val unknown = VaultWordingResolver.of("zz")
@@ -56,7 +53,6 @@ class VaultWordingResolverTest {
         assertEquals("PIN two", two.pinRequiredLabel)
         assertEquals("No two", two.noCodeLabel)
         assertEquals("first archive 5", PortableCardDetail.archiveContentWithStrings(5, first.copy(archive = { "first archive $it" })))
-        assertEquals("first 3", PortableCodeFormat.remainingDescriptionWithStrings(3, first.copy(secondsLeft = { "first $it" })))
     }
 
 }

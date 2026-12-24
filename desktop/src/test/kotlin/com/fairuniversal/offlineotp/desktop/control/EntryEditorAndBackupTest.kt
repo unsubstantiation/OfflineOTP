@@ -6,7 +6,6 @@
  */
 package com.fairuniversal.offlineotp.desktop.control
 
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -98,9 +97,7 @@ class EntryEditorAndBackupTest {
         val otp = entry("Issuer", "OTP")
         val note = Entry(Entry.OTPType.NOTE, "secret", "", "Note")
         val key = Entry.sshKey("public", "private", "", "Key")
-        for (item in listOf(otp, note, key)) assertTrue(editor.add(item))
-        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copyToken(note))
-        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copySshKey(key, false))
+        for (item in listOf(otp, note, key)) assertTrue(state.addSaved(controller, item))
         assertTrue(editor.setDetailsVisible(note, true))
         assertTrue(editor.setDetailsVisible(key, true))
         val reopened = controller.openVault(password) as VaultController.Session.Loaded
@@ -139,9 +136,9 @@ class EntryEditorAndBackupTest {
         assertEquals("secret", reopened.entries[0].getPasswordFields().value("password"))
         assertTrue(csv.contentEquals(reopened.entries[1].exportPasswordArchive()))
         // An import arrives adopted visible, so the password is copyable without a Reveal press.
-        assertEquals("secret", (editor.copyPassword(state.entries()[0]) as EntryEditor.TokenCopyResult.Copied).token)
+        assertEquals("secret", (editor.copy(state.entries()[0], EntryEditor.CopyField.PASSWORD) as EntryEditor.TokenCopyResult.Copied).token)
         assertTrue(editor.setDetailsVisible(state.entries()[0], true))
-        assertEquals("secret", (editor.copyPassword(state.entries()[0]) as EntryEditor.TokenCopyResult.Copied).token)
+        assertEquals("secret", (editor.copy(state.entries()[0], EntryEditor.CopyField.PASSWORD) as EntryEditor.TokenCopyResult.Copied).token)
         val vaultFile = File(dir, Constants.FILENAME_DATABASE)
         assertFalse(String(vaultFile.readBytes(), Charsets.ISO_8859_1).contains("secret"))
         assertTrue(BlockedVaultDirectory.block(dir))
@@ -155,64 +152,11 @@ class EntryEditorAndBackupTest {
     }
 
     @Test
-    fun artworkEditsPreserveEveryKindAndArchiveBytesAcrossBackupAndRollback() {
-        val (dir, controller, state) = harness()
-        val editor = EntryEditor(controller, state)
-        val csv = "name,url,username,password\nsite,https://example.test,alice,secret\n".toByteArray()
-        val items = listOf(entry("Issuer", "OTP"),
-            Entry(Entry.OTPType.NOTE, "note", "", "Note"),
-            Entry.sshKey("public", "private", "", "Key"),
-            com.fairuniversal.offlineotp.Utilities.PasswordImport.prepare(csv, "p.csv",
-                com.fairuniversal.offlineotp.Utilities.PasswordImport.Mode.INDIVIDUAL).single(),
-            com.fairuniversal.offlineotp.Utilities.PasswordImport.prepare(csv, "p.csv",
-                com.fairuniversal.offlineotp.Utilities.PasswordImport.Mode.ARCHIVE).single())
-        fun artwork(item: Entry, name: String) = state.setThumbnail(item.getListId(), name) { proposed ->
-            controller.save(state.key, proposed)
-        }
-        for (item in items) {
-            assertTrue(editor.add(item))
-            assertTrue(artwork(item, "Amazon"))
-        }
-        val reopened = controller.openVault(password) as VaultController.Session.Loaded
-        assertTrue(reopened.entries.all { it.getThumbnailName() == "Amazon" })
-        assertArrayEquals(csv, reopened.entries.first { it.isPasswordArchive() }.exportPasswordArchive())
-        val backup = BackupCoordinator(controller, state).encryptedBackup(password)
-        val restored = VaultJson.stringToEntries(EncryptedBackupCodec.open(password, backup))
-        assertTrue(restored.all { it.getThumbnailName() == "Amazon" })
-        assertArrayEquals(csv, restored.first { it.isPasswordArchive() }.exportPasswordArchive())
-        assertEquals(5, state.entries().size)
-        assertTrue(BlockedVaultDirectory.block(dir))
-        try {
-            assertFalse(artwork(items[0], "GitHub"))
-            assertEquals("Amazon", items[0].getThumbnailName())
-            assertEquals(5, state.entries().size)
-        } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
-        assertEquals("Amazon",
-            (controller.openVault(password) as VaultController.Session.Loaded).entries[0].getThumbnailName())
-    }
-
-    @Test
-    fun editsPersistAndAreVisibleToANewController() {
-        val (dir, controller, state) = harness()
-        val editor = EntryEditor(controller, state)
-
-        assertTrue(editor.add(entry("Issuer A", "alice")))
-        assertTrue(editor.add(entry("Issuer B", "bob")))
-        assertTrue(editor.removeAt(0))
-        assertEquals(1, state.entries().size)
-
-        val reopened = VaultController(DesktopStorage.open(dir)).openVault(password)
-                as VaultController.Session.Loaded
-        assertEquals(1, reopened.entries.size)
-        assertEquals("Issuer B", reopened.entries[0].getIssuer())
-    }
-
-    @Test
     fun editsPersistViaReplace() {
         val (dir, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val original = entry("Issuer A", "alice")
-        assertTrue(editor.add(original))
+        assertTrue(state.addSaved(controller, original))
         val replacement = entry("Issuer A", "alice-renamed")
         assertTrue(editor.replace(original, replacement))
         assertEquals("alice-renamed", state.entries().single().getLabel())
@@ -224,7 +168,7 @@ class EntryEditorAndBackupTest {
     @Test
     fun encryptedBackupRoundTripsThroughTheSharedCodec() {
         val (_, controller, state) = harness()
-        EntryEditor(controller, state).add(entry("Issuer", "label"))
+        state.addSaved(controller, entry("Issuer", "label"))
         val coordinator = BackupCoordinator(controller, state)
 
         val blob = coordinator.encryptedBackup(password)
@@ -240,7 +184,7 @@ class EntryEditorAndBackupTest {
     @Test
     fun headerlessPre063BackupIsRejectedWithoutChangingTheVault() {
         val (dir, controller, state) = harness()
-        assertTrue(EntryEditor(controller, state).add(entry("Existing", "alice")))
+        assertTrue(state.addSaved(controller, entry("Existing", "alice")))
         val before = VaultJson.entriesToString(state.entries())
         val vaultFile = File(dir, Constants.FILENAME_DATABASE)
         val beforeBytes = vaultFile.readBytes()
@@ -274,11 +218,11 @@ class EntryEditorAndBackupTest {
         val publicKey = "ssh-ed25519 example public\n"
         val privateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\n" + "a".repeat(5000) + "\n-----END OPENSSH PRIVATE KEY-----\n"
         val entry = Entry.sshKey(publicKey, privateKey, "", "Server")
-        assertTrue(editor.add(entry))
+        assertTrue(state.addSaved(controller, entry))
         assertTrue(editor.setDetailsVisible(entry, true))
-        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copyToken(entry))
-        assertEquals(publicKey, (editor.copySshKey(entry, false) as EntryEditor.TokenCopyResult.Copied).token)
-        assertEquals(privateKey, (editor.copySshKey(entry, true) as EntryEditor.TokenCopyResult.Copied).token)
+        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copy(entry, EntryEditor.CopyField.TOKEN_OR_NOTE))
+        assertEquals(publicKey, (editor.copy(entry, EntryEditor.CopyField.SSH_PUBLIC_KEY) as EntryEditor.TokenCopyResult.Copied).token)
+        assertEquals(privateKey, (editor.copy(entry, EntryEditor.CopyField.SSH_PRIVATE_KEY) as EntryEditor.TokenCopyResult.Copied).token)
         val backup = BackupCoordinator(controller, state).encryptedBackup(password)
         val otherDir = Files.createTempDirectory("ssh-backup-").toFile()
         val other = VaultController(DesktopStorage.open(otherDir))
@@ -289,22 +233,20 @@ class EntryEditorAndBackupTest {
     }
 
     @Test
-    fun sshConnectionDetailsAreCopiedOnlyAfterARevealAndSurviveBackup() {
+    fun sshConnectionPasswordIsCopiedAndConnectionDetailsSurviveBackup() {
         val (_, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val connection = SshConnection.of("server.example", 2222, "alice", "s3cret")!!
         val entry = Entry.sshKey("ssh-ed25519 example public\n", "", "",
             "Server", connection)
-        assertTrue(editor.add(entry))
-        // The password is a secret: concealed cards refuse it, an explicit reveal allows it.
-        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copySshPassword(entry))
+        assertTrue(state.addSaved(controller, entry))
         assertTrue(editor.setDetailsVisible(entry, true))
-        assertEquals("s3cret", (editor.copySshPassword(entry) as EntryEditor.TokenCopyResult.Copied).token)
+        assertEquals("s3cret", (editor.copy(entry, EntryEditor.CopyField.SSH_PASSWORD) as EntryEditor.TokenCopyResult.Copied).token)
         // An entry without a stored password has nothing to copy.
         val keyOnly = Entry.sshKey("ssh-ed25519 other\n", "", "", "Other")
-        assertTrue(editor.add(keyOnly))
+        assertTrue(state.addSaved(controller, keyOnly))
         assertTrue(editor.setDetailsVisible(keyOnly, true))
-        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copySshPassword(keyOnly))
+        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copy(keyOnly, EntryEditor.CopyField.SSH_PASSWORD))
 
         val backup = BackupCoordinator(controller, state).encryptedBackup(password)
         val otherDir = Files.createTempDirectory("ssh-connection-backup-").toFile()
@@ -326,12 +268,12 @@ class EntryEditorAndBackupTest {
         val (dir, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val entry = Entry.sshKey("public", "", "", "Server")
-        assertTrue(editor.add(entry))
+        assertTrue(state.addSaved(controller, entry))
         assertTrue(editor.setDetailsVisible(entry, true))
-        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copySshKey(entry, true))
+        assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copy(entry, EntryEditor.CopyField.SSH_PRIVATE_KEY))
         assertTrue(BlockedVaultDirectory.block(dir))
         try {
-            assertEquals(EntryEditor.TokenCopyResult.PersistenceFailed, editor.copySshKey(entry, false))
+            assertEquals(EntryEditor.TokenCopyResult.PersistenceFailed, editor.copy(entry, EntryEditor.CopyField.SSH_PUBLIC_KEY))
         } finally {
             assertTrue(BlockedVaultDirectory.restore(dir))
         }
@@ -342,14 +284,13 @@ class EntryEditorAndBackupTest {
         val (dir, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val original = Entry(Entry.OTPType.NOTE, "original", "", "Recovery")
-        assertTrue(editor.add(original))
+        assertTrue(state.addSaved(controller, original))
         val replacement = Entry(Entry.OTPType.NOTE, "replacement", "", "Recovery")
         val added = Entry(Entry.OTPType.NOTE, "another", "", "Other")
         assertTrue(BlockedVaultDirectory.block(dir))
         try {
-            assertFalse(editor.add(added))
+            assertFalse(state.addSaved(controller, added))
             assertFalse(editor.replace(original, replacement))
-            assertFalse(editor.removeAt(0))
             assertEquals(1, state.entries().size)
             assertEquals("original", state.entries().single().getNote())
         } finally {
@@ -364,9 +305,9 @@ class EntryEditorAndBackupTest {
         val (_, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val note = Entry(Entry.OTPType.NOTE, "private key\nwith spaces 🔐", "", "Recovery")
-        assertTrue(editor.add(note))
+        assertTrue(state.addSaved(controller, note))
         assertTrue(editor.setDetailsVisible(note, true))
-        val copied = editor.copyToken(note) as EntryEditor.TokenCopyResult.Copied
+        val copied = editor.copy(note, EntryEditor.CopyField.TOKEN_OR_NOTE) as EntryEditor.TokenCopyResult.Copied
         assertEquals("private key\nwith spaces 🔐", copied.token)
         val backup = BackupCoordinator(controller, state).encryptedBackup(password)
         val reopened = controller.openVault(password) as VaultController.Session.Loaded
@@ -414,7 +355,7 @@ class EntryEditorAndBackupTest {
     @Test
     fun failedRestorePreservesTheCurrentVault() {
         val (dir, controller, state) = harness()
-        assertTrue(EntryEditor(controller, state).add(entry("Existing", "alice")))
+        assertTrue(state.addSaved(controller, entry("Existing", "alice")))
         val coordinator = BackupCoordinator(controller, state)
         val document = VaultJson.entriesToString(listOf(entry("Imported", "bob")))
         val encrypted = EncryptedBackupCodec.seal(password, document)
@@ -441,7 +382,7 @@ class EntryEditorAndBackupTest {
     @Test
     fun emptyOrInvalidBackupDoesNotReplaceTheCurrentVault() {
         val (_, controller, state) = harness()
-        assertTrue(EntryEditor(controller, state).add(entry("Existing", "alice")))
+        assertTrue(state.addSaved(controller, entry("Existing", "alice")))
         val coordinator = BackupCoordinator(controller, state)
         val before = VaultJson.entriesToString(state.entries())
         for (document in listOf("[]", "not json")) {
@@ -457,7 +398,7 @@ class EntryEditorAndBackupTest {
     @Test
     fun duplicateAccountIdentitiesAreRejectedWithoutLosingEitherVault() {
         val (_, controller, state) = harness()
-        assertTrue(EntryEditor(controller, state).add(entry("Existing", "alice")))
+        assertTrue(state.addSaved(controller, entry("Existing", "alice")))
         val before = VaultJson.entriesToString(state.entries())
         val first = entry("Duplicate", "bob")
         val second = entry("Duplicate", "bob")
@@ -622,12 +563,12 @@ class EntryEditorAndBackupTest {
         val (dir, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val totp = entry("Issuer C", "carol")
-        assertTrue(editor.add(totp))
+        assertTrue(state.addSaved(controller, totp))
         assertTrue(editor.setDetailsVisible(totp, true))
         totp.updateOTP(true)
         val token = totp.getCurrentOTP()!!
 
-        val result = editor.copyToken(totp)
+        val result = editor.copy(totp, EntryEditor.CopyField.TOKEN_OR_NOTE)
         assertTrue(result is EntryEditor.TokenCopyResult.Copied)
         assertEquals(token, (result as EntryEditor.TokenCopyResult.Copied).token)
         assertTrue(totp.getLastUsed() > 0)
@@ -645,11 +586,11 @@ class EntryEditorAndBackupTest {
         val (_, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val fresh = entry("Issuer D", "dave")
-        assertTrue(editor.add(fresh))
+        assertTrue(state.addSaved(controller, fresh))
         assertTrue(editor.setDetailsVisible(fresh, true))
         // Never ticked: no cached token yet, and the frequency must not be touched.
         assertEquals(null, fresh.getCurrentOTP())
-        assertTrue(editor.copyToken(fresh) is EntryEditor.TokenCopyResult.Unavailable)
+        assertTrue(editor.copy(fresh, EntryEditor.CopyField.TOKEN_OR_NOTE) is EntryEditor.TokenCopyResult.Unavailable)
         assertEquals(0L, fresh.getUsedFrequency())
     }
 
@@ -658,11 +599,11 @@ class EntryEditorAndBackupTest {
         val (_, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "Example", "alice")
-        assertTrue(editor.add(motp))
+        assertTrue(state.addSaved(controller, motp))
         assertTrue(editor.setDetailsVisible(motp, true))
         motp.updateOTP(true)
         assertEquals("PINREQ", motp.getCurrentOTP())
-        assertTrue(editor.copyToken(motp) is EntryEditor.TokenCopyResult.Unavailable)
+        assertTrue(editor.copy(motp, EntryEditor.CopyField.TOKEN_OR_NOTE) is EntryEditor.TokenCopyResult.Unavailable)
     }
 
     @Test
@@ -670,127 +611,16 @@ class EntryEditorAndBackupTest {
         val (dir, controller, state) = harness()
         val editor = EntryEditor(controller, state)
         val totp = entry("Issuer E", "erin")
-        assertTrue(editor.add(totp))
+        assertTrue(state.addSaved(controller, totp))
         assertTrue(editor.setDetailsVisible(totp, true))
         totp.updateOTP(true)
 
         assertTrue(BlockedVaultDirectory.block(dir))
         try {
-            assertTrue(editor.copyToken(totp) is EntryEditor.TokenCopyResult.PersistenceFailed)
+            assertTrue(editor.copy(totp, EntryEditor.CopyField.TOKEN_OR_NOTE) is EntryEditor.TokenCopyResult.PersistenceFailed)
         } finally {
             assertTrue(BlockedVaultDirectory.restore(dir))
         }
-    }
-
-    @Test
-    fun hotpCounterAdvanceRecomputesAndPersists() {
-        val (dir, controller, state) = harness()
-        val editor = EntryEditor(controller, state)
-        val hotp = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 4L, 6,
-            "Issuer F", "frank", TokenCalculator.HashAlgorithm.SHA1)
-        assertTrue(editor.add(hotp))
-        assertTrue(editor.setDetailsVisible(hotp, true))
-        hotp.updateOTP(false)
-        val first = hotp.getCurrentOTP()
-        assertEquals(4L, hotp.getCounter())
-
-        assertTrue(editor.advanceHotp(hotp))
-        assertEquals(5L, hotp.getCounter())
-        assertTrue(first != hotp.getCurrentOTP())
-
-        val reopened = VaultController(DesktopStorage.open(dir)).openVault(password)
-                as VaultController.Session.Loaded
-        assertEquals(5L, reopened.entries.single().getCounter())
-    }
-
-    @Test
-    fun hotpAdvanceRejectsNonHotpEntriesAndTheCounterCeiling() {
-        val (_, controller, state) = harness()
-        val editor = EntryEditor(controller, state)
-        val totp = entry("Issuer G", "gina")
-        assertTrue(editor.add(totp))
-        assertTrue(editor.setDetailsVisible(totp, true))
-        assertFalse(editor.advanceHotp(totp))
-
-        val maxed = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", Long.MAX_VALUE - 1, 6,
-            "Issuer H", "hank", TokenCalculator.HashAlgorithm.SHA1)
-        assertTrue(editor.add(maxed))
-        assertTrue(editor.setDetailsVisible(maxed, true))
-        assertFalse(editor.advanceHotp(maxed))
-        assertEquals(Long.MAX_VALUE - 1, maxed.getCounter())
-    }
-
-    @Test
-    fun swingCounterFailureRollsBackBeforeRetry() {
-        val (dir, controller, state) = harness()
-        try {
-            val editor = EntryEditor(controller, state)
-            val hotp = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 4L, 6,
-                "Bank", "alice", TokenCalculator.HashAlgorithm.SHA1)
-            assertTrue(editor.add(hotp))
-            // Swing's privacy gate is preserved, unlike the mutation handler used by Compose.
-            assertFalse(editor.advanceHotp(hotp))
-            assertTrue(editor.setDetailsVisible(hotp, true))
-            hotp.updateOTP(false)
-            val oldToken = hotp.getCurrentOTP()
-            assertTrue(BlockedVaultDirectory.block(dir))
-            try {
-                assertFalse(editor.advanceHotp(hotp))
-                assertEquals(4L, hotp.getCounter())
-                assertEquals(oldToken, hotp.getCurrentOTP())
-            } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
-            val beforeRetry = controller.openVault(password) as VaultController.Session.Loaded
-            assertEquals(4L, beforeRetry.entries.single().getCounter())
-            assertTrue(editor.advanceHotp(hotp))
-            val afterRetry = controller.openVault(password) as VaultController.Session.Loaded
-            assertEquals(5L, afterRetry.entries.single().getCounter())
-        } finally { dir.deleteRecursively() }
-    }
-
-    @Test
-    fun swingDeletionPreservesTheEntryOnFailureAndResolvesTheConfirmedObject() {
-        val (dir, controller, state) = harness()
-        try {
-            val editor = EntryEditor(controller, state)
-            val first = entry("Zebra", "alice")
-            val second = entry("Alpha", "bob")
-            assertTrue(editor.add(first))
-            assertTrue(editor.add(second))
-            assertTrue(BlockedVaultDirectory.block(dir))
-            try {
-                assertFalse(editor.remove(second))
-                assertEquals(2, state.entries().size)
-                assertEquals("Alpha", second.getIssuer())
-            } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
-            state.ui().search("alice")
-            assertTrue(editor.remove(second))
-            assertFalse(editor.remove(second))
-            val reopened = controller.openVault(password) as VaultController.Session.Loaded
-            assertEquals(listOf("Zebra"), reopened.entries.map { it.getIssuer() })
-            assertEquals(listOf(first), state.entries())
-        } finally { dir.deleteRecursively() }
-    }
-
-    @Test
-    fun swingMutationsRejectDetachedObjectsEvenWithACollidingId() {
-        val (dir, controller, state) = harness()
-        try {
-            val editor = EntryEditor(controller, state)
-            val live = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 4L, 6,
-                "Bank", "alice", TokenCalculator.HashAlgorithm.SHA1)
-            assertTrue(editor.add(live))
-            val detached = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 4L, 6,
-                "Bank", "alice", TokenCalculator.HashAlgorithm.SHA1)
-            detached.setListId(live.getListId())
-            detached.setDetailsVisible(true)
-            assertFalse(editor.advanceHotp(detached))
-            assertFalse(editor.remove(detached))
-            assertEquals(4L, live.getCounter())
-            assertEquals(1, state.entries().size)
-            state.lock()
-            assertFalse(editor.advanceHotp(live))
-            assertFalse(editor.remove(live))
-        } finally { dir.deleteRecursively() }
     }
 
     @Test
@@ -811,7 +641,9 @@ class EntryEditorAndBackupTest {
 
             // One more manual entry is refused, and the vault keeps its size.
             val extra = entry("Overflow", "overflow")
-            assertFalse(editor.add(extra))
+            val transaction = DesktopEntryTransaction(state,
+                DesktopDetachedSave({ it.run() }, { it.run() }) { _, _ -> error("a full vault must not be written") }, {})
+            assertFalse(transaction.submitNew(extra, { true }) { })
             extra.destroy()
             assertEquals(com.fairuniversal.offlineotp.Utilities.InputPolicy.MAX_ENTRIES,
                 state.entries().size)
@@ -855,8 +687,8 @@ class EntryEditorAndBackupTest {
             val editor = EntryEditor(controller, state)
             val zeta = entry("Zeta", "charlie")
             val alpha = entry("Alpha", "bob")
-            assertTrue(editor.add(zeta))
-            assertTrue(editor.add(alpha))
+            assertTrue(state.addSaved(controller, zeta))
+            assertTrue(state.addSaved(controller, alpha))
             state.ui().category(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.OTP)
             assertEquals(listOf("charlie", "bob"),
                 (0 until state.ui().rows().size()).map { state.ui().rows().get(it).getLabel() })
@@ -887,7 +719,7 @@ class EntryEditorAndBackupTest {
         try {
             val editor = EntryEditor(controller, state)
             val existing = entry("Existing", "alice").apply { setLastUsed(1_234L); setUsedFrequency(9) }
-            assertTrue(editor.add(existing))
+            assertTrue(state.addSaved(controller, existing))
             val document = VaultJson.entriesToString(listOf(
                 entry("Existing", "alice"),     // already in the vault: must not duplicate
                 entry("New", "bob")))

@@ -15,7 +15,6 @@ import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.SshConnection
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 
-import java.util.ArrayList
 
 class EntryDraftTest {
 

@@ -11,7 +11,7 @@ import kotlin.test.assertFailsWith
 class FilePickerPresentationTest {
     @Test fun everyOpenPurposeHasNoInventedSaveName() {
         val open = listOf(FilePickerPurpose.OPEN_THUNDERBIRD, FilePickerPurpose.OPEN_SSHBOSS,
-            FilePickerPurpose.OPEN_SSHBOSS_KEY, FilePickerPurpose.OPEN_PREFERENCES,
+            FilePickerPurpose.OPEN_PREFERENCES,
             FilePickerPurpose.OPEN_EMAIL, FilePickerPurpose.OPEN_PASSWORDS,
             FilePickerPurpose.OPEN_QR_IMAGE, FilePickerPurpose.OPEN_ENCRYPTED_BACKUP)
         for (purpose in open) {

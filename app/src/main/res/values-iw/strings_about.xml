@@ -3,15 +3,7 @@
     <string name="about_tab_about">על אודות</string>
     <string name="about_tab_libraries">ספריות</string>
     <!-- Misc -->
-    <string name="about_label_changelog">יומן שינויים</string>
-    <string name="about_label_license">רישיון</string>
-    <string name="about_label_source">קוד מקור</string>
-    <string name="about_label_version">גרסה</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">מפתח ראשי</string>
-    <string name="about_label_developer">מפתח</string>
-    <string name="about_label_donate">תרומה</string>
-    <string name="about_label_contributors">מתנדבים</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">הצהרת ויתור תמונה מוקטנת</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> כל התמונות הממוזערות הן סימנים מסחריים של בעליהם בהתאמה.</string>
@@ -22,10 +14,5 @@
     <string name="about_thumbnails_disclaimer_no4"><b> 4. נא לא להשתמש בתמונות ממוזערות לכל
         מטרה שהיא למעט לייצוג אותו מותג או שירות.</b></string>
     <!-- Support -->
-    <string name="about_title_support">תמיכה בפיתוח</string>
-    <string name="about_desc_support">גלה כיצד תוכל לתמוך בפיתוח של OfflineOTP</string>
-    <string name="about_title_special_features">תכונות מיוחדות</string>
-    <string name="about_toast_special_features">תכונות חדשות מאופשרות</string>
-    <string name="about_toast_special_features_enabled">תכונות חדשות כבר מאופשרות</string>
     <string name="about_toast_copied_to_clipboard">קישור לתרומה הועתק ללוח</string>
 </resources>

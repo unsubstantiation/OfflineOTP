@@ -91,8 +91,6 @@ class VaultHardwareStrings {
     val code: String = "Code"
     val copyCode: String = "Copy code"
     val oathBusy: String = "Waiting for security key… Close to cancel."
-    val renameWord: String = "RENAME"
-    val deleteWord: String = "DELETE"
 
     // ---- rename/delete completion and the empty-key case, shared with the Android `hardware_*`
     // faces (`strings_hardware.xml`); a guard pins the catalogue, the Android resources and the

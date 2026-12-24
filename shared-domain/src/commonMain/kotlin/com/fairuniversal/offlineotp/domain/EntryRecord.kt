@@ -22,6 +22,7 @@ class EntryParameters(val kind: EntryRecordKind, val algorithm: EntryRecordAlgor
  * Destroy releases references; immutable strings/COW snapshots are not physically wipeable.
  */
 class EntryRecord internal constructor(input: EntryObject) {
+    // andOTP backups carry tags; this app has none, so they are dropped rather than kept as an extension.
     private var owned: EntryObject? = EntryObject(input.fields - "tags")
     private fun value(): EntryObject = checkNotNull(owned) { "Entry record destroyed" }
     val parameters: EntryParameters
@@ -31,10 +32,6 @@ class EntryRecord internal constructor(input: EntryObject) {
     val encodedPayload: String get() = (value()["secret"] as EntryText).value
 
     init {
-        input["tags"]?.let { rawTags ->
-            val tags = rawTags as? EntryArray ?: throw IllegalArgumentException()
-            require(tags.values.all { it is EntryText })
-        }
         val fields = value()
         val kindText = optionalText(fields, "type", "TOTP")
         val kind = EntryRecordKind.entries.firstOrNull { it.name == kindText } ?: throw IllegalArgumentException()
@@ -117,7 +114,7 @@ class EntryRecord internal constructor(input: EntryObject) {
             "details_visible", "ssh_host", "ssh_port", "ssh_username", "ssh_password")
         private fun requiredText(fields: EntryObject, name: String): String = (fields[name] as? EntryText)?.value ?: throw IllegalArgumentException()
         private fun optionalText(fields: EntryObject, name: String, fallback: String) = if (fields[name] == null) fallback else requiredText(fields, name)
-        // Numeric strings are accepted by historical JVM documents. The record retains their JSON
+        // Numeric strings are accepted, as org.json accepts them on the JVM. The record retains their JSON
         // type; adapters can still impose their engine's stricter material validation.
         private fun integer(fields: EntryObject, name: String, fallback: Long): Long =
             if (fields[name] == null) fallback else integerValue(fields[name]) ?: throw IllegalArgumentException()

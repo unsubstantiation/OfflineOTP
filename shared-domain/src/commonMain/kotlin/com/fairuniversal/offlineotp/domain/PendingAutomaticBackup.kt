@@ -53,7 +53,7 @@ class PendingBackupOwner(private val store: PendingBackupStore, private val clai
 enum class PendingBackupMode { VAULT_COPY, LOGIN_KEY, SEPARATE_PASSWORD }
 enum class PendingBackupLaunchFailure { UNAVAILABLE, AWAITING_PASSWORD }
 class PendingBackupAvailability(val folder: Boolean, val unlocked: Boolean, val vaultCopy: Boolean,
-    val login: Boolean, val passwordAuthentication: Boolean, val loginKey: Boolean, val separatePassword: Boolean)
+    val login: Boolean, val loginKey: Boolean, val separatePassword: Boolean)
 interface PendingBackupTask {
     fun start()
     fun cancel()
@@ -93,13 +93,13 @@ class PendingBackupLauncher(private val mutex: AutomaticBackupMutex) {
             val mode = when {
                 !state.folder -> null
                 state.vaultCopy -> if (state.unlocked) PendingBackupMode.VAULT_COPY else null
-                state.login -> if (state.passwordAuthentication && state.loginKey) PendingBackupMode.LOGIN_KEY else null
+                state.login -> if (state.loginKey) PendingBackupMode.LOGIN_KEY else null
                 state.separatePassword -> PendingBackupMode.SEPARATE_PASSWORD
                 else -> null
             }
             if (mode == null) {
                 finish(false)
-                failed(if (state.folder && !state.vaultCopy && state.login && state.passwordAuthentication && !state.loginKey)
+                failed(if (state.folder && !state.vaultCopy && state.login && !state.loginKey)
                     PendingBackupLaunchFailure.AWAITING_PASSWORD else PendingBackupLaunchFailure.UNAVAILABLE)
                 return
             }
@@ -112,37 +112,6 @@ class PendingBackupLauncher(private val mutex: AutomaticBackupMutex) {
             try { finish(false) } catch (_: Exception) { }
             failed(PendingBackupLaunchFailure.UNAVAILABLE)
         }
-    }
-}
-
-enum class BackupTriggerFailure { DISABLED, NO_LOCATION, NO_PASSWORD, UNSUPPORTED_ENCRYPTION }
-/** Lazy probes preserve gate order: never acquire a throttle slot or read credentials for an
- * ineligible trigger. Work execution must independently revalidate settings/session authority. */
-interface BackupTriggerPort {
-    fun enabled(): Boolean
-    fun locationAvailable(): Boolean
-    fun unlocked(): Boolean
-    fun vaultCopy(): Boolean
-    fun loginPassword(): Boolean
-    fun automaticEnabled(): Boolean
-    fun pending(): Boolean
-    fun acquireSlot(): Boolean
-    fun passwordAvailable(): Boolean
-    fun supportedEncryption(): Boolean
-    fun failed(reason: BackupTriggerFailure)
-    fun enqueueUnique()
-}
-
-/** A broadcast retries committed pending work; it never creates a snapshot or bootstraps a key. */
-class PendingBackupTrigger {
-    fun receive(port: BackupTriggerPort) {
-        if (!port.enabled()) { port.failed(BackupTriggerFailure.DISABLED); return }
-        if (!port.locationAvailable()) { port.failed(BackupTriggerFailure.NO_LOCATION); return }
-        if (!port.unlocked() || port.vaultCopy() || port.loginPassword() || !port.automaticEnabled() || !port.pending()) return
-        if (!port.acquireSlot()) return
-        if (!port.passwordAvailable()) { port.failed(BackupTriggerFailure.NO_PASSWORD); return }
-        if (!port.supportedEncryption()) { port.failed(BackupTriggerFailure.UNSUPPORTED_ENCRYPTION); return }
-        port.enqueueUnique()
     }
 }
 

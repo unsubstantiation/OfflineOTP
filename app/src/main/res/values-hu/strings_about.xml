@@ -3,15 +3,7 @@
     <string name="about_tab_about">Névjegy</string>
     <string name="about_tab_libraries">Könyvtárak</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Változásnapló</string>
-    <string name="about_label_license">Licenc</string>
-    <string name="about_label_source">Forráskód</string>
-    <string name="about_label_version">Verzió</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Fő fejlesztő</string>
-    <string name="about_label_developer">Fejlesztő</string>
-    <string name="about_label_donate">Adományozás</string>
-    <string name="about_label_contributors">Közreműködők</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Jogi nyilatkozat a bélyegképekről</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Az összes bélyegkép a tulajdonosuk védjegye.</string>
@@ -22,10 +14,5 @@
     <string name="about_thumbnails_disclaimer_no4"><b>4. Ne használja a más célra a bélyegképeket,
          mint az adott márka vagy szolgáltatás reprezentálása.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Támogassa a fejlesztést</string>
-    <string name="about_desc_support">Tudja meg hogyan támogathatja az OfflineOTP fejlesztését</string>
-    <string name="about_title_special_features">Speciális funkciók</string>
-    <string name="about_toast_special_features">Speciális funkciók engedélyezve</string>
-    <string name="about_toast_special_features_enabled">A speciális funkciók már engedélyezettek</string>
     <string name="about_toast_copied_to_clipboard">Az adományozási hivatkozás a vágólapra lett másolva</string>
 </resources>

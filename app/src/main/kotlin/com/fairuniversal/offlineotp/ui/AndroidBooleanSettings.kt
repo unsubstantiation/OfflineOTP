@@ -10,19 +10,11 @@ object AndroidBooleanSettings {
     fun flow(context: Context, settings: Settings, kind: BooleanSettingsKind,
              isAuthorized: () -> Boolean): BooleanSettingsFlow {
         val generation = VaultSession.generation()
-        val nativePolicy = when (kind) {
-            BooleanSettingsKind.PANIC -> PolicyChecklist.PANIC
-            BooleanSettingsKind.BACKUP_BROADCASTS -> PolicyChecklist.BACKUP_BROADCASTS
-            else -> null
-        }
-        val policyLabels = nativePolicy?.let { policy ->
-            val (entriesId, valuesId) = when (policy) {
-                PolicyChecklist.PANIC -> R.array.settings_entries_panic to R.array.settings_values_panic
-                PolicyChecklist.BACKUP_BROADCASTS -> R.array.settings_entries_backup_broadcasts to R.array.settings_values_backup_broadcasts
-            }
-            val labels = context.resources.getStringArray(entriesId).toList()
-            val values = context.resources.getStringArray(valuesId).toList()
-            if (labels.size != values.size || values.distinct().size != values.size || values.toSet() != policy.allowed || labels.any { it.isBlank() }) null
+        val policyLabels = if (kind != BooleanSettingsKind.PANIC) null else {
+            val labels = context.resources.getStringArray(R.array.settings_entries_panic).toList()
+            val values = context.resources.getStringArray(R.array.settings_values_panic).toList()
+            if (labels.size != values.size || values.distinct().size != values.size ||
+                values.toSet() != kind.fields.map { it.policyValue }.toSet() || labels.any { it.isBlank() }) null
             else values.zip(labels).toMap()
         }
         val port = object : BooleanSettingsPort {
@@ -30,8 +22,8 @@ object AndroidBooleanSettings {
             override fun authorized(): Boolean = isAuthorized() && VaultSession.isCurrent(generation) &&
                 VaultSession.getKey() != null
             override fun read(kind: BooleanSettingsKind): Map<BooleanSetting, Boolean> = when (kind) {
-                BooleanSettingsKind.PANIC, BooleanSettingsKind.BACKUP_BROADCASTS -> {
-                    val current = if (kind == BooleanSettingsKind.PANIC) settings.getPanicResponse() else settings.getBackupBroadcasts()
+                BooleanSettingsKind.PANIC -> {
+                    val current = settings.getPanicResponse()
                     if (policyLabels == null) emptyMap() else kind.fields.associateWith { requireNotNull(it.policyValue) in current }
                 }
                 BooleanSettingsKind.SCREEN_PRIVACY -> settings.currentScreenPrivacy().let { value -> mapOf(
@@ -47,8 +39,8 @@ object AndroidBooleanSettings {
                 synchronized(VaultSession.MutationLock) {
                     if (!authorized()) return@synchronized false
                     when (kind) {
-                        BooleanSettingsKind.PANIC, BooleanSettingsKind.BACKUP_BROADCASTS -> settings.applyPolicyChecklist(
-                            context, requireNotNull(nativePolicy), values.filterValues { it }.keys.map { requireNotNull(it.policyValue) }.toSet())
+                        BooleanSettingsKind.PANIC -> settings.applyPanicActions(
+                            context, values.filterValues { it }.keys.map { requireNotNull(it.policyValue) }.toSet())
                         BooleanSettingsKind.SCREEN_PRIVACY -> settings.applyScreenPrivacy(context, ScreenPrivacySelection(values.getValue(BooleanSetting.ALLOW_SCREENSHOTS), values.getValue(BooleanSetting.HIDE_IN_APP_SWITCHER), values.getValue(BooleanSetting.RELOCK_ON_SCREEN_OFF)))
                         BooleanSettingsKind.INPUT_PROTECTION -> settings.applyInputProtection(context, InputProtectionSelection(values.getValue(BooleanSetting.BLOCK_ACCESSIBILITY), values.getValue(BooleanSetting.BLOCK_AUTOFILL), values.getValue(BooleanSetting.AUTO_UNLOCK_AFTER_AUTOFILL)))
                         BooleanSettingsKind.VAULT_BEHAVIOR -> settings.applyVaultBehavior(context, VaultBehaviorSelection(values.getValue(BooleanSetting.MINIMIZE_ON_COPY), values.getValue(BooleanSetting.FOCUS_SEARCH_ON_START), values.getValue(BooleanSetting.HIDE_GLOBAL_TIMEOUT)))
@@ -60,10 +52,7 @@ object AndroidBooleanSettings {
             val id = when (word) {
                 BooleanSettingsText.PANIC_TITLE -> R.string.settings_title_panic
                 BooleanSettingsText.PANIC_INTRO -> R.string.settings_desc_shared_panic
-                BooleanSettingsText.BACKUP_BROADCASTS_TITLE -> R.string.settings_title_backup_broadcasts
-                BooleanSettingsText.BACKUP_BROADCASTS_INTRO -> R.string.settings_desc_backup_broadcasts
-                BooleanSettingsText.PANIC_WIPE_ACCOUNTS, BooleanSettingsText.PANIC_RESET_SETTINGS,
-                BooleanSettingsText.ENCRYPTED_BACKUP_BROADCAST -> null
+                BooleanSettingsText.PANIC_WIPE_ACCOUNTS, BooleanSettingsText.PANIC_RESET_SETTINGS -> null
                 BooleanSettingsText.SCREEN_PRIVACY_TITLE -> R.string.settings_title_screen_privacy
                 BooleanSettingsText.INPUT_PROTECTION_TITLE -> R.string.settings_title_input_protection
                 BooleanSettingsText.VAULT_BEHAVIOR_TITLE -> R.string.settings_title_vault_behavior

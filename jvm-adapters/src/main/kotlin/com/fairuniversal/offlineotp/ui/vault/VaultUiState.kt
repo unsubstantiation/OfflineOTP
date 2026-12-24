@@ -50,16 +50,12 @@ private fun coreLabelDisplay(display: PortableLabelDisplay): Constants.LabelDisp
  *
  * Every default below is the shared one in [PortableCardDisplayDefaults], not a second opinion:
  * [from] is the single mapping from a stored selection, and a field a host leaves untouched must
- * render the same card as a vault that was never configured. It used to be three opinions — this
- * class said 42 dp thumbnails and standard-step countdowns on, the phone's resources said 46 dp and
- * countdowns off, and the desktop's controller said `ui_tap_single` starts at `REVEAL` — so the same
- * `SharedVaultEntryCard` drew two different apps before anyone touched a setting.
+ * render the same card as a vault that was never configured. A second set of defaults here
+ * would draw two different apps before anyone touched a setting.
  */
 data class VaultAppearance(
     /** Show issuer artwork; hosts without the asset pack still render a letter tile. */
     val showThumbnails: Boolean = PortableCardDisplayDefaults.showThumbnails,
-    /** Android may retain its existing toolbar, tabs and tag drawer during migration. */
-    val showControls: Boolean = true,
     val cardLayout: Constants.CardLayouts = coreCardLayout(PortableCardDisplayDefaults.layout),
     /** SP, not pixels: platform font scaling remains the renderer's responsibility. */
     val labelSizeSp: Int? = PortableCardDisplayDefaults.labelSizeSp.takeIf { it > 0 },
@@ -122,11 +118,10 @@ data class VaultAppearance(
          * therefore render the same card on every build, which is what
          * `VaultAppearanceDefaultsTest` pins.
          */
-        fun from(selection: PortableCardDisplaySelection, showControls: Boolean = true): VaultAppearance {
+        fun from(selection: PortableCardDisplaySelection): VaultAppearance {
             val customThumbnailDp = PortableCardLayout.normalizeThumbnailSizeDp(selection.thumbnailSizeDp)
             return VaultAppearance(
                 showThumbnails = selection.showThumbnails,
-                showControls = showControls,
                 cardLayout = coreCardLayout(selection.layout),
                 labelSizeSp = PortableTapMode.normalizeLabelSizeSp(selection.labelSizeSp).takeIf { it > 0 },
                 thumbnailSizeDp = (customThumbnailDp.takeIf { it > 0 }

@@ -88,9 +88,8 @@ class BackupRetentionTest(unittest.TestCase):
         self.assertNotIn("throw", pruner.split("fun pruneTree")[1])
 
     def test_the_choice_is_a_bounded_list_preference_that_defaults_to_off(self):
-        prefs = read(RES / "xml/preferences.xml")
-        self.assertIn('android:key="@string/settings_key_auto_backup_keep"', prefs)
-        self.assertRegex(prefs, r'settings_key_auto_backup_keep"[^>]*android:defaultValue="0"')
+        self.assertIn('putString(R.string.settings_key_auto_backup_keep, "0")',
+                      read(APP / "Utilities/AppPreferences.kt"))
         strings = read(RES / "values/strings_settings.xml")
         for name in ("settings_title_auto_backup_keep", "settings_desc_auto_backup_keep",
                      "settings_entries_auto_backup_keep", "settings_values_auto_backup_keep"):
@@ -117,7 +116,9 @@ class BrowserPasswordExportTest(unittest.TestCase):
         kotlin = read(CORE / "PasswordCsvExport.kt")
         self.assertIn("object Foreign", kotlin)
         self.assertIn("object NotPassword", kotlin)
-        self.assertIn("require(support(entry) is Support.Exportable)", kotlin)
+        self.assertIn("PasswordEntryCodec().exportCsv(", kotlin)
+        shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordEntryCodec.kt")
+        self.assertIn("require(policy.dialect(material.names) != null)", shared)
         swift = read(IOS_KIT / "PasswordCsvExport.swift")
         self.assertIn("case foreign", swift)
         self.assertIn("case notPassword", swift)
@@ -125,9 +126,9 @@ class BrowserPasswordExportTest(unittest.TestCase):
         self.assertIn("PasswordEntryCodec().exportCsv(", read(ROOT / "ios/App/Sources/SharedPasswordEntryAdapter.swift"))
 
     def test_an_edit_keeps_every_other_column_and_refuses_an_empty_password(self):
-        kotlin = read(CORE / "PasswordCsvExport.kt")
-        self.assertIn("fun withEditedFields(", kotlin)
-        self.assertIn('require(!effectivePassword.isNullOrEmpty())', kotlin)
+        self.assertNotIn("fun withEditedFields(", read(CORE / "PasswordCsvExport.kt"))
+        shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/PasswordEntryCodec.kt")
+        self.assertIn('if (value("password").isEmpty()) reject(PasswordEntryFailure.EMPTY_PASSWORD)', shared)
         swift = read(IOS_KIT / "PasswordCsvExport.swift")
         self.assertNotIn("func withEditedFields(", swift)
         self.assertNotIn("func create(", swift)
@@ -146,7 +147,7 @@ class BrowserPasswordExportTest(unittest.TestCase):
         dialog = read(ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPasswordEntryDialog.kt")
         model = read(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryInput.kt")
         self.assertIn('val password: String = ""', model)
-        self.assertIn("password = password.ifEmpty { null }", model)
+        self.assertIn("PasswordEntryCodec().edit(", model)
         self.assertIn("EntryEditorSurfaceContent(passwordEntryPresentation(", adapter_dialog)
         self.assertIn("PasswordVisualTransformation()", dialog)
         self.assertIn("strings.showPassword", dialog)
@@ -185,9 +186,7 @@ class BrowserPasswordExportTest(unittest.TestCase):
         self.assertIn("ExportedBackup(name: ExportFileNames.shared.browserPasswords", store_view)
         self.assertIn("SharedPasswordEntryAdapter.supportsCommonEdit(entry)", view)
         self.assertIn('PortableRow("csvExport", text.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
-        self.assertIn("public func exportBrowserPasswordsCsv()", read(IOS_APP / "VaultStore.swift"))
-        store = read(IOS_APP / "VaultStore.swift")
-        self.assertIn("public func exportBrowserPasswordsCsv() -> ExportedBackup?", store)
+        self.assertIn("public func exportBrowserPasswordsCsvGroup(", store_view)
 
 
 if __name__ == "__main__":

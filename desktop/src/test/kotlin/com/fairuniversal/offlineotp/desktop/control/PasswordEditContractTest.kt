@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
+import com.fairuniversal.offlineotp.domain.BrowserCsvCodec
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput
 import org.json.JSONObject
@@ -13,7 +13,7 @@ class PasswordEditContractTest {
     @Test fun commonFormEligibilityMatchesCrossPlatformContract() {
         val resource = requireNotNull(javaClass.getResourceAsStream("/golden/password-edit-contract.json"))
         val contract = resource.use { JSONObject(String(it.readBytes(), Charsets.UTF_8)) }
-        assertEquals(contract.getInt("maxFieldChars"), BrowserPasswordCsv.MAX_FIELD_CHARS)
+        assertEquals(contract.getInt("maxFieldChars"), BrowserCsvCodec.MAX_FIELD_CHARS)
         val cases = contract.getJSONArray("cases")
         for (i in 0 until cases.length()) {
             val case = cases.getJSONObject(i)

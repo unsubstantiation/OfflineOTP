@@ -17,14 +17,13 @@ def read(rel):
 
 class BackupPasswordDialogTest(unittest.TestCase):
     def test_shared_dialog_reports_failed_writes_without_replacing_existing_password(self):
-        adapter = read("Utilities/AndroidPreferencesPort.kt").split("fun Settings.applySeparateBackupPassword", 1)[1].split("fun Settings.applySpecialFeatures", 1)[0]
-        self.assertIn("KeyStoreHelper.loadOrGenerateAsymmetricKeyPair", adapter)
-        self.assertIn("?: return false", adapter)
-        self.assertIn("finally { plain.fill(0) }", adapter)
-        self.assertIn(".commit()", adapter)
+        store = read("Utilities/Settings.kt").split("open fun setBackupPassword(value:", 1)[1].split("open fun ", 1)[0]
+        self.assertIn("val key = VaultSession.getKey() ?: return false", store)
+        self.assertIn("catch (_: Exception) { false }", store)
+        self.assertIn(".commit()", store)
         form = read("Activities/SettingsActivity.kt").split("private fun showSharedSeparateBackupPassword()", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
         self.assertIn("AndroidBackupPasswordSettings.flow", form)
-        self.assertIn("isOwned() && canGoBack && overviewSessionReady()", form)
+        self.assertIn("isOwned() && overviewSessionReady()", form)
         flow = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupPasswordFlow.kt").read_text()
         self.assertIn("error = text(BackupPasswordText.SAVE_FAILED)", flow)
         self.assertIn("port.authorized() && !closed && port.generation() == generation", flow)
@@ -60,9 +59,8 @@ class IntroRotationTest(unittest.TestCase):
         setup = text.split("internal fun createInitialVaultFromSetup", 1)[1].split("internal fun chooseFirstRunBackup", 1)[0]
         self.assertNotIn("Fragment", setup)
         self.assertIn("wizard.passwordSnapshot()", setup)
-        self.assertIn("wizard.clearCredentials()", setup)
+        self.assertLess(setup.index("wizard.clearCredentials()"), setup.index("provisionVault("))
         # The clear happens before setup owns the password, never after.
-        self.assertLess(setup.index("wizard.clearCredentials()"), setup.index("saveSettings("))
 
 
 class ScreenshotAndCardRefreshTest(unittest.TestCase):
@@ -103,15 +101,8 @@ class ScreenshotAndCardRefreshTest(unittest.TestCase):
         self.assertIn("presentation.indexOf(entry)", dispatch)
         strokes = text.split("private fun sendKeystrokes", 1)[1].split("private fun showQRCode", 1)[0]
         self.assertIn("toast_no_keystroke_receiver", strokes)
-        self.assertIn("updateLastUsedAndFrequency(pos, getRealIndex(pos))", strokes)
+        self.assertIn("EntryUsage.recordUse(entry, System.currentTimeMillis())", strokes)
 
-    def test_cancelled_encryption_auth_is_not_reported_as_failure(self):
-        text = read("Activities/SettingsActivity.kt")
-        auth = text.split("override fun onActivityResult", 1)[1].split("INTENT_SETTINGS_BACKUP_LOCATION", 1)[0]
-        self.assertIn("EncryptionAuthenticationResult.CANCELED", auth)
-        flow = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/EncryptionAuthenticationFlow.kt").read_text()
-        self.assertIn("fun consume(result: EncryptionAuthenticationResult, hasData: Boolean, currentGeneration: Long,", flow)
-        self.assertIn("result == EncryptionAuthenticationResult.CANCELED)", flow)
 
 
 if __name__ == "__main__":

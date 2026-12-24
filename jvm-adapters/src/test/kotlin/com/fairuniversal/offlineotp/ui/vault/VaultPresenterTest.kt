@@ -5,6 +5,10 @@ import com.fairuniversal.offlineotp.Database.EntryList
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.View.EntryListPresentation
+import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
+import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
+import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
+import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -18,6 +22,22 @@ import org.junit.Test
  * Android activity inherit instead of re-deciding.
  */
 class VaultPresenterTest {
+
+    private fun selection(
+        layout: PortableCardLayout,
+        hideIssuer: Boolean = false,
+        showPreviousToken: Boolean = true,
+        tokenGroupSize: Int? = 3,
+        showIndividualCountdowns: Boolean = false,
+        labelDisplay: PortableLabelDisplay = PortableLabelDisplay.TRUNCATE,
+        showThumbnails: Boolean = true,
+        labelSizeSp: Int = 18,
+        highlightExpiringTokens: Boolean = true,
+        tapSingle: PortableTapMode = PortableTapMode.NOTHING,
+        tapDouble: PortableTapMode = PortableTapMode.NOTHING
+    ) = PortableCardDisplaySelection(layout, hideIssuer, showPreviousToken, tokenGroupSize,
+        showIndividualCountdowns, labelDisplay, showThumbnails, labelSizeSp, highlightExpiringTokens,
+        tapSingle, tapDouble)
 
     @Test
     fun preferencesImportIsOptionalAndTerminalAfterLock() {
@@ -120,12 +140,12 @@ class VaultPresenterTest {
         var opens = 0
         val actions = presenter.actions(configureLayout = { opens++ })
         actions.onConfigureLayout?.invoke()
-        presenter.setCardLayout(Constants.CardLayouts.FULL)
+        presenter.setDisplaySelection(selection(PortableCardLayout.FULL))
         assertEquals(Constants.CardLayouts.FULL, presenter.appearance.cardLayout)
         assertEquals(filter, presenter.filter)
         assertTrue(presenter.frame(0L).cards.single().revealed)
         presenter.lock()
-        presenter.setCardLayout(Constants.CardLayouts.COMPACT)
+        presenter.setDisplaySelection(selection(PortableCardLayout.COMPACT))
         actions.onConfigureLayout?.invoke()
         assertEquals(Constants.CardLayouts.FULL, presenter.appearance.cardLayout)
         assertEquals(1, opens)
@@ -614,46 +634,29 @@ class VaultPresenterTest {
     }
 
     @Test
-    fun setHideIssuerAndSetAppearanceUpdateFramesUntilLocked() {
-        val harness = harnessOf(totp("GitHub", "alice"))
-        assertEquals("GitHub", harness.presenter.frame(1_000L).cards.single().issuer)
-        harness.presenter.setHideIssuer(true)
-        assertEquals("", harness.presenter.frame(1_000L).cards.single().issuer)
-        harness.presenter.setAppearance(com.fairuniversal.offlineotp.Utilities.Constants.CardLayouts.COMPACT, false)
-        assertEquals("GitHub", harness.presenter.frame(1_000L).cards.single().issuer)
-        assertEquals(
-            com.fairuniversal.offlineotp.Utilities.Constants.CardLayouts.COMPACT,
-            harness.presenter.appearance.cardLayout
-        )
-        harness.presenter.lock()
-        harness.presenter.setHideIssuer(true)
-        assertTrue(harness.presenter.appearance.showIssuer)
-    }
-
-    @Test
-    fun setDisplaySettingsControlsStandardIndividualCountdownsUntilLocked() {
+    fun theDisplaySelectionControlsStandardIndividualCountdownsUntilLocked() {
         val harness = harnessOf(totp("GitHub", "alice"))
         // The product default is off (the phone's `settings_default_*` and
         // `PortableCardDisplayDefaults`); the desktop used to start with a ring on every card.
         assertFalse(harness.presenter.appearance.showIndividualCountdowns)
         assertFalse(harness.presenter.frame(1_000L).cards.single().showCountdown)
-        harness.presenter.setDisplaySettings(
-            layout = com.fairuniversal.offlineotp.Utilities.Constants.CardLayouts.DEFAULT,
+        harness.presenter.setDisplaySelection(selection(
+            layout = PortableCardLayout.DEFAULT,
             hideIssuer = false,
             showPreviousToken = true,
             tokenGroupSize = 3,
             showIndividualCountdowns = true
-        )
+        ))
         assertTrue(harness.presenter.appearance.showIndividualCountdowns)
         assertTrue(harness.presenter.frame(1_000L).cards.single().showCountdown)
         harness.presenter.lock()
-        harness.presenter.setDisplaySettings(
-            layout = com.fairuniversal.offlineotp.Utilities.Constants.CardLayouts.DEFAULT,
+        harness.presenter.setDisplaySelection(selection(
+            layout = PortableCardLayout.DEFAULT,
             hideIssuer = false,
             showPreviousToken = true,
             tokenGroupSize = 3,
             showIndividualCountdowns = false
-        )
+        ))
         assertTrue(harness.presenter.appearance.showIndividualCountdowns)
     }
 
@@ -700,23 +703,23 @@ class VaultPresenterTest {
     }
 
     @Test
-    fun setCompleteDisplaySettingsWiresLabelSizeExpiringHighlightAndTapModes() {
+    fun theDisplaySelectionWiresLabelSizeExpiringHighlightAndTapModes() {
         val harness = harnessOf(totp("GitHub", "alice"))
         // At t = 25_000ms on a 30s period, 5s remain: default expiringSeconds=8 marks expiring=true.
         assertTrue(harness.presenter.frame(25_000L).cards.single().expiring)
-        harness.presenter.setDisplaySettings(
-            layout = Constants.CardLayouts.COMPACT,
+        harness.presenter.setDisplaySelection(selection(
+            layout = PortableCardLayout.COMPACT,
             hideIssuer = false,
             showPreviousToken = true,
             tokenGroupSize = 3,
             showIndividualCountdowns = true,
-            labelDisplay = Constants.LabelDisplay.SCROLL,
+            labelDisplay = PortableLabelDisplay.SCROLL,
             showThumbnails = false,
             labelSizeSp = 18,
             highlightExpiringTokens = false,
-            tapSingle = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY,
-            tapDouble = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL
-        )
+            tapSingle = PortableTapMode.COPY,
+            tapDouble = PortableTapMode.REVEAL
+        ))
         assertEquals(18, harness.presenter.appearance.labelSizeSp)
         assertEquals(-1, harness.presenter.appearance.expiringSeconds)
         assertFalse(harness.presenter.frame(25_000L).cards.single().expiring)
@@ -733,19 +736,19 @@ class VaultPresenterTest {
         assertTrue(harness.presenter.frame(25_000L).cards.single().revealed)
 
         // NOTHING + NOTHING keeps a non-null no-op onCardTap so the card does not fall back to onToggleReveal.
-        harness.presenter.setDisplaySettings(
-            layout = Constants.CardLayouts.DEFAULT,
+        harness.presenter.setDisplaySelection(selection(
+            layout = PortableCardLayout.DEFAULT,
             hideIssuer = false,
             showPreviousToken = true,
             tokenGroupSize = 3,
             showIndividualCountdowns = true,
-            labelDisplay = Constants.LabelDisplay.TRUNCATE,
+            labelDisplay = PortableLabelDisplay.TRUNCATE,
             showThumbnails = true,
             labelSizeSp = 0,
             highlightExpiringTokens = true,
-            tapSingle = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING,
-            tapDouble = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING
-        )
+            tapSingle = PortableTapMode.NOTHING,
+            tapDouble = PortableTapMode.NOTHING
+        ))
         assertNull(harness.presenter.appearance.labelSizeSp)
         val noTapActions = harness.presenter.actions()
         assertNull(noTapActions.onCardDoubleTap)
@@ -753,19 +756,19 @@ class VaultPresenterTest {
         assertTrue("NOTHING single-tap leaves reveal unchanged", harness.presenter.frame(25_000L).cards.single().revealed)
 
         // Default REVEAL + NOTHING yields null onCardTap/onCardDoubleTap so default clickable reveal path runs.
-        harness.presenter.setDisplaySettings(
-            layout = Constants.CardLayouts.DEFAULT,
+        harness.presenter.setDisplaySelection(selection(
+            layout = PortableCardLayout.DEFAULT,
             hideIssuer = false,
             showPreviousToken = true,
             tokenGroupSize = 3,
             showIndividualCountdowns = true,
-            labelDisplay = Constants.LabelDisplay.TRUNCATE,
+            labelDisplay = PortableLabelDisplay.TRUNCATE,
             showThumbnails = true,
             labelSizeSp = 0,
             highlightExpiringTokens = true,
-            tapSingle = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL,
-            tapDouble = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING
-        )
+            tapSingle = PortableTapMode.REVEAL,
+            tapDouble = PortableTapMode.NOTHING
+        ))
         val defaultTapActions = harness.presenter.actions()
         assertNull(defaultTapActions.onCardTap)
         assertNull(defaultTapActions.onCardDoubleTap)
@@ -853,11 +856,7 @@ class VaultPresenterTest {
         assertFalse(sshDetails.contains("SECRET_PRIVATE_MATERIAL"))
         assertFalse(sshDetails.contains("top-secret-ssh-pass"))
 
-        val noteEntry = com.fairuniversal.offlineotp.Database.Entry().apply {
-            setType(com.fairuniversal.offlineotp.Database.Entry.OTPType.NOTE)
-            setLabel("Vault recovery")
-            setNote("recovery-words")
-        }
+        val noteEntry = Entry(Entry.OTPType.NOTE, "recovery-words", "", "Vault recovery")
         assertNull(com.fairuniversal.offlineotp.Utilities.EntryMetadataDetails.format(noteEntry))
 
         totpEntry.destroy()
