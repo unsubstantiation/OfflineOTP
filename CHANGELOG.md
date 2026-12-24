@@ -19,6 +19,17 @@ feature status are maintained in the project documentation.
   and editing them, FairEmail backups and browser CSV files. They now use the same shared code as the
   iPhone.
 
+- **Cards are revealed and hidden the same way on every build.** Whether a card is open is saved with
+  the entry, and one shared clock applies the reveal timeout. On Android that setting did nothing. A
+  hidden card shows its name, account, icon and a masked code; its countdown, PIN hint and values wait
+  until it is revealed, and **nothing can be copied from it**. A new, scanned or imported entry starts
+  revealed. An open editor keeps its card revealed. The timeout is off until the user picks one
+  (Android's default was 30 seconds) and is set in the card layout form on every build. Revealing,
+  hiding or copying no longer starts an automatic backup.
+
+- **Removed: unused code for promoting the vault copy from before a password change.** No build ever
+  offered it. The copy itself is still written as `secrets.dat.bck` and opens with the old password.
+
 - **Thunderbird export offers email entries only, on every build.** Android and the desktop also
   offered website passwords that had an address, and the iPhone those with a mail address.
 

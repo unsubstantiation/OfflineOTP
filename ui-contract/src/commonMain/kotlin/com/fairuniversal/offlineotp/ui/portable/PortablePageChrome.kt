@@ -78,6 +78,7 @@ object PortablePageChrome {
         screenPrivacy = t(locale, "settings_title_screen_privacy") ?: english.screenPrivacy,
         inputProtection = t(locale, "settings_title_input_protection") ?: english.inputProtection,
         tapToRevealTimeout = t(locale, "settings_title_tap_to_reveal_timeout") ?: english.tapToRevealTimeout,
+        stayVisible = t(locale, "compose_card_layout_stay_visible") ?: english.stayVisible,
         themeMode = t(locale, "settings_title_theme_mode") ?: english.themeMode,
         themeBlackAuto = t(locale, "settings_title_theme_black_auto") ?: english.themeBlackAuto,
         theme = t(locale, "settings_title_theme") ?: english.theme,

@@ -19,10 +19,6 @@ import com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind
 import com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsDefaults
 import com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsPort
 import com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsStrings
-import com.fairuniversal.offlineotp.ui.portable.NumericSettingsFlow
-import com.fairuniversal.offlineotp.ui.portable.NumericSettingsPort
-import com.fairuniversal.offlineotp.ui.portable.NumericSettingsSchema
-import com.fairuniversal.offlineotp.ui.portable.NumericSettingsStrings
 import com.fairuniversal.offlineotp.ui.portable.PortableAutomaticBackupPolicy
 import com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
 import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
@@ -197,30 +193,6 @@ internal fun desktopChoiceSettingsFlow(
             ?: VaultSentences.preferences.settingSaveFailed,
         requirements = DesktopStrings.t("settings_desc_auto_backup_requirements")
             ?: ChoiceSettingsDefaults.AUTO_BACKUP_REQUIREMENTS
-    ))
-}
-
-internal fun desktopRevealTimeoutFlow(
-    controller: VaultController,
-    vault: DesktopVaultState,
-    isCurrent: () -> Boolean
-): NumericSettingsFlow {
-    val epoch = vault.generation
-    return NumericSettingsFlow(NumericSettingsSchema.REVEAL_TIMEOUT, object : NumericSettingsPort {
-        override fun generation(): Long = vault.generation
-        override fun authorized(): Boolean = isCurrent() && vault.generation == epoch
-        // Stored 0 means "no explicit timeout"; the editor opens on the phone's default instead.
-        override fun read(): Int =
-            controller.savedTapToRevealTimeoutSeconds().takeIf { it in 5..60 } ?: 30
-        override fun save(value: Int): Boolean =
-            authorized() && controller.trySaveTapToRevealTimeoutSeconds(value)
-    }, NumericSettingsStrings(
-        title = DesktopStrings.t("settings_title_tap_to_reveal_timeout") ?: "Tap-to-reveal timeout",
-        inputLabel = DesktopStrings.t("settings_desc_tap_to_reveal_timeout") ?: "Seconds",
-        save = DesktopStrings.t("button_ok") ?: "OK",
-        cancel = DesktopStrings.t("button_cancel") ?: "Cancel",
-        saveFailed = DesktopStrings.t("settings_save_failed")
-            ?: VaultSentences.preferences.settingSaveFailed
     ))
 }
 

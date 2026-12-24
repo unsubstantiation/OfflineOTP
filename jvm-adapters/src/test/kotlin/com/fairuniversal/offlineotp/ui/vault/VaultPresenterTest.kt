@@ -11,7 +11,6 @@ import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
 import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -154,9 +153,10 @@ class VaultPresenterTest {
 
     @Test
     fun emailDetailsRequiresLiveRevealAndIsTerminalAfterLock() {
-        val entry = totp("Example", "alice")
+        val entry = totp("Example", "alice").apply { setDetailsVisible(false) }
         val list = EntryList().apply { addEntry(entry) }
-        val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)), VaultFilter())
+        val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)), VaultFilter(),
+            setRevealed = revealsIn(list))
         assertNull(presenter.actions().onViewEmailDetails)
         var calls = 0
         val actions = presenter.actions(viewEmailDetails = { calls++ })
@@ -262,18 +262,15 @@ class VaultPresenterTest {
     }
 
     @Test
-    fun hostCopyOverridesDisplayStringCopyAndIsTerminalAfterLock() {
+    fun copyingIsTheHostsAndIsTerminalAfterLock() {
         val entry = totp("Example", "alice")
         val list = EntryList().apply { addEntry(entry) }
-        var rawCopies = 0
         var boundCopies = 0
-        val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)),
-            VaultFilter(), copyCode = { rawCopies++ })
+        val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)), VaultFilter())
         val card = presenter.frame(0L).cards.single()
         val actions = presenter.actions(copyEntry = { assertTrue(it === card); boundCopies++ })
         actions.onCopyToken(card)
         assertEquals(1, boundCopies)
-        assertEquals(0, rawCopies)
         presenter.lock()
         actions.onCopyToken(card)
         assertEquals(1, boundCopies)
@@ -282,11 +279,11 @@ class VaultPresenterTest {
 
     @Test
     fun editingRequiresCurrentRevealAndBecomesInertAfterLock() {
-        val entry = totp("Example", "alice")
+        val entry = totp("Example", "alice").apply { setDetailsVisible(false) }
         val list = EntryList().apply { addEntry(entry) }
         var edits = 0
         val presenter = VaultPresenter(VaultProjection(list, EntryListPresentation(list)), VaultFilter(),
-            editEntry = { edits++ })
+            editEntry = { edits++ }, setRevealed = revealsIn(list))
         val actions = presenter.actions()
         val card = presenter.frame(0L).cards.single()
         actions.onEditEntry?.invoke(card)
@@ -326,8 +323,13 @@ class VaultPresenterTest {
         presenter.lock()
     }
 
-    // `details_visible` defaults to false and the shared frame now conceals such a row, so the
-    // fixtures behind the reveal/copy/rollover tests start visible, the state those tests describe.
+    /** A host whose vault write always succeeds. */
+    private fun revealsIn(list: EntryList): (Set<Long>, Boolean) -> Boolean = { ids, visible ->
+        list.getEntries().filter { it.getListId() in ids }.forEach { it.setDetailsVisible(visible) }
+        true
+    }
+
+    // Rows are concealed until `details_visible` says otherwise, so these fixtures start revealed.
     private fun totp(issuer: String, label: String) =
         Entry(
             Entry.OTPType.TOTP, secret, 30, 6, issuer, label,
@@ -336,27 +338,26 @@ class VaultPresenterTest {
     private fun note(label: String = "Recovery", body: String = "backup codes") =
         Entry(Entry.OTPType.NOTE, body, "Notes", label, "").apply { setDetailsVisible(true) }
 
-    private class Harness(
+    private inner class Harness(
         list: EntryList,
         initialFilter: VaultFilter = VaultFilter(),
-        copy: ((String) -> Unit)? = null,
         advance: ((VaultCardState) -> Unit)? = null,
         lock: (() -> Unit)? = null
     ) {
-        val copied = ArrayList<String>()
+        val copied = ArrayList<Long>()
         var locks = 0
         var changes = 0
 
         val presenter = VaultPresenter(
             projection = VaultProjection(list, EntryListPresentation(list)),
             initialFilter = initialFilter,
-            copyCode = copy ?: { copied.add(it); Unit },
             advanceCounter = advance,
             lockVault = lock ?: { locks++; Unit },
-            onChange = { changes++ }
+            onChange = { changes++ },
+            setRevealed = revealsIn(list)
         )
 
-        val actions: VaultActions get() = presenter.actions()
+        val actions: VaultActions get() = presenter.actions(copyEntry = { copied.add(it.id) })
     }
 
     private fun harnessOf(vararg entries: Entry, initialFilter: VaultFilter = VaultFilter()): Harness {
@@ -366,50 +367,54 @@ class VaultPresenterTest {
     }
 
     @Test
-    fun aRowHiddenOnThePhoneIsMaskedUntilTheDesktopRevealsItAndPersistsTheChoice() {
-        // End-to-end for the desktop host: the frame conceals a row whose `details_visible` is
-        // false, and the row's only remaining command must actually work — the desktop host
-        // persists visibility through `revealChanged`, so one reveal writes the flag and the frame
-        // then shows the code. Before the frame owned the rule the desktop showed such a row in
-        // full; without this path it would show a Reveal button that does nothing.
-        val hidden = totp("GitHub", "alice").apply { setDetailsVisible(false) }
-        val list = EntryList().apply { addEntry(hidden, false) }
-        val writes = ArrayList<Pair<Long, Boolean>>()
+    fun aConcealedRowOffersOnlyRevealAndTheChoiceIsPersisted() {
+        val entry = totp("GitHub", "alice").apply { setDetailsVisible(false) }
+        val list = EntryList().apply { addEntry(entry, false) }
+        val writes = ArrayList<Pair<Set<Long>, Boolean>>()
+        var saves = true
+        val write = revealsIn(list)
         val presenter = VaultPresenter(
-            projection = VaultProjection(list, EntryListPresentation(list)),
-            initialFilter = VaultFilter(),
-            copyCode = { },
-            lockVault = { },
-            onChange = { },
-            revealChanged = { id, visible ->
-                writes.add(id to visible)
-                val target = list.getEntries().firstOrNull { it.getListId() == id }
-                if (target == null) false else {
-                    target.setDetailsVisible(visible); true
-                }
-            }
+            VaultProjection(list, EntryListPresentation(list)), VaultFilter(),
+            setRevealed = { ids, visible -> writes.add(ids to visible); saves && write(ids, visible) }
         )
-        val concealed = presenter.frame(1_000L).cards.single()
-        assertFalse(concealed.detailsVisible)
-        assertNull(concealed.token)
+        val ids = setOf(entry.getListId())
         val actions = presenter.actions()
-        val commands = vaultCardContent(concealed, VaultStrings.English, VaultAppearance(), actions)
-        // A concealed row offers no value-bearing command, and keeps exactly one way back.
-        assertEquals(listOf("reveal"), commands.actions.map { it.key })
+        val concealed = presenter.frame(1_000L).cards.single()
+        assertEquals(listOf("reveal"),
+            vaultCardContent(concealed, VaultStrings.English, VaultAppearance(), actions).actions.map { it.key })
 
+        saves = false
         dispatchVaultCardCommand(concealed, "reveal", actions)
-        assertEquals(listOf(hidden.getListId() to true), writes)
-        assertTrue(hidden.areDetailsVisible())
+        assertFalse("a reveal that was not written stays concealed", presenter.frame(1_000L).cards.single().revealed)
+        saves = true
+        dispatchVaultCardCommand(concealed, "reveal", actions)
         val shown = presenter.frame(2_000L).cards.single()
-        assertTrue(shown.detailsVisible)
         assertTrue(shown.revealed)
-        assertNotNull(shown.token)
-
-        // Hiding again writes the flag back, so the choice the desktop made is the one the phone reads.
         dispatchVaultCardCommand(shown, "reveal", actions)
-        assertEquals(listOf(hidden.getListId() to true, hidden.getListId() to false), writes)
-        assertFalse(hidden.areDetailsVisible())
-        assertFalse(presenter.frame(3_000L).cards.single().detailsVisible)
+        assertEquals(listOf(ids to true, ids to true, ids to false), writes)
+        assertFalse(presenter.frame(3_000L).cards.single().revealed)
+    }
+
+    @Test
+    fun aRowConcealedAfterItWasDrawnRefusesEveryValueCommand() {
+        val entry = totp("Bank", "alice")
+        val list = EntryList().apply { addEntry(entry, false) }
+        var calls = 0
+        val presenter = VaultPresenter(
+            VaultProjection(list, EntryListPresentation(list)), VaultFilter(),
+            advanceCounter = { calls++ }, enterPin = { calls++ }, deleteEntry = { calls++ },
+            editEntry = { calls++ }, setRevealed = revealsIn(list)
+        )
+        presenter.setDisplaySelection(selection(PortableCardLayout.DEFAULT, tapSingle = PortableTapMode.COPY))
+        val card = presenter.frame(1_000L).cards.single()
+        val actions = presenter.actions(copyEntry = { calls++ }, copyAccount = { calls++ }, copyPassword = { calls++ })
+        val commands = listOf(actions.onCopyToken, actions.onCopyAccount!!, actions.onCopyPassword!!,
+            actions.onCardTap!!, actions.onNextCounter!!, actions.onEnterPin!!, actions.onDelete!!, actions.onEditEntry!!)
+        commands.forEach { it(card) }
+        assertEquals(commands.size, calls)
+        presenter.toggleReveal(card.id)
+        commands.forEach { it(card) }
+        assertEquals("the drawn card was revealed, the entry no longer is", commands.size, calls)
     }
 
     @Test
@@ -421,22 +426,19 @@ class VaultPresenterTest {
         val presenter = VaultPresenter(
             VaultProjection(list, EntryListPresentation(list)),
             VaultFilter(),
-            copyCode = { calls++ }, advanceCounter = { calls++ },
-            entryActions = { calls++ }, enterPin = { calls++ }, deleteEntry = { calls++ },
+            advanceCounter = { calls++ }, enterPin = { calls++ }, deleteEntry = { calls++ },
             lockVault = { locks++ }, onChange = { changes++ }
         )
         val card = presenter.frame(1_000L).cards.single()
-        val old = presenter.actions()
-        presenter.toggleReveal(card.id)
+        val old = presenter.actions(copyEntry = { calls++ })
         presenter.applyFilter(presenter.filter.withQuery("alice"))
         old.onLock()
         val changesAtLock = changes
         // Exercise both already-captured callbacks and callbacks requested after locking.
-        for (actions in listOf(old, presenter.actions())) {
+        for (actions in listOf(old, presenter.actions(copyEntry = { calls++ }))) {
             actions.onCopyToken(card)
             actions.onToggleReveal(card)
             actions.onNextCounter!!.invoke(card)
-            actions.onEntryActions!!.invoke(card)
             actions.onEnterPin!!.invoke(card)
             actions.onDelete!!.invoke(card)
             actions.onQueryChange("bank")
@@ -444,7 +446,6 @@ class VaultPresenterTest {
             actions.onClearFilters()
             actions.onLock()
         }
-        presenter.entryRemoved(card.id)
         assertEquals(0, calls)
         assertEquals(1, locks)
         assertEquals(changesAtLock, changes)
@@ -462,12 +463,12 @@ class VaultPresenterTest {
         val presenter = VaultPresenter(
             VaultProjection(list, EntryListPresentation(list)),
             VaultFilter(),
-            copyCode = { copies++ }, lockVault = { throw IllegalStateException("cleanup failed") },
+            lockVault = { throw IllegalStateException("cleanup failed") },
             onChange = { changes++ }
         )
         val card = presenter.frame(0L).cards.single()
         assertTrue(runCatching { presenter.lock() }.isFailure)
-        presenter.actions().onCopyToken(card)
+        presenter.actions(copyEntry = { copies++ }).onCopyToken(card)
         presenter.toggleReveal(card.id)
         presenter.lock()
         assertEquals(1, changes)
@@ -476,7 +477,7 @@ class VaultPresenterTest {
     }
 
     @Test
-    fun deletionIsOptionalAndRefreshKeepsSelectionButForgetsReveal() {
+    fun deletionIsOptionalAndKeepsTheSelection() {
         val list = EntryList().apply { addEntry(note(), false) }
         val projection = VaultProjection(list, EntryListPresentation(list))
         val filter = VaultFilter(query = "Recovery")
@@ -484,13 +485,12 @@ class VaultPresenterTest {
         var requested: Long? = null
         val presenter = VaultPresenter(projection, filter, deleteEntry = { requested = it.id })
         val card = presenter.frame(0L).cards.single()
-        presenter.toggleReveal(card.id)
         presenter.actions().onDelete!!.invoke(card)
         assertEquals(card.id, requested)
         // Requesting confirmation alone does not remove the row.
         assertEquals(1, presenter.frame(0L).cards.size)
         list.removeEntry(0)
-        presenter.entryRemoved(card.id)
+        projection.invalidate()
         assertFalse(presenter.isRevealed(card.id))
         assertEquals(filter, presenter.filter)
         assertTrue(presenter.frame(0L).cards.isEmpty())
@@ -511,9 +511,9 @@ class VaultPresenterTest {
 
     @Test
     fun aRowIsMaskedUntilItIsRevealedAndOnlyThenCarriesItsContent() {
-        val harness = harnessOf(note())
+        val harness = harnessOf(note().apply { setDetailsVisible(false) })
         val card = harness.presenter.frame(0L).cards.single()
-        assertFalse("nothing starts revealed", card.revealed)
+        assertFalse(card.revealed)
         assertNull(card.revealedContent)
 
         harness.actions.onToggleReveal(card)
@@ -530,37 +530,12 @@ class VaultPresenterTest {
     @Test
     fun oneRevealedRowLeavesItsNeighbourPrivate() {
         val harness = harnessOf(note("First"), note("Second", "second body"))
+        harness.presenter.frame(0L).cards.forEach { harness.actions.onToggleReveal(it) }
         val cards = harness.presenter.frame(0L).cards
         harness.actions.onToggleReveal(cards.first())
         val after = harness.presenter.frame(0L).cards
         assertEquals("backup codes", after.first().revealedContent)
         assertNull(after.last().revealedContent)
-    }
-
-    @Test
-    fun copyTakesTheDigitsAndLeavesTheGroupingOnScreen() {
-        val harness = harnessOf(totp("GitHub", "alice"))
-        val card = harness.presenter.frame(1_000L).cards.single()
-        val grouped = card.token!!
-        assertTrue("the card groups the code", grouped.contains(" "))
-        harness.actions.onCopyToken(card)
-        assertEquals(listOf(grouped.replace(" ", "")), harness.copied)
-        assertEquals(6, harness.copied.single().length)
-    }
-
-    @Test
-    fun nothingIsCopiedForARowWithoutACopyableCode() {
-        val harness = harnessOf(note())
-        harness.actions.onCopyToken(harness.presenter.frame(0L).cards.single())
-        assertTrue(harness.copied.isEmpty())
-        // An mOTP entry with no PIN is the other case: it has a token slot but nothing copyable.
-        val motp = Entry(Entry.OTPType.MOTP, secret, 30, 6, "mOTP", "pinned",
-            TokenCalculator.HashAlgorithm.SHA1).apply { updateOTPAt(0L, true); setDetailsVisible(true) }
-        val pinned = harnessOf(motp)
-        val card = pinned.presenter.frame(0L).cards.single()
-        assertTrue(card.pinRequired)
-        pinned.actions.onCopyToken(card)
-        assertTrue(pinned.copied.isEmpty())
     }
 
     @Test
@@ -579,8 +554,6 @@ class VaultPresenterTest {
             harness.presenter.filter.category)
     }
 
-
-
     @Test
     fun anHotpCounterIsForwardedOnlyWhenTheHostCanPersistIt() {
         val refusing = harnessOf(totp("Bank", "alice"))
@@ -597,7 +570,6 @@ class VaultPresenterTest {
     @Test
     fun lockingForgetsEveryRevealedRowBeforeTheHostLocks() {
         val harness = harnessOf(note())
-        harness.actions.onToggleReveal(harness.presenter.frame(0L).cards.single())
         assertTrue(harness.presenter.isRevealed(harness.presenter.frame(0L).cards.single().id))
         harness.actions.onLock()
         assertEquals(1, harness.locks)
@@ -613,7 +585,7 @@ class VaultPresenterTest {
             VaultFilter(),
             lockVault = { assertTrue(presenter.frame(0L).cards.isEmpty()) }
         )
-        presenter.toggleReveal(presenter.frame(0L).cards.single().id)
+        assertTrue(presenter.frame(0L).cards.single().revealed)
         presenter.lock()
     }
 
@@ -661,45 +633,35 @@ class VaultPresenterTest {
     }
 
     @Test
-    fun revealStateSeedsFromInitialIdsPersistsThroughHookAndSyncsAfterRestore() {
+    fun theTimeoutConcealsEveryRevealedRowInOneWriteExceptTheOneBeingEdited() {
+        val first = note("First"); val second = note("Second"); val edited = note("Edited")
         val list = EntryList()
-        val first = totp("GitHub", "alice")
-        val second = totp("GitLab", "bob")
-        list.addEntry(first)
-        list.addEntry(second)
-        val persisted = LinkedHashMap<Long, Boolean>()
-        var allowSaves = true
+        listOf(first, second, edited).forEach { list.addEntry(it, false) }
+        val writes = ArrayList<Pair<Set<Long>, Boolean>>()
+        val write = revealsIn(list)
+        var open: Long? = edited.getListId()
         val presenter = VaultPresenter(
-            projection = VaultProjection(list, EntryListPresentation(list)),
-            initialFilter = VaultFilter(),
-            initialRevealedIds = setOf(first.getListId()),
-            revealChanged = { id, visible ->
-                if (!allowSaves && visible) false
-                else {
-                    persisted[id] = visible
-                    true
-                }
-            }
+            VaultProjection(list, EntryListPresentation(list)), VaultFilter(query = "First"),
+            setRevealed = { ids, visible -> writes.add(ids to visible); write(ids, visible) },
+            openEntry = { open }
         )
-        assertTrue(presenter.frame(1_000L).cards.first { it.id == first.getListId() }.revealed)
-        assertFalse(presenter.frame(1_000L).cards.first { it.id == second.getListId() }.revealed)
-
+        presenter.setDisplaySelection(selection(PortableCardLayout.DEFAULT).copy(tapToRevealTimeoutSeconds = 15))
+        // Rows a vault opens with count from the first frame, and rows the filter hides count too.
+        presenter.frame(1_000L)
+        presenter.frame(15_999L)
+        assertTrue(writes.isEmpty())
+        presenter.frame(16_000L)
+        assertEquals(listOf(setOf(first.getListId(), second.getListId()) to false), writes)
+        assertTrue(edited.areDetailsVisible())
+        open = null
+        presenter.frame(30_999L)
+        assertTrue("closing the editor starts the allowance again", edited.areDetailsVisible())
+        presenter.frame(31_000L)
+        assertFalse(edited.areDetailsVisible())
+        // Zero is "stay visible".
+        presenter.setDisplaySelection(selection(PortableCardLayout.DEFAULT))
         presenter.toggleReveal(first.getListId())
-        assertFalse(presenter.frame(1_000L).cards.first { it.id == first.getListId() }.revealed)
-        assertEquals(false, persisted[first.getListId()])
-
-        allowSaves = false
-        presenter.toggleReveal(first.getListId())
-        assertFalse("failed reveal save fails closed", presenter.frame(1_000L).cards.first { it.id == first.getListId() }.revealed)
-
-        allowSaves = true
-        presenter.toggleReveal(second.getListId())
-        assertTrue(presenter.frame(1_000L).cards.first { it.id == second.getListId() }.revealed)
-        assertEquals(true, persisted[second.getListId()])
-
-        presenter.syncRevealedIds(setOf(first.getListId()))
-        assertTrue(presenter.frame(1_000L).cards.first { it.id == first.getListId() }.revealed)
-        assertFalse(presenter.frame(1_000L).cards.first { it.id == second.getListId() }.revealed)
+        assertTrue(presenter.frame(10_000_000L).cards.single().revealed)
     }
 
     @Test
@@ -724,14 +686,16 @@ class VaultPresenterTest {
         assertEquals(-1, harness.presenter.appearance.expiringSeconds)
         assertFalse(harness.presenter.frame(25_000L).cards.single().expiring)
 
-        val actions = harness.presenter.actions()
+        val actions = harness.actions
         val card = harness.presenter.frame(25_000L).cards.single()
-        assertFalse(card.revealed)
-        // Single tap is COPY -> copies raw digits without revealing.
+        // Single tap is COPY, for a revealed row only.
         actions.onCardTap?.invoke(card)
-        assertEquals(1, harness.copied.size)
+        assertEquals(listOf(card.id), harness.copied)
+        // Double tap is REVEAL, which also hides again.
+        actions.onCardDoubleTap?.invoke(card)
         assertFalse(harness.presenter.frame(25_000L).cards.single().revealed)
-        // Double tap is REVEAL -> reveals the row.
+        actions.onCardTap?.invoke(card)
+        assertEquals(listOf(card.id), harness.copied)
         actions.onCardDoubleTap?.invoke(card)
         assertTrue(harness.presenter.frame(25_000L).cards.single().revealed)
 
@@ -787,14 +751,14 @@ class VaultPresenterTest {
 
         val persisted = HashMap<Long, Boolean>()
         val totpEntry = totp("GitHub", "alice@example.com").apply {
-            setHiddenLabel("super-secret-hidden-pw")
-
+            setHiddenLabel("super-secret-hidden-pw"); setDetailsVisible(false)
         }
         val list = EntryList().apply { addEntry(totpEntry) }
+        val write = revealsIn(list)
         val presenter = VaultPresenter(
             VaultProjection(list, EntryListPresentation(list)),
             VaultFilter(),
-            revealChanged = { id, visible -> persisted[id] = visible; true }
+            setRevealed = { ids, visible -> ids.forEach { persisted[it] = visible }; write(ids, visible) }
         )
 
         val earlyFrame = presenter.frame(15_000L)

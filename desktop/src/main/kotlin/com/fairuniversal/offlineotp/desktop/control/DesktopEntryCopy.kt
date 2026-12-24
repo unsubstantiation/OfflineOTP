@@ -97,7 +97,7 @@ class DesktopEntryCopy(
         }
     }
 
-    private fun live(target: Entry) = !closed && !state.isLocked && state.entries().any { it === target }
+    private fun live(target: Entry) = !closed && editor.mayCopy(target)
     fun dismiss(request: Request) { if (pending === request) pending = null }
     fun close() { closed = true; pending = null; clipboard.close() }
 

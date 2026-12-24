@@ -30,7 +30,7 @@ class VaultWordingResolverTest {
 
     @Test fun portableCardActionLabelsUseResolvedWordingNotCommandIds() {
         val words = VaultWordingResolver.of("de").surface.card
-        val card = PortableCard(0, "issuer", "account", "account", "123456", "", "TOTP", 15,
+        val card = PortableCard(0, "issuer", "account", "account", "123456", "", 15,
             true, false, true, "issuer")
         val content = portableCardContent(card, PortableVaultState.EMPTY, PortableCardLayout.DEFAULT, words)
         assertEquals("Token kopieren", content.actions.single { it.key == PortableCardCommands.COPY }.label)
@@ -39,7 +39,7 @@ class VaultWordingResolverTest {
     @Test fun independentCardWordsNeverDependOnTheLastControllerAssigned() {
         val first = PortableCardStrings(counter = "First", pinRequired = "PIN one", noCode = "No one")
         val second = PortableCardStrings(counter = "Second", pinRequired = "PIN two", noCode = "No two")
-        val card = PortableCard(0, "issuer", "account", "account", "123456", "", "HOTP", 0,
+        val card = PortableCard(0, "issuer", "account", "account", "123456", "", 0,
             true, true, true, "issuer", counterLabel = "42", isOtp = true)
         val one = portableCardContent(card, PortableVaultState.EMPTY, PortableCardLayout.DEFAULT, first)
         VaultWordingResolver.of("de").assignController(PortableVaultController())

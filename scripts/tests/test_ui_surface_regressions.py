@@ -97,9 +97,8 @@ class CustomPeriodCardLabelTest(unittest.TestCase):
         presentation = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
                         "PortablePresentation.kt").read_text(encoding="utf-8")
         self.assertIn('val hasCustomPeriod: Boolean', presentation)
-        self.assertIn('get() = hasCode && periodSeconds > 0 &&', presentation)
-        self.assertIn('periodSeconds != OtpTiming.PERIOD_SECONDS && !metadata.startsWith("MOTP")', presentation,
-                      "the label is for a code whose actual step differs from the shared default, including unrevealed cards")
+        self.assertIn('get() = isOtp && periodSeconds > 0 && periodSeconds != OtpTiming.PERIOD_SECONDS', presentation,
+                      "the label is for a code whose actual step differs from the shared default")
         portable = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
                     "PortableCardPresentation.kt").read_text(encoding="utf-8")
         self.assertIn("customPeriodLabel = card.periodSeconds.takeIf { card.hasCustomPeriod }", portable)

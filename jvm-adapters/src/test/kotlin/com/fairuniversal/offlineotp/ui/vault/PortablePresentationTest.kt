@@ -30,6 +30,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableRow
 import com.fairuniversal.offlineotp.ui.portable.PortableSection
 import com.fairuniversal.offlineotp.ui.portable.PortableSurfaceState
 import com.fairuniversal.offlineotp.ui.portable.PortableVaultState
+import com.fairuniversal.offlineotp.ui.portable.portableCardContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -45,7 +46,6 @@ class PortablePresentationTest {
         concealedTitle = "label",
         code = code,
         previousCode = "654321",
-        metadata = "TOTP · 12s",
         secondsLeft = 12,
         revealed = revealed,
         canStep = false,
@@ -165,7 +165,7 @@ class PortablePresentationTest {
     fun portableCardCanCopyDefaultsToHasCodeAndSupportsCredentialOverride() {
         val otp = PortableCard(
             index = 0, title = "GitHub", subtitle = "alice", concealedTitle = "alice",
-            code = "123 456", previousCode = "", metadata = "TOTP · 20s", secondsLeft = 20,
+            code = "123 456", previousCode = "", secondsLeft = 20,
             revealed = false, canStep = false, hasCode = true, mark = "GitHub")
         assertTrue(otp.canCopy)
         val note = otp.copy(hasCode = false, code = "", canCopy = true)
@@ -265,7 +265,7 @@ class PortablePresentationTest {
     @Test
     fun portableCardSupportsCustomPeriodCountdownCounterAndEmail() {
         val standard = PortableCard(
-            0, "Example", "alice", "alice", "654 321", "", "TOTP",
+            0, "Example", "alice", "alice", "654 321", "",
             15, true, false, true, "Example", false,
             true, true, false, "", "", false, false
         )
@@ -315,10 +315,10 @@ class PortablePresentationTest {
         assertEquals(10, multiline.labelDisplay.labelMaxLines(PortableCardLayout.COMPACT))
 
         val sixtySecondCard = PortableCard(
-            0, "Example", "alice", "alice", "654 321", "", "TOTP",
+            0, "Example", "alice", "alice", "654 321", "",
             15, true, false, true, "Example", false,
             true, true, false, "", "", false, false,
-            60, true, "", false
+            60, true, "", false, isOtp = true
         )
         assertFalse(standard.hasCustomPeriod)
         assertTrue(sixtySecondCard.hasCustomPeriod)
@@ -413,9 +413,12 @@ class PortablePresentationTest {
     @Test
     fun portableBrandArtworkAndVectorParserMatchCoreCatalogAndEnforcePrivacy() {
         val concealed = card(revealed = false).copy(mark = "GitHub", concealedTitle = "alice@example.com")
-        assertEquals("alice@example.com", concealed.visibleMark(hideIssuer = true))
-        assertEquals("GitHub", concealed.visibleMark(hideIssuer = false))
-        assertEquals("GitHub", concealed.copy(revealed = true).visibleMark(hideIssuer = true))
+        fun drawn(card: PortableCard, hideIssuer: Boolean) = portableCardContent(card,
+            PortableVaultState(emptyList(), "", listOf(card), "", hideIssuer), PortableCardLayout.DEFAULT)
+        assertEquals("", drawn(concealed, hideIssuer = true).thumbnailName)
+        assertEquals("alice@example.com", drawn(concealed, hideIssuer = true).tileSeed)
+        assertEquals("GitHub", drawn(concealed, hideIssuer = false).thumbnailName)
+        assertEquals("GitHub", drawn(concealed.copy(revealed = true), hideIssuer = true).thumbnailName)
 
         assertEquals(0, PortableCardLayout.normalizeThumbnailSizeDp(0))
         assertEquals(20, PortableCardLayout.normalizeThumbnailSizeDp(12))

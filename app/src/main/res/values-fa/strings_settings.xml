@@ -31,7 +31,6 @@
     <string name="settings_title_backup_location">محل پیش‌فرض ذخیره نسخه پشتیبان</string>
     <string name="settings_title_enable_screenshot">فعال کردن عکس‌برداری از صفحه نمایش</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">زمانی را انتخاب کنید که بعد از آن موارد آشکار شده دوباره پنهان شوند (به ثانیه)</string>
     <string name="settings_desc_block_accessibility">پنهان کردن فیلد های حساس از خدمات
         دسترسی.<b>این گزینه را اگر به خدمات دسترسی متکی هستید فعال نکنید! </b></string>
     <string name="settings_desc_block_autofill">خدمت‌های پرکردن خودکار را در مقابل دسترسی به قسمت‌های

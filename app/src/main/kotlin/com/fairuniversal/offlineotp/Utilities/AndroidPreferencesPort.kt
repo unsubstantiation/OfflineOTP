@@ -310,13 +310,6 @@ fun Settings.applyInputProtection(context: Context, selection: InputProtectionSe
         .putBoolean(context.getString(R.string.settings_key_auto_unlock_after_autofill), selection.autoUnlockAfterAutofill)
         .commit()
 
-/** No rounding/clamping: reject out-of-range input instead of committing a different timeout. */
-fun Settings.applyRevealTimeout(context: Context, seconds: Int): Boolean {
-    if (!com.fairuniversal.offlineotp.ui.portable.NumericSettingsSchema.REVEAL_TIMEOUT.accepts(seconds)) return false
-    return AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putInt(context.getString(R.string.settings_key_tap_to_reveal_timeout), seconds).commit()
-}
-
 /** Manual export naming/destination preferences; no files are touched by these adapters. */
 data class BackupFileSelection(val appendDateTime: Boolean, val askForDestination: Boolean)
 

@@ -31,7 +31,6 @@
     <string name="settings_title_backup_location">Место по умолчанию для резервного копирования</string>
     <string name="settings_title_enable_screenshot">Разрешить скриншоты</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Выберите время (в секундах), после которого автоматически скрывать показанные токены</string>
     <string name="settings_desc_block_accessibility">Скрывать конфиденциальные поля от службы специальных возможностей. <b>НЕ ВКЛЮЧАЙТЕ эту настройку, если используете службу специальных возможностей!</b></string>
     <string name="settings_desc_block_autofill">Запретить службам автозаполнения доступ к полям пароля внутри приложения</string>
     <string name="settings_desc_auto_unlock_after_autofill">Разблокировать, если пароль был введён автозаполнением</string>

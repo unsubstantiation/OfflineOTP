@@ -5,7 +5,6 @@ import com.fairuniversal.offlineotp.domain.OtpTiming
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplayDefaults
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
-import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -39,7 +38,6 @@ class VaultAppearanceDefaultsTest {
         assertFalse("standard-step countdowns are off by default", fresh.showIndividualCountdowns)
         assertFalse(fresh.hideGlobalTimeout)
         assertFalse(fresh.focusSearchOnStart)
-        assertFalse("a tap-to-reveal vault is the user's choice, not the default", fresh.hideCountdownWhenMasked)
         assertEquals(OtpTiming.EXPIRY_WARNING_SECONDS, fresh.expiringSeconds)
     }
 
@@ -70,10 +68,6 @@ class VaultAppearanceDefaultsTest {
     @Test
     fun theMapperOwnsTheFieldsTheHostsUsedToForget() {
         val defaults = PortableCardDisplayDefaults.selection()
-        // Tap-to-reveal masks the countdown: the phone always passed this, the desktop host never did.
-        assertTrue(VaultAppearance.from(defaults.copy(tapSingle = PortableTapMode.REVEAL)).hideCountdownWhenMasked)
-        assertTrue(VaultAppearance.from(defaults.copy(tapDouble = PortableTapMode.REVEAL)).hideCountdownWhenMasked)
-        assertFalse(VaultAppearance.from(defaults.copy(tapSingle = PortableTapMode.COPY)).hideCountdownWhenMasked)
         // Highlighting off is the -1 window the engine and the iPhone also read.
         assertEquals(-1, VaultAppearance.from(defaults.copy(highlightExpiringTokens = false)).expiringSeconds)
         // A stored `null` group size and the default three group the same way.

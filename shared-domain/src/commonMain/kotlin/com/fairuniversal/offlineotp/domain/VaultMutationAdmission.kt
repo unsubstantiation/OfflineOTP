@@ -6,7 +6,5 @@ class VaultMutationAdmission {
     var blocked: Boolean = false
         private set
     fun quarantine() { blocked = true }
-    /** Only verified authenticated recovery may clear uncertainty on this owner. */
-    internal fun recovered() { blocked = false }
     override fun toString() = "VaultMutationAdmission(redacted)"
 }

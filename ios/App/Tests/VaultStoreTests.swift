@@ -128,7 +128,6 @@ final class VaultStoreTests: XCTestCase {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try rawEntry("alice@example.com")))
         XCTAssertEqual(store.entries.count, 1)
-        XCTAssertTrue(store.setDetailsVisible(at: 0, true))
 
         let reopened = makeStore()
         reopened.unlock(password: "correct horse")
@@ -143,7 +142,6 @@ final class VaultStoreTests: XCTestCase {
         let store = unlockedStore()
         let note = try draft("Recovery", kind: .note)
         XCTAssertTrue(store.add(note))
-        XCTAssertTrue(store.setDetailsVisible(at: 0, true))
         XCTAssertNil(store.code(for: store.entries[0],
                                 at: Date(timeIntervalSince1970: 1_700_000_000)))
     }
@@ -151,14 +149,11 @@ final class VaultStoreTests: XCTestCase {
     func testToggleRevealPersistsHideAndRevealAndUsageDoesNotRevealHiddenEntry() throws {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try rawEntry("alice")))
-        XCTAssertTrue(store.setDetailsVisible(at: 0, true))
         let original = store.entries[0]
         store.toggleReveal(at: 0)
         XCTAssertFalse(store.isRevealed(store.entries[0]))
         XCTAssertFalse(store.entries[0].detailsVisible)
         XCTAssertNil(store.code(for: store.entries[0], at: Date(timeIntervalSince1970: 1_700_000_000)))
-        // Concealment suppresses display, not explicit derivation through the shared engine.
-        XCTAssertEqual(try SharedTokenAdapter().code(for: store.entries[0], unixTime: 1_700_000_000), "324550")
         XCTAssertTrue(store.recordUse(at: 0))
         XCTAssertFalse(store.isRevealed(store.entries[0]))
         let reopenedHidden = makeStore()
@@ -175,11 +170,13 @@ final class VaultStoreTests: XCTestCase {
 
     func testAConcealedEntryShowsNoCodeAndTheRevealIsStored() throws {
         let store = unlockedStore()
+        // Concealed is the default a document without `details_visible` means; a new entry is shown.
+        XCTAssertFalse(try rawEntry("alice").detailsVisible)
         XCTAssertTrue(store.add(try rawEntry("alice")))
         let date = Date(timeIntervalSince1970: 1_700_000_000)
-        // Concealed is the default a document without `details_visible` means, and both other
-        // clients redact the token in that state.
-        XCTAssertEqual(store.entries[0].detailsVisible, false)
+        XCTAssertTrue(store.entries[0].detailsVisible)
+        XCTAssertTrue(store.setDetailsVisible(at: 0, false))
+        XCTAssertFalse(store.entries[0].detailsVisible)
         XCTAssertNil(store.code(for: store.entries[0], at: date))
 
         XCTAssertTrue(store.setDetailsVisible(at: 0, true))
@@ -194,6 +191,49 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertTrue(store.setDetailsVisible(at: 0, false))
         XCTAssertNil(store.entries[0].fields["details_visible"])
         XCTAssertFalse(store.setDetailsVisible(at: 99, true))
+    }
+
+    func testTheRevealTimeoutConcealsInOneWriteAndFollowsAnEntryThroughEditsAndMoves() throws {
+        let store = unlockedStore()
+        XCTAssertTrue(store.add(try rawEntry("alice")))
+        XCTAssertTrue(store.add(try draft("bob")))
+        try store.persistCardDisplaySettings(["tapToRevealTimeoutSeconds": "15"])
+        store.reloadInactivityLock()
+        XCTAssertEqual(store.tapToRevealTimeoutSeconds, 15)
+        let ids = store.entryIDs
+        XCTAssertEqual(Set(ids).count, 2)
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let revision = store.persistedRevision
+        XCTAssertFalse(store.expireRevealedEntries(now: start))
+        XCTAssertTrue(store.setDetailsVisible(at: 0, false, now: start))
+        XCTAssertTrue(store.setDetailsVisible(at: 0, true, now: start.addingTimeInterval(5)))
+        XCTAssertEqual(store.persistedRevision, revision) // Nothing to back up.
+        XCTAssertTrue(store.moveDisplayed(from: 0, to: 1))
+        XCTAssertEqual(store.entryIDs, Array(ids.reversed()))
+        // bob's time is up at 15 s, alice's at 20 s; an open editor holds bob.
+        XCTAssertFalse(store.expireRevealedEntries(now: start.addingTimeInterval(15), held: 0))
+        XCTAssertTrue(store.expireRevealedEntries(now: start.addingTimeInterval(20), held: 0))
+        XCTAssertEqual(store.entries.map(\.detailsVisible), [true, false])
+        XCTAssertFalse(store.expireRevealedEntries(now: start.addingTimeInterval(34)))
+        XCTAssertTrue(store.expireRevealedEntries(now: start.addingTimeInterval(35)))
+        XCTAssertEqual(store.entries.map(\.detailsVisible), [false, false])
+    }
+
+    @MainActor
+    func testAConcealedCardIgnoresEveryCommandButRevealAndMove() throws {
+        let store = unlockedStore()
+        XCTAssertTrue(store.add(try draft("alice")))
+        XCTAssertTrue(store.setDetailsVisible(at: 0, false))
+        let adapter = vaultAdapter(store)
+        defer { adapter.invalidate() }
+        adapter.refresh()
+        let before = store.entries[0].compact()
+        for action in ["copy", "copyAccount", "copyPassword", "step", "edit", "delete"] {
+            adapter.card(index: 0, action: action)
+            XCTAssertEqual(store.entries.first?.compact(), before, action)
+        }
+        adapter.card(index: 0, action: "reveal")
+        XCTAssertTrue(store.entries[0].detailsVisible)
     }
 
     func testAddingAnEntrySelectsItsTabAndRefusesAnIdenticalOne() throws {
@@ -427,10 +467,7 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertEqual(store.entries.count, 1)
         XCTAssertEqual(store.entries[0].issuer, "Example")
         XCTAssertEqual(store.entries[0].fields["tags"], nil)
-        // An imported account is concealed like any other, so it shows no code until it is revealed.
-        XCTAssertNil(store.code(for: store.entries[0],
-                                at: Date(timeIntervalSince1970: 1_700_000_000)))
-        XCTAssertTrue(store.setDetailsVisible(at: 0, true))
+        // A new account is shown, so its code can be typed into the site being enrolled.
         XCTAssertEqual(store.code(for: store.entries[0],
                                  at: Date(timeIntervalSince1970: 1_700_000_000)), "324550")
 
@@ -952,7 +989,6 @@ final class VaultStoreTests: XCTestCase {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try draft("alice")))
         XCTAssertTrue(store.add(try draft("bob")))
-        store.toggleReveal(at: 0)
         let adapter = vaultAdapter(store)
         XCTAssertNil(adapter.action(key: "delete:0"))
         XCTAssertNil(adapter.action(key: "confirm"))
@@ -964,7 +1000,6 @@ final class VaultStoreTests: XCTestCase {
     func testComposeDeleteConfirmationRejectsStaleAndClosedSessions() throws {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try draft("alice")))
-        store.toggleReveal(at: 0)
         let stale = vaultAdapter(store)
         XCTAssertNil(stale.action(key: "delete:0"))
         store.lock()
@@ -1174,7 +1209,6 @@ final class VaultStoreTests: XCTestCase {
     func testDisplayPreferencesAndSearchFieldsPersistAndRoundTrip() throws {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try draft("ops-label", issuer: "AcmeIssuer")))
-        store.toggleReveal(at: 0)
 
         let adapter = vaultAdapter(store)
         XCTAssertNil(adapter.action(key: "cardLayout"))
@@ -1221,7 +1255,6 @@ final class VaultStoreTests: XCTestCase {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try draft("alice@example.com", issuer: "GitHub")))
         let originalSecret = store.entries[0].secretBase32
-        store.toggleReveal(at: 0)
 
         let adapter = vaultAdapter(store)
         defer { adapter.invalidate() }
@@ -1284,16 +1317,14 @@ final class VaultStoreTests: XCTestCase {
         defer { adapter.invalidate() }
         adapter.refresh()
         XCTAssertTrue(store.moveDisplayed(from: 0, to: 1))
-        let reordered = store.entries
         adapter.card(index: 0, action: "reveal") // index zero belonged to a different displayed entry
-        XCTAssertEqual(reordered, store.entries)
+        XCTAssertEqual(store.entries.map(\.detailsVisible), [true, true])
         adapter.refresh()
         adapter.card(index: 0, action: "reveal")
-        XCTAssertNotEqual(reordered, store.entries)
+        XCTAssertEqual(store.entries.map(\.detailsVisible), [false, true])
         adapter.invalidate()
-        let closed = store.entries
         adapter.card(index: 0, action: "reveal")
-        XCTAssertEqual(closed, store.entries)
+        XCTAssertEqual(store.entries.map(\.detailsVisible), [false, true])
     }
 
 }

@@ -12,8 +12,7 @@ class SharedVaultCardPolicyTest(unittest.TestCase):
         for marker in ('pinRequired(', 'previousAllowed(', 'showCountdown(', 'copyable('):
             self.assertIn('VaultCardPolicy.' + marker, jvm)
             self.assertIn('VaultCardPolicy.shared.' + marker, ios)
-        for marker in ('metadata(', 'subtitle(', 'counterLabel(', 'canStep('):
+        for marker in ('counterLabel(', 'canStep('):
             self.assertIn('VaultCardPolicy.shared.' + marker, ios)
         self.assertNotIn('let nonDefaultPeriod =', ios)
-        self.assertNotIn('var metadata = kind', ios)
         self.assertNotIn('copyable = when (kind)', jvm)

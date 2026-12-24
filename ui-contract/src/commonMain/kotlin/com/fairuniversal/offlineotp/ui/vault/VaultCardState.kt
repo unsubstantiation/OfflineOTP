@@ -21,7 +21,7 @@ data class VaultCardState(
     val issuer: String,
     val label: String,
     val thumbnailName: String,
-    /** Grouped for display; null when the entry has no code or the PIN is still missing. */
+    /** Grouped for display, masked while concealed; null when the entry has no code or needs its PIN. */
     val token: String? = null,
     /** Previous step's code, dimmed under the current one when the layout shows it. */
     val previousToken: String? = null,
@@ -41,11 +41,10 @@ data class VaultCardState(
     val pinRequired: Boolean = false,
     /** Whether the host may copy [token] (HOTP needs an explicit calculation first). */
     val copyable: Boolean = false,
-    /** Whether the card has an account/username value that can be copied (even while concealed). */
+    /** Whether the card has an account/username value that can be copied. */
     val canCopyAccount: Boolean = false,
-    /** Whether the card has a password value that can be copied (even while concealed). */
+    /** Whether the card has a password value that can be copied. */
     val canCopyPassword: Boolean = false,
-    val detailsVisible: Boolean = true,
     /** Protected auxiliary label; absent on concealed rows. */
     val detailLabel: String? = null,
     /** Host explicitly supports editing this structured password layout. */
@@ -63,9 +62,6 @@ data class VaultCardState(
      */
     val title: String get() = PortableVaultWording.cardTitle(issuer, label)
 
-    /** Account name, or empty when it would repeat [title] on the same card. */
-    val subtitle: String get() = if (label == title) "" else label
-
     /** Whether the row shows a one-time code at all. */
     val hasToken: Boolean get() = token != null
 
@@ -74,9 +70,6 @@ data class VaultCardState(
 
     /** Codes run out at the end of their step; HOTP and static secrets never warn. */
     val showsExpiry: Boolean get() = expiring && hasToken
-
-    /** Whether [token] may be drawn as digits; otherwise `VaultCardContent` masks it. */
-    val tokenVisible: Boolean get() = token != null && revealed
 
     // A card carries live secrets: keep them out of logs, assertion messages and crash reports.
     override fun toString(): String =

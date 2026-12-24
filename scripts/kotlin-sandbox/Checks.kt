@@ -887,7 +887,7 @@ private class SettingsResources(
     override fun getInteger(id: Int): Int = when (id) {
         // settings.xml: settings_default_auth_inactivity_delay / settings_default_tap_to_reveal_timeout / settings_default_label_size
         R.integer.settings_default_auth_inactivity_delay -> 600
-        R.integer.settings_default_tap_to_reveal_timeout -> 30
+        R.integer.settings_default_tap_to_reveal_timeout -> 0
         R.integer.settings_default_label_size -> 18
         R.integer.settings_auth_min_inactivity_delay -> 10
         R.integer.settings_auth_max_inactivity_delay -> 3600
@@ -1113,6 +1113,34 @@ private class SettingsFixture(fixtureContext: SettingsContext = SettingsContext(
     fun stored(resId: Int): String? = store.getString(settingsKey(resId), null)
 
     fun storedSet(resId: Int): MutableSet<String> = HashSet(store.getStringSet(settingsKey(resId), emptySet())!!)
+}
+
+/**
+ * An app folder holding one empty container vault sealed with [key], so a check that saves runs the
+ * real write path. Close it to delete the folder.
+ */
+private class VaultFolder(val key: SecretKeySpec) : AutoCloseable {
+    private val folder: File = java.nio.file.Files.createTempDirectory("offlineotp-checks-vault").toFile()
+    val context: SettingsContext = object : SettingsContext() {
+        override fun getFilesDir(): File = folder
+    }
+
+    init {
+        val header = requireNotNull(com.fairuniversal.offlineotp.domain.VaultProtocol().makeVaultHeader(
+            salt = ByteArray(16) { it.toByte() }, memoryKiB = 65_536, iterations = 3, parallelism = 4).header).bytes()
+        val vault = requireNotNull(com.fairuniversal.offlineotp.domain.VaultContainerCrypto(
+            com.fairuniversal.offlineotp.domain.VaultCryptoEngine(com.fairuniversal.offlineotp.Utilities.JvmVaultCryptoPrimitives))
+            .seal("[]".encodeToByteArray(), key.encoded, header).bytes())
+        File(folder, Constants.FILENAME_DATABASE).writeBytes(vault)
+    }
+
+    /** The reveal flags the vault file holds, in vault order. */
+    fun storedReveals(): List<Boolean> {
+        val loaded = DatabaseHelper.readVault(context, key) as VaultReadResult.Loaded
+        return loaded.takeEntries().map { entry -> entry.areDetailsVisible().also { entry.destroy() } }
+    }
+
+    override fun close() { folder.deleteRecursively() }
 }
 
 // --- fakes for the about-screen checks ----------------------------------------------------------
@@ -1750,51 +1778,6 @@ fun main() {
             { "trimmed picker search lost the matching mark" })
     }
 
-    fun numericSettingsFlow(write: (Int) -> Unit) = com.fairuniversal.offlineotp.ui.portable.NumericSettingsFlow(
-        com.fairuniversal.offlineotp.ui.portable.NumericSettingsSchema(3, 9),
-        object : com.fairuniversal.offlineotp.ui.portable.NumericSettingsPort {
-            override fun generation() = 1L
-            override fun authorized() = true
-            override fun read() = 5
-            override fun save(value: Int): Boolean { write(value); return true }
-        }, com.fairuniversal.offlineotp.ui.portable.NumericSettingsStrings("Number", "Value", "Save", "Cancel"))
-
-    check("shared numeric preference accepts bounds and rejects invalid input") {
-        val saved = mutableListOf<Int>()
-        fun form() = com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
-            android.app.Activity(), numericSettingsFlow { saved.add(it) }, {}, {})
-        val invalid = form()
-        for (text in listOf("", "abc", "2", "10", "2147483648")) invalid.submitValue(text)
-        expect(saved.isEmpty(), { "invalid or out-of-range numeric edit persisted" })
-        invalid.submitValue("3")
-        form().submitValue("9")
-        expect(saved == listOf(3, 9), { "numeric boundary values were rejected" })
-    }
-
-    check("shared numeric preference cancellation never persists") {
-        var writes = 0
-        val form = com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
-            android.app.Activity(), numericSettingsFlow { writes++ }, {}, {})
-        form.dismiss()
-        form.submitValue("7")
-        expect(writes == 0, { "dismissed numeric form submitted an edit" })
-    }
-
-    check("shared numeric preference submits only once") {
-        val saved = mutableListOf<Int>()
-        val form = com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
-            android.app.Activity(), numericSettingsFlow { saved.add(it) }, {}, {})
-        form.submitValue("7"); form.submitValue("8")
-        expect(saved == listOf(7), { "numeric callback replayed after successful submit" })
-    }
-
-    check("shared numeric preference opening does not write a default") {
-        var writes = 0
-        com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView(
-            android.app.Activity(), numericSettingsFlow { writes++ }, {}, {})
-        expect(writes == 0, { "opening numeric preferences changed saved value" })
-    }
-
     check("the vault document boundary fails closed") {
         // The lock every vault transaction is serialized on.
         expect(DatabaseHelper.DatabaseFileLock === VaultSession.MutationLock, { "vault lock identity" })
@@ -2320,7 +2303,7 @@ fun main() {
         expect(store.getString(context.getString(R.string.settings_key_backup_password_enc), "") == "keep-encrypted-backup",
             { "default touched encrypted backup password" })
         expect(fixture.settings.getAuthInactivityDelay() == 777, { "default replaced chosen timeout" })
-        expect(store.getInt(context.getString(R.string.settings_key_tap_to_reveal_timeout), -1) == 30,
+        expect(store.getInt(context.getString(R.string.settings_key_tap_to_reveal_timeout), -1) == 0,
             { "number default lost integer type" })
         expect(store.getString(context.getString(R.string.settings_key_auto_backup_keep), "missing") == "0",
             { "list default lost string type" })
@@ -2867,7 +2850,7 @@ fun main() {
         expect(settings.getBackupPasswordEnc() == "",
                 { "the backup password must default to empty" })
         expect(settings.getPanicResponse().isEmpty(), { "the panic response must default to empty" })
-        expect(settings.getTapToRevealTimeout() == 30, { "tap to reveal timeout default" })
+        expect(settings.getTapToRevealTimeout() == 0, { "tap to reveal timeout default" })
         expect(settings.getLabelSize() == 18, { "label size default" })
         expect(settings.getTokenSplitGroupSize() == 3, { "split group size default" })
 
@@ -4076,14 +4059,14 @@ fun main() {
         } finally { view.clear(); controller.lockEntries(); VaultSession.lock() }
     }
 
-    check("Android copies a hidden OTP without revealing either current or previous token") {
+    check("Android refuses every value command on a concealed card") {
         val clipboard = ClipboardManager()
         val fixture = SettingsFixture(object : SettingsContext() {
             override fun getSystemService(name: String): Any? =
                 if (name == Context.CLIPBOARD_SERVICE) clipboard else null
         })
-        fixture.seed(R.string.settings_key_tap_single, "nothing")
-        fixture.seed(R.string.settings_key_tap_double, "nothing")
+        fixture.seed(R.string.settings_key_tap_single, "copy")
+        fixture.seed(R.string.settings_key_tap_double, "copy")
         val controller = SandboxHarness(fixture.context).controller
         val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
             .get(controller) as EntryList
@@ -4096,22 +4079,26 @@ fun main() {
         controller.setSearchQuery("")
         val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
         try {
-            val initial = controller.composeFrame(System.currentTimeMillis(), strings)!!
-            expect(initial.state.cards.single().previousToken != null, { "previous token is not enabled by default" })
-            initial.perform(entry.getListId(), com.fairuniversal.offlineotp.View.AndroidCardCommand.TOGGLE_REVEAL)
-            val hidden = controller.composeFrame(System.currentTimeMillis(), strings)!!
-            expect(hidden.state.cards.single().copyable && !hidden.state.cards.single().tokenVisible, { "hidden OTP not copyable" })
-            expect(hidden.perform(entry.getListId(), com.fairuniversal.offlineotp.View.AndroidCardCommand.COPY), { "copy dispatch rejected" })
-            // No disk vault exists in this fixture: failed usage persistence must not publish.
-            expect(clipboard.clips.isEmpty(), { "clipboard published despite failed usage save" })
-            expect(!controller.composeFrame(System.currentTimeMillis(), strings)!!.state.cards.single().revealed,
-                { "copy revealed OTP on screen" })
+            val shown = controller.composeFrame(System.currentTimeMillis(), strings)!!
+            expect(shown.state.cards.single().copyable && shown.state.cards.single().previousToken != null,
+                { "a revealed OTP lost its code" })
+            entry.setDetailsVisible(false)
+            val allowed = setOf(com.fairuniversal.offlineotp.View.AndroidCardCommand.TOGGLE_REVEAL,
+                com.fairuniversal.offlineotp.View.AndroidCardCommand.MOVE_UP,
+                com.fairuniversal.offlineotp.View.AndroidCardCommand.MOVE_DOWN)
+            // The frame was drawn while the card was revealed; the entry decides, not the frame.
+            for (command in com.fairuniversal.offlineotp.View.AndroidCardCommand.entries.filter { it !in allowed })
+                expect(!shown.perform(entry.getListId(), command), { "$command ran on a concealed card" })
+            expect(clipboard.clips.isEmpty(), { "a concealed card reached the clipboard" })
+            val hidden = controller.composeFrame(System.currentTimeMillis(), strings)!!.state.cards.single()
+            expect(!hidden.revealed && !hidden.copyable && hidden.previousToken == null && hidden.token == "••• •••",
+                { "a concealed card carries more than its mask" })
         } finally { controller.lockEntries(); VaultSession.lock() }
     }
 
     check("Android explicit Hide and Reveal ignore tap preference without advancing HOTP") {
-        for (tap in listOf("nothing", "reveal")) {
-            val fixture = SettingsFixture()
+        for (tap in listOf("nothing", "reveal")) VaultFolder(SecretKeySpec(ByteArray(32) { 7 }, "AES")).use { vault ->
+            val fixture = SettingsFixture(vault.context)
             fixture.seed(R.string.settings_key_tap_single, tap)
             fixture.seed(R.string.settings_key_tap_double, "nothing")
             val adapter = SandboxHarness(fixture.context)
@@ -4119,12 +4106,11 @@ fun main() {
             val source = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
                 .get(controller) as EntryList
             val hotp = Entry(Entry.OTPType.HOTP, ENTRY_SEED, 42L, 6, "", "counter",
-                TokenCalculator.HashAlgorithm.SHA1).apply { setDetailsVisible(true); setVisible(true) }
+                TokenCalculator.HashAlgorithm.SHA1).apply { setDetailsVisible(true) }
             val note = Entry(Entry.OTPType.NOTE, "private body", "", "note").apply { setDetailsVisible(true) }
-            val key = SecretKeySpec(ByteArray(32) { 7 }, "AES")
             val unlock = VaultSession.beginUnlock()
-            expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
-            controller.encryptionKey = key
+            expect(VaultSession.activate(vault.key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
+            controller.encryptionKey = vault.key
             source.addEntry(hotp); source.addEntry(note)
             val command = com.fairuniversal.offlineotp.View.AndroidCardCommand.TOGGLE_REVEAL
             val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
@@ -4138,9 +4124,11 @@ fun main() {
                     val hidden = controller.composeFrame(60_000L, strings)!!
                     expect(!hidden.state.cards.single().revealed && hidden.state.cards.single().revealedContent == null,
                         { "explicit Hide was ignored for $tap" })
-                    expect(entry.areDetailsVisible(), { "Hide changed persistent privacy" })
+                    expect(vault.storedReveals() == listOf(entry !== hotp, entry !== note),
+                        { "Hide was not saved with the entry" })
                     expect(hidden.perform(entry.getListId(), command), { "reveal rejected" })
-                    expect(controller.composeFrame(60_000L, strings)!!.state.cards.single().revealed, { "Reveal failed" })
+                    expect(controller.composeFrame(60_000L, strings)!!.state.cards.single().revealed &&
+                        vault.storedReveals() == listOf(true, true), { "Reveal failed" })
                     expect(hotp.getCounter() == 42L, { "visibility advanced HOTP" })
                 }
                 val stale = controller.composeFrame(60_000L, strings)!!
@@ -4175,20 +4163,23 @@ fun main() {
             val frame = controller.composeFrame(1_000L, strings)!!
             expect(frame.state.cards.map { it.id } == listOf(first.getListId()), { "frame ignored async projection" })
             expect(frame.state.filter.query == "alice", { "frame lost search metadata" })
-            expect(frame.state.cards.single().token == null,
+            expect(frame.state.cards.single().token == "••• •••" && !frame.state.cards.single().copyable,
                 { "a concealed Android card retained protected details" })
             expect(!frame.perform(second.getListId(), reveal), { "a row absent from the frame gained authority" })
-            first.setDetailsVisible(false)
             expect(!frame.perform(first.getListId(), copy), { "hidden entry could be copied" })
-            first.setDetailsVisible(true)
-            first.setVisible(true)
+            // No vault file exists in this fixture: a reveal that was not saved must not show anything.
+            expect(!frame.perform(first.getListId(), reveal) && !first.areDetailsVisible(),
+                { "an unsaved reveal showed the entry" })
             fixture.seed(R.string.settings_key_split_group_size, "2")
             fixture.store.edit()
                 .putBoolean(settingsKey(R.string.settings_key_hide_issuer), true)
                 .putBoolean(settingsKey(R.string.settings_key_show_prev_token), false)
                 .putBoolean(settingsKey(R.string.settings_key_show_individual_timeouts), false).commit()
+            val masked = controller.composeFrame(60_000L, strings)!!.state.cards.single()
+            expect(masked.title == "alice" && masked.issuer.isEmpty(), { "Hide issuer was ignored by Compose" })
+            first.setDetailsVisible(true)
             val styled = controller.composeFrame(60_000L, strings)!!.state.cards.single()
-            expect(styled.title == "alice" && styled.issuer.isEmpty(), { "Hide issuer was ignored by Compose" })
+            expect(styled.title == "Bank", { "Hide issuer applies to concealed cards only" })
             expect(styled.token == com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat.grouped(first.getCurrentOTP()!!, 2), { "configured grouping drifted" })
             expect(styled.previousToken == null && !styled.showCountdown, { "hidden token adornments were still published" })
             fixture.store.edit()
@@ -5713,11 +5704,14 @@ fun main() {
     }
 
     check("Android Edit dialog consolidates QR, keystrokes, artwork, details, and Delete across entry types") {
-        val fixture = SettingsFixture()
+        val key = SecretKeySpec(ByteArray(32) { 5 }, "AES")
+        val vault = VaultFolder(key)
+        val fixture = SettingsFixture(vault.context)
         fixture.seed(R.string.settings_key_tap_single, "reveal")
         val activity = object : MainActivity() {
             override val resources: Resources get() = fixture.context.resources
             override fun getString(resId: Int): String = fixture.context.getString(resId)
+            override fun getFilesDir(): File = fixture.context.getFilesDir()
         }
         val controller = withPoisonedTransaction {
             SandboxHarness(activity).controller
@@ -5731,7 +5725,6 @@ fun main() {
             "chrome.csv",
             com.fairuniversal.offlineotp.Utilities.PasswordImport.Mode.INDIVIDUAL
         ).single().apply { setDetailsVisible(true) }
-        val key = SecretKeySpec(ByteArray(32) { 5 }, "AES")
         val unlock = VaultSession.beginUnlock()
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
         controller.encryptionKey = key
@@ -5749,10 +5742,7 @@ fun main() {
         val pwEditorField = com.fairuniversal.offlineotp.ui.vault.VaultViewHost::class.java
             .getDeclaredField("passwordEditor\$delegate").apply { isAccessible = true }
         try {
-            // Reveal HOTP and open Edit: editor provides QR, Share as keystrokes, and Delete.
-            val otpFrame = controller.composeFrame(60_000L, strings)!!
-            expect(otpFrame.perform(hotp.getListId(), com.fairuniversal.offlineotp.View.AndroidCardCommand.TOGGLE_REVEAL),
-                { "HOTP reveal failed" })
+            // Editor provides QR, Share as keystrokes, and Delete.
             val revealedOtpFrame = controller.composeFrame(60_000L, strings)!!
             expect(revealedOtpFrame.perform(hotp.getListId(), com.fairuniversal.offlineotp.View.AndroidCardCommand.EDIT),
                 { "HOTP EDIT failed" })
@@ -5764,7 +5754,7 @@ fun main() {
             expect(editorState.javaClass.getDeclaredField("onDelete").apply { isAccessible = true }.get(editorState) != null,
                 { "OTP Edit missing Delete callback" })
 
-            // Switch to Passwords: non-OTP entries start revealed, toggle hides canEditPassword, toggle back restores it.
+            // Passwords: hiding withholds canEditPassword, revealing restores it.
             controller.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.PASSWORDS)
             val pwFrame = controller.composeFrame(60_000L, strings)!!
             expect(pwFrame.state.cards.single().canEditPassword,
@@ -5784,91 +5774,65 @@ fun main() {
             val pwEditorState = (pwEditorField.get(composeView) as androidx.compose.runtime.MutableState<*>).value!!
             expect(pwEditorState.javaClass.getDeclaredField("onDelete").apply { isAccessible = true }.get(pwEditorState) != null,
                 { "Password Edit missing Delete callback" })
+            // A cancelled form releases its card: concealing that card later must not close the next form.
+            composeView.clearEntryEditor()
+            expect(controller.openSharedCreation() && controller.composeFrame(60_000L, strings) != null, { "creation form" })
+            pw.setDetailsVisible(false)
+            controller.composeFrame(60_000L, strings)
+            expect((editorField.get(composeView) as androidx.compose.runtime.MutableState<*>).value != null,
+                { "concealing the card of a cancelled editor closed another form" })
         } finally {
             composeView.clear()
             controller.lockEntries()
             VaultSession.lock()
+            vault.close()
         }
     }
 
-    check("Android revealed and hidden states persist across reloads edits and tap-to-reveal without reverting") {
-        val fixture = SettingsFixture()
-        fixture.seed(R.string.settings_key_tap_single, "reveal")
-        fixture.seed(R.string.settings_key_tap_double, "nothing")
-        val adapter = SandboxHarness(fixture.context)
-        val controller = adapter.controller
-        val entriesField = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
-        val overridesField = AndroidVaultController::class.java.getDeclaredField("composeRevealOverrides").apply { isAccessible = true }
-        val keysField = AndroidVaultController::class.java.getDeclaredField("composeVisibilityKeys").apply { isAccessible = true }
-        val source = entriesField.get(controller) as EntryList
-        val key = SecretKeySpec(ByteArray(32) { 19 }, "AES")
-        val unlock = VaultSession.beginUnlock()
-        expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
-        controller.encryptionKey = key
-        fun reloadInPlace(target: AndroidVaultController) {
-            val list = entriesField.get(target) as EntryList
-            val snapshots = list.getEntries().map { it.toJSON() }
-            (overridesField.get(target) as MutableMap<*, *>).clear()
-            (keysField.get(target) as MutableMap<*, *>).clear()
-            for (old in list.getEntries()) old.destroy()
-            list.updateEntries(ArrayList(), false)
-            list.updateEntries(ArrayList(snapshots.map { Entry(it) }), true)
-            target.setSearchQuery("")
-        }
-        val totp = Entry("otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP&issuer=GitHub").apply { setDetailsVisible(true) }
-        val note = Entry(Entry.OTPType.NOTE, "recovery body", "Ops", "note-one").apply { setDetailsVisible(true) }
-        source.addEntry(totp)
-        source.addEntry(note)
-        val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
-        try {
-            // TOTP starts hidden under tap_single=reveal until explicitly revealed; reveal it via card tap, verify no auto-hide task, and verify reload keeps it revealed.
-            controller.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.OTP)
+    check("Android reveal state is the entry's own, survives a reload and expires on the shared clock") {
+        VaultFolder(SecretKeySpec(ByteArray(32) { 19 }, "AES")).use { vault ->
+            val fixture = SettingsFixture(vault.context)
+            fixture.seed(R.string.settings_key_tap_single, "reveal")
+            fixture.seed(R.string.settings_key_tap_double, "nothing")
+            val controller = SandboxHarness(fixture.context).controller
+            val entriesField = AndroidVaultController::class.java.getDeclaredField("entries").apply { isAccessible = true }
+            val source = entriesField.get(controller) as EntryList
+            val unlock = VaultSession.beginUnlock()
+            expect(VaultSession.activate(vault.key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
+            controller.encryptionKey = vault.key
+            source.addEntry(Entry("otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP&issuer=GitHub"))
+            source.addEntry(Entry(Entry.OTPType.NOTE, "recovery body", "Ops", "note-one").apply { setDetailsVisible(true) })
             controller.setSearchQuery("")
-            val otpInitial = controller.composeFrame(60_000L, strings)!!
-            expect(!otpInitial.state.cards.single().revealed, { "TOTP should start hidden under tap_single=reveal" })
-            expect(otpInitial.perform(otpInitial.state.cards.single().id, com.fairuniversal.offlineotp.View.AndroidCardCommand.SINGLE_TAP),
-                { "SINGLE_TAP reveal failed" })
-            expect(controller.composeFrame(60_000L, strings)!!.state.cards.single().revealed, { "TOTP did not reveal" })
-            reloadInPlace(controller)
-            controller.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.OTP)
-            expect(controller.composeFrame(60_000L, strings)!!.state.cards.single().revealed,
-                { "Revealed TOTP reverted to hidden after reload" })
+            val strings = com.fairuniversal.offlineotp.ui.vault.VaultStrings.English
+            fun reveals(target: AndroidVaultController, now: Long) =
+                target.composeFrame(now, strings)!!.state.cards.map { it.revealed }
+            try {
+                expect(reveals(controller, 60_000L) == listOf(false, true), { "frames ignored details_visible" })
+                for (card in controller.composeFrame(60_000L, strings)!!.state.cards)
+                    expect(controller.composeFrame(60_000L, strings)!!.perform(card.id,
+                        com.fairuniversal.offlineotp.View.AndroidCardCommand.SINGLE_TAP), { "reveal tap failed" })
+                expect(reveals(controller, 60_000L) == listOf(true, false) && vault.storedReveals() == listOf(true, false),
+                    { "a tap did not save the reveal state" })
+                expect(controller.loadEntries() && reveals(controller, 60_000L) == listOf(true, false),
+                    { "reveal state changed on reload" })
+                val restarted = SandboxHarness(fixture.context).controller
+                restarted.encryptionKey = vault.key
+                expect(restarted.loadEntries(), { "reload" })
+                restarted.setSearchQuery("")
+                expect(reveals(restarted, 60_000L) == listOf(true, false), { "a new controller lost the reveal state" })
 
-            // Hide both TOTP and Note and verify neither reverts to revealed across reload (onResume) or fresh controller.
-            val otpBeforeHide = controller.composeFrame(60_000L, strings)!!
-            expect(otpBeforeHide.perform(otpBeforeHide.state.cards.single().id, com.fairuniversal.offlineotp.View.AndroidCardCommand.TOGGLE_REVEAL),
-                { "TOGGLE_REVEAL hide TOTP failed" })
-            controller.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.NOTES)
-            val noteBeforeHide = controller.composeFrame(60_000L, strings)!!
-            expect(noteBeforeHide.state.cards.single().revealed, { "Note initial state" })
-            expect(noteBeforeHide.perform(noteBeforeHide.state.cards.single().id, com.fairuniversal.offlineotp.View.AndroidCardCommand.SINGLE_TAP),
-                { "SINGLE_TAP hide Note failed" })
-            expect(!controller.composeFrame(60_000L, strings)!!.state.cards.single().revealed, { "Note did not hide" })
-
-            reloadInPlace(controller)
-            controller.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.OTP)
-            expect(!controller.composeFrame(60_000L, strings)!!.state.cards.single().revealed,
-                { "Hidden TOTP reverted to revealed after reload" })
-            controller.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.NOTES)
-            expect(!controller.composeFrame(60_000L, strings)!!.state.cards.single().revealed,
-                { "Hidden Note reverted to revealed after reload" })
-
-            // Fresh controller instance (app restart / activity recreate) also preserves hidden and revealed states.
-            val restarted = SandboxHarness(fixture.context).controller
-            restarted.encryptionKey = key
-            val restartedList = entriesField.get(restarted) as EntryList
-            restartedList.updateEntries(ArrayList(source.getEntries().map { Entry(it.toJSON()) }), true)
-            restarted.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.NOTES)
-            restarted.setSearchQuery("")
-            expect(!restarted.composeFrame(60_000L, strings)!!.state.cards.single().revealed,
-                { "Hidden Note reverted to revealed on fresh controller" })
-            restarted.setCategory(com.fairuniversal.offlineotp.View.EntryListPresentation.Category.OTP)
-            expect(!restarted.composeFrame(60_000L, strings)!!.state.cards.single().revealed,
-                { "Hidden TOTP reverted to revealed on fresh controller" })
-            restarted.lockEntries()
-        } finally {
-            controller.lockEntries()
-            VaultSession.lock()
+                // The default is never; a stored timeout conceals and saves.
+                expect(reveals(restarted, 100_000_000L) == listOf(true, false), { "cards expired without a timeout" })
+                fixture.store.edit().putInt(settingsKey(R.string.settings_key_tap_to_reveal_timeout), 15).commit()
+                expect(reveals(restarted, 200_000_000L) == listOf(true, false), { "the allowance starts at the first frame" })
+                expect(reveals(restarted, 200_014_999L) == listOf(true, false), { "the card expired early" })
+                expect(reveals(restarted, 200_015_000L) == listOf(false, false) && vault.storedReveals() == listOf(false, false),
+                    { "the reveal timeout did not conceal and save" })
+                restarted.lockEntries()
+            } finally {
+                controller.lockEntries()
+                VaultSession.lock()
+            }
         }
     }
 
@@ -6022,10 +5986,7 @@ fun main() {
             expect(resolved === archive, { "findPasswordArchive did not resolve exact archive" })
             expect(controller.passwordArchiveForExport(resolved!!, VaultSession.generation())!!.contentEquals(archiveBytes),
                 { "Exported archive bytes mismatched" })
-            expect(pwFrame.perform(archive.getListId(), com.fairuniversal.offlineotp.View.AndroidCardCommand.REVEAL_TOKEN),
-                { "PASSWORD_ARCHIVE hide toggle failed" })
-            expect(archive.areDetailsVisible() && !controller.isEntryRevealed(archive),
-                { "Concealing archive in Compose did not update isEntryRevealed" })
+            archive.setDetailsVisible(false)
             expect(!controller.canExportPasswordArchive(archive, VaultSession.generation()),
                 { "Concealed password archive remained exportable" })
             expect(controller.passwordArchiveForExport(archive, VaultSession.generation()) == null,
@@ -7123,16 +7084,10 @@ fun main() {
             canceledPrivacy.confirmSelection(setOf(0, 1, 2))
             expect(!fixture.settings.getScreenshotsEnabled(), { "dismissed privacy form wrote settings" })
             overview.selectTool("revealTimeout")
-            val reveal = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView
-            for (invalid in listOf("", "abc", "4", "61", "2147483648", "1.5")) reveal.submitValue(invalid)
-            expect(fixture.settings.getTapToRevealTimeout() == 30, { "invalid reveal timeout was committed" })
-            reveal.submitValue("5")
-            reveal.submitValue("60")
-            expect(fixture.settings.getTapToRevealTimeout() == 5, { "reveal timeout must be bounded and single use" })
-            overview.selectTool("revealTimeout")
-            val maximumReveal = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView
-            maximumReveal.submitValue("60")
-            expect(fixture.settings.getTapToRevealTimeout() == 60, { "maximum reveal timeout was rejected" })
+            val reveal = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
+            expect(fixture.settings.getTapToRevealTimeout() == 0, { "reveal timeout must default to never" })
+            reveal.saveSelection(fixture.settings.currentCardDisplaySelection(fixture.context).copy(tapToRevealTimeoutSeconds = 60))
+            expect(fixture.settings.getTapToRevealTimeout() == 60, { "reveal timeout was not saved" })
             overview.selectTool("inputProtection")
             val protection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             expect(protection.initialSelected.isEmpty(), { "input protections must preserve existing defaults" })
@@ -7144,11 +7099,6 @@ fun main() {
             uncheckProtection.confirmSelection(emptySet())
             expect(!fixture.settings.getBlockAccessibility() && !fixture.settings.getBlockAutofill() && !fixture.settings.getAutoUnlockAfterAutofill(),
                 { "unchecking input protections must be supported" })
-            overview.selectTool("revealTimeout")
-            val dismissedReveal = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView
-            dismissedReveal.dismiss()
-            dismissedReveal.submitValue("30")
-            expect(fixture.settings.getTapToRevealTimeout() == 60, { "dismissed reveal form wrote settings" })
             overview.selectTool("backupFiles")
             val backupFiles = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
             expect(backupFiles.initialSelected == setOf(0, 1), { "manual backup defaults changed" })
@@ -8133,7 +8083,7 @@ fun main() {
             arrayListOf(totp("replacement")), listOf(hidden), replace = true)
         expect(replaced.single().areDetailsVisible(), { "a replacing restore stayed concealed" })
         // Idempotent, and never a way to conceal anything.
-        com.fairuniversal.offlineotp.Utilities.RestoredEntries.show(merged)
+        com.fairuniversal.offlineotp.Utilities.NewEntries.show(merged)
         expect(merged.filter { it !== hidden }.all { it.areDetailsVisible() }, { "adoption was not idempotent" })
         merged.forEach { it.destroy() }; hidden.destroy(); replaced.forEach { it.destroy() }
     }

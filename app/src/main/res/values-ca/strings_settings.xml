@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Localització per defecte per a les còpies de seguretat</string>
     <string name="settings_title_enable_screenshot">Permet screenshots</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Indiqueu durant quant de temps (en segons)
-        es mostraran les entrades</string>
     <string name="settings_desc_block_accessibility">Oculta els camps sensibles als serveis
         d\'accessibilitat. <b>NO l\'activeu si us calen els serveis d\'accessibilitat</b></string>
     <string name="settings_desc_block_autofill">Bloca l\'accés dels serveis d\'emplenament automàtic

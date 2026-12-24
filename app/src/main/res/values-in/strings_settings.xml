@@ -31,7 +31,6 @@
     <string name="settings_title_backup_location">Lokasi pencadangan baku</string>
     <string name="settings_title_enable_screenshot">Aktifkan tangkapan layar</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Pilih durasi (dalam detik) yang setelahnya entri yang terungkapkan disembunyikan lagi</string>
     <string name="settings_desc_block_accessibility">Sembunyikan bidang sensitif dari layanan aksesibilitas. <b>JANGAN mengaktifkan ini jika Anda bergantung kepada layanan aksesibilitas</b></string>
     <string name="settings_desc_block_autofill">Blokir layanan pengisian otomatis dari mengakses bidang kata sandi di dalam aplikasi</string>
     <string name="settings_desc_auto_unlock_after_autofill">Buka kunci jika kata sandi telah diisi oleh pengisian otomatis</string>

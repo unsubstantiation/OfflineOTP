@@ -134,7 +134,6 @@ object PreferencesExport {
         Setting("pref_show_individual_timeouts", Kind.BOOLEAN),
         Setting("pref_focus_search_on_start", Kind.BOOLEAN),
         Setting("pref_hide_issuer", Kind.BOOLEAN),
-        Setting("pref_sort_mode", Kind.STRING),
 
         // Backups
         Setting("pref_backup_ask", Kind.BOOLEAN),

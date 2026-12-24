@@ -28,20 +28,18 @@ class PersistenceExecutionResult internal constructor(val failure: PersistenceEx
 }
 
 /** Executes verification, rollback preservation and promotion. No automatic rollback on ambiguous
- * acknowledgment: quarantine this instance and retain both files for explicit authenticated recovery.
- * Self-contained container headers permit restart recovery without any settings.
+ * acknowledgment: quarantine this instance and keep both files. A restart opens whichever vault was
+ * written, because its header holds everything but the password.
  */
 class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
     private val admission: VaultMutationAdmission = VaultMutationAdmission()) {
-    var recoveryRequired: Boolean
-        get() = admission.blocked
-        private set(value) { if (value) admission.quarantine() else admission.recovered() }
+    val recoveryRequired: Boolean get() = admission.blocked
     /** Called only after verified promotion by the transaction caller. Publication failure is
      * uncertain: preserve both files and refuse further ordinary commits/backup operations. */
     private fun publishSettings(publication: VaultSettingsPublication): PersistenceExecutionResult {
         if (recoveryRequired) return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED)
         return try { publication.publish(); success() }
-        catch (_: Exception) { recoveryRequired = true; failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
+        catch (_: Exception) { admission.quarantine(); failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
     }
     fun canInitialize(vault: PersistenceByteStore, backup: PersistenceByteStore): Boolean = try {
         !recoveryRequired && !vault.exists().value && !backup.exists().value && !vault.hasPending().value && !backup.hasPending().value
@@ -57,7 +55,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
     internal fun pendingFailure(vault: PersistenceByteStore, backup: PersistenceByteStore): PersistenceExecutionFailure? {
         if (recoveryRequired) return PersistenceExecutionFailure.RECOVERY_REQUIRED
         if (vault.hasPending().value || backup.hasPending().value) {
-            recoveryRequired = true
+            admission.quarantine()
             return PersistenceExecutionFailure.RECOVERY_REQUIRED
         }
         return null
@@ -71,7 +69,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
         if (EntryModelCodec().decode(document).models == null) return failure(PersistenceExecutionFailure.INVALID_INPUT)
         var current: ByteArray? = null
         try {
-            if (vault.hasPending().value || backup.hasPending().value) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
+            if (vault.hasPending().value || backup.hasPending().value) { admission.quarantine(); return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
             // Verify the exact proposed document, not merely an authentic but different ciphertext.
             authenticate(candidate, key, document)
             if (initialize) {
@@ -85,7 +83,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
             if (keepBackup) {
                 val prior = current ?: return failure(PersistenceExecutionFailure.MISSING)
                 try { writeChecked(backup, prior) }
-                catch (_: Exception) { recoveryRequired = true; return failure(PersistenceExecutionFailure.BACKUP_FAILED) }
+                catch (_: Exception) { admission.quarantine(); return failure(PersistenceExecutionFailure.BACKUP_FAILED) }
             }
             pendingFailure(vault, backup)?.let { return failure(it) }
             if (initialize) {
@@ -101,34 +99,9 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
         catch (_: Exception) { return failure(PersistenceExecutionFailure.IO_FAILURE) }
         finally { current?.fill(0) }
     }
-    fun backup(vault: PersistenceByteStore, backup: PersistenceByteStore, key: ByteArray): PersistenceExecutionResult {
-        if (recoveryRequired) return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED)
-        var bytes: ByteArray? = null
-        return try {
-            if (vault.hasPending().value || backup.hasPending().value) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
-            bytes = read(vault); authenticate(bytes, key, null)
-            try { writeChecked(backup, bytes); success() }
-            catch (_: Exception) { recoveryRequired = true; failure(PersistenceExecutionFailure.BACKUP_FAILED) }
-        } catch (_: AuthenticationFailure) { failure(PersistenceExecutionFailure.AUTHENTICATION_FAILED) }
-        catch (_: Exception) { failure(PersistenceExecutionFailure.IO_FAILURE) }
-        finally { bytes?.fill(0) }
-    }
-    /** Explicit recovery only. Never changes/deletes the rollback file, including on failure.
-     * A valid backup key is mandatory; unauthenticated bytes cannot authorize a promotion.
-     */
-    fun restore(vault: PersistenceByteStore, backup: PersistenceByteStore, key: ByteArray): PersistenceExecutionResult {
-        var bytes: ByteArray? = null
-        return try {
-            if (vault.hasPending().value || backup.hasPending().value) { recoveryRequired = true; return failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
-            bytes = read(backup); authenticate(bytes, key, null)
-            promote(vault, bytes).also { if (it.saved) recoveryRequired = false }
-        } catch (_: AuthenticationFailure) { failure(PersistenceExecutionFailure.AUTHENTICATION_FAILED) }
-        catch (_: Exception) { failure(PersistenceExecutionFailure.IO_FAILURE) }
-        finally { bytes?.fill(0) }
-    }
     private fun promote(vault: PersistenceByteStore, bytes: ByteArray): PersistenceExecutionResult = try {
         writeChecked(vault, bytes); success()
-    } catch (_: Exception) { recoveryRequired = true; failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
+    } catch (_: Exception) { admission.quarantine(); failure(PersistenceExecutionFailure.RECOVERY_REQUIRED) }
     private fun read(store: PersistenceByteStore): ByteArray {
         val bytes = store.read()
         if (bytes.size !in VaultProtocol.OVERHEAD_BYTES + 1..MAX_BYTES) { bytes.fill(0); throw IllegalArgumentException() }
@@ -251,7 +224,7 @@ class VaultPersistenceExecutor(private val crypto: VaultCryptoEngine,
                 finally { actual.fill(0) }
                 try { writeChecked(backup, checkNotNull(prior)) }
                 catch (_: Exception) {
-                    recoveryRequired = true
+                    admission.quarantine()
                     return JournalKeyChangeResult(PersistenceExecutionFailure.BACKUP_FAILED)
                 }
             }

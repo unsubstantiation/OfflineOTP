@@ -155,7 +155,7 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         self.assertIn("ChoiceSettingsKind.fromRoute(key)", handler)
         # Rows whose route resolves through the shared boolean/choice schemas are handled by
         # those shared forms; the `when` block below them names only the remaining routes.
-        handled = set(re.findall(r'"(\w+)"\s*->', handler))
+        handled = {key for keys in re.findall(r'((?:"\w+",?\s*)+)->', handler) for key in re.findall(r'\w+', keys)}
         contract = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
         boolean = (contract / "BooleanSettingsFlow.kt").read_text(encoding="utf-8")
         handled.update(re.findall(r'\w+\("(\w+)", BooleanSettingsText\.', boolean))

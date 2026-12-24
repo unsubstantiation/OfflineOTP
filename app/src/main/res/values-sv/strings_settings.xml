@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Standard plats för säkerhetskopiering</string>
     <string name="settings_title_enable_screenshot">Aktivera skärmdumpar</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Välj tiden (i sekunder) varefter du ska dölja
-        avslöjade poster igen</string>
     <string name="settings_desc_block_accessibility">Dölj känsliga fält från tillgänglighetstjänsterna.
          <b>Aktivera INTE detta om du förlitar dig på tillgänglighetstjänster!</b></string>
     <string name="settings_desc_block_autofill">Blockera autofyll tjänster från att komma åt lösenord

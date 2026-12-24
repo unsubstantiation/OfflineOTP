@@ -28,9 +28,6 @@ class ApplePersistenceTest {
             val next = sealed(nextKey)
             assertTrue(executor.commit(live, backup, next, nextKey, "[]", original, key, true, false).saved)
             assertContentEquals(original, backup.read()); assertContentEquals(next, live.read())
-            assertFalse(executor.restore(live, backup, nextKey).saved)
-            assertTrue(executor.restore(live, backup, key).saved)
-            assertContentEquals(original, live.read()); assertContentEquals(original, backup.read())
             assertFalse(live.hasPending().value); assertFalse(backup.hasPending().value)
         } finally { NSFileManager.defaultManager.removeItemAtPath(directory, null) }
     }
@@ -52,7 +49,9 @@ class ApplePersistenceTest {
             orphan.writeAtomic(byteArrayOf(1))
             val live = IosAtomicFileStore("$directory/vault")
             assertTrue(live.hasPending().value)
-            assertFalse(IosVaultPersistence().canInitialize(live, IosAtomicFileStore("$directory/backup")))
+            val created = IosVaultPersistence().create("synthetic password", "[]", live, IosAtomicFileStore("$directory/backup"))
+            assertTrue(created.failure != null)
+            created.destroy()
             assertContentEquals(byteArrayOf(1), orphan.read())
         } finally { NSFileManager.defaultManager.removeItemAtPath(directory, null) }
     }

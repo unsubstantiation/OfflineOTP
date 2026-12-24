@@ -105,15 +105,6 @@ struct SharedPersistenceAdapter: PersistenceAdapter {
             throw PersistenceWriteFailure.ioFailure
         }
     }
-    func canInitialize(vault: AtomicByteStore, backup: AtomicByteStore) -> Bool {
-        engine.canInitialize(vault: PersistenceStoreBridge(vault), backup: PersistenceStoreBridge(backup))
-    }
-    func backup(vault: AtomicByteStore, backup: AtomicByteStore, key: [UInt8]) -> Bool {
-        (try? using([key]) { engine.backup(vault: PersistenceStoreBridge(vault), backup: PersistenceStoreBridge(backup), key: $0[0]).saved }) ?? false
-    }
-    func restore(vault: AtomicByteStore, backup: AtomicByteStore, key: [UInt8]) -> Bool {
-        (try? using([key]) { engine.restore(vault: PersistenceStoreBridge(vault), backup: PersistenceStoreBridge(backup), key: $0[0]).saved }) ?? false
-    }
 }
 
 /// Thin native model compatibility port. All real file I/O and atomic promotion are Kotlin/Native.

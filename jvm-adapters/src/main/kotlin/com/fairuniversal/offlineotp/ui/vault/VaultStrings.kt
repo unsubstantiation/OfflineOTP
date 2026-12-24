@@ -39,7 +39,6 @@ data class VaultStrings(
     val copyPassword: String = "Copy Password",
     val revealAction: String = "Reveal",
     val hideAction: String = "Hide",
-    val entryActions: String = "Account actions",
     val deleteAction: String = "Delete",
     val enterPin: String = "Enter PIN",
     val pinRequired: String = PortableCardText.PIN_REQUIRED,

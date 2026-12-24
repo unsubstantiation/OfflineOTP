@@ -11,18 +11,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * One row at a time, without a projection.
- *
- * This is the path the Swing table takes: it owns its own row loop and asks for a card as it paints,
- * so the same rules have to hold when no [VaultUiState] is built. If these and [VaultProjectionTest]
- * ever disagree, one client would render a row the other does not.
- */
+/** One row at a time, without a projection: what a revealed row carries and what a concealed one does not. */
 class VaultCardsTest {
 
     private val secret = "JBSWY3DPEHPK3PXP"
 
-    private fun totp(revealed: Boolean = false, period: Int = 30): Entry =
+    private fun totp(revealed: Boolean = true, period: Int = 30): Entry =
         Entry(
             Entry.OTPType.TOTP, secret, period, 6, "GitHub", "alice",
             TokenCalculator.HashAlgorithm.SHA1).apply {
@@ -36,9 +30,10 @@ class VaultCardsTest {
             TokenCalculator.HashAlgorithm.SHA1).apply {
             setCounter(2L)
             updateOTPAt(0L, true)
+            setDetailsVisible(true)
         }
 
-    private fun note(revealed: Boolean = false): Entry =
+    private fun note(revealed: Boolean = true): Entry =
         Entry(Entry.OTPType.NOTE, "backup codes", "Notes", "Recovery", "")
             .apply { setDetailsVisible(revealed) }
 
@@ -58,7 +53,7 @@ class VaultCardsTest {
         assertNull(VaultCards.of(totp(), 0L).customPeriodSeconds)
         assertNull(VaultCards.of(hotp(), 0L).customPeriodSeconds)
         assertNull(VaultCards.of(note(), 0L).customPeriodSeconds)
-        val motp = Entry(Entry.OTPType.MOTP, "0123456789abcdef", "mOTP", "alice")
+        val motp = Entry(Entry.OTPType.MOTP, "0123456789abcdef", "mOTP", "alice").apply { setDetailsVisible(true) }
         val card = VaultCards.of(motp, 0L)
         assertTrue(card.pinRequired)
         assertNull(card.remainingSeconds)
@@ -69,27 +64,32 @@ class VaultCardsTest {
     fun androidGroupingAndPreviousCodePreferenceUseTheSharedFormatter() {
         val entry = totp().apply { updateOTPAt(60L, true) }
         for (size in listOf(0, 2, 3, 4, 10)) {
-            val card = VaultCards.of(entry, 60_000L, revealed = true, appearance = VaultAppearance(tokenGroupSize = size))
+            val card = VaultCards.of(entry, 60_000L, appearance = VaultAppearance(tokenGroupSize = size))
             assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat.grouped(entry.getCurrentOTP()!!, size), card.token)
             assertEquals(com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat.grouped(entry.getPrevOTP()!!, size), card.previousToken)
         }
-        assertNull(VaultCards.of(entry, 60_000L, revealed = false).previousToken)
-        assertNull(VaultCards.of(entry, 60_000L, revealed = true, appearance = VaultAppearance(showPreviousToken = false)).previousToken)
+        assertNull(VaultCards.of(entry, 60_000L, appearance = VaultAppearance(showPreviousToken = false)).previousToken)
+        entry.setDetailsVisible(false)
+        assertNull(VaultCards.of(entry, 60_000L).previousToken)
     }
 
     @Test
-    fun hidingIssuerChangesOnlyTheDisplayIdentity() {
-        val entry = totp()
+    fun hidingIssuerWithholdsTheBrandOfAConcealedRowOnly() {
+        val entry = totp(revealed = false).apply { setThumbnailName("github") }
         val card = VaultCards.of(entry, 0L, appearance = VaultAppearance(showIssuer = false))
         assertEquals("", card.issuer)
         assertEquals("alice", card.title)
-        assertEquals("", card.subtitle)
+        assertEquals("", card.thumbnailName)
         assertEquals("GitHub", entry.getIssuer())
+        entry.setDetailsVisible(true)
+        val shown = VaultCards.of(entry, 0L, appearance = VaultAppearance(showIssuer = false))
+        assertEquals("GitHub", shown.issuer)
+        assertEquals("GitHub", shown.thumbnailName)
     }
 
     @Test
     fun standardCountdownCanBeHiddenWithoutLosingExpiryCalculation() {
-        val card = VaultCards.of(totp(), 25_000L, revealed = true,
+        val card = VaultCards.of(totp(), 25_000L,
             appearance = VaultAppearance(showIndividualCountdowns = false))
         assertFalse(card.showCountdown)
         assertTrue(card.showsExpiry)
@@ -97,11 +97,15 @@ class VaultCardsTest {
     }
 
     @Test
-    fun customStepsKeepTheirCountdownExceptWhileMaskedByHostPolicy() {
+    fun customStepsKeepTheirCountdownAndAConcealedRowHasNone() {
         val entry = totp(period = 60)
-        val appearance = VaultAppearance(showIndividualCountdowns = false, hideCountdownWhenMasked = true)
-        assertFalse(VaultCards.of(entry, 1_000L, revealed = false, appearance = appearance).showCountdown)
-        assertTrue(VaultCards.of(entry, 1_000L, revealed = true, appearance = appearance).showCountdown)
+        val appearance = VaultAppearance(showIndividualCountdowns = false)
+        assertTrue(VaultCards.of(entry, 1_000L, appearance = appearance).showCountdown)
+        entry.setDetailsVisible(false)
+        val concealed = VaultCards.of(entry, 25_000L, appearance = VaultAppearance())
+        assertFalse(concealed.hasCountdown)
+        assertFalse(concealed.showsExpiry)
+        assertNull(concealed.customPeriodSeconds)
         assertFalse(VaultCards.of(hotp(), 0L, appearance = appearance).hasCountdown)
     }
 
@@ -135,15 +139,15 @@ class VaultCardsTest {
     fun revealedCopyAndPasswordEditRulesAreSharedValuesNotHostCopies() {
         // A revealed note copies its body, and an SSH row copies its key material; the host used to
         // re-derive both from a live-entry map before it could draw the same command menu.
-        assertTrue(VaultCards.of(note(revealed = true), 0L, revealed = true).copyable)
-        assertTrue(VaultCards.of(Entry.sshKey("public", "private", "", "Key"), 0L,
-            revealed = true).copyable)
+        assertTrue(VaultCards.of(note(), 0L).copyable)
+        assertTrue(VaultCards.of(Entry.sshKey("public", "private", "", "Key").apply { setDetailsVisible(true) }, 0L).copyable)
         // The structured password editor is offered only for a revealed row the shared editor
         // understands.
         val password = Entry.passwordFields("alice", "site",
             listOf("url" to "site", "username" to "alice", "password" to "secret"))
-        assertTrue(VaultCards.of(password, 0L, revealed = true).canEditPassword)
-        assertFalse(VaultCards.of(password, 0L, revealed = false).canEditPassword)
+        assertFalse(VaultCards.of(password, 0L).canEditPassword)
+        password.setDetailsVisible(true)
+        assertTrue(VaultCards.of(password, 0L).canEditPassword)
     }
 
     @Test
@@ -151,15 +155,14 @@ class VaultCardsTest {
         val list = EntryList().apply { addEntry(totp()); addEntry(hotp()) }
         val presentation = EntryListPresentation(list)
         val projection = VaultProjection(list, presentation)
-        val unfiltered = projection.refresh(
-            VaultFilter(), 1_000L)
+        val unfiltered = projection.applyFilter(VaultFilter()).snapshot(VaultFilter(), 1_000L)
         assertFalse(unfiltered.cards.first().canMoveUp)
         assertTrue(unfiltered.cards.first().canMoveDown)
         assertTrue(unfiltered.cards.last().canMoveUp)
         assertFalse(unfiltered.cards.last().canMoveDown)
         // A search ends the manual view, so no row claims a move affordance in that frame.
-        val searched = projection.refresh(
-            VaultFilter(query = "a"), 1_000L)
+        val query = VaultFilter(query = "a")
+        val searched = projection.applyFilter(query).snapshot(query, 1_000L)
         assertEquals(2, searched.cards.size)
         assertTrue(searched.cards.none { it.canMoveUp || it.canMoveDown })
     }
@@ -186,7 +189,7 @@ class VaultCardsTest {
         val hidden = VaultCards.of(note(revealed = false), nowMillis = 0L)
         assertNull(hidden.revealedContent)
         assertFalse(hidden.revealed)
-        val shown = VaultCards.of(note(revealed = true), nowMillis = 0L, revealed = true)
+        val shown = VaultCards.of(note(), nowMillis = 0L)
         assertEquals("backup codes", shown.revealedContent)
         assertTrue(shown.revealed)
         // Revealing a note never turns it into a code row.
@@ -204,7 +207,8 @@ class VaultCardsTest {
                 "password" to "correct horse"
             )
         )
-        val card = VaultCards.of(entry, nowMillis = 0L, revealed = true)
+        entry.setDetailsVisible(true)
+        val card = VaultCards.of(entry, nowMillis = 0L)
         assertEquals(VaultEntryKind.PASSWORDS, card.kind)
         assertEquals("https://example.com", card.revealedContent)
         assertNull(card.token)
@@ -220,8 +224,9 @@ class VaultCardsTest {
 
     @Test
     fun aCardFromThePaintPathRedactsItsSecretsInToString() {
-        val text = VaultCards.of(totp(revealed = true), nowMillis = 1_000L).toString()
-        assertFalse(text.contains(VaultCards.of(totp(revealed = true), nowMillis = 1_000L).token!!))
+        val card = VaultCards.of(totp(), nowMillis = 1_000L)
+        val text = card.toString()
+        assertFalse(text.contains(card.token!!))
         assertTrue(text.contains("redacted"))
     }
 
@@ -234,14 +239,23 @@ class VaultCardsTest {
     }
 
     @Test
-    fun copyAccountAndPasswordFlagsAreAvailableWhileConcealedExceptOnNotes() {
-        val otp = totp(revealed = false).apply { setHiddenLabel("hunter2") }
-        val otpCard = VaultCards.of(otp, 0L, revealed = false)
-        assertTrue(otpCard.canCopyAccount)
-        assertTrue(otpCard.canCopyPassword)
+    fun aConcealedRowCarriesNoValueToCopyAndMasksItsCode() {
+        val otp = totp().apply { setHiddenLabel("hunter2") }
+        val shown = VaultCards.of(otp, 0L)
+        assertTrue(shown.copyable)
+        assertTrue(shown.canCopyAccount)
+        assertTrue(shown.canCopyPassword)
+        otp.setDetailsVisible(false)
+        val concealed = VaultCards.of(otp, 0L)
+        assertFalse(concealed.copyable)
+        assertFalse(concealed.canCopyAccount)
+        assertFalse(concealed.canCopyPassword)
+        assertNull(concealed.detailLabel)
+        assertTrue(concealed.hasToken)
+        assertTrue(concealed.token!!.none { it.isDigit() })
 
-        val noteCard = VaultCards.of(note(revealed = false), 0L, revealed = false)
-        assertFalse(noteCard.canCopyAccount)
-        assertFalse(noteCard.canCopyPassword)
+        val note = VaultCards.of(note(), 0L)
+        assertFalse(note.canCopyAccount)
+        assertFalse(note.canCopyPassword)
     }
 }

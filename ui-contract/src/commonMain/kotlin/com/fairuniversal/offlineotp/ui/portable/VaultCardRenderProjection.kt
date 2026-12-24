@@ -5,7 +5,7 @@ package com.fairuniversal.offlineotp.ui.portable
  */
 class VaultCardIdentityFacts(
     val title: String, val subtitle: String, val revealed: Boolean,
-    val showThumbnails: Boolean, val detailsVisible: Boolean, val hideIssuer: Boolean,
+    val showThumbnails: Boolean, val hideIssuer: Boolean,
     val mark: String, val concealedMark: String,
     /** JVM cards use the title as their fallback for empty marks; portable cards supply their own. */
     val fallbackMark: String = "", val fallbackBlankMark: Boolean = false
@@ -21,7 +21,6 @@ class VaultCardLayoutFacts(
 
 class VaultCardDetailFacts(
     val customPeriodLabel: String? = null, val detailLabel: String? = null,
-    val metadataLabel: String? = null, val metadataWarning: Boolean = false,
     val revealedContent: String? = null, val isNote: Boolean = false,
     val counterText: String? = null,
     val pinRequiredLabel: String = PortableCardText.PIN_REQUIRED,
@@ -34,8 +33,13 @@ class VaultCardInteractionFacts(
     val onTap: String?, val onDoubleTap: String?, val actions: List<VaultCardCommand>
 )
 
-/** One render-contract assembly for both model adapters. Issuer concealment also applies to the
- * fallback tile seed: a hidden brand must not remain visible through its deterministic tile color.
+/**
+ * One render-contract assembly for both model adapters.
+ *
+ * A concealed card shows its name, its account, its artwork and the mask of its code. Everything else
+ * it could print waits until the user reveals it. "Hide issuer" additionally withholds the brand from
+ * a concealed card, including the fallback tile seed: a hidden brand must not remain visible through
+ * its deterministic tile color.
  */
 object VaultCardRenderProjection {
     fun project(identity: VaultCardIdentityFacts, layout: VaultCardLayoutFacts,
@@ -44,24 +48,25 @@ object VaultCardRenderProjection {
         val hideMark = identity.hideIssuer && !identity.revealed
         val visibleMark = if (hideMark) identity.concealedMark else identity.mark
         return VaultCardContent(
-            title = identity.title, subtitle = identity.subtitle, revealed = identity.revealed,
-            showThumbnail = identity.showThumbnails && identity.detailsVisible,
+            // An account name the title already shows is not printed twice.
+            title = identity.title, subtitle = identity.subtitle.takeIf { it != identity.title }.orEmpty(),
+            revealed = identity.revealed,
+            showThumbnail = identity.showThumbnails,
             thumbnailName = if (hideMark) "" else identity.mark,
             tileSeed = if (identity.fallbackBlankMark && visibleMark.isBlank()) identity.fallbackMark else visibleMark,
             thumbnailSizeDp = layout.thumbnailSizeDp, scrollLabels = layout.scrollLabels,
             labelSizeSp = layout.labelSizeSp, labelMaxLines = layout.labelMaxLines,
             verticalPaddingDp = layout.verticalPaddingDp, outerVerticalPaddingDp = layout.outerVerticalPaddingDp,
             codeBelowIdentity = layout.codeBelowIdentity, showCodeArea = code.showCodeArea,
-            customPeriodLabel = details.customPeriodLabel,
-            detailLabel = details.detailLabel.takeIf { identity.revealed && identity.detailsVisible },
-            metadataLabel = details.metadataLabel, metadataWarning = details.metadataWarning,
-            revealedContent = details.revealedContent.takeIf { identity.revealed && identity.detailsVisible },
+            customPeriodLabel = details.customPeriodLabel.takeIf { identity.revealed },
+            detailLabel = details.detailLabel.takeIf { identity.revealed },
+            revealedContent = details.revealedContent.takeIf { identity.revealed },
             isNote = details.isNote,
             token = code.token, tokenVisible = code.tokenVisible, expiring = code.expiring,
             previousToken = code.previousToken, showCountdown = code.showCountdown,
             progress = code.progress, remainingSeconds = code.remainingSeconds,
             pinRequired = code.pinRequired, pinRequiredLabel = details.pinRequiredLabel,
-            counterText = details.counterText.takeIf { identity.revealed && identity.detailsVisible },
+            counterText = details.counterText.takeIf { identity.revealed },
             noCodeLabel = details.noCodeLabel,
             onTap = interactions.onTap, onDoubleTap = interactions.onDoubleTap, actions = interactions.actions
         )

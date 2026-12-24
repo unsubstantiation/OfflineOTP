@@ -31,7 +31,6 @@
     <string name="settings_title_backup_location">Standaard reservekopie locatie</string>
     <string name="settings_title_enable_screenshot">Schermafbeeldingen toestaan</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Selecteer de tijd (in seconden) waarna de vermeldingen weer verborgen worden</string>
     <string name="settings_desc_block_accessibility">Gevoelige velden verbergen van de toegankelijkheid
         diensten. <b>NIET inschakelen wanneer je afhankelijk bent van toegankelijkheidsdiensten!</b></string>
     <string name="settings_desc_block_autofill">Automatische aanvullen blokkeren om toegang te krijgen tot wachtwoorden

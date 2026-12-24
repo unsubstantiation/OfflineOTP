@@ -634,15 +634,16 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("SharedEntryMutationAdapter.recordUse(proposed[index]", store)
         self.assertIn("advanceHotp: true", store)
 
-    def test_a_concealed_entry_can_copy_without_showing_its_code(self):
-        """Both other clients redact the token until the entry is revealed."""
+    def test_a_concealed_entry_shows_a_mask_and_refuses_every_value_command(self):
+        """The other clients do the same: a concealed card can be moved and revealed."""
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
         self.assertIn("guard isRevealed(entry) else { return nil }", store)
-        self.assertIn("SharedEntryMutationAdapter.setDetailsVisible(current, visible: true)", store)
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn("let revealed = store.isRevealed(entry)", host)
         self.assertIn('let hasCode = VaultCardPolicy.shared.hasCode(kind: kind, codeAvailable: code != nil && code != Entry.motpNoPinCode, requiresPin: pinRequired)', host)
-        self.assertIn('subtitle: VaultCardPolicy.shared.subtitle(issuer: entry.issuer, label: entry.label, revealed: revealed)', host)
+        card = host.split("func card(index: Int32, action: String) {", 1)[1].split("func showQrUnavailable", 1)[0]
+        gate = 'guard ["reveal", "moveUp", "moveDown"].contains(action) || store.isRevealed(store.entries[position]) else { return }'
+        self.assertLess(card.index(gate), card.index("switch action {"))
         policy = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardPolicy.kt").read_text()
         self.assertIn("fun hasCode(kind: String, codeAvailable: Boolean, requiresPin: Boolean): Boolean = isOtp(kind) && codeAvailable && !requiresPin", policy)
         renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()

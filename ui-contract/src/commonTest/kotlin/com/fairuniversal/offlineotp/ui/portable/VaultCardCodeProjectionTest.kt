@@ -42,12 +42,14 @@ class VaultCardCodeProjectionTest {
         }
     }
 
-    @Test fun hostMayRetainExistingConcealedPinBehavior() {
-        val projection = VaultCardCodeProjection.from(VaultCardCodeFacts(
-            token = null, previousToken = null, revealed = false, isOtp = true,
-            pinRequired = true, hasCounter = false, countdownEligible = false,
-            progress = 0f, remainingSeconds = 0, expiring = false, pinVisibleWhenConcealed = true))
-        assertTrue(projection.pinRequired)
-        assertFalse(projection.showCodeArea)
+    @Test fun theCountdownAndTheExpiryWarningWaitForTheReveal() {
+        fun expiring(revealed: Boolean) = VaultCardCodeProjection.from(VaultCardCodeFacts(
+            token = "123 456", previousToken = null, revealed = revealed, isOtp = true,
+            pinRequired = false, hasCounter = false, countdownEligible = true,
+            progress = .1f, remainingSeconds = 3, expiring = true))
+        assertTrue(expiring(true).showCountdown)
+        assertTrue(expiring(true).expiring)
+        assertFalse(expiring(false).showCountdown)
+        assertFalse(expiring(false).expiring)
     }
 }

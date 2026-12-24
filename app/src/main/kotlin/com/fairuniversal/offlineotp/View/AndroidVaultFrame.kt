@@ -4,7 +4,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultUiState
 
 /** Existing Android card capabilities, independent of gestures and row positions. */
 enum class AndroidCardCommand {
-    COPY, COPY_ACCOUNT, COPY_PASSWORD, EDIT, TOGGLE_REVEAL, REVEAL_TOKEN, NEXT_COUNTER,
+    COPY, COPY_ACCOUNT, COPY_PASSWORD, EDIT, TOGGLE_REVEAL, NEXT_COUNTER,
     EDIT_COUNTER, ENTER_PIN, DELETE, SINGLE_TAP, DOUBLE_TAP, MOVE_UP, MOVE_DOWN, EMAIL_DETAILS
 }
 

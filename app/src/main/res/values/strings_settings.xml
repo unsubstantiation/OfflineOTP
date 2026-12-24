@@ -124,7 +124,6 @@
     <string name="settings_title_enable_screenshot">Enable screenshots</string>
 
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Seconds before a revealed token is hidden again</string>
     <string name="settings_desc_block_accessibility">Hide password fields from accessibility services. Do not
         enable if you use them.</string>
     <string name="settings_desc_block_autofill">Block autofill from accessing password fields</string>

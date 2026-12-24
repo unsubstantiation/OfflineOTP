@@ -23,7 +23,7 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
         publication = common.split('fun publishSettings(', 1)[1].split('fun canInitialize(', 1)[0]
         self.assertIn('promoted.saved && publication != null', common)
         self.assertIn('private fun publishSettings(', common)
-        self.assertIn('recoveryRequired = true', publication)
+        self.assertIn('admission.quarantine()', publication)
         self.assertIn('publication.publish()', publication)
 
     def test_password_open_deletes_native_routing_and_credential_decisions(self):

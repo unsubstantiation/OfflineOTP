@@ -16,13 +16,13 @@ class VaultCardPolicyTest {
         assertFalse(VaultCardPolicy.previousAllowed("MOTP", true, true))
         assertFalse(VaultCardPolicy.previousAllowed("HOTP", true, true))
     }
-    @Test fun countdownUsesActualTimeBasedStepAndMaskingPolicy() {
-        assertFalse(VaultCardPolicy.showCountdown("HOTP", 60, true, true, false))
+    @Test fun countdownUsesTheActualTimeBasedStep() {
+        assertFalse(VaultCardPolicy.showCountdown("HOTP", 60, true))
         assertFalse(VaultCardPolicy.customPeriod("NOTE", 60))
         assertTrue(VaultCardPolicy.customPeriod("MOTP", 30))
-        assertTrue(VaultCardPolicy.showCountdown("TOTP", 60, false, true, true))
-        assertFalse(VaultCardPolicy.showCountdown("TOTP", 60, false, false, true))
-        assertFalse(VaultCardPolicy.showCountdown("TOTP", 30, false, true, false))
+        assertTrue(VaultCardPolicy.showCountdown("TOTP", 60, false))
+        assertTrue(VaultCardPolicy.showCountdown("TOTP", 30, true))
+        assertFalse(VaultCardPolicy.showCountdown("TOTP", 30, false))
     }
     @Test fun copyDecisionsUseCapabilitiesAndContentWithoutLeakingValues() {
         assertFalse(VaultCardPolicy.copyable("NOTE", false, false, false, false))
@@ -31,12 +31,8 @@ class VaultCardPolicyTest {
         assertFalse(VaultCardPolicy.copyable("HOTP", true, false, false, false))
         assertTrue(VaultCardPolicy.copyable("TOTP", true, true, false, false))
     }
-    @Test fun labelsAndMetadataRespectRevealAndCounterSemantics() {
-        assertEquals("", VaultCardPolicy.subtitle("issuer", "label", false))
-        assertEquals("label", VaultCardPolicy.subtitle("issuer", "label", true))
+    @Test fun theCounterWaitsForTheReveal() {
         assertEquals("", VaultCardPolicy.counterLabel("HOTP", 42, false))
         assertEquals("42", VaultCardPolicy.counterLabel("HOTP", 42, true))
-        assertEquals("HOTP · counter 42", VaultCardPolicy.metadata("HOTP", 0, true, true, 42))
-        assertEquals("TOTP · 7s", VaultCardPolicy.metadata("TOTP", 7, true, false, 42))
     }
 }

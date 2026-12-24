@@ -3,6 +3,7 @@ package com.fairuniversal.offlineotp.ui.vault
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplayDefaults
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
 import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
+import com.fairuniversal.offlineotp.ui.portable.RevealClock
 
 /**
  * The state a vault screen keeps between frames, in one place for every host.
@@ -10,9 +11,10 @@ import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
  * Shared selection and reveal state for hosts of the Compose vault screen.
  *
  * This class holds no toolkit, no clipboard and no persistence: those arrive as callbacks. It owns
- * only the decisions — the filter transitions ([VaultFilter]'s own helpers), the reveal set, the
- * digits-only copy rule and the ordering of "clear what is on screen, then let the host lock" — and
- * exposes them to a screen as [actions].
+ * only the decisions — the filter transitions ([VaultFilter]'s own helpers), when a revealed row is
+ * withdrawn again ([RevealClock]) and the ordering of "clear what is on screen, then let the host
+ * lock" — and exposes them to a screen as [actions]. Which rows are revealed is vault data the
+ * projection reads; this class keeps no second list of them.
  *
  * [onChange] is the host's chance to re-render: every mutation calls it once, so a host that is not
  * observing this object still learns that a frame is stale.
@@ -22,12 +24,8 @@ class VaultPresenter(
     initialFilter: VaultFilter,
     val strings: VaultStrings = VaultStrings.English,
     appearance: VaultAppearance = VaultAppearance(),
-    /** Puts a code on the clipboard. Receives digits only; null leaves Copy doing nothing. */
-    private val copyCode: ((String) -> Unit)? = null,
     /** Advances an HOTP counter and persists it. Null hides the action. */
     private val advanceCounter: ((VaultCardState) -> Unit)? = null,
-    /** Opens the host's per-entry actions. Null hides the action. */
-    private val entryActions: ((VaultCardState) -> Unit)? = null,
     /** Opens PIN input; the host validates and persists the eventual submission. */
     private val enterPin: ((VaultCardState) -> Unit)? = null,
     /** Requests confirmation; persistence and live-id checks remain host responsibilities. */
@@ -38,8 +36,13 @@ class VaultPresenter(
     private val addEntry: (() -> Unit)? = null,
     private val editEntry: ((VaultCardState) -> Unit)? = null,
     private val editCounter: ((VaultCardState) -> Unit)? = null,
-    initialRevealedIds: Set<Long> = emptySet(),
-    private val revealChanged: ((Long, Boolean) -> Boolean)? = null
+    /**
+     * Persists whether these rows are revealed (`details_visible`) and answers whether that was
+     * written. The host leaves a row concealed when the write fails.
+     */
+    private val setRevealed: (Set<Long>, Boolean) -> Boolean = { _, _ -> false },
+    /** The row an open editor or dialog belongs to, which the reveal timeout must not hide. */
+    private val openEntry: () -> Long? = { null }
 ) {
 
     /** The selection currently shown. Change it through the [actions], never by assigning here. */
@@ -79,59 +82,33 @@ class VaultPresenter(
      */
     fun setDisplaySelection(selection: PortableCardDisplaySelection) {
         if (locked) return
-        val normalizedRevealTimeout = PortableTapMode.normalizeRevealTimeoutSeconds(selection.tapToRevealTimeoutSeconds)
         appearance = VaultAppearance.from(selection)
         tapSingle = selection.tapSingle
         tapDouble = selection.tapDouble
-        tapToRevealTimeoutSeconds = normalizedRevealTimeout
-        if (normalizedRevealTimeout <= 0) {
-            revealedAtMillis.clear()
-        } else if (lastClockMillis != Long.MIN_VALUE) {
-            for (id in revealed) {
-                revealedAtMillis.putIfAbsent(id, lastClockMillis)
-            }
-        }
+        tapToRevealTimeoutSeconds = PortableTapMode.normalizeRevealTimeoutSeconds(selection.tapToRevealTimeoutSeconds)
         onChange?.invoke()
     }
 
-    private val revealed = LinkedHashSet<Long>(initialRevealedIds)
-    private val revealedAtMillis = HashMap<Long, Long>()
-    private var lastClockMillis: Long = Long.MIN_VALUE
+    private val clock = RevealClock()
+    private var lastClockMillis: Long? = null
     private var locked = false
 
     init {
         projection.applyFilter(initialFilter)
     }
 
-    private fun expireRevealedIfNeeded(nowMillis: Long) {
-        lastClockMillis = nowMillis
-        val timeoutSeconds = tapToRevealTimeoutSeconds
-        if (timeoutSeconds <= 0 || revealed.isEmpty()) return
-        val timeoutMillis = timeoutSeconds * 1000L
-        val expired = ArrayList<Long>()
-        for (id in revealed) {
-            val openedAt = revealedAtMillis[id]
-            if (openedAt == null) {
-                revealedAtMillis[id] = nowMillis
-            } else if (nowMillis > openedAt && nowMillis - openedAt >= timeoutMillis) {
-                expired.add(id)
-            }
-        }
-        for (id in expired) {
-            revealed.remove(id)
-            revealedAtMillis.remove(id)
-            revealChanged?.invoke(id, false)
-        }
-    }
-
-    /** One frame at [nowMillis]: the selection applied, revealed content only for revealed ids.
+    /**
+     * One frame at [nowMillis]: rows whose reveal time is up are concealed first.
+     *
      * The presenter is the single filter owner. A vault mutation invalidates the projection, which
      * then re-applies this presenter's last selection once, so a frame never shows rows from a
      * filter nobody selected and a quiet frame costs no re-filter. */
     fun frame(nowMillis: Long): VaultUiState {
         if (locked) return VaultUiState()
-        expireRevealedIfNeeded(nowMillis)
-        return projection.snapshot(filter, nowMillis, revealed, appearance, strings)
+        lastClockMillis = nowMillis
+        val expired = clock.expired(projection.revealedIds(), tapToRevealTimeoutSeconds, nowMillis, openEntry())
+        if (expired.isNotEmpty()) setRevealed(expired.toSet(), false)
+        return projection.snapshot(filter, nowMillis, appearance, strings)
     }
 
     /** Applies [next] to the shared projection and remembers it as the current selection. */
@@ -142,52 +119,20 @@ class VaultPresenter(
         onChange?.invoke()
     }
 
-    /** Reveals or hides one row and persists the choice when [revealChanged] is supplied. */
+    /** Reveals or hides one row through the host, which persists the choice. */
     fun toggleReveal(id: Long) {
         if (locked) return
-        if (id in revealed) {
-            revealed.remove(id)
-            revealedAtMillis.remove(id)
-            revealChanged?.invoke(id, false)
-        } else {
-            if (revealChanged?.invoke(id, true) == false) {
-                onChange?.invoke()
-                return
-            }
-            revealed.add(id)
-            if (tapToRevealTimeoutSeconds > 0 && lastClockMillis != Long.MIN_VALUE) {
-                revealedAtMillis[id] = lastClockMillis
-            } else {
-                revealedAtMillis.remove(id)
-            }
-        }
+        val show = !isRevealed(id)
+        if (setRevealed(setOf(id), show) && show) lastClockMillis?.let { clock.opened(id, it) }
         onChange?.invoke()
     }
 
-    /** Replaces the revealed set from persisted entry metadata after a vault restore. */
-    fun syncRevealedIds(ids: Set<Long>) {
-        if (locked) return
-        revealed.clear()
-        revealedAtMillis.clear()
-        revealed.addAll(ids)
-        if (tapToRevealTimeoutSeconds > 0 && lastClockMillis != Long.MIN_VALUE) {
-            for (id in ids) {
-                revealedAtMillis[id] = lastClockMillis
-            }
-        }
-        onChange?.invoke()
-    }
+    /** Whether [id]'s protected content may be shown, copied or edited. */
+    fun isRevealed(id: Long): Boolean = !locked && projection.isRevealed(id)
 
-    /** After a host commits deletion, discard reveal state and rebuild the current selection. */
-    fun entryRemoved(id: Long) {
-        if (locked) return
-        revealed.remove(id)
-        revealedAtMillis.remove(id)
-        applyFilter(filter)
-    }
-
-    /** Whether [id]'s protected content is on screen. */
-    fun isRevealed(id: Long): Boolean = id in revealed
+    /** A card command that needs the row revealed now, not in the frame it was drawn from. */
+    private fun whenRevealed(action: ((VaultCardState) -> Unit)?): ((VaultCardState) -> Unit)? =
+        action?.let { run -> { card -> if (isRevealed(card.id)) run(card) } }
 
     /**
      * Terminal for this presenter: clear display state before handing lock to the host. Old
@@ -197,8 +142,7 @@ class VaultPresenter(
     fun lock() {
         if (locked) return
         locked = true
-        revealed.clear()
-        revealedAtMillis.clear()
+        clock.clear()
         filter = VaultFilter()
         try {
             lockVault?.invoke()
@@ -268,7 +212,7 @@ class VaultPresenter(
         onConfigureSearchFields = configureSearchFields,
         onConfigureAppearance = configureAppearance,
         onConfigureLanguage = configureLanguage,
-        onViewEmailDetails = viewEmailDetails?.let { view -> { card -> if (card.id in revealed && card.kind == VaultEntryKind.EMAILS) view(card) } },
+        onViewEmailDetails = whenRevealed(viewEmailDetails?.let { view -> { card -> if (card.kind == VaultEntryKind.EMAILS) view(card) } }),
         onImportEmail = importEmail,
         onImportThunderbird = importThunderbird,
         onImportPasswords = importPasswords,
@@ -279,11 +223,11 @@ class VaultPresenter(
         onMoveUp = moveEntry?.let { move -> { card -> move(card, -1) } },
         onMoveDown = moveEntry?.let { move -> { card -> move(card, 1) } },
         onAddEntry = addEntry,
-        onEditEntry = editEntry?.let { edit -> { card -> if (card.id in revealed) edit(card) } },
-        onEditCounter = editCounter?.let { edit -> { card -> if (card.id in revealed && card.counter != null) edit(card) } },
-        onCopyToken = { card -> if (copyEntry != null) copyEntry(card) else copyToken(card) },
-        onCopyAccount = copyAccount,
-        onCopyPassword = copyPassword,
+        onEditEntry = whenRevealed(editEntry),
+        onEditCounter = whenRevealed(editCounter?.let { edit -> { card -> if (card.counter != null) edit(card) } }),
+        onCopyToken = whenRevealed(copyEntry) ?: {},
+        onCopyAccount = whenRevealed(copyAccount),
+        onCopyPassword = whenRevealed(copyPassword),
         onToggleReveal = { card -> toggleReveal(card.id) },
         onCardTap = if (tapSingle == PortableTapMode.REVEAL && tapDouble == PortableTapMode.NOTHING) null else { card ->
             dispatchTap(tapSingle, card, copyEntry)
@@ -291,10 +235,9 @@ class VaultPresenter(
         onCardDoubleTap = if (tapDouble == PortableTapMode.NOTHING) null else { card ->
             dispatchTap(tapDouble, card, copyEntry)
         },
-        onNextCounter = advanceCounter,
-        onEntryActions = entryActions,
-        onEnterPin = enterPin,
-        onDelete = deleteEntry,
+        onNextCounter = whenRevealed(advanceCounter),
+        onEnterPin = whenRevealed(enterPin),
+        onDelete = whenRevealed(deleteEntry),
         onQueryChange = { query -> applyFilter(filter.withQuery(query)) },
         onSelectCategory = { category -> applyFilter(filter.withCategory(category)) },
         onClearFilters = {
@@ -315,26 +258,13 @@ class VaultPresenter(
         when (mode) {
             PortableTapMode.NOTHING -> Unit
             PortableTapMode.REVEAL -> toggleReveal(card.id)
-            PortableTapMode.COPY -> if (copyEntry != null) copyEntry(card) else copyToken(card)
+            PortableTapMode.COPY -> whenRevealed(copyEntry)?.invoke(card)
         }
-    }
-
-    /**
-     * Copies the digits only: the grouping the card shows is a rendering detail, and a pasted
-     * `123 456` is rejected by the sites that expect `123456`. Nothing is copied for a row without a
-     * code, and an mOTP entry still waiting for its PIN has no copyable token either.
-     */
-    private fun copyToken(card: VaultCardState) {
-        if (locked) return
-        val copy = copyCode ?: return
-        val token = card.token ?: return
-        if (!card.copyable) return
-        copy(token.replace(" ", ""))
     }
 
     // The selection is display state; keep filters and ids out of diagnostics, but they are not
     // secrets, so the shape is enough.
     override fun toString(): String =
-        "VaultPresenter(category=${filter.category}, revealed=${revealed.size}, " +
+        "VaultPresenter(category=${filter.category}, revealed=${projection.revealedIds().size}, " +
             "filtered=${filter.hasQuery})"
 }

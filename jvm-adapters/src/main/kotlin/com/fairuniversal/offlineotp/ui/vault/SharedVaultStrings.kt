@@ -54,7 +54,6 @@ object SharedVaultStrings {
         copyPassword = t(locale, "compose_copy_password") ?: "Copy Password",
         revealAction = t(locale, "compose_reveal_token") ?: "Reveal",
         hideAction = t(locale, "compose_hide_token") ?: "Hide",
-        entryActions = t(locale, "compose_account_actions") ?: "Account actions",
         deleteAction = t(locale, "compose_delete_action") ?: "Delete",
         enterPin = t(locale, "menu_popup_establish_pin") ?: "Enter PIN",
         pinRequired = t(locale, "compose_pin_required") ?: com.fairuniversal.offlineotp.ui.portable.PortableCardText.PIN_REQUIRED,

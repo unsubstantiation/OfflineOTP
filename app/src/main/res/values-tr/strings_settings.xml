@@ -31,7 +31,6 @@
     <string name="settings_title_backup_location">Varsayılan yedekleme konumu</string>
     <string name="settings_title_enable_screenshot">Ekran görüntülerini aktifleştir</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">        Ortaya çıkarılan girdileri tekrar gizlemek için geçecek süreyi (saniye cinsinden) seçin</string>
     <string name="settings_desc_block_accessibility">Hassas alanları erişilebilirlik hizmetlerinden gizleyin.
         <b>Erişilebilirlik hizmetlerine ihtiyacınız varsa bunu etkinleştirmeyin!</b></string>
     <string name="settings_desc_block_autofill">Otomatik doldurma (parola vb.) programlarının uygulama

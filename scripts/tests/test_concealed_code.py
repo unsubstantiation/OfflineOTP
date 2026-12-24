@@ -23,7 +23,6 @@ PROJECTION = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offline
 APPLE_ADAPTER = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardPresentation.kt"
 JVM_ADAPTER = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardPresentation.kt"
 TOKEN_DISPLAY = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/TokenDisplay.kt"
-CARD_STATE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCardState.kt"
 APPLE_HOST = ROOT / "ios/App/Sources/ComposeVaultHost.swift"
 CONTRACT_TEST = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultRenderContractTest.kt"
 RENDERER = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedVaultComponents.kt"
@@ -35,8 +34,8 @@ class ConcealedCodeGuardTest(unittest.TestCase):
 
     def test_the_contract_owns_the_mask_character(self):
         self.assertIn("const val MASK_CHARACTER = '\\u2022'", self.contract)
-        self.assertIn("if (tokenVisible) value else value.map { if (it == ' ') ' ' else MASK_CHARACTER }",
-                      self.contract)
+        self.assertIn("if (tokenVisible) value else mask(value)", self.contract)
+        self.assertIn("code.map { if (it == ' ') ' ' else MASK_CHARACTER }", self.contract)
         self.assertIn("val previousToken: String? = previousToken?.takeIf { tokenVisible }", self.contract)
 
     def test_the_apple_adapter_passes_the_code_instead_of_a_placeholder(self):
@@ -62,8 +61,9 @@ class ConcealedCodeGuardTest(unittest.TestCase):
         display = TOKEN_DISPLAY.read_text()
         self.assertNotIn("fun mask(", display)
         self.assertNotIn("MASK_CHARACTER", display)
-        self.assertIn("VaultCardContent", CARD_STATE.read_text(),
-                      "the card state must say which rule conceals it")
+        cards = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCards.kt").read_text()
+        self.assertIn("VaultCardContent::mask", cards, "the JVM frame must use the contract's mask")
+        self.assertNotIn("\u2022", cards)
 
     def test_the_apple_host_hands_over_the_code_and_the_visibility_flag(self):
         host = APPLE_HOST.read_text()

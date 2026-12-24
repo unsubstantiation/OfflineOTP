@@ -17,6 +17,4 @@ object PersistenceRecoveryPolicy {
         markerMatches -> JournalAction.PROMOTE
         else -> JournalAction.DISCARD
     }
-    fun canInitialize(vaultExists: Boolean, backupExists: Boolean, pendingExists: Boolean): Boolean =
-        !vaultExists && !backupExists && !pendingExists
 }

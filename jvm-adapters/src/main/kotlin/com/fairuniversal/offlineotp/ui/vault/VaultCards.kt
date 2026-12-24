@@ -2,6 +2,7 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDetail
+import com.fairuniversal.offlineotp.ui.portable.VaultCardContent
 import com.fairuniversal.offlineotp.ui.portable.VaultCardPolicy
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
@@ -34,22 +35,32 @@ object VaultCards {
     }
 
     /**
-     * One row at [nowMillis]. [revealed] is the host's reveal state for this entry: only a revealed
-     * row carries [VaultCardState.token] in a form a card may print unmasked, and only a revealed
-     * row carries [VaultCardState.revealedContent].
+     * One row at [nowMillis].
+     *
+     * Whether the row is revealed is the entry's own `details_visible`, the one place any host keeps
+     * it. A concealed row carries its identity and the mask of its code and nothing else, so no value
+     * the user has hidden is in the frame at all.
      */
     fun of(
         entry: Entry,
         nowMillis: Long,
-        revealed: Boolean = false,
         appearance: VaultAppearance = VaultAppearance()
     ): VaultCardState {
+        val revealed = entry.areDetailsVisible()
         val kind = kindOf(entry)
         val hasCode = hasCode(entry)
         val nativeKind = entry.getType().name
         val pinRequired = VaultCardPolicy.pinRequired(nativeKind, entry.getPin().isNotEmpty())
         val rawToken = if (hasCode && !pinRequired) entry.getCurrentOTP().orEmpty() else ""
         val token = if (rawToken.isEmpty()) null else TokenDisplay.group(rawToken, appearance.groupTokens, appearance.tokenGroupSize)
+        if (!revealed) return VaultCardState(
+            id = entry.getListId(),
+            kind = kind,
+            issuer = if (appearance.showIssuer) entry.getIssuer() else "",
+            label = entry.getLabel(),
+            thumbnailName = if (appearance.showIssuer) entry.getThumbnailName() else "",
+            token = token?.let(VaultCardContent::mask)
+        )
         // Only a time-based code has a step to count down; an HOTP entry keeps a period field but
         // never expires.
         val stepSeconds = if (hasCode && !pinRequired && entry.isTimeBased()) entry.getTokenStepSeconds() else 0
@@ -57,26 +68,25 @@ object VaultCards {
         return VaultCardState(
             id = entry.getListId(),
             kind = kind,
-            issuer = if (appearance.showIssuer) entry.getIssuer() else "",
+            issuer = entry.getIssuer(),
             label = entry.getLabel(),
             thumbnailName = entry.getThumbnailName(),
-
             token = token,
-            previousToken = if (token != null && VaultCardPolicy.previousAllowed(nativeKind, appearance.showPreviousToken, revealed)) {
+            previousToken = if (token != null && VaultCardPolicy.previousAllowed(nativeKind, appearance.showPreviousToken, true)) {
                 entry.getPrevOTP()?.takeIf { it.isNotEmpty() }
                     ?.let { TokenDisplay.group(it, appearance.groupTokens, appearance.tokenGroupSize) }
             } else {
                 null
             },
             counter = if (entry.isCounterBased()) entry.getCounter() else null,
-            showCountdown = VaultCardPolicy.showCountdown(nativeKind, entry.getPeriod(), appearance.showIndividualCountdowns,
-                revealed, appearance.hideCountdownWhenMasked),
+            showCountdown = VaultCardPolicy.showCountdown(nativeKind, entry.getPeriod(), appearance.showIndividualCountdowns),
             customPeriodSeconds = if (VaultCardPolicy.customPeriod(nativeKind, entry.getPeriod())) entry.getTokenStepSeconds() else null,
             remainingSeconds = remaining,
             progress = if (remaining != null) TokenDisplay.progress(stepSeconds, nowMillis) else null,
             expiring = remaining != null && remaining <= appearance.expiringSeconds,
-            revealed = revealed,
-            revealedContent = if (revealed) revealedContent(entry, kind) else null,
+            revealed = true,
+            revealedContent = revealedContent(entry, kind),
+            detailLabel = detailLabel(entry).ifEmpty { null },
             pinRequired = pinRequired,
             // What a revealed row may put on the clipboard is one rule here, not a host copy:
             // a code copies its token, a note copies its body, an SSH row copies its material.
@@ -87,8 +97,7 @@ object VaultCards {
                 }.getOrDefault(false)),
             // A revealed password row opens the structured editor only where the shared editor
             // understands its columns, so both hosts show the same command.
-            canEditPassword = revealed &&
-                (PasswordEntryInput.supports(entry) || PasswordEntryInput.supportsAny(entry)),
+            canEditPassword = PasswordEntryInput.supports(entry) || PasswordEntryInput.supportsAny(entry),
             canCopyAccount = entry.hasCopyableAccount(),
             canCopyPassword = entry.hasCopyablePassword()
         )

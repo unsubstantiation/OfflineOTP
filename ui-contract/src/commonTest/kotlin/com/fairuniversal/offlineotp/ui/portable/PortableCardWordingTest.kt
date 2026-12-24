@@ -11,7 +11,6 @@ class PortableCardWordingTest {
         concealedTitle = "alice",
         code = "123 456",
         previousCode = "",
-        metadata = "TOTP",
         secondsLeft = 15,
         revealed = true,
         canStep = false,
@@ -38,7 +37,7 @@ class PortableCardWordingTest {
     }
 
     @Test
-    fun standardCardsHideThePeriodLabelButUnrevealedCustomPeriodsMatchJvmCards() {
+    fun standardAndConcealedCardsHaveNoPeriodLabel() {
         val words = VaultWordingResolver.of("ar").surface.card
         val standard = customPeriodCard().copy(periodSeconds = 30)
         val unrevealed = customPeriodCard().copy(revealed = false)
@@ -46,7 +45,7 @@ class PortableCardWordingTest {
         assertEquals(null, portableCardContent(
             standard, PortableVaultState.EMPTY, PortableCardLayout.DEFAULT, words
         ).customPeriodLabel)
-        assertEquals("60 ثا", portableCardContent(
+        assertEquals(null, portableCardContent(
             unrevealed, PortableVaultState.EMPTY, PortableCardLayout.DEFAULT, words
         ).customPeriodLabel)
     }

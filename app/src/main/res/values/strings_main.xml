@@ -104,7 +104,6 @@
     <string name="shortcut_name_enter_details">Enter details</string>
 
     <!-- Empty List Text -->
-    <string name="privacy_save_failed">Visibility could not be saved. This entry is hidden now, but its saved state may return after restart.</string>
     <string name="tab_otp">OTP</string>
     <string name="tab_notes">Notes</string>
     <string name="tab_ssh_keys">Keys</string>
@@ -154,7 +153,6 @@
     <string name="compose_move_down">Move down</string>
     <string name="compose_reveal_token">Reveal</string>
     <string name="compose_hide_token">Hide</string>
-    <string name="compose_account_actions">Account actions</string>
     <string name="compose_next_code">Next code</string>
     <string name="msg_camera_unavailable">Camera unavailable. Allow camera access in system settings or import a QR image instead.</string>
 </resources>

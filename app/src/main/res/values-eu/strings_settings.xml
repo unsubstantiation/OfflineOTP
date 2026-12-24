@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Segurtasun-kopien defektuzko kokalekua</string>
     <string name="settings_title_enable_screenshot">Pantaila-irudiak ateratzea baimendu</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Aukeratu zenbat denboraren ondoren (segundotan)
-        ezkutatuko diren erakutsitako sarrerak</string>
     <string name="settings_desc_block_accessibility">Irisgarritasun zerbitzuei eremu arriskutsuak
         ezkutatu. <b>Ez aktibatu hau irisgarritasun zerbitzuak erabili behar badituzu!</b></string>
     <string name="settings_desc_block_autofill">Blokeatu balioak automatikoki betetzen dituzten

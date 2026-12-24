@@ -28,8 +28,6 @@
     <string name="settings_title_backup_location">Biztonsági mentés alapértelmezett helye</string>
     <string name="settings_title_enable_screenshot">Képernyőképek engedélyezése</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Válassza ki az időt (másodpercben), miután
-        a felfedett bejegyzések újra eltűnnek</string>
     <string name="settings_desc_block_accessibility">Érzékeny mezők elrejtése az akadálymentesítési
         szolgáltatások elől. <b>NE kapcsolja be, ha használja ezeket!</b></string>
     <string name="settings_desc_block_autofill">Az automatikus kitöltési szolgáltatások blokkolása,

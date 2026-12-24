@@ -114,6 +114,8 @@ data class VaultSettingsStrings(
     val screenPrivacy: String = "Screen privacy",
     val inputProtection: String = "Accessibility and autofill",
     val tapToRevealTimeout: String = "Tap-to-reveal timeout",
+    /** The timeout row's value while no timeout is set. */
+    val stayVisible: String = "Stay visible until hidden",
     val themeMode: String = "Theme mode",
     val themeBlackAuto: String = "Black theme",
     val theme: String = "Theme",

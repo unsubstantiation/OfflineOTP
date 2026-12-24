@@ -320,6 +320,10 @@ class VaultViewHost(
 
     fun ownsEntryEditor(initial: ManualEntryInput): Boolean = !ended && editor?.initial === initial
 
+    /** Whether a form over an existing entry is open; a creation form belongs to no card. */
+    val editsEntry: Boolean
+        get() = !ended && (editor?.editing == true || emailEditor != null || passwordEditor != null)
+
     fun clearEntryEditor() {
         clearSshBossImport()
         editor = null

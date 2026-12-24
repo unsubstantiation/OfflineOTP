@@ -31,7 +31,6 @@
     <string name="settings_title_backup_location">Domyślna lokalizacja kopii zapasowej</string>
     <string name="settings_title_enable_screenshot">Zezwól na zrzuty ekranu</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Wybierz czas (w sekundach), po którym wyświetlane tokeny zostaną ukryte</string>
     <string name="settings_desc_block_accessibility">Ukryj pola wrażliwe w usługach ułatwień
         dostępu. <b>NIE włączaj tego, jeśli polegasz na usługach ułatwień dostępu!</b></string>
     <string name="settings_desc_block_autofill">Zablokuj usługom autowypełniania dostęp do pól

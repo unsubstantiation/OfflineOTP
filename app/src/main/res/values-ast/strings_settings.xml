@@ -31,9 +31,6 @@
     <string name="settings_title_backup_location">Allugamientu predetermináu de les copies</string>
     <string name="settings_title_enable_screenshot">Activar captures de pantalla</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Esbilla\'l tiempu (en segundos) tres el que
-        van volver anubrise les entraes
-        revelaes</string>
     <string name="settings_desc_block_accessibility">Anubre los campos sensibles a los
         servicios d\'accesibilidá. <b>¡NUN actives esto si uses los servicios
 d\'accesibilidá!</b></string>

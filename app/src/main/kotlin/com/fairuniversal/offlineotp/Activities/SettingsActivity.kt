@@ -32,7 +32,6 @@ import com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection
 import com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
 import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
-import com.fairuniversal.offlineotp.ui.host.NumericPreferenceComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.PreferencesExportComposeView
 import com.fairuniversal.offlineotp.ui.AndroidPreferencesImportStrings
@@ -283,8 +282,8 @@ open class SettingsActivity : BaseActivity(), SharedPreferences.OnSharedPreferen
             return
         }
         when (key) {
-            "revealTimeout" -> showSharedRevealTimeout()
-            "cardLayout" -> showSharedCardDisplay()
+            // The timeout is one of the card display choices, so its row opens that dialog.
+            "cardLayout", "revealTimeout" -> showSharedCardDisplay()
             "searchIncludes" -> showSharedSearchFields()
             "autoLock" -> showSharedAutoLock()
             "biometricUnlock" -> showSharedBiometricSelection()
@@ -362,16 +361,6 @@ open class SettingsActivity : BaseActivity(), SharedPreferences.OnSharedPreferen
         showTrackedSettingsPrompt { closeHost, isOwned ->
             com.fairuniversal.offlineotp.ui.host.BackupSourceComposeView(this,
                 flow = com.fairuniversal.offlineotp.ui.AndroidBackupSourceSettings.flow(this, settings!!) {
-                    isOwned() && overviewSessionReady()
-                }, onSaved = { closeHost(); publishSettingsOverview() }, onDismiss = closeHost)
-        }
-    }
-
-    private fun showSharedRevealTimeout() {
-        if (!overviewSessionReady()) return
-        showTrackedSettingsPrompt { closeHost, isOwned ->
-            NumericPreferenceComposeView(this,
-                flow = com.fairuniversal.offlineotp.ui.AndroidNumericSettings.revealTimeout(this, settings!!) {
                     isOwned() && overviewSessionReady()
                 }, onSaved = { closeHost(); publishSettingsOverview() }, onDismiss = closeHost)
         }

@@ -9,7 +9,7 @@ import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.LoginBackupKey
 import com.fairuniversal.offlineotp.Utilities.PendingAutomaticBackup
-import com.fairuniversal.offlineotp.Utilities.RestoredEntries
+import com.fairuniversal.offlineotp.Utilities.NewEntries
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -38,7 +38,7 @@ open class FinishIntroTask(context: Context, private val password: String,
             override fun permitted() = !isCanceled() && VaultSession.isCurrent(taskGeneration())
             override fun destinationEmpty() = DatabaseHelper.canInitialize(settingsContext)
             override fun decode(): FirstRunRestoreDecoded {
-                RestoredEntries.show(entries)
+                NewEntries.show(entries)
                 return FirstRunRestoreDecoded(entries.size, entries.toHashSet().size == entries.size)
             }
             override fun install(): Boolean {

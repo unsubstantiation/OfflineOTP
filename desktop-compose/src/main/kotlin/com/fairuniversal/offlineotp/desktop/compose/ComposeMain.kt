@@ -815,15 +815,19 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 onLock()
             },
             onChange = { revision++ },
-            initialRevealedIds = vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet(),
-            revealChanged = { id, visible ->
-                if (vault.isLocked || lifetimeHolder[0]?.checkActive() == false) false
+            setRevealed = { ids, visible ->
+                // While a transaction is being written the vault must not change under it; the clock
+                // asks again on the next frame.
+                if (vault.isLocked || controller.persistenceBusy || lifetimeHolder[0]?.checkActive() == false) false
                 else {
-                    val target = vault.entryById(id)
-                    val saved = target != null && EntryEditor(controller, vault).setDetailsVisible(target, visible)
+                    val saved = EntryEditor(controller, vault).setDetailsVisible(ids, visible)
                     if (!saved && !vault.isLocked) copyNotice = VaultSentences.controller.visibilitySaveFailed
                     saved
                 }
+            },
+            openEntry = {
+                editing.pending?.entryId ?: emailDetails.pending?.entryId ?: entryActions.pending?.entryId
+                    ?: copier.pending?.entryId ?: dialogs.pending?.entryId
             }
         ).also {
             it.setDisplaySelection(storedDisplay)
@@ -981,8 +985,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             settingsDialog === opened[0] && lifetime.checkActive() && !vault.isLocked
         }
         val dialog: SettingsFlowDialog? = when (key) {
-            "revealTimeout" -> SettingsFlowDialog.Numeric(
-                desktopRevealTimeoutFlow(controller, vault, isCurrent))
             "separateBackupPassword" -> {
                 // With no configuration there is no record to hold a password yet; the shared
                 // automatic-backup form is where one is set up whole.
@@ -1414,7 +1416,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                                 if (activeSettingsDialog.flow.kind == com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.SINGLE_TAP ||
                                     activeSettingsDialog.flow.kind == com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.DOUBLE_TAP)
                                     refreshDisplaySettings()
-                            is SettingsFlowDialog.Numeric -> refreshDisplaySettings()
                             else -> Unit
                         }
                         revision++
@@ -1723,10 +1724,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onDecode = { password -> restorer.submit(restoreRequest, password, lifetime::checkActive) },
         onDecodeSelected = { password, format -> restorer.submitSelected(restoreRequest, password, format, lifetime::checkActive) },
         onConfirm = { replace ->
-            if (restorer.confirm(restoreRequest, replace, lifetime::checkActive)) {
-                presenter.syncRevealedIds(vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet())
-                revision++
-            }
+            if (restorer.confirm(restoreRequest, replace, lifetime::checkActive)) revision++
         }, onDismiss = { restorer.dismiss(restoreRequest) }, strings = backupStrings))
     restorer.restoredCount?.let { count ->
         val noticeIdentity = restorer.noticeIdentity
@@ -2219,7 +2217,8 @@ private fun desktopSettingsAction(key: String, actions: com.fairuniversal.offlin
     when (key) {
         "autoLock" -> actions.onConfigureAutoLock?.invoke()
         "passwordChange" -> actions.onChangePassword?.invoke()
-        "cardLayout" -> actions.onConfigureLayout?.invoke()
+        // The timeout is one of the card display choices, so its row opens that dialog.
+        "cardLayout", "revealTimeout" -> actions.onConfigureLayout?.invoke()
         "searchIncludes" -> actions.onConfigureSearchFields?.invoke()
         "hideIssuer" -> actions.onToggleHideIssuer?.invoke()
         "storageLocation" -> actions.onStorageLocation?.invoke()

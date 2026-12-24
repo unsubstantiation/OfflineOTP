@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Προεπιλεγμένη τοποθεσία αντιγράφου ασφαλείας</string>
     <string name="settings_title_enable_screenshot">Ενεργοποίηση στιγμιοτύπων οθόνης</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Επιλέξτε την ώρα (σε δευτερόλεπτα) για απόκρυψη
-        εμφάνιση ξανά των καταχωρήσεων</string>
     <string name="settings_desc_block_accessibility">Απόκρυψη ευαίσθητων πεδίων από τις υπηρεσίες
         προσβασιμότητας. <b>ΜΗΝ το ενεργοποιήσετε αν βασίζεστε στις υπηρεσίες προσβασιμότητας!</b></string>
     <string name="settings_desc_block_autofill">Αποκλείστε τις υπηρεσίες αυτόματης συμπλήρωσης από την πρόσβαση στον κωδικό πρόσβασης

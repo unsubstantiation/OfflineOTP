@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Standard-Sicherungsort</string>
     <string name="settings_title_enable_screenshot">Bildschirmfoto aktivieren</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Wählen Sie die Zeit (in Sekunden) nach dem die
-        eingeblendeten Einträge wieder versteckt werden</string>
     <string name="settings_desc_block_accessibility">Verstecke vertrauliche Einträge vor den Eingabehilfsdiensten.        <b>NICHT aktivieren, wenn Eingabehilfe benötigt wird!</b></string>
     <string name="settings_desc_block_autofill">Hindert Autofill-Dienste am Zugriff auf Passwortfelder in der App</string>
     <string name="settings_desc_auto_unlock_after_autofill">Entsperren wenn das Passwort durch Autofill gefüllt wurde</string>

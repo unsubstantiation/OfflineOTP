@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">מיקום ברירת מחדל לגיבוי</string>
     <string name="settings_title_enable_screenshot">אפשר צילומי מסך</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">בחר את הזמן (בשניות) שאחריו להסתיר
-        שוב ערכים שנחשפו</string>
     <string name="settings_desc_block_accessibility">הסתר שדות רגישים משירותי
         הנגישות. <b>אל תאפשר זאת אם אתה מסתמך על שירותי הנגישות!</b></string>
     <string name="settings_desc_block_autofill">חסום משירותי מילוי אוטומטי גישה לשדות סיסמאות

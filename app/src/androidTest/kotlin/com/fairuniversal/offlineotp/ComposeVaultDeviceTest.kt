@@ -72,7 +72,7 @@ class ComposeVaultDeviceTest {
     private val card = VaultCardState(
         id = 1L, kind = VaultEntryKind.OTP, issuer = "Example", label = "alice",
         thumbnailName = "GitHub", token = "123 456", previousToken = "654 321",
-        detailsVisible = true, revealed = true, copyable = true, customPeriodSeconds = 45
+        revealed = true, copyable = true, customPeriodSeconds = 45
     )
 
     private fun frame(row: VaultCardState) = VaultUiState(cards = listOf(row), totalEntries = 1)
@@ -131,12 +131,12 @@ class ComposeVaultDeviceTest {
     }
 
     @Test
-    fun concealedFramesHaveNoProtectedTextOrArtworkRequests() {
+    fun concealedFramesShowTheMaskAndNoProtectedText() {
         lateinit var view: VaultViewHost
         val requests = ArrayList<String>()
-        // Mirrors the controller's redacted frame, not an entry with secrets merely hidden by styling.
-        val concealed = card.copy(detailsVisible = false, revealed = false, copyable = false,
-            token = null, previousToken = null, thumbnailName = "", customPeriodSeconds = null)
+        // Mirrors the projection's concealed row, not an entry with secrets merely hidden by styling.
+        val concealed = card.copy(revealed = false, copyable = false,
+            token = "••• •••", previousToken = null, customPeriodSeconds = null)
         compose.runOnIdle {
             view = VaultViewHost(strings, VaultActions(), VaultAppearance(),
                 artworkLoader = { name ->
@@ -147,10 +147,11 @@ class ComposeVaultDeviceTest {
             view.render(frame(concealed))
         }
         compose.onNodeWithText("alice", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("••• •••", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("123 456", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("45 s", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle {
-            assertEquals(emptyList<String>(), requests)
+            assertEquals(listOf("GitHub"), requests)
             view.render(frame(card))
         }
         compose.onNodeWithText("123 456", useUnmergedTree = true).assertExists()
@@ -166,7 +167,7 @@ class ComposeVaultDeviceTest {
         compose.waitForIdle()
         compose.runOnIdle {
             assertEquals(listOf("GitHub", "Google"), requests)
-            view.render(frame(concealed))
+            view.render(frame(concealed.copy(thumbnailName = ""))) // "Hide issuer" withholds the artwork.
         }
         for (text in listOf("123 456", "654 321", "45 s", strings.copyAction)) {
             compose.onNodeWithText(text, useUnmergedTree = true).assertDoesNotExist()

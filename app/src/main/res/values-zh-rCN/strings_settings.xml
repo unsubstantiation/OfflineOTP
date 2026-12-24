@@ -31,7 +31,6 @@
     <string name="settings_title_backup_location">默认备份位置</string>
     <string name="settings_title_enable_screenshot">启用屏幕截图</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">选择重新隐藏已显示条目的时间（秒）</string>
     <string name="settings_desc_block_accessibility">隐藏辅助服务中的敏感字段。 <b>如果您依赖辅助服务，请不要启用此选项！</b></string>
     <string name="settings_desc_block_autofill">阻止自动填充服务访问应用内的密码        区域</string>
     <string name="settings_desc_auto_unlock_after_autofill">解锁，前提是自动填充功能已

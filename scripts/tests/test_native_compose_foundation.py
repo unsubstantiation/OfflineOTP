@@ -437,16 +437,16 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
         screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text() + card_render_chain()
         # The single tap rule lives in the shared projection (DV-05/C3): REVEAL always maps,
-        # COPY only when copyable, NOTHING never emits a tap key (no PIN prompt via a tap).
+        # COPY only on a revealed copyable card, NOTHING never emits a tap key (no PIN prompt via a tap).
         tap_projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardTapProjection.kt").read_text()
         self.assertIn("PortableTapMode.REVEAL -> PortableCardCommands.REVEAL", tap_projection)
-        self.assertIn("PortableTapMode.COPY -> if (canCopy)", tap_projection)
+        self.assertIn("PortableTapMode.COPY -> if (canCopy && revealed)", tap_projection)
         self.assertIn("PortableTapMode.NOTHING -> null", tap_projection)
-        self.assertIn("VaultCardTapProjection.command(state.tapSingle, card.canCopy)", screen)
-        self.assertIn("VaultCardTapProjection.command(state.tapDouble, card.canCopy)", screen)
+        self.assertIn("VaultCardTapProjection.command(state.tapSingle, card.canCopy, card.revealed)", screen)
+        self.assertIn("VaultCardTapProjection.command(state.tapDouble, card.canCopy, card.revealed)", screen)
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardCommandProjection.kt").read_text()
         self.assertIn('if (facts.pin) addCommand(PortableCardCommands.PIN, VaultCardCommandWord.PIN)', projection)
-        self.assertIn('if (facts.detailsVisible && facts.revealed)', projection)
+        self.assertIn('if (facts.revealed)', projection)
         self.assertIn('if (facts.editable) addCommand(PortableCardCommands.EDIT', projection)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
@@ -655,8 +655,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertNotIn('SharedVaultFilterHeader(', screen)
         self.assertEqual(1, page.count('SharedVaultFilterHeader('))
         projection_text = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt').read_text()
-        self.assertIn('showThumbnail = identity.showThumbnails && identity.detailsVisible', projection_text)
-        self.assertIn('showThumbnails = appearance.showThumbnails, detailsVisible = card.detailsVisible', card_render_chain())
+        self.assertIn('showThumbnail = identity.showThumbnails,', projection_text)
+        self.assertIn('showThumbnails = appearance.showThumbnails,', card_render_chain())
         self.assertIn('scrollLabels = state.labelDisplay.scrollLabels', screen)
         self.assertIn('layout.effectiveThumbnailSizeDp(state.customThumbnailSizeDp)', screen)
         self.assertIn('tileSeed = if (identity.fallbackBlankMark && visibleMark.isBlank()) identity.fallbackMark else visibleMark', screen)
@@ -717,7 +717,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('"ui_hide_global_timeout"', rules)
         self.assertIn('"ui_tap_to_reveal_timeout"', rules)
         self.assertIn('hideGlobalTimeout: store.hideGlobalTimeout', host)
-        self.assertIn('store.expireRevealedEntries(now: now)', host)
+        self.assertIn('store.expireRevealedEntries(now: now, held: openEntryIndex)', host)
         # No token-usage notice is reachable: the sort menu that raised it was deleted.
         self.assertNotIn("usedTokensNotice", host)
 

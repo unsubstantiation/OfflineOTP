@@ -24,7 +24,7 @@ class ComposeSettingsBoundaryTest(unittest.TestCase):
         # flow threads the same predicate through every port call.
         for prompt in ('showSharedCardDisplay()', 'showSharedAutoLock()', 'showSharedBiometricSelection()',
                        'showSharedSeparateBackupPassword()', 'showSharedBackupPasswordSource()',
-                       'showSharedRevealTimeout()', 'showSharedChoiceSettings(', 'showSharedBooleanSettings(',
+                       'showSharedChoiceSettings(', 'showSharedBooleanSettings(',
                        'showSharedSearchFields()', 'confirmPreferencesExport()', 'confirmPreferencesImport('):
             with self.subTest(prompt=prompt):
                 body = activity.split('fun ' + prompt, 1)[1].split('\n    }\n', 1)[0]

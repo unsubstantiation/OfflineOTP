@@ -122,15 +122,18 @@ open class VaultSessionState<K : Any>(
             live.setCounter(proposed.getCounter()); live.updateOTP(true)
         }
 
-    /** Persist the reveal before publishing it. A failed write leaves the row concealed in memory
-     * even if disk still says revealed, which is the deliberate fail-closed rule this path had. */
-    fun commitDetails(id: Long, visible: Boolean, persist: (ArrayList<Entry>) -> Boolean): Boolean {
+    /** Persists the reveal state of these rows in one write before publishing it. A failed write
+     * leaves them concealed in memory even if disk still says revealed: this path fails closed. */
+    fun commitDetails(ids: Set<Long>, visible: Boolean, persist: (ArrayList<Entry>) -> Boolean): Boolean {
         if (isLocked) return false
-        val live = entries.getEntries().firstOrNull { it.getListId() == id } ?: return false
-        val accepted = editEntry(id, persist, { document, index, port ->
-            entryCommits.setDetailsVisible(document, index, visible, port)
-        }) { entry, _ -> entry.setDetailsVisible(visible) }
-        if (!accepted && !isLocked) live.setDetailsVisible(false)
+        val source = entries.getEntries()
+        val targets = source.indices.filter { source[it].getListId() in ids }
+        if (targets.isEmpty()) return false
+        val rows = targets.map { source[it] }
+        val accepted = commit(source, persist, { document, port ->
+            entryCommits.setDetailsVisible(document, targets, visible, port)
+        }) { rows.forEach { it.setDetailsVisible(visible) } }
+        if (!accepted && !isLocked) rows.forEach { it.setDetailsVisible(false) }
         return accepted
     }
 
@@ -262,8 +265,8 @@ open class VaultSessionState<K : Any>(
         persist: (ArrayList<Entry>) -> Boolean): Int? {
         if (isLocked) return null
         // An import is shown, not concealed, so the document written below carries it; the vault's
-        // own entries are untouched. See [com.fairuniversal.offlineotp.Utilities.RestoredEntries].
-        com.fairuniversal.offlineotp.Utilities.RestoredEntries.show(incoming)
+        // own entries are untouched. See [com.fairuniversal.offlineotp.Utilities.NewEntries].
+        com.fairuniversal.offlineotp.Utilities.NewEntries.show(incoming)
         val source = entries.getEntries()
         val document = runCatching { com.fairuniversal.offlineotp.Database.VaultJson.entriesToString(source) }.getOrNull() ?: return null
         val incomingDocument = runCatching {

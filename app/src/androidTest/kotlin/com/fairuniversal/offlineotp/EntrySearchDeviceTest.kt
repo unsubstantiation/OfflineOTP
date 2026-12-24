@@ -77,8 +77,7 @@ class EntrySearchDeviceTest {
                 assertTrue(notifications > 0)
                 val frame = current.composeFrame(1_000L, VaultStrings.English)!!
                 assertEquals(ids(current), frame.state.cards.map { it.id })
-                // Privacy is checked before commands, independently of the shared row's masking.
-                second.setDetailsVisible(false)
+                // The entry decides, not the frame: a concealed entry refuses the copy.
                 assertFalse(frame.perform(second.getListId(), AndroidCardCommand.COPY))
                 current.lockEntries()
                 assertNull(current.composeFrame(1_000L, VaultStrings.English))

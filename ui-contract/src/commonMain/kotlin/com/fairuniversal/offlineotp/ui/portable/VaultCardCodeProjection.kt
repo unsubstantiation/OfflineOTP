@@ -16,14 +16,18 @@ class VaultCardCodeFacts(
     val countdownEligible: Boolean,
     val progress: Float,
     val remainingSeconds: Int,
-    val expiring: Boolean,
-    /** Some hosts expose the PIN action independently of card reveal. */
-    val pinVisibleWhenConcealed: Boolean = false
+    val expiring: Boolean
 ) {
     override fun toString(): String = "VaultCardCodeFacts(redacted)"
 }
 
-/** Shared code-row decisions. Token masking itself remains in [VaultCardContent]. */
+/**
+ * Shared code-row decisions. Token masking itself remains in [VaultCardContent].
+ *
+ * A concealed card keeps its masked row so it does not change height when it is revealed. The PIN
+ * hint, the countdown and the expiry warning are about a code the card is not showing and nobody can
+ * copy yet, so they wait for the reveal.
+ */
 class VaultCardCodeProjection private constructor(facts: VaultCardCodeFacts) {
     val token: String? = facts.token
     val tokenVisible: Boolean = facts.token != null && facts.revealed
@@ -32,11 +36,11 @@ class VaultCardCodeProjection private constructor(facts: VaultCardCodeFacts) {
         hasCode = facts.token != null, isOtp = facts.isOtp, revealed = facts.revealed,
         pinRequired = facts.pinRequired, hasCounter = facts.hasCounter
     )
-    val pinRequired: Boolean = facts.pinRequired && (facts.revealed || facts.pinVisibleWhenConcealed)
-    val showCountdown: Boolean = facts.countdownEligible
+    val pinRequired: Boolean = facts.pinRequired && facts.revealed
+    val showCountdown: Boolean = facts.countdownEligible && facts.revealed
     val progress: Float = facts.progress
     val remainingSeconds: Int = facts.remainingSeconds
-    val expiring: Boolean = facts.expiring
+    val expiring: Boolean = facts.expiring && facts.revealed
 
     override fun toString(): String = "VaultCardCodeProjection(redacted)"
 

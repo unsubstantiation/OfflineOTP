@@ -16,7 +16,7 @@ differently depending on the build:
 | Stack | Hosts | Frame builder | Card model | Command dispatch |
 | --- | --- | --- | --- | --- |
 | JVM presenter | Desktop (`:desktop-compose`) | `VaultPresenter` (`jvm-adapters`) | `VaultCardState` via `VaultProjection`/`VaultCards` | `dispatchVaultCardCommand` → `VaultActions` |
-| Android controller | Android (`:app`) | `AndroidVaultController.composeFrame` — deliberately *not* the presenter (see its class comment: per-entry persisted reveal, details-visible gate, generation-checked frame) | `VaultCardState` via the same `VaultProjection` | `AndroidCardCommand` → `dispatchFrameCommand`, re-resolving the entry under `MutationLock` |
+| Android controller | Android (`:app`) | `AndroidVaultController.composeFrame` — not the presenter: its search is asynchronous and every command is generation-checked | `VaultCardState` via the same `VaultProjection` | `AndroidCardCommand` → `dispatchFrameCommand`, re-resolving the entry under `MutationLock` |
 | Portable controller | iOS (`ios/App`) | `PortableVaultController` (`ui-contract`), driven from Swift `ComposeVaultHost` | `PortableCard` → `portableCardContent` | String keys back into Swift `switch`es |
 
 Both card adapters already converge on `VaultCardRenderProjection` /
@@ -46,7 +46,7 @@ below; this table is the order for what came after them.
 | C15 Unlock details | One password label, one rule for the hint line, the biometric checkbox either on both phones or on neither; delete or wire `onSecurityKeyUnlock` (DV-13) | S | Not started |
 | C16 Missing options | Shared arguments only one host passes: scan and image actions in link import, the restore preview, the re-lock label, the busy and warning lines (DV-22) | M | Not started |
 | C17 iPhone settings | The 12 disabled rows: wire each or keep it disabled for a recorded reason; decide the language row (DV-10) | M | Not started |
-| C18 One vault frame | The desktop presenter, the Android controller and the iPhone controller build the vault from one function; hosts supply facts only (DV-07 stays an exception) | L | Not started |
+| C18 One vault frame | The desktop presenter, the Android controller and the iPhone controller build the vault from one function; hosts supply facts only | L | Not started |
 | C19 Translations | The `compose_*` words that no locale translates. The builds already agree; they agree on English | M | Needs translators |
 
 C9 comes first among the open ones because C13, C14 and C18 change what is on screen and nothing in
@@ -82,12 +82,12 @@ renamed here.
 | ID | Area | Divergence | Chunk |
 | --- | --- | --- | --- |
 | DV-01 | Card tile seed | Blank artwork mark: JVM seeded the letter tile from the entry title; portable seeded from `""`, so every unbranded entry shared one tile colour on iOS and a per-entry colour elsewhere. | C1 — fixed |
-| DV-02 | Card PIN hint | mOTP `pinRequired` reached the renderer visible-or-not by host: JVM passed `pinVisibleWhenConcealed = true`, portable the default `false`. | C1 — fixed |
+| DV-02 | Card PIN hint | mOTP `pinRequired` reached the renderer visible-or-not by host. | Fixed: the hint waits for the reveal on every host, like the countdown and the expiry warning |
 | DV-03 | Card command words | JVM labels localized through `VaultStrings`; portable `commandWord` localized only COPY_TOKEN/EDIT/PIN, the rest always English fallbacks. | C2 — fixed |
 | DV-04 | Card command descriptions | REVEAL accessibility text differed (“Reveal for X” JVM vs “Show or hide the code for X” iOS); all command descriptions were English-only on every host (no catalogue keys existed yet). | C2 aligned; C6 — keys added (`compose_card_*_description`), assigned in both resolvers; English fallback on every host until a locale translates them (the phone’s fallback is the same English) |
 | DV-05 | Card taps | Tap mode was implemented three times with different gating: Android `NOTHING` still prompted for an mOTP PIN, desktop `NOTHING` was a no-op reachable through a clickable card, iOS `NOTHING` emitted no tap key at all. | C3 — fixed: one `VaultCardTapProjection`; NOTHING emits no tap anywhere |
 | DV-06 | Card commands | The PRIVACY command was removed on 2026-12-23; MOVE_UP/MOVE_DOWN exist only on iOS (JVM reorders via drag handles). Documented capability difference, scoped explicitly in the parity test. | C3 — recorded capability difference |
-| DV-07 | Reveal model | Android: per-entry override map + persisted per-entry key + own hide tasks. Presenter/iOS: one reveal set against a global timeout. This is the blocker recorded in `AndroidVaultController` for adopting `VaultPresenter`. | C3 — recorded exception: Android reveal production stays Android's; rendering parity is tested with revealed state as an input |
+| DV-07 | Reveal model | Android kept its own persisted reveal set and its timeout never ran; the desktop and iOS each had a session set and a timer. | Fixed: the entry's `details_visible` is the only reveal state, `RevealClock` decides when the timeout conceals, and a concealed card can only be moved and revealed |
 | DV-08 | Tools-menu labels | Two English catalogues for the same menu items: JVM `VaultTool.label(VaultStrings)` (“Export browser passwords (plaintext)”) vs iOS `VaultSettingsStrings` (“Export passwords as browser CSV…”). They also read different resource keys per locale. | C4 — fixed: one catalogue (`VaultSettingsStrings` defaults + `PortablePageChrome` `compose_*` keys) on every host; `VaultTool.label` and the `VaultStrings` menu fields deleted |
 | DV-09 | Tools-menu availability | JVM: callback presence in `VaultActions`. iOS: settings/backups rows filtered to shortcuts minus the `unavailable` set. Same ordering function (`VaultToolMenu.groups`), different entry decisions. | C4 — fixed: availability is the snapshot's `unavailable` set on every host; JVM hosts state it via `VaultTool.unavailablePageKeys(actions)` plus the three JVM-absent keys (`qrCamera`, `qrImageFromTools`, `biometricUnlock`) |
 | DV-10 | Settings actions (iOS) | 16 settings rows drawn disabled on iOS (list in the appendix). Some are Android-only concepts; others may be wireable preferences. Each needs a capability decision before wiring — a toggle that stores a protection the app does not apply is worse than a disabled row. | C5 in progress: backup-policy group audited; `separateBackupPassword`, `autoBackupMode`, `backupRetention`, `backupFolder` wired; remaining 12 recorded unavailable with reasons in the appendix |
@@ -117,11 +117,9 @@ only; macOS/device verification may be gated on runners (restoration plan U0).
 
 ### C1 — Card render parity: tile seed + PIN hint (S) · done with this change
 
-- `portableCardContent` passes `fallbackMark = title, fallbackBlankMark = true` and
-  `pinVisibleWhenConcealed = true`, matching `vaultCardContent`. No visible change on
-  Android/desktop; iOS blank-mark tiles become per-entry seeded and the content contract
-  carries the same `pinRequired` flag (the code area stays hidden while concealed, so this
-  is contract parity, pinned by test, not a new label on screen).
+- `portableCardContent` passes `fallbackMark = title, fallbackBlankMark = true`, matching
+  `vaultCardContent`. No visible change on Android/desktop; iOS blank-mark tiles become per-entry
+  seeded.
 - `VaultRenderParityTest` gains blank-mark and mOTP fixtures (revealed and concealed).
 
 ### C2 — Card command wording parity (S) · done with this change
@@ -162,11 +160,8 @@ DV-05, DV-06, DV-07, DV-16. Decisions taken and implemented:
    (DV-16) are performed. The shared rule governs *whether* a tap is delivered; Android
    remains the only host performing the specialised gestures, other hosts plain-copy. The
    fold-to-COPY + spelling-preservation design in `PortableTapMode` is kept as-is.
-4. DV-07 recorded as a permanent exception: Android's per-entry persisted reveal production
-   stays Android's (adopting the presenter would drop stored per-entry visibility — see the
-   comment in `AndroidVaultController`); parity tests take revealed state as an input and
-   pin rendering, not reveal production. DV-06 likewise remains a documented capability
-   difference (MOVE portable-only), scoped explicitly in the parity test.
+4. DV-06 remains a documented capability difference (MOVE portable-only), scoped explicitly in the
+   parity test.
 - **Done when:** met — one tap projection with common tests; parity test compares
   tap/double-tap presence and semantic mapping for every mode; DV-16 behaviour is the
   documented fold-and-preserve design on every host.
@@ -398,7 +393,7 @@ mapped below and migrated only where the sandbox can prove it. C7 stays in progr
   `PortableSurfaceState` into a host-owned stack and one decor-attached host renders the
   slot, replacing per-site fields and listeners — then choice/boolean settings
   (`BooleanSettingsComposeView`, `ChoiceSettingsComposeView`,
-  `SingleChoiceSelectionComposeView`, `NumericPreferenceComposeView`, same forwarding
+  `SingleChoiceSelectionComposeView`, same forwarding
   shape). Desktop adoption: replace `ComposeMain`’s per-dialog request state with the same
   stack (which also defines Escape precedence). Both migrations change lifecycle behaviour
   (lock/background dismissal, listener ordering) that only device captures can evidence:

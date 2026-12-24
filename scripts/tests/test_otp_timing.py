@@ -132,7 +132,9 @@ class OtpTimingTest(unittest.TestCase):
         # The 5-second window that made the iPhone's card red late, and its stale claim of matching.
         self.assertNotIn("secondsLeft in 1..5", text)
         self.assertNotIn("5-second rollover warning window", text)
-        self.assertIn("if (metadata.startsWith(\"MOTP\")) OtpTiming.MOTP_STEP_SECONDS", text)
+        # The host states the step, mOTP's 10 s included, so the card never parses a kind out of a label.
+        self.assertIn("periodSeconds: entry.kind == .motp ? Int32(OtpTiming.shared.motpStepSeconds())",
+                      read(ROOT / "ios/App/Sources/ComposeVaultHost.swift"))
 
     def test_the_contracts_kind_steps_read_the_clock(self):
         text = read(CODE_FORMAT)

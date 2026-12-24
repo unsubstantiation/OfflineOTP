@@ -10,11 +10,11 @@ class VaultCardCommandProjectionTest {
         assertEquals(listOf("moveUp", "moveDown", "copy", "copyAccount", "copyPassword", "pin", "step", "reveal", "emailDetails", "edit"), commands.map { it.key })
         assertTrue(VaultCardCommandProjection.commands(facts, emptySet(), "title").isEmpty())
     }
-    @Test fun concealedDetailsLeaveOnlyReveal() {
-        val facts = VaultCardCommandFacts(detailsVisible = false, revealed = true, hasCode = true, copyable = true,
+    @Test fun aConcealedCardCanOnlyBeMovedAndRevealed() {
+        val facts = VaultCardCommandFacts(hasCode = true, copyable = true,
             account = true, password = true, pin = true, counter = true, email = true)
-        val capabilities = PortableCardCommands.ALL - setOf(PortableCardCommands.MOVE_UP, PortableCardCommands.MOVE_DOWN)
-        assertEquals(listOf("reveal"), VaultCardCommandProjection.commands(facts, capabilities, "title").map { it.key })
+        assertEquals(listOf("moveUp", "moveDown", "reveal"),
+            VaultCardCommandProjection.commands(facts, PortableCardCommands.ALL, "title").map { it.key })
     }
     @Test fun editorAndEmailDetailsRequireRevealAndEditorSupport() {
         val capabilities = setOf(PortableCardCommands.EDIT, PortableCardCommands.EMAIL_DETAILS)
@@ -23,7 +23,7 @@ class VaultCardCommandProjectionTest {
             VaultCardCommandFacts(email = true, revealed = true, editable = false), capabilities, "title").map { it.key })
     }
     @Test fun copyCanBeDisabledAndCounterLongPressRequiresItsCapability() {
-        val facts = VaultCardCommandFacts(hasCode = true, counter = true)
+        val facts = VaultCardCommandFacts(revealed = true, hasCode = true, counter = true)
         val commands = VaultCardCommandProjection.commands(facts, setOf(PortableCardCommands.COPY, PortableCardCommands.STEP), "title")
         assertFalse(commands.first().enabled)
         assertNull(commands.last().longPress)

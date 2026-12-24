@@ -130,11 +130,6 @@ open class Settings(private val context: Context) {
         settings.unregisterOnSharedPreferenceChangeListener(listener)
     }
 
-    /** True if either single or double tap is set to reveal. */
-    open fun getTapToReveal(): Boolean {
-        return getTapSingle() == Constants.TapMode.REVEAL || getTapDouble() == Constants.TapMode.REVEAL
-    }
-
     open fun getTapToRevealTimeout(): Int {
         return getInt(R.string.settings_key_tap_to_reveal_timeout, R.integer.settings_default_tap_to_reveal_timeout)
     }

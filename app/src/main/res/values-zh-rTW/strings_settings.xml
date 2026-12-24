@@ -31,7 +31,6 @@
     <string name="settings_title_backup_location">預設備份位置</string>
     <string name="settings_title_enable_screenshot">允許擷取螢幕</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">選定再次隱藏已顯示條目的時間（秒）</string>
     <string name="settings_desc_block_accessibility">對無障礙服務隱藏敏感欄位。
         <b>如果您會依賴無障礙服務的話，請勿啟用此選項！</b></string>
     <string name="settings_desc_block_autofill">避免自動填入服務存取應用程式

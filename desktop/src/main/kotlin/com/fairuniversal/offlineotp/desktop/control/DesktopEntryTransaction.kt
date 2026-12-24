@@ -4,6 +4,7 @@ import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
 import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.Utilities.NewEntries
 import com.fairuniversal.offlineotp.domain.CounterAdvance
 import com.fairuniversal.offlineotp.domain.EntryCommitExecutor
 import com.fairuniversal.offlineotp.domain.EntryProposal
@@ -32,6 +33,7 @@ class DesktopEntryTransaction(private val state: DesktopVaultState, private val 
         if (closed || pending || state.isLocked) return false
         val owned = try { draft.detachedCopy() } catch (_: Exception) { return false }
         try { owned.validate() } catch (_: Exception) { owned.destroy(); return false }
+        NewEntries.show(listOf(owned))
         ownedDraft = owned
         val accepted = submit(owned, Kind.ADD, active, completed)
         if (!accepted) { ownedDraft?.destroy(); ownedDraft = null }

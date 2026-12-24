@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Default backup location</string>
     <string name="settings_title_enable_screenshot">Omogoči zajemanje posnetka zaslona</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Izberite čas (v sekundah) po katerem se
-        skrijejo izbrani računi</string>
     <string name="settings_desc_block_accessibility">Hide sensitive fields from the accessibility
         services. <b>DO NOT enable this if you rely on the accessibility services!</b></string>
     <string name="settings_desc_block_autofill">Block autofill services from accessing password

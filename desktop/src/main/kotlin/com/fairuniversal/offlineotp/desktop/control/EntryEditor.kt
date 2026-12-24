@@ -24,13 +24,9 @@ class EntryEditor(
         object PersistenceFailed : TokenCopyResult()
     }
 
-    /** On a failed write, keep the item concealed in memory even if disk still says revealed. */
-    fun setDetailsVisible(entry: Entry, visible: Boolean): Boolean {
-        if (!state.containsEntry(entry)) return false
-        return state.commitDetails(entry.getListId(), visible) { proposed ->
-            controller.save(state.key, proposed)
-        }
-    }
+    /** Reveals or conceals these rows in one write. It is not a content change, so no backup follows. */
+    fun setDetailsVisible(ids: Set<Long>, visible: Boolean): Boolean =
+        state.commitDetails(ids, visible) { proposed -> controller.save(state.key, proposed, contentChanged = false) }
 
     /** Saves a deduplicated batch once before publishing it to the UI. Consumes incoming entries. */
     fun importEntries(incoming: List<Entry>): Int? = try {
@@ -74,9 +70,12 @@ class EntryEditor(
         EMAIL_OUTGOING_PASSWORD
     }
 
-    /** Copy credentials from a live unlocked entry; Hide/Reveal controls visual display only. */
+    /** A concealed entry's values cannot be copied, whatever an older frame offered. */
+    internal fun mayCopy(entry: Entry): Boolean =
+        !state.isLocked && state.containsEntry(entry) && entry.areDetailsVisible()
+
     fun copy(entry: Entry, field: CopyField): TokenCopyResult {
-        if (state.isLocked || !state.containsEntry(entry)) return TokenCopyResult.Unavailable
+        if (!mayCopy(entry)) return TokenCopyResult.Unavailable
         val text = when (field) {
             CopyField.TOKEN_OR_NOTE -> when {
                 entry.isNote() -> entry.getNote()
@@ -103,14 +102,16 @@ class EntryEditor(
 
     /** Copies the [index]-th password candidate from [Entry.passwordChoicesToCopy] (e.g. multi-identity email). */
     fun copyPasswordChoice(entry: Entry, index: Int): TokenCopyResult {
-        if (state.isLocked || !state.containsEntry(entry)) return TokenCopyResult.Unavailable
+        if (!mayCopy(entry)) return TokenCopyResult.Unavailable
         val text = entry.passwordChoicesToCopy().getOrNull(index)?.second.orEmpty()
         return if (text.isEmpty()) TokenCopyResult.Unavailable else recordCopy(entry, text)
     }
 
     private fun recordCopy(entry: Entry, token: String): TokenCopyResult {
-        if (state.isLocked || !state.containsEntry(entry)) return TokenCopyResult.Unavailable
-        val saved = state.recordUse(entry.getListId(), System.currentTimeMillis()) { proposed -> controller.save(state.key, proposed) }
+        // A use stamp is not a content change, so no backup follows a copy.
+        val saved = state.recordUse(entry.getListId(), System.currentTimeMillis()) { proposed ->
+            controller.save(state.key, proposed, contentChanged = false)
+        }
         return if (saved) TokenCopyResult.Copied(token) else TokenCopyResult.PersistenceFailed
     }
 

@@ -31,7 +31,6 @@
     <string name="settings_title_backup_location">既定のバックアップ保存先</string>
     <string name="settings_title_enable_screenshot">スクリーンショットを有効化</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">表示されたエントリを再度非表示にするまでの時間 (秒) を選択してください</string>
     <string name="settings_desc_block_accessibility">機密性の高い項目をユーザー補助サービスから非表示にします。<b>ユーザー補助サービスを使用している場合は、この機能を有効にしないでください！</b></string>
     <string name="settings_desc_block_autofill">自動入力サービスによるアプリ内のパスワードフィールドへのアクセスをブロックします</string>
     <string name="settings_desc_auto_unlock_after_autofill">Unlock if the password has been filled

@@ -27,7 +27,7 @@ final class SharedPersistenceAdapterTests: XCTestCase {
         let vault = FileByteStore(url: regularFile.appendingPathComponent("vault"))
         XCTAssertTrue(vault.exists())
         XCTAssertTrue(vault.hasPending())
-        XCTAssertFalse(SharedPersistenceAdapter().canInitialize(
+        XCTAssertThrowsError(try SharedPersistenceAdapter().create(password: "synthetic password", document: "[]",
             vault: vault, backup: FileByteStore(url: directory.appendingPathComponent("backup"))))
     }
 
@@ -38,10 +38,13 @@ final class SharedPersistenceAdapterTests: XCTestCase {
         let vault = FileByteStore(url: directory.appendingPathComponent("vault"))
         let backup = FileByteStore(url: directory.appendingPathComponent("backup"))
         let adapter = SharedPersistenceAdapter()
-        XCTAssertTrue(adapter.canInitialize(vault: vault, backup: backup))
-        try Data([1]).write(to: directory.appendingPathComponent("vault.pending.orphan"))
-        XCTAssertFalse(adapter.canInitialize(vault: vault, backup: backup))
+        let orphan = directory.appendingPathComponent("vault.pending.orphan")
+        try Data([1]).write(to: orphan)
+        XCTAssertThrowsError(try adapter.create(password: "synthetic password", document: "[]", vault: vault, backup: backup))
         XCTAssertFalse(vault.exists())
+        try FileManager.default.removeItem(at: orphan)
+        try SharedPersistenceAdapter().create(password: "synthetic password", document: "[]", vault: vault, backup: backup)
+        XCTAssertTrue(vault.exists())
     }
 
     func testSharedJournalDoesNotDiscardAmbiguousOrCommittedWork() {

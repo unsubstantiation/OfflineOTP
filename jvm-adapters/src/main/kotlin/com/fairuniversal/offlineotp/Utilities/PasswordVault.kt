@@ -138,19 +138,10 @@ class PasswordVault(
         } finally { raw.fill(0) }
     }
 
-    /** Authenticate the exact rollback document before any persistent recovery mutation. */
-    @Synchronized
-    fun restoreBackup(key: SecretKey): Boolean {
-        val raw = key.encoded ?: return false
-        return try { commonPersistence.restore(vaultStore, backupStore, raw).saved }
-        finally { raw.fill(0) }
-    }
-
     /**
      * Verifies [currentPassword], provisions fresh Argon2id credentials for [newPassword], and
      * re-encrypts the vault atomically. An ambiguous promotion is never overwritten by an automatic
-     * rollback; the prior bytes remain in `.bck` and the candidate is recoverable with the new
-     * password.
+     * rollback: the vault from before the change stays in `.bck`, under the old password.
      */
     @Synchronized
     fun changePassword(currentPassword: String, newPassword: String): ReKey {

@@ -6,8 +6,8 @@ package com.fairuniversal.offlineotp.ui.portable
  * A configured tap mode decides whether a card tap exists at all, and what it means:
  *
  *  * `REVEAL` — the tap toggles reveal, on every build.
- *  * `COPY` — the tap copies, but only on a card that has something copyable; a card with
- *    nothing to copy does not become clickable just to do nothing.
+ *  * `COPY` — the tap copies, but only on a revealed card that has something copyable; a
+ *    concealed card, or one with nothing to copy, does not become clickable just to do nothing.
  *  * `NOTHING` — no tap key is emitted and the card is not clickable. In particular a tap in
  *    this mode never prompts for an mOTP PIN: the PIN remains available as its own command
  *    wherever the card offers one.
@@ -23,12 +23,13 @@ package com.fairuniversal.offlineotp.ui.portable
  */
 object VaultCardTapProjection {
     /** The semantic command [mode] emits on a card, or null when the tap does not exist. */
-    fun command(mode: PortableTapMode, canCopy: Boolean): String? = when (mode) {
+    fun command(mode: PortableTapMode, canCopy: Boolean, revealed: Boolean): String? = when (mode) {
         PortableTapMode.REVEAL -> PortableCardCommands.REVEAL
-        PortableTapMode.COPY -> if (canCopy) PortableCardCommands.COPY else null
+        PortableTapMode.COPY -> if (canCopy && revealed) PortableCardCommands.COPY else null
         PortableTapMode.NOTHING -> null
     }
 
     /** Whether [mode] makes a tap exist on this card (the JVM transport-key presence rule). */
-    fun isActive(mode: PortableTapMode, canCopy: Boolean): Boolean = command(mode, canCopy) != null
+    fun isActive(mode: PortableTapMode, canCopy: Boolean, revealed: Boolean): Boolean =
+        command(mode, canCopy, revealed) != null
 }

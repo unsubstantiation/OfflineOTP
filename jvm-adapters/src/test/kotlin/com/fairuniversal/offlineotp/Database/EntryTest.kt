@@ -154,7 +154,7 @@ class EntryTest {
 
         entry.setLastUsed(123L)
         entry.setUsedFrequency(5L)
-        entry.setVisible(true)
+        entry.setDetailsVisible(true)
         assertFalse(entry.updateOTPAt(95L, false))
         assertEquals(token, entry.getCurrentOTP())
     }
@@ -270,7 +270,7 @@ class EntryTest {
         // The runtime bookkeeping fields are not part of the content.
         val booked = totp()
         booked.setListId(99L)
-        booked.setVisible(true)
+        booked.setDetailsVisible(true)
         assertEquals(totp(), booked)
     }
 

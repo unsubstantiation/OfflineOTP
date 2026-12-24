@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Подразумевана локација резервне копије</string>
     <string name="settings_title_enable_screenshot">Омогући снимке екрана</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Изаберите време (у сек.) након којег ћете
-        поново сакрити откривене уносе</string>
     <string name="settings_desc_block_accessibility">Сакрити осетљива поља од услуга приступачности. <b>НЕ Омогућавајте ово ако се ослањате на услуге приступачности!</b></string>
     <string name="settings_desc_block_autofill">Блокирати услуге аутоматског попуњавања да приступе
         пољима лозинке унутар апликације</string>

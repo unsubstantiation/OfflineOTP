@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Ubicación de copia de seguridad por defecto</string>
     <string name="settings_title_enable_screenshot">Habilitar capturas de pantalla</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Selecciona el tiempo (en segundos) tras el cual esconder
-        las entradas reveladas</string>
     <string name="settings_desc_block_accessibility">Ocultar campos sensibles de los servicios
         de accesibilidad. <b>¡NO actives esto si utilizas los servicios de accesibilidad!</b></string>
     <string name="settings_desc_block_autofill">Bloquear servicios de autorrelleno accediendo a campos de contraseña

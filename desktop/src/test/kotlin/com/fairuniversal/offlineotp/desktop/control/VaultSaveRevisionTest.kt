@@ -24,6 +24,8 @@ class VaultSaveRevisionTest {
             assertEquals(before, controller.persistedRevision)
             assertTrue(controller.save(state.key, ArrayList(state.entries())))
             assertEquals(before + 1, controller.persistedRevision)
+            assertTrue(controller.save(state.key, ArrayList(state.entries()), contentChanged = false))
+            assertEquals("a reveal or a use stamp is no change to back up", before + 1, controller.persistedRevision)
             val invalid = com.fairuniversal.offlineotp.Database.Entry()
             assertFalse(controller.save(state.key, arrayListOf(invalid)))
             assertEquals(before + 1, controller.persistedRevision)

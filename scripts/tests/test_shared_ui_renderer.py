@@ -86,9 +86,9 @@ class SharedUiRendererTest(unittest.TestCase):
                          'if (dialogCurrent()) surfaceActions.change(key, value)']:
             self.assertIn(expected, bridge)
         native = read('ios/App/Sources/ComposeVaultHost.swift')
-        for expected in ['stableId: identity', 'displayedEntries[position] == store.entries[position]',
+        for expected in ['stableId: store.entryIDs[index]', 'displayedEntries[position] == store.entries[position]',
                          'presentation.clearFrame()', 'guard active, foreground, store.isUnlocked else',
-                         'cardIdentities = [:]; displayedEntries = [:]']:
+                         'displayedEntries = [:]']:
             self.assertIn(expected, native)
 
     def test_compiler_gate_builds_renderer_without_core_or_model_before_adapters(self):

@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Default backup location</string>
     <string name="settings_title_enable_screenshot">Включване на екранни снимки</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Изберете времето (в секунди), след което показаните токените
-       да се скрият автоматично отново</string>
     <string name="settings_desc_block_accessibility">Скриване на чувствителни полета от услугите
      за достъпност. <b>НЕ активирайте това, ако използвате услугите за достъпност!</b></string>
     <string name="settings_desc_block_autofill">Block autofill services from accessing password

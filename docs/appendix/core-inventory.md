@@ -61,7 +61,7 @@ Measured on 76 `:core` main files (7,815 LOC), not the 142/15,701 plan baseline 
 | `com/fairuniversal/offlineotp/Utilities/PreferencesExport.kt` | 589 | jvm-adapter | org.json, java.nio | 79 |
 | `com/fairuniversal/offlineotp/Utilities/QrImageDecoder.kt` | 11 | kotlin-candidate |  | 6 |
 | `com/fairuniversal/offlineotp/Utilities/QrImport.kt` | 41 | kotlin-candidate |  | 5 |
-| `com/fairuniversal/offlineotp/Utilities/RestoredEntries.kt` | 35 | kotlin-candidate |  | 9 |
+| `com/fairuniversal/offlineotp/Utilities/NewEntries.kt` | 35 | kotlin-candidate |  | 9 |
 | `com/fairuniversal/offlineotp/Utilities/ScreenTimerController.kt` | 116 | facade | shared-domain | 25 |
 | `com/fairuniversal/offlineotp/Utilities/ScreenshotPolicy.kt` | 35 | kotlin-candidate |  | 18 |
 | `com/fairuniversal/offlineotp/Utilities/SecurityPorts.kt` | 26 | kotlin-candidate |  | 3 |

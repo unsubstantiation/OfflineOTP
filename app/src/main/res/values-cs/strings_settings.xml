@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Výchozí umístění zálohy</string>
     <string name="settings_title_enable_screenshot">Povolit snímání obrazovky</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Zvolte časový limit (ve vteřinách),
-        po němž se zobrazené kódy opět skryjí</string>
     <string name="settings_desc_block_accessibility">Skrýt pole s citlivými informacemi před službami pro usnadnění přístupu.
         <b>NEAKTIVUJTE, pokud spoléháte na služby usnadnění přístupu!</b></string>
     <string name="settings_desc_block_autofill">Blokovat službám automatického vyplňování přístup k polím sloužícím k zadání

@@ -31,7 +31,6 @@
     <string name="settings_title_backup_location">डिफॉल्ट सुरक्षा स्थल</string>
     <string name="settings_title_enable_screenshot">स्क्रीनशॉट सक्षम करें</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">उस समय (सेकंड में) का चयन करें जिसके बाद फिर से प्रकट प्रविस्टियां छिप जाए</string>
     <string name="settings_desc_block_accessibility">पहुँच सेवाओं से संवेदनशील फ़ील्ड छिपाएँ। <b>यदि आप पहुंच सेवाओं पर भरोसा करते हैं तो इसे सक्षम न करें!</b></string>
     <string name="settings_desc_block_autofill">ऐप के अंदर पासवर्ड फ़ील्ड तक उपयोग से ऑटोफ़िल सेवाओं को ब्लॉक करें</string>
     <string name="settings_desc_auto_unlock_after_autofill">यदि पासवर्ड ऑटोफिल द्वारा भरा गया है तो अनलॉक करें</string>

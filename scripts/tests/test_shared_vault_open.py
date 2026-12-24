@@ -66,13 +66,13 @@ class SharedVaultOpenTest(unittest.TestCase):
         common = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt').read_text()
         self.assertLess(common.index('writeChecked(backup, prior)'), common.index('val promoted = promote('))
 
-    def test_recovery_from_the_rollback_copy_is_authenticated(self):
-        source = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()
-        self.assertIn('fun restoreBackup(key: SecretKey): Boolean', source)
-        self.assertIn('commonPersistence.restore(vaultStore, backupStore, raw)', source)
-        owner = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt').read_text()
-        restore = owner.split('fun restore(', 1)[1].split('private fun promote(', 1)[0]
-        self.assertLess(restore.index('authenticate(bytes, key, null)'), restore.index('promote(vault, bytes)'))
+    def test_the_copy_from_before_a_password_change_has_no_restore_path(self):
+        for path in ('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt',
+                     'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt',
+                     'ios/Sources/OfflineOTPKit/PasswordVault.swift'):
+            source = (ROOT / path).read_text()
+            for retired in ('fun restore(', 'restoreBackup', 'func backup('):
+                self.assertNotIn(retired, source, path)
 
     def test_full_copy_export_uses_common_authenticated_snapshot_owner(self):
         source = (ROOT / 'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/PasswordVault.kt').read_text()

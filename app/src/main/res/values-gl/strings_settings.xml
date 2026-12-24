@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Localización por omisión</string>
     <string name="settings_title_enable_screenshot">Activar capturas de pantalla</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Selecciona o tempo (en segundos) tras o cal esconder
-        as entradas reveladas</string>
     <string name="settings_desc_block_accessibility">Agocharlle aos servizos de accesibilidade os
         campos con datos sensibles. <b>NON activar esto se dependes dos servizos de accesibilidade!</b></string>
     <string name="settings_desc_block_autofill">Bloquear que servizos de autocompletado accedan

@@ -21,8 +21,4 @@ class PersistenceRecoveryPolicyTest {
             assertEquals(wanted, action)
         }
     }
-    @Test fun initializationCannotOverwriteAnyRecoveryArtifact() {
-        for (vault in listOf(false, true)) for (backup in listOf(false, true)) for (pending in listOf(false, true))
-            assertEquals(!vault && !backup && !pending, PersistenceRecoveryPolicy.canInitialize(vault, backup, pending))
-    }
 }

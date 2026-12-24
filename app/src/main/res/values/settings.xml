@@ -44,7 +44,7 @@
     <string name="settings_key_dialog_hide_auto_time" translatable="false">pref_dialog_hide_auto_time</string>
 
     <!-- Default values -->
-    <integer name="settings_default_tap_to_reveal_timeout">30</integer>
+    <integer name="settings_default_tap_to_reveal_timeout">0</integer>
     <integer name="settings_default_auth_inactivity_delay">600</integer>
     <string name="settings_default_lang" translatable="false">system</string>
     <integer name="settings_default_label_size">18</integer>

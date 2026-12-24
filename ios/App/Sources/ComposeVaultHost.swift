@@ -52,10 +52,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     let onExport: (Data, String) -> Void
     let onImport: (String) -> Void
     let onOpenLink: (URL) -> Void
-    // Native identity snapshots never enter display state; cleared on session/background teardown.
-    private var cardIdentities: [Entry: Int64] = [:]
+    // Native entry snapshots never enter display state; cleared on session/background teardown.
     private var displayedEntries: [Int: Entry] = [:]
-    private var nextCardIdentity: Int64 = 0
     private var timer: Timer?
     private var sessionChanges: AnyCancellable?
     private var toast: String = ""
@@ -186,7 +184,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func revokeNativeCapabilities() {
         automaticResume.cancel()
         presentation.clearFrame()
-        cardIdentities = [:]; displayedEntries = [:]
+        displayedEntries = [:]
         nativeRequestID = UUID()
         cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
         automaticBackup.disable(); automaticFolder = nil; backupFolderPickForSettings = false
@@ -194,11 +192,17 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     // MARK: - Frame
 
+    /// The entry the open editor or dialog belongs to; its surface key names it ("delete:3").
+    private var openEntryIndex: Int? {
+        guard !surfaceKey.isEmpty else { return nil }
+        return editorIndex ?? passwordEditIndex ?? surfaceKey.split(separator: ":").compactMap { Int($0) }.first
+    }
+
     func refresh() {
         guard active else { return }
         guard foreground, store.isUnlocked else {
             presentation.clearFrame()
-            cardIdentities = [:]; displayedEntries = [:]
+            displayedEntries = [:]
             cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
             automaticBackup.disable(); draft = [:]
             return
@@ -206,7 +210,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let now = Date()
         if let expires = hardwareCodeExpiry, expires <= now { hardwareCode = nil; hardwareCodeExpiry = nil }
         if toastExpiry < now { toast = "" }
-        _ = store.expireRevealedEntries(now: now)
+        _ = store.expireRevealedEntries(now: now, held: openEntryIndex)
         presentation.updateVault(state: vaultState())
         if !surfaceKey.isEmpty {
             presentation.updateSurface(state: surfaceState(surfaceKey))
@@ -215,8 +219,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     private func vaultState(at now: Date = Date()) -> PortableVaultState {
         let indices = store.visibleIndices
-        let previousIdentities = cardIdentities
-        cardIdentities = [:]; displayedEntries = [:]
+        displayedEntries = [:]
         // The result type is written out because this body is long enough that Swift infers the
         // closure from its returns instead of from `compactMap`: it decided this closure returns
         // `PortableCard` and rejected `return nil` ("'nil' is not compatible with closure result type
@@ -224,10 +227,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let cards: [PortableCard] = indices.compactMap { index -> PortableCard? in
             guard store.entries.indices.contains(index) else { return nil }
             let entry = store.entries[index]
-            let identity: Int64
-            if let previous = previousIdentities[entry] { identity = previous }
-            else { nextCardIdentity += 1; identity = nextCardIdentity }
-            cardIdentities[entry] = identity; displayedEntries[index] = entry
+            displayedEntries[index] = entry
             let revealed = store.isRevealed(entry)
             let kind = entry.kind?.rawValue ?? "ENTRY"
             let pinRequired = VaultCardPolicy.shared.pinRequired(kind: kind, hasPin: !entry.pin.isEmpty)
@@ -249,11 +249,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
             let seconds = PortableCodeFormat.shared.secondsRemaining(kind: kind, period: Int32(entry.period), unixSeconds: Int64(now.timeIntervalSince1970))?.intValue ?? 0
             let showCountdown = VaultCardPolicy.shared.showCountdown(kind: kind, period: Int32(entry.period),
-                individual: store.showIndividualTimeouts, revealed: revealed, hideWhenMasked: false)
+                individual: store.showIndividualTimeouts)
             // The title rule, the untitled word and the concealed word are the contract's now.
             let title = PortableVaultWording.shared.cardTitle(issuer: entry.issuer, label: entry.label)
-            let metadata = VaultCardPolicy.shared.metadata(kind: kind, secondsLeft: Int32(seconds),
-                countdown: showCountdown, revealed: revealed, counter: entry.counter)
             // The hidden label names the account and an SSH key falls back to its connection: the one
             // rule the phone and the desktop use. This host dropped the hidden label entirely.
             let detailLabel: String = PortableCardDetail.shared.detailLabel(
@@ -289,11 +287,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return PortableCard(
                 index: Int32(index),
                 title: title,
-                subtitle: VaultCardPolicy.shared.subtitle(issuer: entry.issuer, label: entry.label, revealed: revealed),
+                subtitle: entry.label,
                 concealedTitle: PortableVaultWording.shared.concealedTitle(label: entry.label),
                 code: PortableCodeFormat.shared.grouped(code: code ?? "", groupSize: Int32(store.tokenGroupSize)),
                 previousCode: previous,
-                metadata: metadata,
                 secondsLeft: Int32(seconds),
                 revealed: revealed,
                 canStep: VaultCardPolicy.shared.canStep(kind: kind, revealed: revealed),
@@ -310,7 +307,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 periodSeconds: entry.kind == .motp ? Int32(OtpTiming.shared.motpStepSeconds()) : Int32(max(entry.period, 1)),
                 showCountdown: showCountdown,
                 counterLabel: counterLabel,
-                isEmail: entry.kind == .email, stableId: identity,
+                isEmail: entry.kind == .email, stableId: store.entryIDs[index],
                 isOtp: VaultCardPolicy.shared.isOtp(kind: kind),
                 canEdit: entry.kind != .password && entry.kind != .passwordArchive || SharedPasswordEntryAdapter.supportsCommonEdit(entry))
         }
@@ -391,6 +388,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         guard active, foreground, store.isUnlocked else { return }
         let position = Int(index)
         guard store.entries.indices.contains(position), displayedEntries[position] == store.entries[position] else { return }
+        // A concealed entry can be moved and revealed, and nothing else, as its card offers.
+        guard ["reveal", "moveUp", "moveDown"].contains(action) || store.isRevealed(store.entries[position]) else { return }
         noteActivity()
         switch action {
         case "reveal":
@@ -2856,7 +2855,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         nativeRequestID = UUID()
         active = false
         hardwareRemoval?.close(); hardwareRemoval = nil
-        cardIdentities = [:]; displayedEntries = [:]
+        displayedEntries = [:]
         automaticBackup.disable(); automaticFolder = nil
         cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
         backupChanges?.cancel(); backupChanges = nil

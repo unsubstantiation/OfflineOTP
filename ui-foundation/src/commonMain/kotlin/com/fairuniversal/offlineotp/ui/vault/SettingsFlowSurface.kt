@@ -8,7 +8,6 @@ import com.fairuniversal.offlineotp.ui.portable.*
 sealed interface SettingsFlowDialog {
     class BooleanSettings(val flow: BooleanSettingsFlow) : SettingsFlowDialog
     class Choice(val flow: ChoiceSettingsFlow) : SettingsFlowDialog
-    class Numeric(val flow: NumericSettingsFlow) : SettingsFlowDialog
     class BackupPassword(val form: BackupPasswordForm) : SettingsFlowDialog
     class BackupSource(val flow: BackupSourceFlow) : SettingsFlowDialog
 
@@ -16,7 +15,6 @@ sealed interface SettingsFlowDialog {
         when (this) {
             is BooleanSettings -> flow.close()
             is Choice -> flow.close()
-            is Numeric -> flow.close()
             is BackupPassword -> form.close()
             is BackupSource -> flow.close()
         }
@@ -47,10 +45,6 @@ fun SettingsFlowDialogContent(
         is SettingsFlowDialog.Choice -> {
             DisposableEffect(dialog.flow) { onDispose { dialog.flow.close() } }
             ChoiceSettingsFlowContent(dialog.flow, { onComplete(SettingsCompletion.ChoiceSaved(it)) }, onDismiss)
-        }
-        is SettingsFlowDialog.Numeric -> {
-            DisposableEffect(dialog.flow) { onDispose { dialog.flow.close() } }
-            NumericSettingsFlowContent(dialog.flow, saved, onDismiss)
         }
         is SettingsFlowDialog.BackupPassword -> BackupPasswordFlowContent(dialog.form, saved, onDismiss,
             protectedFields ?: { BackupPasswordFields(dialog.form, saved) })

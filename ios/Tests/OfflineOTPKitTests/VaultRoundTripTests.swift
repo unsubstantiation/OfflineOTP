@@ -115,23 +115,6 @@ final class VaultRoundTripTests: XCTestCase {
                        try VaultContainer.openWithKey(crypto: SharedVaultCrypto.make(), unlocked.key, data: second))
     }
 
-    func testBackupAndRestoreRoundTrip() throws {
-        let (vault, store, backupStore) = try makeVault()
-        let unlocked = try vault.open(password: "correct horse battery")
-        try vault.save(key: unlocked.key, entries: [try totpEntry()])
-        let original = try XCTUnwrap(store.data)
-
-        XCTAssertTrue(vault.backup(key: unlocked.key))
-        XCTAssertEqual(backupStore.data, original)
-
-        // Replace the vault with an empty one, then promote the backup back.
-        try vault.save(key: unlocked.key, entries: [])
-        XCTAssertNotEqual(store.data, original)
-        XCTAssertTrue(vault.restoreBackup(key: unlocked.key))
-        XCTAssertEqual(store.data, original)
-        XCTAssertEqual(try vault.open(password: "correct horse battery").entries.count, 1)
-    }
-
     func testFramedEmailEntrySurvivesASaveWithoutLosingOpaqueFields() throws {
         // A real framed email account must survive save/reopen, not just a base32 placeholder
         // that the production Kotlin validator rejects before the persistence assertions run.

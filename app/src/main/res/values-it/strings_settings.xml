@@ -31,8 +31,6 @@
     <string name="settings_title_backup_location">Posizione di backup predefinita</string>
     <string name="settings_title_enable_screenshot">Abilita screenshot</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Selezionare il tempo (in sec) dopo il quale
-        le voci rivelate verranno nascoste</string>
     <string name="settings_desc_block_accessibility">Nascondi i campi sensibili dai servizi di accessibilità.
 <b> NON abilitarlo se fai affidamento sui servizi di accessibilità!</b></string>
     <string name="settings_desc_block_autofill">Impedisci ai servizi di autocompletamento di accedere ai campi

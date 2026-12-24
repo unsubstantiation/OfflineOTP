@@ -18,7 +18,6 @@ data class PortableCard(
     val concealedTitle: String,
     val code: String,
     val previousCode: String,
-    val metadata: String,
     val secondsLeft: Int,
     val revealed: Boolean,
     val canStep: Boolean,
@@ -49,10 +48,6 @@ data class PortableCard(
     fun visibleTitle(hideIssuer: Boolean): String =
         if (revealed || !hideIssuer) title else concealedTitle
 
-    /** Brand thumbnail name or tile seed while visible; falls back to [concealedTitle] when issuer hiding is active. */
-    fun visibleMark(hideIssuer: Boolean): String =
-        if (revealed || !hideIssuer) mark else concealedTitle
-
     /** Connection/detail summary is disclosed only while the card is revealed. */
     fun visibleDetailLabel(): String = if (revealed) detailLabel else ""
 
@@ -71,14 +66,13 @@ data class PortableCard(
     val countdownProgress: Float
         get() {
             if (!hasCode || secondsLeft <= 0) return 0f
-            val step = if (metadata.startsWith("MOTP")) OtpTiming.MOTP_STEP_SECONDS else maxOf(periodSeconds.coerceAtLeast(1), secondsLeft)
+            val step = maxOf(periodSeconds.coerceAtLeast(1), secondsLeft)
             return (secondsLeft.toFloat() / step.toFloat()).coerceIn(0f, 1f)
         }
 
     /** Whether the renderer should show a custom-period label; wording comes from its string value. */
     val hasCustomPeriod: Boolean
-        get() = hasCode && periodSeconds > 0 &&
-            periodSeconds != OtpTiming.PERIOD_SECONDS && !metadata.startsWith("MOTP")
+        get() = isOtp && periodSeconds > 0 && periodSeconds != OtpTiming.PERIOD_SECONDS
 
     /** Redacts secret-bearing strings from diagnostic logs and assertion failures. */
     override fun toString(): String =

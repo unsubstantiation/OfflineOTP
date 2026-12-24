@@ -99,7 +99,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         overview = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt').read_text()
         keys = set(re.findall(r'items\["(\w+)"\]', overview))
         handler = settings.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
-        handled = set(re.findall(r'"(\w+)"\s*->', handler))
+        handled = {key for keys in re.findall(r'((?:"\w+",?\s*)+)->', handler) for key in re.findall(r'\w+', keys)}
         for schema in ('BooleanSettingsFlow.kt', 'ChoiceSettingsFlow.kt'):
             source = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable' / schema).read_text()
             if schema == 'ChoiceSettingsFlow.kt':

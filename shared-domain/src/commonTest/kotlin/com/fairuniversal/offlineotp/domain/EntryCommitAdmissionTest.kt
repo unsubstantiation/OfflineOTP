@@ -134,14 +134,14 @@ class EntryCommitAdmissionTest {
         assertEquals(EntryPersistenceDecision.SAVED, executor.setCounter(source, 0, 9007199254740993, port))
         assertTrue(proposal.contains("9007199254740993"))
         assertTrue(proposal.contains("9007199254740997"))
-        assertEquals(EntryPersistenceDecision.SAVED, executor.setDetailsVisible(source, 0, true, port))
+        assertEquals(EntryPersistenceDecision.SAVED, executor.setDetailsVisible(source, listOf(0), true, port))
         val before = writes
         assertEquals(EntryPersistenceDecision.FAILED, executor.setCounter(source, 0, -1, port))
         assertEquals(EntryPersistenceDecision.FAILED, executor.setCounter(source, 0, Long.MAX_VALUE, port))
         assertEquals(EntryPersistenceDecision.FAILED, executor.setCounter(source.replace("HOTP", "TOTP"), 0, 3, port))
         assertEquals(before, writes)
         invalidate = true
-        assertEquals(EntryPersistenceDecision.STALE, executor.setDetailsVisible(source, 0, false, port))
+        assertEquals(EntryPersistenceDecision.STALE, executor.setDetailsVisible(source, listOf(0), false, port))
     }
 
     @Test fun pinAndCounterEditsAreKindScopedAndDetached() {
@@ -205,8 +205,14 @@ class EntryCommitAdmissionTest {
         assertTrue(last.indexOf("\"two\"") < last.indexOf("\"one\""))
         assertEquals(EntryPersistenceDecision.STALE, executor.swap(source, 0, 0, port))
         assertEquals(EntryPersistenceDecision.STALE, executor.swap(source, 0, 5, port))
-        assertEquals(EntryPersistenceDecision.SAVED, executor.setDetailsVisible(source, 0, true, port))
+        assertEquals(EntryPersistenceDecision.SAVED, executor.setDetailsVisible(source, listOf(0), true, port))
         assertTrue(last.contains("\"details_visible\":true"))
+        val single = writes
+        assertEquals(EntryPersistenceDecision.SAVED, executor.setDetailsVisible(source, listOf(1, 0), true, port))
+        assertEquals(2, last.split("\"details_visible\":true").size - 1)
+        assertEquals(EntryPersistenceDecision.STALE, executor.setDetailsVisible(source, listOf(0, 2), true, port))
+        assertEquals(EntryPersistenceDecision.STALE, executor.setDetailsVisible(source, emptyList(), true, port))
+        assertEquals(single + 1, writes)
         val before = writes
         assertNull(executor.prepareAdd("not JSON", other, state))
         assertEquals(EntryPersistenceDecision.STALE, executor.replace(source, 9, other, port))

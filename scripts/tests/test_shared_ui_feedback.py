@@ -310,26 +310,12 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("LANGUAGE(R.string.settings_key_lang", adapter)
         self.assertNotIn("BLACK_AUTO(", adapter)
 
-    def test_reveal_and_input_protection_use_shared_forms_with_platform_bounds(self):
+    def test_input_protection_uses_the_shared_form(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        numeric = settings.split("private fun showSharedRevealTimeout", 1)[1].split("private fun showSharedChoiceSettings", 1)[0]
-        for marker in ("NumericPreferenceComposeView(", "AndroidNumericSettings.revealTimeout(", "isOwned()"):
-            self.assertIn(marker, numeric)
-        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidNumericSettings.kt").read_text()
-        self.assertIn("NumericSettingsSchema.REVEAL_TIMEOUT", native)
-        self.assertIn("VaultSession.isCurrent(epoch)", native)
-        self.assertIn("settings.applyRevealTimeout(context, value)", native)
         common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BooleanSettingsFlow.kt").read_text()
         for field in ("BLOCK_ACCESSIBILITY", "BLOCK_AUTOFILL", "AUTO_UNLOCK_AFTER_AUTOFILL"):
             self.assertIn("BooleanSetting." + field, common)
         self.assertNotIn("private fun showSharedInputProtection", settings)
-        host = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class NumericPreferenceComposeView(", 1)[1]
-        self.assertIn("SettingsFlowDialog.Numeric(flow)", host)
-        renderer = (FOUNDATION / "SharedNumericSettingsFlow.kt").read_text()
-        self.assertIn("EntryCounterDialog(", renderer)
-        self.assertIn("clearOnSubmit = false", renderer)
-        self.assertIn("isValid = flow::valid", renderer)
-        self.assertIn("if (flow.submit(text)) onSaved()", host)
 
     def test_shared_backup_preferences_keep_retention_warning_and_platform_persistence(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
@@ -503,7 +489,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_backup_password_source_is_session_bound_and_atomic(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        source = settings.split("private fun showSharedBackupPasswordSource", 1)[1].split("private fun showSharedRevealTimeout", 1)[0]
+        source = settings.split("private fun showSharedBackupPasswordSource", 1)[1].split("private fun showSharedChoiceSettings", 1)[0]
         for marker in ("BackupSourceComposeView(", "AndroidBackupSourceSettings.flow(", "isOwned()"):
             self.assertIn(marker, source)
         native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidBackupSourceSettings.kt").read_text()

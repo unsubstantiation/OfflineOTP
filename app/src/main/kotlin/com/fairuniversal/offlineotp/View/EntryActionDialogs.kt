@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.domain.CounterAdvance
-import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
 import com.fairuniversal.offlineotp.ui.host.CounterEntryComposeView
@@ -20,7 +19,7 @@ import java.util.function.LongConsumer
  * and `:ui`. No direct Entry, position, key or vault access. The caller validates each delayed
  * command against the live session, and [dismissAll] detaches every tracked host on lock.
  */
-class EntryActionDialogs(private val context: Context, @Suppress("UNUSED_PARAMETER") settings: Settings) {
+class EntryActionDialogs(private val context: Context) {
     private val composeDialogs: ArrayList<ComposeDialogHost> = ArrayList()
     private val artwork by lazy(LazyThreadSafetyMode.NONE) { AndroidIssuerArtwork(context) }
 
@@ -35,6 +34,8 @@ class EntryActionDialogs(private val context: Context, @Suppress("UNUSED_PARAMET
             composeDialogs.remove(host)
         }
     }
+
+    fun isOpen(): Boolean = composeDialogs.isNotEmpty()
 
     fun dismissAll() {
         for (host in ArrayList(composeDialogs)) {
@@ -115,8 +116,5 @@ class EntryActionDialogs(private val context: Context, @Suppress("UNUSED_PARAMET
         pending.host = view
         composeDialogs.add(view)
         view.show()
-    }
-
-    companion object {
     }
 }

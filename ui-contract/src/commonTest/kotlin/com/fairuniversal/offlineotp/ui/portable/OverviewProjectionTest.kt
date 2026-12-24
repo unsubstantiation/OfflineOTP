@@ -4,8 +4,8 @@ import kotlin.test.*
 
 class OverviewProjectionTest {
     private fun settings(biometric: Boolean = true, appearance: String = "system", entries: Int = 23,
-                         folder: String = "/vault") =
-        SettingsOverviewSnapshot("duration-localized", 23,
+                         folder: String = "/vault", timeout: Int = 23) =
+        SettingsOverviewSnapshot("duration-localized", timeout,
             "card-layout", "search-localized", biometricEnabled = biometric,
             appearanceValue = appearance, entryCount = entries, entryFolderPath = folder)
 
@@ -27,6 +27,9 @@ class OverviewProjectionTest {
         val rows = groups.flatMap { it.items }.associateBy { it.key }
         assertEquals("duration-localized", rows["autoLock"]?.value)
         assertEquals("23 s", rows["revealTimeout"]?.value)
+        val never = SettingsOverviewProjection.groups(settings(timeout = 0), "en") { it.name }
+        assertEquals("Stay visible until hidden",
+            never.flatMap { it.items }.single { it.key == "revealTimeout" }.value)
         assertEquals("card-layout", rows["cardLayout"]?.value)
         assertEquals("search-localized", rows["searchIncludes"]?.value)
         assertEquals("localized:COPY", rows["hardwareSeedCopy"]?.label)

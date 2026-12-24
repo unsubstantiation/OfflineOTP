@@ -14,9 +14,9 @@ import com.fairuniversal.offlineotp.View.EntryListPresentation
 class VaultActions(
     /** Copy the entry's current code; the host decides whether that is allowed. */
     val onCopyToken: (VaultCardState) -> Unit = {},
-    /** Copy the entry's account/username even while concealed; null hides the button. */
+    /** Copy the entry's account/username; null hides the button. */
     val onCopyAccount: ((VaultCardState) -> Unit)? = null,
-    /** Copy the entry's password even while concealed; null hides the button. */
+    /** Copy the entry's password; null hides the button. */
     val onCopyPassword: ((VaultCardState) -> Unit)? = null,
     /** Reveal or hide this row's protected content. */
     val onToggleReveal: (VaultCardState) -> Unit = {},
@@ -25,10 +25,6 @@ class VaultActions(
      * persist a counter yet must not offer a button that silently drops it.
      */
     val onNextCounter: ((VaultCardState) -> Unit)? = null,
-    /**
-     * Open the host's per-entry actions (edit, thumbnail, delete, export). Null hides the action.
-     */
-    val onEntryActions: ((VaultCardState) -> Unit)? = null,
     /** Request a PIN for an mOTP account. Null hides the input action. */
     val onEnterPin: ((VaultCardState) -> Unit)? = null,
     /** Request confirmed deletion; null hides Delete for read-only hosts. */
@@ -125,7 +121,6 @@ class VaultActions(
         onCopyPassword = onCopyPassword?.let { action -> { if (isActive()) action(it) } },
         onToggleReveal = { if (isActive()) onToggleReveal(it) },
         onNextCounter = onNextCounter?.let { action -> { if (isActive()) action(it) } },
-        onEntryActions = onEntryActions?.let { action -> { if (isActive()) action(it) } },
         onEnterPin = onEnterPin?.let { action -> { if (isActive()) action(it) } },
         onDelete = onDelete?.let { action -> { if (isActive()) action(it) } },
         onCardTap = onCardTap?.let { action -> { if (isActive()) action(it) } },

@@ -206,22 +206,6 @@ class PasswordVaultTest {
     }
 
     @Test
-    fun restoringTheRollbackCopyPromotesItsBytes() {
-        val (vaultFile, backupFile, vault) = newHarness()
-        vault.create(password)
-        val key = (vault.open(password) as PasswordVault.Open.Unlocked).key
-        vault.save(key, arrayListOf(entry("Issuer", "label")))
-
-        backupFile.bytes = vaultFile.read()
-
-        vaultFile.bytes = ByteArray(0)
-        assertTrue(vault.restoreBackup(key))
-        val restored = vault.open(password) as PasswordVault.Open.Unlocked
-        assertEquals(1, restored.entries.size)
-        assertEquals("Issuer", restored.entries[0].getIssuer())
-    }
-
-    @Test
     fun aNewVaultStoresNoCredentialBesideItself() {
         val settings = InMemorySettings()
         PasswordVault(InMemoryByteStore(), InMemoryByteStore(), settings).create(password)
@@ -299,7 +283,6 @@ class PasswordVaultTest {
         settings.failWrites = false
         assertTrue(vault.changePassword("replacement-password", "another-password") is PasswordVault.ReKey.Failed)
         assertTrue(vault.save(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES"), arrayListOf()) is VaultWriteResult.Rejected)
-        assertFalse(vault.restoreBackup(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES")))
         assertTrue(promoted.contentEquals(file.read()))
         assertTrue(prior.contentEquals(backup.read()))
         assertTrue(PasswordVault(file, InMemoryByteStore(), InMemorySettings()).open("replacement-password") is PasswordVault.Open.Unlocked)
@@ -341,26 +324,9 @@ class PasswordVaultTest {
         assertTrue(vault.recoveryRequired)
         backup.afterWrite = null
         assertTrue(vault.changePassword(password, "replacement-password") is PasswordVault.ReKey.Failed)
-        assertFalse(vault.restoreBackup(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES")))
         assertTrue(prior.contentEquals(file.read()))
         assertTrue(vault.open(password) is PasswordVault.Open.Unlocked)
         assertTrue(vault.recoveryRequired) // Authentication does not clear mutation uncertainty.
-    }
-
-    @Test fun recoveryRejectsWrongKeyAndAuthenticatedMalformedDocumentWithoutMutation() {
-        val file = InMemoryByteStore(); val backup = InMemoryByteStore()
-        val vault = PasswordVault(file, backup, InMemorySettings())
-        assertEquals(VaultWriteResult.Saved, vault.create(password))
-        val unlocked = vault.open(password) as PasswordVault.Open.Unlocked
-        backup.bytes = file.read()
-        val prior = file.read()
-        assertFalse(vault.restoreBackup(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES")))
-        assertTrue(prior.contentEquals(file.read()))
-        assertFalse(vault.recoveryRequired)
-        backup.bytes = sealed(file, unlocked.key, "{}")
-        assertFalse(vault.restoreBackup(unlocked.key))
-        assertTrue(prior.contentEquals(file.read()))
-        assertFalse(vault.recoveryRequired)
     }
 
     @Test fun openingAndCopyingNeverConsultTheSettingsStore() {
@@ -406,14 +372,12 @@ class PasswordVaultTest {
         assertTrue(vault.save(opened.key, opened.entries) is VaultWriteResult.Rejected)
         assertTrue(vault.recoveryRequired)
         assertTrue(vault.changePassword(password, "replacement-password") is PasswordVault.ReKey.Failed)
-        assertFalse(vault.restoreBackup(opened.key))
         assertTrue(prior.contentEquals(file.read())); assertTrue(rollback.contentEquals(backup.read()))
         file.pending = false // Test models explicit external resolution of staged state, never automatic deletion.
-        assertFalse(vault.restoreBackup(javax.crypto.spec.SecretKeySpec(ByteArray(32), "AES")))
+        assertTrue(vault.save(opened.key, opened.entries) is VaultWriteResult.Rejected)
         assertTrue(vault.recoveryRequired)
-        assertTrue(vault.restoreBackup(opened.key))
-        assertFalse(vault.recoveryRequired)
-        assertEquals(VaultWriteResult.Saved, vault.save(opened.key, opened.entries))
+        val restarted = PasswordVault(file, backup, InMemorySettings())
+        assertEquals(VaultWriteResult.Saved, restarted.save(opened.key, opened.entries))
     }
 
     @Test fun saveAuthenticatesCurrentBytesAndDetectsConflictsBeforePromotion() {

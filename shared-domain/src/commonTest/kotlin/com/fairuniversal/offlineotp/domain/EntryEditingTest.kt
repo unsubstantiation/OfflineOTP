@@ -164,7 +164,7 @@ class EntryEditingTest {
             assertEquals("\"TOTP\"", fields["type"])
             assertEquals("\"MZXW6YTBOI\"", fields["secret"])
             assertEquals("7", fields["last_used"])
-            assertNull(fields["details_visible"])
+            assertEquals("true", fields["details_visible"])
             assertNull(fields["counter"])
             assertEquals("{\"n\":9007199254740995}", fields["future"])
             assertEquals("null", fields["nullable"])

@@ -83,7 +83,8 @@ object SettingsOverviewProjection {
         items["screenPrivacy"] = PortableToolItem("screenPrivacy", words(SettingsOverviewWord.SCREEN_PRIVACY))
         items["inputProtection"] = PortableToolItem("inputProtection", words(SettingsOverviewWord.INPUT_PROTECTION))
         items["revealTimeout"] = PortableToolItem("revealTimeout", words(SettingsOverviewWord.TAP_TO_REVEAL_TIMEOUT),
-            value = "${state.revealTimeoutSeconds} s")
+            value = if (state.revealTimeoutSeconds > 0) "${state.revealTimeoutSeconds} s"
+                else PortablePageChrome.of(locale).stayVisible)
         items["cardLayout"] = PortableToolItem("cardLayout", words(SettingsOverviewWord.CARD_LAYOUT),
             value = state.cardLayout)
         items["searchIncludes"] = PortableToolItem("searchIncludes", words(SettingsOverviewWord.SEARCH_INCLUDES),

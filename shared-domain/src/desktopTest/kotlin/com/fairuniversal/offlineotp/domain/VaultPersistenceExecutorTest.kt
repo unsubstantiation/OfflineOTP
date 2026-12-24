@@ -72,7 +72,6 @@ class VaultPersistenceExecutorTest {
         assertContentEquals(candidate, live.bytes)
         val writes = live.writes
         assertFalse(engine.commit(live, backup, sealed(), key, "[]", candidate, null, true, false, publication).saved)
-        assertFalse(engine.backup(live, backup, key).saved)
         assertEquals(1, publications)
         assertEquals(writes, live.writes)
         assertContentEquals(prior, backup.bytes)
@@ -136,18 +135,17 @@ class VaultPersistenceExecutorTest {
             assertContentEquals(prior, backup.bytes); assertEquals(1, live.writes)
             assertFalse(commit(engine, live, backup).saved); assertEquals(1, live.writes)
             if (mode == 1) assertContentEquals(candidate, live.bytes)
+            // Nothing on this owner clears the quarantine, even once the store works again.
             live.before = false; live.after = false; live.corrupt = false
-            assertTrue(engine.restore(live, backup, key).saved); assertFalse(engine.recoveryRequired)
-            assertContentEquals(prior, live.bytes); assertContentEquals(prior, backup.bytes)
+            assertFalse(commit(engine, live, backup).saved); assertTrue(engine.recoveryRequired)
+            assertContentEquals(prior, backup.bytes)
         }
     }
-    @Test fun conflictsAndInvalidDocumentsNeverWriteAndRestoreRequiresAuthentication() {
+    @Test fun conflictsAndInvalidDocumentsNeverWrite() {
         val live = Store(sealed()); val backup = Store(sealed()); val engine = VaultPersistenceExecutor(crypto)
         assertEquals(PersistenceExecutionFailure.CONFLICT, commit(engine, live, backup, expected = sealed()).failure)
         assertFalse(commit(engine, live, backup, candidate = sealed(document = "{}"), document = "{}").saved)
-        assertFalse(engine.restore(live, backup, replacementKey).saved)
         assertEquals(0, live.writes); assertEquals(0, backup.writes)
-        assertTrue(engine.backup(live, backup, key).saved); assertContentEquals(live.bytes, backup.bytes)
     }
     @Test fun rereadDetectsChangedLiveBytesAfterBackupAndKeepsRecoveryBytes() {
         val prior = sealed(); val live = Store(prior); val backup = Store(); val engine = VaultPersistenceExecutor(crypto)
@@ -159,8 +157,6 @@ class VaultPersistenceExecutorTest {
         val prior = sealed(); val live = Store(prior).also { it.pending = true }; val backup = Store(prior)
         val engine = VaultPersistenceExecutor(crypto)
         assertFalse(commit(engine, live, backup).saved)
-        assertFalse(engine.backup(live, backup, key).saved)
-        assertFalse(engine.restore(live, backup, key).saved)
         assertTrue(engine.recoveryRequired)
         assertEquals(0, live.writes); assertEquals(0, backup.writes)
         assertContentEquals(prior, live.bytes); assertContentEquals(prior, backup.bytes)
@@ -220,7 +216,7 @@ class VaultPersistenceExecutorTest {
         val writes = live.writes
         assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, owner.create("x", "[]", live, backup, Publication()).failure)
         assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, owner.rekey("new", "other", live, backup, Publication()).failure)
-        assertEquals(writes, live.writes); assertFalse(executor.backup(live, backup, ByteArray(32)).saved)
+        assertEquals(writes, live.writes)
     }
     @Test fun wholeRekeyBackupFailureAndAmbiguousPromotionNeverPublish() {
         for (backupFailure in listOf(true, false)) {

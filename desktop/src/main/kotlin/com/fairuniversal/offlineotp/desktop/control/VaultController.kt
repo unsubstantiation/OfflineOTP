@@ -31,6 +31,7 @@ private fun defaultLabelDisplay(): Constants.LabelDisplay =
 class VaultController(private val vault: PasswordVault) {
     private val writeGate = DesktopWriteGate()
     private val successfulSaves = java.util.concurrent.atomic.AtomicLong()
+    /** Counts saves that changed what the vault stores; the automatic backup follows it. */
     val persistedRevision: Long get() = successfulSaves.get()
     val persistenceBusy: Boolean get() = writeGate.busy
     val persistenceRecoveryRequired: Boolean get() = writeGate.recoveryRequired
@@ -97,9 +98,10 @@ class VaultController(private val vault: PasswordVault) {
         }
     }
 
-    fun save(key: SecretKey, entries: ArrayList<Entry>): Boolean =
+    fun save(key: SecretKey, entries: ArrayList<Entry>, contentChanged: Boolean = true): Boolean =
         writeGate.exclusive(false) {
-            (vault.save(key, entries) is VaultWriteResult.Saved).also { if (it) successfulSaves.incrementAndGet() }
+            (vault.save(key, entries) is VaultWriteResult.Saved)
+                .also { if (it && contentChanged) successfulSaves.incrementAndGet() }
         }
 
     /** A full backup copies authenticated container bytes under the same persistence lease as saves. */
@@ -346,17 +348,6 @@ class VaultController(private val vault: PasswordVault) {
         )
         com.fairuniversal.offlineotp.ui.portable.PortableTapMode.normalizeRevealTimeoutSeconds(raw)
     } catch (_: RuntimeException) { PortableCardDisplayDefaults.tapToRevealTimeoutSeconds }
-
-    fun trySaveTapToRevealTimeoutSeconds(seconds: Int): Boolean {
-        if (seconds != 0 && seconds !in 5..600) return false
-        return try {
-            vault.preferences.putInt(
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_TO_REVEAL_TIMEOUT,
-                seconds
-            )
-            true
-        } catch (_: Exception) { false }
-    }
 
     /**
      * `0` is the selection's "no explicit size", not a size of its own: `VaultAppearance.from`

@@ -39,7 +39,7 @@ import com.fairuniversal.offlineotp.Utilities.EmailMaterial
 import com.fairuniversal.offlineotp.Utilities.EntryPersistence
 import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
-import com.fairuniversal.offlineotp.Utilities.RestoredEntries
+import com.fairuniversal.offlineotp.Utilities.NewEntries
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.Tools
@@ -64,9 +64,9 @@ import java.util.function.Consumer
 
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultFilter
-import com.fairuniversal.offlineotp.ui.vault.VaultCards
 import com.fairuniversal.offlineotp.ui.vault.VaultProjection
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
+import com.fairuniversal.offlineotp.ui.portable.RevealClock
 import com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultOperationStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
@@ -87,151 +87,53 @@ class AndroidVaultController(
     private val operations: VaultOperationStrings = VaultSentences.operations
     private var filter: EntryFilter? = null
     private val entries: EntryList = EntryList()
-    // Explicit Compose Hide/Reveal persists across reloads and restarts without advancing HOTP.
-    private val composeRevealOverrides = IdentityHashMap<Entry, Boolean>()
-    private val composeVisibilityKeys = IdentityHashMap<Entry, String>()
+    /** When a revealed card is withdrawn again: the same clock the desktop and the iPhone read. */
+    private val revealClock = RevealClock()
+    /** The entry of the last card command: whatever editor or dialog is open belongs to it. */
+    private var openTarget: EntryActionTarget? = null
 
-    private fun composeVisibilityKey(entry: Entry): String {
-        composeVisibilityKeys[entry]?.let { return it }
-        val secretBytes = entry.getSecret()
-        val computed = try {
-            val digest = java.security.MessageDigest.getInstance("SHA-256")
-            fun putText(value: String?) {
-                val bytes = (value ?: "").toByteArray(Charsets.UTF_8)
-                digest.update(byteArrayOf(
-                    (bytes.size ushr 24).toByte(),
-                    (bytes.size ushr 16).toByte(),
-                    (bytes.size ushr 8).toByte(),
-                    bytes.size.toByte()
-                ))
-                digest.update(bytes)
-            }
-            putText(entry.getType()?.name)
-            putText(entry.getPeriod().toString())
-            putText(entry.getDigits().toString())
-            putText(entry.getAlgorithm()?.name)
-            putText(entry.getIssuer())
-            putText(entry.getLabel())
-            putText(entry.getHiddenLabel())
-            putText(entry.getSshConnection()?.let { "${it.host}:${it.port}:${it.username}" })
-            if (secretBytes != null) {
-                digest.update(byteArrayOf(
-                    (secretBytes.size ushr 24).toByte(),
-                    (secretBytes.size ushr 16).toByte(),
-                    (secretBytes.size ushr 8).toByte(),
-                    secretBytes.size.toByte()
-                ))
-                digest.update(secretBytes)
-            }
-            digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-        } finally {
-            secretBytes?.fill(0)
-        }
-        composeVisibilityKeys[entry] = computed
-        return computed
-    }
-
-    private fun persistedComposeReveal(entry: Entry): Boolean? {
-        val prefs = try {
-            com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context)
-        } catch (_: RuntimeException) {
-            return null
-        }
-        val key = composeVisibilityKey(entry)
-        val hidden = prefs.getStringSet(PREF_COMPOSE_HIDDEN_ENTRIES, null)
-        if (hidden != null && key in hidden) return false
-        val revealed = prefs.getStringSet(PREF_COMPOSE_REVEALED_ENTRIES, null)
-        if (revealed != null && key in revealed) return true
-        return null
-    }
-
-    private fun persistComposeRevealKey(key: String, visible: Boolean, obsoleteKey: String? = null) {
-        val prefs = try {
-            com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context)
-        } catch (_: RuntimeException) {
-            return
-        }
-        val hidden = java.util.HashSet(prefs.getStringSet(PREF_COMPOSE_HIDDEN_ENTRIES, null) ?: emptySet())
-        val revealed = java.util.HashSet(prefs.getStringSet(PREF_COMPOSE_REVEALED_ENTRIES, null) ?: emptySet())
-        if (obsoleteKey != null && obsoleteKey != key) {
-            hidden.remove(obsoleteKey)
-            revealed.remove(obsoleteKey)
-        }
-        if (visible) {
-            hidden.remove(key)
-            revealed.add(key)
-        } else {
-            revealed.remove(key)
-            hidden.add(key)
-        }
-        prefs.edit()
-            .putStringSet(PREF_COMPOSE_HIDDEN_ENTRIES, hidden)
-            .putStringSet(PREF_COMPOSE_REVEALED_ENTRIES, revealed)
-            .apply()
-    }
-
-    private fun removePersistedComposeReveal(entry: Entry) {
-        val key = composeVisibilityKey(entry)
-        composeVisibilityKeys.remove(entry)
-        val prefs = try {
-            com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(context)
-        } catch (_: RuntimeException) {
-            return
-        }
-        val hidden = java.util.HashSet(prefs.getStringSet(PREF_COMPOSE_HIDDEN_ENTRIES, null) ?: emptySet())
-        val revealed = java.util.HashSet(prefs.getStringSet(PREF_COMPOSE_REVEALED_ENTRIES, null) ?: emptySet())
-        val changedHidden = hidden.remove(key)
-        val changedRevealed = revealed.remove(key)
-        if (changedHidden || changedRevealed) {
-            prefs.edit()
-                .putStringSet(PREF_COMPOSE_HIDDEN_ENTRIES, hidden)
-                .putStringSet(PREF_COMPOSE_REVEALED_ENTRIES, revealed)
-                .apply()
-        }
-    }
-
-    /** Persists that a concealed entry's details may be shown; false leaves it concealed. */
-    private fun showStoredDetails(entry: Entry): Boolean = synchronized(VaultSession.MutationLock) {
+    /**
+     * Persists whether these entries are revealed (`details_visible`), all of them in one write.
+     *
+     * The vault's own field is the only reveal state on every build. A failed write leaves the entries
+     * concealed in memory. No automatic backup is made for it: nothing the user stored has changed.
+     */
+    private fun setRevealed(targets: List<Entry>, visible: Boolean): Boolean {
         val key = encryptionKey
-        if (key == null || VaultSession.getKey() !== key) return@synchronized false
-        entry.setDetailsVisible(true)
-        val result = persistence.save(entries.getEntries(), key, settings.getAutoBackupEncryptedPasswordsEnabled(),
-            backupFeedbackCallback())
-        if (result !is VaultWriteResult.Saved) {
-            entry.setDetailsVisible(false)
-            showFeedback(R.string.privacy_save_failed)
-        }
-        notifyEntryChanged(entry)
-        entry.areDetailsVisible()
+        if (targets.isEmpty() || key == null || VaultSession.getKey() !== key) return false
+        targets.forEach { it.setDetailsVisible(visible) }
+        val result = persistence.save(entries.getEntries(), key, false, null)
+        if (result is VaultWriteResult.Saved) return true
+        targets.forEach { it.setDetailsVisible(false) }
+        showFeedback(messages.visibilitySaveFailed)
+        if (result is VaultWriteResult.RecoveryRequired) loadEntries()
+        return false
     }
 
-    private fun toggleComposeReveal(entry: Entry): Boolean {
-        if (!entry.areDetailsVisible()) {
-            if (!showStoredDetails(entry)) return false
-            composeRevealOverrides[entry] = true
-        } else {
-            composeRevealOverrides[entry] = !composeRevealed(entry)
-        }
-        val nowRevealed = composeRevealOverrides[entry] == true
-        persistComposeRevealKey(composeVisibilityKey(entry), nowRevealed)
-        // Reveal and Hide stay in place until explicitly changed.
-        entry.setVisible(nowRevealed)
-        // Normal Hide/Reveal never advances HOTP or writes usage counters.
+    private fun toggleReveal(entry: Entry): Boolean {
+        val show = !entry.areDetailsVisible()
+        val saved = setRevealed(listOf(entry), show)
+        if (saved && show) revealClock.opened(entry.getListId(), System.currentTimeMillis())
         notifyEntryChanged(entry)
-        return true
+        return saved
     }
 
-    private fun composeRevealed(entry: Entry): Boolean = entry.areDetailsVisible() &&
-        (composeRevealOverrides[entry] ?: persistedComposeReveal(entry)?.also {
-            composeRevealOverrides[entry] = it
-        } ?: ((!entry.isTimeBased() && !entry.isCounterBased()) ||
-            !settings.getTapToReveal() || entry.isVisible()))
+    /** Conceals the entries whose reveal time is up, except the one an open editor or dialog belongs to. */
+    private fun expireRevealed(nowMillis: Long, generation: Long) {
+        val open = composeEditorView?.editsEntry == true || dialogs.isOpen() || activeQrDialog != null ||
+            activeCopyChooserDialog != null || activePasswordDialog != null || activeEmailDialog != null
+        if (!open) openTarget = null
+        val held = openTarget?.resolve(entries, generation)?.getListId()
+        val expired = revealClock.expired(projection.revealedIds(), settings.getTapToRevealTimeout(), nowMillis, held)
+        if (expired.isNotEmpty()) setRevealed(entries.getEntries().filter { it.getListId() in expired }, false)
+    }
+
     private val presentation: EntryListPresentation = EntryListPresentation(entries)
     /** The one frame projection for this unlocked session; frames read it instead of rebuilding it. */
     private val projection = VaultProjection(entries, presentation)
     private val persistence: EntryPersistence = EntryPersistence(context)
     private val settings: Settings = Settings(context)
-    private val dialogs: EntryActionDialogs = EntryActionDialogs(context, settings)
+    private val dialogs: EntryActionDialogs = EntryActionDialogs(context)
     private var activeQrDialog: ComposeDialogHost? = null
     private var activeCopyChooserDialog: ComposeDialogHost? = null
     private var activePasswordDialog: ComposeDialogHost? = null
@@ -278,11 +180,11 @@ class AndroidVaultController(
                                    show: (Entry) -> Unit) {
         synchronized(VaultSession.MutationLock) {
             editorNavigation.fromEditor(kind, action, isCurrent = {
-                composeEditTarget === target && target.resolve(entries, VaultSession.generation())?.let(::composeRevealed) == true
+                composeEditTarget === target && target.resolve(entries, VaultSession.generation())?.areDetailsVisible() == true
             }) {
                 // Native identity/reveal must still hold after dismissal callbacks.
                 val actual = target.resolve(entries, VaultSession.generation())
-                if (actual != null && encryptionKey != null && VaultSession.getKey() === encryptionKey && composeRevealed(actual)) show(actual)
+                if (actual != null && encryptionKey != null && VaultSession.getKey() === encryptionKey && actual.areDetailsVisible()) show(actual)
             }
         }
     }
@@ -321,7 +223,7 @@ class AndroidVaultController(
         fun authorized() = owns() && composeEditTarget === target && VaultSession.isCurrent(generation) &&
             key != null && encryptionKey === key && VaultSession.getKey() === key
         val outcome = flow.execute(
-            before = { actual = target.resolve(entries, VaultSession.generation()); authorized() && actual?.let(::composeRevealed) == true },
+            before = { actual = target.resolve(entries, VaultSession.generation()); authorized() && actual?.areDetailsVisible() == true },
             after = ::authorized, build = { build(checkNotNull(actual)) },
             persist = { replaceEntry(checkNotNull(actual), it, preserveMissingPin = false) },
             release = { draft -> if (entries.getEntries().none { it === draft }) draft.destroy() })
@@ -422,12 +324,12 @@ class AndroidVaultController(
         navigateFromEditor(target, EntryEditorRouting.edit(actual.isEmail(), actual.isPassword() || actual.isPasswordArchive()),
             EntryEditorAction.DELETE) { current ->
             val pos = presentation.indexOf(current)
-            if (pos >= 0) removeItem(pos, requireRevealed = true)
+            if (pos >= 0) removeItem(pos)
         }
     }
 
     private fun openManualEntryDetailsDialog(entry: Entry): Boolean {
-        if (!composeRevealed(entry)) return false
+        if (!entry.areDetailsVisible()) return false
         val text = com.fairuniversal.offlineotp.Utilities.EntryMetadataDetails.format(entry) ?: return false
         val activity = context as? Activity ?: return false
         activePasswordDialog?.dismiss()
@@ -454,7 +356,7 @@ class AndroidVaultController(
     }
 
     private fun openPasswordDetailsDialog(entry: Entry): Boolean {
-        if (!entry.isPassword() || !composeRevealed(entry)) return false
+        if (!entry.isPassword() || !entry.areDetailsVisible()) return false
         val activity = context as? Activity ?: return false
         val fields = entry.getPasswordFields()
         val text = com.fairuniversal.offlineotp.Utilities.SshBossCredentials.formatPasswordDetails(fields)
@@ -480,7 +382,7 @@ class AndroidVaultController(
 
     private fun openEmailEditor(target: EntryActionTarget, entry: Entry): Boolean {
         val view = composeEditorView ?: return false
-        if (!entry.isEmail() || !composeRevealed(entry)) return false
+        if (!entry.isEmail() || !entry.areDetailsVisible()) return false
         val initial = com.fairuniversal.offlineotp.Utilities.EmailEditInput.fromEntry(entry)
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         retireActivityPrompts?.invoke()
@@ -501,7 +403,7 @@ class AndroidVaultController(
     }
 
     private fun openEmailSettingsEditor(target: EntryActionTarget, entry: Entry): Boolean {
-        if (!entry.isEmail() || !composeRevealed(entry)) return false
+        if (!entry.isEmail() || !entry.areDetailsVisible()) return false
         val activity = context as? Activity ?: return false
         activeEmailDialog?.dismiss()
         activeEmailDialog = null
@@ -530,7 +432,7 @@ class AndroidVaultController(
     }
 
     private fun openEmailPasswordEditor(target: EntryActionTarget, entry: Entry): Boolean {
-        if (!entry.isEmail() || !composeRevealed(entry)) return false
+        if (!entry.isEmail() || !entry.areDetailsVisible()) return false
         val activity = context as? Activity ?: return false
         activeEmailDialog?.dismiss()
         activeEmailDialog = null
@@ -559,7 +461,7 @@ class AndroidVaultController(
     }
 
     private fun openEmailDetailsDialog(target: EntryActionTarget, entry: Entry): Boolean {
-        if (!entry.isEmail() || !composeRevealed(entry)) return false
+        if (!entry.isEmail() || !entry.areDetailsVisible()) return false
         activeEmailDialog?.dismiss()
         activeEmailDialog = null
         val activity = context as? Activity ?: return false
@@ -570,7 +472,7 @@ class AndroidVaultController(
             rowsProvider = { visible ->
                 var rows: List<EmailMaterial.Detail>? = null
                 withTarget(target, Consumer { actual ->
-                    if (actual.isEmail() && composeRevealed(actual)) {
+                    if (actual.isEmail() && actual.areDetailsVisible()) {
                         rows = if (visible) {
                             EmailMaterial.details(actual.getEmailAccount(), revealSecrets = true)
                         } else {
@@ -608,7 +510,7 @@ class AndroidVaultController(
 
     private fun openPasswordEditor(target: EntryActionTarget, entry: Entry): Boolean {
         val view = composeEditorView ?: return false
-        if (!composeRevealed(entry) || !com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.supportsAny(entry)) return false
+        if (!entry.areDetailsVisible() || !com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.supportsAny(entry)) return false
         val initial = com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.fromAnyEntry(entry)
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         retireActivityPrompts?.invoke()
@@ -635,7 +537,7 @@ class AndroidVaultController(
 
     private fun openSharedEditor(target: EntryActionTarget, entry: Entry): Boolean {
         val view = composeEditorView ?: return false
-        if (!composeRevealed(entry) || (entry.getType() !in com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.otpTypes && !entry.isNote() && !entry.isSshKey())) return false
+        if (!entry.areDetailsVisible() || (entry.getType() !in com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.otpTypes && !entry.isNote() && !entry.isSshKey())) return false
         val submission = com.fairuniversal.offlineotp.ui.portable.EditorSubmissionFlow()
         retireActivityPrompts?.invoke()
         composeEditTarget = target
@@ -697,23 +599,19 @@ class AndroidVaultController(
         synchronized(VaultSession.MutationLock) {
             if (encryptionKey == null || VaultSession.getKey() !== encryptionKey) return null
             val generation = VaultSession.generation()
+            // A form the user cancelled leaves its target behind; it must not close the next form.
+            if (composeEditorView?.editsEntry != true) composeEditTarget = null
             composeEditTarget?.let { target ->
                 val current = target.resolve(entries, generation)
-                if (current == null || !composeRevealed(current)) {
+                if (current == null || !current.areDetailsVisible()) {
                     composeEditorView?.clearEntryEditor(); composeEditTarget = null
                 }
             }
+            expireRevealed(nowMillis, generation)
             val filter = VaultFilter.of(presentation.selection())
             val shown = (0 until presentation.size()).map { presentation.get(it) }
-            val revealed = shown.filter { composeRevealed(it) }.map { it.getListId() }.toSet()
-            val appearance = composeAppearance()
-            // Concealment and the auxiliary line are applied inside the frame, so no host copies
-            // cards afterwards and no host indexes back into its own list to find the entry. The
-            // concealment rule is the entry's own hidden state, so the host passes no policy.
             val state = projection.snapshot(
-                filter = filter, nowMillis = nowMillis, revealedIds = revealed,
-                appearance = appearance, strings = strings,
-                detailLabel = VaultCards::detailLabel
+                filter = filter, nowMillis = nowMillis, appearance = composeAppearance(), strings = strings
             )
             val targets = shown.associate { it.getListId() to EntryActionTarget(it, generation) }
             return AndroidVaultFrame(state) { id, command ->
@@ -726,31 +624,10 @@ class AndroidVaultController(
     /**
      * One card command from a frame that may already be stale.
      *
-     * This is the piece of the vault screen Android does not share, and the reason is behavioural
-     * rather than accidental. `VaultPresenter` in `:jvm-adapters` owns selection, the reveal set and the
-     * product tap defaults for the desktop and the iPhone; three of its decisions cannot express what
-     * this path must do:
-     *
-     *  * **Reveal is per entry and persisted.** `composeRevealed` reads an override map, then the
-     *    per-entry stored key (`persistComposeRevealKey`), then the entry type and the user's
-     *    tap-to-reveal setting, and each reveal carries its own hide task. The presenter keeps one
-     *    reveal set against a global clock with a single normalised timeout, which is the desktop's
-     *    model; adopting it here would drop stored per-entry visibility.
-     *  * **The remaining gate is not a phase check.** Non-reveal commands require the entry's details
-     *    to be visible *now*, and row-specific rules decide the rest: MOTP needs a PIN (`ENTER_PIN`),
-     *    email entries open a different editor, and Copy refuses an entry whose live token is not
-     *    copyable. Those are Android's card vocabulary, not a shared flow's phases.
-     *  * **The frame is untrusted.** Every command re-resolves the target and re-checks the session
-     *    generation inside `MutationLock` before touching the vault, because a queued frame can
-     *    outlive the session that produced it. A presenter hands back `VaultCardState` snapshots and
-     *    would have to carry that generation into every callback to be equivalent.
-     *
-     * What *is* shared here, and stays: `EntryActionTarget.resolve` (the identity rule),
-     * `EntryListPresentation`, `VaultFilter`, `VaultProjection`, `VaultAppearance`, the digits-only
-     * copy rule and `PortableTapMode.normalizeRevealTimeoutSeconds`. The delta left for row 1 is the
-     * reveal model above — either the presenter grows per-entry persisted reveal, or this path stays
-     * Android's. It is recorded here rather than left as an
-     * open "adopt VaultPresenter" task, because the task as written would lose behaviour.
+     * The frame is untrusted: a queued command can outlive the session that produced it, so every one
+     * re-resolves its target and re-checks the session generation inside `MutationLock` before touching
+     * the vault. Which cards are revealed, when they are concealed again, what they show and which
+     * commands they offer are the shared rules the desktop and the iPhone use.
      */
     private fun dispatchFrameCommand(
         target: EntryActionTarget, generation: Long, command: AndroidCardCommand
@@ -761,11 +638,12 @@ class AndroidVaultController(
             val entry = target.resolve(entries, generation) ?: return false
             val position = presentation.indexOf(entry)
             if (position < 0) return false
-            if (command != AndroidCardCommand.TOGGLE_REVEAL && !entry.areDetailsVisible()) return false
+            if (command !in CONCEALED_COMMANDS && !entry.areDetailsVisible()) return false
+            openTarget = target
             // Obtain current token text from the live entry, never from a potentially stale frame.
             when (command) {
                 AndroidCardCommand.TOGGLE_REVEAL -> {
-                    if (!toggleComposeReveal(entry)) return false
+                    if (!toggleReveal(entry)) return false
                 }
                 AndroidCardCommand.EDIT -> {
                     val opened = when {
@@ -788,9 +666,6 @@ class AndroidVaultController(
                 AndroidCardCommand.COPY_PASSWORD -> {
                     if (!copyPasswordValue(position, entry, settings.isMinimizeAppOnCopyEnabled())) return false
                 }
-                AndroidCardCommand.REVEAL_TOKEN -> {
-                    if (!establishPinIfNeeded(position) && !toggleComposeReveal(entry)) return false
-                }
                 AndroidCardCommand.NEXT_COUNTER -> {
                     if (!entry.isCounterBased()) return false
                     advanceCounter(entry)
@@ -804,8 +679,7 @@ class AndroidVaultController(
                     establishPIN(position)
                 }
                 AndroidCardCommand.DELETE -> {
-                    if (!composeRevealed(entry)) return false
-                    removeItem(position, requireRevealed = true)
+                    removeItem(position)
                 }
                 AndroidCardCommand.EMAIL_DETAILS -> {
                     if (!openEmailDetailsDialog(target, entry)) return false
@@ -847,6 +721,7 @@ class AndroidVaultController(
             e.validate()
             if (entries.getEntries().size >= InputPolicy.MAX_ENTRIES)
                 throw IllegalArgumentException("Too many entries")
+            NewEntries.show(listOf(e))
             entries.addEntry(e)
         } catch (error: RuntimeException) {
             e.destroy()
@@ -897,8 +772,6 @@ class AndroidVaultController(
                 return false
             }
             // Preserve the metadata and reveal state the form does not edit, like the desktop does.
-            val wasRevealed = composeRevealed(existing)
-            val oldVisibilityKey = composeVisibilityKey(existing)
             replacement.preserveExtensionFieldsFrom(existing)
             replacement.setDetailsVisible(existing.areDetailsVisible())
             replacement.setLastUsed(existing.getLastUsed())
@@ -921,13 +794,8 @@ class AndroidVaultController(
                 loadEntries()
                 return false
             }
-            composeRevealOverrides.remove(old)
-            composeVisibilityKeys.remove(old)
-            composeRevealOverrides[replacement] = wasRevealed
-            replacement.setVisible(wasRevealed)
-            persistComposeRevealKey(composeVisibilityKey(replacement), wasRevealed, obsoleteKey = oldVisibilityKey)
             old.destroy()
-                entriesChanged()
+            entriesChanged()
             return true
         }
     }
@@ -951,8 +819,8 @@ class AndroidVaultController(
                 retained.addAll(proposed) // Never destroy an entry already owned by the adapter.
                 val key = encryptionKey
                 if (key == null || VaultSession.getKey() !== key) return null
-                // Imports arrive concealed in the document format; see [RestoredEntries].
-                RestoredEntries.show(incoming)
+                // New entries arrive concealed in the document format; see [NewEntries].
+                NewEntries.show(incoming)
                 val seen = Collections.newSetFromMap(IdentityHashMap<Entry, Boolean>())
                 val distinct = HashSet(proposed)
                 val accepted = ArrayList<Entry>()
@@ -1149,8 +1017,7 @@ class AndroidVaultController(
     /** Clears secrets held by adapters/views and invalidates outstanding filters/timers. */
     fun lockEntries() {
         encryptionKey = null
-        composeRevealOverrides.clear()
-        composeVisibilityKeys.clear()
+        revealClock.clear()
         dismissTransientUi()
         for (entry in entries.getEntries()) entry.destroy()
         entries.updateEntries(ArrayList(), false)
@@ -1171,8 +1038,7 @@ class AndroidVaultController(
                 return false
             }
             dismissTransientUi()
-            composeRevealOverrides.clear()
-            composeVisibilityKeys.clear()
+            revealClock.clear()
             for (entry in entries.getEntries()) entry.destroy()
             entries.updateEntries(ArrayList(), false)
             entries.updateEntries(result.takeEntries(), true)
@@ -1211,14 +1077,14 @@ class AndroidVaultController(
     fun isEntryRevealed(entry: Entry): Boolean {
         synchronized(VaultSession.MutationLock) {
             return encryptionKey != null && VaultSession.getKey() === encryptionKey &&
-                entries.getEntries().any { it === entry } && composeRevealed(entry)
+                entries.getEntries().any { it === entry } && entry.areDetailsVisible()
         }
     }
 
     fun canExportPasswordArchive(entry: Entry, generation: Long): Boolean {
         synchronized(VaultSession.MutationLock) {
             return VaultSession.isCurrent(generation) && encryptionKey != null && VaultSession.getKey() === encryptionKey &&
-                entries.getEntries().any { it === entry } && composeRevealed(entry) && entry.isPasswordArchive()
+                entries.getEntries().any { it === entry } && entry.areDetailsVisible() && entry.isPasswordArchive()
         }
     }
 
@@ -1268,7 +1134,7 @@ class AndroidVaultController(
 
         for (e in entries.getEntries()) {
             if (e.isTimeBased()) {
-                val cardVisible = !settings.getTapToReveal() || e.isVisible()
+                val cardVisible = e.areDetailsVisible()
 
                 val item_changed = e.updateOTP(false)
                 var color_changed = false
@@ -1288,13 +1154,15 @@ class AndroidVaultController(
 
     /** Performs one configured tap; a mOTP entry without a PIN asks for it instead. */
     private fun performCardTap(position: Int, entry: Entry, tap: Constants.TapMode): Boolean {
-        if (tap == Constants.TapMode.NOTHING || establishPinIfNeeded(position)) return true
+        if (tap == Constants.TapMode.NOTHING) return true
+        if (tap == Constants.TapMode.REVEAL) return toggleReveal(entry)
+        if (!entry.areDetailsVisible()) return false
+        if (establishPinIfNeeded(position)) return true
         when (tap) {
-            Constants.TapMode.REVEAL -> return toggleComposeReveal(entry)
             Constants.TapMode.COPY -> copyHandler(position, false)
             Constants.TapMode.COPY_BACKGROUND -> copyHandler(position, true)
             Constants.TapMode.SEND_KEYSTROKES -> sendKeystrokes(entry)
-            Constants.TapMode.NOTHING -> Unit
+            Constants.TapMode.NOTHING, Constants.TapMode.REVEAL -> Unit
         }
         return true
     }
@@ -1500,7 +1368,7 @@ class AndroidVaultController(
 
     private fun permitsEntryModal(action: String, entry: Entry): Boolean =
         com.fairuniversal.offlineotp.ui.portable.EntryModalPresentation.plan(action,
-            entries.indexOf(entry).toLong(), entry.getType().name, composeRevealed(entry), false, false,
+            entries.indexOf(entry).toLong(), entry.getType().name, entry.areDetailsVisible(), false, false,
             encryptionKey != null && VaultSession.getKey() === encryptionKey, false) != null
 
     private fun setCounter(position: Int) {
@@ -1545,13 +1413,12 @@ class AndroidVaultController(
         })
     }
 
-    fun removeItem(position: Int, requireRevealed: Boolean = false) {
+    fun removeItem(position: Int) {
         showActionDialog(position, BiConsumer { target, entry ->
             // Name the entry the way the desktop and iOS prompts do: the label, or the issuer
             // when the label is blank, rather than an empty pair of quotes.
             dialogs.delete(entry.privacyTitle(), Runnable {
                 withTarget(target, Consumer { actual ->
-                    if (requireRevealed && !composeRevealed(actual)) return@Consumer
                     val index = entries.indexOf(actual)
                     val displayedIndex = presentation.indexOf(actual)
                     if (displayedIndex >= 0) {
@@ -1559,8 +1426,6 @@ class AndroidVaultController(
                         notifyDataSetChanged()
                     }
                     entries.removeEntry(index)
-                    composeRevealOverrides.remove(actual)
-                    removePersistedComposeReveal(actual)
                     try {
                         // saveAndRefresh, not a bare save: the removed entry may have carried the
                         // last use of a tag, so the drawer row (and its entry count) would
@@ -1686,7 +1551,8 @@ class AndroidVaultController(
     fun notifyDataSetChanged() = changes.changed()
 
     private companion object {
-        const val PREF_COMPOSE_HIDDEN_ENTRIES = "pref_compose_hidden_entries"
-        const val PREF_COMPOSE_REVEALED_ENTRIES = "pref_compose_revealed_entries"
+        /** What a concealed card still answers to; a tap decides by its configured mode. */
+        val CONCEALED_COMMANDS = setOf(AndroidCardCommand.TOGGLE_REVEAL, AndroidCardCommand.MOVE_UP,
+            AndroidCardCommand.MOVE_DOWN, AndroidCardCommand.SINGLE_TAP, AndroidCardCommand.DOUBLE_TAP)
     }
 }

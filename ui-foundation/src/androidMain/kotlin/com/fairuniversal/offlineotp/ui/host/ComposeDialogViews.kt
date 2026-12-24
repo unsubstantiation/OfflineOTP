@@ -1289,22 +1289,6 @@ class SingleChoiceSelectionComposeView(
     }
 }
 
-/** Bounded numeric preference adapter reusing the common numeric form, not a native picker. */
-class NumericPreferenceComposeView(
-    activity: Activity,
-    private val flow: com.fairuniversal.offlineotp.ui.portable.NumericSettingsFlow,
-    private val onSaved: () -> Unit,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-    override fun onHostDismissed() { flow.close() }
-    fun submitValue(text: String) { if (flow.submit(text)) onSaved() }
-    @Composable
-    override fun Content() {
-        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.Numeric(flow),
-            { if (it is SettingsCompletion.Saved) onSaved() }, onDismiss) }
-    }
-}
-
 /** The shared appearance switch, the same dialog the desktop tools row opens. */
 class AppearanceComposeView(
     activity: Activity,

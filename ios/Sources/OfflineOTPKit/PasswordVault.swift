@@ -128,18 +128,6 @@ public final class PasswordVault {
         try persistence.save(document: document, key: key, vault: vaultFile, backup: backupFile)
     }
 
-    /// Authenticated rollback operations. No unauthenticated byte-copy restore.
-    @discardableResult
-    public func backup(key: [UInt8]) -> Bool {
-        storageLock.lock(); defer { storageLock.unlock() }
-        return persistence.backup(vault: vaultFile, backup: backupFile, key: key)
-    }
-    @discardableResult
-    public func restoreBackup(key: [UInt8]) -> Bool {
-        storageLock.lock(); defer { storageLock.unlock() }
-        return persistence.restore(vault: vaultFile, backup: backupFile, key: key)
-    }
-
     /// Verifies `currentPassword`, provisions fresh Argon2id credentials for `newPassword`,
     /// and promotes a verified vault.
     /// Ambiguous promotion never triggers an automatic overwrite with the rollback copy.

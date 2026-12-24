@@ -272,8 +272,6 @@ fun SharedVaultEntryCard(
     showCodeArea: Boolean = false,
     customPeriodLabel: String? = null,
     detailLabel: String? = null,
-    metadataLabel: String = "",
-    metadataWarning: Boolean = false,
     revealedContent: String? = null,
     isNote: Boolean = false,
     interactionModifier: Modifier? = null,
@@ -360,13 +358,6 @@ fun SharedVaultEntryCard(
         if (showCodeArea && codeBelowIdentity && codeAreaContent != null) {
             Spacer(modifier = Modifier.height(8.dp))
             codeAreaContent()
-        }
-        if (metadataLabel.isNotEmpty()) {
-            Text(
-                text = metadataLabel,
-                style = ForestType.label,
-                color = if (metadataWarning) ForestPalette.warning else ForestPalette.textSecondary
-            )
         }
 
         Spacer(modifier = Modifier.height(6.dp))

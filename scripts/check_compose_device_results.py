@@ -17,7 +17,7 @@ EXPECTED = {
     (PACKAGE + "AndroidVaultTransactionDeviceTest", "resetVerifiesAtomicSidecarsBeforeAllowingFreshOwners"),
     (PACKAGE + "ComposeVaultDeviceTest", "frameReplacementUsesCurrentActionsAndClearIsTerminal"),
     (PACKAGE + "ComposeVaultDeviceTest", "disablingThumbnailsSkipsTheHostArtworkLoader"),
-    (PACKAGE + "ComposeVaultDeviceTest", "concealedFramesHaveNoProtectedTextOrArtworkRequests"),
+    (PACKAGE + "ComposeVaultDeviceTest", "concealedFramesShowTheMaskAndNoProtectedText"),
     (PACKAGE + "ComposeVaultDeviceTest", "sharedSettingsNavigationBlocksBusyAndClosedCallbacks"),
     (PACKAGE + "ComposeVaultDeviceTest", "setupWizardRendersSharedStepsAndGuardsDisposedNavigation"),
     (PACKAGE + "ComposeVaultDeviceTest", "aboutTabsRenderHostGeneratedVersionsAndFullLicenseNotices"),

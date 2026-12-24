@@ -85,12 +85,11 @@ class SharedPersistenceWorkflowTest(unittest.TestCase):
         rekey = vault.split('public func changePassword(', 1)[1].split('public func snapshot', 1)[0]
         self.assertIn('persistence.rekey(', rekey)
         self.assertNotIn('writeEncrypted(', rekey)
-        self.assertNotIn('restoreBackup()', rekey)
         operations = text('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPasswordOperations.kt')
         self.assertIn('keepBackup = prior != null, initialize = prior == null', operations)
         executor = text('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt')
         self.assertIn('writeChecked(backup, prior)', executor)
-        self.assertIn('recoveryRequired = true', executor)
+        self.assertIn('admission.quarantine()', executor)
         storeRekey = store.split('public func changePassword(', 1)[1].split('// MARK: - The list', 1)[0]
         self.assertIn('error == .ioFailure || error == .recoveryRequired', storeRekey)
         self.assertIn('lock()', storeRekey)

@@ -16,7 +16,6 @@ class VaultFrameHostTest {
         actions.onCopyToken(card)
         actions.onToggleReveal(card)
         actions.onNextCounter!!.invoke(card)
-        actions.onEntryActions!!.invoke(card)
         actions.onEnterPin!!.invoke(card)
         actions.onDelete!!.invoke(card)
         actions.onQueryChange("alice")
@@ -63,7 +62,7 @@ class VaultFrameHostTest {
         var calls = 0
         val host = VaultFrameHost(VaultActions(
             onCopyToken = { calls++ }, onToggleReveal = { calls++ },
-            onNextCounter = { calls++ }, onEntryActions = { calls++ },
+            onNextCounter = { calls++ },
             onEnterPin = { calls++ }, onDelete = { calls++ },
             onQueryChange = { calls++ }, onSelectCategory = { calls++ },
             onClearFilters = { calls++ }, onAddEntry = { calls++ }, onLock = { calls++ }
@@ -73,10 +72,10 @@ class VaultFrameHostTest {
         assertEquals(0, calls)
         assertTrue(host.render(frame))
         invokeAll(retained)
-        assertEquals(11, calls)
+        assertEquals(10, calls)
         host.close()
         invokeAll(retained)
-        assertEquals(11, calls)
+        assertEquals(10, calls)
         assertFalse(host.render(frame))
         assertTrue(host.frame.cards.isEmpty())
         assertEquals(0, host.frame.totalEntries)
@@ -95,7 +94,6 @@ class VaultFrameHostTest {
     fun optionalCapabilitiesRemainAbsentThroughTheGuard() {
         val host = VaultFrameHost(VaultActions())
         assertNull(host.actions.onNextCounter)
-        assertNull(host.actions.onEntryActions)
         assertNull(host.actions.onEnterPin)
         assertNull(host.actions.onDelete)
     }

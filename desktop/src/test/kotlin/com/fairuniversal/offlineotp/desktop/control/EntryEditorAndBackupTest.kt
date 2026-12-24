@@ -98,8 +98,9 @@ class EntryEditorAndBackupTest {
         val note = Entry(Entry.OTPType.NOTE, "secret", "", "Note")
         val key = Entry.sshKey("public", "private", "", "Key")
         for (item in listOf(otp, note, key)) assertTrue(state.addSaved(controller, item))
-        assertTrue(editor.setDetailsVisible(note, true))
-        assertTrue(editor.setDetailsVisible(key, true))
+        val before = controller.persistedRevision
+        assertTrue(editor.setDetailsVisible(setOf(note.getListId(), key.getListId()), true))
+        assertEquals("revealing is no change to back up", before, controller.persistedRevision)
         val reopened = controller.openVault(password) as VaultController.Session.Loaded
         assertEquals(listOf(false, true, true), reopened.entries.map { it.areDetailsVisible() })
         val backup = BackupCoordinator(controller, state).encryptedBackup(password)
@@ -110,9 +111,9 @@ class EntryEditorAndBackupTest {
         assertEquals(listOf(true, true, true), otherState.entries().map { it.areDetailsVisible() })
         assertTrue(BlockedVaultDirectory.block(dir))
         try {
-            assertFalse(editor.setDetailsVisible(otp, true))
+            assertFalse(editor.setDetailsVisible(setOf(otp.getListId()), true))
             assertFalse(otp.areDetailsVisible())
-            assertFalse(editor.setDetailsVisible(note, false))
+            assertFalse(editor.setDetailsVisible(setOf(note.getListId()), false))
             assertFalse(note.areDetailsVisible())
         } finally { assertTrue(BlockedVaultDirectory.restore(dir)) }
         assertTrue((controller.openVault(password) as VaultController.Session.Loaded).entries[1].areDetailsVisible())
@@ -137,7 +138,7 @@ class EntryEditorAndBackupTest {
         assertTrue(csv.contentEquals(reopened.entries[1].exportPasswordArchive()))
         // An import arrives adopted visible, so the password is copyable without a Reveal press.
         assertEquals("secret", (editor.copy(state.entries()[0], EntryEditor.CopyField.PASSWORD) as EntryEditor.TokenCopyResult.Copied).token)
-        assertTrue(editor.setDetailsVisible(state.entries()[0], true))
+        assertTrue(editor.setDetailsVisible(setOf(state.entries()[0].getListId()), true))
         assertEquals("secret", (editor.copy(state.entries()[0], EntryEditor.CopyField.PASSWORD) as EntryEditor.TokenCopyResult.Copied).token)
         val vaultFile = File(dir, Constants.FILENAME_DATABASE)
         assertFalse(String(vaultFile.readBytes(), Charsets.ISO_8859_1).contains("secret"))
@@ -219,7 +220,7 @@ class EntryEditorAndBackupTest {
         val privateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\n" + "a".repeat(5000) + "\n-----END OPENSSH PRIVATE KEY-----\n"
         val entry = Entry.sshKey(publicKey, privateKey, "", "Server")
         assertTrue(state.addSaved(controller, entry))
-        assertTrue(editor.setDetailsVisible(entry, true))
+        assertTrue(editor.setDetailsVisible(setOf(entry.getListId()), true))
         assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copy(entry, EntryEditor.CopyField.TOKEN_OR_NOTE))
         assertEquals(publicKey, (editor.copy(entry, EntryEditor.CopyField.SSH_PUBLIC_KEY) as EntryEditor.TokenCopyResult.Copied).token)
         assertEquals(privateKey, (editor.copy(entry, EntryEditor.CopyField.SSH_PRIVATE_KEY) as EntryEditor.TokenCopyResult.Copied).token)
@@ -240,12 +241,12 @@ class EntryEditorAndBackupTest {
         val entry = Entry.sshKey("ssh-ed25519 example public\n", "", "",
             "Server", connection)
         assertTrue(state.addSaved(controller, entry))
-        assertTrue(editor.setDetailsVisible(entry, true))
+        assertTrue(editor.setDetailsVisible(setOf(entry.getListId()), true))
         assertEquals("s3cret", (editor.copy(entry, EntryEditor.CopyField.SSH_PASSWORD) as EntryEditor.TokenCopyResult.Copied).token)
         // An entry without a stored password has nothing to copy.
         val keyOnly = Entry.sshKey("ssh-ed25519 other\n", "", "", "Other")
         assertTrue(state.addSaved(controller, keyOnly))
-        assertTrue(editor.setDetailsVisible(keyOnly, true))
+        assertTrue(editor.setDetailsVisible(setOf(keyOnly.getListId()), true))
         assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copy(keyOnly, EntryEditor.CopyField.SSH_PASSWORD))
 
         val backup = BackupCoordinator(controller, state).encryptedBackup(password)
@@ -269,7 +270,7 @@ class EntryEditorAndBackupTest {
         val editor = EntryEditor(controller, state)
         val entry = Entry.sshKey("public", "", "", "Server")
         assertTrue(state.addSaved(controller, entry))
-        assertTrue(editor.setDetailsVisible(entry, true))
+        assertTrue(editor.setDetailsVisible(setOf(entry.getListId()), true))
         assertEquals(EntryEditor.TokenCopyResult.Unavailable, editor.copy(entry, EntryEditor.CopyField.SSH_PRIVATE_KEY))
         assertTrue(BlockedVaultDirectory.block(dir))
         try {
@@ -306,7 +307,7 @@ class EntryEditorAndBackupTest {
         val editor = EntryEditor(controller, state)
         val note = Entry(Entry.OTPType.NOTE, "private key\nwith spaces 🔐", "", "Recovery")
         assertTrue(state.addSaved(controller, note))
-        assertTrue(editor.setDetailsVisible(note, true))
+        assertTrue(editor.setDetailsVisible(setOf(note.getListId()), true))
         val copied = editor.copy(note, EntryEditor.CopyField.TOKEN_OR_NOTE) as EntryEditor.TokenCopyResult.Copied
         assertEquals("private key\nwith spaces 🔐", copied.token)
         val backup = BackupCoordinator(controller, state).encryptedBackup(password)
@@ -564,7 +565,7 @@ class EntryEditorAndBackupTest {
         val editor = EntryEditor(controller, state)
         val totp = entry("Issuer C", "carol")
         assertTrue(state.addSaved(controller, totp))
-        assertTrue(editor.setDetailsVisible(totp, true))
+        assertTrue(editor.setDetailsVisible(setOf(totp.getListId()), true))
         totp.updateOTP(true)
         val token = totp.getCurrentOTP()!!
 
@@ -587,7 +588,7 @@ class EntryEditorAndBackupTest {
         val editor = EntryEditor(controller, state)
         val fresh = entry("Issuer D", "dave")
         assertTrue(state.addSaved(controller, fresh))
-        assertTrue(editor.setDetailsVisible(fresh, true))
+        assertTrue(editor.setDetailsVisible(setOf(fresh.getListId()), true))
         // Never ticked: no cached token yet, and the frequency must not be touched.
         assertEquals(null, fresh.getCurrentOTP())
         assertTrue(editor.copy(fresh, EntryEditor.CopyField.TOKEN_OR_NOTE) is EntryEditor.TokenCopyResult.Unavailable)
@@ -600,7 +601,7 @@ class EntryEditorAndBackupTest {
         val editor = EntryEditor(controller, state)
         val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "Example", "alice")
         assertTrue(state.addSaved(controller, motp))
-        assertTrue(editor.setDetailsVisible(motp, true))
+        assertTrue(editor.setDetailsVisible(setOf(motp.getListId()), true))
         motp.updateOTP(true)
         assertEquals("PINREQ", motp.getCurrentOTP())
         assertTrue(editor.copy(motp, EntryEditor.CopyField.TOKEN_OR_NOTE) is EntryEditor.TokenCopyResult.Unavailable)
@@ -612,7 +613,7 @@ class EntryEditorAndBackupTest {
         val editor = EntryEditor(controller, state)
         val totp = entry("Issuer E", "erin")
         assertTrue(state.addSaved(controller, totp))
-        assertTrue(editor.setDetailsVisible(totp, true))
+        assertTrue(editor.setDetailsVisible(setOf(totp.getListId()), true))
         totp.updateOTP(true)
 
         assertTrue(BlockedVaultDirectory.block(dir))

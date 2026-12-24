@@ -59,7 +59,7 @@ EXTRA_KEYS = (
     "compose_clear_filters_description",
     "compose_move_up", "compose_move_down",
     "compose_copy_content", "button_card_copy", "compose_copy_account", "compose_copy_password",
-    "compose_reveal_token", "compose_hide_token", "compose_account_actions",
+    "compose_reveal_token", "compose_hide_token",
     "compose_delete_action", "menu_popup_establish_pin", "compose_pin_required",
     "compose_code_description", "compose_code_previous_description", "compose_code_seconds",
     "compose_expiring_label", "compose_counter_label", "compose_next_code", "compose_no_code",
@@ -86,11 +86,10 @@ EXTRA_KEYS = (
     "about_tab_about",
     # the settings rows and dialog words the shared pages and the desktop's settings flows look up
     # by key; the phone resolves the same resources
-    "settings_title_tap_to_reveal_timeout",
+    "settings_title_tap_to_reveal_timeout", "compose_card_layout_stay_visible",
     "settings_title_theme_mode", "settings_title_theme_black_auto", "settings_title_theme",
     "settings_title_tap_single", "settings_title_tap_double",
     "settings_title_backup_location",
-    "settings_desc_tap_to_reveal_timeout",
     "settings_desc_auto_backup_password_enc", "button_ok",
     # the duplicate-issuer question the import flows ask as a dialog (`VaultControllerStrings`);
     # the keys already exist on the phone, so the shared faces reuse them under their own names

@@ -9,7 +9,7 @@ APP = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp'
 class SharedBackupSourceFlowTest(unittest.TestCase):
     def test_activity_only_attaches_common_operation(self):
         source = (APP / 'Activities/SettingsActivity.kt').read_text()
-        block = source.split('private fun showSharedBackupPasswordSource()', 1)[1].split('private fun showSharedRevealTimeout()', 1)[0]
+        block = source.split('private fun showSharedBackupPasswordSource()', 1)[1].split('private fun showSharedChoiceSettings(', 1)[0]
         self.assertIn('BackupSourceComposeView(', block)
         self.assertIn('AndroidBackupSourceSettings.flow(', block)
         self.assertIn('isOwned()', block)

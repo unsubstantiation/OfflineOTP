@@ -41,13 +41,21 @@ public final class VaultStore: ObservableObject {
     @Published public private(set) var isUnlocked = false
     @Published public private(set) var hasVault = false
     @Published public private(set) var entries: [Entry] = []
+    /// Counts saves that changed what the vault stores; the automatic backup follows it.
     @Published public private(set) var persistedRevision = 0
-    @Published private var sessionVisibility: [Entry: Bool] = [:]
-    private var revealedAtDates: [Entry: Date] = [:]
+    /// One id per entry, in the same order. An edit or a move keeps it, so a card and its reveal
+    /// time follow the entry. An id is never used twice while the app runs.
+    public private(set) var entryIDs: [Int64] = []
+    private var lastEntryID: Int64 = 0
+    /// When a revealed card is withdrawn again: the same clock the phone and the desktop read.
+    private let revealClock = RevealClock()
 
-    public func isRevealed(_ entry: Entry) -> Bool {
-        isUnlocked && (sessionVisibility[entry] ?? entry.detailsVisible)
+    private func newEntryID() -> Int64 {
+        lastEntryID += 1
+        return lastEntryID
     }
+
+    public func isRevealed(_ entry: Entry) -> Bool { isUnlocked && entry.detailsVisible }
 
     public func toggleReveal(at index: Int) {
         guard isUnlocked, entries.indices.contains(index) else { return }
@@ -241,7 +249,10 @@ public final class VaultStore: ObservableObject {
     }
     private func adoptUnlocked(_ unlocked: PasswordVault.Unlocked, expected: Int64) -> Bool {
         guard sessionAuthority.activate(expected: expected, keyChanged: true) == nil else { return false }
-        key = unlocked.key; entries = unlocked.entries; isUnlocked = true
+        key = unlocked.key
+        entryIDs = unlocked.entries.map { _ in newEntryID() }
+        entries = unlocked.entries
+        isUnlocked = true
         didBeginSession()
         return true
     }
@@ -376,7 +387,7 @@ public final class VaultStore: ObservableObject {
                 do {
                     let document = try format.map { try SharedBackupDocumentOpen.openSelected(password: backupPassword, data: data, format: $0, documents: self.entryDocuments, sshBossOpen: SharedSshBoss.openDocument) }
                         ?? SharedBackupDocumentOpen.open(password: backupPassword, data: data, sshBossOpen: SharedSshBoss.openDocument)
-                    restored = self.adoptVisible(try self.entryDocuments.decode(document))
+                    restored = self.shown(try self.entryDocuments.decode(document))
                     return FirstRunRestoreDecoded(count: Int32(restored.count), unique: Set(restored).count == restored.count)
                 } catch { nativeError = error; return nil }
             }, install: {
@@ -438,12 +449,12 @@ public final class VaultStore: ObservableObject {
     /// left as they were, so unlocking again shows what was on screen (Android keeps its tab
     /// setting across a lock too).
     public func lock() {
-        sessionVisibility.removeAll()
-        revealedAtDates.removeAll()
+        revealClock.clear()
         if isUnlocked, !key.isEmpty {
             save()
         }
         key = []
+        entryIDs = []
         entries = []
         isUnlocked = false
         message = nil
@@ -849,6 +860,7 @@ public final class VaultStore: ObservableObject {
         do {
             let changed = try vault.changePassword(currentPassword: currentPassword, newPassword: newPassword)
             key = changed.key
+            entryIDs = changed.entries.map { _ in newEntryID() }
             entries = changed.entries
             beginSession() // Invalidates outstanding hardware/backup operation authority after rekey.
             if biometricUnlockEnabled {
@@ -914,8 +926,7 @@ public final class VaultStore: ObservableObject {
 
     // MARK: - Codes
 
-    /// Display-only code lookup. Copy explicitly derives a fresh token without revealing it.
-    /// Session concealment never changes the persisted entry or prevents explicit token copying.
+    /// The code a revealed entry shows; a concealed one has none.
     public func code(for entry: Entry, at date: Date) -> String? {
         guard isRevealed(entry) else { return nil }
         do {
@@ -936,7 +947,7 @@ public final class VaultStore: ObservableObject {
             message = "The entry usage could not be updated."; return false
         }
         proposed[index] = candidate
-        return commit(proposed)
+        return commit(proposed, contentChanged: false)
     }
 
     /// Advances an HOTP entry by one step and persists the new counter.
@@ -984,9 +995,10 @@ public final class VaultStore: ObservableObject {
     }
 
     /// Writes `proposed` and only then publishes it, so a failed write never leaves the screen
-    /// showing a change the file does not have.
+    /// showing a change the file does not have. A reveal and a use stamp are not content: no backup
+    /// follows them.
     @discardableResult
-    private func commit(_ proposed: [Entry]) -> Bool {
+    private func commit(_ proposed: [Entry], contentChanged: Bool = true) -> Bool {
         guard let admission = EntryCommitAdmission.companion.begin(generation: Int64(generation),
             revision: Int64(persistedRevision), permitted: isUnlocked && !key.isEmpty) else { return false }
         defer { admission.cancel() }
@@ -1000,19 +1012,13 @@ public final class VaultStore: ObservableObject {
         }
         guard persistForPublication(proposed, admission: admission) else { return false }
         message = nil
-        var visibility: [Entry: Bool] = [:]
-        var nextRevealedDates: [Entry: Date] = [:]
-        for (index, entry) in proposed.enumerated() {
-            let previousIndex = Int(previousIndices[index].intValue)
-            guard previousIndex >= 0 else { continue }
-            let previous = entries[previousIndex]
-            visibility[entry] = isRevealed(previous)
-            if let openedAt = revealedAtDates[previous] { nextRevealedDates[entry] = openedAt }
+        var kept: Set<Int64> = []
+        entryIDs = previousIndices.map { previous in
+            let index = Int(previous.intValue)
+            return index >= 0 && kept.insert(entryIDs[index]).inserted ? entryIDs[index] : newEntryID()
         }
-        sessionVisibility = visibility
-        revealedAtDates = nextRevealedDates
         entries = proposed
-        persistedRevision += 1
+        if contentChanged { persistedRevision += 1 }
         return true
     }
 
@@ -1030,7 +1036,7 @@ public final class VaultStore: ObservableObject {
             message = "This vault already holds that entry."
             return false
         }
-        guard commit(entries + [entry]) else { return false }
+        guard commit(entries + shown([entry])) else { return false }
         category = SharedEntryListAdapter.category(entry)
         return true
     }
@@ -1081,65 +1087,46 @@ public final class VaultStore: ObservableObject {
     }
 
     /// Reveals or conceals one entry and persists the choice, which is vault data
-    /// (`details_visible`) in both other clients.
-    ///
-    /// A failed write leaves the entry concealed even if the request was to reveal it: showing
-    /// details the file does not agree with is the one outcome neither client allows.
+    /// (`details_visible`) in every client.
     @discardableResult
-    public func setDetailsVisible(at index: Int, _ visible: Bool) -> Bool {
-        guard entries.indices.contains(index) else { return false }
-        let current = entries[index]
-        if visible {
-            var proposed = entries
-            guard let candidate = try? SharedEntryMutationAdapter.setDetailsVisible(current, visible: true) else {
-                message = "The entry visibility could not be updated."; return false
-            }
-            proposed[index] = candidate
-            let previousOverride = sessionVisibility[current]
-            let previousDate = revealedAtDates[current]
-            sessionVisibility[current] = true
-            revealedAtDates[current] = Date()
-            guard commit(proposed) else {
-                sessionVisibility[current] = previousOverride
-                revealedAtDates[current] = previousDate
-                return false
-            }
-            return true
-        }
-        sessionVisibility[current] = false
-        revealedAtDates.removeValue(forKey: current)
-        guard let concealed = try? SharedEntryMutationAdapter.setDetailsVisible(current, visible: false) else {
-            message = "The entry visibility could not be updated."; return false
-        }
-        var proposed = entries
-        proposed[index] = concealed
-        if commit(proposed) { return true }
-        entries[index] = concealed
-        return false
+    public func setDetailsVisible(at index: Int, _ visible: Bool, now: Date = Date()) -> Bool {
+        applyDetailsVisible(at: [index], visible, now: now)
     }
 
-    /// Re-masks revealed entries whose configured reveal timeout (`ui_tap_to_reveal_timeout`) elapsed.
-    @discardableResult
-    public func expireRevealedEntries(now: Date = Date()) -> Bool {
-        guard isUnlocked, tapToRevealTimeoutSeconds > 0, !entries.isEmpty else { return false }
-        let timeout = TimeInterval(tapToRevealTimeoutSeconds)
-        var changed = false
-        for index in entries.indices {
-            let entry = entries[index]
-            guard isRevealed(entry) else {
-                revealedAtDates.removeValue(forKey: entry)
-                continue
+    /// One write for all of `indices`. A write that fails leaves them concealed on screen, whichever
+    /// way the request went: showing details the file does not agree with is the one outcome no client
+    /// allows.
+    private func applyDetailsVisible(at indices: [Int], _ visible: Bool, now: Date) -> Bool {
+        var proposed = entries
+        for index in indices {
+            guard proposed.indices.contains(index),
+                  let changed = try? SharedEntryMutationAdapter.setDetailsVisible(proposed[index], visible: visible) else {
+                message = VaultSentences.shared.controllerStrings().visibilitySaveFailed
+                return false
             }
-            guard let openedAt = revealedAtDates[entry] else {
-                revealedAtDates[entry] = now
-                continue
-            }
-            if now.timeIntervalSince(openedAt) >= timeout {
-                _ = setDetailsVisible(at: index, false)
-                changed = true
-            }
+            proposed[index] = changed
         }
-        return changed
+        guard commit(proposed, contentChanged: false) else {
+            if !visible { entries = proposed }
+            return false
+        }
+        if visible { indices.forEach { revealClock.opened(id: entryIDs[$0], nowMillis: EntryUsage.nowMillis(now)) } }
+        return true
+    }
+
+    /// Conceals the entries whose reveal time is up. `held` is the entry an open editor or dialog
+    /// belongs to; hiding it would discard what the user is doing.
+    @discardableResult
+    public func expireRevealedEntries(now: Date = Date(), held: Int? = nil) -> Bool {
+        guard isUnlocked else { return false }
+        let revealed = entries.indices.filter { entries[$0].detailsVisible }.map { KotlinLong(longLong: entryIDs[$0]) }
+        let heldID = held.flatMap { entryIDs.indices.contains($0) ? KotlinLong(longLong: entryIDs[$0]) : nil }
+        let expired = Set(revealClock.expired(revealed: revealed, timeoutSeconds: Int32(tapToRevealTimeoutSeconds),
+            nowMillis: EntryUsage.nowMillis(now), held: heldID).map { $0.int64Value })
+        let hidden = entries.indices.filter { expired.contains(entryIDs[$0]) }
+        guard !hidden.isEmpty else { return false }
+        _ = applyDetailsVisible(at: hidden, false, now: now)
+        return true
     }
 
     // MARK: - Backups, restores and links
@@ -1236,7 +1223,7 @@ public final class VaultStore: ObservableObject {
         pendingRestore = nil // Single-use ownership transfer; never decrypt another file at confirmation.
         defer { pending.flow.close() }
         do {
-            let plan = try SharedRestoreMergeAdapter.plan(imported: adoptVisible(pending.entries), current: entries, replace: replace)
+            let plan = try SharedRestoreMergeAdapter.plan(imported: shown(pending.entries), current: entries, replace: replace)
             let authority = restorePreviewAuthority()
             guard pending.flow.beginInstall(port: authority, replace: replace, resultCount: Int32(plan.entries.count)) else {
                 message = VaultSentences.shared.controllerStrings().restoreRepreview; return nil
@@ -1572,15 +1559,11 @@ public final class VaultStore: ObservableObject {
         }
     }
 
-    /// An entry that arrives in a restore or an import is shown, never concealed.
-    ///
-    /// The document format writes `details_visible` only when it is true, so an entry from a backup
-    /// that never carried the field arrives hidden — and a hidden row keeps nothing but the Reveal
-    /// button. Both other clients adopt the same rule in the shared restore path
-    /// (`RestoredEntries`): what this act installs is visible, and what the vault already holds is
-    /// left exactly as it is.
-    private func adoptVisible(_ imported: [Entry]) -> [Entry] {
-        imported.map { entry in
+    /// An entry that enters the vault is shown, never concealed: one the user typed or scanned, an
+    /// import and a restore. This is the shared `NewEntries` rule of the other two clients. What the
+    /// vault already holds is left exactly as it is.
+    private func shown(_ incoming: [Entry]) -> [Entry] {
+        incoming.map { entry in
             (try? SharedEntryMutationAdapter.setDetailsVisible(entry, visible: true)) ?? entry
         }
     }
@@ -1590,7 +1573,7 @@ public final class VaultStore: ObservableObject {
         let ticket = workflow.start(authority: Int64(generation), firstRun: false)
         defer { workflow.cancel() }
         do {
-            let imported = adoptVisible(try entryDocuments.decode(document))
+            let imported = shown(try entryDocuments.decode(document))
             guard workflow.decoded(ticket: ticket, authority: Int64(generation), permitted: isUnlocked,
                     count: Int32(imported.count), unique: Set(imported).count == imported.count) else {
                 message = imported.isEmpty ? BackupWording.emptyBackup : BackupWording.duplicateBackup; return nil
@@ -1782,7 +1765,7 @@ public final class VaultStore: ObservableObject {
         // A migration import arrives the way a restore does, and is shown the same way; the document
         // itself is only rewritten when it decodes, so an unreadable import keeps its own failure.
         let adopted = ((try? entryDocuments.decode(imported))
-            .flatMap { try? entryDocuments.encode(adoptVisible($0)) }) ?? imported
+            .flatMap { try? entryDocuments.encode(shown($0)) }) ?? imported
         let plan = MigrationInstallPlanner().plan(currentDocument: current, importedDocument: adopted,
             now: EntryUsage.nowMillis(Date()), allowAdditional: allowAdditional)
         guard plan.error == nil, let json = plan.json, let proposed = try? entryDocuments.decode(json) else {

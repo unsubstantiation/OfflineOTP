@@ -62,8 +62,6 @@ open class Entry {
     private var hiddenLabel: String = ""
     private var currentOTP: String? = null
     private var prevOTP: String? = null
-    private var visible = false
-    // Separate from Android's temporary tap-to-reveal state; persisted with the entry.
     private var detailsVisible = false
     private var last_update = 0L
     private var hasUpdatedTimeToken = false
@@ -250,7 +248,6 @@ open class Entry {
         issuer = ""
         label = ""
         hiddenLabel = ""
-        visible = false
         extensionFields = null
         portableExtensions = null
     }
@@ -501,18 +498,12 @@ open class Entry {
     fun hasNonDefaultTokenStep(): Boolean =
         isTimeBased() && getTokenStepSeconds() != TokenCalculator.TOTP_DEFAULT_PERIOD
 
-    /** Persistent privacy setting, independent of the temporary Android tap-to-reveal setting. */
+    /** Whether the card is revealed; persisted as `details_visible`, the only reveal state there is. */
     fun areDetailsVisible(): Boolean = detailsVisible
     fun setDetailsVisible(value: Boolean) { detailsVisible = value }
 
     /** A single short identity, preferring the label and falling back to the issuer. */
     fun privacyTitle(): String = label.ifBlank { issuer }
-
-    fun isVisible(): Boolean = visible
-
-    fun setVisible(value: Boolean) {
-        visible = value
-    }
 
     fun getLastUsed(): Long = last_used
 

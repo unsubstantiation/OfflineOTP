@@ -82,9 +82,10 @@ class EntryCommitExecutor {
         return attempt({ useBuilt(document, index, now) }, port)
     }
 
-    /** Reveal/conceal is a validated field patch; no live entry changes before persistence. */
-    fun setDetailsVisible(document: String, index: Int, visible: Boolean, port: EntryDocumentCommitPort): EntryPersistenceDecision =
-        attempt({ patchBuilt(document, index, "details_visible", EntryBoolean(visible).json()) }, port)
+    /** Reveal/conceal is a validated field patch; no live entry changes before persistence. Every
+     * card a timeout withdraws at one tick goes into one write, however many there are. */
+    fun setDetailsVisible(document: String, indices: Collection<Int>, visible: Boolean, port: EntryDocumentCommitPort): EntryPersistenceDecision =
+        attempt({ detailsBuilt(document, indices.toSet(), visible) }, port)
 
     /** Replace one validated record, refusing a duplicate account elsewhere in the document. */
     fun replace(document: String, index: Int, entryDocument: String, port: EntryDocumentCommitPort): EntryPersistenceDecision =
@@ -141,6 +142,16 @@ class EntryCommitExecutor {
         val replacement = codec.replacingField(target.recordJson, name, value) ?: return Built.Invalid
         return Built.Ready(codec.encodeRecords(models.mapIndexed { position, model ->
             if (position == index) replacement.recordJson else model.recordJson
+        }) ?: return Built.Invalid)
+    }
+
+    private fun detailsBuilt(document: String, indices: Set<Int>, visible: Boolean): Built {
+        val models = codec.decode(document).models ?: return Built.Invalid
+        if (indices.isEmpty() || !models.indices.toSet().containsAll(indices)) return Built.Stale
+        val value = EntryBoolean(visible).json()
+        return Built.Ready(codec.encodeRecords(models.mapIndexed { position, model ->
+            if (position !in indices) model.recordJson
+            else codec.replacingField(model.recordJson, "details_visible", value)?.recordJson ?: return Built.Invalid
         }) ?: return Built.Invalid)
     }
 

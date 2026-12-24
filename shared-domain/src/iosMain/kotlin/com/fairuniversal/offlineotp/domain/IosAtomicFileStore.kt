@@ -98,9 +98,6 @@ class IosVaultPersistence {
     fun save(document: String, key: ByteArray, vault: PersistenceByteStore, backup: PersistenceByteStore): PersistenceExecutionResult =
         operations.save(document, key, vault, backup)
     val recoveryRequired: Boolean get() = executor.recoveryRequired
-    fun canInitialize(vault: PersistenceByteStore, backup: PersistenceByteStore): Boolean = executor.canInitialize(vault, backup)
-    fun backup(vault: PersistenceByteStore, backup: PersistenceByteStore, key: ByteArray): PersistenceExecutionResult = executor.backup(vault, backup, key)
-    fun restore(vault: PersistenceByteStore, backup: PersistenceByteStore, key: ByteArray): PersistenceExecutionResult = executor.restore(vault, backup, key)
 }
 
 /** Writes the full buffer, retrying interrupted system calls without owning the descriptor. */
