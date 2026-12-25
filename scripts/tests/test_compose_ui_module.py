@@ -1271,6 +1271,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         form = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
         self.assertIn("if (!editing)", form)
         self.assertIn("for (type in PORTABLE_OFFERABLE_KINDS)", form)
+        self.assertIn("EntryKindPolicy.manualCreationKindNames", form)
+        self.assertIn("EntryKindPolicy.otpKindNames", form)
+        self.assertNotIn("PORTABLE_OFFERABLE_KINDS = listOf(", form)
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryEditing.kt").read_text()
         self.assertIn("it === request.target", owner)
         self.assertIn("release = { if (!state.containsEntry(it)) it.destroy() }", owner)
@@ -1734,7 +1737,10 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         desktop_host = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
         self.assertIn("creation.preparePassword(addRequest, input, lifetime::checkActive, ::beginCreation)", desktop_host)
-        self.assertIn("creation.open(presenterHolder[0]?.filter?.category)", desktop_host)
+        self.assertIn("val category = presenterHolder[0]?.filter?.category", desktop_host)
+        self.assertIn("EntryEditorRouting.qrImportForAdd(category?.name.orEmpty())", desktop_host)
+        self.assertIn("transferNavigation.launch(VaultTransferRoute.URI_IMPORT)", desktop_host)
+        self.assertIn("creation.open(category)", desktop_host)
 
         android_controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text(encoding="utf-8")
         self.assertIn("fun openPasswordCreation(): Boolean", android_controller)
@@ -1783,7 +1789,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onSwitchToEmail = creatingPassword.onSwitchToEmail?.let", android_vault)
 
         main_activity = read_main_activity()
-        self.assertIn("onAddEntry = { controller.openCreationForCategory() }", main_activity)
+        self.assertIn("onAddEntry = { controller.openAddEntry { openUriImportDialog() } }", main_activity)
         self.assertIn("fun MainActivity.openPasswordChangeDialog()", main_activity)
         self.assertIn("PasswordChangeComposeView(", main_activity)
         self.assertIn("passwordChangePrompt?.dismiss()", main_activity)

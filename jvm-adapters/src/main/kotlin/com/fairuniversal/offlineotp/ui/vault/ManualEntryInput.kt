@@ -3,6 +3,7 @@ package com.fairuniversal.offlineotp.ui.vault
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
 import com.fairuniversal.offlineotp.domain.EntryDraftCodec
+import com.fairuniversal.offlineotp.domain.EntryKindPolicy
 import com.fairuniversal.offlineotp.Utilities.EntryUsage
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
@@ -52,7 +53,7 @@ data class ManualEntryInput(
     companion object {
         /** The kinds the form offers; password and email entries have forms of their own. */
         val offerableTypes: List<Entry.OTPType> = EntryDraftCodec().offerableKinds().map { Entry.OTPType.valueOf(it) }
-        val otpTypes = listOf(Entry.OTPType.TOTP, Entry.OTPType.HOTP, Entry.OTPType.STEAM, Entry.OTPType.MOTP)
+        val otpTypes: List<Entry.OTPType> = EntryKindPolicy.otpKindNames.map { Entry.OTPType.valueOf(it) }
 
         /** Explicit edit form disclosure for notes and SSH public keys as well as OTP entries. */
         fun forEntryEdit(entry: Entry): ManualEntryInput = when {

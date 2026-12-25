@@ -42,10 +42,15 @@ class VaultWorkspaceTest(unittest.TestCase):
             self.assertNotIn(forbidden, desktop)
         # The desktop keeps no page model of its own: no row list, no section list, no projection
         # helper in `ui`. The rows it draws are the contract's, and the values are the host's. The
-        # one catalogue reference resolves a page key to the tools-bar vocabulary for wording —
-        # exactly what the phone's backups page does — never a row or section selection.
+        # One catalogue reference resolves page keys to the tools-bar vocabulary for dispatch and
+        # wording — exactly what the phone's backups page does — never a row or section selection.
         self.assertNotIn('PortableToolItem(', desktop)
         self.assertIn('VaultSurfaceCatalogue.toolKey(key)', desktop)
+        settings_action = desktop.split('private fun desktopSettingsAction(', 1)[1]
+        self.assertIn('VaultSurfaceCatalogue.toolKey(key)', settings_action)
+        for duplicated in ('"autoLock" ->', '"passwordChange" ->', '"searchIncludes" ->',
+                           '"storageLocation" ->', '"biometricUnlock" ->'):
+            self.assertNotIn(duplicated, settings_action)
         self.assertNotIn('VaultSurfaceCatalogue.rows(', desktop)
         self.assertNotIn('VaultSurfaceCatalogue.keys(', desktop)
         self.assertNotIn('VaultPageBody.SETTINGS', desktop)

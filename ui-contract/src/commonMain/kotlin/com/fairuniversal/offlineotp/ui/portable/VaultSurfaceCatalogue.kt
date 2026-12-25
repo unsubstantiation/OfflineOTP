@@ -191,8 +191,17 @@ object VaultSurfaceCatalogue {
         "IMPORT_SSHBOSS" to "sshBossImport"
     )
 
-    private val pageByTool: Map<String, String> = FEATURES
-    private val toolByPage: Map<String, String> = FEATURES.entries.associate { (tool, page) -> page to tool }
+    // Page-only navigation rows also have a tools-bar command. Keep this separate from FEATURES:
+    // those rows are navigation, not settings/backup features, and must not become page rows.
+    private val navigationTools: Map<String, String> = mapOf(
+        "settings" to "SETTINGS",
+        "backups" to "BACKUPS",
+        "about" to "ABOUT"
+    )
+    private val pageByTool: Map<String, String> = FEATURES +
+        navigationTools.entries.associate { (page, tool) -> tool to page }
+    private val toolByPage: Map<String, String> = FEATURES.entries.associate { (tool, page) -> page to tool } +
+        navigationTools
 
     private fun row(key: String, page: SurfacePage, section: String) = VaultSurfaceRow(key, page, section)
 
@@ -206,7 +215,7 @@ object VaultSurfaceCatalogue {
     fun section(page: SurfacePage, key: String): String? =
         rows.firstOrNull { it.page == page && it.key == key }?.section
 
-    /** The tools-bar key for a page key, or null when the page key has no tools twin. */
+    /** The tools-bar key for a page key, including page-only navigation rows, or null when none exists. */
     fun toolKey(pageKey: String): String? = toolByPage[pageKey]
 
     /** The page key for a tools-bar key, or null when the tool has no page twin. */

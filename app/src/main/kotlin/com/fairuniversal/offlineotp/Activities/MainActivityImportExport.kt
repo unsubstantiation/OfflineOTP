@@ -46,6 +46,7 @@ import com.fairuniversal.offlineotp.Utilities.MigrationError
 import com.fairuniversal.offlineotp.Utilities.MigrationParseResult
 import com.fairuniversal.offlineotp.Utilities.PendingMigrationImport
 import com.fairuniversal.offlineotp.Utilities.PendingEntryImport
+import com.fairuniversal.offlineotp.Utilities.QrImport
 import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import java.util.Locale
@@ -833,12 +834,15 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
     }
 
 
-    /** Imports a standard provisioning QR or a Google Authenticator export QR. */
+    /** Imports a standard provisioning QR or a Google Authenticator export QR. The decoded text is
+     * classified before an Entry is built, so one scan path handles every supported OTP type and
+     * routes multi-account exports without asking the user to choose a type first. */
     internal fun MainActivity.addQRCode(result: String?, allowAdditional: Boolean = false) {
         if (TextUtils.isEmpty(result)) {
             if (migrationCollector != null) showMigrationProgress()
             return
         }
+        // Keep the existing migration handoff: it owns the collector and the confirmation batch.
         if (GoogleAuthenticatorMigration.isMigration(result)) {
             addMigrationQRCode(result, allowAdditional)
             return
@@ -847,10 +851,24 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
             showMigrationProgress(R.string.google_import_expected_qr)
             return
         }
+
+        val outcome = try {
+            QrImport.classify(result)
+        } catch (_: Exception) {
+            showVaultFeedback(R.string.toast_invalid_qr_code, VaultSession.generation())
+            return
+        }
+        if (outcome !is QrImport.Outcome.Otp) {
+            showVaultFeedback(R.string.toast_invalid_qr_code, VaultSession.generation())
+            return
+        }
+
         var parsedEntry: Entry? = null
         val epoch = VaultSession.generation()
         try {
-            val entry = Entry(result)
+            // Entry copies the validated seed; the classifier result remains caller-owned and is
+            // closed in finally on every success, duplicate, stale-session and failure path.
+            val entry = Entry(outcome.result.value)
             parsedEntry = entry
             synchronized(VaultSession.MutationLock) {
                 val currentAdapter = adapter
@@ -869,8 +887,10 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
                 parsedEntry = null // The dialog or save path has consumed the entry.
             }
         } catch (_: Exception) {
-            parsedEntry?.destroy()
             showVaultFeedback(R.string.toast_invalid_qr_code, epoch)
+        } finally {
+            parsedEntry?.destroy()
+            outcome.result.value.close()
         }
     }
 

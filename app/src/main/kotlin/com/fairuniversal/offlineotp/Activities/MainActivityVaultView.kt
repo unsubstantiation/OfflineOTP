@@ -125,7 +125,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             onQueryChange = { setFilterString(it) },
             onSelectCategory = { category -> controller.setCategory(category) },
             onClearFilters = { clearSharedFilters() },
-            onAddEntry = { controller.openCreationForCategory() },
+            onAddEntry = { controller.openAddEntry { openUriImportDialog() } },
             onCopyToken = { published.perform(it.id, AndroidCardCommand.COPY) },
             onCopyAccount = { published.perform(it.id, AndroidCardCommand.COPY_ACCOUNT) },
             onCopyPassword = { published.perform(it.id, AndroidCardCommand.COPY_PASSWORD) },

@@ -26,6 +26,19 @@ object EntryEditorRouting {
         else -> EntryEditKind.MANUAL
     }
 
+    /**
+     * The global Add action is QR-first for OTP accounts. The decoded payload, rather than a
+     * preliminary OTP-type choice, selects TOTP/HOTP/STEAM/mOTP or a multi-account migration.
+     * Notes, SSH keys, passwords and email accounts keep their category-specific editors.
+     *
+     * This is deliberately separate from [creation]: that function still describes the explicit
+     * manual-editor and mode-switch forms, including when a user chooses manual OTP entry.
+     */
+    fun qrImportForAdd(category: String): Boolean = when (category) {
+        "PASSWORDS", "EMAILS", "NOTES", "SSH_KEYS" -> false
+        else -> true
+    }
+
     /** Category names are stable model identifiers, never translated labels. */
     fun creation(category: String): EntryCreationDefaults = when (category) {
         "PASSWORDS" -> EntryCreationDefaults(EntryCreationMode.PASSWORD, "TOTP")

@@ -32,7 +32,10 @@ COMMON_IMPORTS = {
     # (Res.font.inter_*), the one fontFace the common code may name.
     "ui-foundation": ("kotlin", "kotlinx.coroutines", "androidx.compose",
                       "org.jetbrains.compose",
-                      "com.fairuniversal.offlineotp.ui"),
+                      "com.fairuniversal.offlineotp.ui",
+                      # The common manual form reads the domain's credential-free kind policy;
+                      # ui-foundation already declares and exports this project dependency.
+                      "com.fairuniversal.offlineotp.domain"),
 }
 # Catch qualified uses as well as imports. Platform source sets are intentionally excluded.
 PLATFORM_PACKAGES = (

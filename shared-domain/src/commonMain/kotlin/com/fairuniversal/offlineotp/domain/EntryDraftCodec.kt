@@ -15,7 +15,7 @@ class EntryDraftResult internal constructor(val json: String?, val error: EntryD
  * Successful results are complete one-entry documents, never metadata-only replacement DTOs.
  */
 class EntryDraftCodec {
-    fun offerableKinds(): List<String> = listOf("TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY")
+    fun offerableKinds(): List<String> = EntryKindPolicy.manualCreationKindNames
 
     /** Assemble FairEmail material without dropping unknown account/identity JSON fields. */
     fun email(accountJson: String, identitiesJson: String, thumbnail: String,

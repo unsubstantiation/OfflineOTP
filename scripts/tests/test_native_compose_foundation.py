@@ -250,7 +250,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('t(locale, "compose_import_uri")', chrome)
         dialog = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportDialog.kt').read_text()
         self.assertIn('text = strings.chooseImage', dialog)
-        self.assertIn('val chooseImage: String = "Import QR code image…"',
+        self.assertIn('val chooseImage: String = "Choose QR image…"',
                       (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportStrings.kt').read_text())
         self.assertIn('onChooseImage?.let', dialog)
         host = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()

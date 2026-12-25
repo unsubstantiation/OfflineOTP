@@ -45,6 +45,9 @@ class EntryEditorActionPolicyTest(unittest.TestCase):
         policy = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EntryEditorActionPolicy.kt').read_text()
         for forbidden in ('import android.', 'Database.Entry', 'VaultSession', 'remember(', 'password: String', '@Composable'):
             self.assertNotIn(forbidden, policy)
+        self.assertIn('EntryKindPolicy.isManualDetail(kind)', policy)
+        kind_policy = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryKindPolicy.kt').read_text()
+        self.assertIn('val manualDetailKinds', kind_policy)
+        self.assertIn('it != EntryRecordKind.NOTE', kind_policy)
         for kind in ('TOTP', 'HOTP', 'MOTP', 'STEAM', 'SSH_KEY'):
-            self.assertIn('"' + kind + '"', policy)
-        self.assertNotIn('"NOTE"', policy)
+            self.assertIn('EntryRecordKind.' + kind, kind_policy)

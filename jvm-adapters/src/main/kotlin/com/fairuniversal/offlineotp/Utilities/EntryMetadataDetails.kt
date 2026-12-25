@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.Utilities
 
 import com.fairuniversal.offlineotp.Database.Entry
+import com.fairuniversal.offlineotp.domain.EntryKindPolicy
 
 /**
  * Formats read-only, non-secret metadata lines for OTP and SSH-key entries across Android and
@@ -11,16 +12,9 @@ import com.fairuniversal.offlineotp.Database.Entry
  */
 object EntryMetadataDetails {
 
-    private val otpTypes = setOf(
-        Entry.OTPType.TOTP,
-        Entry.OTPType.HOTP,
-        Entry.OTPType.STEAM,
-        Entry.OTPType.MOTP
-    )
-
     @JvmStatic
     fun supports(entry: Entry): Boolean =
-        entry.isSshKey() || entry.getType() in otpTypes
+        entry.isSshKey() || EntryKindPolicy.isOtp(entry.getType().name)
 
     @JvmStatic
     fun format(entry: Entry): String? {
