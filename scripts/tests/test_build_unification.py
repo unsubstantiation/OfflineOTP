@@ -77,8 +77,8 @@ class BuildUnificationTest(unittest.TestCase):
     def test_auto_lock_custom_values_remain_visible_on_ios_and_desktop(self):
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         self.assertIn('autoLock', ios_settings_rows())
-        self.assertIn('autoLockLabel = text.timeout(state.inactivitySeconds)',
-                      (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('words.timeout(state.inactivitySeconds)',
+                      (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt').read_text())
         self.assertNotIn('AutoLockOptions.', swift)
         self.assertIn('AutoLockSubmission.shared.submit(controller: controller,', swift)
         port = (ROOT / 'ios/App/Sources/SharedAutoLockPort.swift').read_text()

@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
+
 /**
  * Wording for the shared card-layout settings dialog.
  *
@@ -37,8 +39,10 @@ data class SharedCardLayoutStrings(
     val scroll: String = "Scroll",
     val multiline: String = "Multiline",
     val nothing: String = "Nothing",
-    val revealOrHide: String = "Reveal or hide",
-    val copyToken: String = "Copy token",
+    val revealOrHide: String = "Reveal/Hide",
+    val copyToken: String = "Copy",
+    val copyBackground: String = "Copy and go to background",
+    val sendKeystrokes: String = "Share as keystrokes",
     val dontSplit: String = "Don't split",
     val afterTwo: String = "After two characters",
     val afterThree: String = "After three characters",
@@ -59,7 +63,6 @@ data class SharedCardLayoutStrings(
     val highlightExpiring: String = "Highlight expiring codes",
     val hideGlobalBar: String = "Hide global timeout bar",
     val focusSearch: String = "Focus search on unlock",
-    val minimizeOnCopy: String = "Minimize window after copying",
 
     // Status and buttons.
     /** @param label the option's own label, already resolved. */
@@ -68,4 +71,12 @@ data class SharedCardLayoutStrings(
     val saving: String = "Saving…",
     val save: String = "Save",
     val cancel: String = "Cancel"
-)
+) {
+    fun tap(mode: PortableTapMode): String = when (mode) {
+        PortableTapMode.NOTHING -> nothing
+        PortableTapMode.REVEAL -> revealOrHide
+        PortableTapMode.COPY -> copyToken
+        PortableTapMode.COPY_BACKGROUND -> copyBackground
+        PortableTapMode.SEND_KEYSTROKES -> sendKeystrokes
+    }
+}

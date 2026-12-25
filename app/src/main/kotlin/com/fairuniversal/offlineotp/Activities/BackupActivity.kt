@@ -191,10 +191,13 @@ open class BackupActivity : BackgroundTaskActivity<BackupTaskResult>() {
         // ordering and grouping belong to common code; this host only supplies the words.
         val surfaces = com.fairuniversal.offlineotp.ui.portable.VaultWordingResolver.of(locale)
             .assignSettings(com.fairuniversal.offlineotp.ui.portable.VaultSettingsSurfaces())
-        val labels = surfaces.backupRowLabels((settings ?: Settings(this)).getIsAppendingDateTimeToBackups())
         val groups = BackupOverviewProjection.groups(
-            BackupOverviewSnapshot(ready, backupEnabled, restoreEnabled),
-            locale, { key -> labels[key] ?: key })
+            BackupOverviewSnapshot(
+                ready = ready,
+                exportEnabled = backupEnabled,
+                restoreEnabled = restoreEnabled,
+                appendDateTime = (settings ?: Settings(this)).getIsAppendingDateTimeToBackups()),
+            locale, surfaces.strings)
         view.render(
             groups = groups,
             warning = backupWarning.orEmpty(),

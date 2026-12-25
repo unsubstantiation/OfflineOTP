@@ -32,7 +32,8 @@ fun MultiChoiceSelectionDialog(
     allowEmpty: Boolean = false,
     busy: Boolean = false,
     error: String? = null,
-    strings: SharedProgressStrings = SharedProgressWording.of()
+    strings: SharedProgressStrings = SharedProgressWording.of(),
+    fixed: Map<Int, String> = emptyMap()
 ) {
     var selected by remember(inputKey) {
         mutableStateOf(initialSelected.filter { it in items.indices }.toSet())
@@ -56,7 +57,10 @@ fun MultiChoiceSelectionDialog(
                 val toggle = {
                     selected = if (checked) selected - index else selected + index
                 }
-                SharedToggleRow(label = label, checked = checked, enabled = !busy, onCheckedChange = { toggle() })
+                val reason = fixed[index]
+                SharedToggleRow(label = label, checked = checked, enabled = !busy && reason == null,
+                    onCheckedChange = { toggle() })
+                if (reason != null) Text(text = reason, style = ForestType.label, color = ForestPalette.textSecondary)
             }
         }
     )

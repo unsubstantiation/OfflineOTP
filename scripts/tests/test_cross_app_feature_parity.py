@@ -137,7 +137,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
 
         # Direct password editing and bulk CSV export on iOS; tag editing is removed.
         self.assertIn("SharedPasswordEntryAdapter.supportsCommonEdit(entry)", ios_backup)
-        self.assertIn('PortableRow("csvExport", text.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('item("csvExport", words.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt').read_text())
         controller = (ANDROID / "View/AndroidVaultController.kt").read_text(encoding="utf-8")
         self.assertNotIn("openTagsDialog(", controller)
         self.assertNotIn("TagsComposeView(", controller)

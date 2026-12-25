@@ -66,6 +66,7 @@ import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
 import com.fairuniversal.offlineotp.ui.vault.VaultFilter
 import com.fairuniversal.offlineotp.ui.vault.VaultProjection
 import com.fairuniversal.offlineotp.ui.vault.VaultStrings
+import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
 import com.fairuniversal.offlineotp.ui.portable.RevealClock
 import com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings
 import com.fairuniversal.offlineotp.ui.portable.VaultOperationStrings
@@ -1153,16 +1154,16 @@ class AndroidVaultController(
     }
 
     /** Performs one configured tap; a mOTP entry without a PIN asks for it instead. */
-    private fun performCardTap(position: Int, entry: Entry, tap: Constants.TapMode): Boolean {
-        if (tap == Constants.TapMode.NOTHING) return true
-        if (tap == Constants.TapMode.REVEAL) return toggleReveal(entry)
+    private fun performCardTap(position: Int, entry: Entry, tap: PortableTapMode): Boolean {
+        if (tap == PortableTapMode.NOTHING) return true
+        if (tap == PortableTapMode.REVEAL) return toggleReveal(entry)
         if (!entry.areDetailsVisible()) return false
         if (establishPinIfNeeded(position)) return true
         when (tap) {
-            Constants.TapMode.COPY -> copyHandler(position, false)
-            Constants.TapMode.COPY_BACKGROUND -> copyHandler(position, true)
-            Constants.TapMode.SEND_KEYSTROKES -> sendKeystrokes(entry)
-            Constants.TapMode.NOTHING, Constants.TapMode.REVEAL -> Unit
+            PortableTapMode.COPY -> copyHandler(position, false)
+            PortableTapMode.COPY_BACKGROUND -> copyHandler(position, true)
+            PortableTapMode.SEND_KEYSTROKES -> sendKeystrokes(entry)
+            PortableTapMode.NOTHING, PortableTapMode.REVEAL -> Unit
         }
         return true
     }

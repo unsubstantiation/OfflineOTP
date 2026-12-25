@@ -28,6 +28,30 @@ sealed interface SettingsCompletion {
     class ChoiceSaved(val recreateWindow: Boolean) : SettingsCompletion
 }
 
+/**
+ * Saves [dialog] with the options in [selected] (the one chosen, or every one ticked) and returns what
+ * the host still has to do, or null when nothing was saved and the dialog stays open.
+ */
+fun settingsFlowSubmit(dialog: SettingsFlowDialog, selected: Set<Int>): SettingsCompletion? = when (dialog) {
+    is SettingsFlowDialog.BooleanSettings ->
+        if (dialog.flow.confirmSelection(selected)) SettingsCompletion.BooleanSaved(dialog.flow.effectsOnSave) else null
+    is SettingsFlowDialog.Choice ->
+        if (dialog.flow.submit(selected.singleOrNull() ?: -1)) SettingsCompletion.ChoiceSaved(dialog.flow.recreateWindowOnSave) else null
+    is SettingsFlowDialog.BackupPassword -> if (dialog.form.confirm()) SettingsCompletion.Saved else null
+    is SettingsFlowDialog.BackupSource ->
+        if (dialog.flow.submit(selected.singleOrNull() ?: -1)) SettingsCompletion.Saved else null
+}
+
+/** The dialog a settings row opens, or null when the row is not one of the shared dialogs. */
+fun SettingsFlows.dialogFor(key: String): SettingsFlowDialog? =
+    BooleanSettingsKind.fromRoute(key)?.let { SettingsFlowDialog.BooleanSettings(booleans(it)) }
+        ?: ChoiceSettingsKind.fromRoute(key)?.let { SettingsFlowDialog.Choice(choice(it)) }
+        ?: when (key) {
+            "separateBackupPassword" -> SettingsFlowDialog.BackupPassword(BackupPasswordForm(backupPassword()))
+            "backupPasswordSource" -> SettingsFlowDialog.BackupSource(backupSource())
+            else -> null
+        }
+
 /** A native credential container may wrap the common password fields, never the dialog. */
 @Composable
 fun SettingsFlowDialogContent(

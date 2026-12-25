@@ -30,25 +30,22 @@ data class VaultSettingsStrings(
     val timeout: (Long) -> String = { seconds ->
         when {
             seconds <= 0L -> timeoutDisabled
-            seconds == 60L -> "Currently 1 minute"
-            seconds % 60 == 0L -> "Currently ${seconds / 60} minutes"
-            else -> "Currently $seconds seconds"
+            else -> com.fairuniversal.offlineotp.ui.vault.AutoLockOptions.label(seconds.toInt())
         }
     },
     val changePassword: String = "Change vault password",
 
     val cardLayout: String = "Card layout",
     val layoutDetail: (String) -> String = { raw ->
-        "Currently " + raw.lowercase().replaceFirstChar { it.uppercase() }
+        raw.lowercase().replaceFirstChar { it.uppercase() }
     },
     val searchFields: String = "Search fields",
     val searchAccount: String = "Account",
     val searchIssuer: String = "Issuer",
     val searchSummary: (List<String>) -> String = { names -> names.joinToString(", ") },
     val hideIssuer: String = "Hide issuer while concealed",
-    val showIssuer: String = "Show issuer while concealed",
-    val hiddenUntilRevealed: String = "Hidden until revealed",
-    val shownWhileConcealed: String = "Shown while concealed",
+    val yes: String = "Yes",
+    val no: String = "No",
     val entries: String = "Entries",
     val storageLocation: String = "Storage location…",
     val language: String = "Language",
@@ -65,10 +62,10 @@ data class VaultSettingsStrings(
     val appearance: String = "Appearance",
     val appearanceDetail: (String) -> String = { raw ->
         when (raw.trim().lowercase()) {
-            "light" -> "Currently Light"
-            "dark" -> "Currently Dark"
-            "black" -> "Currently Black"
-            else -> "Currently Follow system"
+            "light" -> "Light theme"
+            "dark" -> "Dark theme"
+            "black" -> "Black theme"
+            else -> "Follow system"
         }
     },
 
@@ -80,7 +77,7 @@ data class VaultSettingsStrings(
     val backupExportDetail: String = "Argon2id + AES-256-GCM",
     val backupImport: String = "Import encrypted backup…",
     val automaticBackup: String = "Automatic encrypted backups…",
-    val automaticBackupDetail: String = "Foreground unlocked-session scheduling, separate password and retention",
+    val automaticBackupDetail: String = "Runs while the vault is unlocked and keeps as many files as you choose",
     val timestampLabel: (Boolean) -> String = { on -> "Timestamp backup filenames: " + if (on) "On" else "Off" },
     val timestampOnDetail: String = "Appends YYYY-MM-DD_HH-mm-ss to exported backup filenames",
     val timestampOffDetail: String = "Uses fixed otp_accounts.json.aes filename",
@@ -106,10 +103,6 @@ data class VaultSettingsStrings(
     val done: String = "Done",
     val close: String = "Close",
 
-    // The settings-page rows the phone's preference page has always drawn and the desktop now
-    // draws beside it: the same words, so the same page reads the same on both builds. The keys
-    // are the phone's resource names; a locale without a face falls back to these defaults.
-    val biometric: String = "Disable Biometric Unlock",
     val panic: String = "Panic actions",
     val screenPrivacy: String = "Screen privacy",
     val inputProtection: String = "Accessibility and autofill",

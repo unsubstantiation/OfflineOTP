@@ -55,8 +55,9 @@ class VaultPreferenceSurfacesTest {
             .sections.flatMap { it.rows }.associateBy { it.key }
         assertEquals("Disable quick unlock", rows.getValue("biometricUnlock").title)
         assertEquals("Account", rows.getValue("searchIncludes").value)
-        assertEquals("Currently Compact", rows.getValue("cardLayout").value)
-        assertEquals("Show issuer while concealed", rows.getValue("hideIssuer").title)
+        assertEquals("Compact", rows.getValue("cardLayout").value)
+        assertEquals("Hide issuer while concealed", rows.getValue("hideIssuer").title)
+        assertEquals("Yes", rows.getValue("hideIssuer").value)
         assertTrue(rows.getValue("hardwareRemove").enabled)
         assertFalse(absent.sections.flatMap { it.rows }.single { it.key == "hardwareRemove" }.enabled)
         assertEquals("Saved", absent.message)
@@ -64,7 +65,7 @@ class VaultPreferenceSurfacesTest {
 
     @Test fun inactivitySummaryHandlesDisabledSecondsAndWholeMinutes() {
         for ((seconds, expected) in listOf(-1L to "Disabled", 0L to "Disabled",
-            45L to "Currently 45 seconds", 60L to "Currently 1 minute", 120L to "Currently 2 minutes")) {
+            45L to "45 seconds", 60L to "1 minute", 120L to "2 minutes")) {
             val row = menus.settings(snapshot(seconds = seconds)).sections.flatMap { it.rows }.single { it.key == "autoLock" }
             assertEquals(expected, row.value)
         }
@@ -91,11 +92,13 @@ class VaultPreferenceSurfacesTest {
         val items = groups.flatMap { it.items }
         assertFalse(items.any { it.key == "info" || it.key == "info2" })
         assertFalse(items.single { it.key == "hardwareRemove" }.enabled)
-        assertFalse(items.any { it.key == "biometricUnlock" })
+        // Capability-disabled shortcuts stay in the menu disabled, like hardwareRemove; only a
+        // row the host states as unavailable leaves the menu (the JVM hosts state these three).
+        assertFalse(items.single { it.key == "biometricUnlock" }.enabled)
         val backups = menus.backups(false, state.message).sections.flatMap { it.rows }
             .filter { it.kind != PortableRow.KIND_INFO }.map { it.key }
         // Settings contributes the phone tools bar's shortcuts, not every row of its page.
-        val shortcuts = listOf("autoLock", "passwordChange", "cardLayout", "searchIncludes", "hideIssuer",
+        val shortcuts = listOf("biometricUnlock", "autoLock", "passwordChange", "cardLayout", "searchIncludes", "hideIssuer",
             "storageLocation", "hardwareOath", "hardwareSeedCopy", "hardwareEnroll", "hardwareRemove",
             "prefsExport", "prefsImport", "appearance", "language", "about")
         assertEquals((backups + shortcuts + listOf("settings", "backups")).sorted(), items.map { it.key }.sorted())

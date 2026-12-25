@@ -171,8 +171,8 @@ fun Settings.currentCardDisplaySelection(context: Context): PortableCardDisplayS
         // even one of its options) while the cards rendered at the phone default of 18.
         labelSizeSp = PortableTapMode.normalizeLabelSizeSp(getLabelSize()),
         highlightExpiringTokens = isHighlightTokenOptionEnabled(),
-        tapSingle = toPortableTapMode(getTapSingle()),
-        tapDouble = toPortableTapMode(getTapDouble()),
+        tapSingle = getTapSingle(),
+        tapDouble = getTapDouble(),
         hideGlobalTimeout = isHideGlobalTimeoutEnabled(),
         tapToRevealTimeoutSeconds = PortableTapMode.normalizeRevealTimeoutSeconds(getTapToRevealTimeout()),
         thumbnailSizeDp = customThumbDp,
@@ -186,7 +186,7 @@ fun Settings.applyCardDisplaySelection(
     context: Context,
     selection: PortableCardDisplaySelection
 ): Boolean {
-    if (!com.fairuniversal.offlineotp.ui.portable.CardDisplayFields.valid(selection, allowDefaultGrouping = false)) return false
+    if (!com.fairuniversal.offlineotp.ui.portable.CardDisplayFields.valid(selection)) return false
     val splitSize = (selection.tokenGroupSize ?: 3).let {
         if (it == 0 || it == 2 || it == 3) it else 3
     }
@@ -200,8 +200,6 @@ fun Settings.applyCardDisplaySelection(
         selection.thumbnailSizeDp <= 0 -> context.getString(R.string.settings_default_thumbnail_size)
         else -> "${PortableCardLayout.normalizeThumbnailSizeDp(selection.thumbnailSizeDp)}dp"
     }
-    val resolvedTapSingle = resolveStoredTapToken(selection.tapSingle, getTapSingle())
-    val resolvedTapDouble = resolveStoredTapToken(selection.tapDouble, getTapDouble())
     val resolvedRevealTimeout = PortableTapMode.normalizeRevealTimeoutSeconds(selection.tapToRevealTimeoutSeconds)
     return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(R.string.settings_key_card_layout), selection.layout.name.lowercase(Locale.ROOT))
@@ -213,57 +211,12 @@ fun Settings.applyCardDisplaySelection(
         .putString(context.getString(R.string.settings_key_thumbnail_size), resolvedThumb)
         .putInt(context.getString(R.string.settings_key_label_size), resolvedLabelSp)
         .putBoolean(context.getString(R.string.settings_key_label_highlight_token), selection.highlightExpiringTokens)
-        .putString(context.getString(R.string.settings_key_tap_single), resolvedTapSingle)
-        .putString(context.getString(R.string.settings_key_tap_double), resolvedTapDouble)
+        .putString(context.getString(R.string.settings_key_tap_single), selection.tapSingle.name)
+        .putString(context.getString(R.string.settings_key_tap_double), selection.tapDouble.name)
         .putBoolean(context.getString(R.string.settings_key_hide_global_timeout), selection.hideGlobalTimeout)
         .putInt(context.getString(R.string.settings_key_tap_to_reveal_timeout), resolvedRevealTimeout)
         .putBoolean(context.getString(R.string.settings_key_focus_search_on_start), selection.focusSearchOnStart)
         .putBoolean(context.getString(R.string.settings_key_minimize_on_copy), selection.minimizeOnCopy)
-        .commit()
-}
-
-/** The shared reading, so this host cannot answer differently from the ones that read the token. */
-private fun toPortableTapMode(mode: Constants.TapMode): PortableTapMode =
-    PortableTapMode.fromName(mode.name, PortableTapMode.NOTHING)
-
-/** The shared rule — a specialised copy keeps its spelling — in the lower-case wire value Android stores. */
-private fun resolveStoredTapToken(chosen: PortableTapMode, existing: Constants.TapMode): String =
-    PortableTapMode.storeToken(chosen, existing.name).lowercase(Locale.ROOT)
-
-/** Keep the native ListPreference wire values while sharing the selection UI. */
-fun Settings.applyTapAction(context: Context, doubleTap: Boolean, mode: Constants.TapMode): Boolean =
-    AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putString(context.getString(if (doubleTap) R.string.settings_key_tap_double else R.string.settings_key_tap_single),
-            mode.name.lowercase(Locale.ROOT))
-        .commit()
-
-/** Android policy values; enforcement stays in BaseActivity/Tools rather than Compose. */
-data class ScreenPrivacySelection(
-    val allowScreenshots: Boolean,
-    val hideInAppSwitcher: Boolean,
-    val relockOnScreenOff: Boolean
-)
-
-fun Settings.currentScreenPrivacy() = ScreenPrivacySelection(
-    getScreenshotsEnabled(), getHideInAppSwitcher(), getRelockOnScreenOff())
-
-/** One editor commit keeps the three related policy choices coherent for listeners. */
-fun Settings.applyScreenPrivacy(context: Context, selection: ScreenPrivacySelection): Boolean =
-    AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putBoolean(context.getString(R.string.settings_key_enable_screenshot), selection.allowScreenshots)
-        .putBoolean(context.getString(R.string.settings_key_hide_in_app_switcher), selection.hideInAppSwitcher)
-        .putBoolean(context.getString(R.string.settings_key_relock_screen_off), selection.relockOnScreenOff)
-        .commit()
-
-/** Fixed allowlist for app-owned appearance choices; never accepts an arbitrary preference key. */
-enum class AppearancePreference(val keyId: Int, val entriesId: Int, val valuesId: Int, val defaultId: Int) {
-    LANGUAGE(R.string.settings_key_lang, R.array.settings_entries_lang, R.array.settings_values_lang, R.string.settings_default_lang)
-}
-
-fun Settings.applyAppearanceValue(context: Context, preference: AppearancePreference, value: String): Boolean {
-    if (value !in context.resources.getStringArray(preference.valuesId)) return false
-    return AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putString(context.getString(preference.keyId), value)
         .commit()
 }
 
@@ -297,49 +250,12 @@ fun Settings.applyPortableAppearance(context: Context, theme: String, blackAuto:
             .commit()
     }
 
-/** Values are persisted unchanged; the Android authentication adapter enforces these policies. */
-data class InputProtectionSelection(val blockAccessibility: Boolean, val blockAutofill: Boolean, val autoUnlockAfterAutofill: Boolean)
-
-fun Settings.currentInputProtection() = InputProtectionSelection(
-    getBlockAccessibility(), getBlockAutofill(), getAutoUnlockAfterAutofill())
-
-fun Settings.applyInputProtection(context: Context, selection: InputProtectionSelection): Boolean =
-    AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putBoolean(context.getString(R.string.settings_key_block_accessibility), selection.blockAccessibility)
-        .putBoolean(context.getString(R.string.settings_key_block_autofill), selection.blockAutofill)
-        .putBoolean(context.getString(R.string.settings_key_auto_unlock_after_autofill), selection.autoUnlockAfterAutofill)
-        .commit()
-
-/** Manual export naming/destination preferences; no files are touched by these adapters. */
-data class BackupFileSelection(val appendDateTime: Boolean, val askForDestination: Boolean)
-
-fun Settings.currentBackupFileSelection() = BackupFileSelection(getIsAppendingDateTimeToBackups(), getBackupAsk())
-
-fun Settings.applyBackupFileSelection(context: Context, selection: BackupFileSelection): Boolean =
-    AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putBoolean(context.getString(R.string.settings_key_backup_append_date_time), selection.appendDateTime)
-        .putBoolean(context.getString(R.string.settings_key_backup_ask), selection.askForDestination)
-        .commit()
-
 /** Saving retention only configures subsequent backup work; never prunes at dialog confirmation. */
 fun Settings.applyBackupRetention(context: Context, keep: Int): Boolean {
     if (keep !in BackupRetention.CHOICES) return false
     return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(R.string.settings_key_auto_backup_keep), keep.toString()).commit()
 }
-
-/** UI behavior only; copying, focus and countdown rendering remain platform/vault responsibilities. */
-data class VaultBehaviorSelection(val minimizeOnCopy: Boolean, val focusSearchOnStart: Boolean, val hideGlobalTimeout: Boolean)
-
-fun Settings.currentVaultBehavior() = VaultBehaviorSelection(
-    isMinimizeAppOnCopyEnabled(), isFocusSearchOnStartEnabled(), isHideGlobalTimeoutEnabled())
-
-fun Settings.applyVaultBehavior(context: Context, selection: VaultBehaviorSelection): Boolean =
-    AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putBoolean(context.getString(R.string.settings_key_minimize_on_copy), selection.minimizeOnCopy)
-        .putBoolean(context.getString(R.string.settings_key_focus_search_on_start), selection.focusSearchOnStart)
-        .putBoolean(context.getString(R.string.settings_key_hide_global_timeout), selection.hideGlobalTimeout)
-        .commit()
 
 fun Settings.currentAutoBackupMode(): Constants.AutoBackup = when {
     getAutoBackupEncryptedFullEnabled() -> Constants.AutoBackup.ALL_EDITS
@@ -353,14 +269,6 @@ fun Settings.applyAutoBackupMode(context: Context, mode: Constants.AutoBackup): 
     if (!com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.AUTO_BACKUP_MODE.optionEnabled(mode.name.lowercase(Locale.ROOT), ready)) return false
     return AppPreferences.getDefaultSharedPreferences(context).edit()
         .putString(context.getString(R.string.settings_key_auto_backup_password_enc), mode.name.lowercase(Locale.ROOT)).commit()
-}
-
-/** UI configuration never executes the selected actions; it stores the shared schema's own tokens. */
-fun Settings.applyPanicActions(context: Context, values: Set<String>): Boolean {
-    val allowed = com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.PANIC.fields.map { it.policyValue }
-    if (values.any { it !in allowed }) return false
-    return AppPreferences.getDefaultSharedPreferences(context).edit()
-        .putStringSet(context.getString(R.string.settings_key_panic), LinkedHashSet(values)).commit()
 }
 
 /** Atomically selects which password protects future exports; a stored separate password stays. */

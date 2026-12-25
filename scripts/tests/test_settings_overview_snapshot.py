@@ -46,21 +46,27 @@ class PortableVaultOverviewTest(unittest.TestCase):
             self.assertIn(fact, call, f'the snapshot stopped carrying {fact}')
 
     def test_each_jvm_host_builds_its_settings_snapshot_once(self):
-        # One construction per host: the pages and the tools menu read the same facts.
+        # One fact assembly per host: the pages and the tools menu read the same facts.
+        # The JVM tools bar additionally restates a supplied snapshot with its unavailable rows
+        # (`withUnavailable`) and assembles an empty-facts fallback for previews and tests —
+        # two constructions that read no host facts of their own.
         constructions = {}
         for path in ROOT.glob('*/src/**/*.kt'):
             if path.is_relative_to(CONTRACT) or 'commonTest' in path.parts or 'Test.kt' in path.name:
                 continue
-            count = read(path).count('SettingsOverviewSnapshot(')
+            count = read(path).count('VaultSettingsSnapshot(')
             if count:
                 constructions[path.relative_to(ROOT).as_posix()] = count
-        self.assertEqual({ANDROID_SETTINGS.relative_to(ROOT).as_posix(): 1,
-                          DESKTOP_HOST.relative_to(ROOT).as_posix(): 1}, constructions)
+        self.assertEqual({
+            'app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidVaultSettingsSnapshot.kt': 1,
+            DESKTOP_HOST.relative_to(ROOT).as_posix(): 1,
+            'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt': 2,
+        }, constructions)
 
     def test_the_page_and_its_rows_are_still_the_shared_ones(self):
         projection = read(PROJECTION)
         self.assertIn('object SettingsOverviewProjection', projection)
-        self.assertIn('fun groups(state: SettingsOverviewSnapshot', projection)
+        self.assertIn('fun groups(state: VaultSettingsSnapshot', projection)
 
 
 class PortableAppearanceVocabularyTest(unittest.TestCase):

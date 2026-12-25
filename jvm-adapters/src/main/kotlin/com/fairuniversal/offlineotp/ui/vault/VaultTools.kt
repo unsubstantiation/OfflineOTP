@@ -14,9 +14,9 @@ import com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue
  */
 enum class VaultTool {
     BACKUPS,
-    IMPORT_URI, IMPORT_PASSWORDS, IMPORT_EMAIL, IMPORT_THUNDERBIRD, IMPORT_SSHBOSS,
+    IMPORT_URI, SCAN_QR, IMPORT_QR_IMAGE, IMPORT_PASSWORDS, IMPORT_EMAIL, IMPORT_THUNDERBIRD, IMPORT_SSHBOSS,
     AUTOMATIC_BACKUP, EXPORT_ARCHIVES, EXPORT_PASSWORDS, EXPORT_EMAIL, EXPORT_THUNDERBIRD, EXPORT_ENCRYPTED, RESTORE_ENCRYPTED, EXPORT_SSHBOSS,
-    ENROLL_HARDWARE_UNLOCK, REMOVE_HARDWARE_UNLOCK, HARDWARE_COPY, HARDWARE_OATH, STORAGE_LOCATION, CHANGE_PASSWORD, CARD_LAYOUT, SEARCH_FIELDS, HIDE_ISSUER, AUTO_LOCK, BACKUP_TIMESTAMP, EXPORT_PREFERENCES, IMPORT_PREFERENCES, APPEARANCE, LANGUAGE, SETTINGS, ABOUT;
+    ENROLL_HARDWARE_UNLOCK, REMOVE_HARDWARE_UNLOCK, HARDWARE_COPY, HARDWARE_OATH, STORAGE_LOCATION, CHANGE_PASSWORD, CARD_LAYOUT, SEARCH_FIELDS, HIDE_ISSUER, QUICK_UNLOCK, AUTO_LOCK, BACKUP_TIMESTAMP, EXPORT_PREFERENCES, IMPORT_PREFERENCES, APPEARANCE, LANGUAGE, SETTINGS, ABOUT;
 
     /** The shared page key for this tool (the lower-case vocabulary of the settings/backups pages). */
     fun pageKey(): String = VaultSurfaceCatalogue.pageKey(name) ?: name.lowercase()
@@ -25,6 +25,8 @@ enum class VaultTool {
         BACKUPS -> actions.onOpenBackups
         AUTOMATIC_BACKUP -> actions.onAutomaticBackup
         IMPORT_URI -> actions.onImportUri
+        SCAN_QR -> actions.onScanQr
+        IMPORT_QR_IMAGE -> actions.onImportQrImage
         IMPORT_PASSWORDS -> actions.onImportPasswords
         IMPORT_EMAIL -> actions.onImportEmail
         IMPORT_THUNDERBIRD -> actions.onImportThunderbird
@@ -49,6 +51,7 @@ enum class VaultTool {
         EXPORT_PREFERENCES -> actions.onExportPreferences
         APPEARANCE -> actions.onConfigureAppearance
         LANGUAGE -> actions.onConfigureLanguage
+        QUICK_UNLOCK -> actions.onQuickUnlock
         AUTO_LOCK -> actions.onConfigureAutoLock
         BACKUP_TIMESTAMP -> actions.onToggleBackupTimestamp
         SETTINGS -> actions.onOpenSettings

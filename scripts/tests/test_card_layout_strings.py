@@ -63,8 +63,15 @@ class CardLayoutStringsTest(unittest.TestCase):
         self.assertIn("strings.stayVisible", text)
 
     def test_every_field_is_referenced(self):
+        # A field counts as used when the dialog reads it as `strings.<field>`, or when the
+        # value's own mapping reads it (the tap words ride `SharedCardLayoutStrings.tap`).
         text = DIALOG.read_text(encoding="utf-8")
-        missing = sorted(field for field in fields() if "strings." + field not in text)
+        own = STRINGS.read_text(encoding="utf-8")
+        missing = sorted(
+            field for field in fields()
+            if "strings." + field not in text
+            and not re.search(r"(?<![\w.])%s\b" % field, own.split("val cancel", 1)[-1])
+        )
         self.assertEqual([], missing, "unused style fields: %s" % missing)
 
     def test_the_form_takes_the_value_with_a_default(self):

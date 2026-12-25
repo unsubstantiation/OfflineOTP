@@ -24,6 +24,7 @@ package com.fairuniversal.offlineotp.Utilities
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
@@ -381,14 +382,14 @@ open class Settings(private val context: Context) {
         return getBoolean(R.string.settings_key_hide_issuer, false)
     }
 
-    open fun getTapSingle(): Constants.TapMode {
+    open fun getTapSingle(): PortableTapMode {
         val singleTap = getString(R.string.settings_key_tap_single, R.string.settings_default_tap_single)
-        return PreferenceTokens.parse(Constants.TapMode.values(), singleTap, Constants.TapMode.NOTHING)
+        return PortableTapMode.fromName(singleTap)
     }
 
-    open fun getTapDouble(): Constants.TapMode {
+    open fun getTapDouble(): PortableTapMode {
         val doubleTap = getString(R.string.settings_key_tap_double, R.string.settings_default_tap_double)
-        return PreferenceTokens.parse(Constants.TapMode.values(), doubleTap, Constants.TapMode.NOTHING)
+        return PortableTapMode.fromName(doubleTap)
     }
 
     open fun setBackupLocation(uri: Uri) {

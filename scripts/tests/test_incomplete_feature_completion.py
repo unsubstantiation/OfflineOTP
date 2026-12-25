@@ -199,7 +199,8 @@ class AndroidBiometricWordingIsTranslatableTest(unittest.TestCase):
         # shared disable confirmation, and the prompt sentences resolve through BiometricWording's
         # resource map (the 0935655 settings-enrollment dialog is gone).
         self.assertIn("AndroidBiometricDisable.flow(this)", settings)
-        self.assertIn("R.string.biometric_disable_setting", settings)
+        disable = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidBiometricDisable.kt").read_text()
+        self.assertIn("BiometricDisableText.TITLE -> R.string.biometric_disable_setting", disable)
         for resource in ("R.string.settings_dialog_biometric_enable",
                          "R.string.settings_toast_biometric_wrong_password",
                          "R.string.settings_toast_biometric_locked_out",

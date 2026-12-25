@@ -33,7 +33,12 @@ class DesktopCardDisplayAtomicTest {
             assertEquals(PortableTapMode.COPY, reopened.savedTapSingle()); assertEquals(60, reopened.savedTapToRevealTimeoutSeconds())
             assertTrue(reopened.savedHideIssuer()); assertTrue(reopened.savedMinimizeOnCopy())
             assertEquals("synthetic-preserved", storage.preferences.getString("auth_salt", ""))
-            assertTrue(controller.trySaveCardDisplaySelection(selection().copy(tokenGroupSize = null)))
+            // The shared form always carries a concrete 0/2/3 group size, so a null in a
+            // submitted selection is invalid and writes nothing; an unset stored value still
+            // reads as null for the snapshot normalizer (never chosen means the default).
+            assertFalse(controller.trySaveCardDisplaySelection(selection().copy(tokenGroupSize = null)))
+            assertEquals(2, controller.savedTokenGroupSize())
+            storage.preferences.putString(PreferencesExport.UI_SPLIT_GROUP_SIZE, "")
             assertNull(controller.savedTokenGroupSize())
         } finally { dir.deleteRecursively() }
     }
@@ -47,28 +52,31 @@ class DesktopCardDisplayAtomicTest {
             assertTrue(controller.savedHideIssuer()); assertEquals(20, controller.savedLabelSizeSp())
         } finally { dir.deleteRecursively() }
     }
-    @Test fun savingTheDialogKeepsAnImportedGestureThisHostCannotPerform() {
-        // A preferences document from the phone stores `copy_background`: copy the code and step aside.
-        // The desktop can only copy, but saving its display dialog must not replace the token with
-        // `COPY` — that would take the phone's gesture away the next time the same vault opens there.
+    @Test fun savingTheDialogStoresTheGestureTheUserChose() {
+        // All five gestures are first-class tap modes on every host: an imported `copy_background`
+        // or `SEND_KEYSTROKES` reads back as itself here, and the shared dialog offers every mode
+        // (disabled only where the platform limits say this system cannot perform it). Saving
+        // therefore stores the chosen mode's own name, plain COPY included.
         val dir = Files.createTempDirectory("tap-token-").toFile()
         try {
             val storage = DesktopStorage.open(dir)
             storage.preferences.putString(PreferencesExport.UI_TAP_SINGLE, "copy_background")
             storage.preferences.putString(PreferencesExport.UI_TAP_DOUBLE, "SEND_KEYSTROKES")
             val controller = VaultController(storage)
-            assertEquals(PortableTapMode.COPY, controller.savedTapSingle())
-            assertEquals(PortableTapMode.COPY, controller.savedTapDouble())
+            assertEquals(PortableTapMode.COPY_BACKGROUND, controller.savedTapSingle())
+            assertEquals(PortableTapMode.SEND_KEYSTROKES, controller.savedTapDouble())
             assertTrue(controller.trySaveCardDisplaySelection(selection().copy(
                 tapSingle = PortableTapMode.COPY, tapDouble = PortableTapMode.COPY)))
-            assertEquals("copy_background", storage.preferences.getString(PreferencesExport.UI_TAP_SINGLE, ""))
-            assertEquals("SEND_KEYSTROKES", storage.preferences.getString(PreferencesExport.UI_TAP_DOUBLE, ""))
-            // Choosing something else is a real change and replaces the stored gesture.
+            assertEquals("COPY", storage.preferences.getString(PreferencesExport.UI_TAP_SINGLE, ""))
+            assertEquals("COPY", storage.preferences.getString(PreferencesExport.UI_TAP_DOUBLE, ""))
+            // Choosing the specialised gestures stores them by name, and they reopen as themselves.
             assertTrue(controller.trySaveCardDisplaySelection(selection().copy(
-                tapSingle = PortableTapMode.REVEAL, tapDouble = PortableTapMode.REVEAL)))
-            assertEquals("REVEAL", storage.preferences.getString(PreferencesExport.UI_TAP_SINGLE, ""))
-            assertEquals("REVEAL", storage.preferences.getString(PreferencesExport.UI_TAP_DOUBLE, ""))
-            assertEquals(PortableTapMode.REVEAL, VaultController(DesktopStorage.open(dir)).savedTapSingle())
+                tapSingle = PortableTapMode.COPY_BACKGROUND, tapDouble = PortableTapMode.SEND_KEYSTROKES)))
+            assertEquals("COPY_BACKGROUND", storage.preferences.getString(PreferencesExport.UI_TAP_SINGLE, ""))
+            assertEquals("SEND_KEYSTROKES", storage.preferences.getString(PreferencesExport.UI_TAP_DOUBLE, ""))
+            val reopened = VaultController(DesktopStorage.open(dir))
+            assertEquals(PortableTapMode.COPY_BACKGROUND, reopened.savedTapSingle())
+            assertEquals(PortableTapMode.SEND_KEYSTROKES, reopened.savedTapDouble())
         } finally { dir.deleteRecursively() }
     }
 

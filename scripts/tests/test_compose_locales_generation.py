@@ -37,9 +37,22 @@ EXTRA_KEYS = set(re.findall(r'"([a-z0-9_]+)",?', re.search(r"EXTRA_KEYS = \((.*?
 
 
 def wording_keys() -> set:
-    """The resources the generated wording resolvers read, and the array items they index."""
-    wording = load_generator().wording_generator()
-    return set(wording.keys()) | {f"{name}_{index}" for name in wording.arrays() for index in range(3)}
+    """The resources the generated wording resolvers and the shared settings dialogs read,
+    and the array items they index."""
+    generator = load_generator()
+    wording = generator.wording_generator()
+    words, word_arrays = generator.settings_words()
+    arrays = sorted({*wording.arrays(), *word_arrays})
+    indexed = set()
+    for name in arrays:
+        for resource in (RES / "values").glob("strings*.xml"):
+            found = re.search(rf'<string-array name="{name}"[^>]*>(.*?)</string-array>',
+                              resource.read_text(encoding="utf-8"), re.S)
+            if found:
+                indexed |= {f"{name}_{index}"
+                            for index in range(len(re.findall(r"<item", found.group(1))))}
+                break
+    return set(wording.keys()) | set(words) | indexed
 
 
 BLOCK = re.compile(r'^        "([a-z][a-zA-Z0-9-]*)" to mapOf\(\n(.*?)^        \),$', re.M | re.S)

@@ -3,6 +3,7 @@ package com.fairuniversal.offlineotp.ui.host
 import com.fairuniversal.offlineotp.ui.vault.SettingsCompletion
 import com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialog
 import com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialogContent
+import com.fairuniversal.offlineotp.ui.vault.settingsFlowSubmit
 import com.fairuniversal.offlineotp.ui.vault.EntryActionSurface
 import com.fairuniversal.offlineotp.ui.vault.EntryActionSurfaceContent
 
@@ -462,24 +463,6 @@ class SearchFieldsComposeView(
         ForestTheme {
             com.fairuniversal.offlineotp.ui.vault.SearchFieldsFlowContent(flow, onSaved, onDismiss)
         }
-    }
-}
-
-/** Window attachment only; the common boolean settings owner selects fields, validates and saves. */
-class BooleanSettingsComposeView(
-    activity: Activity,
-    private val flow: com.fairuniversal.offlineotp.ui.portable.BooleanSettingsFlow,
-    private val onSaved: (com.fairuniversal.offlineotp.ui.portable.BooleanSettingsEffects) -> Unit,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-    override fun onHostDismissed() { flow.close() }
-    val initialSelected: Set<Int> get() = flow.initialSelected
-    fun confirmSelection(selected: Set<Int>) { if (flow.confirmSelection(selected)) onSaved(flow.effectsOnSave) }
-
-    @Composable
-    override fun Content() {
-        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.BooleanSettings(flow),
-            { if (it is SettingsCompletion.BooleanSaved) onSaved(it.effects) }, onDismiss) }
     }
 }
 
@@ -1200,60 +1183,41 @@ class BiometricDisableComposeView(activity: Activity,
     }
 }
 
-class BackupPasswordComposeView(activity: Activity,
-    flow: com.fairuniversal.offlineotp.ui.portable.BackupPasswordFlow,
+/**
+ * The window of every settings dialog. [SettingsFlowDialogContent] draws and saves it; this class adds
+ * the protected container Android needs around typed passwords, and retires the flow on dismissal.
+ */
+class SettingsFlowComposeView(
+    activity: Activity,
+    val dialog: SettingsFlowDialog,
     blockAccessibility: Boolean, blockAutofill: Boolean,
-    private val onSaved: () -> Unit, private val onDismiss: () -> Unit
+    private val onComplete: (SettingsCompletion) -> Unit,
+    private val onDismiss: () -> Unit
 ) : ComposeDialogHost(activity) {
-    private val form = com.fairuniversal.offlineotp.ui.vault.BackupPasswordForm(flow)
-    private val protectedContent = object : AbstractComposeView(activity) {
-        init {
-            isSaveEnabled = false
-            if (blockAccessibility) setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
-            if (blockAutofill) setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS)
-        }
-        @Composable override fun Content() {
-            ForestTheme { com.fairuniversal.offlineotp.ui.vault.BackupPasswordFields(form, onSaved) }
+    private val protectedFields = (dialog as? SettingsFlowDialog.BackupPassword)?.let { password ->
+        object : AbstractComposeView(activity) {
+            init {
+                isSaveEnabled = false
+                if (blockAccessibility) setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)
+                if (blockAutofill) setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS)
+            }
+            @Composable override fun Content() {
+                ForestTheme { com.fairuniversal.offlineotp.ui.vault.BackupPasswordFields(password.form) { onComplete(SettingsCompletion.Saved) } }
+            }
         }
     }
     init { isSaveEnabled = false }
-    override fun onHostDismissed() { form.close() }
-    fun confirm() { if (form.confirm()) onSaved() }
+    override fun onHostDismissed() { dialog.close() }
+
+    /** Direct entry point for headless host checks while Compose stubs remain inert. */
+    fun submit(selected: Set<Int> = emptySet()) {
+        settingsFlowSubmit(dialog, selected)?.let(onComplete)
+    }
+
     @Composable override fun Content() {
-        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.BackupPassword(form),
-            { if (it is SettingsCompletion.Saved) onSaved() }, onDismiss) {
-            androidx.compose.ui.viewinterop.AndroidView(factory = { protectedContent })
-        } }
-    }
-}
-
-class BackupSourceComposeView(
-    activity: Activity,
-    private val flow: com.fairuniversal.offlineotp.ui.portable.BackupSourceFlow,
-    private val onSaved: () -> Unit,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-    override fun onHostDismissed() { flow.close() }
-    fun confirmSelection(index: Int) { if (flow.submit(index)) onSaved() }
-    @Composable
-    override fun Content() {
-        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.BackupSource(flow),
-            { if (it is SettingsCompletion.Saved) onSaved() }, onDismiss) }
-    }
-}
-
-class ChoiceSettingsComposeView(
-    activity: Activity,
-    private val flow: com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsFlow,
-    private val onSaved: (recreateWindow: Boolean) -> Unit,
-    private val onDismiss: () -> Unit
-) : ComposeDialogHost(activity) {
-    override fun onHostDismissed() { flow.close() }
-    fun confirmSelection(index: Int) { if (flow.submit(index)) onSaved(flow.recreateWindowOnSave) }
-    @Composable
-    override fun Content() {
-        ForestTheme { SettingsFlowDialogContent(SettingsFlowDialog.Choice(flow),
-            { if (it is SettingsCompletion.ChoiceSaved) onSaved(it.recreateWindow) }, onDismiss) }
+        ForestTheme { SettingsFlowDialogContent(dialog, onComplete, onDismiss, protectedFields?.let { fields -> {
+            androidx.compose.ui.viewinterop.AndroidView(factory = { fields })
+        } }) }
     }
 }
 

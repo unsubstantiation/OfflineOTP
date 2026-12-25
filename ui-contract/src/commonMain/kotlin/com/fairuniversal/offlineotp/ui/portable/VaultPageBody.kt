@@ -71,17 +71,5 @@ enum class VaultPageBody(
 
         /** Every body, in declaration order. */
         fun of(): List<VaultPageBody> = values().toList()
-
-        /**
-         * The rows the Android vault's tools bar offers as shortcuts, in the bar's vocabulary.
-         * The bar is a shortcut list, not a second page; a bar key's twin row lives on the pages
-         * ([VaultSurfaceCatalogue.FEATURES] names them), and the page is the one row set.
-         */
-        val TOOLS_BAR: Set<String> = setOf(
-            "AUTO_LOCK", "CHANGE_PASSWORD", "CARD_LAYOUT", "SEARCH_FIELDS", "HIDE_ISSUER",
-            "STORAGE_LOCATION", "HARDWARE_OATH", "HARDWARE_COPY", "ENROLL_HARDWARE_UNLOCK",
-            "REMOVE_HARDWARE_UNLOCK", "EXPORT_PREFERENCES", "IMPORT_PREFERENCES", "ABOUT",
-            "APPEARANCE", "LANGUAGE"
-        )
     }
 }

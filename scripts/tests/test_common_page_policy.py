@@ -42,8 +42,8 @@ class CommonPagePolicyTest(unittest.TestCase):
             self.assertIn(declaration, common)
         # The projections that fill a page are common too, and a host keeps none of its own.
         portable = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable'
-        self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS, items)', (portable / 'SettingsOverviewProjection.kt').read_text())
-        self.assertIn('sharedPageGroups(body, items)', (portable / 'BackupOverviewProjection.kt').read_text())
+        self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS, items) { PortablePageChrome.sectionTitle(it, locale) }', (portable / 'SettingsOverviewProjection.kt').read_text())
+        self.assertIn('sharedPageGroups(VaultPageBody.BACKUPS, items) { PortablePageChrome.sectionTitle(it, locale) }', (portable / 'BackupOverviewProjection.kt').read_text())
         self.assertFalse((ROOT / 'ui-foundation/src/jvmHostMain' / PACKAGE / 'VaultSecondaryScreen.kt').exists(),
                          'a jvm page projection came back')
         content = common.split('fun VaultSecondaryPageContent(', 1)[1]

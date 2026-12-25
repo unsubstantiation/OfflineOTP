@@ -76,7 +76,16 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # language choice) and `onAutomaticBackup` (the shared form over the phone's backup
         # engine) are all supplied by this frame now, as they are on the desktop. Pinned as a set,
         # so a callback going missing is noticed.
-        known_android_gaps = set()
+        #
+        # The three callbacks the frame does not supply are answered by page dispatch instead:
+        # the backups page's QR rows run here by page key, and quick unlock is the settings
+        # page's biometric row. Their tools-bar rows are excluded by the absent callbacks
+        # (`VaultTool.unavailablePageKeys`), so nothing draws a dead shortcut.
+        known_android_gaps = {"onScanQr", "onImportQrImage", "onQuickUnlock"}
+        self.assertIn('"qrCamera" -> { scanQRCode(); Unit }', main)
+        self.assertIn('"qrImageFromTools" -> { showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE); Unit }', main)
+        settings_activity = (ANDROID / 'SettingsActivity.kt').read_text()
+        self.assertIn('"biometricUnlock" -> showSharedBiometricSelection()', settings_activity)
         self.assertEqual(known_android_gaps, secondary - provided)
         for row, action in (('onEnrollHardwareUnlock', 'ENROLL'), ('onRemoveHardwareUnlock', 'REMOVE'),
                             ('onHardwareCopy', 'COPY')):
@@ -95,18 +104,23 @@ class UiFeatureReachabilityTest(unittest.TestCase):
 
     def test_android_settings_catalog_entries_have_dispatch_handlers(self):
         settings = (ANDROID / 'SettingsActivity.kt').read_text()
-        self.assertIn('SettingsOverviewProjection.groups(state, locale)', settings)
+        self.assertIn('SettingsOverviewProjection.groups(snapshot, locale, words)', settings)
         overview = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt').read_text()
-        keys = set(re.findall(r'items\["(\w+)"\]', overview))
+        keys = set(re.findall(r'item\("(\w+)"', overview))
         handler = settings.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
         handled = {key for keys in re.findall(r'((?:"\w+",?\s*)+)->', handler) for key in re.findall(r'\w+', keys)}
+        # Rows the shared dialogs own are answered by `showSettingsFlow`, through the one route
+        # table (`dialogFor`) in the shared settings surface, not by naming kinds in the handler.
+        self.assertIn('if (showSettingsFlow(key)) return', handler)
+        surface = (FOUNDATION / 'SettingsFlowSurface.kt').read_text()
+        self.assertIn('BooleanSettingsKind.fromRoute(key)', surface)
+        self.assertIn('ChoiceSettingsKind.fromRoute(key)', surface)
+        handled.update(re.findall(r'"(\w+)" -> SettingsFlowDialog', surface))
         for schema in ('BooleanSettingsFlow.kt', 'ChoiceSettingsFlow.kt'):
             source = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable' / schema).read_text()
             if schema == 'ChoiceSettingsFlow.kt':
-                self.assertIn('ChoiceSettingsKind.fromRoute(key)', handler)
                 handled.update(re.findall(r'"(\w+)"\s*->', source))
             else:
-                self.assertIn('BooleanSettingsKind.fromRoute(key)', handler)
                 handled.update(re.findall(r'\("(\w+)"', source))
         self.assertGreaterEqual(len(keys), 30)
         # Every row the projection can emit has a dispatch handler; the informational rows are
@@ -122,7 +136,12 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         supplied = set(re.findall(r'(\w+): \(\(\) -> Unit\)\?', presenter))
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         frame = desktop.split('val vaultActions = presenter.actions(', 1)[1].split('appearance = presenter.appearance', 1)[0]
-        self.assertEqual(set(), supplied - set(re.findall(r'\b(\w+)\s*=', frame)))
+        # Three presenter parameters the desktop does not supply: the QR camera and image rows
+        # fold into the one JVM import dialog (their shortcuts stay out of the JVM menu, see
+        # `JVM_UNAVAILABLE_TOOL_KEYS`), and quick unlock here is the hardware enrolment rows.
+        # Pinned, so a fourth silently-unsupplied parameter is noticed.
+        self.assertEqual({"scanQr", "importQrImage", "quickUnlock"},
+                         supplied - set(re.findall(r'\b(\w+)\s*=', frame)))
 
     def test_desktop_opens_a_real_settings_page_over_the_vault(self):
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
@@ -146,7 +165,7 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # list written in a host: the desktop projects the same two bodies the phone does.
         portable = ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable'
         self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS, items)', (portable / 'SettingsOverviewProjection.kt').read_text())
-        self.assertIn('sharedPageGroups(body, items)', (portable / 'BackupOverviewProjection.kt').read_text())
+        self.assertIn('sharedPageGroups(VaultPageBody.BACKUPS, items)', (portable / 'BackupOverviewProjection.kt').read_text())
         self.assertIn('SettingsOverviewProjection.groups(', desktop)
         self.assertIn('BackupOverviewProjection.groups(', desktop)
         navigation = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultWorkspace.kt').read_text()
@@ -193,8 +212,10 @@ class UiFeatureReachabilityTest(unittest.TestCase):
     def test_ios_top_level_tool_actions_have_host_dispatch_cases(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
         catalogs = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text()
-        # Backups rows are spelled here; settings rows are the shared projection's live ones.
-        keys = set(re.findall(r'PortableRow\("(\w+)"', catalogs)) | ios_settings_rows()
+        # Both pages are the shared projections now: backups rows are spelled in the backups
+        # projection, settings rows are the shared projection's live ones.
+        projection = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt').read_text()
+        keys = set(re.findall(r'item\("(\w+)"', projection)) | ios_settings_rows()
         # Explicit informational rows are deliberately noninteractive, not missing features.
         information = {'info', 'info2', 'openpgpUnavailable', 'openpgpNotice'}
         handler = host.split('private func surfaceAction(', 1)[1].split('func importedQrImagePayload(', 1)[0]
@@ -205,9 +226,9 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertGreaterEqual(len(keys), 30)
         self.assertEqual(set(), keys - information - swift_cases(handler) - shared_routed_keys())
         self.assertIn('settingsSurfaces.toolGroups(state: settingsSnapshot()', host)
-        self.assertIn('backups(appendDateTime, state.message).sections.flatMap { it.rows }', catalogs)
-        self.assertIn('settings(state).sections.flatMap { it.rows }', catalogs)
-        self.assertIn('filter { it.kind != PortableRow.KIND_INFO }', catalogs)
+        self.assertIn('SettingsOverviewProjection.groups(state, locale, strings)', catalogs)
+        self.assertIn('BackupOverviewProjection.groups(', catalogs)
+        self.assertIn('filter { it.interactive && it.key in shortcuts }', catalogs)
         self.assertIn('VaultToolMenu.groups(', catalogs)
         self.assertIn('_ = surfaceAction(action)', host)
 
@@ -221,8 +242,9 @@ class UiFeatureReachabilityTest(unittest.TestCase):
                     'hardwareEnrollNFC', 'hardwareEnrollUSB', 'hardwareSeedNFC', 'hardwareSeedUSB'):
             catalogs = ''.join((ROOT / ('ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/' + name)).read_text()
                                for name in ['VaultSettingsSurfaces.kt', 'VaultOperationSurfaces.kt',
-                                            'VaultHardwareSurfaces.kt'])
-            self.assertTrue('row("' + key + '"' in host or 'PortableRow("' + key + '"' in catalogs, key)
+                                            'VaultHardwareSurfaces.kt', 'BackupOverviewProjection.kt'])
+            self.assertTrue('row("' + key + '"' in host or 'PortableRow("' + key + '"' in catalogs
+                            or 'item("' + key + '"' in catalogs, key)
             self.assertIn(key, swift_cases(host.split('private func surfaceAction(', 1)[1]) | shared_routed_keys())
 
     def test_informational_tools_show_details_without_becoming_buttons(self):

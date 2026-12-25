@@ -22,6 +22,7 @@ import com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsStrings
 import com.fairuniversal.offlineotp.ui.portable.PortableAutomaticBackupPolicy
 import com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
 import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
+import com.fairuniversal.offlineotp.ui.portable.SettingsFlowWording
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 
 /**
@@ -146,17 +147,9 @@ internal fun desktopChoiceSettingsFlow(
             ChoiceSettingsKind.BACKUP_RETENTION -> retentionChoice(autoBackup.keep()).toString()
         }
 
-        override fun labels(kind: ChoiceSettingsKind): Map<String, String>? = when (kind) {
-            ChoiceSettingsKind.LANGUAGE -> LANGUAGE_LABELS +
-                ("system" to PortablePageChrome.systemDefaultLanguage(DesktopStrings.locale))
-            ChoiceSettingsKind.SINGLE_TAP, ChoiceSettingsKind.DOUBLE_TAP -> TAP_LABELS
-            ChoiceSettingsKind.AUTO_BACKUP_MODE -> mapOf(
-                "off" to "Off", "new_entries" to "New Entries", "all_edits" to "Any Edits")
-            ChoiceSettingsKind.BACKUP_RETENTION ->
-                com.fairuniversal.offlineotp.domain.AutomaticBackupRetention.KEEP_CHOICES.associate { keep ->
-                    keep.toString() to if (keep == 0) "Off (keep everything)" else "Keep $keep"
-                }
-        }
+        // One shared wording table serves every host; the port answers storage only.
+        override fun labels(kind: ChoiceSettingsKind): Map<String, String>? =
+            SettingsFlowWording.labels(kind, DesktopStrings.locale)
 
         override fun automaticBackupReady(): Boolean = autoBackup.ready()
 
@@ -268,25 +261,10 @@ private fun desktopTapMode(value: String): PortableTapMode = when (value) {
     else -> PortableTapMode.COPY
 }
 
-/** The language names exactly as the phone's picker spells them. */
-private val LANGUAGE_LABELS: Map<String, String> = mapOf(
-    "ast" to "Asturianu", "in" to "Bahasa Indonesia", "ca" to "Català", "de" to "Deutsch",
-    "en" to "English", "es" to "Español", "eu" to "Euskara", "fr" to "Français",
-    "gl" to "Galego", "it" to "Italiano", "hu" to "Magyar", "nl" to "Nederlands",
-    "pl" to "Polski", "pt_BR" to "Português (Brasil)", "sk" to "Slovenčina",
-    "sl" to "Slovenščina", "sv" to "Svenska", "tr" to "Türkçe", "cs" to "Čeština",
-    "el" to "Ελληνικά", "ru" to "Русский", "uk" to "Українська", "bg" to "български",
-    "sr" to "српски", "iw" to "עִברִית", "ar" to "العربية", "fa" to "فارسی",
-    "hi" to "हिन्दी", "ja" to "日本語", "zh_CN" to "简体中文", "zh_TW" to "繁體中文"
-)
-
-private val TAP_LABELS: Map<String, String> = mapOf(
-    "NOTHING" to "Nothing",
-    "REVEAL" to "Reveal/Hide",
-    "COPY" to "Copy",
-    "COPY_BACKGROUND" to "Copy and go to background",
-    "SEND_KEYSTROKES" to "Share as keystrokes"
-)
+/**
+ * Nothing here: the language names and tap words the desktop once spelled itself now come from
+ * [SettingsFlowWording], the one table every host reads.
+ */
 
 /** Translate a committed operation to native effects, never to a host-specific dialog. */
 internal fun DesktopSettingsHostActions.complete(dialog: SettingsFlowDialog, result: SettingsCompletion) {

@@ -124,7 +124,7 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         self.assertIn("clearCredentials()", close)
 
     def test_password_encrypted_preference_keeps_no_decrypted_field(self):
-        text = self.app_source("Activities/SettingsActivity.kt").split("private fun showSharedSeparateBackupPassword", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
+        text = self.app_source("Activities/SettingsActivity.kt").split("private fun showSettingsFlow(", 1)[1].split("private fun showSharedSearchFields", 1)[0]
         self.assertNotRegex(text, r"private var (plain|decrypted)\w*[Pp]assword", text)
 
 

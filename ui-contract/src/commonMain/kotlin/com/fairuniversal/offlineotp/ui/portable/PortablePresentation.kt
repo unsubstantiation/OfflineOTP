@@ -380,11 +380,18 @@ enum class PortableLabelDisplay {
     }
 }
 
-/** Toolkit-free mirror of portable card single/double-tap actions across Desktop and iOS. */
+/** What a tap or double-tap on a card does. The order is the order of the choices. */
 enum class PortableTapMode {
     NOTHING,
     REVEAL,
-    COPY;
+    COPY,
+    /** Copy, then step aside so the app the code is for is in front. */
+    COPY_BACKGROUND,
+    /** Hand the code to another app as typed text. */
+    SEND_KEYSTROKES;
+
+    /** Whether the gesture uses the code itself, which only a revealed card allows. */
+    val usesCode: Boolean get() = this == COPY || this == COPY_BACKGROUND || this == SEND_KEYSTROKES
 
     companion object {
         val LABEL_SIZE_OPTIONS: List<Int> = listOf(0, 14, 16, 18, 20, 24)
@@ -392,10 +399,7 @@ enum class PortableTapMode {
 
         /**
          * The one reading of a stored label size: `0` (or a missing, negative or unreadable value)
-         * means "no explicit size — use the host's default", and any other number is clamped into the
-         * supported band. Every host that reads the setting goes through it; it used to be four
-         * readings, two of which clamped and two of which threw an out-of-band value away, and the
-         * phone clamped a stored `0` up to 12 sp first so its dialog offered a size its cards never used.
+         * means "no explicit size", and any other number is clamped into the supported band.
          */
         fun normalizeLabelSizeSp(value: Int): Int =
             if (value <= 0) 0 else value.coerceIn(12, 24)
@@ -403,40 +407,10 @@ enum class PortableTapMode {
         fun normalizeRevealTimeoutSeconds(value: Int): Int =
             if (value <= 0) 0 else value.coerceIn(5, 600)
 
-        /**
-         * The one reading of a stored tap token.
-         *
-         * The phone stores two copy gestures this vocabulary has no name for: copying in the
-         * background so the vault can step aside, and sending the code to the previously used app as
-         * keystrokes. Both are a copy. Reading them as *no match* turned an imported copy-on-tap into
-         * a reveal-on-tap on the other two hosts — the secret shown where the phone hides the app —
-         * and made a double-tap of `SEND_KEYSTROKES` do nothing at all.
-         */
+        /** The one reading of a stored tap token; a token nothing recognises takes the fallback. */
         fun fromName(raw: String?, fallback: PortableTapMode = NOTHING): PortableTapMode {
             val normalized = raw?.trim()?.uppercase() ?: return fallback
-            if (normalized == SPECIALIZED_COPY_BACKGROUND || normalized == SPECIALIZED_SEND_KEYSTROKES) return COPY
-            return values().firstOrNull { it.name == normalized } ?: fallback
-        }
-
-        /** Stored spellings the phone uses for a copy; no other host can perform them. */
-        const val SPECIALIZED_COPY_BACKGROUND = "COPY_BACKGROUND"
-        const val SPECIALIZED_SEND_KEYSTROKES = "SEND_KEYSTROKES"
-
-        /**
-         * What to store after the user picks a gesture in the shared card display dialog.
-         *
-         * A host that cannot perform the phone's two specialised copies still has to keep their
-         * spelling. Picking "copy" on the desktop is the same intent as the phone's copy-in-the-
-         * background, so writing `COPY` over a stored `copy_background` would take that gesture away
-         * the next time the same vault is opened on the phone. Every other choice is stored as its own
-         * name. The comparison is case-insensitive without upper-casing, so no locale can rewrite a
-         * token.
-         */
-        fun storeToken(chosen: PortableTapMode, existing: String?): String {
-            val current = existing?.trim()
-            val specialized = current != null && (current.equals(SPECIALIZED_COPY_BACKGROUND, ignoreCase = true) ||
-                current.equals(SPECIALIZED_SEND_KEYSTROKES, ignoreCase = true))
-            return if (chosen == COPY && specialized) current else chosen.name
+            return entries.firstOrNull { it.name == normalized } ?: fallback
         }
     }
 }

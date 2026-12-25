@@ -160,6 +160,11 @@ class VaultPresenter(
                 exportEncrypted: (() -> Unit)? = null,
                 restoreEncrypted: (() -> Unit)? = null,
                 importUri: (() -> Unit)? = null,
+                scanQr: (() -> Unit)? = null,
+                importQrImage: (() -> Unit)? = null,
+                quickUnlock: (() -> Unit)? = null,
+                copyToBackground: ((VaultCardState) -> Unit)? = copyEntry,
+                sendKeystrokes: ((VaultCardState) -> Unit)? = copyEntry,
                 importPasswords: (() -> Unit)? = null,
                 importEmail: (() -> Unit)? = null,
                 importThunderbird: (() -> Unit)? = null,
@@ -217,6 +222,9 @@ class VaultPresenter(
         onImportThunderbird = importThunderbird,
         onImportPasswords = importPasswords,
         onImportUri = importUri,
+        onScanQr = scanQr,
+        onImportQrImage = importQrImage,
+        onQuickUnlock = quickUnlock,
         onRestoreEncrypted = restoreEncrypted,
         onExportEncrypted = exportEncrypted,
         onConfigureAutoLock = configureAutoLock,
@@ -230,10 +238,10 @@ class VaultPresenter(
         onCopyPassword = whenRevealed(copyPassword),
         onToggleReveal = { card -> toggleReveal(card.id) },
         onCardTap = if (tapSingle == PortableTapMode.REVEAL && tapDouble == PortableTapMode.NOTHING) null else { card ->
-            dispatchTap(tapSingle, card, copyEntry)
+            dispatchTap(tapSingle, card, copyEntry, copyToBackground, sendKeystrokes)
         },
         onCardDoubleTap = if (tapDouble == PortableTapMode.NOTHING) null else { card ->
-            dispatchTap(tapDouble, card, copyEntry)
+            dispatchTap(tapDouble, card, copyEntry, copyToBackground, sendKeystrokes)
         },
         onNextCounter = whenRevealed(advanceCounter),
         onEnterPin = whenRevealed(enterPin),
@@ -252,13 +260,17 @@ class VaultPresenter(
     private fun dispatchTap(
         mode: PortableTapMode,
         card: VaultCardState,
-        copyEntry: ((VaultCardState) -> Unit)?
+        copyEntry: ((VaultCardState) -> Unit)?,
+        copyToBackground: ((VaultCardState) -> Unit)?,
+        sendKeystrokes: ((VaultCardState) -> Unit)?
     ) {
         if (locked) return
         when (mode) {
             PortableTapMode.NOTHING -> Unit
             PortableTapMode.REVEAL -> toggleReveal(card.id)
             PortableTapMode.COPY -> whenRevealed(copyEntry)?.invoke(card)
+            PortableTapMode.COPY_BACKGROUND -> whenRevealed(copyToBackground)?.invoke(card)
+            PortableTapMode.SEND_KEYSTROKES -> whenRevealed(sendKeystrokes)?.invoke(card)
         }
     }
 

@@ -147,8 +147,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
                       'SharedAutoLockPort(store: store', 'closeSurface()'):
             self.assertIn(guard, swift)
         self.assertIn('autoLock', ios_settings_rows())
-        self.assertIn('autoLockLabel = text.timeout(state.inactivitySeconds)',
-                      (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('words.timeout(state.inactivitySeconds)',
+                      (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt').read_text())
 
     def test_password_change_has_one_ephemeral_form_and_guarded_native_adapter(self):
         form = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PasswordChangeDialog.kt').read_text()
@@ -547,7 +547,7 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('onExportArchive = { onAction("exportArchive") }', ios_vc)
         self.assertIn("EntryEditorActionPolicy.archiveExport(surface.editing, surface.initial.archiveMode, surface.busy)", ios_vc)
         self.assertIn('command == "archiveExportSelect" || command == "exportArchive"', host)
-        self.assertIn('PortableRow("qrImageFromTools", text.qrImage)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('item("qrImageFromTools", words.qrImage)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt').read_text())
         self.assertIn('count = rowValue("count").toIntOrNull(),', ios_vc)
 
         unlock = (ROOT / 'ios/App/Sources/ComposeUnlockHost.swift').read_text(encoding='utf-8')
@@ -677,7 +677,9 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('labelDisplayName: store.labelDisplay', host)
         self.assertIn('showThumbnails: store.showThumbnails', host)
 
-        rules = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt').read_text(encoding='utf-8')
+        # The tap keys are named once, in the stored-settings vocabulary the batch reads through.
+        rules = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt').read_text(encoding='utf-8') \
+            + (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/StoredSettings.kt').read_text(encoding='utf-8')
         for key in ('ui_label_display', 'ui_show_thumbnails', 'ui_label_size_sp',
                     'ui_highlight_token', 'ui_tap_single', 'ui_tap_double'):
             self.assertIn(f'"{key}"', rules)
@@ -704,8 +706,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('onSaveSelection = surface::save', owner)
         for field in ('labelSizeSp = PortableTapMode.normalizeLabelSizeSp(',
                       'highlightExpiringTokens = rowValue("highlightToken") != "false"',
-                      'tapSingle = PortableTapMode.fromName(rowValue("tapSingle"), PortableTapMode.REVEAL)',
-                      'tapDouble = PortableTapMode.fromName(rowValue("tapDouble"), PortableTapMode.NOTHING)'):
+                      'tapSingle = PortableTapMode.fromName(rowValue("tapSingle"))',
+                      'tapDouble = PortableTapMode.fromName(rowValue("tapDouble"))'):
             self.assertIn(field, ios_vc)
         self.assertIn('onViewDetails = { onAction("details") }', ios_vc)
         self.assertIn("EntryEditorActionPolicy.manualDetails(surface.editing, surface.initial.kind, surface.busy)", ios_vc)

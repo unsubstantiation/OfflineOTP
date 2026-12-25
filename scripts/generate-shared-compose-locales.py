@@ -100,6 +100,19 @@ EXTRA_KEYS = (
 
 
 
+SETTINGS_WORDS = ("BooleanSettingsStrings.kt", "BackupSourceStrings.kt", "BackupPasswordStrings.kt",
+                  "ChoiceSettingsFlow.kt", "SettingsFlows.kt")
+
+
+def settings_words():
+    """(strings, arrays) the shared settings dialogs look up; each names its key beside its English."""
+    text = "\n".join((OUT.parent / name).read_text(encoding="utf-8") for name in SETTINGS_WORDS)
+    found = re.findall(r'"((?:settings|button|compose)_[a-z][a-z_]*?)(?:_(?:\d+|\$\{[^}]*\}))?"', text)
+    keys = dict.fromkeys(found)
+    arrays = [key for key in keys if key.startswith("settings_entries_")]
+    return [key for key in keys if key not in arrays], arrays
+
+
 def wording_generator():
     """scripts/generate-shared-wording.py: it knows which resources its resolvers look up."""
     spec = importlib.util.spec_from_file_location("shared_wording", ROOT / "scripts/generate-shared-wording.py")
@@ -186,8 +199,9 @@ def render() -> str:
     catalogue = {}
     locales = []
     wording = wording_generator()
-    faces = wording.keys()
-    arrays = wording.arrays()
+    words, word_arrays = settings_words()
+    faces = [*wording.keys(), *words]
+    arrays = sorted({*wording.arrays(), *word_arrays})
     for directory in sorted(RES.iterdir()):
         if not directory.is_dir() or directory.name == "values":
             continue

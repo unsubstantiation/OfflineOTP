@@ -62,7 +62,8 @@ class LoginBackupWiringTest(unittest.TestCase):
         self.assertNotIn("getBackupPasswordEnc()", manual)
         self.assertNotIn("copyBackupKey()", manual)
         settings = source("Activities/SettingsActivity.kt")
-        self.assertIn("AndroidBackupSourceSettings.flow(", settings)
+        self.assertIn("AndroidSettingsFlows.of(", settings)
+        self.assertIn("flows.dialogFor(key)", settings)
 
     def test_pre_063_encrypted_restore_option_stays_removed(self):
         backup = source("Activities/BackupActivity.kt")

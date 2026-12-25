@@ -385,17 +385,16 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
         if (VaultSession.getKey() == null || isFinishing()) return
         vaultModalNavigation.open(VaultModalKind.LANGUAGE) {
             showTrackedPrompt({ languagePrompt }, { languagePrompt = it }) { closeHost, isOwned ->
-                com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView(this,
-                    flow = com.fairuniversal.offlineotp.ui.AndroidChoiceSettings.flow(this, settings!!,
-                        com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.LANGUAGE,
-                        isAuthorized = {
-                            if (inactivityRelockExpired()) VaultSession.lock()
-                            isOwned() && !isFinishing()
-                        }),
-                    onSaved = { recreateWindow ->
-                        closeHost()
-                        if (recreateWindow) recreate()
-                    },
+                val store = settings!!
+                val flows = com.fairuniversal.offlineotp.ui.AndroidSettingsFlows.of(this, store, isAuthorized = {
+                    if (inactivityRelockExpired()) VaultSession.lock()
+                    isOwned() && !isFinishing()
+                })
+                com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView(this,
+                    com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialog.Choice(
+                        flows.choice(com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.LANGUAGE)),
+                    blockAccessibility = store.getBlockAccessibility(), blockAutofill = store.getBlockAutofill(),
+                    onComplete = { closeHost(); recreate() },
                     onDismiss = closeHost)
             }
         }

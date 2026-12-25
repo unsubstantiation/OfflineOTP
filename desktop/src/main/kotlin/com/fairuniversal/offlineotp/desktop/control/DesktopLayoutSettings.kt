@@ -1,8 +1,10 @@
 package com.fairuniversal.offlineotp.desktop.control
 
+import com.fairuniversal.offlineotp.ui.portable.AppPlatform
 import com.fairuniversal.offlineotp.ui.portable.CardDisplayFlow
 import com.fairuniversal.offlineotp.ui.portable.CardDisplayPort
 import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
+import com.fairuniversal.offlineotp.ui.portable.PlatformLimits
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
 
@@ -45,7 +47,7 @@ class DesktopLayoutSettings(
             override fun generation() = state.generation
             override fun authorized() = active() && valid(request) && state.generation == epoch
             override fun persist(selection: PortableCardDisplaySelection) = authorized() && writeSelection(selection)
-        }, request.displaySelection, allowDefaultGrouping = true, minimizeOnCopySupported = true).also { request.flow = it }
+        }, request.displaySelection, unavailableTaps = desktopUnavailableTaps()).also { request.flow = it }
     }
 
     fun submit(request: Request, selection: PortableCardDisplaySelection, active: () -> Boolean,
@@ -67,7 +69,8 @@ class DesktopLayoutSettings(
         internal fun snapshot(controller: VaultController) = PortableCardDisplaySelection(
             layout = PortableCardLayout.valueOf(controller.savedCardLayout().name),
             hideIssuer = controller.savedHideIssuer(), showPreviousToken = controller.savedShowPreviousToken(),
-            tokenGroupSize = controller.savedTokenGroupSize(), showIndividualCountdowns = controller.savedShowIndividualTimeouts(),
+            tokenGroupSize = com.fairuniversal.offlineotp.ui.portable.PortableCodeFormat.normalizeGroupSize(
+                controller.savedTokenGroupSize()), showIndividualCountdowns = controller.savedShowIndividualTimeouts(),
             labelDisplay = PortableLabelDisplay.valueOf(controller.savedLabelDisplay().name),
             showThumbnails = controller.savedShowThumbnails(), labelSizeSp = controller.savedLabelSizeSp(),
             highlightExpiringTokens = controller.savedHighlightToken(), tapSingle = controller.savedTapSingle(),
@@ -76,4 +79,18 @@ class DesktopLayoutSettings(
             focusSearchOnStart = controller.savedFocusSearchOnStart(), minimizeOnCopy = controller.savedMinimizeOnCopy()
         )
     }
+}
+
+/** Tap gestures this desktop system cannot carry out, from the one shared platform statement:
+ * a Wayland session lets no app type into another, so send-keystrokes is unavailable there. */
+private fun desktopUnavailableTaps(): Set<com.fairuniversal.offlineotp.ui.portable.PortableTapMode> {
+    val osName = System.getProperty("os.name").orEmpty()
+    val platform = when {
+        osName.startsWith("Windows", ignoreCase = true) -> AppPlatform.WINDOWS
+        osName.startsWith("Mac", ignoreCase = true) -> AppPlatform.MACOS
+        else -> AppPlatform.LINUX
+    }
+    val canSendKeys = System.getenv("WAYLAND_DISPLAY").isNullOrEmpty() &&
+        !System.getenv("XDG_SESSION_TYPE").equals("wayland", ignoreCase = true)
+    return PlatformLimits.of(platform, canSendKeys).unavailableTaps
 }

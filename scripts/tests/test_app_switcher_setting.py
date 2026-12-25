@@ -32,8 +32,12 @@ class AppSwitcherSettingTest(unittest.TestCase):
         )
         defaults = read(KOTLIN / "Utilities/AppPreferences.kt")
         self.assertIn("putBoolean(R.string.settings_key_hide_in_app_switcher, false)", defaults)
-        boolean = read(KOTLIN / "ui/AndroidBooleanSettings.kt")
-        self.assertIn("BooleanSettingsText.HIDE_IN_APP_SWITCHER -> R.string.settings_title_hide_in_app_switcher", boolean)
+        # The switch is one row of the shared boolean schema; Android's storage face maps it
+        # to the same preference key whose default-off seed is asserted above.
+        flows = read(KOTLIN / "ui/AndroidSettingsFlows.kt")
+        self.assertIn("StoredSetting.HIDE_IN_APP_SWITCHER to R.string.settings_key_hide_in_app_switcher", flows)
+        text = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BooleanSettingsStrings.kt").read_text()
+        self.assertIn('HIDE_IN_APP_SWITCHER("Hide in the app switcher", "settings_title_hide_in_app_switcher")', text)
         self.assertIn("settings_title_hide_in_app_switcher", self.strings)
 
     def test_the_getter_defaults_to_showing_the_preview(self):

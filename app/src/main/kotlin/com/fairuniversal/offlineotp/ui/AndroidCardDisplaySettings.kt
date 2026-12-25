@@ -20,7 +20,7 @@ object AndroidCardDisplaySettings {
             override fun persist(selection: PortableCardDisplaySelection): Boolean = synchronized(VaultSession.MutationLock) {
                 authorized() && settings.applyCardDisplaySelection(context, selection)
             }
-        }, settings.currentCardDisplaySelection(context), minimizeOnCopySupported = true,
+        }, settings.currentCardDisplaySelection(context),
             strings = VaultHostWording.controller.copy(cardDisplaySaveFailed = AndroidSharedCardLayoutStrings.of(context).saveFailed))
     }
 }

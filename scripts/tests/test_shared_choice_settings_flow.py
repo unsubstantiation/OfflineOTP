@@ -10,8 +10,8 @@ class SharedChoiceSettingsFlowTest(unittest.TestCase):
         source = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt').read_text()
         for retired in ('private fun showSharedTapAction', 'private fun showSharedBackupRetention', 'private fun showSharedAutoBackupMode', 'private fun showSharedSpecialFeatures'):
             self.assertNotIn(retired, source)
-        block = source.split('private fun showSharedChoiceSettings(', 1)[1].split('private fun showSharedBooleanSettings(', 1)[0]
-        for required in ('ChoiceSettingsComposeView(', 'AndroidChoiceSettings.flow(', 'isOwned()'):
+        block = source.split('private fun showSettingsFlow(', 1)[1].split('private fun showSharedSearchFields', 1)[0]
+        for required in ('SettingsFlowComposeView(', 'AndroidSettingsFlows.of(', 'ownsHost() && overviewSessionReady()'):
             self.assertIn(required, block)
         for retired in ('items =', 'title =', 'labels', 'initialSelected', 'onConfirm =', 'applyTapAction', 'applyBackupRetention'):
             self.assertNotIn(retired, block)
@@ -30,25 +30,27 @@ class SharedChoiceSettingsFlowTest(unittest.TestCase):
             self.assertNotIn(retired, common)
 
     def test_native_adapter_only_converts_catalog_storage_and_authority(self):
-        source = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidChoiceSettings.kt').read_text()
-        for required in ('synchronized(VaultSession.MutationLock)', 'if (!authorized())',
-                         'values.distinct().size != values.size', 'return values.zip(labels).toMap()'):
+        # The per-kind Android adapters are gone: `AndroidSettingsFlows` is the one storage
+        # face. Labels are the shared wording's; the adapter only reads and writes storage
+        # under the mutation lock, behind its live-session predicate.
+        source = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSettingsFlows.kt').read_text()
+        for required in ('synchronized(VaultSession.MutationLock)', 'override fun authorized() = live()',
+                         'fun locked(write: () -> Boolean)', 'override fun write(values: Map<StoredSetting, String>)'):
             self.assertIn(required, source)
-        for retired in ('ComposeView', 'initialSelected', 'onConfirm', 'indexOf', 'closeHost'):
+        for retired in ('ComposeView', 'initialSelected', 'onConfirm', 'closeHost'):
             self.assertNotIn(retired, source)
 
     def test_disposal_and_failure_rendering_are_common(self):
         views = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
-        block = views.split('class ChoiceSettingsComposeView(', 1)[1].split('class SingleChoiceSelectionComposeView(', 1)[0]
-        self.assertIn('override fun onHostDismissed() { flow.close() }', block)
-        self.assertIn('SettingsFlowDialog.Choice(flow)', block)
+        block = views.split('class SettingsFlowComposeView(', 1)[1].split('class SingleChoiceSelectionComposeView(', 1)[0]
+        self.assertIn('override fun onHostDismissed() { dialog.close() }', block)
         renderer = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedChoiceSettingsFlow.kt').read_text()
         self.assertIn('busy = flow.submitting, error = flow.error.ifEmpty { null }', renderer)
         self.assertIn('val saved = flow.submit(index)', renderer)
 
     def test_automatic_mode_readiness_is_a_shared_option_policy(self):
         common = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ChoiceSettingsFlow.kt').read_text()
-        self.assertIn('AUTO_BACKUP_MODE("Automatic backups", listOf("off", "new_entries", "all_edits"))', common)
+        self.assertIn('AUTO_BACKUP_MODE("Automatic backup", AutomaticBackupMode.entries.map { it.word }', common)
         self.assertIn('value == "off" || automaticBackupReady', common)
         self.assertIn('fun automaticBackupReady(): Boolean = false', common)
         self.assertIn('val ready = port.automaticBackupReady()', common)

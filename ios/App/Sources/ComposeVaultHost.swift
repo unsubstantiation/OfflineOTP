@@ -1025,7 +1025,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             entryCount: Int32(store.entries.count), folderPath: store.folderPath,
             hardwareUnlockAvailable: store.hasHardwareUnlockRecord, message: store.message ?? "",
             themeMode: store.theme, revealTimeoutSeconds: Int32(store.tapToRevealTimeoutSeconds),
-            unavailable: Self.unavailableSettingsRows)
+            unavailable: Self.unavailableSettingsRows,
+            tapSingle: store.tapSingle, tapDouble: store.tapDouble)
     }
 
     /// The entry form is the contract's surface: it owns the rows, their order and the edit/create mode, so

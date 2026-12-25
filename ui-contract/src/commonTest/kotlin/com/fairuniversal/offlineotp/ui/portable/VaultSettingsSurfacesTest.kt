@@ -34,10 +34,16 @@ class VaultSettingsSurfacesTest {
         for (key in listOf("language", "panicActions", "hardwareRemove", "biometricUnlock"))
             assertFalse(byKey.getValue(key).enabled, key)
         assertTrue(byKey.getValue("cardLayout").enabled)
-        val menu = surfaces.toolGroups(state, false).flatMap { it.items }.map { it.key }
+        val menuItems = surfaces.toolGroups(state, false).flatMap { it.items }
+        val menu = menuItems.map { it.key }
         assertTrue("cardLayout" in menu)
+        // Rows disabled only by a missing capability (no hardware record, no biometry) stay in
+        // the menu disabled, like hardwareRemove; only rows the host states as unavailable leave.
         assertTrue("hardwareRemove" in menu)
-        for (key in listOf("language", "panicActions", "biometricUnlock", "revealTimeout", "info"))
+        assertTrue("biometricUnlock" in menu)
+        assertFalse(menuItems.single { it.key == "hardwareRemove" }.enabled)
+        assertFalse(menuItems.single { it.key == "biometricUnlock" }.enabled)
+        for (key in listOf("language", "panicActions", "revealTimeout", "info"))
             assertFalse(key in menu, key)
     }
 

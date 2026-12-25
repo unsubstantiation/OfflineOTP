@@ -1,9 +1,13 @@
 package com.fairuniversal.offlineotp.ui.portable
 
-/** Wording identities for [BackupSourceFlow]; a host maps each to its own catalogue. */
-enum class BackupSourceText(val fallback: String) {
-    TITLE("Backup password source"),
-    VAULT_PASSWORD("App password"), SEPARATE_PASSWORD("Separate password"), VAULT_COPY("Full saved vault file copies"),
-    INTRO("Full vault copies use the vault recovery password and run after successful saves while unlocked, using the configured destination and retention. Separate password modes remain exports. No new locked-vault or periodic background job is enabled."),
-    SAVE("OK"), CANCEL("Cancel"), SAVE_FAILED("Could not save settings. Please try again.")
+/** The words of [BackupSourceFlow], each with the catalogue key its translations live under. */
+enum class BackupSourceText(val fallback: String, val key: String?) {
+    TITLE("Encrypted backup password source", "settings_title_backup_password_source"),
+    VAULT_PASSWORD("Use app password", "settings_backup_password_source_app"),
+    SEPARATE_PASSWORD("Use separate backup password (configure above)", "settings_backup_password_source_separate"),
+    VAULT_COPY("Full saved vault file copies", null),
+    INTRO("The first two seal an export with that password. Full copies are the saved vault file itself and open with the vault password.", null),
+    SAVE("OK", "button_ok"),
+    CANCEL("Cancel", "button_cancel"),
+    SAVE_FAILED("Could not save settings. Please try again.", "settings_save_failed")
 }

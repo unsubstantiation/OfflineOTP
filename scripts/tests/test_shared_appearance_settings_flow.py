@@ -26,12 +26,12 @@ class SharedAppearanceSettingsFlowTest(unittest.TestCase):
     def test_route_dispatch_and_the_appearance_switch_use_the_portable_vocabulary(self):
         source = (APP / 'Activities/SettingsActivity.kt').read_text()
         dispatch = source.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
-        self.assertIn('ChoiceSettingsKind.fromRoute(key)', dispatch)
+        self.assertIn('if (showSettingsFlow(key)) return', dispatch)
         self.assertNotIn('Build.VERSION.SDK_INT', dispatch)
         self.assertNotIn('private fun showSharedAppearance', source)
-        adapter = (APP / 'ui/AndroidChoiceSettings.kt').read_text()
-        self.assertIn('enabled(context, settings, kind)', adapter)
-        self.assertIn('isAppearanceKey(context', adapter)
+        adapter = (APP / 'ui/AndroidSettingsFlows.kt').read_text()
+        self.assertIn('fun recreatesWindow(context: Context, key: String): Boolean', adapter)
+        self.assertIn('override fun authorized() = live()', adapter)
         # Appearance is not a choice kind any more: the shared switch owns the row, over the
         # portable pair this build writes like the desktop and the iPhone.
         flow = (COMMON / 'ChoiceSettingsFlow.kt').read_text()
@@ -41,19 +41,19 @@ class SharedAppearanceSettingsFlowTest(unittest.TestCase):
         self.assertIn('AppearanceFlow(', appearance)
         self.assertIn('applyPortableAppearance', appearance)
         overview = (COMMON / 'SettingsOverviewProjection.kt').read_text()
-        self.assertIn('value = state.appearanceValue', overview)
+        self.assertIn('words.appearanceDetail(state.themeMode)', overview)
 
     def test_native_listener_cannot_recreate_during_common_completion(self):
         source = (APP / 'Activities/SettingsActivity.kt').read_text()
-        form = source.split('private fun showSharedChoiceSettings(', 1)[1].split('private fun showSharedBooleanSettings(', 1)[0]
+        form = source.split('private fun showSettingsFlow(', 1)[1].split('private fun showSharedSearchFields', 1)[0]
         self.assertIn('appearanceWriteInProgress = true', form)
         self.assertIn('try { write() } finally { appearanceWriteInProgress = false }', form)
-        saved = form.split('onSaved =', 1)[1]
+        saved = form.split('onComplete =', 1)[1]
         self.assertLess(saved.index('closeHost()'), saved.index('recreate()'))
-        self.assertIn('if (recreateWindow)', saved)
+        self.assertIn('result.recreateWindow', saved)
         listener = source.split('override fun onSharedPreferenceChanged(', 1)[1].split('override fun requiresVaultSession', 1)[0]
         self.assertIn('if (appearanceWriteInProgress &&', listener)
-        self.assertIn('AndroidChoiceSettings.isAppearanceKey(this, key)) return', listener)
+        self.assertIn('AndroidSettingsFlows.recreatesWindow(this, key)) return', listener)
         # External native changes retain the existing listener behavior.
         self.assertIn('recreate()', listener)
         self.assertIn('publishSettingsOverview()', listener)

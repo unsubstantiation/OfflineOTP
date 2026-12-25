@@ -191,8 +191,14 @@ class AutoLockDurationTest(unittest.TestCase):
         self.assertIn("R.plurals.compose_auto_lock_seconds, seconds, seconds", text)
 
     def test_the_settings_row_reads_the_same_value(self):
+        # The snapshot carries the seconds; the page's words turn them into the localized label
+        # the dialog shows, so the row and the dialog cannot disagree.
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        self.assertIn("AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds())", settings)
+        snapshot = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidVaultSettingsSnapshot.kt").read_text()
+        self.assertIn("inactivitySeconds = settings.currentAutoLockSeconds().toLong()", snapshot)
+        self.assertIn("AndroidAutoLockStrings.of(this)", settings)
+        self.assertIn("timeout = { seconds -> autoLockWords.durationLabel(seconds.toInt()) }", settings)
+        self.assertIn("SettingsOverviewProjection.groups(snapshot, locale, words)", settings)
         self.assertNotIn("AutoLockOptions.label", settings)
 
     def test_the_sandbox_can_compile_the_plural_lookup(self):

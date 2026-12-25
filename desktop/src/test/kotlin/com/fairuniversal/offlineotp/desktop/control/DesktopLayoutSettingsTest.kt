@@ -14,7 +14,7 @@ import org.junit.Test
 class DesktopLayoutSettingsTest {
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32) { 1 }, "AES"))
     private fun selection(layout: CardLayouts = CardLayouts.DEFAULT) = PortableCardDisplaySelection(
-        PortableCardLayout.valueOf(layout.name), false, true, null, true, PortableLabelDisplay.TRUNCATE,
+        PortableCardLayout.valueOf(layout.name), false, true, 3, true, PortableLabelDisplay.TRUNCATE,
         true, 0, true, PortableTapMode.REVEAL, PortableTapMode.NOTHING)
     @Test fun completePortableDisplayProjectionPreservesEveryFieldAndEnumVariant() {
         val state = state()

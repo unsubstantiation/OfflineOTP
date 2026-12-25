@@ -21,16 +21,28 @@ class PortableAppearanceTest {
     }
 
     @Test fun thePageDrawsTheSameRowsForTheSameFacts() {
-        val words = mutableSetOf<SettingsOverviewWord>()
         val groups = SettingsOverviewProjection.groups(
-            SettingsOverviewSnapshot("Never", 0, "STANDARD", "", appearanceValue = PortableAppearance.SYSTEM),
-            "en"
-        ) { words.add(it); "word:" + it.name }
-        // The page asks for every word once; every row is drawn on every build.
-        assertEquals(SettingsOverviewWord.entries.toSet(), words)
+            VaultSettingsSnapshot(
+                biometricAvailable = false,
+                biometricEnabled = false,
+                biometricTitle = "",
+                inactivitySeconds = 0,
+                cardLayout = "STANDARD",
+                searchFields = emptyList(),
+                hideIssuer = false,
+                entryCount = 0,
+                folderPath = "",
+                hardwareUnlockAvailable = false,
+                message = "",
+                themeMode = PortableAppearance.SYSTEM
+            ),
+            "en",
+            VaultSettingsStrings(autoLock = "word:autoLock")
+        )
+        // Every row is drawn on every build, in the assigned catalogue's words.
         val keys = groups.flatMap { it.items }.map { it.key }
         val page = VaultPageBody.SETTINGS
         assertEquals(page.rows().map { it.key }, keys)
-        assertEquals("word:AUTO_LOCK", groups.flatMap { it.items }.first { it.key == "autoLock" }.label)
+        assertEquals("word:autoLock", groups.flatMap { it.items }.first { it.key == "autoLock" }.label)
     }
 }

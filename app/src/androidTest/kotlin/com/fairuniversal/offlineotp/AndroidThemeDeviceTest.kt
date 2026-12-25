@@ -58,10 +58,9 @@ class AndroidThemeDeviceTest {
                             assertEquals("canceling $route wrote preferences", before, preferences.getAll())
                         }
                         dispatch.invoke(activity, "separateBackupPassword")
-                        val host = field.get(activity) as com.fairuniversal.offlineotp.ui.host.BackupPasswordComposeView
-                        val state = (host.javaClass.getDeclaredField("form").apply { isAccessible = true }.get(host)
-                            as com.fairuniversal.offlineotp.ui.vault.BackupPasswordForm).input
-                        val protectionView = host.javaClass.getDeclaredField("protectedContent").apply { isAccessible = true }.get(host) as android.view.View
+                        val host = field.get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+                        val state = (host.dialog as com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialog.BackupPassword).form.input
+                        val protectionView = host.javaClass.getDeclaredField("protectedFields").apply { isAccessible = true }.get(host) as android.view.View
                         assertFalse(protectionView.isSaveEnabled)
                         assertFalse(state.revealed)
                         // Common Compose owns field colors/masking; native policy must surround
@@ -72,7 +71,7 @@ class AndroidThemeDeviceTest {
                             assertEquals(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS, protectionView.getImportantForAutofill())
                         state.changePassword("temporary test password"); state.changeConfirmation("temporary test password")
                         host.dismiss()
-                        host.confirm()
+                        host.submit()
                         assertEquals("", state.password)
                         assertEquals("", state.confirmation)
                         assertEquals("dismissed credential form changed preferences", before, preferences.getAll())

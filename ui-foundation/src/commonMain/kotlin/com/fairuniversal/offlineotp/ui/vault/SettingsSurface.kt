@@ -18,8 +18,7 @@ sealed interface SettingsSurface {
         val current: PortableCardDisplaySelection,
         val onSave: (PortableCardDisplaySelection) -> Unit,
         val onDismiss: () -> Unit,
-        val allowDefaultGrouping: Boolean = true,
-        val minimizeOnCopySupported: Boolean = false,
+        val unavailableTaps: Set<com.fairuniversal.offlineotp.ui.portable.PortableTapMode> = emptySet(),
         val failed: Boolean = false,
         val busy: Boolean = false,
         val error: String? = null,
@@ -28,9 +27,8 @@ sealed interface SettingsSurface {
         private var active = true
         fun save(selection: PortableCardDisplaySelection) {
             if (!active || busy) return
-            if (selection.tokenGroupSize !in listOf(0, 2, 3) &&
-                !(allowDefaultGrouping && selection.tokenGroupSize == null)) return
-            onSave(if (minimizeOnCopySupported) selection else selection.copy(minimizeOnCopy = current.minimizeOnCopy))
+            if (selection.tokenGroupSize !in listOf(0, 2, 3)) return
+            onSave(selection.copy(minimizeOnCopy = current.minimizeOnCopy))
         }
         fun dismiss() { active = false; onDismiss() }
     }
@@ -121,7 +119,7 @@ fun SettingsSurfaceContent(surface: SettingsSurface) {
             hideIssuer = surface.current.hideIssuer,
             showPreviousToken = surface.current.showPreviousToken,
             tokenGroupSize = surface.current.tokenGroupSize,
-            allowDefaultGrouping = surface.allowDefaultGrouping,
+            unavailableTaps = surface.unavailableTaps,
             showIndividualCountdowns = surface.current.showIndividualCountdowns,
             labelDisplay = surface.current.labelDisplay,
             showThumbnails = surface.current.showThumbnails,
@@ -132,7 +130,6 @@ fun SettingsSurfaceContent(surface: SettingsSurface) {
             tapToRevealTimeoutSeconds = surface.current.tapToRevealTimeoutSeconds,
             thumbnailSizeDp = surface.current.thumbnailSizeDp,
             focusSearchOnStart = surface.current.focusSearchOnStart,
-            minimizeOnCopy = surface.current.minimizeOnCopy.takeIf { surface.minimizeOnCopySupported },
             onSaveSelection = surface::save, strings = surface.strings)
         is SettingsSurface.Biometric -> BiometricEnableDialog(
             inputKey = surface.inputKey, title = surface.title, detail = surface.detail,

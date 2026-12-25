@@ -248,19 +248,14 @@ class VaultController(private val vault: PasswordVault) {
 
     /** Commit the common card-display form as one atomic preferences transaction. */
     fun trySaveCardDisplaySelection(selection: com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection): Boolean {
-        if (!com.fairuniversal.offlineotp.ui.portable.CardDisplayFields.valid(selection, allowDefaultGrouping = true)) return false
+        if (!com.fairuniversal.offlineotp.ui.portable.CardDisplayFields.valid(selection)) return false
         return try {
             val settings = vault.preferences as? com.fairuniversal.offlineotp.desktop.storage.DesktopSettings ?: return false
-            // A stored gesture this host cannot perform (the phone copies in the background or sends
-            // keystrokes) keeps its spelling when the choice is a copy; the shared rule decides.
-            val tapSingle = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
-                selection.tapSingle,
-                vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE, "")
-            )
-            val tapDouble = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
-                selection.tapDouble,
-                vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE, "")
-            )
+            // All five gestures are first-class tap modes on every host, so the stored spelling is
+            // the chosen mode's own name; a host that cannot perform a stored gesture performs a
+            // copy for it at tap time and leaves the stored gesture untouched.
+            val tapSingle = selection.tapSingle.name
+            val tapDouble = selection.tapDouble.name
             settings.putAll(mapOf(
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT to selection.layout.name,
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIDE_ISSUER to (selection.hideIssuer).toString(),
@@ -317,10 +312,7 @@ class VaultController(private val vault: PasswordVault) {
 
     fun trySaveTapSingle(mode: com.fairuniversal.offlineotp.ui.portable.PortableTapMode): Boolean = try {
         val key = com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE
-        // The shared rule: choosing "copy" keeps a stored copy-in-the-background/keystrokes gesture
-        // rather than replacing it with the one this host can perform.
-        vault.preferences.putString(key, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
-            mode, vault.preferences.getString(key, "")))
+        vault.preferences.putString(key, mode.name)
         true
     } catch (_: Exception) { false }
 
@@ -336,8 +328,7 @@ class VaultController(private val vault: PasswordVault) {
 
     fun trySaveTapDouble(mode: com.fairuniversal.offlineotp.ui.portable.PortableTapMode): Boolean = try {
         val key = com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE
-        vault.preferences.putString(key, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
-            mode, vault.preferences.getString(key, "")))
+        vault.preferences.putString(key, mode.name)
         true
     } catch (_: Exception) { false }
 

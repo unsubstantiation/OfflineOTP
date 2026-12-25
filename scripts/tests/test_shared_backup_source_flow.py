@@ -9,10 +9,10 @@ APP = ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp'
 class SharedBackupSourceFlowTest(unittest.TestCase):
     def test_activity_only_attaches_common_operation(self):
         source = (APP / 'Activities/SettingsActivity.kt').read_text()
-        block = source.split('private fun showSharedBackupPasswordSource()', 1)[1].split('private fun showSharedChoiceSettings(', 1)[0]
-        self.assertIn('BackupSourceComposeView(', block)
-        self.assertIn('AndroidBackupSourceSettings.flow(', block)
-        self.assertIn('isOwned()', block)
+        block = source.split('private fun showSettingsFlow(', 1)[1].split('private fun showSharedSearchFields', 1)[0]
+        self.assertIn('SettingsFlowComposeView(', block)
+        self.assertIn('AndroidSettingsFlows.of(', block)
+        self.assertIn('ownsHost() && overviewSessionReady()', block)
         for retired in ('items =', 'initialSelected', 'hasLegacyBackupPassword', 'applyBackupPasswordSource', 'applyVaultCopyBackupSource', 'index =='):
             self.assertNotIn(retired, block)
         self.assertNotIn('private fun confirmLegacyBackupPasswordRemoval', source)
@@ -26,10 +26,14 @@ class SharedBackupSourceFlowTest(unittest.TestCase):
         self.assertLess(save, submit.rindex('if (!live()) return false'))
         self.assertLess(submit.rindex('if (!live()) return false'), submit.index('closed = true'))
         self.assertIn('finally { submitting = false }', submit)
-        native = (APP / 'ui/AndroidBackupSourceSettings.kt').read_text()
+        native = (APP / 'ui/AndroidSettingsFlows.kt').read_text()
         self.assertIn('synchronized(VaultSession.MutationLock)', native)
-        self.assertIn('if (!authorized())', native)
+        self.assertIn('override fun authorized() = live()', native)
         self.assertNotIn('ComposeView', native)
+        # The source choice maps onto the one atomic writer; a vault copy stays a snapshot.
+        self.assertIn('BackupPasswordSource.VAULT_PASSWORD -> settings.applyBackupPasswordSource(context, useLogin = true)', native)
+        self.assertIn('BackupPasswordSource.SEPARATE_PASSWORD -> settings.applyBackupPasswordSource(context, useLogin = false)', native)
+        self.assertIn('BackupPasswordSource.VAULT_COPY -> settings.applyVaultCopyBackupSource(context)', native)
         writer = (APP / 'Utilities/AndroidPreferencesPort.kt').read_text().split('fun Settings.applyBackupPasswordSource(', 1)[1].split('fun Settings.applyVaultCopyBackupSource(', 1)[0]
         self.assertEqual(1, writer.count('.commit()'))
         # Changing the source keeps a stored separate password.
@@ -39,6 +43,5 @@ class SharedBackupSourceFlowTest(unittest.TestCase):
         renderer = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedBackupSourceFlow.kt').read_text()
         self.assertIn('onDismiss = { flow.close(); onDismiss() }', renderer)
         views = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
-        block = views.split('class BackupSourceComposeView(', 1)[1].split('class ChoiceSettingsComposeView(', 1)[0]
-        self.assertIn('override fun onHostDismissed() { flow.close() }', block)
-        self.assertIn('SettingsFlowDialog.BackupSource(flow)', block)
+        block = views.split('class SettingsFlowComposeView(', 1)[1].split('class SingleChoiceSelectionComposeView(', 1)[0]
+        self.assertIn('override fun onHostDismissed() { dialog.close() }', block)

@@ -31,11 +31,6 @@ object Constants {
         OFF, NEW_ENTRIES, ALL_EDITS
     }
 
-    /** The action of a single/double tap on a card. */
-    enum class TapMode {
-        NOTHING, REVEAL, COPY, COPY_BACKGROUND, SEND_KEYSTROKES
-    }
-
     /** How an overlong label is displayed on the card. */
     enum class LabelDisplay {
         TRUNCATE, SCROLL, MULTILINE

@@ -1353,8 +1353,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     // The one settings snapshot this window assembles (DV-15/C4): the tools menu derives from
     // it through the shared projection, and the settings page below reads its shared facts from
     // it too. Quick unlock here is the hardware envelope (there is no biometric enrolment on
-    // this host), so the biometric shortcut stays unavailable and the enrollment fact travels
-    // as [biometricEnabled]/[hardwareUnlockAvailable], as the page has always read it.
+    // this host), so the enrollment fact travels as
+    // [biometricEnabled]/[hardwareUnlockAvailable], as the page has always read it. The page
+    // passes no unavailable rows — it acts on every row it draws, through the shared flows;
+    // the tools-menu wrapper states the unwired callbacks (and the JVM-unavailable QR and
+    // quick-unlock shortcuts) into the menu's copy of this snapshot instead.
     val settingsSnapshot = com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot(
         biometricAvailable = false,
         biometricEnabled = quickUnlockEnrollment.value,
@@ -1368,8 +1371,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         hardwareUnlockAvailable = quickUnlockEnrollment.value,
         message = "",
         themeMode = controller.savedTheme(),
-        revealTimeoutSeconds = controller.savedTapToRevealTimeoutSeconds(),
-        unavailable = com.fairuniversal.offlineotp.ui.vault.VaultTool.unavailablePageKeys(vaultActions)
+        revealTimeoutSeconds = controller.savedTapToRevealTimeoutSeconds()
     )
     VaultWorkspaceContent(
         navigation = pageNavigation,
@@ -1429,33 +1431,26 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             // whose state cannot be answered (quick unlock never enrolled here) is absent by state,
             // not by a second row list.
             val route = page.route
-            // The backups page's words from the shared catalogue (DV-08/C4), timestamp state
-            // included: the same labels the tools-menu shortcuts carry.
-            val backupLabels = settingsSurfaces.backupRowLabels(controller.savedBackupAppendDateTime())
             val groups = when (page) {
                 VaultSecondaryPage.SETTINGS ->
                     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(
-                        com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot(
-                            appearanceValue = settingsSnapshot.themeMode,
-                            autoLockLabel = pageWords.timeout(settingsSnapshot.inactivitySeconds),
-                            revealTimeoutSeconds = settingsSnapshot.revealTimeoutSeconds,
-                            cardLayout = settingsSnapshot.cardLayout,
-                            searchFieldsLabel = settingsSnapshot.searchFields.joinToString { it.lowercase(java.util.Locale.ROOT) },
-                            biometricEnabled = settingsSnapshot.biometricEnabled,
-                            entryCount = settingsSnapshot.entryCount,
-                            entryFolderPath = settingsSnapshot.folderPath
-                        ),
-                        DesktopStrings.locale
-                    ) { word -> com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.word(word, pageWords) }
+                        settingsSnapshot,
+                        DesktopStrings.locale,
+                        pageWords
+                    )
                 VaultSecondaryPage.BACKUPS ->
+                    // The backups page's words from the shared catalogue (DV-08/C4), timestamp
+                    // state included: the same labels the tools-menu shortcuts carry.
                     com.fairuniversal.offlineotp.ui.portable.BackupOverviewProjection.groups(
                         com.fairuniversal.offlineotp.ui.portable.BackupOverviewSnapshot(
                             ready = true,
                             exportEnabled = vaultActions.onExportEncrypted != null,
-                            restoreEnabled = vaultActions.onRestoreEncrypted != null
+                            restoreEnabled = vaultActions.onRestoreEncrypted != null,
+                            appendDateTime = controller.savedBackupAppendDateTime()
                         ),
-                        DesktopStrings.locale
-                    ) { key -> backupLabels[key] ?: key }
+                        DesktopStrings.locale,
+                        settingsSurfaces.strings
+                    )
             }
             com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation(
                 body = page.body,

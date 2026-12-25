@@ -21,9 +21,9 @@ class BackupPasswordDialogTest(unittest.TestCase):
         self.assertIn("val key = VaultSession.getKey() ?: return false", store)
         self.assertIn("catch (_: Exception) { false }", store)
         self.assertIn(".commit()", store)
-        form = read("Activities/SettingsActivity.kt").split("private fun showSharedSeparateBackupPassword()", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
-        self.assertIn("AndroidBackupPasswordSettings.flow", form)
-        self.assertIn("isOwned() && overviewSessionReady()", form)
+        form = read("Activities/SettingsActivity.kt").split("private fun showSettingsFlow(", 1)[1].split("private fun showSharedSearchFields", 1)[0]
+        self.assertIn("AndroidSettingsFlows.of(", form)
+        self.assertIn("ownsHost() && overviewSessionReady()", form)
         flow = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupPasswordFlow.kt").read_text()
         self.assertIn("error = text(BackupPasswordText.SAVE_FAILED)", flow)
         self.assertIn("port.authorized() && !closed && port.generation() == generation", flow)

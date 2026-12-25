@@ -18,7 +18,6 @@ import com.fairuniversal.offlineotp.Activities.requestPasswordCsvExport
 // gate, and no Android behaviour (Handler, KeyEvent, resources) is exercised here.
 import com.fairuniversal.offlineotp.Utilities.applyBackupPasswordSource
 import com.fairuniversal.offlineotp.Utilities.applyAutoBackupMode
-import com.fairuniversal.offlineotp.Utilities.applyPanicActions
 import com.fairuniversal.offlineotp.Utilities.applyBackupRetention
 import com.fairuniversal.offlineotp.Tasks.AuthenticationError
 import com.fairuniversal.offlineotp.Tasks.AuthenticationOutcome
@@ -5515,7 +5514,7 @@ fun main() {
                 expect(settings.getCardLayout() == Constants.CardLayouts.DEFAULT, { "invalid layout fallback" })
                 expect(settings.getLabelDisplay() == Constants.LabelDisplay.TRUNCATE, { "invalid label fallback" })
 
-                expect(settings.getTapSingle() == Constants.TapMode.NOTHING && settings.getTapDouble() == Constants.TapMode.NOTHING,
+                expect(settings.getTapSingle() == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING && settings.getTapDouble() == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING,
                     { "unknown tap must not copy or reveal secrets" })
                 expect(settings.getTokenSplitGroupSize() == 3, { "invalid grouping fallback" })
                 keys.forEach { expect(fixture.store.getString(settingsKey(it), null) == unknown, { "read rewrote newer setting" }) }
@@ -6042,11 +6041,11 @@ fun main() {
         expect(VaultSession.activate(key, unlock.generation) is SessionCommandResult.Applied, { "unlock" })
         adapter.encryptionKey = key
         try {
-            // Seed specialized Android single-tap SEND_KEYSTROKES to verify PortableTapMode.COPY preserves it.
+            // Seed specialized single-tap SEND_KEYSTROKES: the five-mode vocabulary reads it back as itself.
             fixture.seed(R.string.settings_key_tap_single, "send_keystrokes")
             val initialDisplay = fixture.settings.currentCardDisplaySelection(fixture.context)
-            expect(initialDisplay.tapSingle == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY,
-                { "expected SEND_KEYSTROKES to project as COPY in shared dialog: $initialDisplay" })
+            expect(initialDisplay.tapSingle == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.SEND_KEYSTROKES,
+                { "expected SEND_KEYSTROKES to be read back as itself in shared dialog: $initialDisplay" })
 
             openCardDisplay.invokeFor(activity)
             val cardDialog = cardDisplayField.get(activity) as? com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
@@ -6082,12 +6081,14 @@ fun main() {
                 fixture.settings.getLabelDisplay() == Constants.LabelDisplay.MULTILINE &&
                 fixture.settings.getLabelSize() == 20 &&
                 !fixture.settings.isHighlightTokenOptionEnabled() &&
-                fixture.settings.getTapSingle() == Constants.TapMode.SEND_KEYSTROKES &&
-                fixture.settings.getTapDouble() == Constants.TapMode.REVEAL &&
+                fixture.settings.getTapSingle() == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY &&
+                fixture.settings.getTapDouble() == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL &&
                 fixture.settings.isHideGlobalTimeoutEnabled() &&
                 fixture.settings.getTapToRevealTimeout() == 0 &&
                 fixture.settings.isFocusSearchOnStartEnabled() &&
-                fixture.settings.isMinimizeAppOnCopyEnabled(),
+                // minimizeOnCopy is not the card form's to change: the vault behaviour dialog owns
+                // it, so the submitted true above is dropped and the stored false stands.
+                !fixture.settings.isMinimizeAppOnCopyEnabled(),
                 { "CardDisplayComposeView did not persist all typed Android card preferences" })
 
             // Search fields dialog updates search_includes and rejects empty selections.
@@ -6645,6 +6646,10 @@ fun main() {
         activity.settings = fixture.settings
         val type = com.fairuniversal.offlineotp.Activities.SettingsActivity::class.java
         fun field(name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+        fun booleanInitialSelected(view: com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView) =
+            (view.dialog as com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialog.BooleanSettings).flow.initialSelected
+        fun credentialState(host: com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView) =
+            (host.dialog as com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialog.BackupPassword).form.input
         val dispatch = type.getDeclaredMethod("dispatchSettingsOverviewAction", String::class.java).apply { isAccessible = true }
         val publish = type.getDeclaredMethod("publishSettingsOverview").apply { isAccessible = true }
         val overview = com.fairuniversal.offlineotp.ui.host.VaultPageComposeView(activity,
@@ -6686,23 +6691,23 @@ fun main() {
             expect(fixture.settings.getSearchValues().toSet() == setOf(Constants.SearchIncludes.ISSUER),
                 { "shared Settings search selection did not persist" })
             overview.selectTool("singleTap")
-            val tap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
-            tap.confirmSelection(-1)
-            expect(fixture.settings.getTapSingle() == Constants.TapMode.NOTHING, { "invalid tap selection wrote settings" })
-            tap.confirmSelection(2)
-            tap.confirmSelection(4)
-            expect(fixture.settings.getTapSingle() == Constants.TapMode.COPY, { "single-use tap selection failed" })
-            for ((index, mode) in Constants.TapMode.values().withIndex()) {
+            val tap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            tap.submit(setOf(-1))
+            expect(fixture.settings.getTapSingle() == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.NOTHING, { "invalid tap selection wrote settings" })
+            tap.submit(setOf(2))
+            tap.submit(setOf(4))
+            expect(fixture.settings.getTapSingle() == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY, { "single-use tap selection failed" })
+            for ((index, mode) in com.fairuniversal.offlineotp.ui.portable.PortableTapMode.values().withIndex()) {
                 overview.selectTool("doubleTap")
-                val doubleTap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
-                doubleTap.confirmSelection(index)
+                val doubleTap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+                doubleTap.submit(setOf(index))
                 expect(fixture.settings.getTapDouble() == mode, { "tap mode mapping changed for $mode" })
             }
             overview.selectTool("singleTap")
-            val dismissed = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
+            val dismissed = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
             dismissed.dismiss()
-            dismissed.confirmSelection(0)
-            expect(fixture.settings.getTapSingle() == Constants.TapMode.COPY, { "dismissed tap form committed" })
+            dismissed.submit(setOf(0))
+            expect(fixture.settings.getTapSingle() == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY, { "dismissed tap form committed" })
             expect(!fixture.settings.applyPortableAppearance(activity, "purple", false),
                 { "appearance adapter accepted unknown wire value" })
             expect(fixture.settings.applyPortableAppearance(activity, "system", true) &&
@@ -6710,8 +6715,8 @@ fun main() {
                 fixture.store.getBoolean(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO, false),
                 { "automatic black theme must be stored under the portable keys as a boolean, not text" })
             overview.selectTool("language")
-            val language = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
-            language.confirmSelection(com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.LANGUAGE.values.indexOf("en"))
+            val language = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            language.submit(setOf(com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.LANGUAGE.values.indexOf("en")))
             expect(fixture.store.getString(activity.getString(R.string.settings_key_lang), "") == "en",
                 { "shared language choice did not preserve resource wire value" })
             expect(recreations == 1, { "accepted language save must close and recreate exactly once" })
@@ -6722,30 +6727,30 @@ fun main() {
                 !fixture.store.getBoolean(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME_BLACK_AUTO, true),
                 { "shared appearance switch did not persist" })
             overview.selectTool("language")
-            val canceledLanguage = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
+            val canceledLanguage = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
             canceledLanguage.dismiss()
-            canceledLanguage.confirmSelection(0)
+            canceledLanguage.submit(setOf(0))
             expect(fixture.store.getString(activity.getString(R.string.settings_key_lang), "") == "en",
                 { "dismissed language form changed locale" })
             overview.selectTool("screenPrivacy")
-            val privacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
-            expect(privacy.initialSelected == setOf(2), { "privacy form did not preserve secure defaults" })
-            privacy.confirmSelection(setOf(9))
+            val privacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            expect(booleanInitialSelected(privacy) == setOf(2), { "privacy form did not preserve secure defaults" })
+            privacy.submit(setOf(9))
             expect(!fixture.settings.getScreenshotsEnabled(), { "invalid privacy index changed settings" })
-            privacy.confirmSelection(setOf(0, 1, 2))
+            privacy.submit(setOf(0, 1, 2))
             expect(fixture.settings.getScreenshotsEnabled() && fixture.settings.getHideInAppSwitcher() && fixture.settings.getRelockOnScreenOff(),
                 { "privacy selection failed to persist all policies" })
-            privacy.confirmSelection(emptySet())
+            privacy.submit(emptySet())
             expect(fixture.settings.getScreenshotsEnabled(), { "consumed privacy prompt saved twice" })
             overview.selectTool("screenPrivacy")
-            val emptyPrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
-            emptyPrivacy.confirmSelection(emptySet())
+            val emptyPrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            emptyPrivacy.submit(emptySet())
             expect(!fixture.settings.getScreenshotsEnabled() && !fixture.settings.getHideInAppSwitcher() && !fixture.settings.getRelockOnScreenOff(),
                 { "privacy form must allow all options unchecked" })
             overview.selectTool("screenPrivacy")
-            val canceledPrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
+            val canceledPrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
             canceledPrivacy.dismiss()
-            canceledPrivacy.confirmSelection(setOf(0, 1, 2))
+            canceledPrivacy.submit(setOf(0, 1, 2))
             expect(!fixture.settings.getScreenshotsEnabled(), { "dismissed privacy form wrote settings" })
             overview.selectTool("revealTimeout")
             val reveal = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
@@ -6753,54 +6758,54 @@ fun main() {
             reveal.saveSelection(fixture.settings.currentCardDisplaySelection(fixture.context).copy(tapToRevealTimeoutSeconds = 60))
             expect(fixture.settings.getTapToRevealTimeout() == 60, { "reveal timeout was not saved" })
             overview.selectTool("inputProtection")
-            val protection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
-            expect(protection.initialSelected.isEmpty(), { "input protections must preserve existing defaults" })
-            protection.confirmSelection(setOf(0, 1, 2))
+            val protection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            expect(booleanInitialSelected(protection).isEmpty(), { "input protections must preserve existing defaults" })
+            protection.submit(setOf(0, 1, 2))
             expect(fixture.settings.getBlockAccessibility() && fixture.settings.getBlockAutofill() && fixture.settings.getAutoUnlockAfterAutofill(),
                 { "input protection typed settings did not persist" })
             overview.selectTool("inputProtection")
-            val uncheckProtection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
-            uncheckProtection.confirmSelection(emptySet())
+            val uncheckProtection = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            uncheckProtection.submit(emptySet())
             expect(!fixture.settings.getBlockAccessibility() && !fixture.settings.getBlockAutofill() && !fixture.settings.getAutoUnlockAfterAutofill(),
                 { "unchecking input protections must be supported" })
             overview.selectTool("backupFiles")
-            val backupFiles = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
-            expect(backupFiles.initialSelected == setOf(0, 1), { "manual backup defaults changed" })
-            backupFiles.confirmSelection(emptySet())
+            val backupFiles = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            expect(booleanInitialSelected(backupFiles) == setOf(0, 1), { "manual backup defaults changed" })
+            backupFiles.submit(emptySet())
             expect(!fixture.settings.getBackupAsk() && !fixture.settings.getIsAppendingDateTimeToBackups(),
                 { "manual backup options did not save empty selection" })
-            backupFiles.confirmSelection(setOf(0, 1))
+            backupFiles.submit(setOf(0, 1))
             expect(!fixture.settings.getBackupAsk(), { "consumed backup form saved twice" })
             overview.selectTool("backupFiles")
-            val backupFilesRestore = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
-            backupFilesRestore.confirmSelection(setOf(0, 1))
+            val backupFilesRestore = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            backupFilesRestore.submit(setOf(0, 1))
             expect(fixture.settings.getBackupAsk() && fixture.settings.getIsAppendingDateTimeToBackups(),
                 { "manual backup options did not restore checked choices" })
             expect(!fixture.settings.applyBackupRetention(activity, 1), { "unsupported retention choice was accepted" })
             for ((index, keep) in listOf(0, 5, 10, 20, 50).withIndex()) {
                 overview.selectTool("backupRetention")
-                val retention = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
-                retention.confirmSelection(index)
+                val retention = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+                retention.submit(setOf(index))
                 expect(fixture.settings.getAutoBackupKeepCount() == keep, { "retention wire value mapping changed for $keep" })
             }
             overview.selectTool("backupRetention")
-            val dismissedRetention = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
+            val dismissedRetention = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
             dismissedRetention.dismiss()
-            dismissedRetention.confirmSelection(0)
+            dismissedRetention.submit(setOf(0))
             expect(fixture.settings.getAutoBackupKeepCount() == 50, { "dismissed retention form changed policy" })
             overview.selectTool("vaultBehavior")
-            val behavior = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
-            expect(behavior.initialSelected.isEmpty(), { "vault behavior defaults changed" })
-            behavior.confirmSelection(setOf(3))
+            val behavior = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            expect(booleanInitialSelected(behavior).isEmpty(), { "vault behavior defaults changed" })
+            behavior.submit(setOf(3))
             expect(!fixture.settings.isMinimizeAppOnCopyEnabled(), { "invalid vault behavior index wrote settings" })
-            behavior.confirmSelection(setOf(0, 1, 2))
+            behavior.submit(setOf(0, 1, 2))
             expect(fixture.settings.isMinimizeAppOnCopyEnabled() && fixture.settings.isFocusSearchOnStartEnabled() && fixture.settings.isHideGlobalTimeoutEnabled(),
                 { "vault behavior choices did not persist" })
-            behavior.confirmSelection(emptySet())
+            behavior.submit(emptySet())
             expect(fixture.settings.isMinimizeAppOnCopyEnabled(), { "consumed behavior form saved twice" })
             overview.selectTool("vaultBehavior")
-            val clearBehavior = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
-            clearBehavior.confirmSelection(emptySet())
+            val clearBehavior = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            clearBehavior.submit(emptySet())
             expect(!fixture.settings.isMinimizeAppOnCopyEnabled() && !fixture.settings.isFocusSearchOnStartEnabled() && !fixture.settings.isHideGlobalTimeoutEnabled(),
                 { "all-unchecked vault behavior failed" })
             val importState = android.os.Bundle().apply {
@@ -6824,63 +6829,65 @@ fun main() {
             expect(importNotice() == visibleImportNotice, { "stale import handoff replaced current feedback" })
             fixture.seed(R.string.settings_key_auto_backup_password_enc, "all_edits")
             overview.selectTool("autoBackupMode")
-            val autoBackupMode = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
-            autoBackupMode.confirmSelection(1)
+            val autoBackupMode = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            autoBackupMode.submit(setOf(1))
             expect(fixture.settings.getAutoBackupEncryptedFullEnabled(), { "missing requirements allowed enabling auto backups" })
-            autoBackupMode.confirmSelection(0)
+            autoBackupMode.submit(setOf(0))
             expect(!fixture.settings.getAutoBackupEncryptedPasswordsEnabled(), { "missing requirements prevented disabling backups" })
             expect(!fixture.settings.applyAutoBackupMode(activity, Constants.AutoBackup.ALL_EDITS),
                 { "auto-backup persistence adapter bypassed readiness" })
             overview.selectTool("panicActions")
-            val panicActions = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
-            expect(panicActions.initialSelected.isEmpty(), { "panic actions must remain opt-in" })
-            panicActions.confirmSelection(setOf(0, 1))
+            val panicActions = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            expect(booleanInitialSelected(panicActions).isEmpty(), { "panic actions must remain opt-in" })
+            panicActions.submit(setOf(0, 1))
             expect(fixture.settings.getPanicResponse() == setOf("accounts", "settings"), { "panic policy values were not preserved" })
             expect(!fixture.settings.isFocusSearchOnStartEnabled(),
                 { "configuring panic actions reset unrelated preferences immediately" })
             overview.selectTool("panicActions")
-            val clearPanic = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
-            clearPanic.confirmSelection(emptySet())
+            val clearPanic = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            clearPanic.submit(emptySet())
             expect(fixture.settings.getPanicResponse().isEmpty(), { "empty panic action set was rejected" })
-            expect(!fixture.settings.applyPanicActions(activity, setOf("invalid")),
+            overview.selectTool("panicActions")
+            val invalidPanic = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            invalidPanic.submit(setOf(9))
+            invalidPanic.dismiss()
+            expect(fixture.settings.getPanicResponse().isEmpty(),
                 { "policy adapter accepted an unknown action" })
             fixture.seed(R.string.settings_key_backup_password_enc, "wrapped-secret")
             fixture.seed(R.string.settings_key_auto_backup_use_login, false)
             overview.selectTool("backupPasswordSource")
-            val source = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BackupSourceComposeView
-            source.confirmSelection(0)
+            val source = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            source.submit(setOf(0))
             expect(LoginBackupPolicy.usesLoginPassword(activity), { "source selection did not persist" })
             expect(fixture.store.getString(activity.getString(R.string.settings_key_backup_password_enc), "") == "wrapped-secret",
                 { "source selection erased wrapped backup password" })
             overview.selectTool("backupPasswordSource")
-            val separateSource = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BackupSourceComposeView
-            separateSource.confirmSelection(1)
-            source.confirmSelection(0)
+            val separateSource = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+            separateSource.submit(setOf(1))
+            source.submit(setOf(0))
             expect(!LoginBackupPolicy.usesLoginPassword(activity), { "a completed source form changed a newer selection" })
-            fun credentialState(host: com.fairuniversal.offlineotp.ui.host.BackupPasswordComposeView): com.fairuniversal.offlineotp.ui.unlock.CredentialPairState =
-                (host.javaClass.getDeclaredField("form").apply { isAccessible = true }.get(host) as com.fairuniversal.offlineotp.ui.vault.BackupPasswordForm).input
             overview.selectTool("separateBackupPassword")
-            val editBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BackupPasswordComposeView
+            val editBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
             val pair = credentialState(editBackupPassword)
             expect(pair.password.isEmpty() && pair.confirmation.isEmpty() && pair.valid,
                 { "separate credential form preloaded input or disallowed blank clearing" })
             pair.changePassword("one"); pair.changeConfirmation("two")
-            editBackupPassword.confirm()
+            editBackupPassword.submit()
             expect(field("settingsConfirmationPrompt").get(activity) === editBackupPassword,
                 { "mismatching credentials were submitted" })
             pair.changePassword(""); pair.changeConfirmation("")
-            editBackupPassword.confirm()
+            editBackupPassword.submit()
             expect(pair.closed && pair.password.isEmpty() && pair.confirmation.isEmpty(),
                 { "submitted credential retained secrets" })
             expect(fixture.store.getString(activity.getString(R.string.settings_key_backup_password_enc), "missing") == "",
                 { "blank confirmed credential did not clear without KeyStore" })
             expect(!LoginBackupPolicy.usesLoginPassword(activity), { "separate password editor changed source selection" })
             overview.selectTool("separateBackupPassword")
-            val canceledBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BackupPasswordComposeView
+            val canceledBackupPassword = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
             val canceledPair = credentialState(canceledBackupPassword)
             canceledPair.changePassword("typed-secret"); canceledPair.changeConfirmation("typed-secret")
             canceledBackupPassword.dismiss()
-            canceledBackupPassword.confirm()
+            canceledBackupPassword.submit()
             expect(canceledPair.closed && canceledPair.password.isEmpty() && canceledPair.confirmation.isEmpty(),
                 { "dismissed credential input retained secrets" })
             expect(!fixture.settings.setBackupPassword("x".repeat(InputPolicy.MAX_TEXT_CHARS + 1)),
@@ -6935,7 +6942,7 @@ fun main() {
             field("overviewPickerPending").set(activity, false)
             publish.invokeFor(activity)
             overview.selectTool("singleTap")
-            val staleTap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView
+            val staleTap = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
             staleTap.dismiss()
             overview.selectTool("autoLock")
             val stale = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
@@ -6943,15 +6950,15 @@ fun main() {
             stale.dismiss()
             field("settingsConfirmationPrompt").set(activity, null)
             overview.selectTool("screenPrivacy")
-            val stalePrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView
+            val stalePrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
             VaultSession.lock()
             stale.saveTimeout(600, false)
-            dismissedRetention.confirmSelection(0)
+            dismissedRetention.submit(setOf(0))
             expect(fixture.settings.getAutoBackupKeepCount() == 50, { "old retention callback changed policy after lock" })
-            stalePrivacy.confirmSelection(setOf(0, 1, 2))
+            stalePrivacy.submit(setOf(0, 1, 2))
             expect(!fixture.settings.getScreenshotsEnabled(), { "locked privacy form changed settings" })
-            staleTap.confirmSelection(0)
-            expect(fixture.settings.getTapSingle() == Constants.TapMode.COPY, { "stale tap form changed settings after lock" })
+            staleTap.submit(setOf(0))
+            expect(fixture.settings.getTapSingle() == com.fairuniversal.offlineotp.ui.portable.PortableTapMode.COPY, { "stale tap form changed settings after lock" })
             expect(fixture.settings.currentAutoLockSeconds() == 120 && fixture.settings.getRelockOnBackground(),
                 { "stale shared Settings callback changed preferences" })
         } finally { overview.clear(); VaultSession.lock(); PreferenceManager.reset() }
@@ -8306,10 +8313,12 @@ fun main() {
         // says the rows; the host's snapshot states the facts those rows read. This asserts the
         // frame carries the projection's identity through untouched, that every inventory row is
         // drawn, and that a row the snapshot cannot back is present but not enabled.
-        val snapshot = com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot(
-            autoLockLabel = "2 min", revealTimeoutSeconds = 30, cardLayout = "SINGLE",
-            searchFieldsLabel = "label")
-        val groups = com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(snapshot, "fr") { it.name }
+        val snapshot = com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot(
+            biometricAvailable = false, biometricEnabled = false, biometricTitle = "",
+            inactivitySeconds = 120, cardLayout = "SINGLE", searchFields = listOf("LABEL"),
+            hideIssuer = false, entryCount = 0, folderPath = "", hardwareUnlockAvailable = false,
+            message = "", revealTimeoutSeconds = 30)
+        val groups = com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(snapshot, "fr")
         val dispatched = arrayListOf<String>()
         val jvm = com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation(
             body = com.fairuniversal.offlineotp.ui.portable.VaultPageBody.SETTINGS, groups = groups,
@@ -8864,7 +8873,7 @@ fun main() {
         expect(reentrant.enable("chosen", "p", "p", 15, 10), { "initial backup configuration refused" })
     }
 
-    check("shared card display owns canonical saves, capability grouping, busy admission and retry") {
+    check("shared card display owns canonical saves, grouping, busy admission and retry") {
         val initial = com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection(
             layout = com.fairuniversal.offlineotp.ui.portable.PortableCardLayout.FULL,
             hideIssuer = true, showPreviousToken = false, tokenGroupSize = 3,
@@ -8875,21 +8884,19 @@ fun main() {
             tapDouble = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.REVEAL,
             hideGlobalTimeout = true, tapToRevealTimeoutSeconds = 30,
             thumbnailSizeDp = 64, focusSearchOnStart = true, minimizeOnCopy = true)
-        for (busy in listOf(false, true)) for (defaults in listOf(false, true))
-            for (minimizeSupported in listOf(false, true)) for (group in listOf(null, -1, 0, 1, 2, 3, 4)) {
+        for (busy in listOf(false, true)) for (group in listOf(null, -1, 0, 1, 2, 3, 4)) {
                 val saved = mutableListOf<com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection>()
                 var dismissed = 0
                 val words = com.fairuniversal.offlineotp.ui.vault.SharedCardLayoutStrings(save = "localized-save")
                 val request = com.fairuniversal.offlineotp.ui.vault.SettingsSurface.CardDisplay(
                     inputKey = initial, current = initial, onSave = { saved.add(it) }, onDismiss = { dismissed++ },
-                    allowDefaultGrouping = defaults, minimizeOnCopySupported = minimizeSupported,
                     failed = true, error = "localized-error", busy = busy, strings = words)
                 val changed = initial.copy(tokenGroupSize = group, minimizeOnCopy = false)
                 request.save(changed)
-                val admitted = !busy && (group in listOf(0, 2, 3) || (defaults && group == null))
+                val admitted = !busy && group in listOf(0, 2, 3)
                 expect(saved.size == if (admitted) 1 else 0, { "display admitted busy/unsupported grouping" })
                 if (admitted) {
-                    expect(saved.single() == changed.copy(minimizeOnCopy = !minimizeSupported),
+                    expect(saved.single() == changed.copy(minimizeOnCopy = initial.minimizeOnCopy),
                         { "display lost fields or allowed a hidden minimize preference to change" })
                     request.save(changed)
                     expect(saved.size == 2, { "display failure cannot be retried" })

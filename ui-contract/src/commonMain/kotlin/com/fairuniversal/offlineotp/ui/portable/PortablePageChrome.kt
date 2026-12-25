@@ -73,7 +73,16 @@ object PortablePageChrome {
         sshBossImport = t(locale, "sshboss_import") ?: english.sshBossImport,
         about = t(locale, "about_tab_about") ?: english.about,
         appearance = t(locale, "settings_title_appearance") ?: english.appearance,
-        biometric = t(locale, "biometric_disable_setting") ?: english.biometric,
+        yes = t(locale, "yes") ?: english.yes,
+        no = t(locale, "no") ?: english.no,
+        appearanceDetail = { raw ->
+            when (raw.trim().lowercase()) {
+                "light" -> t(locale, "settings_entries_theme_0")
+                "dark" -> t(locale, "settings_entries_theme_1")
+                "black" -> t(locale, "settings_entries_theme_2")
+                else -> t(locale, "settings_lang_sys_default")
+            } ?: english.appearanceDetail(raw)
+        },
         panic = t(locale, "settings_title_panic") ?: english.panic,
         screenPrivacy = t(locale, "settings_title_screen_privacy") ?: english.screenPrivacy,
         inputProtection = t(locale, "settings_title_input_protection") ?: english.inputProtection,

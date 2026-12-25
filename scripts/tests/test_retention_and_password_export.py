@@ -185,7 +185,7 @@ class BrowserPasswordExportTest(unittest.TestCase):
         # The name is the shared table's, not a literal typed at the call site.
         self.assertIn("ExportedBackup(name: ExportFileNames.shared.browserPasswords", store_view)
         self.assertIn("SharedPasswordEntryAdapter.supportsCommonEdit(entry)", view)
-        self.assertIn('PortableRow("csvExport", text.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('item("csvExport", words.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt').read_text())
         self.assertIn("public func exportBrowserPasswordsCsvGroup(", store_view)
 
 

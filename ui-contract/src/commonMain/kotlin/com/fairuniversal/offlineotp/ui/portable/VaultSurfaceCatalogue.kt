@@ -123,12 +123,15 @@ object VaultSurfaceCatalogue {
         row("EXPORT_ARCHIVES", SurfacePage.TOOLS, TRANSFER),
         row("IMPORT_PASSWORDS", SurfacePage.TOOLS, TRANSFER),
         row("IMPORT_URI", SurfacePage.TOOLS, TRANSFER),
+        row("SCAN_QR", SurfacePage.TOOLS, TRANSFER),
+        row("IMPORT_QR_IMAGE", SurfacePage.TOOLS, TRANSFER),
         row("EXPORT_EMAIL", SurfacePage.TOOLS, EMAIL_CLIENTS),
         row("IMPORT_EMAIL", SurfacePage.TOOLS, EMAIL_CLIENTS),
         row("EXPORT_THUNDERBIRD", SurfacePage.TOOLS, EMAIL_CLIENTS),
         row("IMPORT_THUNDERBIRD", SurfacePage.TOOLS, EMAIL_CLIENTS),
         row("EXPORT_SSHBOSS", SurfacePage.TOOLS, LINKS),
         row("IMPORT_SSHBOSS", SurfacePage.TOOLS, LINKS),
+        row("QUICK_UNLOCK", SurfacePage.TOOLS, QUICK_UNLOCK),
         row("AUTO_LOCK", SurfacePage.TOOLS, SECURITY),
         row("CHANGE_PASSWORD", SurfacePage.TOOLS, SECURITY),
         row("CARD_LAYOUT", SurfacePage.TOOLS, VAULT),
@@ -155,6 +158,7 @@ object VaultSurfaceCatalogue {
      * key; [pageKey] names the page key for a tool.
      */
     val FEATURES: Map<String, String> = mapOf(
+        "QUICK_UNLOCK" to "biometricUnlock",
         "AUTO_LOCK" to "autoLock",
         "CHANGE_PASSWORD" to "passwordChange",
         "CARD_LAYOUT" to "cardLayout",
@@ -177,6 +181,8 @@ object VaultSurfaceCatalogue {
         "EXPORT_ARCHIVES" to "archiveExport",
         "IMPORT_PASSWORDS" to "importPasswordsCsv",
         "IMPORT_URI" to "uriImport",
+        "SCAN_QR" to "qrCamera",
+        "IMPORT_QR_IMAGE" to "qrImageFromTools",
         "EXPORT_EMAIL" to "fairEmailExport",
         "IMPORT_EMAIL" to "fairEmailImport",
         "EXPORT_THUNDERBIRD" to "thunderbirdExport",

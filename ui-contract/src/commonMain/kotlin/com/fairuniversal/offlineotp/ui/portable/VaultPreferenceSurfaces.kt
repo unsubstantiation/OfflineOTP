@@ -66,7 +66,7 @@ class VaultPreferenceSurfaces {
         val changes = draft.filterKeys { field -> CARD_FIELDS.any { it == field } }
         val enums = mapOf("layout" to setOf("DEFAULT", "COMPACT", "FULL"),
             "labelDisplay" to setOf("TRUNCATE", "SCROLL", "MULTILINE"),
-            "tapSingle" to setOf("NOTHING", "REVEAL", "COPY"), "tapDouble" to setOf("NOTHING", "REVEAL", "COPY"))
+            "tapSingle" to TAPS, "tapDouble" to TAPS)
         for ((field, allowed) in enums) if (field in changes && changes[field] !in allowed) return null
         for (field in listOf("hideIssuer", "showPreviousToken", "showIndividualTimeouts", "showThumbnails",
             "highlightToken", "hideGlobalTimeout", "focusSearchOnStart")) {
@@ -83,20 +83,12 @@ class VaultPreferenceSurfaces {
     }
 
     /** Translate an admitted card draft into one typed preference batch for the storage adapter. */
-    fun cardPreferenceBatch(draft: Map<String, String>, existingSingleTap: String?,
-                            existingDoubleTap: String?): List<PreferenceItem>? {
+    fun cardPreferenceBatch(draft: Map<String, String>): List<PreferenceItem>? {
         val changes = cardChanges(draft) ?: return null
         val batch = mutableListOf<PreferenceItem>()
-        for ((field, key) in listOf("layout" to "ui_card_layout", "labelDisplay" to "ui_label_display")) {
+        for ((field, key) in listOf("layout" to "ui_card_layout", "labelDisplay" to "ui_label_display",
+            "tapSingle" to StoredSetting.SINGLE_TAP.key, "tapDouble" to StoredSetting.DOUBLE_TAP.key)) {
             changes[field]?.let { batch.add(PreferenceItem(key, "STRING", text = it)) }
-        }
-        for ((field, key, existing) in listOf(
-            Triple("tapSingle", "ui_tap_single", existingSingleTap),
-            Triple("tapDouble", "ui_tap_double", existingDoubleTap)
-        )) {
-            val chosen = changes[field] ?: continue
-            val token = CardDisplayFields.storedTapToken(chosen, existing) ?: return null
-            batch.add(PreferenceItem(key, "STRING", text = token))
         }
         for ((field, key) in listOf(
             "hideIssuer" to "ui_hide_issuer", "showPreviousToken" to "ui_show_prev_token",
@@ -227,6 +219,7 @@ class VaultPreferenceSurfaces {
 
     private companion object {
         /** Field ids only: the titles live in [VaultPreferenceStrings], one per row. */
+        private val TAPS = PortableTapMode.entries.map { it.name }.toSet()
         val CARD_FIELDS = listOf("layout", "labelDisplay", "labelSizeSp", "hideIssuer", "showPreviousToken",
             "showIndividualTimeouts", "showThumbnails", "thumbnailSizeDp", "highlightToken", "tapSingle",
             "tapDouble", "hideGlobalTimeout", "tapToRevealTimeoutSeconds", "tokenGroupSize", "focusSearchOnStart")

@@ -20,6 +20,7 @@ import org.junit.runner.RunWith
 import com.fairuniversal.offlineotp.Activities.BackupActivity
 import com.fairuniversal.offlineotp.Activities.SettingsActivity
 import com.fairuniversal.offlineotp.Utilities.Constants
+import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -59,7 +60,7 @@ class ActivityReachabilityDeviceTest {
     /**
      * #923 "Single-tap doesn't work anymore": both tap actions are preference-driven and default
      * to nothing (upstream's documented default). Every value the settings list offers must map
-     * back to a [Constants.TapMode], otherwise the card tap handler can never run that action.
+     * back to a [PortableTapMode], otherwise the card tap handler can never run that action.
      */
     @Test
     fun tapPreferencesDefaultToNothingAndMapEveryListedValue() {
@@ -67,11 +68,11 @@ class ActivityReachabilityDeviceTest {
         val preferences = DeviceTestSupport.freshPreferences(context)
         try {
             val settings = Settings(context)
-            assertEquals(Constants.TapMode.NOTHING, settings.getTapSingle())
-            assertEquals(Constants.TapMode.NOTHING, settings.getTapDouble())
+            assertEquals(PortableTapMode.NOTHING, settings.getTapSingle())
+            assertEquals(PortableTapMode.NOTHING, settings.getTapDouble())
 
             val key = context.getString(R.string.settings_key_tap_single)
-            for (mode in Constants.TapMode.values()) {
+            for (mode in PortableTapMode.values()) {
                 preferences.edit().putString(key, mode.name.lowercase(java.util.Locale.ROOT)).commit()
                 assertEquals("the settings value for $mode is not mapped back", mode,
                     settings.getTapSingle())
@@ -101,10 +102,10 @@ class ActivityReachabilityDeviceTest {
                     dispatch.invoke(activity, "singleTap")
                     val field = SettingsActivity::class.java.getDeclaredField("settingsConfirmationPrompt")
                         .apply { isAccessible = true }
-                    val choice = field.get(activity) as com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
+                    val choice = field.get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
                     val store = com.fairuniversal.offlineotp.Utilities.AppPreferences.getDefaultSharedPreferences(activity)
-                    choice.confirmSelection(0)
-                    assertEquals(Constants.TapMode.NOTHING.name.lowercase(java.util.Locale.ROOT),
+                    choice.submit(setOf(0))
+                    assertEquals(PortableTapMode.NOTHING.name,
                         store.getString(activity.getString(R.string.settings_key_tap_single), "missing"))
                     assertFalse("changing the Settings option finished the screen", activity.isFinishing())
                 }

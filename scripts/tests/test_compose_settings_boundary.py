@@ -23,13 +23,17 @@ class ComposeSettingsBoundaryTest(unittest.TestCase):
         # Every prompt re-checks ownership and the live session before acting; the shared disable
         # flow threads the same predicate through every port call.
         for prompt in ('showSharedCardDisplay()', 'showSharedAutoLock()', 'showSharedBiometricSelection()',
-                       'showSharedSeparateBackupPassword()', 'showSharedBackupPasswordSource()',
-                       'showSharedChoiceSettings(', 'showSharedBooleanSettings(',
                        'showSharedSearchFields()', 'confirmPreferencesExport()', 'confirmPreferencesImport('):
             with self.subTest(prompt=prompt):
                 body = activity.split('fun ' + prompt, 1)[1].split('\n    }\n', 1)[0]
                 self.assertIn('if (!overviewSessionReady()', body)
                 self.assertRegex(body, r'(isOwned|ownsHost)\(\) && overviewSessionReady\(\)')
+        # The shared settings dialogs are one prompt now: `showSettingsFlow` builds the dialog
+        # over the Android storage face and threads the same ownership predicate through it.
+        body = activity.split('fun showSettingsFlow(', 1)[1].split('\n    }\n', 1)[0]
+        self.assertIn('AndroidSettingsFlows.of(', body)
+        self.assertIn('flows.dialogFor(key)', body)
+        self.assertRegex(body, r'ownsHost\(\) && overviewSessionReady\(\)')
         disable = (APP / 'ui/AndroidBiometricDisable.kt').read_text()
         self.assertIn('override fun authorized() = isAuthorized() && VaultSession.isCurrent(epoch)', disable)
         self.assertIn('if (!authorized()) return@synchronized false', disable)

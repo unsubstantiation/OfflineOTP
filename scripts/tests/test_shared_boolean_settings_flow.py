@@ -12,9 +12,9 @@ class SharedBooleanSettingsFlowTest(unittest.TestCase):
         source = (APP / 'Activities/SettingsActivity.kt').read_text()
         for old in ('showSharedScreenPrivacy', 'showSharedInputProtection', 'showSharedVaultBehavior', 'showSharedBackupFiles'):
             self.assertNotIn('private fun ' + old, source)
-        block = source.split('private fun showSharedBooleanSettings(', 1)[1].split('private fun showSharedSearchFields', 1)[0]
-        self.assertIn('BooleanSettingsComposeView(', block)
-        self.assertIn('AndroidBooleanSettings.flow(', block)
+        block = source.split('private fun showSettingsFlow(', 1)[1].split('private fun showSharedSearchFields', 1)[0]
+        self.assertIn('SettingsFlowComposeView(', block)
+        self.assertIn('AndroidSettingsFlows.of(', block)
         self.assertIn('applyScreenshotPolicyForForeground()', block)
         for presentation in ('initialSelected', 'items =', 'title =', 'indices', 'buildSet', 'MultiChoiceSelectionComposeView('):
             self.assertNotIn(presentation, block)
@@ -31,29 +31,34 @@ class SharedBooleanSettingsFlowTest(unittest.TestCase):
         self.assertIn('error = words(BooleanSettingsText.SAVE_FAILED)', source)
 
     def test_android_adapter_only_translates_and_converts_storage_types(self):
-        source = (APP / 'ui/AndroidBooleanSettings.kt').read_text()
-        for forbidden in ('ComposeView', 'ConfirmationSurface', 'initialSelected', 'indices', 'joinToString', 'PortableRow('):
+        # The per-kind Android adapters are gone: `AndroidSettingsFlows` is the one storage
+        # face, converting the shared table's typed values to preference-store types.
+        source = (APP / 'ui/AndroidSettingsFlows.kt').read_text()
+        for forbidden in ('ComposeView', 'ConfirmationSurface', 'initialSelected', 'PortableRow(',
+                          'applyScreenPrivacy', 'applyInputProtection', 'applyVaultBehavior', 'applyBackupFileSelection'):
             self.assertNotIn(forbidden, source)
         self.assertIn('synchronized(VaultSession.MutationLock)', source)
-        for writer in ('applyScreenPrivacy', 'applyInputProtection', 'applyVaultBehavior', 'applyBackupFileSelection'):
-            self.assertIn(writer, source)
+        self.assertIn('fun locked(write: () -> Boolean): Boolean = synchronized(VaultSession.MutationLock) { live() && whileWriting(write) }', source)
+        self.assertIn('setting.flag -> editor.putBoolean(key, value.toBooleanStrict())', source)
 
     def test_window_disposal_revokes_common_workflow(self):
         source = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
-        block = source.split('class BooleanSettingsComposeView(', 1)[1].split('/** Shared multi-choice', 1)[0]
-        self.assertIn('override fun onHostDismissed() { flow.close() }', block)
-        self.assertIn('SettingsFlowDialog.BooleanSettings(flow)', block)
+        block = source.split('class SettingsFlowComposeView(', 1)[1].split('class SingleChoiceSelectionComposeView(', 1)[0]
+        self.assertIn('override fun onHostDismissed() { dialog.close() }', block)
         self.assertNotIn('ConfirmationSurface.MultiChoice(', block)
 
     def test_policy_schemas_and_effects_are_not_native_dialog_decisions(self):
         common = (COMMON / 'BooleanSettingsFlow.kt').read_text()
         for value in ('PANIC_WIPE_ACCOUNTS("accounts")', 'PANIC_RESET_SETTINGS("settings")'):
             self.assertIn(value, common)
-        native = (APP / 'Utilities/AndroidPreferencesPort.kt').read_text()
-        policy = native.split('fun Settings.applyPanicActions(', 1)[1].split('\n}\n', 1)[0]
-        self.assertIn('BooleanSettingsKind.PANIC.fields.map { it.policyValue }', policy)
-        self.assertIn('if (values.any { it !in allowed }) return false', policy)
-        self.assertNotIn('setOf("accounts"', policy)
-        adapter = (APP / 'ui/AndroidBooleanSettings.kt').read_text()
-        self.assertIn('if (policyLabels == null) emptyMap()', adapter)
-        self.assertIn('values.toSet() != kind.fields.map { it.policyValue }.toSet()', adapter)
+        # The panic selection is no longer a platform policy function: the shared flows'
+        # boolean port writes the selected fields' policy values, and Android's storage face
+        # writes them as the string set the preference holds. Unknown selections cannot be
+        # expressed — the fields are the enum, and indices outside it submit nothing.
+        flows = (COMMON / 'SettingsFlows.kt').read_text()
+        self.assertIn('mapOf(StoredSetting.PANIC to', flows)
+        self.assertIn('kind.fields.filter { values[it] == true }', flows)
+        self.assertIn('it.policyValue.orEmpty()', flows)
+        self.assertNotIn('applyPanicActions', (APP / 'Utilities/AndroidPreferencesPort.kt').read_text())
+        adapter = (APP / 'ui/AndroidSettingsFlows.kt').read_text()
+        self.assertIn('setting == StoredSetting.PANIC -> editor.putStringSet(key, StoredSettings.words(value))', adapter)

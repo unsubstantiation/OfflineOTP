@@ -14,7 +14,9 @@ import com.fairuniversal.offlineotp.ui.portable.VaultModalPort
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
+import com.fairuniversal.offlineotp.ui.vault.SettingsCompletion
 import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage
+import com.fairuniversal.offlineotp.ui.vault.dialogFor
 import com.fairuniversal.offlineotp.ui.host.TimedNotice
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PreferencesExport
@@ -27,11 +29,8 @@ import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
 import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
 import com.fairuniversal.offlineotp.ui.AndroidSharedCardLayoutStrings
 import com.fairuniversal.offlineotp.ui.AndroidStorageLocationStrings
-import com.fairuniversal.offlineotp.ui.portable.SettingsOverviewSnapshot
 import com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection
-import com.fairuniversal.offlineotp.ui.portable.SettingsOverviewWord
 import com.fairuniversal.offlineotp.ui.portable.VaultPageBody
-import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
 import com.fairuniversal.offlineotp.ui.host.PreferencesExportComposeView
 import com.fairuniversal.offlineotp.ui.AndroidPreferencesImportStrings
@@ -39,7 +38,6 @@ import com.fairuniversal.offlineotp.ui.AndroidPreferencesExportStrings
 import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
 import com.fairuniversal.offlineotp.domain.ExportFileNames
 
-import java.util.Locale
 
 import javax.crypto.SecretKey
 
@@ -218,52 +216,13 @@ open class SettingsActivity : BaseActivity(), SharedPreferences.OnSharedPreferen
         if (!overviewSessionReady()) return
         val s = settings ?: return
         val locale = com.fairuniversal.offlineotp.ui.AndroidLocale.of(this)
-        // The shared facts come from the one Android snapshot assembly the tools menu reads too
-        // (DV-15/C4); only the platform-plural auto-lock label is added here.
         val snapshot = com.fairuniversal.offlineotp.ui.AndroidVaultSettingsSnapshot.of(this, s, entryCount, vaultFolderPath())
-        val state = SettingsOverviewSnapshot(
-            biometricEnabled = snapshot.biometricEnabled,
-            autoLockLabel = AndroidAutoLockStrings.of(this).durationLabel(s.currentAutoLockSeconds()),
-            revealTimeoutSeconds = snapshot.revealTimeoutSeconds,
-            cardLayout = snapshot.cardLayout,
-            searchFieldsLabel = snapshot.searchFields.joinToString { it.lowercase(Locale.ROOT) },
-            appearanceValue = snapshot.themeMode,
-            entryCount = snapshot.entryCount,
-            entryFolderPath = snapshot.folderPath)
-        val groups = SettingsOverviewProjection.groups(state, locale) { word ->
-            getString(when (word) {
-                SettingsOverviewWord.AUTO_LOCK -> R.string.menu_main_auto_lock
-                SettingsOverviewWord.BIOMETRIC -> R.string.biometric_disable_setting
-                SettingsOverviewWord.PANIC -> R.string.settings_title_panic
-                SettingsOverviewWord.SCREEN_PRIVACY -> R.string.settings_title_screen_privacy
-                SettingsOverviewWord.INPUT_PROTECTION -> R.string.settings_title_input_protection
-                SettingsOverviewWord.TAP_TO_REVEAL_TIMEOUT -> R.string.settings_title_tap_to_reveal_timeout
-                SettingsOverviewWord.LANG -> R.string.settings_title_lang
-                SettingsOverviewWord.CARD_LAYOUT -> R.string.settings_title_card_layout
-                SettingsOverviewWord.VAULT_BEHAVIOR -> R.string.settings_title_vault_behavior
-                SettingsOverviewWord.TAP_SINGLE -> R.string.settings_title_tap_single
-                SettingsOverviewWord.TAP_DOUBLE -> R.string.settings_title_tap_double
-                SettingsOverviewWord.SEARCH_INCLUDES -> R.string.settings_title_search_includes
-                SettingsOverviewWord.BACKUP_PASSWORD -> R.string.settings_title_backup_password
-                SettingsOverviewWord.BACKUP_PASSWORD_SOURCE -> R.string.settings_title_backup_password_source
-                SettingsOverviewWord.AUTO_BACKUP_PASSWORD_ENC -> R.string.settings_title_auto_backup_password_enc
-                SettingsOverviewWord.BACKUP_FILES -> R.string.settings_title_backup_files
-                SettingsOverviewWord.AUTO_BACKUP_KEEP -> R.string.settings_title_auto_backup_keep
-                SettingsOverviewWord.BACKUP_LOCATION -> R.string.settings_title_backup_location
-                SettingsOverviewWord.STORAGE_LOCATION -> R.string.settings_title_storage_location
-                SettingsOverviewWord.PREFERENCES_EXPORT -> R.string.settings_title_preferences_export
-                SettingsOverviewWord.PREFERENCES_IMPORT -> R.string.settings_title_preferences_import
-                SettingsOverviewWord.LIST -> R.string.hardware_list
-                SettingsOverviewWord.COPY -> R.string.hardware_copy
-                SettingsOverviewWord.ENROLL -> R.string.hardware_enroll
-                SettingsOverviewWord.REMOVE -> R.string.hardware_remove
-                SettingsOverviewWord.CHANGE_PASSWORD -> R.string.menu_main_change_password
-                SettingsOverviewWord.HIDE_ISSUER -> R.string.settings_title_hide_issuer
-                SettingsOverviewWord.ABOUT -> R.string.about_tab_about
-                SettingsOverviewWord.APPEARANCE -> R.string.settings_title_appearance
-                SettingsOverviewWord.INFO -> R.string.settings_info_entries
-            })
-        }
+        // The page adds only the platform-plural auto-lock label: the shared chrome can only
+        // answer English durations, so the row reads the same localized value the dialog shows.
+        val autoLockWords = AndroidAutoLockStrings.of(this)
+        val words = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.of(locale)
+            .copy(timeout = { seconds -> autoLockWords.durationLabel(seconds.toInt()) })
+        val groups = SettingsOverviewProjection.groups(snapshot, locale, words)
         overview.render(
             groups = groups,
             busy = overviewPickerPending,
@@ -273,14 +232,7 @@ open class SettingsActivity : BaseActivity(), SharedPreferences.OnSharedPreferen
 
     private fun dispatchSettingsOverviewAction(key: String) {
         if (!overviewSessionReady() || overviewPickerPending || settingsConfirmationPrompt != null) return
-        com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.fromRoute(key)?.let {
-            showSharedBooleanSettings(it)
-            return
-        }
-        com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.fromRoute(key)?.let {
-            showSharedChoiceSettings(it)
-            return
-        }
+        if (showSettingsFlow(key)) return
         when (key) {
             // The timeout is one of the card display choices, so its row opens that dialog.
             "cardLayout", "revealTimeout" -> showSharedCardDisplay()
@@ -291,8 +243,6 @@ open class SettingsActivity : BaseActivity(), SharedPreferences.OnSharedPreferen
             "hardwareSeedCopy" -> openHardwarePage(HardwarePageAction.COPY)
             "hardwareEnroll" -> openHardwarePage(HardwarePageAction.ENROLL)
             "hardwareRemove" -> openHardwarePage(HardwarePageAction.REMOVE)
-            "separateBackupPassword" -> showSharedSeparateBackupPassword()
-            "backupPasswordSource" -> showSharedBackupPasswordSource()
             "backupFolder" -> requestBackupAccess()
             "storageLocation" -> showStorageLocation()
             "prefsExport" -> confirmPreferencesExport()
@@ -345,27 +295,6 @@ open class SettingsActivity : BaseActivity(), SharedPreferences.OnSharedPreferen
         }
     }
 
-    private fun showSharedSeparateBackupPassword() {
-        if (!overviewSessionReady()) return
-        showTrackedSettingsPrompt { closeHost, isOwned ->
-            com.fairuniversal.offlineotp.ui.host.BackupPasswordComposeView(this,
-                flow = com.fairuniversal.offlineotp.ui.AndroidBackupPasswordSettings.flow(this, settings!!) {
-                    isOwned() && overviewSessionReady()
-                }, blockAccessibility = settings!!.getBlockAccessibility(), blockAutofill = settings!!.getBlockAutofill(),
-                onSaved = { closeHost(); publishSettingsOverview() }, onDismiss = closeHost)
-        }
-    }
-
-    private fun showSharedBackupPasswordSource() {
-        if (!overviewSessionReady()) return
-        showTrackedSettingsPrompt { closeHost, isOwned ->
-            com.fairuniversal.offlineotp.ui.host.BackupSourceComposeView(this,
-                flow = com.fairuniversal.offlineotp.ui.AndroidBackupSourceSettings.flow(this, settings!!) {
-                    isOwned() && overviewSessionReady()
-                }, onSaved = { closeHost(); publishSettingsOverview() }, onDismiss = closeHost)
-        }
-    }
-
     /** The appearance row: the one shared switch, over this build's stored portable pair. */
     private fun openAppearancePrompt() {
         if (!overviewSessionReady()) return
@@ -410,37 +339,29 @@ open class SettingsActivity : BaseActivity(), SharedPreferences.OnSharedPreferen
     private fun vaultFolderPath(): String =
         java.io.File(getFilesDir(), Constants.FILENAME_DATABASE).parent ?: getFilesDir().absolutePath
 
-    private fun showSharedChoiceSettings(kind: com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind) {
-        if (!overviewSessionReady() ||
-            !com.fairuniversal.offlineotp.ui.AndroidChoiceSettings.enabled(this, settings!!, kind)) return
+    /** Opens the shared dialog [key] names. False when that row is not one of the shared settings dialogs. */
+    private fun showSettingsFlow(key: String): Boolean {
+        val store = settings ?: return false
+        var ownsHost: () -> Boolean = { false }
+        val flows = com.fairuniversal.offlineotp.ui.AndroidSettingsFlows.of(this, store,
+            isAuthorized = { ownsHost() && overviewSessionReady() },
+            whileWriting = { write ->
+                appearanceWriteInProgress = true
+                try { write() } finally { appearanceWriteInProgress = false }
+            })
+        val dialog = flows.dialogFor(key) ?: return false
         showTrackedSettingsPrompt { closeHost, isOwned ->
-            com.fairuniversal.offlineotp.ui.host.ChoiceSettingsComposeView(this,
-                flow = com.fairuniversal.offlineotp.ui.AndroidChoiceSettings.flow(this, settings!!, kind,
-                    isAuthorized = { isOwned() && overviewSessionReady() },
-                    appearanceWrite = { write ->
-                        appearanceWriteInProgress = true
-                        try { write() } finally { appearanceWriteInProgress = false }
-                    }),
-                onSaved = { recreateWindow ->
+            ownsHost = isOwned
+            com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView(this, dialog,
+                blockAccessibility = store.getBlockAccessibility(), blockAutofill = store.getBlockAutofill(),
+                onComplete = { result ->
                     closeHost()
-                    if (recreateWindow) recreate() else publishSettingsOverview()
+                    if (result is SettingsCompletion.BooleanSaved && result.effects.refreshScreenPrivacy) applyScreenshotPolicyForForeground()
+                    if (result is SettingsCompletion.ChoiceSaved && result.recreateWindow) recreate()
+                    else publishSettingsOverview()
                 }, onDismiss = closeHost)
         }
-    }
-
-    private fun showSharedBooleanSettings(kind: com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind) {
-        if (!overviewSessionReady()) return
-        showTrackedSettingsPrompt { closeHost, isOwned ->
-            com.fairuniversal.offlineotp.ui.host.BooleanSettingsComposeView(this,
-                flow = com.fairuniversal.offlineotp.ui.AndroidBooleanSettings.flow(this, settings!!, kind) {
-                    isOwned() && overviewSessionReady()
-                },
-                onSaved = { effects ->
-                    closeHost()
-                    if (effects.refreshScreenPrivacy) applyScreenshotPolicyForForeground()
-                    publishSettingsOverview()
-                }, onDismiss = closeHost)
-        }
+        return true
     }
 
     private fun showSharedSearchFields() {
@@ -487,7 +408,7 @@ open class SettingsActivity : BaseActivity(), SharedPreferences.OnSharedPreferen
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
         if (isFinishing() || key == null) return
-        if (appearanceWriteInProgress && com.fairuniversal.offlineotp.ui.AndroidChoiceSettings.isAppearanceKey(this, key)) return
+        if (appearanceWriteInProgress && com.fairuniversal.offlineotp.ui.AndroidSettingsFlows.recreatesWindow(this, key)) return
 
         // Both switches decide one flag, so either change re-applies the policy for this window.
         if (key == getString(R.string.settings_key_enable_screenshot) ||
