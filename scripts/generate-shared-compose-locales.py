@@ -63,10 +63,15 @@ EXTRA_KEYS = (
     "compose_delete_action", "menu_popup_establish_pin", "compose_pin_required",
     "compose_code_description", "compose_code_previous_description", "compose_code_seconds",
     "compose_expiring_label", "compose_counter_label", "compose_next_code", "compose_no_code",
-    "compose_unlock_title", "compose_password_label", "auth_button_unlock", "compose_unlocking",
+    "compose_unlock_title", "auth_button_unlock", "compose_unlocking",
     # the unlock screen's heading and line, translated on the phone since long ago but never
-    # carried to the shared faces (chunk C8 wired them through UnlockWordingResolver)
-    "auth_activity_title", "auth_msg_authenticate",
+    # carried to the shared faces (chunk C8 wired them through UnlockWordingResolver); the
+    # password field word, the security-key button and the enrolment checkbox joined them in
+    # chunk C15, when the lock screen converged on the phone's sentences
+    "auth_activity_title", "auth_msg_authenticate", "auth_hint_password",
+    "hardware_unlock_button", "biometric_enable_checkbox",
+    # the auto-lock re-lock label the portable preference face resolves (chunk C16)
+    "compose_auto_lock_relock",
     "compose_empty_title", "compose_empty_description", "compose_no_matches_title",
     "compose_no_matches_description", "compose_empty_tab_title", "compose_empty_tab_description",
     "tab_otp", "tab_notes", "tab_ssh_keys", "tab_passwords", "tab_email",

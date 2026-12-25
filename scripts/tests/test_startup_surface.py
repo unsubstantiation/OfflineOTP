@@ -38,8 +38,8 @@ class StartupSurfaceTest(unittest.TestCase):
         self.assertIn('creating = !controller.isInitialized()', desktop)
         self.assertIn('if (!busy && !hardwareDialog && storageAvailable())', desktop)
         self.assertIn('operation.submit(password)', desktop)
-        self.assertIn('if (active && !busy && creating) actions.create(password, confirmation)', apple)
-        self.assertIn('if (active && !busy) actions.unlock(password)', apple)
+        self.assertIn('if (active && !busy && creating) actions.create(password, confirmation, enrollBiometrics)', apple)
+        self.assertIn('if (active && !busy) actions.unlock(password, enrollBiometrics)', apple)
         self.assertIn('setup.close()', apple)
         adapter = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/UnlockScreen.kt').read_text()
         self.assertIn('fun unlockPresentation(', adapter)
@@ -59,5 +59,5 @@ class StartupSurfaceTest(unittest.TestCase):
         self.assertIn('state.pressCreate()?.let', setup)
         self.assertIn('state.pressRestore()', setup)
         owner = (COMMON / 'StartupSurface.kt').read_text()
-        for field in ('credentialInput', 'hostCanSubmit', 'onBiometric', 'biometricLabel', 'onSecurityKeyUnlock', 'onHardwareUnlock', 'onSubmit'):
+        for field in ('credentialInput', 'hostCanSubmit', 'onBiometric', 'biometricLabel', 'onSecurityKeyUnlock', 'onSubmit'):
             self.assertIn(field + ' = surface.' + field, owner)

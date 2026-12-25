@@ -39,6 +39,9 @@ object VaultWordingResolver {
                 cardLayoutTitle = t("settings_title_card_layout", pref.cardLayoutTitle),
                 cardLayout = t("settings_title_card_layout", pref.cardLayout),
                 hideIssuer = t("settings_title_hide_issuer", pref.hideIssuer),
+                // The phone's re-lock sentence (chunk C16): the shared default is already that
+                // sentence, and the catalogue face wins where a locale carries one.
+                relock = t("compose_auto_lock_relock", pref.relock),
             ),
             // The page words the desktop draws, so both hosts translate the same rows.
             settings = PortablePageChrome.of(locale),

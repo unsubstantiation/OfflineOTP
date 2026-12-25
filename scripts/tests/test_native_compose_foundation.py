@@ -71,7 +71,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('ComposeUIViewController', bridge)
         self.assertIn('StartupPresentationContent(StartupPresentation(', bridge)
         self.assertIn('StartupSurface.Unlock(', bridge)
-        self.assertIn('if (active && !busy) actions.unlock(password)', bridge)
+        self.assertIn('if (active && !busy) actions.unlock(password, enrollBiometrics)', bridge)
+        self.assertIn('actions.create(password, confirmation, enrollBiometrics)', bridge)
+        self.assertIn('onBiometric = if (quickUnlockLabel == null)', bridge)
+        self.assertNotIn('onHardwareUnlock', bridge)
         # First run mounts the shared wizard; the build has no creating mode of its own.
         self.assertIn('creating = creating', bridge)
         self.assertIn('StartupSurface.Setup(setup,', bridge)

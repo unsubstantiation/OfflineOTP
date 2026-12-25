@@ -24,8 +24,9 @@ Do not run two clients against one active vault. Keep a tested backup before upg
   exports. Unused OpenPGP engines are removed; SSHBoss interchange does not depend on them.
 - Optional local biometric/security-key unlock and automatic backups while unlocked.
   On Android, select **Enable Biometric Unlock** beneath the vault password (or in
-  the setup wizard), then confirm with a supported strong biometric. The password
-  remains valid; enrolled vaults offer **Disable Biometric Unlock** in Settings.
+  the setup wizard), then confirm with a supported strong biometric. The iPhone shows
+  the same checkbox on its lock and first-run screens. The password remains valid;
+  enrolled vaults offer **Disable Biometric Unlock** in Settings.
 - Bundled issuer artwork. Brand names/logos identify their owners and imply no endorsement.
 - The UI uses the Dark Forest theme, with amber one-time codes.
 

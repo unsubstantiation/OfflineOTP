@@ -54,6 +54,22 @@ class SharedDialogFrameTest(unittest.TestCase):
                          "DIALOG_ACTION_SPACING_DP"):
             self.assertIn(f"const val {constant}", metrics)
 
+    def test_escape_closes_the_top_dialog_and_nothing_behind_it(self):
+        """Chunk C13: the frame itself answers Escape on hosts with the key (the desktop's
+        in-window dialogs had no window to answer back, so Escape used to fall through to the
+        page behind the dialog). The root takes focus like `SharedPageNavigation` does for
+        pages, and the preview handler consumes the key on the way up."""
+        frame = COMPONENTS.read_text()
+        body = frame.split("fun SharedDialogFrame(", 1)[1]
+        for marker in ("LaunchedEffect(Unit) { focusRequester.requestFocus() }",
+                       ".focusRequester(focusRequester).focusable()",
+                       ".onPreviewKeyEvent { event ->",
+                       "if (event.key == Key.Escape)",
+                       "if (event.type == KeyEventType.KeyUp) onDismiss()"):
+            self.assertIn(marker, body, f"the frame stopped handling Escape via {marker}")
+        # The KDoc must not promise a desktop Escape gap that no longer exists.
+        self.assertNotIn("Escape-to-dismiss awaits", frame)
+
     def test_the_android_host_puts_the_back_button_back(self):
         """No platform dialog window means nothing answers back unless the host and its Activity do.
 

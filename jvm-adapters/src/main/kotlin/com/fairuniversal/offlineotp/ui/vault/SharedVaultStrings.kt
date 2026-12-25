@@ -62,7 +62,9 @@ object SharedVaultStrings {
         nextCode = t(locale, "compose_next_code") ?: "Next code",
         noCode = t(locale, "compose_no_code") ?: com.fairuniversal.offlineotp.ui.portable.PortableCardText.NO_CODE,
         unlockTitle = t(locale, "compose_unlock_title") ?: "Unlock OfflineOTP",
-        passwordLabel = t(locale, "compose_password_label") ?: "Vault password",
+        // The phone's auth field word, translated in every locale (chunk C15): the lock screen
+        // says the same label on every build instead of an English-only shared sentence.
+        passwordLabel = t(locale, "auth_hint_password") ?: "Password",
         unlockAction = t(locale, "auth_button_unlock") ?: "Unlock",
         unlocking = t(locale, "compose_unlocking") ?: "Unlocking…",
         emptyTitle = t(locale, "compose_empty_title") ?: "No entries yet",

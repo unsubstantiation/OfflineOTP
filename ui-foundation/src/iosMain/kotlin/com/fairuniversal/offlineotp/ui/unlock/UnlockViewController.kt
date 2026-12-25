@@ -13,8 +13,8 @@ import platform.UIKit.UIViewController
 
 /** Native methods export as void-returning Swift protocol methods, not Kotlin lambda wrappers. */
 interface UnlockActions {
-    fun unlock(password: String)
-    fun create(password: String, confirmation: String)
+    fun unlock(password: String, enrollBiometric: Boolean)
+    fun create(password: String, confirmation: String, enrollBiometric: Boolean)
     fun quickUnlock()
     fun restore()
     fun about()
@@ -36,16 +36,23 @@ class UnlockPresentation {
     private var hardwareVisible by mutableStateOf(false)
     private var hardwareError by mutableStateOf<String?>(null)
     private var active by mutableStateOf(true)
+    // The lock screen's enrolment checkbox (chunk C15), the phone's existing affordance: the
+    // host states whether this device could enrol now, and reads the choice back at submit.
+    private var enrollAvailable by mutableStateOf(false)
+    private var enrollBiometrics by mutableStateOf(false)
     // The first-run wizard is the shared one; the store's own error is its failure notice.
     private val setup = SetupWizardState()
 
-    fun update(busy: Boolean, error: String?, creating: Boolean, quickUnlockLabel: String?, hint: String?) {
+    fun update(busy: Boolean, error: String?, creating: Boolean, quickUnlockLabel: String?, hint: String?,
+               biometricEnrollAvailable: Boolean) {
         if (!active) return
         this.busy = busy
         this.error = error
         this.creating = creating
         this.quickUnlockLabel = quickUnlockLabel
         this.hint = hint
+        enrollAvailable = biometricEnrollAvailable
+        if (!biometricEnrollAvailable) enrollBiometrics = false
         // First run renders the shared wizard; the store's message is its failed-setup notice.
         setup.render(busy = busy, completed = false)
         setup.renderRestore(restoring = busy, notice = if (busy) "" else (error ?: ""))
@@ -57,7 +64,7 @@ class UnlockPresentation {
         this.nfcAvailable = nfcAvailable; this.usbAvailable = usbAvailable
     }
 
-    fun close() { active = false; setup.close(); nfcAvailable = false; usbAvailable = false; hardwareAvailable = false; hardwareVisible = false; hardwareError = null; error = null; busy = false; hint = null; quickUnlockLabel = null }
+    fun close() { active = false; setup.close(); nfcAvailable = false; usbAvailable = false; hardwareAvailable = false; hardwareVisible = false; hardwareError = null; error = null; busy = false; hint = null; quickUnlockLabel = null; enrollAvailable = false; enrollBiometrics = false }
 
     /**
      * The wording this host shows.
@@ -81,18 +88,24 @@ class UnlockPresentation {
                             creating = creating,
                             setup = {
                                 StartupSurface.Setup(setup,
-                                    onCreate = { password, confirmation -> if (active && !busy && creating) actions.create(password, confirmation) },
+                                    onCreate = { password, confirmation -> if (active && !busy && creating) actions.create(password, confirmation, enrollBiometrics) },
                                     onRestore = { if (active && !busy && creating) actions.restore() },
-                                    onFinish = {})
+                                    onFinish = {},
+                                    credentialOptions = if (!enrollAvailable) null else ({
+                                        BiometricEnrollmentOption(strings.biometricEnrollLabel, enrollBiometrics, !busy) { enrollBiometrics = it }
+                                    }))
                             },
                             unlock = {
                                 StartupSurface.Unlock(strings, onSubmit = { password ->
-                                    if (active && !busy) actions.unlock(password)
+                                    if (active && !busy) actions.unlock(password, enrollBiometrics)
                                 }, busy = busy, error = error, hint = hint,
-                                    quickUnlockLabel = quickUnlockLabel ?: "",
                                     onSecurityKeyUnlock = if (!hardwareAvailable) null else ({ if (active && !busy) actions.hardwareUnlock() }),
-                                    onHardwareUnlock = if (quickUnlockLabel == null) null else ({
+                                    onBiometric = if (quickUnlockLabel == null) null else ({
                                         if (active && !busy) actions.quickUnlock()
+                                    }),
+                                    biometricLabel = quickUnlockLabel,
+                                    credentialOptions = if (!enrollAvailable) null else ({
+                                        BiometricEnrollmentOption(strings.biometricEnrollLabel, enrollBiometrics, !busy) { enrollBiometrics = it }
                                     }))
                             }
                         ))

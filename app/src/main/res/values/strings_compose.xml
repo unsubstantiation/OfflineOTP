@@ -75,8 +75,6 @@
     <string name="compose_no_matches_description">No entry matches the current search.</string>
     <!-- noMatchesTitle -->
     <string name="compose_no_matches_title">No matches</string>
-    <!-- passwordLabel -->
-    <string name="compose_password_label">Vault password</string>
     <!-- pinRequired -->
     <string name="compose_pin_required">PIN required</string>
     <!-- removeHardwareUnlock -->

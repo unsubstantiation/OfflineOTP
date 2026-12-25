@@ -98,7 +98,7 @@ class TheFlowIsSharedTest(unittest.TestCase):
         # iOS keeps the store behind its action interface.
         ios = text(IOS_BRIDGE)
         self.assertIn("interface UnlockActions", ios)
-        self.assertIn("actions.create(password, confirmation)", ios)
+        self.assertIn("actions.create(password, confirmation, enrollBiometrics)", ios)
 
     def test_the_android_translation_maps_every_field(self):
         mapper = text(ANDROID_MAPPER)

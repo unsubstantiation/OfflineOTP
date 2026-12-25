@@ -93,6 +93,7 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
             showLabel = getString(R.string.compose_email_show_password), hideLabel = getString(R.string.compose_email_hide_password),
             blockAccessibility = settings!!.getBlockAccessibility(), blockAutofill = settings!!.getBlockAutofill(),
             enrollmentLabel = getString(R.string.biometric_enable_checkbox), canEnroll = canEnrollBiometrics(),
+            hint = java.io.File(getFilesDir(), Constants.FILENAME_DATABASE).parent ?: getFilesDir().absolutePath,
             onUnlock = ::startAuthTask, onAction = { key ->
                 if (authForeground && !isFinishing()) {
                     when (key) {

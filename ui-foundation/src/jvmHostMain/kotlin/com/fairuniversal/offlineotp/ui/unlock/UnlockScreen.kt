@@ -16,14 +16,14 @@ import com.fairuniversal.offlineotp.ui.vault.VaultStrings
  */
 fun unlockPresentation(strings: VaultStrings, onSubmit: (String) -> Unit, modifier: Modifier = Modifier,
                        error: String? = null, busy: Boolean = false, hint: String? = null,
-                       onHardwareUnlock: (() -> Unit)? = null,
+                       onSecurityKeyUnlock: (() -> Unit)? = null,
                        hostCanSubmit: Boolean = true,
                        locale: String? = null,
-                       quickUnlockLabel: String? = null,
                        onBiometric: (() -> Unit)? = null,
                        biometricLabel: String? = null): StartupSurface.Unlock = StartupSurface.Unlock(
-    UnlockWordingResolver.of(locale).copy(passwordLabel = strings.passwordLabel,
+    strings = UnlockWordingResolver.of(locale).copy(passwordLabel = strings.passwordLabel,
         unlockAction = strings.unlockAction, unlocking = strings.unlocking),
-    onSubmit, modifier, error, busy, hint, onHardwareUnlock, quickUnlockLabel = quickUnlockLabel,
+    onSubmit = onSubmit, modifier = modifier, error = error, busy = busy, hint = hint,
+    onSecurityKeyUnlock = onSecurityKeyUnlock,
     onBiometric = onBiometric, biometricLabel = biometricLabel,
     hostCanSubmit = hostCanSubmit)

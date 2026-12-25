@@ -2,6 +2,7 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +16,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -86,11 +96,11 @@ fun ForestTextAction(
  * routes it from the Activities (`dismissComposeDialogOnBack` over `ComposeDialogHostStack`, one
  * line per Activity — the composable layer deliberately carries no `androidx.activity`
  * dependency); the portable stack states the same rule for its hosts (a null surface update
- * dismisses only the dialog slot). The desktop's dialogs are drawn inside the existing window,
- * so they never had a window of their own to answer back; their dismissal paths (the scrim, the
- * cancel action) are unchanged, and Escape-to-dismiss awaits the same stack discipline there
- * (docs/ui-convergence-plan.md, DV-11/C7). The frame's own scrim answers taps, which is what
- * Material's scrim did.
+ * dismisses only the dialog slot). Escape itself is the frame's, on every host that has the
+ * key (chunk C13): the root takes focus when the dialog appears — the same move
+ * `SharedPageNavigation` makes for pages — and answers Escape with the same [onDismiss] the
+ * scrim and the dismiss action use, consuming the key so nothing behind the dialog runs. The
+ * frame's own scrim answers taps, which is what Material's scrim did.
  */
 @Composable
 fun SharedDialogFrame(
@@ -104,13 +114,25 @@ fun SharedDialogFrame(
     dismissEnabled: Boolean = true,
     message: String? = null
 ) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
     Box(
         Modifier
             .fillMaxSize()
             .background(ForestPalette.scrim)
             // A tap outside the card closes the dialog, exactly as the platform scrim did. The card
             // below swallows its own taps, so a tap inside a dialog is never a request to close it.
-            .combinedClickable(onClick = onDismiss),
+            .combinedClickable(onClick = onDismiss)
+            // Escape closes the top dialog and nothing else runs (chunk C13): the root holds
+            // focus so the key reaches the frame even when nothing inside the dialog does, and
+            // the preview handler consumes it before the page or vault behind can act on it.
+            .focusRequester(focusRequester).focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.key == Key.Escape) {
+                    if (event.type == KeyEventType.KeyUp) onDismiss()
+                    true
+                } else false
+            },
         contentAlignment = Alignment.Center
     ) {
         Column(

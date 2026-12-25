@@ -8466,7 +8466,6 @@ fun main() {
         val words = com.fairuniversal.offlineotp.ui.unlock.UnlockStrings(title = "translated title", passwordLabel = "translated password")
         val unlock = com.fairuniversal.offlineotp.ui.unlock.StartupSurface.Unlock(
             words, { effects++ }, error = "translated error", busy = true, hint = "translated hint",
-            onHardwareUnlock = { effects++ }, quickUnlockLabel = "translated quick",
             onSecurityKeyUnlock = { effects++ }, title = "translated title", message = "translated message",
             credentialInput = { effects++ }, hostCanSubmit = false, onBiometric = { effects++ }, biometricLabel = "translated biometric")
         for (creating in listOf(false, true)) {
@@ -8491,7 +8490,7 @@ fun main() {
         val jvmWords = com.fairuniversal.offlineotp.ui.vault.VaultStrings(
             appTitle = "native title", passwordLabel = "native password", unlockAction = "native unlock", unlocking = "native busy")
         val projected = com.fairuniversal.offlineotp.ui.unlock.unlockPresentation(jvmWords, { effects++ },
-            error = "native error", busy = true, hint = "native hint", onHardwareUnlock = { effects++ })
+            error = "native error", busy = true, hint = "native hint", onSecurityKeyUnlock = { effects++ })
         // The heading and its line are the shared value's, not the vault value's app title: the desktop used
         // to print "OfflineOTP" where the phone printed "Authenticate", and printed no line at all.
         expect(projected.strings == com.fairuniversal.offlineotp.ui.unlock.UnlockStrings(

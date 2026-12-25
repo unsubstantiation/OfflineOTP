@@ -1311,7 +1311,8 @@ class AuthenticationComposeView(context: android.content.Context,
     passwordLabel: String, showLabel: String, hideLabel: String,
     blockAccessibility: Boolean, private val blockAutofill: Boolean,
     private val onUnlock: (String) -> Unit, private val onAction: (String) -> Unit,
-    private val enrollmentLabel: String = "", private val canEnroll: Boolean = false
+    private val enrollmentLabel: String = "", private val canEnroll: Boolean = false,
+    private val hint: String? = null
 ) : AbstractComposeView(context) {
     var enableBiometrics by mutableStateOf(false)
         private set
@@ -1380,12 +1381,12 @@ class AuthenticationComposeView(context: android.content.Context,
                 // The phone's own translated words, including its heading and the line under it; the
                 // value is the host's word channel, so the surface needs no override of its own.
                 com.fairuniversal.offlineotp.ui.unlock.UnlockStrings(
-                    title = title, message = message, unlockAction = unlockLabel, unlocking = busyLabel),
+                    title = title, message = message, unlockAction = unlockLabel, unlocking = busyLabel,
+                    securityKeyUnlockAction = hardwareLabel),
                 onSubmit = { selectAction("unlock") },
-                busy = busy, error = feedback,
+                busy = busy, error = feedback, hint = hint,
                 credentialInput = { androidx.compose.ui.viewinterop.AndroidView(factory = { protectedContent }) },
-                quickUnlockLabel = hardwareLabel.takeIf { hardware },
-                onHardwareUnlock = if (hardware) ({ selectAction("hardware") }) else null,
+                onSecurityKeyUnlock = if (hardware) ({ selectAction("hardware") }) else null,
                 onBiometric = if (biometric) ({ selectAction("biometric") }) else null,
                 biometricLabel = biometricLabel.takeIf { biometric },
                 credentialOptions = { if (canEnroll) com.fairuniversal.offlineotp.ui.unlock.BiometricEnrollmentOption(

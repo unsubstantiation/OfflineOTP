@@ -527,8 +527,9 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             unlockPresentation(strings = DesktopStrings.vault, locale = DesktopStrings.locale,
                 error = if (hardwareDialog) null else failure,
                 busy = busy || hardwareDialog,
+                hint = location.dataDirectory,
                 hostCanSubmit = !terminalFailure,
-                onHardwareUnlock = if (hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
+                onSecurityKeyUnlock = if (hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
                 onBiometric = if (platformEnrolled && platformUnlock != null) ({ if (!busy && !hardwareDialog && storageAvailable()) { failure = null; platformUnlock.submit(CharArray(0)) } }) else null,
                 biometricLabel = if (platformEnrolled) platformTitle?.let { com.fairuniversal.offlineotp.ui.unlock.UnlockWordingResolver.biometricUnlockLabel(it, DesktopStrings.locale) } else null,
                 onSubmit = { password ->
@@ -739,6 +740,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val mover = remember(vault) { DesktopEntryMove(vault, EntryEditor(controller, vault)::move) }
     var showStorageLocation by remember(vault) { mutableStateOf(false) }
     var cameraInput by remember(vault) { mutableStateOf(false) }
+    // The backups page's direct scan row opens the import dialog with its camera form already up.
+    var uriCameraRequested by remember(vault) { mutableStateOf(false) }
     var showSearchFields by remember(vault) { mutableStateOf(false) }
     var showPreferencesExport by remember(vault) { mutableStateOf(false) }
     var preferencesDisclosure by remember(vault) {
@@ -1298,6 +1301,27 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
             uriImporter.open(); revision++
         }
+    // The backups page's QR rows (chunk C16): the same import dialog, with the source already
+    // chosen — the camera form up, or the image picker open — instead of a row that drew
+    // enabled and did nothing, because no JVM host wired these tools.
+    }, scanQr = {
+        transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
+            uriImporter.open(); uriCameraRequested = true; revision++
+        }
+    }, importQrImage = {
+        transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
+            uriImporter.open()
+            val request = uriImporter.pending
+            if (request != null && lifetime.checkActive()) {
+                cameraInput = false
+                imageReader.clear()
+                selectFile(FilePickerPurpose.OPEN_QR_IMAGE, { DesktopSavePicker.openQrImage(window) },
+                    { uriImporter.pending === request }) { file ->
+                    imageReader.submit(file) { lifetime.checkActive() && !vault.isLocked && uriImporter.pending === request }
+                }
+            }
+            revision++
+        }
     }, importPasswords = {
         transferNavigation.launch(VaultTransferRoute.PASSWORD_IMPORT) {
             selectFile(FilePickerPurpose.OPEN_PASSWORDS,
@@ -1833,13 +1857,13 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         message = importRequest.confirmation.orEmpty(),
         confirmLabel = com.fairuniversal.offlineotp.ui.vault.UriImportWording.of(DesktopStrings.locale).importAction,
         dismissLabel = com.fairuniversal.offlineotp.ui.vault.UriImportWording.of(DesktopStrings.locale).closeCancelBatch,
-        onConfirm = { uriImporter.confirm(importRequest, lifetime::checkActive); imageReader.clear(); revision++ },
-        onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); revision++ }))
+        onConfirm = { uriImporter.confirm(importRequest, lifetime::checkActive); imageReader.clear(); uriCameraRequested = false; revision++ },
+        onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); uriCameraRequested = false; revision++ }))
     else if (importRequest != null) UriImportFlowContent(ImportSurface.Uri(inputKey = importRequest, message = importRequest.message,
         collecting = importRequest.collecting,
         onSubmit = { uri, allow ->
             uriImporter.submit(importRequest, uri, allow, lifetime::checkActive); revision++
-        }, onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); revision++ },
+        }, onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); uriCameraRequested = false; revision++ },
         imageBusy = imageReader.busy, imageReady = imageReader.ready, imageFailed = imageReader.failed, cameraInput = cameraInput,
         onChooseImage = { _ ->
             if (lifetime.checkActive() && uriImporter.pending === importRequest) {
@@ -1868,7 +1892,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                     active = { lifetime.checkActive() && !vault.isLocked && uriImporter.pending === importRequest },
                     capture = { permitted -> com.fairuniversal.offlineotp.desktop.qr.DesktopQrCamera.capture(device, permitted) })
             }
-        ))
+        ), initialCamera = uriCameraRequested)
     val restoreRequest = restorer.pending
     if (restoreRequest != null) TransferSurfaceContent(TransferSurface.Restore(inputKey = restoreRequest,
         busy = restoreRequest.busy, count = restoreRequest.count, failed = restoreRequest.failed,
