@@ -35,7 +35,9 @@ fun HardwareEnrollmentDialog(
     transportActions: List<HardwareEnrollmentAction>? = null,
     onTransportSubmit: ((String, CharArray) -> Unit)? = null,
     cancelWhileBusy: Boolean = false,
-    message: String? = null
+    message: String? = null,
+    /** Platform enrollments confirm through the method's own prompt, not a typed PIN. */
+    hidePinField: Boolean = false
 ) {
     var pin by remember(inputKey) { mutableStateOf("") }
     val secondary = when {
@@ -74,6 +76,7 @@ fun HardwareEnrollmentDialog(
             if (!secondary.isNullOrEmpty()) Text(text = secondary)
             if (busy) Text(text = busyLabel ?: strings.busyLabel)
             else if (enrolled) Text(text = result)
+            else if (hidePinField) Unit
             else OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
                 singleLine = true, label = { Text(text = pinLabel ?: strings.pinLabel) }, visualTransformation = PasswordVisualTransformation())
             if (!enrolled) transportActions?.forEach { action ->

@@ -93,7 +93,7 @@ class SharedModalNavigationTest(unittest.TestCase):
         self.assertIn('modalNavigation.dismissEditor { editing.pending === editRequest }', editor)
         self.assertIn('transferNavigation.launch(VaultTransferRoute.ARCHIVE_EXPORT)', editor)
         self.assertNotIn('editing.dismiss(editRequest)', editor)
-        for route in ('ENROLL', 'REMOVE', 'COPY', 'OATH'):
+        for route in ('ENROLL', 'REMOVE', 'COPY', 'OATH', 'PLATFORM_ENROLL', 'PLATFORM_REMOVE'):
             self.assertIn('hardwareNavigation.launch(HardwareLaunchRoute.' + route + ')', host)
         self.assertIn('override fun transferActive() = transferNavigation.occupied', host)
         self.assertIn('override fun hardwareActive() = hardwareNavigationHolder[0]?.occupied == true', host)

@@ -69,6 +69,10 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordChangeFlow
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorageLocation
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareUnlock
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareEnrollment
+import com.fairuniversal.offlineotp.desktop.control.PlatformUnlockKind
+import com.fairuniversal.offlineotp.desktop.control.PlatformUnlocks
+import com.fairuniversal.offlineotp.desktop.storage.DesktopPlatformUnlockStore
+import com.fairuniversal.offlineotp.ui.vault.HardwareOperationStrings
 import com.fairuniversal.offlineotp.ui.vault.HardwareSurface
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryTransaction
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareRemoval
@@ -257,18 +261,27 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
     }
 
     var enrollmentActive by remember { mutableStateOf<(() -> Boolean)?>(null) }
+    var platformEnrollment by remember { mutableStateOf<DesktopHardwareEnrollment?>(null) }
+    var platformEnrollmentActive by remember { mutableStateOf<(() -> Boolean)?>(null) }
+    // The platform quick-unlock provider for this OS (Windows Hello, fprintd fingerprint), or
+    // null where the OS offers none; created once, probed only when a surface asks.
+    val platformStore = remember(location) {
+        DesktopPlatformUnlockStore(java.io.File(location.dataDirectory))
+    }
+    val platformProvider = remember(platformStore) { PlatformUnlocks.forDesktop(store = platformStore) }
     var rekeyRevision by remember { mutableStateOf(0) }
     val rekeyWorker = remember(controller) { Executors.newSingleThreadExecutor { task -> Thread(task, "OfflineOTP rekey") } }
     val rekey = remember(controller) { DesktopPasswordChangeFlow(rekeyWorker,
         { task -> completionDelivery.dispatch(task) }, controller::changePassword, { rekeyRevision++ }) }
-    DisposableEffect(rekey) { onDispose { enrollment?.close(); rekey.close(); rekeyWorker.shutdown() } }
+    DisposableEffect(rekey) { onDispose { enrollment?.close(); platformEnrollment?.close(); rekey.close(); rekeyWorker.shutdown() } }
 
 
     Window(
         onCloseRequest = {
-            if (storageAvailable() && rekey.canCloseWindow && enrollment?.busy != true) {
+            if (storageAvailable() && rekey.canCloseWindow && enrollment?.busy != true && platformEnrollment?.busy != true) {
                 closing = true
                 enrollment?.close()
+                platformEnrollment?.close()
                 rekey.close()
                 session?.lock()
                 session = null
@@ -289,7 +302,7 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
             run {
                 @Suppress("UNUSED_VARIABLE") val observedRekeyRevision = rekeyRevision
                 val vault = session
-                if (vault == null && rekey.canUnlock && enrollment == null) {
+                if (vault == null && rekey.canUnlock && enrollment == null && platformEnrollment == null) {
                     DesktopUnlockContent(controller, location, window, ::storageAvailable) { loaded ->
                         if (closing || !storageAvailable()) DesktopUnlockOperation.discard(loaded)
                         else session = DesktopVaultState(loaded.key).apply { load(loaded.entries) }
@@ -310,12 +323,24 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
                                     }, changed = { rekeyRevision++ })
                             }
                         },
+                        onEnrollPlatform = { active, lock, hardwareWorker ->
+                            if (storageAvailable() && enrollment == null && platformEnrollment == null && rekey.operation == null && active()) {
+                                platformEnrollmentActive = active
+                                platformEnrollment = DesktopHardwareEnrollment(vault, hardwareWorker, { task -> completionDelivery.dispatch(task) }, lock,
+                                    enroll = { _, key, token ->
+                                        platformProvider?.enroll(key, token) ?: HardwareKeyManager.Result.Failed
+                                    }, changed = { rekeyRevision++ })
+                            }
+                        },
                         onLock = {
                             vault.lock()
                             session = null
                             rekey.sessionLocked()
                             if (enrollment?.status == HardwareEnrollmentPhase.INPUT) {
                                 enrollment?.close(); enrollment = null; enrollmentActive = null
+                            }
+                            if (platformEnrollment?.status == HardwareEnrollmentPhase.INPUT) {
+                                platformEnrollment?.close(); platformEnrollment = null; platformEnrollmentActive = null
                             }
                         }
                     )
@@ -328,6 +353,22 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
                         }, onDismiss = {
                             if (enrollment === owner && !owner.busy) { owner.close(); enrollment = null; enrollmentActive = null }
                         }))
+                }
+                platformEnrollment?.let { owner ->
+                    val title = platformTitleFor(platformProvider?.kind, platformStore.read()?.kindTag, DesktopStrings.locale)
+                    HardwareSurfaceContent(HardwareSurface.EnrollmentWorkflow(inputKey = owner,
+                        phase = owner.status, onSubmit = { pin ->
+                            if (platformEnrollment === owner && !closing && storageAvailable()) owner.submit(pin) { platformEnrollmentActive?.invoke() == true }
+                            else pin.fill(' ')
+                        }, onDismiss = {
+                            if (platformEnrollment === owner && !owner.busy) { owner.close(); platformEnrollment = null; platformEnrollmentActive = null }
+                        }, hidePinField = true,
+                        title = title?.let { VaultSentences.hardware.platformEnrollTitle(it) },
+                        primaryWarning = title?.let { VaultSentences.hardware.platformEnrollInfo(it) },
+                        busyLabel = title?.let { VaultSentences.hardware.platformEnrollBusy(it) },
+                        progress = HardwareOperationStrings(
+                            enrolled = title?.let { VaultSentences.hardware.platformEnrollDone(it) } ?: HardwareOperationStrings().enrolled,
+                            enrollmentUncertain = title?.let { VaultSentences.hardware.platformEnrollUncertain(it) } ?: HardwareOperationStrings().enrollmentUncertain)))
                 }
                 if (writeRecoveryNotice) VaultOperationNoticeContent(VaultOperationNotice.Acknowledgement(
                     kind = VaultAcknowledgementKind.WRITE_RECOVERY,
@@ -349,6 +390,18 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
 }
 
 /** Each locked screen gets a fresh operation; disposed-screen callbacks are terminal. */
+/**
+ * The platform method's title as the settings row and the lock screen speak it ("Windows
+ * Hello", "fingerprint"), from this OS's provider kind when there is one, else from a stored
+ * record's tag — a data directory carried between operating systems still names its record
+ * honestly. Null when neither side knows a platform method.
+ */
+private fun platformTitleFor(providerKind: PlatformUnlockKind?, recordTag: String?, locale: String?): String? {
+    val kind = providerKind ?: PlatformUnlockKind.entries.firstOrNull { it.tag == recordTag } ?: return null
+    val words = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.of(locale)
+    return if (kind == PlatformUnlockKind.WINDOWS_HELLO) words.windowsHelloTitle else words.fingerprintTitle
+}
+
 @Composable
 private fun DesktopUnlockContent(controller: VaultController, location: DesktopStorageLocation, window: java.awt.Window, storageAvailable: () -> Boolean, onLoaded: (VaultController.Session.Loaded) -> Unit) {
     val completionDelivery = rememberCompletionDelivery(controller)
@@ -360,6 +413,15 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             } ?: false
         } catch (_: Exception) { false }
     }
+    // The platform counterpart (Windows Hello, a fingerprint reader): enrolled only when a
+    // record for this OS's own method is stored — a record from another OS offers nothing here.
+    val platformStore = remember(location) { DesktopPlatformUnlockStore(java.io.File(location.dataDirectory)) }
+    val platformProvider = remember(platformStore) { PlatformUnlocks.forDesktop(store = platformStore) }
+    val platformRecord = remember(controller, location.dataDirectory) {
+        runCatching { platformStore.read() }.getOrNull()
+    }
+    val platformEnrolled = platformRecord != null && platformProvider?.kind?.tag == platformRecord.kindTag
+    val platformTitle = platformTitleFor(platformProvider?.kind, platformRecord?.kindTag, DesktopStrings.locale)
     var hardwareDialog by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     // Set only by a failure the shared retry policy calls terminal (no verifier, unreadable vault).
@@ -404,8 +466,27 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
                 }
             }
         }) }
+    // The platform attempt needs no dialog of ours: the OS prompt (Hello, the fingerprint
+    // reader) is the confirmation, so the button submits an empty PIN the recover ignores and
+    // the provider's own prompt decides. Same worker, same busy state, same retryable failure.
+    val platformUnlock = remember(controller, platformProvider) {
+        platformProvider?.let { provider ->
+            DesktopHardwareUnlock(worker, { task -> completionDelivery.dispatch(task) },
+                recover = { _, token -> provider.unlock(token) },
+                open = controller::unlockWithKey, onBusy = { busy = it }, onResult = { result ->
+                    when (result) {
+                        is VaultController.Session.Loaded -> onLoaded(result)
+                        is VaultController.Session.Error -> {
+                            val kind = com.fairuniversal.offlineotp.ui.portable.UnlockFailureKind.HARDWARE_FAILED
+                            failure = com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy.shared.message(kind)
+                            terminalFailure = !com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy.shared.retryable(kind)
+                        }
+                    }
+                })
+        }
+    }
     DisposableEffect(operation) {
-        onDispose { restoreActive.set(false); hardwareUnlock.close(); operation.close(); worker.shutdown() }
+        onDispose { restoreActive.set(false); platformUnlock?.close(); hardwareUnlock.close(); operation.close(); worker.shutdown() }
     }
     // First run is the shared wizard — the same steps, gate and wording Android and the iPhone
     // mount. Until now this build drew its own one-screen "create a vault" form, which is how the
@@ -448,6 +529,8 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
                 busy = busy || hardwareDialog,
                 hostCanSubmit = !terminalFailure,
                 onHardwareUnlock = if (hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
+                onBiometric = if (platformEnrolled && platformUnlock != null) ({ if (!busy && !hardwareDialog && storageAvailable()) { failure = null; platformUnlock.submit(CharArray(0)) } }) else null,
+                biometricLabel = if (platformEnrolled) platformTitle?.let { com.fairuniversal.offlineotp.ui.unlock.UnlockWordingResolver.biometricUnlockLabel(it, DesktopStrings.locale) } else null,
                 onSubmit = { password ->
                     if (!busy && !hardwareDialog && !terminalFailure && storageAvailable()) {
                         failure = null
@@ -546,7 +629,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
 }
 
 @Composable
-private fun VaultContent(controller: VaultController, vault: DesktopVaultState, window: java.awt.Window, location: DesktopStorageLocation, onEnrollHardware: (() -> Boolean, () -> Unit, java.util.concurrent.Executor) -> Unit, onChangePassword: (() -> Boolean, () -> Unit) -> Unit, onLock: () -> Unit) {
+private fun VaultContent(controller: VaultController, vault: DesktopVaultState, window: java.awt.Window, location: DesktopStorageLocation, onEnrollHardware: (() -> Boolean, () -> Unit, java.util.concurrent.Executor) -> Unit, onEnrollPlatform: (() -> Boolean, () -> Unit, java.util.concurrent.Executor) -> Unit, onChangePassword: (() -> Boolean, () -> Unit) -> Unit, onLock: () -> Unit) {
     val completionDelivery = rememberCompletionDelivery(vault)
     val strings = DesktopStrings.vault
     val initialFilter = remember(vault) {
@@ -566,9 +649,21 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val sshBossExporter = remember(vault) { DesktopEncryptedExport(vault, exportWorker,
         { task -> completionDelivery.dispatch(task) }, { revision++ }, seal = DesktopSshBossExport::seal,
         snapshot = { DesktopSshBossExport.snapshot(vault, sshBossSelectedIds) }, plainSeal = DesktopSshBossExport::plain) }
+    // The platform quick-unlock record for this data directory and the provider for this OS
+    // (Windows Hello / fprintd fingerprint), created once; construction does no I/O, and the
+    // availability probe runs inside the remembered facts below, once per vault generation.
+    val platformStore = remember(location) { DesktopPlatformUnlockStore(java.io.File(location.dataDirectory)) }
+    val platformProvider = remember(platformStore) { PlatformUnlocks.forDesktop(store = platformStore) }
     val hardwareRemoval = remember(vault) { DesktopHardwareRemoval(vault, exportWorker,
         { task -> completionDelivery.dispatch(task) },
         { DesktopHardwareUnlockStore(java.io.File(location.dataDirectory)).removeEnvelope() }, { revision++ }) }
+    val platformRemoval = remember(vault) { DesktopHardwareRemoval(vault, exportWorker,
+        { task -> completionDelivery.dispatch(task) },
+        {
+            val record = platformStore.read()
+            if (record != null) platformProvider?.discard(record)
+            platformStore.remove()
+        }, { revision++ }) }
     val hardwareCopy = remember(vault) { DesktopHardwareCopy(vault, exportWorker,
         { task -> completionDelivery.dispatch(task) }, { revision++ }, copy = { pin, entry, token ->
             val manager = HardwareKeyManager(PcscHardwareDiscovery(), DesktopHardwareUnlockStore(java.io.File(location.dataDirectory)))
@@ -751,6 +846,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         override fun authorized() = lifetimeHolder[0]?.checkActive() == true && !vault.isLocked
         override fun activeRoutes(): Set<HardwareLaunchRoute> = buildSet {
             if (hardwareRemoval.pending != null) add(HardwareLaunchRoute.REMOVE)
+            if (platformRemoval.pending != null) add(HardwareLaunchRoute.PLATFORM_REMOVE)
             if (hardwareCopy.pending != null) add(HardwareLaunchRoute.COPY)
             if (hardwareOath.pending != null) add(HardwareLaunchRoute.OATH)
         }
@@ -802,7 +898,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 uriImporter.close()
                 restorer.close()
                 preferencesImporter.close()
-                hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close()
+                hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); platformRemoval.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close()
                 sshBossExporter.close()
                 exporter.close()
                 layoutSettings.close()
@@ -1023,7 +1119,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         creation.close(); editing.close(); emailDetails.close(); dialogs.close()
         sshBossImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close()
         imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close()
-        hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close()
+        hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); platformRemoval.close()
         archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close()
         sshBossExporter.close(); exporter.close()
     }
@@ -1064,7 +1160,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             window.removeWindowListener(windowListener)
             automaticBackup.close()
             transaction.close()
-            entryActions.close(); layoutSettings.close(); emailDetails.close(); sshBossImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close(); imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close(); hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close(); sshBossExporter.close(); exporter.close()
+            entryActions.close(); layoutSettings.close(); emailDetails.close(); sshBossImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close(); imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close(); hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); platformRemoval.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close(); sshBossExporter.close(); exporter.close()
             toolkit.removeAWTEventListener(listener)
             try { lifetime.close() } finally { scheduler.close(); exportWorker.shutdown() }
         }
@@ -1265,6 +1361,34 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }
     }, removeHardwareUnlock = {
         hardwareNavigation.launch(HardwareLaunchRoute.REMOVE) { hardwareRemoval.open() }
+    }, quickUnlock = {
+        // The settings page quick-unlock row toggles this host's preferred enrollment: the
+        // platform method (Windows Hello, a fingerprint reader) when this OS offers one,
+        // the security-key envelope otherwise. Facts are re-read at tap time; the
+        // confirmations and their guards are the enroll/remove routes' own. A platform
+        // record left from an OS that no longer offers its method is still removable here —
+        // removal needs no presence proof — so it outranks the security-key toggle.
+        val platformRecord = platformStore.read()
+        val platformAvailable = platformProvider?.let { runCatching { it.isAvailable() }.getOrDefault(false) } ?: false
+        when {
+            platformRecord != null -> hardwareNavigation.launch(HardwareLaunchRoute.PLATFORM_REMOVE) { platformRemoval.open() }
+            platformAvailable -> hardwareNavigation.launch(HardwareLaunchRoute.PLATFORM_ENROLL) {
+                onEnrollPlatform(lifetime::checkActive, presenter::lock, exportWorker)
+            }
+            else -> {
+                val enrolled = runCatching {
+                    com.fairuniversal.offlineotp.desktop.storage.DesktopHardwareUnlockStore(
+                        java.io.File(location.dataDirectory)).readEnvelope()?.let { it.fill(0); true } ?: false
+                }.getOrDefault(false)
+                if (enrolled) {
+                    hardwareNavigation.launch(HardwareLaunchRoute.REMOVE) { hardwareRemoval.open() }
+                } else {
+                    hardwareNavigation.launch(HardwareLaunchRoute.ENROLL) {
+                        onEnrollHardware(lifetime::checkActive, presenter::lock, exportWorker)
+                    }
+                }
+            }
+        }
     }, hardwareCopy = {
         hardwareNavigation.launch(HardwareLaunchRoute.COPY) {
             if (hardwareCopy.open() == DesktopHardwareCopy.OpenResult.NOTHING_TO_COPY)
@@ -1350,18 +1474,34 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             }.getOrDefault(false)
         }
     }
+    // The platform counterpart, read the same once-per-generation way: whether a platform
+    // record is stored, whether this OS's method (Windows Hello, a fingerprint reader) can
+    // enroll right now, and the method's title for the settings row. The probe is the only
+    // I/O here, and it runs inside this lazy — once, when the snapshot first asks.
+    val platformQuickUnlock = remember(vault.generation) {
+        lazy {
+            val record = platformStore.read()
+            val available = platformProvider?.let { runCatching { it.isAvailable() }.getOrDefault(false) } ?: false
+            Triple(record != null, available,
+                platformTitleFor(platformProvider?.kind, record?.kindTag, DesktopStrings.locale))
+        }
+    }
     // The one settings snapshot this window assembles (DV-15/C4): the tools menu derives from
     // it through the shared projection, and the settings page below reads its shared facts from
-    // it too. Quick unlock here is the hardware envelope (there is no biometric enrolment on
-    // this host), so the enrollment fact travels as
-    // [biometricEnabled]/[hardwareUnlockAvailable], as the page has always read it. The page
-    // passes no unavailable rows — it acts on every row it draws, through the shared flows;
-    // the tools-menu wrapper states the unwired callbacks (and the JVM-unavailable QR and
-    // quick-unlock shortcuts) into the menu's copy of this snapshot instead.
+    // it too. The quick-unlock row names this host's preferred method — the platform method
+    // (Windows Hello, a fingerprint reader) when this OS offers one or a platform record is
+    // stored, the security key otherwise — and its enabled fact follows that method's record;
+    // the security-key facts still travel separately as [hardwareUnlockAvailable] for the
+    // hardware rows. Either way enrollment is always attemptable (the dialog reports a missing
+    // method), so the row is available. The page passes no unavailable rows — it acts on every
+    // row it draws, through the shared flows; the tools-menu wrapper states the unwired
+    // callbacks (and the JVM-unavailable QR and quick-unlock shortcuts) into the menu's copy
+    // of this snapshot instead.
+    val (platformEnrolled, platformAvailable, platformTitle) = platformQuickUnlock.value
     val settingsSnapshot = com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot(
-        biometricAvailable = false,
-        biometricEnabled = quickUnlockEnrollment.value,
-        biometricTitle = "",
+        biometricAvailable = true,
+        biometricEnabled = if (platformEnrolled || platformAvailable) platformEnrolled else quickUnlockEnrollment.value,
+        biometricTitle = if (platformAvailable || platformEnrolled) platformTitle ?: "security key" else "security key",
         inactivitySeconds = controller.savedInactivityLockSeconds().toLong(),
         cardLayout = controller.savedCardLayout().name,
         searchFields = controller.savedSearchIncludes().map { it.name },
@@ -1533,6 +1673,17 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             phase = request.status.toRemovalPhase(),
             onRemove = { hardwareRemoval.confirm(request, lifetime::checkActive) },
             onDismiss = { hardwareRemoval.dismiss(request) }))
+    }
+    platformRemoval.pending?.let { request ->
+        val title = platformTitleFor(platformProvider?.kind, platformStore.read()?.kindTag, DesktopStrings.locale)
+        HardwareSurfaceContent(HardwareSurface.Removal(
+            phase = request.status.toRemovalPhase(),
+            onRemove = { platformRemoval.confirm(request, lifetime::checkActive) },
+            onDismiss = { platformRemoval.dismiss(request) },
+            strings = if (title != null) HardwareOperationStrings(
+                removalTitle = VaultSentences.hardware.platformRemoveTitle(title),
+                removeQuestion = VaultSentences.hardware.platformRemoveConfirm(title))
+            else HardwareOperationStrings()))
     }
     hardwareCopy.pending?.let { request ->
         HardwareSurfaceContent(HardwareSurface.CopyWorkflow(
@@ -2221,6 +2372,9 @@ private fun desktopSettingsAction(key: String, actions: com.fairuniversal.offlin
         "hardwareSeedCopy" -> actions.onHardwareCopy?.invoke()
         "hardwareEnroll" -> actions.onEnrollHardwareUnlock?.invoke()
         "hardwareRemove" -> actions.onRemoveHardwareUnlock?.invoke()
+        // The quick-unlock row toggles the security-key enrollment (enroll when out, remove
+        // when in); the callback states which, reading the envelope at tap time.
+        "biometricUnlock" -> actions.onQuickUnlock?.invoke()
         "prefsExport" -> actions.onExportPreferences?.invoke()
         "prefsImport" -> actions.onImportPreferences?.invoke()
         "appearance" -> com.fairuniversal.offlineotp.ui.vault.VaultTool.APPEARANCE.invoke(actions)

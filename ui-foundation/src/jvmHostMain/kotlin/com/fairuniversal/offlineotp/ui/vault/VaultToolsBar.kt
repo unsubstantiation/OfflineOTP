@@ -28,7 +28,9 @@ private fun VaultSettingsSnapshot.withUnavailable(keys: Set<String>): VaultSetti
         message = message,
         themeMode = themeMode,
         revealTimeoutSeconds = revealTimeoutSeconds,
-        unavailable = unavailable + keys
+        unavailable = unavailable + keys,
+        tapSingle = tapSingle,
+        tapDouble = tapDouble
     )
 
 /**

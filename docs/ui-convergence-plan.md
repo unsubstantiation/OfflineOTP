@@ -93,7 +93,7 @@ renamed here.
 | DV-10 | Settings actions (iOS) | 16 settings rows drawn disabled on iOS (list in the appendix). Some are Android-only concepts; others may be wireable preferences. Each needs a capability decision before wiring — a toggle that stores a protection the app does not apply is worse than a disabled row. | C5 in progress: backup-policy group audited; `separateBackupPassword`, `autoBackupMode`, `backupRetention`, `backupFolder` wired; remaining 12 recorded unavailable with reasons in the appendix |
 | DV-11 | Dialog chrome | Content is shared (`*Content` composables / portable surfaces), but mounting differs: Android Activities host `ComposeView` dialogs (`ui-foundation/androidMain/ComposeDialogViews.kt`, ~1,900 lines of wrappers), desktop composes dialogs inline, iOS uses the portable surface stack. Back-dismiss behaviour already needed a special rule on Android (`BaseActivity.dismissComposeDialogOnBack`). | C7 in progress: the frame is already one (`SharedDialogFrame` — scrim, sizing, scroll, action order); the remaining divergence is host state discipline (iOS `PortableSurfaceStack`, Android `ComposeDialogHostStack`, desktop ad-hoc state), desktop Escape, and Android stack adoption — audited with a migration map in C7, dead wrappers deleted, captures pending (C9) |
 | DV-12 | Swift literals | User-visible English still spelled in Swift: quick-unlock label (`ComposeUnlockHost.swift`, `"Unlock with \(biometryTitle)"`), unnamed hardware account (`HardwareOathReader.swift`), first-run restore backup name (`ComposeUnlockHost.swift`), duplicate-issuer title/message and “Add anyway” (`VaultStore.swift`; Android keys `dialog_title_duplicate_issuer` / `button_add_anyway` exist). | C6 — fixed: quick-unlock template (`UnlockWordingResolver.biometricUnlockLabel`), unnamed account (`VaultHardwareStrings`), selected-backup name (`BackupDialogStrings`), duplicate-issuer trio (`VaultControllerStrings`, reusing the phone’s `dialog_*` keys) — no user-visible literal remains at the four sites; the wider Swift census is recorded in C6 |
-| DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop has no quick-unlock button; Android/iOS label it differently. | C6 — template single-sourced (sentence in `UnlockStrings`, catalogue face via `UnlockWordingResolver`); C8 — screen-by-screen audit (desktop’s missing button and Android’s modality label recorded there); C8 audit: heading/message now resolve from the catalogue on every host; remaining deltas recorded in C8 |
+| DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop gained quick-unlock buttons (security key, plus Windows Hello / fingerprint where enrolled); Android/iOS label it differently. | C6 — template single-sourced (sentence in `UnlockStrings`, catalogue face via `UnlockWordingResolver`); C8 — screen-by-screen audit (Android’s modality label recorded there); C8 audit: heading/message now resolve from the catalogue on every host; remaining deltas recorded in C8; desktop platform quick unlock landed after C8 (see the DV-13 note in C6) |
 | DV-14 | About screen | Same content, different presentation (Android page host, desktop page, iOS surface; dialog only before unlock on iOS) — in-vault presentation has since converged to pages. F-Droid builds add donate links, Play builds do not (`AboutFlavorLinks`) — the one intentional build-dependent difference; needs an explicit decision, not an accident. | C8 — decided: keep the flavor difference (Play set on Play/iOS/desktop, donation extras on Android-FDroid only; mechanism single-sourced in the flavor sets); iOS-only pre-unlock dialog recorded in C8 |
 | DV-15 | Settings snapshot | Assembled three times from three fact sources (DV-08/DV-09/DV-10 all read it). Any new row or fact must be added in three places today. | C4 — fixed: assembled once per host (`AndroidVaultSettingsSnapshot.of` on Android, one `settingsSnapshot` in `ComposeMain`, the existing iOS builder) and feeding both the settings page and the tools menu; a new fact is added once per host, in the builder, not per surface |
 | DV-16 | Tap-mode vocabulary | Android stored modes include `COPY_BACKGROUND` and `SEND_KEYSTROKES`; the portable model has only REVEAL/COPY/NOTHING, so `PortableTapMode.fromName` folds both specialized copies to COPY (and `storeToken` preserves their spelling when COPY is re-picked). The intent survives vault moves, but the gesture each host performs differs: Android copies in the background / sends keystrokes, desktop and iOS plain-copy. | C3 — accepted capability difference: folding + spelling preservation kept by design; Android performs the specialized gestures inside its guarded dispatch, others plain-copy |
@@ -320,9 +320,17 @@ same caveat as C1–C5).
   trio via `VaultControllerStrings` passthroughs in `VaultStore.ImportOutcome` (the values
   are unchanged, and the app-visible duplicate-issuer UX on iOS remains the shared
   payload-import flow’s sentence).
-- DV-13: desktop has no quick-unlock button (no biometrics) — recorded as the capability
-  difference for C8’s audit, per step 3. Android keeps its fixed `biometric_unlock_button`
-  resource on its own authentication view; the shared screen’s hosts use the template.
+- DV-13: desktop now has quick unlock on both of its screens. The settings row toggles the
+  security-key envelope (PR #307) or, where the OS offers one, the platform method — Windows
+  Hello presence + a DPAPI-NG-wrapped secret on Windows, fprintd fingerprint presence + a
+  Secret Service-held secret on Linux (TPM sealing was rejected: no biometrics, and a
+  machine-bound secret would break the portable vault folder). The lock screen shows the
+  platform button (template label, via the shared screen's biometric slot) next to the
+  security-key button when a matching platform record is enrolled. Custody honesty: presence
+  is OS-enforced, but the secret itself is user-account custody, weaker than a FIDO2 PRF
+  secret — recorded in `PlatformUnlockProvider`'s KDoc. Android keeps its fixed
+  `biometric_unlock_button` resource on its own authentication view; the shared screen’s
+  hosts use the template.
 - Wider Swift census (not DV-12 sites), recorded rather than wired: `VaultStore`’s remaining
   store messages are iOS-native (most have no Android twin — Android surfaces its controller’s
   own sentences) and stay host-local English; `BiometricUnlock`’s sentences mirror Android
@@ -430,9 +438,11 @@ differences, each with its reason:
   Converging means either changing the shared wording or waiting on translations of the
   shared key; recorded, not silently changed (future chunk: localization of the compose
   face).
-- Biometric quick unlock: desktop has no button (no desktop biometrics — capability,
-  recorded in C6); Android uses its dedicated slot and fixed modality label, iOS the
-  template slot (C6). Recorded under DV-13.
+- Biometric quick unlock: desktop draws the button too now — the security-key dialog off
+  the quick-unlock slot, and the platform button (Windows Hello / fingerprint) off the
+  biometric slot with the template label when enrolled (see the DV-13 note in C6); Android
+  uses its dedicated slot and fixed modality label, iOS the template slot (C6). Recorded
+  under DV-13.
 - Lock-screen biometric enrollment checkbox: Android only (its credential field hosts the
   option); iOS/desktop enroll from settings. Recorded host convenience; converging means
   growing the slot on the other hosts (deferred).

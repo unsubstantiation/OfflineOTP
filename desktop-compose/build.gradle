@@ -19,6 +19,9 @@ kotlin {
 
 application {
     mainClass = 'com.fairuniversal.offlineotp.desktop.compose.ComposeMainKt'
+    // Windows Hello quick unlock calls NCrypt/DPAPI through the JDK Foreign Function API;
+    // its restricted downcalls need native access granted to this (unnamed) module.
+    applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
 }
 
 dependencies {
@@ -86,6 +89,8 @@ tasks.register('packageDesktop', Exec) {
         '--main-jar', "${project.name}.jar",
         '--main-class', 'com.fairuniversal.offlineotp.desktop.compose.ComposeMainKt',
         '--dest', layout.buildDirectory.dir('release').get().asFile.absolutePath,
+        // Same native-access grant as the start scripts above, for the packaged launcher.
+        '--java-options', '--enable-native-access=ALL-UNNAMED',
     ]
     // Use Android's artwork for every native format; local Mac builds generate it too.
     def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)

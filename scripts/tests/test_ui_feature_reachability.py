@@ -136,11 +136,13 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         supplied = set(re.findall(r'(\w+): \(\(\) -> Unit\)\?', presenter))
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         frame = desktop.split('val vaultActions = presenter.actions(', 1)[1].split('appearance = presenter.appearance', 1)[0]
-        # Three presenter parameters the desktop does not supply: the QR camera and image rows
+        # Two presenter parameters the desktop does not supply: the QR camera and image rows
         # fold into the one JVM import dialog (their shortcuts stay out of the JVM menu, see
-        # `JVM_UNAVAILABLE_TOOL_KEYS`), and quick unlock here is the hardware enrolment rows.
-        # Pinned, so a fourth silently-unsupplied parameter is noticed.
-        self.assertEqual({"scanQr", "importQrImage", "quickUnlock"},
+        # `JVM_UNAVAILABLE_TOOL_KEYS`). Quick unlock is supplied: its callback toggles the
+        # security-key envelope (enroll when none is stored, remove when one is), which is
+        # what the settings page's quick-unlock row dispatches to. Pinned, so a new
+        # silently-unsupplied parameter is noticed.
+        self.assertEqual({"scanQr", "importQrImage"},
                          supplied - set(re.findall(r'\b(\w+)\s*=', frame)))
 
     def test_desktop_opens_a_real_settings_page_over_the_vault(self):

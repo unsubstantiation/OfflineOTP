@@ -326,7 +326,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_rekey_host_blocks_unlock_and_exit_and_uses_ephemeral_masked_form(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordChangeDialog.kt").read_text()
-        self.assertIn("if (storageAvailable() && rekey.canCloseWindow && enrollment?.busy != true)", host)
+        self.assertIn("if (storageAvailable() && rekey.canCloseWindow && enrollment?.busy != true && platformEnrollment?.busy != true)", host)
         self.assertIn("vault == null && rekey.canUnlock", host)
         self.assertIn("rekey.sessionLocked()", host)
         self.assertIn("onChangePassword(lifetime::checkActive, presenter::lock)", host)
@@ -409,7 +409,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
     def test_hardware_enrollment_blocks_unlock_exit_and_serializes_old_hardware_work(self):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         dialog = (UI_FOUNDATION / "unlock/HardwareEnrollmentDialog.kt").read_text()
-        self.assertIn("rekey.canCloseWindow && enrollment?.busy != true", host)
+        self.assertIn("rekey.canCloseWindow && enrollment?.busy != true && platformEnrollment?.busy != true", host)
         self.assertIn("rekey.canUnlock && enrollment == null", host)
         self.assertIn("DesktopHardwareEnrollment(vault, hardwareWorker", host)
         self.assertIn("onEnrollHardware(lifetime::checkActive, presenter::lock, exportWorker)", host)
@@ -934,7 +934,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("override fun busy() = controller.persistenceBusy", host)
         recovery = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/WriteRecoveryFlow.kt").read_text()
         self.assertIn("if (!port.busy()) return WriteRecoveryDecision.READY", recovery)
-        self.assertIn("if (storageAvailable() && rekey.canCloseWindow && enrollment?.busy != true)", host)
+        self.assertIn("if (storageAvailable() && rekey.canCloseWindow && enrollment?.busy != true && platformEnrollment?.busy != true)", host)
         self.assertIn("if (closing || !storageAvailable()) DesktopUnlockOperation.discard(loaded)", host)
         self.assertIn("if (storageAvailable()) rekey.submit(owner, current, next, confirmation)", host)
         self.assertIn("if (enrollment === owner && !closing && storageAvailable()) owner.submit(pin)", host)
@@ -944,7 +944,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         words = (UI_FOUNDATION / "vault/VaultOperationNoticeStrings.kt").read_text()
         self.assertIn('writePendingTitle: String = "Vault write pending"', words)
         # Do not conditionally dispose an in-progress unlock screen on its own controller lease.
-        self.assertIn("if (vault == null && rekey.canUnlock && enrollment == null)", host)
+        self.assertIn("if (vault == null && rekey.canUnlock && enrollment == null && platformEnrollment == null)", host)
 
     def test_background_delete_quiesces_session_and_keeps_lifetime_during_progress(self):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
