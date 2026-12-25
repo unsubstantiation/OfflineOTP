@@ -747,9 +747,7 @@ public final class VaultStore: ObservableObject {
     /// Validate the complete submitted form before committing once; never half-apply display edits.
     public func persistCardDisplaySettings(_ draft: [String: String]) throws {
         guard isUnlocked else { throw VaultCryptoError.invalidParameters }
-        guard let batch = VaultPreferenceSurfaces().cardPreferenceBatch(draft: draft,
-            existingSingleTap: settings.string(VaultStore.tapSingleSettingKey),
-            existingDoubleTap: settings.string(VaultStore.tapDoubleSettingKey)) else {
+        guard let batch = VaultPreferenceSurfaces().cardPreferenceBatch(draft: draft) else {
             throw VaultCryptoError.invalidParameters
         }
         try persistPreferenceBatch(batch)

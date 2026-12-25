@@ -285,7 +285,7 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn("reloadInactivityLock()", batch)
         card_action = action.split('if surfaceKey == "cardLayout"', 1)[1].split('guard let request', 1)[0]
         self.assertLess(card_action.index("guard completion.accepted"), card_action.index("store.reloadInactivityLock()"))
-        self.assertIn("VaultPreferenceSurfaces().cardPreferenceBatch(draft: draft,", batch)
+        self.assertIn("VaultPreferenceSurfaces().cardPreferenceBatch(draft: draft)", batch)
         self.assertIn("SharedPreferences.nativeValues(batch)", store)
         rules = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceSurfaces.kt").read_text()
         self.assertIn('changes[field] !in setOf("true", "false")', rules)

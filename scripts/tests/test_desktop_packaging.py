@@ -85,7 +85,7 @@ class DesktopPackagingTest(unittest.TestCase):
 
     def test_packaging_readme_documents_the_jdk_requirement(self):
         readme = (PACKAGING_DIR / "README.md").read_text(encoding="utf-8")
-        self.assertIn("JDK 17", readme)
+        self.assertIn("JDK 25", readme)
         self.assertIn("jpackage", readme)
         self.assertIn("distZip", readme)
 

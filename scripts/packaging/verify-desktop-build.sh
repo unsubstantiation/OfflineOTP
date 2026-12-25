@@ -4,7 +4,7 @@
 # independent source copies and Gradle homes (no shared caches) and requires byte-identical
 # archives, mirroring scripts/verify_reproducible_build.sh for the Android APKs.
 #
-# Requires a full JDK 17+ and network access to the dependency repositories on a real CI host;
+# Requires a full JDK 25+ and network access to the dependency repositories on a real CI host;
 # the no-network sandbox cannot run Gradle and uses scripts/kotlin-sandbox/compile-desktop.sh
 # instead.
 set -euo pipefail

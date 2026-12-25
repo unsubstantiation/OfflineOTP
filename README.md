@@ -82,9 +82,12 @@ sends its seed to that key, and app/key HOTP counters then advance independently
 
 ## Build and run
 
-All JVM/Android modules target Java 11 bytecode. Run Gradle and packaging with
-JDK 17 and Android SDK platform 37/build-tools 37.0.0; Android modules are configured
-even for desktop/Apple tasks. Dependency resolution requires network access.
+All JVM/Android modules target Java 11 bytecode. Run Android and iOS builds with
+JDK 17, and desktop builds and packaging with JDK 25 — the Windows Hello provider
+uses the Foreign Function API (`java.lang.foreign`, final in JDK 22), so `:desktop`
+does not compile on JDK 17 and the packaged runtime must be 22+ for it to run.
+Android SDK platform 37/build-tools 37.0.0 is required either way; Android modules
+are configured even for desktop/Apple tasks. Dependency resolution requires network access.
 OpenPGP engines and their Rust/UniFFI build steps are removed. SSHBoss key/session
 interchange uses the retained Argon2id/AES and SSH material codecs.
 
