@@ -23,6 +23,7 @@ the right plural id was asked for with the right quantity, not that Android woul
 Arabic or Welsh agreement remains unrendered.
 """
 import re
+import xml.etree.ElementTree as ET
 import unittest
 from pathlib import Path
 from host_sources import read_main_activity
@@ -52,6 +53,24 @@ def field_names():
 def mapped():
     return dict(re.findall(r'(\w+) = (?:res\.getString|\{ [a-z]+ ->\s*res\.getString)\(R\.string\.(\w+)',
                            MAPPER.read_text(encoding="utf-8")))
+
+
+class PortableRelockLabelTest(unittest.TestCase):
+    def test_the_portable_default_is_the_phones_sentence(self):
+        """Chunk C16: the iOS preference face said "Lock immediately when backgrounded" while
+        the phone and the JVM dialog said "...when app is backgrounded or minimized". One
+        sentence everywhere, resolved from the catalogue where a locale carries one."""
+        compose = {node.get("name"): (node.text or "")
+                   for node in ET.parse(VALUES / "strings_compose.xml").getroot()
+                   if node.tag == "string"}
+        phone = compose["compose_auto_lock_relock"]
+        portable_dir = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable")
+        self.assertIn('val relock: String = "%s"' % phone,
+                      (portable_dir / "VaultPreferenceStrings.kt").read_text(encoding="utf-8"))
+        self.assertIn('relock = t("compose_auto_lock_relock", pref.relock)',
+                      (portable_dir / "VaultLocalizedWording.kt").read_text(encoding="utf-8"))
+        self.assertIn('"compose_auto_lock_relock"',
+                      (ROOT / "scripts/generate-shared-compose-locales.py").read_text(encoding="utf-8"))
 
 
 def duration_lookup():

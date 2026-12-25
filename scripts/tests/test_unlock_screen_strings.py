@@ -9,8 +9,10 @@ Two details this records:
 
 * the first four members keep their order and defaults, because other hosts build the value positionally
   (`UnlockStrings("native title", …)` in the sandbox checks); appending keeps those calls meaning what they meant;
-* `quickUnlockLabel` was `String = "Unlock with security key"` — an English default in a parameter list, which
-  neither census table can see. It is now `String? = null` and the screen falls back to `strings.quickUnlock`.
+* chunk C15 deleted the screen's `quickUnlockLabel`/`onHardwareUnlock` pair: the slot meant the
+  security-key dialog on the phone and desktop but the biometric prompt on the iPhone. Every host
+  now uses `onBiometric` for the platform biometric and `onSecurityKeyUnlock` for the key dialog,
+  whose label is the value's `securityKeyUnlockAction` (the phone's `hardware_unlock_button`).
 
 Android renders this screen too, since the bare column it used to draw (`SharedAuthenticationScreen`) was
 deleted. Its words still come from its own translated resources — `AuthenticationComposeView` supplies the
@@ -23,9 +25,7 @@ app title and no message, and the iPhone passed neither. The value's first membe
 same words the phone has always used — and the message is a member rather than a host extra, so all three
 hosts show the same lock screen.
 
-What this does not prove: no desktop window, no iOS build, no device. The iOS host passes `quickUnlockLabel
-?: ""`, i.e. a host that supplies no label still gets an empty button caption rather than this value's default;
-that behaviour is unchanged here and left for the iOS host to decide.
+What this does not prove: no desktop window, no iOS build, no device.
 """
 import re
 import unittest
@@ -57,7 +57,9 @@ class UnlockStringsTest(unittest.TestCase):
         # `auth_activity_title` ("Authenticate") through it — so it is named for what it is.
         self.assertEqual(["title", "passwordLabel", "unlockAction", "unlocking"],
                          field_names()[:4])
-        self.assertEqual("message", field_names()[-1], "the heading's line is declared last")
+        self.assertEqual("message", field_names()[-2], "the heading's line stays after the first four")
+        self.assertEqual("biometricEnrollLabel", field_names()[-1],
+                         "the enrolment label is appended last so positional constructions keep meaning")
 
     def test_the_heading_and_its_line_are_the_phones_shipped_english(self):
         # The desktop and the iPhone do not translate these two, so the default has to be the phone's own
@@ -75,16 +77,26 @@ class UnlockStringsTest(unittest.TestCase):
 
     def test_every_field_is_referenced(self):
         text = SCREEN.read_text(encoding="utf-8")
-        self.assertEqual([], [f for f in field_names() if "strings." + f not in text])
+        # The enrolment label is read by the iOS host that draws the checkbox slot, not by the
+        # screen itself; every other field is the screen's own words.
+        ios = IOS.read_text(encoding="utf-8")
+        self.assertEqual([], [f for f in field_names()
+                              if "strings." + f not in text and "strings." + f not in ios])
 
     def test_the_unlock_button_has_no_second_meaning(self):
         text = SCREEN.read_text(encoding="utf-8")
         self.assertIn("Text(text = if (busy) strings.unlocking else strings.unlockAction)", text)
 
-    def test_the_quick_unlock_label_is_an_override_with_the_value_behind_it(self):
+    def test_the_security_key_button_has_no_second_slot(self):
+        # Chunk C15: one meaning per slot on every host. The deleted pair survives nowhere —
+        # not as parameters, not as a fallback sentence in the screen.
         text = SCREEN.read_text(encoding="utf-8")
-        self.assertIn("quickUnlockLabel: String? = null", text)
-        self.assertIn("quickUnlockLabel ?: strings.quickUnlock", text)
+        self.assertNotIn("quickUnlockLabel", text)
+        self.assertNotIn("onHardwareUnlock", text)
+        self.assertNotIn("strings.quickUnlock", text)
+        self.assertIn("Text(text = strings.securityKeyUnlockAction)", text)
+        self.assertEqual("Unlock with security key",
+                         re.search(r'securityKeyUnlockAction: String = "([^"]+)"', STRINGS.read_text()).group(1))
 
     def test_the_adapter_leaves_the_heading_and_its_line_to_the_value(self):
         """The one JVM projection passes the three words it owns; the heading and message are shared."""
@@ -104,8 +116,13 @@ class UnlockStringsTest(unittest.TestCase):
         self.assertIn("strings = DesktopStrings.vault", DESKTOP.read_text(encoding="utf-8"))
         self.assertIn("locale = DesktopStrings.locale", DESKTOP.read_text(encoding="utf-8"))
 
-    def test_the_ios_host_still_supplies_its_own_label(self):
-        self.assertIn('quickUnlockLabel = quickUnlockLabel ?: ""', IOS.read_text(encoding="utf-8"))
+    def test_the_ios_host_uses_the_biometric_slot_for_its_template_label(self):
+        ios = IOS.read_text(encoding="utf-8")
+        self.assertIn("biometricLabel = quickUnlockLabel", ios)
+        self.assertNotIn('quickUnlockLabel ?: ""', ios)
+        # And the lock screen's enrolment checkbox reached the iOS host with the phone's slot.
+        self.assertIn("credentialOptions = if (!enrollAvailable) null else", ios)
+        self.assertIn("strings.biometricEnrollLabel", ios)
 
     def test_android_supplies_translated_words_and_keeps_its_own_field(self):
         """The phone renders this screen and supplies its strings; the value gains no Android member."""
@@ -115,13 +132,31 @@ class UnlockStringsTest(unittest.TestCase):
         # The phone's heading and its line travel with the words, so a host override of its own is
         # unnecessary; `message` used to be a separate surface argument that the desktop never passed.
         self.assertIn("UnlockStrings(\n                    title = title, message = message, "
-                      "unlockAction = unlockLabel, unlocking = busyLabel)", seam)
+                      "unlockAction = unlockLabel, unlocking = busyLabel,\n"
+                      "                    securityKeyUnlockAction = hardwareLabel)", seam)
         self.assertIn("credentialInput = {", seam)
         # No literal caption, and no password parameter: the field stays the host's.
         self.assertNotRegex(seam, r'UnlockStrings\([^)]*"')
         self.assertIn("SharedCredentialInput(credential,", seam)
         self.assertIn("passwordLabel, showLabel, hideLabel", seam)
         self.assertNotIn("TextInputEditText", seam)
+
+    def test_the_password_label_is_the_phones_word_on_every_host(self):
+        """Chunk C15: the shared field said the English-only "Vault password"
+        (`compose_password_label`, in no locale) while the phone's auth field said the
+        translated `auth_hint_password`. One label, translated everywhere it can be."""
+        self.assertIn('passwordLabel: String = "Password"', STRINGS.read_text(encoding="utf-8"))
+        resolver = (UNLOCK / "UnlockWordingResolver.kt").read_text(encoding="utf-8")
+        self.assertIn('passwordLabel = t("auth_hint_password", defaults.passwordLabel)', resolver)
+        jvm_face = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault"
+                    "/SharedVaultStrings.kt").read_text(encoding="utf-8")
+        self.assertIn('t(locale, "auth_hint_password") ?: "Password"', jvm_face)
+        self.assertNotIn("compose_password_label", resolver + jvm_face)
+        self.assertNotIn("compose_password_label",
+                         (ROOT / "app/src/main/res/values/strings_compose.xml").read_text(encoding="utf-8"))
+        generator = (ROOT / "scripts/generate-shared-compose-locales.py").read_text(encoding="utf-8")
+        self.assertIn('"auth_hint_password"', generator)
+        self.assertNotIn('"compose_password_label"', generator)
 
     def test_the_value_stays_free_of_host_dependencies(self):
         """The KDoc says so; check the declaration, not the prose that promises it."""

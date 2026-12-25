@@ -2,6 +2,7 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,11 +48,18 @@ class UriImportNavigation {
 
 /** Common URI/camera-config handoff. Mobile hosts with a native live scanner pass no config request;
  * their existing scanner callback is forwarded unchanged, not replaced with desktop device fields.
+ *
+ * [initialCamera] is the direct-tool entry (the backups page's scan row): the camera form opens
+ * with the import dialog instead of waiting for its scan action, once per [surface] identity.
  */
 @Composable
-fun UriImportFlowContent(surface: ImportSurface.Uri, camera: CameraCaptureRequest? = null) {
+fun UriImportFlowContent(surface: ImportSurface.Uri, camera: CameraCaptureRequest? = null,
+                         initialCamera: Boolean = false) {
     val navigation = remember(surface.inputKey) { UriImportNavigation() }
     DisposableEffect(navigation) { onDispose { navigation.close() } }
+    LaunchedEffect(surface.inputKey) {
+        if (initialCamera && camera != null) navigation.openCamera(navigation.epoch, camera.available())
+    }
     val epoch = navigation.epoch
     if (camera != null && navigation.showingCamera) {
         CameraCaptureDialog(

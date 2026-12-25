@@ -41,11 +41,11 @@ below; this table is the order for what came after them.
 | C11 Words | Every dialog says the same sentence, in the same language (DV-19, DV-20) | M | Code done; needs captures |
 | C12 iPhone safe area | The page starts below the clock and the notch (DV-21) | S | Code done; needs an iOS build |
 | C9 Captures | The same six screens rendered per platform in CI and compared by `compare_ui.py` | L | Not started; everything below that moves dialogs waits for it |
-| C13 Desktop dialogs | One dialog stack instead of a state variable per dialog; Escape closes the top one (DV-11) | M | Not started |
+| C13 Desktop dialogs | One dialog stack instead of a state variable per dialog; Escape closes the top one (DV-11) | M | Escape done in the shared frame; full stack adoption not started (see C13 note) |
 | C14 Android dialogs | The same stack instead of a `ComposeView` wrapper per dialog: confirmations, then choice and boolean settings, then the rest (DV-11) | L | Not started |
-| C15 Unlock details | One password label, one rule for the hint line, the biometric checkbox either on both phones or on neither; delete or wire `onSecurityKeyUnlock` (DV-13) | S | Not started |
-| C16 Missing options | Shared arguments only one host passes: scan and image actions in link import, the restore preview, the re-lock label, the busy and warning lines (DV-22) | M | Not started |
-| C17 iPhone settings | The 12 disabled rows: wire each or keep it disabled for a recorded reason; decide the language row (DV-10) | M | Not started |
+| C15 Unlock details | One password label, one rule for the hint line, the biometric checkbox either on both phones or on neither; delete or wire `onSecurityKeyUnlock` (DV-13) | S | Code done; needs device captures (see C15 note) |
+| C16 Missing options | Shared arguments only one host passes: scan and image actions in link import, the restore preview, the re-lock label, the busy and warning lines (DV-22) | M | Desktop QR rows and re-lock label done; camera-preview parity recorded (see C16 note) |
+| C17 iPhone settings | The disabled rows: wire each or keep it disabled for a recorded reason; decide the language row (DV-10) | M | Decided: every remaining row is recorded unavailable (see C17 note) |
 | C18 One vault frame | The desktop presenter, the Android controller and the iPhone controller build the vault from one function; hosts supply facts only | L | Not started |
 | C19 Translations | The `compose_*` words that no locale translates. The builds already agree; they agree on English | M | Needs translators |
 
@@ -90,10 +90,10 @@ renamed here.
 | DV-07 | Reveal model | Android kept its own persisted reveal set and its timeout never ran; the desktop and iOS each had a session set and a timer. | Fixed: the entry's `details_visible` is the only reveal state, `RevealClock` decides when the timeout conceals, and a concealed card can only be moved and revealed |
 | DV-08 | Tools-menu labels | Two English catalogues for the same menu items: JVM `VaultTool.label(VaultStrings)` (“Export browser passwords (plaintext)”) vs iOS `VaultSettingsStrings` (“Export passwords as browser CSV…”). They also read different resource keys per locale. | C4 — fixed: one catalogue (`VaultSettingsStrings` defaults + `PortablePageChrome` `compose_*` keys) on every host; `VaultTool.label` and the `VaultStrings` menu fields deleted |
 | DV-09 | Tools-menu availability | JVM: callback presence in `VaultActions`. iOS: settings/backups rows filtered to shortcuts minus the `unavailable` set. Same ordering function (`VaultToolMenu.groups`), different entry decisions. | C4 — fixed: availability is the snapshot's `unavailable` set on every host; JVM hosts state it via `VaultTool.unavailablePageKeys(actions)` plus the three JVM-absent keys (`qrCamera`, `qrImageFromTools`, `biometricUnlock`) |
-| DV-10 | Settings actions (iOS) | 16 settings rows drawn disabled on iOS (list in the appendix). Some are Android-only concepts; others may be wireable preferences. Each needs a capability decision before wiring — a toggle that stores a protection the app does not apply is worse than a disabled row. | C5 in progress: backup-policy group audited; `separateBackupPassword`, `autoBackupMode`, `backupRetention`, `backupFolder` wired; remaining 12 recorded unavailable with reasons in the appendix |
-| DV-11 | Dialog chrome | Content is shared (`*Content` composables / portable surfaces), but mounting differs: Android Activities host `ComposeView` dialogs (`ui-foundation/androidMain/ComposeDialogViews.kt`, ~1,900 lines of wrappers), desktop composes dialogs inline, iOS uses the portable surface stack. Back-dismiss behaviour already needed a special rule on Android (`BaseActivity.dismissComposeDialogOnBack`). | C7 in progress: the frame is already one (`SharedDialogFrame` — scrim, sizing, scroll, action order); the remaining divergence is host state discipline (iOS `PortableSurfaceStack`, Android `ComposeDialogHostStack`, desktop ad-hoc state), desktop Escape, and Android stack adoption — audited with a migration map in C7, dead wrappers deleted, captures pending (C9) |
+| DV-10 | Settings actions (iOS) | 16 settings rows drawn disabled on iOS (list in the appendix). Some are Android-only concepts; others may be wireable preferences. Each needs a capability decision before wiring — a toggle that stores a protection the app does not apply is worse than a disabled row. | C5 in progress: backup-policy group audited; `separateBackupPassword`, `autoBackupMode`, `backupRetention`, `backupFolder` wired; remaining rows recorded unavailable with reasons in the appendix (language decided there in C17) |
+| DV-11 | Dialog chrome | Content is shared (`*Content` composables / portable surfaces), but mounting differs: Android Activities host `ComposeView` dialogs (`ui-foundation/androidMain/ComposeDialogViews.kt`, ~1,900 lines of wrappers), desktop composes dialogs inline, iOS uses the portable surface stack. Back-dismiss behaviour already needed a special rule on Android (`BaseActivity.dismissComposeDialogOnBack`). | C7 in progress: the frame is already one (`SharedDialogFrame` — scrim, sizing, scroll, action order); the remaining divergence is host state discipline (iOS `PortableSurfaceStack`, Android `ComposeDialogHostStack`, desktop ad-hoc state) and Android stack adoption — audited with a migration map in C7, dead wrappers deleted, captures pending (C9); desktop Escape addressed in the frame by C13 (see C13 note) |
 | DV-12 | Swift literals | User-visible English still spelled in Swift: quick-unlock label (`ComposeUnlockHost.swift`, `"Unlock with \(biometryTitle)"`), unnamed hardware account (`HardwareOathReader.swift`), first-run restore backup name (`ComposeUnlockHost.swift`), duplicate-issuer title/message and “Add anyway” (`VaultStore.swift`; Android keys `dialog_title_duplicate_issuer` / `button_add_anyway` exist). | C6 — fixed: quick-unlock template (`UnlockWordingResolver.biometricUnlockLabel`), unnamed account (`VaultHardwareStrings`), selected-backup name (`BackupDialogStrings`), duplicate-issuer trio (`VaultControllerStrings`, reusing the phone’s `dialog_*` keys) — no user-visible literal remains at the four sites; the wider Swift census is recorded in C6 |
-| DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop gained quick-unlock buttons (security key, plus Windows Hello / fingerprint where enrolled); Android/iOS label it differently. | C6 — template single-sourced (sentence in `UnlockStrings`, catalogue face via `UnlockWordingResolver`); C8 — screen-by-screen audit (Android’s modality label recorded there); C8 audit: heading/message now resolve from the catalogue on every host; remaining deltas recorded in C8; desktop platform quick unlock landed after C8 (see the DV-13 note in C6) |
+| DV-13 | Unlock screen | Shared screen, host-supplied heading/quick-unlock label; defaults diverged before (`UnlockStrings` documents one past case). Desktop gained quick-unlock buttons (security key, plus Windows Hello / fingerprint where enrolled); Android/iOS label it differently. | C6 — template single-sourced (sentence in `UnlockStrings`, catalogue face via `UnlockWordingResolver`); C8 — screen-by-screen audit (Android’s modality label recorded there); C8 audit: heading/message now resolve from the catalogue on every host; remaining deltas recorded in C8; desktop platform quick unlock landed after C8 (see the DV-13 note in C6); C15 — password label, hint rule, enrolment checkbox and slot meanings converged (see C15 note) |
 | DV-14 | About screen | Same content, different presentation (Android page host, desktop page, iOS surface; dialog only before unlock on iOS) — in-vault presentation has since converged to pages. F-Droid builds add donate links, Play builds do not (`AboutFlavorLinks`) — the one intentional build-dependent difference; needs an explicit decision, not an accident. | C8 — decided: keep the flavor difference (Play set on Play/iOS/desktop, donation extras on Android-FDroid only; mechanism single-sourced in the flavor sets); iOS-only pre-unlock dialog recorded in C8 |
 | DV-15 | Settings snapshot | Assembled three times from three fact sources (DV-08/DV-09/DV-10 all read it). Any new row or fact must be added in three places today. | C4 — fixed: assembled once per host (`AndroidVaultSettingsSnapshot.of` on Android, one `settingsSnapshot` in `ComposeMain`, the existing iOS builder) and feeding both the settings page and the tools menu; a new fact is added once per host, in the builder, not per surface |
 | DV-16 | Tap-mode vocabulary | Android stored modes include `COPY_BACKGROUND` and `SEND_KEYSTROKES`; the portable model has only REVEAL/COPY/NOTHING, so `PortableTapMode.fromName` folds both specialized copies to COPY (and `storeToken` preserves their spelling when COPY is re-picked). The intent survives vault moves, but the gesture each host performs differs: Android copies in the background / sends keystrokes, desktop and iOS plain-copy. | C3 — accepted capability difference: folding + spelling preservation kept by design; Android performs the specialized gestures inside its guarded dispatch, others plain-copy |
@@ -102,7 +102,7 @@ renamed here.
 | DV-19 | Dialog language | About 24 `*Strings` values were translated on Android only; the other hosts built them with their English defaults. | C11 — fixed: resolvers generated from the Android faces, in one published language |
 | DV-20 | English wording | The shared English and the phone's English were different sentences in the first-run wizard, the Thunderbird import and the appearance dialog. | C11 — fixed and pinned for every mapped field |
 | DV-21 | iPhone insets | No host inset the shared page on iOS; Android's Activities do. | C12 — fixed in code |
-| DV-22 | Host-only arguments | Shared composables have parameters only one host passes, found by comparing call sites. | C16 |
+| DV-22 | Host-only arguments | Shared composables have parameters only one host passes, found by comparing call sites. | C16 — desktop QR rows wired, re-lock label converged, restore preview already converged, camera-preview difference recorded native (see C16 note) |
 
 ## Chunks
 
@@ -437,7 +437,7 @@ differences, each with its reason:
   (`compose_password_label`, translated in no locale — every host falls back to English).
   Converging means either changing the shared wording or waiting on translations of the
   shared key; recorded, not silently changed (future chunk: localization of the compose
-  face).
+  face). *(C15 note: converged on the phone's translated word.)*
 - Biometric quick unlock: desktop draws the button too now — the security-key dialog off
   the quick-unlock slot, and the platform button (Windows Hello / fingerprint) off the
   biometric slot with the template label when enrolled (see the DV-13 note in C6); Android
@@ -445,11 +445,14 @@ differences, each with its reason:
   under DV-13.
 - Lock-screen biometric enrollment checkbox: Android only (its credential field hosts the
   option); iOS/desktop enroll from settings. Recorded host convenience; converging means
-  growing the slot on the other hosts (deferred).
+  growing the slot on the other hosts (deferred). *(C15 note: the iPhone now carries the
+  checkbox on both phones' lock and first-run screens; the desktop still enrols from
+  settings.)*
 - Hint line: iOS shows the vault folder path; Android/desktop pass no hint. Host-local
-  information, recorded.
+  information, recorded. *(C15 note: every host now shows the vault folder path.)*
 - The `onSecurityKeyUnlock` slot is passed by no host today (dormant in the shared
   screen); recorded so a future host either wires it or deletes it deliberately.
+  *(C15 note: wired on every host, and the duplicate hardware slot deleted.)*
 
 **About screen.** In-vault presentation is converged: a page over the vault on every host
 (Android `AboutPageHost`, desktop page over the vault, iOS stack page) — the register’s
@@ -505,6 +508,87 @@ DV-21. `SafeAreaPage` insets the vault, the secondary pages and the lock screen 
 the cutout. Dialogs stay outside it, so their scrim still covers the window. Not verified: no iOS build
 has compiled it.
 
+### C13 note — Desktop dialogs: Escape landed in the frame (2026-12-25)
+
+DV-11's remaining desktop gap was Escape: in-window dialogs had no window to answer back, so
+Escape fell through to the page behind. `SharedDialogFrame` now takes focus like
+`SharedPageNavigation` does for pages and answers Escape with its own `onDismiss`, consuming
+the key — on every host that has one, so "back closes the top dialog and nothing else runs"
+finally holds on the desktop too. What did not land: replacing `ComposeMain`'s per-dialog
+state with the one stack (C13's other half) and the Android stack adoption (C14). Both still
+wait for C9 captures, because they change lifecycles only a device can evidence. Dialogue
+state that already goes through `VaultModalNavigation` keeps its mutual-exclusion rules.
+
+### C15 note — Unlock details converged (2026-12-25)
+
+DV-13's recorded deltas, closed in code:
+
+- **One password label.** The shared field's English-only "Vault password"
+  (`compose_password_label`, translated in no locale) is gone from the catalogue, the base
+  resources and both resolvers; every host now resolves the phone's `auth_hint_password`
+  ("Password", translated in all 30 locales), with that sentence as the shared default.
+- **One meaning per slot.** The `onHardwareUnlock`/`quickUnlockLabel` pair is deleted: it
+  meant the security-key dialog on Android and the desktop but the biometric prompt on the
+  iPhone. The iPhone's quick unlock now travels `onBiometric` with its template label, and
+  the security-key dialog is `onSecurityKeyUnlock` on every host, labelled by the value's
+  `securityKeyUnlockAction` (the phone's `hardware_unlock_button` sentence, replacing the
+  iPhone's longer English). `StartupSurface.Unlock` drops both deleted parameters.
+- **One hint rule.** The lock screen shows the vault folder path on every host: the iPhone
+  already did; Android and the desktop now pass theirs too.
+- **The enrolment checkbox is on both phones.** The iPhone's lock and first-run screens carry
+  the same "Enable Biometric Unlock" checkbox Android has, wired through `UnlockActions`
+  (`unlock`/`create` gained the enrolment choice); Swift enrols only after the password that
+  opened the vault, with the store re-verifying it, as on Android. The desktop still enrols
+  from its settings page — recorded host convenience, unchanged.
+- Not verified: no device or macOS run; the Swift half is type-consistent by inspection and
+  rides the iOS CI lane, as in C5/C6.
+
+### C16 note — Host-only arguments: what landed and what stayed native (2026-12-25)
+
+DV-22's comparisons, settled one by one:
+
+- **Link-import scan/image actions — desktop rows wired.** The desktop backups page's
+  "Scan an otpauth:// QR code…" and QR-image rows drew enabled but invoked null callbacks, so
+  tapping them did nothing. Both tools now open the one import dialog with the source chosen
+  (camera form up via `UriImportFlowContent`'s `initialCamera`, or the image picker open).
+  The JVM tools-menu exclusion is unchanged (the rows fold into `IMPORT_URI` there), as on
+  Android, whose page rows already scan/pick directly.
+- **Camera preview vs immediate import — recorded native difference.** A camera scan imports
+  immediately on Android and the iPhone (the dialog has already handed off to the scanner);
+  the desktop previews the capture in the dialog (`imageReady` → confirm) because its camera
+  form is in-window. The image-pick preview-confirm is the same on all three. Converging the
+  camera path means holding a scanned payload for a confirm tap on the phones; left as the
+  recorded DV-22 remainder, not silently changed.
+- **Restore preview — already converged.** Every host previews the entry count before
+  confirming (portable `previewCount` row, desktop/Android `TransferSurface.Restore` count,
+  iOS `previewRestore()`); no argument was missing. Recorded here so the item closes.
+- **Re-lock label — converged.** The portable preference face said "Lock immediately when
+  backgrounded"; it now defaults to the phone's sentence ("…when app is backgrounded or
+  minimized", already the JVM dialog's default) and resolves `compose_auto_lock_relock` from
+  the catalogue like the other hosts.
+- **Busy/warning lines — converged where a fact exists.** The portable page passes surface
+  busy/message; Android's page passes its task busy and notice. The desktop page has neither
+  fact today (its work runs in dialogs over the page, and its settings snapshot carries no
+  message), so it passes none — recorded, not invented.
+
+### C17 note — The iPhone's disabled settings rows are decided (2026-12-25)
+
+DV-10's done-when is "wired, or recorded unavailable with a reason". The appendix now records
+a reason for every row still drawn disabled, including the last undecided one:
+
+- **`language` — decided: recorded unavailable.** The app bundle declares no localizations
+  (no `.lproj` resources; `Info.base.plist` names only the development region), so iOS shows
+  no per-app language picker to deep-link to, and the shared wording already follows the
+  phone's preferred languages through the catalogue. An in-app picker would need the locale
+  published into `SharedWordingLocale` and the portable surfaces rebuilt on change — a real
+  feature, not a row wiring. Revisit if the bundle ever declares localizations.
+
+The other six rows' reasons stand as recorded in C5 (panic trigger, screenshot/switcher
+protection and accessibility blocking have no iOS enforcement; the vault-behaviour form's
+minimize-on-copy cannot be performed; the password-source and backup-files facets live inside
+configurations the iOS host already routes to). No toggle on the iPhone stores a protection
+the app does not apply.
+
 ### C9 — Visual verification pass (S, after C1–C8)
 
 Capture the named screens (locked, empty vault, populated vault, settings, backups, editor)
@@ -545,4 +629,4 @@ capability evidence behind these decisions.
 - `vaultBehavior` — focus-search-on-start and hide-global-timeout are already stored, applied, and editable in the iOS card-layout form; minimize-on-copy cannot be performed on iOS, so the shared three-field form cannot be honored whole.
 - `backupPasswordSource` — the iOS configuration distinguishes vault-copy from password only; whether a password is the vault password or a separate one is not tracked, and both are entered in the automatic-backup form, so the three-way source choice cannot be represented faithfully.
 - `backupFiles` — asking for a destination is inherent in iOS export, which always presents the document picker; the append-timestamp half is already stored, applied, and toggled on the backups page.
-- `language` — undecided: system-settings deep link versus in-app picker (see C6/C8). iOS wording follows the preferred languages; no in-app language picker exists.
+- `language` — decided (C17): the bundle declares no localizations, so iOS has no per-app language picker to deep-link to; the shared wording already follows the preferred languages through the catalogue. An in-app picker needs locale republication into the shared surfaces, not a row wiring.

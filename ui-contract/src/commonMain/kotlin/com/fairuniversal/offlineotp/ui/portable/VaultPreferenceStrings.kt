@@ -38,7 +38,7 @@ data class VaultPreferenceStrings(
     val autoLockTitle: String = "Auto-lock after inactivity",
     val secondsSection: String = "Seconds (0 disables auto-lock)",
     val inactivityDelay: String = "Inactivity delay",
-    val relock: String = "Lock immediately when backgrounded",
+    val relock: String = "Lock immediately when app is backgrounded or minimized",
 
     val appearanceTitle: String = "Appearance",
 

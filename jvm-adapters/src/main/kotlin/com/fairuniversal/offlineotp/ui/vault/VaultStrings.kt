@@ -54,7 +54,7 @@ data class VaultStrings(
     val secondsRemaining: (Int) -> String = { seconds -> "${seconds}s" },
 
     val unlockTitle: String = "Unlock OfflineOTP",
-    val passwordLabel: String = "Vault password",
+    val passwordLabel: String = "Password",
     val unlockAction: String = "Unlock",
     val unlocking: String = "Unlocking…",
     val emptyTitle: String = "No entries yet",

@@ -387,7 +387,8 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         host = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
         screen = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedUnlockScreen.kt").read_text()
         dialog = (UI_FOUNDATION / "unlock/HardwareUnlockDialog.kt").read_text()
-        self.assertIn("onHardwareUnlock: (() -> Unit)? = null", screen)
+        self.assertIn("onSecurityKeyUnlock: (() -> Unit)? = null", screen)
+        self.assertNotIn("onHardwareUnlock", screen)
         self.assertIn("DesktopHardwareUnlock(worker", host)
         self.assertIn("!busy && !hardwareDialog", host)
         self.assertIn("hardwareUnlock.close(); operation.close(); worker.shutdown()", host)
@@ -1198,15 +1199,16 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("!busy && password.isNotEmpty()", screen)
         self.assertNotIn("creating", screen)
         self.assertIn("onClick = submitPassword", screen)
-        # Four action buttons when no host field or biometric action is supplied (unlock, restore,
-        # security key, quick unlock) and the biometric one is the fifth, gated like the others.
-        self.assertGreaterEqual(screen.count("colors = buttonColors"), 4)
+        # Three action buttons when no host field or biometric action is supplied (unlock,
+        # security key, biometric), gated alike. Chunk C15 deleted the fourth, host-ambiguous
+        # hardware slot; the security-key dialog is onSecurityKeyUnlock everywhere.
+        self.assertGreaterEqual(screen.count("colors = buttonColors"), 3)
         self.assertIn("if (onSecurityKeyUnlock != null) Button(", screen)
         self.assertNotIn("strings.restoreAction", screen)
         self.assertLess(screen.index("strings.unlockAction"),
-                        screen.index("Text(text = quickUnlockLabel ?: strings.quickUnlock)"))
-        self.assertIn("if (onHardwareUnlock != null) Button(", screen)
-        self.assertIn("onHardwareUnlock = if (hardwareEnrolled)", host)
+                        screen.index("Text(text = strings.securityKeyUnlockAction)"))
+        self.assertNotIn("onHardwareUnlock", screen)
+        self.assertIn("onSecurityKeyUnlock = if (hardwareEnrolled)", host)
         self.assertIn("DesktopHardwareUnlockStore(java.io.File(location.dataDirectory)).readEnvelope()", host)
 
     def test_desktop_unlock_runs_off_ui_thread_and_releases_late_results(self):

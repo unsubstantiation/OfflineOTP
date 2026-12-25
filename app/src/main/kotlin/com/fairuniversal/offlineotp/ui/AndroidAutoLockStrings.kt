@@ -15,8 +15,8 @@ import com.fairuniversal.offlineotp.ui.vault.AutoLockStrings
  * with more than two plural forms — or none of the English ones — is spelled the way that language spells it.
  * The shared default can only do English, which is why the English words are no longer built in `:ui-contract`.
  *
- * Android does not override the background-relock wording: the shared default says "backgrounded or minimized",
- * which is what this platform does.
+ * The background-relock wording is the shared default's sentence on every host (chunk C16);
+ * this face still resolves it from the resource, where a locale may carry its own.
  *
  * Parity is checked by `scripts/tests/test_auto_lock_strings.py`.
  */

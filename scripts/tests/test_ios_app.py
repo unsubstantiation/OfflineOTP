@@ -221,6 +221,18 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("vaultKey: key)", fido)
         self.assertNotIn("prf: prf, vaultKey: vaultKey)", fido)
 
+    def test_lock_screen_enrolment_reaches_the_store_after_the_password_opens(self):
+        """Chunk C15: the shared lock screen's biometric-enrolment checkbox travels
+        `UnlockActions.unlock/create` into this host. Pin both the exported signatures
+        (a drift here is a macOS compile error no sandbox gate sees) and the enrolment
+        happening only after the store reports the vault unlocked."""
+        unlock = app_sources()["ComposeUnlockHost.swift"]
+        self.assertIn("func unlock(password: String, enrollBiometric: Bool)", unlock)
+        self.assertIn("func create(password: String, confirmation: String, enrollBiometric: Bool)", unlock)
+        self.assertEqual(2, unlock.count("if enrollBiometric, store.isUnlocked {"))
+        self.assertEqual(2, unlock.count("store.enableBiometricUnlock(password: password)"))
+        self.assertIn('biometricEnrollAvailable: store.biometry.isAvailable && !store.biometricUnlockEnabled', unlock)
+
     def test_hardware_seed_export_is_explicit_bounded_and_never_retries_or_overwrites(self):
         writer = app_sources()["HardwareOathWriter.swift"]
         self.assertEqual(1, writer.count("session.addCredential(template:"))

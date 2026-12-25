@@ -6,6 +6,33 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Desktop backups page: the QR rows work.** "Scan an otpauth:// QR code…" and the QR-image row
+  drew enabled on the desktop backups page but invoked callbacks no JVM host had wired, so
+  tapping either did nothing. Both now open the one import dialog with the source already
+  chosen — the camera form up, or the image picker open — as the phone's rows already did.
+  The JVM tools menu is unchanged: there the entries still fold into the import dialog.
+
+- **Unlock screen: one password label, one hint, one meaning per button (convergence chunk C15).**
+  The shared field said "Vault password" — a sentence in no locale's translation — while the
+  phone's field said the translated "Password"; every host now resolves the phone's word. The
+  lock screen shows the vault folder path on Android and the desktop too, as the iPhone already
+  did. The ambiguous hardware slot is deleted: it meant the security-key dialog on the phone
+  and desktop but the biometric prompt on the iPhone. Every host now uses the biometric slot
+  for the platform biometric and the security-key slot for the key dialog, labelled with the
+  phone's sentence. The iPhone's lock and first-run screens gained the phone's "Enable
+  Biometric Unlock" checkbox, enroling only after the password that opened the vault (the
+  store re-verifies it before saving the key, as on Android).
+
+- **Dialogs: Escape closes the top one on the desktop too (convergence chunk C13).**
+  `SharedDialogFrame` now takes focus like the secondary pages do and answers Escape with its
+  own dismiss, consuming the key. In-window desktop dialogs previously let Escape fall through
+  to whatever page sat behind them.
+
+- **Auto-lock: the re-lock label is the phone's sentence everywhere (convergence chunk C16).**
+  The portable preference face said "Lock immediately when backgrounded"; it now defaults to
+  "Lock immediately when app is backgrounded or minimized" — the sentence the phone and the
+  JVM dialog already used — and resolves it from the shared catalogue.
+
 - **Removed: support for older formats and unused modes, on every build.** The app has one vault
   format, the password-protected container with Argon2id. Gone are the Android KeyStore, PIN,
   device-credential and unencrypted modes, the KeyStore reset, the PBKDF2 vault format with its

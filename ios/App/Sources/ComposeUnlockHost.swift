@@ -39,7 +39,8 @@ final class UnlockCoordinator: NSObject, UnlockActions {
                              quickUnlockLabel: store.canUnlockWithBiometrics
                                  ? UnlockWordingResolver.shared.biometricUnlockLabel(
                                      title: store.biometryTitle, locale: Locale.preferredLanguages.first) : nil,
-                             hint: store.folderPath)
+                             hint: store.folderPath,
+                             biometricEnrollAvailable: store.biometry.isAvailable && !store.biometricUnlockEnabled)
     }
 
     func refresh() {
@@ -48,17 +49,26 @@ final class UnlockCoordinator: NSObject, UnlockActions {
         render()
     }
 
-    func unlock(password: String) {
+    func unlock(password: String, enrollBiometric: Bool) {
         guard foreground else { return }
         guard active, !hardwareVisible, !hardwareBusy, !store.isUnlocked, store.hasVault else { return }
         store.unlock(password: password)
+        // The lock screen's enrolment checkbox (chunk C15, the phone's existing affordance):
+        // enrol only once the password has opened the vault, and the store re-verifies it
+        // before saving the key — as on Android, never on the typed word alone.
+        if enrollBiometric, store.isUnlocked {
+            store.enableBiometricUnlock(password: password)
+        }
         refresh()
     }
 
-    func create(password: String, confirmation: String) {
+    func create(password: String, confirmation: String, enrollBiometric: Bool) {
         guard foreground else { return }
         guard active, !store.isUnlocked, !store.hasVault else { return }
         store.unlock(password: password, confirmation: confirmation, creating: true)
+        if enrollBiometric, store.isUnlocked {
+            store.enableBiometricUnlock(password: password)
+        }
         refresh()
     }
 

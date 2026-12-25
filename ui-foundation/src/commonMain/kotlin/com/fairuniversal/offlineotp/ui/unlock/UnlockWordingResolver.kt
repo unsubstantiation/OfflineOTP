@@ -10,9 +10,13 @@ object UnlockWordingResolver {
         // that pass their own title/message still win, because this only sets the shared value's.
         return defaults.copy(title = t("auth_activity_title", defaults.title),
             message = t("auth_msg_authenticate", defaults.message),
-            passwordLabel = t("compose_password_label", defaults.passwordLabel),
+            // Chunk C15: one password label on every build — the phone's `auth_hint_password`,
+            // translated in every locale, instead of the English-only compose sentence.
+            passwordLabel = t("auth_hint_password", defaults.passwordLabel),
             unlockAction = t("auth_button_unlock", defaults.unlockAction),
-            unlocking = t("compose_unlocking", defaults.unlocking))
+            unlocking = t("compose_unlocking", defaults.unlocking),
+            securityKeyUnlockAction = t("hardware_unlock_button", defaults.securityKeyUnlockAction),
+            biometricEnrollLabel = t("biometric_enable_checkbox", defaults.biometricEnrollLabel))
     }
 
     /**

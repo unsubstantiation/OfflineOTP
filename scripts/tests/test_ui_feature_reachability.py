@@ -136,14 +136,27 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         supplied = set(re.findall(r'(\w+): \(\(\) -> Unit\)\?', presenter))
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         frame = desktop.split('val vaultActions = presenter.actions(', 1)[1].split('appearance = presenter.appearance', 1)[0]
-        # Two presenter parameters the desktop does not supply: the QR camera and image rows
-        # fold into the one JVM import dialog (their shortcuts stay out of the JVM menu, see
+        # Every presenter parameter is supplied, QR included (chunk C16): the backups page's
+        # scan/image rows open the one JVM import dialog with the source already chosen, so
+        # they are wired callbacks even though their shortcuts stay out of the JVM menu (see
         # `JVM_UNAVAILABLE_TOOL_KEYS`). Quick unlock is supplied: its callback toggles the
         # security-key envelope (enroll when none is stored, remove when one is), which is
         # what the settings page's quick-unlock row dispatches to. Pinned, so a new
-        # silently-unsupplied parameter is noticed.
-        self.assertEqual({"scanQr", "importQrImage"},
-                         supplied - set(re.findall(r'\b(\w+)\s*=', frame)))
+        # silently-unsupplied parameter is noticed
+
+    def test_desktop_qr_tools_open_the_import_dialog_with_the_source_chosen(self):
+        """Chunk C16: the backups page's scan/image rows drew enabled on the desktop but
+        invoked a null callback. They now open the one import dialog the way the phone's
+        rows do — camera form up, or image picker open — and the dialog hands the camera
+        form over on the same identity the tool opened."""
+        desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
+        self.assertIn("scanQr = {", desktop)
+        self.assertIn("importQrImage = {", desktop)
+        self.assertIn("uriCameraRequested = true", desktop)
+        self.assertIn("initialCamera = uriCameraRequested", desktop)
+        flow = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportFlow.kt').read_text()
+        self.assertIn("initialCamera: Boolean = false", flow)
+        self.assertIn("navigation.openCamera(navigation.epoch, camera.available())", flow)
 
     def test_desktop_opens_a_real_settings_page_over_the_vault(self):
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()

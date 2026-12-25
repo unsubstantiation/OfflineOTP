@@ -41,8 +41,6 @@ fun SharedUnlockScreen(
     error: String? = null,
     busy: Boolean = false,
     hint: String? = null,
-    onHardwareUnlock: (() -> Unit)? = null,
-    quickUnlockLabel: String? = null,
     onSecurityKeyUnlock: (() -> Unit)? = null,
     title: String = strings.title,
     message: String? = strings.message,
@@ -112,13 +110,5 @@ fun SharedUnlockScreen(
                 modifier = Modifier.fillMaxWidth(), colors = buttonColors, enabled = !busy,
                 onClick = { password = ""; onBiometric() }
             ) { Text(text = biometricLabel) }
-            if (onHardwareUnlock != null) Button(
-                modifier = Modifier.fillMaxWidth(),
-                colors = buttonColors,
-                enabled = !busy,
-                onClick = { password = ""; onHardwareUnlock() }
-            ) {
-                Text(text = quickUnlockLabel ?: strings.quickUnlock)
-            }
     }
 }

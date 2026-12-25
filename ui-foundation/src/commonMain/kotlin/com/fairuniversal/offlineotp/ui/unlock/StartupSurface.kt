@@ -27,8 +27,6 @@ sealed class StartupSurface {
         val error: String? = null,
         val busy: Boolean = false,
         val hint: String? = null,
-        val onHardwareUnlock: (() -> Unit)? = null,
-        val quickUnlockLabel: String? = null,
         val onSecurityKeyUnlock: (() -> Unit)? = null,
         val title: String = strings.title,
         val message: String? = strings.message,
@@ -75,7 +73,6 @@ internal fun StartupBody(surface: StartupSurface) {
         is StartupSurface.Unlock -> SharedUnlockScreen(
             strings = surface.strings, onSubmit = surface.onSubmit, modifier = surface.modifier,
             error = surface.error, busy = surface.busy, hint = surface.hint,
-            onHardwareUnlock = surface.onHardwareUnlock, quickUnlockLabel = surface.quickUnlockLabel,
             onSecurityKeyUnlock = surface.onSecurityKeyUnlock, title = surface.title, message = surface.message,
             credentialInput = surface.credentialInput, hostCanSubmit = surface.hostCanSubmit,
             onBiometric = surface.onBiometric, biometricLabel = surface.biometricLabel,
