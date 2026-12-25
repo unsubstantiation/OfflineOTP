@@ -1,6 +1,6 @@
 package com.fairuniversal.offlineotp.ui.portable
 
-enum class HardwareLaunchRoute { ENROLL, REMOVE, COPY, OATH }
+enum class HardwareLaunchRoute { ENROLL, REMOVE, COPY, OATH, PLATFORM_ENROLL, PLATFORM_REMOVE }
 
 interface HardwareLaunchPort {
     fun generation(): Long

@@ -127,6 +127,27 @@ class VaultHardwareStrings {
         "Key enrollment completed, but the local record could not be saved. Do not assume hardware unlock is enabled."
     /** Shown when enrollment reports no outcome at all and no specific error was carried. */
     val enrollFailed: String = "Enrollment failed."
+    /** Title of the platform-quick-unlock enrollment (Windows Hello, a fingerprint reader, …). */
+    val platformEnrollTitle: (String) -> String = { title -> "Enroll $title quick unlock" }
+    /** The platform enrollment's opening line: presence is confirmed, then the local record is replaced. */
+    val platformEnrollInfo: (String) -> String = { title ->
+        "Confirms with $title, then replaces this data directory's local unlock record. " +
+            "Keep your vault password and a verified backup." }
+    /** The platform enrollment's busy line, while the method's own prompt is up. */
+    val platformEnrollBusy: (String) -> String = { title -> "Waiting for $title…" }
+    /** Shown after the platform quick-unlock record is installed. */
+    val platformEnrollDone: (String) -> String = { title ->
+        "$title quick unlock was set up. Keep your app password and a verified backup." }
+    /** Shown when platform enrollment did not report success; there is no credential on any device to undo. */
+    val platformEnrollUncertain: (String) -> String = { title ->
+        "Enrollment with $title did not report success. Check the device and try again; no retry was made " +
+            "automatically, and the previous local record may already have been replaced." }
+    /** Title of the platform quick-unlock removal confirmation. */
+    val platformRemoveTitle: (String) -> String = { title -> "Remove $title quick unlock" }
+    /** Shown before the platform local record is removed. */
+    val platformRemoveConfirm: (String) -> String = { title ->
+        "Remove the $title quick-unlock shortcut? The app password and the vault are unchanged. " +
+            "This does not turn off $title itself, change the vault password, or revoke copies of this record elsewhere." }
     /** Shown after the local record is gone; Android resolves the same sentence as `hardware_remove_done`. */
     val removeDone: String =
         "Key unlock shortcut removed. Use the vault password next time; hardware unlock requires enrollment again."

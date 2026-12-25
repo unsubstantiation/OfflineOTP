@@ -32,7 +32,11 @@ sealed interface HardwareSurface {
         val transportActions: List<HardwareEnrollmentAction>? = null,
         val onTransportSubmit: ((String, CharArray) -> Unit)? = null,
         val cancelWhileBusy: Boolean = false,
-        val message: String? = null
+        val message: String? = null,
+        /** Platform enrollments (Windows Hello, a fingerprint reader) have no PIN to type: the
+         * method's own prompt is the confirmation, so the field is not drawn and confirming
+         * submits an empty PIN. */
+        val hidePinField: Boolean = false
     ) : HardwareSurface
 
     /** Portable transports share the native enrollment form, not a second PIN/layout owner. */
@@ -237,7 +241,13 @@ sealed interface HardwareSurface {
         val onSubmit: (CharArray) -> Unit,
         val onDismiss: () -> Unit,
         val strings: HardwareEnrollmentStrings = HardwareEnrollmentStrings(),
-        val progress: HardwareOperationStrings = HardwareOperationStrings()
+        val progress: HardwareOperationStrings = HardwareOperationStrings(),
+        /** Platform enrollments draw no PIN field; see [Enrollment.hidePinField]. The title and
+         * warning overrides replace the security-key sentences the defaults carry. */
+        val hidePinField: Boolean = false,
+        val title: String? = null,
+        val primaryWarning: String? = null,
+        val busyLabel: String? = null
     ) : HardwareSurface {
         val result: String? get() = when (phase) {
             HardwareEnrollmentPhase.ENROLLED -> progress.enrolled
@@ -268,7 +278,9 @@ fun HardwareSurfaceContent(surface: HardwareSurface) {
         ))
         is HardwareSurface.EnrollmentWorkflow -> HardwareSurfaceContent(HardwareSurface.Enrollment(
             inputKey = surface.inputKey, busy = surface.phase == HardwareEnrollmentPhase.WORKING,
-            result = surface.result, onSubmit = surface::submit, onDismiss = surface.onDismiss, strings = surface.strings
+            result = surface.result, onSubmit = surface::submit, onDismiss = surface.onDismiss, strings = surface.strings,
+            title = surface.title, primaryWarning = surface.primaryWarning, busyLabel = surface.busyLabel,
+            hidePinField = surface.hidePinField
         ))
         is HardwareSurface.Transport -> HardwareTransportDialog(
             busy = surface.busy,
@@ -305,7 +317,8 @@ fun HardwareSurfaceContent(surface: HardwareSurface) {
             hideSecondaryWarning = surface.hideSecondaryWarning,
             strings = surface.strings,
             transportActions = surface.transportActions, onTransportSubmit = surface.onTransportSubmit,
-            cancelWhileBusy = surface.cancelWhileBusy, message = surface.message
+            cancelWhileBusy = surface.cancelWhileBusy, message = surface.message,
+            hidePinField = surface.hidePinField
         )
         is HardwareSurface.Unlock -> HardwareUnlockDialog(
             busy = surface.busy,

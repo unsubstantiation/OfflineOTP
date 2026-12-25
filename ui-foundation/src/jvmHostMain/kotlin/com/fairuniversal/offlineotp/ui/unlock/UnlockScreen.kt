@@ -18,7 +18,12 @@ fun unlockPresentation(strings: VaultStrings, onSubmit: (String) -> Unit, modifi
                        error: String? = null, busy: Boolean = false, hint: String? = null,
                        onHardwareUnlock: (() -> Unit)? = null,
                        hostCanSubmit: Boolean = true,
-                       locale: String? = null): StartupSurface.Unlock = StartupSurface.Unlock(
+                       locale: String? = null,
+                       quickUnlockLabel: String? = null,
+                       onBiometric: (() -> Unit)? = null,
+                       biometricLabel: String? = null): StartupSurface.Unlock = StartupSurface.Unlock(
     UnlockWordingResolver.of(locale).copy(passwordLabel = strings.passwordLabel,
         unlockAction = strings.unlockAction, unlocking = strings.unlocking),
-    onSubmit, modifier, error, busy, hint, onHardwareUnlock, hostCanSubmit = hostCanSubmit)
+    onSubmit, modifier, error, busy, hint, onHardwareUnlock, quickUnlockLabel = quickUnlockLabel,
+    onBiometric = onBiometric, biometricLabel = biometricLabel,
+    hostCanSubmit = hostCanSubmit)

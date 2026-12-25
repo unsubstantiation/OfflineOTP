@@ -65,7 +65,7 @@ class VaultWorkspaceTest(unittest.TestCase):
         # The one settings snapshot is assembled once, before the workspace, from the cached
         # enrollment lookup; the page lambda only projects it and never reads the lookup itself.
         self.assertIn('val settingsSnapshot = com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot(', desktop)
-        self.assertIn('biometricEnabled = quickUnlockEnrollment.value', desktop)
+        self.assertIn('biometricEnabled = if (platformEnrolled || platformAvailable) platformEnrolled else quickUnlockEnrollment.value', desktop)
         self.assertIn('settingsSnapshot,', page)
         self.assertNotIn('quickUnlockEnrollment', page)
 

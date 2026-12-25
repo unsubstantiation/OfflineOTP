@@ -70,8 +70,12 @@ class OneUnlockScreenTest(unittest.TestCase):
         screen = (FOUNDATION / "SharedUnlockScreen.kt").read_text(encoding="utf-8")
         self.assertEqual(1, screen.count("onBiometric()"))
         self.assertIn("if (onBiometric != null && biometricLabel != null) Button(", screen)
-        # The other two hosts get the action without the Android wording.
-        self.assertNotIn("onBiometric", (JVM / "UnlockScreen.kt").read_text(encoding="utf-8"))
+        # The JVM adapter forwards the action and its label (desktop offers it when a platform
+        # quick-unlock record is enrolled; the host's null is what keeps the button away).
+        # The iOS host still gets the action without the Android wording.
+        jvm = (JVM / "UnlockScreen.kt").read_text(encoding="utf-8")
+        self.assertIn("onBiometric = onBiometric", jvm)
+        self.assertIn("biometricLabel = biometricLabel", jvm)
         self.assertNotIn("onBiometric", (IOS / "UnlockViewController.kt").read_text(encoding="utf-8"))
 
 

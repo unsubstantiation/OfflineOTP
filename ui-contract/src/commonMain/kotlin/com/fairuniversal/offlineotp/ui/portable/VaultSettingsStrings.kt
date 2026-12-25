@@ -24,6 +24,9 @@ data class VaultSettingsStrings(
     val enableQuickUnlock: String = "Enable quick unlock",
     val disableQuickUnlock: String = "Disable quick unlock",
     val quickUnlockDetail: (String) -> String = { title -> "Unlock with $title on this device." },
+    /** The desktop platform-unlock methods, as they read inside [quickUnlockDetail]. */
+    val windowsHelloTitle: String = "Windows Hello",
+    val fingerprintTitle: String = "fingerprint",
 
     val autoLock: String = "Auto-lock after inactivity",
     val timeoutDisabled: String = "Disabled",
