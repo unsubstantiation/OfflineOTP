@@ -65,16 +65,10 @@ fun VaultView(
         toolGroups = vaultToolGroups(actions, appearance, state, settingsSnapshot, settingsSurfaces, backupAppendDateTime),
         add = actions.onAddEntry?.let { VaultScreenAction(strings.addEntry, invoke = it) },
         toolsLabel = strings.tools, closeToolsLabel = strings.closeTools,
-        // The menu speaks page keys; VaultTool is only the dispatch vocabulary, so the page key
-        // translates back to its tool (FEATURES pairs, plus the three page entries) and runs it.
+        // The menu speaks page keys; the catalogue also owns the three page-only navigation aliases.
         onTool = { key ->
-            val tool = VaultSurfaceCatalogue.toolKey(key) ?: when (key) {
-                "settings" -> VaultTool.SETTINGS.name
-                "backups" -> VaultTool.BACKUPS.name
-                "about" -> VaultTool.ABOUT.name
-                else -> null
-            }
-            tool?.let { runCatching { VaultTool.valueOf(it) }.getOrNull() }?.invoke(actions)
+            VaultSurfaceCatalogue.toolKey(key)
+                ?.let { runCatching { VaultTool.valueOf(it) }.getOrNull() }?.invoke(actions)
         },
         query = state.filter.query, searchHint = strings.searchHint,
         focusSearchOnStart = appearance.focusSearchOnStart, onQuery = actions.onQueryChange,

@@ -89,8 +89,14 @@ class DesktopEmailSupportTest(unittest.TestCase):
         self.assertIn("EntryDraftCodec().offerableKinds()", android_model,
                       "the form's offerable kinds come from the shared draft codec")
         codec = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt").read_text(encoding="utf-8")
-        self.assertIn('fun offerableKinds(): List<String> = listOf("TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY")',
-                      codec, "imported kinds (passwords, archives, email) never enter the shared allowlist")
+        self.assertIn("fun offerableKinds(): List<String> = EntryKindPolicy.manualCreationKindNames", codec,
+                      "the codec delegates to the shared manual-kind policy")
+        policy = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryKindPolicy.kt").read_text(encoding="utf-8")
+        for kind in ("TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY"):
+            self.assertIn("EntryRecordKind." + kind, policy)
+        for kind in ("PASSWORD", "PASSWORD_ARCHIVE", "EMAIL"):
+            self.assertNotIn("EntryRecordKind." + kind, policy,
+                             "imported kinds (passwords, archives, email) never enter the shared allowlist")
 
     def test_the_feature_is_documented_for_both_clients(self):
         readme = text("README.md")

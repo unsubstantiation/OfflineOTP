@@ -1,5 +1,7 @@
 package com.fairuniversal.offlineotp.ui.portable
 
+import com.fairuniversal.offlineotp.domain.EntryKindPolicy
+
 enum class CredentialCopyRoute {
     UNAVAILABLE, TOKEN, NOTE, PASSWORD, USERNAME, PASSWORD_CHOOSER, SSH_CHOOSER, EMAIL_CHOOSER;
     val immediate: Boolean get() = this in setOf(TOKEN, NOTE, PASSWORD, USERNAME)
@@ -11,7 +13,6 @@ enum class CredentialCopyRoute {
  */
 object CredentialCopyPresentation {
     fun route(kind: String, hasPassword: Boolean, hasUsername: Boolean, hasNote: Boolean): CredentialCopyRoute = when (kind) {
-        "TOTP", "HOTP", "MOTP", "STEAM" -> CredentialCopyRoute.TOKEN
         "NOTE" -> if (hasNote) CredentialCopyRoute.NOTE else CredentialCopyRoute.UNAVAILABLE
         "SSH_KEY" -> CredentialCopyRoute.SSH_CHOOSER
         "EMAIL" -> CredentialCopyRoute.EMAIL_CHOOSER
@@ -21,6 +22,6 @@ object CredentialCopyPresentation {
             hasUsername -> CredentialCopyRoute.USERNAME
             else -> CredentialCopyRoute.UNAVAILABLE
         }
-        else -> CredentialCopyRoute.UNAVAILABLE
+        else -> if (EntryKindPolicy.isOtp(kind)) CredentialCopyRoute.TOKEN else CredentialCopyRoute.UNAVAILABLE
     }
 }

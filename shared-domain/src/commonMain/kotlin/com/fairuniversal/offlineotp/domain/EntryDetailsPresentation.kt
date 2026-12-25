@@ -16,7 +16,7 @@ object EntryDetailsPresentation {
             if (type.startsWith("ssh-") || type.startsWith("ecdsa-") || type.startsWith("sk-")) row("Key type", type)
             row("Public key", publicKey)
             if (hasPrivateKey) row("Private key", "Stored")
-        } else if (kind in setOf("TOTP", "HOTP", "STEAM", "MOTP")) {
+        } else if (EntryKindPolicy.isOtp(kind)) {
             if (kind == "TOTP" || kind == "HOTP") row("Algorithm", algorithm)
             row("Digits", digits.toString())
             if (kind == "HOTP") row("Counter", counter.toString())

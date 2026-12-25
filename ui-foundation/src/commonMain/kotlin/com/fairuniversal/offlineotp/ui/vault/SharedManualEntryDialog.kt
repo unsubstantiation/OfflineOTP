@@ -10,12 +10,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import com.fairuniversal.offlineotp.domain.EntryKindPolicy
 import com.fairuniversal.offlineotp.ui.portable.PortableEntryDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 
-private val PORTABLE_OFFERABLE_KINDS = listOf("TOTP", "HOTP", "STEAM", "MOTP", "NOTE", "SSH_KEY")
-private val PORTABLE_OTP_KINDS = listOf("TOTP", "HOTP", "STEAM", "MOTP")
+private val PORTABLE_OFFERABLE_KINDS = EntryKindPolicy.manualCreationKindNames
+private val PORTABLE_OTP_KINDS = EntryKindPolicy.otpKindNames
 private val PORTABLE_HASH_ALGORITHMS = listOf("SHA1", "SHA256", "SHA512")
 
 /**

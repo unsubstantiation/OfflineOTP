@@ -14,11 +14,11 @@ package com.fairuniversal.offlineotp.ui.vault
  * with its own setup, an image file) and stay apart for the same reason.
  */
 data class UriImportStrings(
-    val title: String = "Import OTP URI",
-    val note: String = "Paste an otpauth:// URI or each part of an otpauth-migration:// export. Import saves accounts to this vault.",
+    val title: String = "Add OTP entry",
+    val note: String = "Scan a QR code with your camera, or choose a screenshot or saved image. The QR code determines the entry type. You can also paste an otpauth:// link.",
 
     val scanCamera: String = "Scan QR code…",
-    val chooseImage: String = "Import QR code image…",
+    val chooseImage: String = "Choose QR image…",
     val cameraBusy: String = "Capturing one camera frame… Close to cancel.",
     val readingImage: String = "Reading QR image…",
 
@@ -28,7 +28,7 @@ data class UriImportStrings(
     val cameraFailed: String = "Could not capture a QR code. Check the camera device, FFmpeg installation and camera permissions, position the QR code, then retry. Image/URI import remains available.",
     val imageFailed: String = "Could not read a supported QR image. Check the image and its size.",
 
-    val uriField: String = "Secret OTP URI",
+    val uriField: String = "Or paste an otpauth:// link",
     val allowAdditional: String = "Additional accounts from repeated issuers: allowed",
     val excludeAdditional: String = "Additional accounts from repeated issuers: excluded",
     val collectingNote: String = "Issuer policy is fixed for this batch. Cancel discards all buffered parts.",

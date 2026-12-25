@@ -26,6 +26,13 @@ class EntryEditorRoutingTest {
         assertNull(EntryEditorRouting.creationAction("edit"))
     }
 
+    @Test fun globalAddIsQrFirstOnlyForOtpAccounts() {
+        for (category in listOf("OTP", "", "unknown", "Passwords", "translated-label"))
+            assertTrue(EntryEditorRouting.qrImportForAdd(category), category)
+        for (category in listOf("PASSWORDS", "EMAILS", "NOTES", "SSH_KEYS"))
+            assertFalse(EntryEditorRouting.qrImportForAdd(category), category)
+    }
+
     @Test fun creationUsesStableCategoriesAndNeverLocalizedText() {
         val cases = mapOf(
             "PASSWORDS" to EntryCreationDefaults(EntryCreationMode.PASSWORD, "TOTP"),

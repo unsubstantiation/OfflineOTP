@@ -891,7 +891,7 @@ class PortableVaultController {
             return null
         }
         val kind = values["type"] ?: defaultKind
-        if (kind !in setOf("TOTP", "HOTP", "STEAM", "MOTP", "NOTE", "SSH_KEY")) {
+        if (!com.fairuniversal.offlineotp.domain.EntryKindPolicy.isManualCreation(kind)) {
             submitError = strings.entryTypeInvalid
             return null
         }

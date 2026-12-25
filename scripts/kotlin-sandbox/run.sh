@@ -77,6 +77,7 @@ JVM_ADAPTERS_SOURCES=(
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryPublicationPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryCommitAdmission.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/CounterAdvance.kt"
+    "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryKindPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt"
     "$ROOT/shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/Blake2b.kt"
@@ -673,6 +674,7 @@ DOMAIN_TASK_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/of
 DOMAIN_MIGRATION_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/MigrationDuplicateIssuerPolicyTest.kt"
 DOMAIN_OATH_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/OathOperationPolicyTest.kt"
 DOMAIN_ENTRY_DRAFT_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicyTest.kt"
+DOMAIN_ENTRY_KIND_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/EntryKindPolicyTest.kt"
 DOMAIN_NOTE_POLICY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/NoteTextPolicyTest.kt"
 DOMAIN_INPUT_LIMITS_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/PortableInputLimitsTest.kt"
 DOMAIN_SSH_COPY_TEST="$ROOT/shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/SshCopyPolicyTest.kt"
@@ -686,7 +688,7 @@ while IFS= read -r file; do
 done < <({
     find "$CONTRACT_COMMON_TEST" -name '*.kt'
     find "$DOMAIN_TASK_TEST" -name '*.kt'
-    printf '%s\n' "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" "$DOMAIN_SSH_COPY_TEST" "$DOMAIN_CLIPBOARD_POLICY_TEST" "$DOMAIN_USAGE_STAMP_TEST" "$DOMAIN_ENTRY_LIST_TEST"
+    printf '%s\n' "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_ENTRY_KIND_POLICY_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" "$DOMAIN_SSH_COPY_TEST" "$DOMAIN_CLIPBOARD_POLICY_TEST" "$DOMAIN_USAGE_STAMP_TEST" "$DOMAIN_ENTRY_LIST_TEST"
 } | sort)
 
 mkdir -p "$OUT/contract"
@@ -695,7 +697,7 @@ mkdir -p "$OUT/contract"
     $(find "$ROOT/shared-domain/src/commonMain" -name '*.kt' | sort) \
     $(find "$CONTRACT_COMMON_TEST" -name '*.kt' | sort) \
     $(find "$DOMAIN_TASK_TEST" -name '*.kt' | sort) \
-    "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" "$DOMAIN_SSH_COPY_TEST" "$DOMAIN_CLIPBOARD_POLICY_TEST" "$DOMAIN_USAGE_STAMP_TEST" "$DOMAIN_ENTRY_LIST_TEST" \
+    "$DOMAIN_MIGRATION_POLICY_TEST" "$DOMAIN_OATH_POLICY_TEST" "$DOMAIN_ENTRY_DRAFT_TEST" "$DOMAIN_ENTRY_KIND_POLICY_TEST" "$DOMAIN_NOTE_POLICY_TEST" "$DOMAIN_INPUT_LIMITS_TEST" "$DOMAIN_SSH_COPY_TEST" "$DOMAIN_CLIPBOARD_POLICY_TEST" "$DOMAIN_USAGE_STAMP_TEST" "$DOMAIN_ENTRY_LIST_TEST" \
     "$SANDBOX/contract-tests/kotlin/test/SandboxTest.kt" \
     "$SANDBOX/contract-tests/Runner.kt" -d "$OUT/contract"
 "$JAVA_BIN" -cp "$OUT/contract:$STDLIB" RunnerKt "${CONTRACT_TEST_CLASSES[@]}"

@@ -1,10 +1,11 @@
 package com.fairuniversal.offlineotp.ui.portable
 
+import com.fairuniversal.offlineotp.domain.EntryKindPolicy
 import com.fairuniversal.offlineotp.domain.OtpTiming
 
 /** Common card decisions. Native adapters provide entry facts, cached codes and capabilities only. */
 object VaultCardPolicy {
-    fun isOtp(kind: String): Boolean = kind in setOf("TOTP", "HOTP", "MOTP", "STEAM")
+    fun isOtp(kind: String): Boolean = EntryKindPolicy.isOtp(kind)
     fun pinRequired(kind: String, hasPin: Boolean): Boolean = kind == "MOTP" && !hasPin
     fun hasCode(kind: String, codeAvailable: Boolean, requiresPin: Boolean): Boolean = isOtp(kind) && codeAvailable && !requiresPin
     fun previousAllowed(kind: String, enabled: Boolean, revealed: Boolean): Boolean =

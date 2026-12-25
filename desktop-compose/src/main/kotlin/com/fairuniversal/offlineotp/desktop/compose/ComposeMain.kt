@@ -866,7 +866,12 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             initialFilter = initialFilter,
             appearance = VaultAppearance.from(storedDisplay),
             addEntry = {
-                modalNavigation.open(VaultModalKind.CREATE) { creation.open(presenterHolder[0]?.filter?.category) }
+                val category = presenterHolder[0]?.filter?.category
+                if (EntryEditorRouting.qrImportForAdd(category?.name.orEmpty())) {
+                    transferNavigation.launch(VaultTransferRoute.URI_IMPORT) { uriImporter.open() }
+                } else {
+                    modalNavigation.open(VaultModalKind.CREATE) { creation.open(category) }
+                }
                 revision++
             },
             editEntry = { card ->
@@ -2360,26 +2365,17 @@ private fun showStartupFailure(message: String) {
 /** The shared settings row words, from the page's own resolver. */
 /** Dispatch for the lowercase keys the shared settings projection emits. */
 private fun desktopSettingsAction(key: String, actions: com.fairuniversal.offlineotp.ui.vault.VaultActions, openFlow: () -> Unit) {
+    // Tool-backed rows use the same page-key catalogue as the tools bar and backups page. Native
+    // callbacks remain in VaultTool; this host only translates the row's stable key.
+    val tool = com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue.toolKey(key)
+    if (tool != null) {
+        runCatching { com.fairuniversal.offlineotp.ui.vault.VaultTool.valueOf(tool) }
+            .getOrNull()?.invoke(actions)
+        return
+    }
     when (key) {
-        "autoLock" -> actions.onConfigureAutoLock?.invoke()
-        "passwordChange" -> actions.onChangePassword?.invoke()
-        // The timeout is one of the card display choices, so its row opens that dialog.
-        "cardLayout", "revealTimeout" -> actions.onConfigureLayout?.invoke()
-        "searchIncludes" -> actions.onConfigureSearchFields?.invoke()
-        "hideIssuer" -> actions.onToggleHideIssuer?.invoke()
-        "storageLocation" -> actions.onStorageLocation?.invoke()
-        "hardwareOath" -> actions.onHardwareOath?.invoke()
-        "hardwareSeedCopy" -> actions.onHardwareCopy?.invoke()
-        "hardwareEnroll" -> actions.onEnrollHardwareUnlock?.invoke()
-        "hardwareRemove" -> actions.onRemoveHardwareUnlock?.invoke()
-        // The quick-unlock row toggles the security-key enrollment (enroll when out, remove
-        // when in); the callback states which, reading the envelope at tap time.
-        "biometricUnlock" -> actions.onQuickUnlock?.invoke()
-        "prefsExport" -> actions.onExportPreferences?.invoke()
-        "prefsImport" -> actions.onImportPreferences?.invoke()
-        "appearance" -> com.fairuniversal.offlineotp.ui.vault.VaultTool.APPEARANCE.invoke(actions)
-        "language" -> com.fairuniversal.offlineotp.ui.vault.VaultTool.LANGUAGE.invoke(actions)
-        "about" -> actions.onOpenAbout?.invoke()
+        // The timeout has no tools-bar twin, but is one of the card display choices.
+        "revealTimeout" -> actions.onConfigureLayout?.invoke()
         else -> openFlow()
     }
 }

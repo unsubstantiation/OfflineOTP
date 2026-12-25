@@ -74,12 +74,10 @@ object EntryDraftEditPolicy {
         if (kind == "STEAM" && newEntry) EntryDraftParameters("5", "30", "SHA1")
         else EntryDraftParameters(digits, timing, algorithm)
 
-    private val otpKinds = setOf("TOTP", "HOTP", "STEAM", "MOTP")
-
     /** Validation only: a null previous kind represents creation, not an edit. */
     fun transitionFailure(previousKind: String?, kind: String, secret: String): EntryKindTransitionFailure? {
         if (previousKind == null || previousKind == kind) return null
-        if (previousKind !in otpKinds || kind !in otpKinds) return EntryKindTransitionFailure.UNSUPPORTED
+        if (!EntryKindPolicy.allowsTransition(previousKind, kind)) return EntryKindTransitionFailure.UNSUPPORTED
         if (secret.isBlank()) return EntryKindTransitionFailure.SECRET_REQUIRED
         return null
     }

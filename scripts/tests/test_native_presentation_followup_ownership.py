@@ -147,6 +147,8 @@ class NativePresentationFollowupOwnershipTest(unittest.TestCase):
 
     def test_mode_switches_reuse_creation_defaults_instead_of_native_form_decisions(self):
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
+        self.assertIn('EntryEditorRouting.shared.qrImportForAdd(category: store.category.rawValue)', swift)
+        self.assertIn('_ = surfaceAction("uriImport")', swift)
         self.assertIn('openCreator(EntryEditorRouting.shared.creation(category: store.category.rawValue))', swift)
         self.assertIn('if let creation = EntryEditorRouting.shared.creationAction(action: command)', swift)
         self.assertIn('openCreator(creation)', swift)

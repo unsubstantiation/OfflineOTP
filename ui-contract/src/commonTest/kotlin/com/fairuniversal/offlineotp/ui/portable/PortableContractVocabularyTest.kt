@@ -114,6 +114,16 @@ class PortableContractVocabularyTest {
         }
     }
 
+    @Test fun pageOnlyNavigationRowsAlsoHaveOneToolsCommand() {
+        assertEquals("SETTINGS", VaultSurfaceCatalogue.toolKey("settings"))
+        assertEquals("BACKUPS", VaultSurfaceCatalogue.toolKey("backups"))
+        assertEquals("ABOUT", VaultSurfaceCatalogue.toolKey("about"))
+        assertEquals("settings", VaultSurfaceCatalogue.pageKey("SETTINGS"))
+        assertEquals("backups", VaultSurfaceCatalogue.pageKey("BACKUPS"))
+        assertEquals("about", VaultSurfaceCatalogue.pageKey("ABOUT"))
+        assertNull(VaultSurfaceCatalogue.toolKey("noSuchRow"))
+    }
+
     @Test fun theWordingObjectAssignsEverySurfaceAHostBuilds() {
         val controller = VaultHostWording.assignController(PortableVaultController())
         assertSame(VaultHostWording.controller, controller.strings)

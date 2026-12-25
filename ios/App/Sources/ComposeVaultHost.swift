@@ -375,7 +375,11 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         switch action {
         case "lock": closeSurface(); store.lock()
         case "add":
-            openCreator(EntryEditorRouting.shared.creation(category: store.category.rawValue))
+            if EntryEditorRouting.shared.qrImportForAdd(category: store.category.rawValue) {
+                _ = surfaceAction("uriImport")
+            } else {
+                openCreator(EntryEditorRouting.shared.creation(category: store.category.rawValue))
+            }
         case "dismissToast":
             if automaticBackup.failed { automaticBackup.dismissNotice() } else { toast = "" }
             refresh()

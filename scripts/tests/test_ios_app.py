@@ -659,7 +659,10 @@ class IosAppTest(unittest.TestCase):
         self.assertNotIn("public enum EntryDraft {", draft)
         portable_draft = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt").read_text()
         self.assertIn('fun offerableKinds()', portable_draft)
-        self.assertIn('listOf("TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY")', portable_draft)
+        self.assertIn("fun offerableKinds(): List<String> = EntryKindPolicy.manualCreationKindNames", portable_draft)
+        kind_policy = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryKindPolicy.kt").read_text(encoding="utf-8")
+        for kind in ("TOTP", "HOTP", "MOTP", "STEAM", "NOTE", "SSH_KEY"):
+            self.assertIn("EntryRecordKind." + kind, kind_policy)
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         adapter = (SOURCES / "SharedEntryDraftAdapter.swift").read_text(encoding="utf-8")
         self.assertIn("static var offerableKinds: [EntryKind] { EntryDraftCodec().offerableKinds().compactMap(EntryKind.init(rawValue:)) }", adapter)
