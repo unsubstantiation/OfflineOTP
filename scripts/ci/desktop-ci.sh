@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Continuous-integration entry point for the desktop Compose client and the shared :jvm-adapters module.
-# Run this script on a full JDK 17+ host with network access. The separate GitHub workflows
+# Run this script on a full JDK 25+ host with network access. The separate GitHub workflows
 # build platform-specific artifacts and do not replace this verification suite.
 #
 # It runs the same no-Android-SDK gates as local development plus a real Gradle distribution

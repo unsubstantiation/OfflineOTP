@@ -5,8 +5,10 @@ Compose is the only desktop UI. `:desktop` supplies JVM engine/AWT services;
 
 ## Outputs and requirements
 
-Use a **full JDK 17** with `jpackage`, Python 3 and the Android SDK required by root
-Gradle configuration. Dependencies resolve from configured repositories; no Rust/OpenPGP build is required.
+Use a **full JDK 25** with `jpackage`, Python 3 and the Android SDK required by root
+Gradle configuration (JDK 25 because the Windows Hello provider uses the Foreign
+Function API, final in JDK 22; the bytecode target stays Java 11). Dependencies resolve
+from configured repositories; no Rust/OpenPGP build is required.
 
 ```sh
 ./gradlew --no-daemon :desktop-compose:distZip
@@ -103,7 +105,7 @@ Device-bound convenience grants are not a substitute for the recovery password.
 
 ## Reproducibility and checks
 
-Run the desktop reproducibility check on a host with JDK 17 and network access:
+Run the desktop reproducibility check on a host with JDK 25 and network access:
 
 ```sh
 REQUIRE_NATIVE_PACKAGE=1 scripts/packaging/verify-desktop-build.sh

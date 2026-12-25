@@ -3,7 +3,8 @@ apply plugin: 'org.jetbrains.kotlin.jvm'
 apply plugin: 'java-library'
 
 // JVM 11 matches Android/shared modules.
-// Gradle and packaging still run on JDK 17.
+// Gradle and packaging run on JDK 25: WindowsHelloUnlock uses java.lang.foreign (the Foreign
+// Function API, final only in JDK 22), which does not exist on the Android/iOS lanes' JDK 17.
 java {
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11
