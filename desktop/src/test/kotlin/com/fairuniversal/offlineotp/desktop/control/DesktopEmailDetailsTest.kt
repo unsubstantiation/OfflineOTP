@@ -7,9 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopEmailDetailsTest {
-    private fun sample() = EmailAccounts.create("Work", "person@example.org", 0,
-        "imap.example.org", 993, 0, 1, "person@example.org", "incoming secret",
-        "smtp.example.org", 465, 0, 1, "person@example.org", "outgoing secret")
+    private fun sample() = sampleEmail()
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32) { 1 }, "AES"))
     @Test fun opensMaskedAndRevealsOnlyByExplicitToggleWithoutMutatingEntry() {
         val state = state(); val entry = sample(); state.add(entry)

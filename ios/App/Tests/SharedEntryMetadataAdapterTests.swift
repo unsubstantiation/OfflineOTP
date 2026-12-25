@@ -16,9 +16,6 @@ final class SharedEntryMetadataAdapterTests: XCTestCase {
             let model = EntryMetadata(issuer: entry.issuer, label: entry.label, hiddenLabel: entry.hiddenLabel, lastUsed: entry.lastUsed, usedFrequency: entry.usedFrequency,
                 detailsVisible: entry.detailsVisible)
             XCTAssertNil(model.validationError(), row.name)
-            let patch = try JSONValue.decode(model.toJson())
-            XCTAssertEqual(entry.lastUsed, patch.objectValue?["last_used"]?.intValue)
-            XCTAssertEqual(entry.usedFrequency, patch.objectValue?["used_frequency"]?.intValue)
             let documents = SharedEntryDocumentAdapter()
             let restored = try XCTUnwrap(documents.decode(documents.encode([entry])).first)
             XCTAssertEqual(entry.fields, restored.fields, row.name)

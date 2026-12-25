@@ -48,11 +48,8 @@ class InterFontTest(unittest.TestCase):
 
     def test_ofl_license_text_ships_with_every_distribution(self):
         canonical = (ROOT / "assets/fonts/inter/OFL.txt").read_bytes()
-        for target in (ROOT / "ui-foundation/src/commonMain/composeResources/files/ofl_inter.txt",
-                       ROOT / "app/src/main/res/raw/ofl_inter.txt"):
-            self.assertTrue(target.is_file(), f"missing {target}")
-            self.assertEqual(canonical, target.read_bytes(),
-                             f"{target} drifted from the canonical OFL.txt")
+        target = ROOT / "ui-foundation/src/commonMain/composeResources/files/ofl_inter.txt"
+        self.assertEqual(canonical, target.read_bytes(), f"{target} drifted from the canonical OFL.txt")
 
     def test_android_about_page_lists_the_bundled_typeface(self):
         source = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/AboutPageHost.kt").read_text(encoding="utf-8")

@@ -119,29 +119,20 @@ class EntryActionPresentation(
     val inputKey: Any,
     private val title: String,
     private val onDismiss: () -> Unit,
-    private val onArtwork: (String?) -> Unit,
     private val onCounter: (String) -> Unit,
     private val isCounterValid: (String) -> Boolean,
     private val matrixSize: Int = 0,
     private val matrixBits: String = "",
-    private val selectedThumbnail: String = "",
     private val initialCounter: String = "0",
     private val detailsText: String? = null,
-    catalogNames: List<String> = emptyList(),
-    private val artwork: VaultArtwork? = null,
-    private val unchangedLabel: String? = null,
     private val closeLabel: String = "Close",
     private val saveLabel: String = "Save",
     private val cancelLabel: String = "Cancel",
     private val counterLabel: String = "Counter"
 ) {
-    private val catalogNames = catalogNames.toList()
     fun request(): EntryActionSurface? = when (kind) {
         PortableEntryActionKind.QR ->
             EntryActionSurface.QrMatrix(title, matrixSize, matrixBits, closeLabel, onDismiss).takeIf { it.valid }
-        PortableEntryActionKind.THUMBNAIL -> EntryActionSurface.Artwork(
-            title = title, selected = selectedThumbnail, catalogNames = catalogNames, artwork = artwork,
-            unchangedLabel = unchangedLabel, onSelect = { onArtwork(it.ifEmpty { null }) }, onDismiss = onDismiss)
         PortableEntryActionKind.COUNTER -> EntryActionSurface.Number(
             inputKey, initialCounter, title, counterLabel, saveLabel, cancelLabel, isCounterValid, onCounter, onDismiss)
         PortableEntryActionKind.PASSWORD_DETAILS,

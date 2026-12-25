@@ -2,7 +2,7 @@
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
  * Headless round-trip of the desktop preferences export through the real properties-backed store:
- * the two portable settings survive a file, the vault's own `auth_*` keys never appear in one, and
+ * the portable settings survive a file, a machine-bound key never appears in one, and
  * the file is addressed to the desktop so another client refuses it.
  */
 package com.fairuniversal.offlineotp.desktop.storage
@@ -12,7 +12,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.fairuniversal.offlineotp.Utilities.PreferencesExport
-import com.fairuniversal.offlineotp.Utilities.VaultSettingsKeys
 import java.io.File
 import java.nio.file.Files
 
@@ -24,14 +23,11 @@ class PreferencesExportDesktopTest {
     }
 
     @Test
-    fun thePortableSettingsSurviveAFileAndTheVaultKeysDoNot() {
+    fun thePortableSettingsSurviveAFileAndAMachinePathDoesNot() {
         val source = newSettings()
         source.putString(PreferencesExport.UI_LABEL_DISPLAY, "MULTILINE")
         source.putInt(PreferencesExport.UI_INACTIVITY_LOCK_SECONDS, 120)
-        // Vault material shares the same store but belongs to the vault, not to the app.
-        source.putString(VaultSettingsKeys.AUTH_SALT, "AAECAwQFBgcICQoLDA0ODw==")
-        source.putInt(VaultSettingsKeys.AUTH_ITERATIONS, 4096)
-        source.putString(VaultSettingsKeys.AUTH_METHOD, "password")
+        source.putString(PreferencesExport.UI_BACKUP_FOLDER, "/home/alice/backups")
 
         val export = PreferencesExport.export(
             DesktopPreferencesPort(source), includeSecrets = false,
@@ -40,11 +36,8 @@ class PreferencesExportDesktopTest {
             assertEquals(2, export.keysWritten)
             assertFalse(export.includesSecrets)
             val text = String(export.bytes, Charsets.UTF_8)
-            // The salt and the KDF parameters describe a particular vault and must not travel.
-            for (key in listOf(VaultSettingsKeys.AUTH_SALT, VaultSettingsKeys.AUTH_ITERATIONS,
-                VaultSettingsKeys.AUTH_METHOD)) {
-                assertFalse("$key leaked: $text", text.contains("\"$key\""))
-            }
+            assertFalse(text, text.contains(PreferencesExport.UI_BACKUP_FOLDER))
+            assertFalse(text, text.contains("/home/alice"))
 
             val target = newSettings()
             val result = PreferencesExport.import(
@@ -52,8 +45,7 @@ class PreferencesExportDesktopTest {
             assertEquals(2, result.applied)
             assertEquals("MULTILINE", target.getString(PreferencesExport.UI_LABEL_DISPLAY, ""))
             assertEquals(120, target.getInt(PreferencesExport.UI_INACTIVITY_LOCK_SECONDS, 0))
-            // The importing store's own vault keys are untouched: an import never half-converts a vault.
-            assertEquals("", target.getString(VaultSettingsKeys.AUTH_SALT, ""))
+            assertEquals("", target.getString(PreferencesExport.UI_BACKUP_FOLDER, ""))
         } finally {
             export.zero()
         }

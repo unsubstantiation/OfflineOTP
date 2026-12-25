@@ -15,7 +15,7 @@ class DesktopSettingsSaveLifetimeTest {
         override fun remove(runnable: Runnable) {}
         override fun elapsedRealtime() = now
     }
-    private fun selection() = PortableCardDisplaySelection(PortableCardLayout.DEFAULT, false, true, null,
+    private fun selection() = PortableCardDisplaySelection(PortableCardLayout.DEFAULT, false, true, 3,
         true, PortableLabelDisplay.TRUNCATE, true, 0, true, PortableTapMode.REVEAL, PortableTapMode.NOTHING)
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
 

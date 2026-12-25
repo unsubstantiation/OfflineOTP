@@ -1,19 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Biztonsági mentések</string>
-    <string name="backup_title_replace">Létező bejegyzések cseréje</string>
-    <string name="backup_desc_replace">Ha engedélyezve van, akkor az összes régi bejegyzést cseréli,
-        ha biztonsági másolatot importál, és csak a biztonsági mentés van jelen. Ha le van tiltva, akkor
-        a régi bejegyzések és a biztonsági mentés egyesítésre kerül.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">A biztonsági mentés sikertelen</string>
     <string name="backup_receiver_title_backup_success">A biztonsági mentés sikeres</string>
-    <string name="backup_receiver_encrypted_disabled">A titkosított biztonsági mentések nem engedélyezettek,
-        az engedélyezéshez menjen a Beállításokba</string>
-    <string name="backup_receiver_no_location_set">Nincs megadva a biztonsági mentés helye, állítsa
-        be az alkalmazás beállításaiban</string>
-    <string name="backup_receiver_no_password_set">Nincs megadva alapértelmezett jelszó, állítsa
-        be az alkalmazás beállításaiban</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Az automatikus biztonsági mentés sikertelen</string>
     <string name="notification_channel_name_backup_success">Az automatikus biztonsági mentés sikeres</string>
@@ -36,6 +26,4 @@
     <string name="backup_label_crypt">A biztonsági mentés egyéni jelszóval, 256 bites AES titkosítással lesz tárolva.
         Beállíthat egy alapértelmezett jelszót a beállításokban, ha nem akarja mindig megadni,
         amikor biztonsági mentést hoz létre.</string>
-    <string name="backup_button_backup">Biztonsági mentés létrehozása</string>
-    <string name="backup_button_restore">Biztonsági mentés visszaállítása</string>
 </resources>

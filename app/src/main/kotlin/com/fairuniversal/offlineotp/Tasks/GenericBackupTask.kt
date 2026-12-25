@@ -22,7 +22,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
 
 /** Base for backup tasks: resolves the target file, then delegates to [doBackup]. */
 abstract class GenericBackupTask(context: Context, uri: Uri?) :
-        UiBasedBackgroundTask<BackupTaskResult>(BackupTaskResult.failure(BackupTaskResult.ResultType.BACKUP, R.string.backup_toast_export_failed)) {
+        UiBasedBackgroundTask<BackupTaskResult>() {
 
     protected val applicationContext: Context = context.getApplicationContext()
     protected val settings: Settings = Settings(applicationContext)

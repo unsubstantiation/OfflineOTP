@@ -33,6 +33,7 @@ fun PreferenceChecklistSurfaceContent(
         confirmLabel = state.confirmLabel,
         dismissLabel = state.dismissLabel,
         initialSelected = choices.indices.filter { choices[it].checked }.toSet(),
+        fixed = choices.indices.filter { !choices[it].enabled }.associateWith { choices[it].detail },
         allowEmpty = allowEmpty,
         busy = state.busy,
         error = state.message.ifEmpty { null },

@@ -7,12 +7,7 @@
     <string name="settings_category_title_backup">Säkerhetskopiera</string>
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">Tiden löpte ut för att klicka för att avslöja</string>
-    <string name="settings_title_auth">Autentisering</string>
-    <string name="settings_title_encryption">Databaskryptering</string>
     <string name="settings_title_relock_screen_off">Lås när skärmen stängs</string>
-    <string name="settings_title_relock_background">Lås när appen går i bakgrunden</string>
-    <string name="settings_title_auth_inactivity">Lås vid inaktivitet</string>
-    <string name="settings_title_auth_inactivity_delay">Fördröjning vid låsning pga inaktivitet</string>
     <string name="settings_title_block_accessibility">Blockera tillgänglighetstjänster</string>
     <string name="settings_title_block_autofill">Blockera autofyll</string>
     <string name="settings_title_auto_unlock_after_autofill">Unlock automatically after autofill</string>
@@ -21,8 +16,6 @@
     <string name="settings_title_theme_black_auto">Svart tema</string>
     <string name="settings_title_theme">Tema</string>
     <string name="settings_title_card_layout">Kortlayout</string>
-    <string name="settings_title_show_prev_token">Show previous token</string>
-    <string name="settings_title_label_size">Etiketters teckenstorlek</string>
     <string name="settings_title_label_display">Label display</string>
     <string name="settings_title_tap_single">Enkeltryck</string>
     <string name="settings_title_tap_double">Dubbeltryck</string>
@@ -30,29 +23,14 @@
     <string name="settings_title_split_group_size">Dela upp token med mellanrum</string>
     <string name="settings_title_minimize_on_copy">Minimera appen efter kopiering av OTP</string>
     <string name="settings_title_search_includes">Sökbeteende</string>
-    <string name="settings_title_label_highlight_token">Markera förfallande tokens</string>
     <string name="settings_title_hide_global_timeout">Dölj global tidsgränsrad</string>
-    <string name="settings_title_show_individual_timeouts">Visa individuella tidsgränser</string>
     <string name="settings_title_focus_search_on_start">Fokusera på sökningen vid appstart</string>
     <string name="settings_title_hide_issuer">Hide Issuer</string>
     <string name="settings_title_backup_append_date">Lägg till datum till filnamn</string>
     <string name="settings_title_backup_ask">Fråga efter filnamn</string>
     <string name="settings_title_backup_location">Standard plats för säkerhetskopiering</string>
-    <string name="settings_title_backup_broadcasts">Säkerhetskopierings-Broadcasts</string>
-    <string name="settings_title_special_features">Aktivera specialfunktioner</string>
     <string name="settings_title_enable_screenshot">Aktivera skärmdumpar</string>
-    <string name="settings_title_clear_keystore">Rensa KeyStore</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Välj tiden (i sekunder) varefter du ska dölja
-        avslöjade poster igen</string>
-    <string name="settings_desc_relock_screen_off">Kräv autentisering efter skärmen på enheter
-        har stängts av</string>
-    <string name="settings_desc_relock_background">Kräv autentisering efter att appen skickats till
-        bakgrunden (t.ex. genom att trycka på hemknappen)</string>
-    <string name="settings_desc_auth_inactivity">Kräv autentisering efter att enheten har varit
-        inaktiv</string>
-    <string name="settings_desc_auth_inactivity_delay">Välj tid (i sekunder) varefter
-        återautentisering krävs</string>
     <string name="settings_desc_block_accessibility">Dölj känsliga fält från tillgänglighetstjänsterna.
          <b>Aktivera INTE detta om du förlitar dig på tillgänglighetstjänster!</b></string>
     <string name="settings_desc_block_autofill">Blockera autofyll tjänster från att komma åt lösenord
@@ -60,68 +38,24 @@
     <string name="settings_desc_auto_unlock_after_autofill">Unlock if the password has been filled
         in by autofill</string>
     <string name="settings_desc_theme_black_auto">Använd det svarta temat i mörkt läge</string>
-    <string name="settings_desc_show_prev_token">Visa föregående token utöver den aktuella</string>
     <string name="settings_desc_minimize_on_copy">Appen kommer att minimeras när du kopierar OTP</string>
     <string name="settings_desc_search_includes">Ange vilka värden som ska inkluderas vid sökning</string>
-    <string name="settings_desc_label_highlight_token">Färgmarkerar symboler i rött om det går ut inom 8 sekunder</string>
     <string name="settings_desc_hide_global_timeout">Dölj den globala tidsgränsraden som visas högst upp på skärmen</string>
-    <string name="settings_desc_show_individual_timeouts">Visa en individuell tidsgränsrad för varje post.
-        Detta kan sakta ner appen, aktivera endast om det verkligen behövs.</string>
     <string name="settings_desc_focus_search_on_start">Fokusera på sökningen direkt efter att appen öppnats.</string>
-    <string name="settings_desc_hide_issuer">Hides issuer label on each card</string>
     <string name="settings_desc_backup_append_date">Lägg till aktuellt datum och tid till det föreslagna
         säkerhetskopieringsfilnamnet</string>
-    <string name="settings_desc_backup_location">Välj en standardplats för säkerhetskopiering</string>
-    <string name="settings_desc_backup_location_set">Platsen för säkerhetskopiering har valts</string>
     <string name="settings_desc_auto_backup_password_enc">Skapar en ny krypterad säkerhetskopia när nya
         -poster läggs till, eller redigeras, om inställningsvillkoren är uppfyllda</string>
-    <string name="settings_desc_special_features">Avmarkera för att inaktivera specialfunktionerna igen</string>
-    <string name="settings_desc_clear_keystore">Radera krypteringsnyckeln från KeyStore</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">Den här funktionen kräver en säker låsskärm
-        att ställas in (Inställningar -&gt; Säkerhet -&gt; Skärmlås)</string>
-    <string name="settings_toast_encryption_changing">Försöker ändra databas kryptering,
-        vänligen vänta!</string>
     <string name="settings_toast_encryption_change_success">Lyckades ändra databas-
         krypteringen!</string>
     <string name="settings_toast_encryption_change_failed">Det gick inte att ändra databaskryptering,
         faller tillbaka till ursprungligt tillstånd!</string>
-    <string name="settings_toast_encryption_backup_failed">Det gick inte att skapa en intern
-        säkerhetskopia, avbryter!</string>
-    <string name="settings_toast_encryption_no_key">Misslyckades med att få krypteringsnyckeln, avbryter!</string>
     <string name="settings_toast_encryption_auth_failed">Autentisering misslyckades!</string>
-    <string name="settings_toast_android_sync_enabled">Android-synkronisering inaktiverad</string>
-    <string name="settings_toast_android_sync_disabled">Android-synkronisering inaktiverad</string>
-    <string name="settings_dialog_title_warning">Varning</string>
-    <string name="settings_dialog_title_error">Fel</string>
-    <string name="settings_dialog_title_clear_keystore">Rensa KeyStore?</string>
-    <string name="settings_dialog_title_android_sync">Android-synkronisering</string>
-    <string name="settings_dialog_msg_encryption_change">OfflineOTP kommer nu att försöka ändra databas-
-        krypteringen. Vid ett fel återställs en intern säkerhetskopia och krypteringen
-        förblir oförändrad.\n\n<b>Det är dock alltid en bra idé att ha en säkerhetskopia om
-        något oväntat händer!</b></string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">I vissa fall kan rensning av KeyStore
-        hjälpa till att lösa problem. Du bör bara fortsätta om du vet vad du gör!\n\n<b>Varning</b>:
-        Eftersom <b>Databaskrypteringen</b> är inställd på <b>Android KeyStore</b> kommer du att förlora alla
-        dina konton. Se till att du har en säkerhetskopia!\n\n<b>Är du verkligen säker på att du vill rensa
-        KeyStore?</b></string>
     <!-- List entries -->
-    <string-array name="settings_entries_auth">        <item>Inga</item>
-        <item>Lösenord</item>
-        <item>Enhetsuppgifter</item>
-</string-array>
-    <string-array name="settings_entries_encryption">
-        <item>Android KeyStore</item>
-        <item>Lösenord</item>
-    </string-array>
     <string-array name="settings_entries_panic">
         <item>Radera alla konton</item>
         <item>Återställ app-inställningar</item>
-    </string-array>
-    <string-array name="settings_entries_card_layout">
-        <item>Kompakt</item>
-        <item>Standard</item>
-        <item>Full</item>
     </string-array>
     <string-array name="settings_entries_tap">
         <item>Ingenting</item>
@@ -129,14 +63,6 @@
         <item>Kopiera</item>
         <item>Kopiera och gå till bakgrunden</item>
         <item>Share as Keystrokes</item>
-    </string-array>
-    <string-array name="settings_entries_search_includes">
-        <item>Etikett</item>
-        <item>Utfärdare</item>
-    </string-array>
-    <string-array name="settings_entries_theme_mode">
-        <item>Automatiskt</item>
-        <item>Manual</item>
     </string-array>
     <string-array name="settings_entries_auto_backup_password_enc">
         <item>Av</item>
@@ -147,27 +73,6 @@
         <item>Ljust tema</item>
         <item>Mörkt tema</item>
         <item>Svart tema</item>
-    </string-array>
-    <string-array name="settings_entries_label_display">
-        <item>Truncate</item>
-        <item>Scroll</item>
-        <item>Multiple lines</item>
-    </string-array>
-    <string-array name="settings_entries_thumbnail_size">
-        <item>Dold</item>
-        <item>Mycket liten</item>
-        <item>Liten</item>
-        <item>Standard</item>
-        <item>Medel</item>
-        <item>Stor</item>
-    </string-array>
-    <string-array name="settings_entries_split_group_size">
-        <item>Dela inte upp</item>
-        <item>Efter två tecken</item>
-        <item>Efter tre tecken</item>
-    </string-array>
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>Krypterade säkerhetskopior</item>
     </string-array>
     <!-- Special -->
     <string name="settings_lang_sys_default">Systemstandard</string>

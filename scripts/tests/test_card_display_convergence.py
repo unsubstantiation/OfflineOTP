@@ -18,7 +18,7 @@ class CardDisplayConvergenceTest(unittest.TestCase):
         for field in ('hideIssuer', 'showPreviousToken', 'tokenGroupSize', 'showIndividualCountdowns',
                       'labelDisplay', 'showThumbnails', 'labelSizeSp', 'highlightExpiringTokens', 'tapSingle',
                       'tapDouble', 'hideGlobalTimeout', 'tapToRevealTimeoutSeconds', 'thumbnailSizeDp',
-                      'focusSearchOnStart', 'minimizeOnCopy'):
+                      'focusSearchOnStart'):
             self.assertIn('surface.current.' + field, source)
         self.assertIn('onSaveSelection = surface::save', source)
         self.assertIn('if (!active || busy) return', source)
@@ -35,7 +35,7 @@ class CardDisplayConvergenceTest(unittest.TestCase):
         self.assertIn('CardDisplayFlowContent(displayFlow,', desktop)
         self.assertIn('presenter.setDisplaySelection(displayFlow.selection)', desktop)
         self.assertIn('SettingsSurface.CardDisplay(', portable)
-        self.assertIn('allowDefaultGrouping = false', portable)
+        self.assertIn('unavailableTaps = dialog.sections.flatMap { it.rows }.filter { it.key.startsWith("unavailableTap:") }', portable)
         self.assertIn('CardDisplayFlowContent(flow, onSaved, onDismiss, strings)', android)
         self.assertIn('flow.submit(selection)', android)
         self.assertFalse((ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/CardLayoutDialog.kt').exists())

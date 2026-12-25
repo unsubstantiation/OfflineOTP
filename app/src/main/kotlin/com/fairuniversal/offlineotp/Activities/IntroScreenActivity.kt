@@ -12,7 +12,6 @@ import com.fairuniversal.offlineotp.Tasks.FinishIntroTask
 import com.fairuniversal.offlineotp.Tasks.FirstRunBackupRestoreTask
 import com.fairuniversal.offlineotp.Tasks.TaskOutcome
 import com.fairuniversal.offlineotp.Utilities.Constants
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.Tools
 import com.fairuniversal.offlineotp.Utilities.VaultSession
@@ -146,13 +145,12 @@ open class IntroScreenActivity : ThemedActivity() {
         val wizard = wizardView ?: return
         val password = wizard.passwordSnapshot()
         wizard.clearCredentials()
-        // No Android cloud backup: the flag has no UI because the app does not support the service.
-        saveSettings(Constants.EncryptionType.PASSWORD, Constants.AuthMethod.PASSWORD, password, false, entries)
+        provisionVault(password, entries)
     }
 
     /** Creates the first vault from the wizard's completion step. */
     private fun createVault(password: String) {
-        saveSettings(Constants.EncryptionType.PASSWORD, Constants.AuthMethod.PASSWORD, password, false, null)
+        provisionVault(password, null)
     }
 
     internal fun chooseFirstRunBackup() {
@@ -262,17 +260,15 @@ open class IntroScreenActivity : ThemedActivity() {
      * A missing password fails before any task runs: the wizard must not start provisioning it
      * cannot satisfy.
      */
-    private fun saveSettings(encryptionType: Constants.EncryptionType, authMethod: Constants.AuthMethod,
-                             password: String?, androidSyncEnabled: Boolean,
-                             initialEntries: ArrayList<com.fairuniversal.offlineotp.Database.Entry>? = null) {
-        if (authMethod == Constants.AuthMethod.PASSWORD && (password == null || password.isEmpty())) {
+    private fun provisionVault(password: String?, initialEntries: ArrayList<com.fairuniversal.offlineotp.Database.Entry>?) {
+        if (password.isNullOrEmpty()) {
             initialEntries?.forEach { it.destroy() }; initialEntries?.clear()
             setupFinished = false
             showRestoreError(getString(R.string.intro_slide4_desc_failed))
             return
         }
 
-        val task = FinishIntroTask(this, encryptionType, authMethod, password, androidSyncEnabled, initialEntries)
+        val task = FinishIntroTask(this, password, initialEntries)
         activeTask?.let {
             it.setOutcomeCallback(null)
             it.cancel()

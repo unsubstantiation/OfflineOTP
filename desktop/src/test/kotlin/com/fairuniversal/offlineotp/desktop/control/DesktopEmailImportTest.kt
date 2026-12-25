@@ -12,9 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopEmailImportTest {
-    private fun sample() = EmailAccounts.create("Work", "person@example.org", 0,
-        "imap.example.org", 993, 0, 1, "person@example.org", "incoming secret",
-        "smtp.example.org", 465, 0, 1, "person@example.org", "outgoing secret")
+    private fun sample() = sampleEmail()
     private fun harness(test: (File, VaultController, DesktopVaultState) -> Unit) {
         val dir = Files.createTempDirectory("compose-email-import-").toFile()
         val controller = VaultController(DesktopStorage.open(dir))

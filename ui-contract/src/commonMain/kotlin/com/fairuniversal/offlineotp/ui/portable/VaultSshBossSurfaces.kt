@@ -12,12 +12,10 @@ class VaultSshBossSurfaces {
     var strings: VaultSshBossStrings = VaultSshBossStrings()
 
     fun importScreen(candidates: List<PortableInterchangeCandidate>, selected: List<String>,
-                     keySelected: Boolean, password: String, message: String): PortableSurfaceState {
+                     password: String, message: String): PortableSurfaceState {
         val text = strings
         val rows = listOf(
             PortableRow("sshBossPassword", text.password, value = password, kind = PortableRow.KIND_SECURE),
-            PortableRow("sshBossKey", text.masterKey, kind = PortableRow.KIND_INFO, checked = keySelected,
-                detail = if (keySelected) text.keySelected else ""),
             PortableRow("sshBossRead", text.readFile)
         ) + candidates.map { candidate -> candidateRow(candidate, "sshBossSelect", selected) }
         return PortableSurfaceState("sshBossImport", text.importTitle, listOf(PortableSection(

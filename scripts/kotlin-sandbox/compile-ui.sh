@@ -72,8 +72,7 @@ YUBIKIT_CORE_STUBS=(
     "$SANDBOX"/stubs/com/yubico/yubikit/clientdata.kt
     "$SANDBOX"/stubs/com/yubico/yubikit/webauthn.kt
 )
-JVM_ADAPTERS_STUBS=("$SANDBOX"/stubs/org/apache/commons/codec/binary/*.kt
-    "$SANDBOX"/stubs/org/json/*.kt
+JVM_ADAPTERS_STUBS=("$SANDBOX"/stubs/org/json/*.kt
     "${YUBIKIT_CORE_STUBS[@]}")
 
 mapfile -d '' JUNIT_SHIM < <(find "$ROOT/scripts/jvm-tests" -name '*.kt' -print0 | sort -z)

@@ -5,10 +5,7 @@
     <string name="auth_hint_password">Şifre</string>
     <!-- Messages -->
     <string name="auth_msg_authenticate">OfflineOTP\'yi başlatmak için lütfen kimliğinizi doğrulayın!</string>
-    <string name="auth_msg_confirm_encryption">Lütfen yeni şifreleme anahtarını oluşturmak için
-        kimlik doğrulamasını onaylayın!</string>
     <!-- Buttons -->
     <string name="auth_button_unlock">Kilidi Aç</string>
     <!-- Toast messages -->
-    <string name="auth_toast_password_missing">Lütfen <b>Ayarlar</b> kısmından bir şifre belirleyin!</string>
 </resources>

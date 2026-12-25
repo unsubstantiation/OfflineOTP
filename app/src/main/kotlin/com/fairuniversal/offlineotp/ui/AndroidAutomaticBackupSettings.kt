@@ -9,7 +9,6 @@ import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.applyAutoBackupMode
 import com.fairuniversal.offlineotp.Utilities.applyBackupPasswordSource
-import com.fairuniversal.offlineotp.Utilities.applySeparateBackupPassword
 import com.fairuniversal.offlineotp.Utilities.applyVaultCopyBackupSource
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.currentAutoBackupMode
@@ -41,9 +40,12 @@ object AndroidAutomaticBackupSettings {
         isAuthorized: () -> Boolean,
         onChooseFolder: () -> Unit,
         onRunNow: () -> Unit,
+        /** After a configuration is saved; the host asks for the permission its notifications need. */
+        onEnabled: () -> Unit,
         onDismiss: () -> Unit
     ): AutomaticBackupSurface {
         fun live() = isAuthorized() && VaultSession.getKey() != null
+        fun enabled(saved: Boolean): Boolean { if (saved) onEnabled(); return saved }
         return AutomaticBackupSurface(
             inputKey = inputKey,
             initialFolder = folder,
@@ -51,7 +53,7 @@ object AndroidAutomaticBackupSettings {
             busy = false,
             status = "",
             onEnable = { chosen, password, _, minutes, keep ->
-                apply(context, settings, ::live, chosen, password, minutes, keep, snapshots = false)
+                enabled(apply(context, settings, ::live, chosen, password, minutes, keep, snapshots = false))
             },
             onDisable = {
                 synchronized(VaultSession.MutationLock) {
@@ -67,7 +69,7 @@ object AndroidAutomaticBackupSettings {
             vaultCopyEnabled = true,
             initialVaultCopy = LoginBackupPolicy.usesVaultCopy(context),
             onEnableSnapshots = { chosen, minutes, keep ->
-                apply(context, settings, ::live, chosen, "", minutes, keep, snapshots = true)
+                enabled(apply(context, settings, ::live, chosen, "", minutes, keep, snapshots = true))
             },
             onChooseFolder = onChooseFolder,
             // The members Android already translates keep their faces; the form's own remaining
@@ -103,7 +105,7 @@ object AndroidAutomaticBackupSettings {
         if (snapshots) {
             if (!settings.applyVaultCopyBackupSource(context)) return@synchronized false
         } else {
-            if (!settings.applySeparateBackupPassword(context, password)) return@synchronized false
+            if (!settings.setBackupPassword(password)) return@synchronized false
             if (!settings.applyBackupPasswordSource(context, useLogin = false)) return@synchronized false
         }
         settings.setBackupLocation(uri)

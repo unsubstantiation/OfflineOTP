@@ -12,9 +12,11 @@ class SetupCredentialPolicyTest {
         assertEquals(SetupCredentialProblem.MISMATCH, SetupCredentialPolicy.problem("password", "different"))
         assertNull(SetupCredentialPolicy.problem("password", "password"))
     }
-    @Test fun setupAndAuthenticationAcceptTheSameMatchingPairs() {
-        for (value in listOf("", "short", "password", "x".repeat(1024), "x".repeat(1025), "password\uD800", "pass\uD83D\uDE00word"))
-            assertEquals(AuthenticationPasswordPolicy.valid(value, value), SetupCredentialPolicy.problem(value, value) == null)
+    @Test fun matchingPairsAreAcceptedUpToTheLengthLimit() {
+        for (value in listOf("password", "x".repeat(1024), "pass\uD83D\uDE00word"))
+            assertNull(SetupCredentialPolicy.problem(value, value))
+        for (value in listOf("", "short", "x".repeat(1025), "password\uD800"))
+            assertNotNull(SetupCredentialPolicy.problem(value, value))
     }
     @Test fun nativeCreateAndFirstRunRestoreTranslateTheSameCredentialProblems() {
         val words = VaultControllerStrings()

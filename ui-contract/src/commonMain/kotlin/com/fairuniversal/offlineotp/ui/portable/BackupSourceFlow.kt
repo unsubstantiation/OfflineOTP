@@ -2,28 +2,23 @@ package com.fairuniversal.offlineotp.ui.portable
 
 /** Selection configures future backups; none of these choices executes a backup. */
 enum class BackupPasswordSource { VAULT_PASSWORD, SEPARATE_PASSWORD, VAULT_COPY }
-enum class BackupSourceStage { CHOOSE, REMOVE_LEGACY }
 
 interface BackupSourcePort {
     fun generation(): Long
     fun authorized(): Boolean
     fun read(): BackupPasswordSource
-    fun hasLegacyPassword(): Boolean
-    /** Native adapter must enforce consent again at its atomic storage boundary. */
-    fun save(source: BackupPasswordSource, removeLegacy: Boolean): Boolean
+    fun save(source: BackupPasswordSource): Boolean
 }
-/** Shared source/consent state machine. It never stores passwords or performs destructive effects. */
+/** Shared source selection. It never stores passwords or performs destructive effects. */
 class BackupSourceFlow(private val port: BackupSourcePort,
                        private val words: (BackupSourceText) -> String = { it.fallback }) {
     private val generation = port.generation()
     val choices: List<BackupPasswordSource> = BackupPasswordSource.entries.toList()
     val items: List<String> = choices.map { words(BackupSourceText.valueOf(it.name)) }
-    val title: String get() = words(if (stage == BackupSourceStage.CHOOSE) BackupSourceText.TITLE else BackupSourceText.REMOVE_TITLE)
-    val introduction: String get() = words(if (stage == BackupSourceStage.CHOOSE) BackupSourceText.INTRO else BackupSourceText.REMOVE_WARNING)
+    val title: String get() = words(BackupSourceText.TITLE)
+    val introduction: String get() = words(BackupSourceText.INTRO)
     val saveLabel: String get() = words(BackupSourceText.SAVE)
     val cancelLabel: String get() = words(BackupSourceText.CANCEL)
-    var stage: BackupSourceStage = BackupSourceStage.CHOOSE
-        private set
     var selectedIndex: Int = choices.indexOf(port.read())
         private set
     var error: String = ""
@@ -34,49 +29,21 @@ class BackupSourceFlow(private val port: BackupSourcePort,
     private fun live(): Boolean = port.authorized() && !closed && port.generation() == generation
 
     fun submit(index: Int): Boolean {
-        if (closed || submitting || stage != BackupSourceStage.CHOOSE || index !in choices.indices) return false
+        if (closed || submitting || index !in choices.indices) return false
         submitting = true
         try {
             if (!live()) return false
             selectedIndex = index
             error = ""
-            val source = choices[index]
-            if (source == BackupPasswordSource.VAULT_PASSWORD) {
-                val legacy = try { port.hasLegacyPassword() } catch (_: Exception) {
-                    if (live()) error = words(BackupSourceText.SAVE_FAILED)
-                    return false
-                }
-                if (!live()) return false
-                if (legacy) { stage = BackupSourceStage.REMOVE_LEGACY; return false }
-            }
-            return persist(source, removeLegacy = false)
-        } finally { submitting = false }
-    }
-
-    /** No index or generic save can supply deletion consent; it belongs to this exact form/stage. */
-    fun confirmLegacyRemoval(): Boolean {
-        if (closed || submitting || stage != BackupSourceStage.REMOVE_LEGACY) return false
-        submitting = true
-        try {
+            val saved = try { port.save(choices[index]) } catch (_: Exception) { false }
             if (!live()) return false
-            return persist(BackupPasswordSource.VAULT_PASSWORD, removeLegacy = true)
+            if (!saved) {
+                error = words(BackupSourceText.SAVE_FAILED)
+                return false
+            }
+            closed = true
+            return true
         } finally { submitting = false }
-    }
-
-    private fun persist(source: BackupPasswordSource, removeLegacy: Boolean): Boolean {
-        val saved = try { port.save(source, removeLegacy) } catch (_: Exception) { false }
-        val accepted = live()
-        if (!accepted) return false
-        if (!saved) {
-            error = words(when {
-                removeLegacy -> BackupSourceText.REMOVE_FAILED
-                source == BackupPasswordSource.VAULT_COPY -> BackupSourceText.MIGRATION_REQUIRED
-                else -> BackupSourceText.SAVE_FAILED
-            })
-            return false
-        }
-        closed = true
-        return true
     }
 
     fun close() { closed = true }

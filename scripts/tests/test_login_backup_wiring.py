@@ -21,12 +21,9 @@ class LoginBackupWiringTest(unittest.TestCase):
         auth = source("Tasks/AuthenticationTask.kt")
         intro = source("Tasks/FinishIntroTask.kt")
         change = source("Tasks/ChangeCredentialsTask.kt")
-        self.assertIn("settings.getAuthMethod() != Constants.AuthMethod.PASSWORD", auth)
         self.assertIn("VaultSession.snapshot() !is SessionState.Unlocking", auth)
         self.assertIn("VaultSession.offerBackupKey(candidate, taskGeneration())", auth)
-        self.assertIn("authMethod == Constants.AuthMethod.PASSWORD", intro)
         self.assertIn("VaultSession.offerBackupKey(candidate, taskGeneration())", intro)
-        self.assertIn("newAuthMethod == Constants.AuthMethod.PASSWORD", change)
         self.assertIn("VaultSession.replaceBackupKeyWithoutNotification(backupCandidate, epoch)", change)
         self.assertIn("if (replacedBackup) VaultSession.notifyBackupKeyChanged()", change)
         self.assertNotIn("KeyStoreHelper", core_source("Utilities/LoginBackupKey.kt"))
@@ -55,10 +52,6 @@ class LoginBackupWiringTest(unittest.TestCase):
 
     def test_legacy_configuration_is_preserved_and_restore_prompts_for_each_file(self):
         policy = source("Utilities/LoginBackupPolicy.kt")
-        self.assertIn("prefs.contains(key)", policy)
-        self.assertIn("settings_key_backup_password_enc", policy)
-        self.assertIn("settings_key_backup_password)", policy)
-        self.assertIn("legacy.isNullOrEmpty() && oldPlain.isNullOrEmpty()", policy)
         backup = source("Activities/BackupActivity.kt")
         restore = backup[backup.index("private fun doRestoreCrypt("):backup.index("private fun doRestoreCryptWithPassword(")]
         self.assertIn("EncryptedRestorePasswordComposeView(", restore)
@@ -69,14 +62,8 @@ class LoginBackupWiringTest(unittest.TestCase):
         self.assertNotIn("getBackupPasswordEnc()", manual)
         self.assertNotIn("copyBackupKey()", manual)
         settings = source("Activities/SettingsActivity.kt")
-        self.assertIn("AndroidBackupSourceSettings.flow(", settings)
-        adapter = source("ui/AndroidBackupSourceSettings.kt")
-        self.assertIn("settings_dialog_msg_remove_old_backup_password", adapter)
-        self.assertIn("settings.hasLegacyBackupPassword(context)", adapter)
-        self.assertIn("applyBackupPasswordSource(context, useLogin = true, removeLegacy = removeLegacy)", adapter)
-        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupSourceFlow.kt").read_text()
-        self.assertIn("stage = BackupSourceStage.REMOVE_LEGACY", common)
-        self.assertIn("persist(BackupPasswordSource.VAULT_PASSWORD, removeLegacy = true)", common)
+        self.assertIn("AndroidSettingsFlows.of(", settings)
+        self.assertIn("flows.dialogFor(key)", settings)
 
     def test_pre_063_encrypted_restore_option_stays_removed(self):
         backup = source("Activities/BackupActivity.kt")
@@ -94,13 +81,10 @@ class LoginBackupWiringTest(unittest.TestCase):
         coordinator = (desktop / "control/BackupCoordinator.kt").read_text(encoding="utf-8")
         self.assertNotIn("oldFormat", coordinator)
 
-    def test_broadcasts_cannot_create_a_snapshot_without_a_pending_change(self):
-        receiver = source("Receivers/EncryptedBackupBroadcastReceiver.kt")
-        self.assertLess(receiver.index("PendingAutomaticBackup.read(context) != null"),
-                        receiver.index("enqueueUniqueWork("))
-        worker = source("Tasks/EncryptedBackupWorker.kt")
-        self.assertIn("PendingAutomaticBackup.read(context) ?: return Result.success()", worker)
-        self.assertIn("PendingAutomaticBackup.claim(context, marker.token)", worker)
+    def test_automatic_backups_need_a_pending_change_and_a_live_lease(self):
+        launcher = source("Utilities/EntryPersistence.kt")
+        self.assertIn("val marker = PendingAutomaticBackup.read(context) ?: return", launcher)
+        self.assertIn("PendingAutomaticBackup.claim(context, marker.token)", launcher)
         task = source("Tasks/LoginEncryptedBackupTask.kt")
         self.assertIn("VaultSession.isBackupCurrent(lease)", task)
         self.assertIn("VaultSession.addBackupChangeListener(backupChanged)", task)

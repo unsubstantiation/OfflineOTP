@@ -38,7 +38,7 @@ class ImportSurfaceOwnershipTest(unittest.TestCase):
             self.assertNotIn(forbidden, owner)
         for field in ('inputKey', 'busy', 'count', 'failed', 'strings', 'onDismiss'):
             self.assertIn(field + ' = surface.' + field, owner)
-        for field in ('allowKeyFileSelection', 'onChooseKey', 'onClearKey', 'onScanCamera',
+        for field in ('onScanCamera',
                       'onChooseImage', 'onDiscardImage', 'onImportImage', 'cameraInput',
                       'platformName', 'applyDetail', 'failureText'):
             self.assertIn(field + ' = surface.' + field, owner)

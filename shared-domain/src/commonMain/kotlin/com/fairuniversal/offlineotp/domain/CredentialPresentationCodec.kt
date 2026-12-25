@@ -64,8 +64,7 @@ class CredentialPresentationCodec {
         try { require(CredentialMaterialCodec().emailValid(bytes)) } finally { bytes.fill(0) }
         val root = EntryJsonText.parse(json) as EntryObject
         val account = root["fairmail_account"] as EntryObject
-        val identities = ((root["fairmail_identities"] as? EntryArray)?.values
-            ?: listOf(root["fairmail_identity"] ?: throw IllegalArgumentException())).map { it as EntryObject }
+        val identities = (root["fairmail_identities"] as EntryArray).values.map { it as EntryObject }
         val address = text(identities.first(), "email"); val accountName = text(account, "name")
         val protocol = integer(account, "protocol") ?: if ((account["pop"] as? EntryBoolean)?.value == true) 1 else 0
         EmailAccountView(account.json(), identities.map { it.json() }, accountName.ifBlank { address }, address,
@@ -73,20 +72,6 @@ class CredentialPresentationCodec {
             identities.map { EmailSenderDraft(text(it, "name"), text(it, "email")) },
             identities.indices.filter { it > 0 && (identities[it]["primary"] as? EntryBoolean)?.value != true }, accountName)
     } catch (_: Exception) { null }
-    fun updatedFields(fields: List<EmailFieldDraft>, index: Int, value: String): List<EmailFieldDraft> {
-        if (fields.size > 32768 || value.length > 128 * 1024) return fields.toList()
-        if (index !in fields.indices) return fields.toList()
-        val name = fields[index].name
-        return fields.mapIndexed { position, old ->
-            val next = when {
-                position == index -> value
-                name == "protocol" && old.name == "pop" || name == "encryption" && old.name == "starttls" -> if (value == "1") "true" else "false"
-                name == "pop" && old.name == "protocol" || name == "starttls" && old.name == "encryption" -> if (value == "true") "1" else "0"
-                else -> old.value
-            }
-            EmailFieldDraft(old.name, next, old.kind)
-        }
-    }
     fun emailDetails(document: String, revealSecrets: Boolean): List<CredentialDetail> = single(document) { record ->
         emailDetailRows(emailRecord(record), revealSecrets)
     } ?: emptyList()

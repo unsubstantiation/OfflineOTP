@@ -72,7 +72,7 @@ class ComposeVaultDeviceTest {
     private val card = VaultCardState(
         id = 1L, kind = VaultEntryKind.OTP, issuer = "Example", label = "alice",
         thumbnailName = "GitHub", token = "123 456", previousToken = "654 321",
-        detailsVisible = true, revealed = true, copyable = true, customPeriodSeconds = 45
+        revealed = true, copyable = true, customPeriodSeconds = 45
     )
 
     private fun frame(row: VaultCardState) = VaultUiState(cards = listOf(row), totalEntries = 1)
@@ -86,7 +86,7 @@ class ComposeVaultDeviceTest {
             val localized = strings.copy(customPeriod = { seconds ->
                 compose.activity.getString(R.string.format_custom_period, seconds)
             })
-            view = VaultViewHost(localized, VaultActions(), VaultAppearance(showControls = false))
+            view = VaultViewHost(localized, VaultActions(), VaultAppearance())
             compose.activity.setContentView(vaultComposeView(compose.activity, view))
             view.render(frame(card), VaultActions(onCopyToken = { firstCopies++ }))
         }
@@ -118,7 +118,7 @@ class ComposeVaultDeviceTest {
         var requests = 0
         compose.runOnIdle {
             view = VaultViewHost(strings, VaultActions(),
-                VaultAppearance(showControls = false, showThumbnails = false),
+                VaultAppearance(showThumbnails = false),
                 artworkLoader = { requests++; null })
             compose.activity.setContentView(vaultComposeView(compose.activity, view))
             view.render(frame(card))
@@ -131,14 +131,14 @@ class ComposeVaultDeviceTest {
     }
 
     @Test
-    fun concealedFramesHaveNoProtectedTextOrArtworkRequests() {
+    fun concealedFramesShowTheMaskAndNoProtectedText() {
         lateinit var view: VaultViewHost
         val requests = ArrayList<String>()
-        // Mirrors the controller's redacted frame, not an entry with secrets merely hidden by styling.
-        val concealed = card.copy(detailsVisible = false, revealed = false, copyable = false,
-            token = null, previousToken = null, thumbnailName = "", customPeriodSeconds = null)
+        // Mirrors the projection's concealed row, not an entry with secrets merely hidden by styling.
+        val concealed = card.copy(revealed = false, copyable = false,
+            token = "••• •••", previousToken = null, customPeriodSeconds = null)
         compose.runOnIdle {
-            view = VaultViewHost(strings, VaultActions(), VaultAppearance(showControls = false),
+            view = VaultViewHost(strings, VaultActions(), VaultAppearance(),
                 artworkLoader = { name ->
                     requests.add(name)
                     Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).asImageBitmap()
@@ -147,10 +147,11 @@ class ComposeVaultDeviceTest {
             view.render(frame(concealed))
         }
         compose.onNodeWithText("alice", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("••• •••", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("123 456", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("45 s", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle {
-            assertEquals(emptyList<String>(), requests)
+            assertEquals(listOf("GitHub"), requests)
             view.render(frame(card))
         }
         compose.onNodeWithText("123 456", useUnmergedTree = true).assertExists()
@@ -166,7 +167,7 @@ class ComposeVaultDeviceTest {
         compose.waitForIdle()
         compose.runOnIdle {
             assertEquals(listOf("GitHub", "Google"), requests)
-            view.render(frame(concealed))
+            view.render(frame(concealed.copy(thumbnailName = ""))) // "Hide issuer" withholds the artwork.
         }
         for (text in listOf("123 456", "654 321", "45 s", strings.copyAction)) {
             compose.onNodeWithText(text, useUnmergedTree = true).assertDoesNotExist()
@@ -265,76 +266,21 @@ class ComposeVaultDeviceTest {
 
     @Test
     fun aboutTabsRenderHostGeneratedVersionsAndFullLicenseNotices() {
-        var taps = 0
         compose.runOnIdle {
             val notices = listOf(com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice(
                 "Fixture dependency 1.2.3", "Full fixture license text", "Android test artifact"))
             compose.activity.setContentView(com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView(
-                compose.activity, "fixture-build", notices, emptyList(), { true }, { taps++ }, {},
+                compose.activity, "fixture-build", notices, emptyList(), { true }, {},
                 com.fairuniversal.offlineotp.ui.AndroidAboutStrings.of(compose.activity),
                 com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings(
                     back = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.navigationBack(
                         com.fairuniversal.offlineotp.ui.AndroidLocale.of(compose.activity)))))
         }
-        compose.onNodeWithText("Version: fixture-build").performClick()
-        compose.runOnIdle { assertEquals(1, taps) }
+        compose.onNodeWithText("Version: fixture-build").assertExists()
         compose.onNodeWithText("Libraries").performClick()
         compose.onNodeWithText("Fixture dependency 1.2.3").assertExists()
         compose.onNodeWithText("Full fixture license text").assertExists()
         compose.onNodeWithText("Android test artifact").assertExists()
-    }
-
-
-    @Test
-    fun confirmedSecretShellDismissalReleasesNativeInputAndRejectsReplay() {
-        lateinit var view: com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
-        lateinit var form: com.fairuniversal.offlineotp.ui.vault.AuthenticationPasswordForm
-        var saves = 0
-        compose.runOnIdle {
-            // The shell owns no wording of its own: every word comes from the portable entry, which
-            // is what these fixtures stand in for. The port is the admission gate, not the policy.
-            val entry = com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntry(
-                object : com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryPort {
-                    override fun generation() = 1L
-                    override fun authorized() = true
-                }
-            ) { word ->
-                when (word) {
-                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.TITLE -> "Credential fixture"
-                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.DESCRIPTION -> "Shared protected fields"
-                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.PASSWORD -> "Password fixture"
-                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.CONFIRMATION -> "Confirm fixture"
-                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.SHOW -> "Show fixture"
-                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.HIDE -> "Hide fixture"
-                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.CONFIRM -> "Save fixture"
-                    com.fairuniversal.offlineotp.ui.portable.AuthenticationPasswordEntryText.CANCEL -> "Cancel fixture"
-                }
-            }
-            view = com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView(
-                compose.activity, entry, blockAccessibility = false, blockAutofill = true,
-                onSave = { saves++ }, onDismiss = { view.dismiss() })
-            form = view.javaClass.getDeclaredField("form").apply { isAccessible = true }
-                .get(view) as com.fairuniversal.offlineotp.ui.vault.AuthenticationPasswordForm
-            // Dialog hosts attach to the decor view, which has a lifecycle owner only once the
-            // activity has content, as every activity that shows one does.
-            compose.activity.setContentView(android.widget.FrameLayout(compose.activity))
-            view.show()
-        }
-        compose.onNodeWithText("Credential fixture").assertExists()
-        compose.onNodeWithText("Password fixture").performTextInput("fixture-not-a-vault-secret")
-        compose.onNodeWithText("Confirm fixture").performTextInput("fixture-not-a-vault-secret")
-        compose.onNodeWithText("Show fixture").performClick()
-        compose.runOnIdle { assertEquals(true, form.input.valid); assertEquals(true, form.input.revealed) }
-        compose.onNodeWithText("Cancel fixture").performClick()
-        compose.runOnIdle {
-            // Dismissal closes the form: the fields this shell held are gone with it.
-            assertEquals("", form.input.password)
-            assertEquals("", form.input.confirmation)
-            assertEquals(false, form.input.revealed)
-            view.confirm()
-            assertEquals(0, saves)
-        }
-        compose.onNodeWithText("Credential fixture").assertDoesNotExist()
     }
 
     @Test
@@ -361,25 +307,6 @@ class ComposeVaultDeviceTest {
         compose.runOnIdle { page.clear(); page.showNotice("Late fixture failure") }
         compose.onNodeWithText("Replacement fixture failure").assertDoesNotExist()
         compose.onNodeWithText("Late fixture failure").assertDoesNotExist()
-    }
-
-    @Test
-    fun biometricOperationDisablesEntryAndPublishesRetryFailureInsideSharedForm() {
-        lateinit var page: com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView
-        compose.runOnIdle {
-            page = com.fairuniversal.offlineotp.ui.host.BiometricEnableComposeView(
-                compose.activity, "Biometric fixture", "Confirm fixture", "Fixture password",
-                "Fixture enable", "Fixture cancel", { null }, {})
-            compose.activity.setContentView(page)
-        }
-        compose.onNodeWithText("Fixture password").assertIsEnabled()
-        compose.runOnIdle { page.updateOperation(true) }
-        compose.onNodeWithText("Fixture password").assertIsNotEnabled()
-        compose.onNodeWithText("Fixture enable").assertIsNotEnabled()
-        compose.onNodeWithText("Fixture cancel").assertIsEnabled()
-        compose.runOnIdle { page.updateOperation(false, "Fixture enrolment cancelled") }
-        compose.onNodeWithText("Fixture enrolment cancelled").assertExists()
-        compose.onNodeWithText("Fixture password").assertIsEnabled()
     }
 
     @Test

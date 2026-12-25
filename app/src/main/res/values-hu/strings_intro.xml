@@ -4,9 +4,6 @@
     <string name="intro_slide1_desc">Üdvözli az <b>OfflineOTP</b>, ez a varázsló végigvezeti a
         kezdeti beállításokon. Olvassa el figyelmesen, különben elveszítheti az adatait!
         \n\nNe aggódjon, ezeket a beállításokat később megváltoztathatja a <b>Beállításokban</b>.</string>
-    <string name="intro_slide3_desc_keystore">Itt beállíthat egy hitelesítést az <b>OfflineOTP</b>
-        zárolásához. Mivel titkosítási módszerként az <b>Android KeyStore</b> lehetőséget választotta,
-        így ez nem kötelező.</string>
     <string name="intro_slide3_warn_no_password">Állítson be jelszót a folytatáshoz!</string>
     <string name="intro_slide3_warn_confirm_password">Erősítse meg a jelszavát a folytatáshoz!</string>
     <string name="intro_slide3_warn_password_mismatch">A jelszavaknak egyezniük kell.</string>

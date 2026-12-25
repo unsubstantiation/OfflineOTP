@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d másodperc</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Rejtett</string>
-    <string name="label_type">Típus</string>
-    <string name="label_secret">Titok</string>
-    <string name="label_period">Időtartam</string>
-    <string name="label_digits">Számjegyek</string>
-    <string name="label_counter">Számláló</string>
     <string name="label_issuer">Kibocsátó</string>
     <string name="label_label">Cím</string>
-    <string name="label_algorithm">Algoritmus</string>
-    <string name="label_advanced">Speciális beállítások</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">Névjegy</string>
-    <string name="menu_main_backup">Biztonsági mentés</string>
-    <string name="menu_main_search">Keresés</string>
     <string name="menu_main_settings">Beállítások</string>
     <string name="menu_popup_edit">Szerkesztés</string>
-    <string name="menu_popup_change_image">Kép módosítása</string>
-    <string name="menu_popup_remove">Eltávolítás</string>
-    <string name="menu_popup_show_qr_code">QR-kód megjelenítése</string>
     <string name="menu_popup_establish_pin">PIN-kód megadása</string>
-    <string name="menu_send_keystrokes">Megosztás billentyűleütésekként</string>
     <!-- Buttons -->
-    <string name="button_card_options">További beállítások</string>
-    <string name="button_card_options_format">További beállítások ehhez: %1$s</string>
     <string name="button_card_copy">Token másolása</string>
-    <string name="button_card_copy_format">%1$s token másolása</string>
     <string name="button_add">Új fiók hozzáadása</string>
-    <string name="button_close_menu">Menü bezárása</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">A hitelesítés sikertelen, az OfflineOTP bezárul!</string>
     <string name="toast_copied_to_clipboard">Vágólapra másolva</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">A QR-kód nem támogatott</string>
     <string name="toast_qr_failed_to_generate">A QR-kód előállítása sikertelen</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">Érvénytelen titok</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Hitelesítés</string>
     <string name="dialog_title_remove">Eltávolítás</string>
     <string name="dialog_title_counter">Számláló</string>
     <string name="dialog_title_qr_code">QR-kód</string>
     <string name="dialog_title_pin">PIN-kód</string>
     <string name="dialog_title_auto_time">Automatikus idő</string>
-    <string name="dialog_msg_auth">Kérjük, adja meg a készülék hitelesítő adatait az OfflineOTP indításához.</string>
     <string name="dialog_msg_confirm_delete">Biztosan törölni szeretné a %1$s\" fiókot?</string>
     <string name="dialog_msg_auto_time">Engedélyezze az <b>Automatikus dátum és idő</b> beállítást a
         telefonja <b>Beállítások</b> menüjében, hogy biztosítja az időalapú
@@ -74,5 +52,4 @@
     <string name="shortcut_name_import_qr">QR-kód importálása</string>
     <string name="shortcut_name_enter_details">Adja meg a részleteket</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Kezdje hozzáadni a tokenjeit a lenti „+” gomb megnyomásával</string>
 </resources>

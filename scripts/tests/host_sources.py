@@ -69,4 +69,4 @@ def ios_settings_rows() -> set:
     surfaces = (PORTABLE / "VaultSettingsSurfaces.kt").read_text(encoding="utf-8")
     assert "SettingsOverviewProjection.groups(" in surfaces, "the iPhone's page left the shared projection"
     projection = (PORTABLE / "SettingsOverviewProjection.kt").read_text(encoding="utf-8")
-    return set(re.findall(r'items\["(\w+)"\] = PortableToolItem', projection)) - ios_unavailable_settings_rows()
+    return set(re.findall(r'item\("(\w+)"', projection)) - ios_unavailable_settings_rows()

@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d\"</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Κρυφό</string>
-    <string name="label_type">Τύπος</string>
-    <string name="label_secret">Μυστικό</string>
-    <string name="label_period">Περίοδος</string>
-    <string name="label_digits">Ψηφία</string>
-    <string name="label_counter">Μετρητής</string>
     <string name="label_issuer">Εκδότης</string>
     <string name="label_label">Ετικέτα</string>
-    <string name="label_algorithm">Αλγόριθμος</string>
-    <string name="label_advanced">Προηγμένες επιλογές</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">Σχετικά με</string>
-    <string name="menu_main_backup">Αντίγραφο ασφαλείας</string>
-    <string name="menu_main_search">Αναζήτηση</string>
     <string name="menu_main_settings">Ρυθμίσεις</string>
     <string name="menu_popup_edit">Επεξεργασία</string>
-    <string name="menu_popup_change_image">Αλλαγή εικόνας</string>
-    <string name="menu_popup_remove">Διαγραφή</string>
-    <string name="menu_popup_show_qr_code">Εμφάνιση QR Code</string>
     <string name="menu_popup_establish_pin">Εισαγωγή pin</string>
-    <string name="menu_send_keystrokes">Κοινή χρήση ως πλήκτρα</string>
     <!-- Buttons -->
-    <string name="button_card_options">Περισσότερες επιλογές</string>
-    <string name="button_card_options_format">Περισσότερες επιλογές για %1$s</string>
     <string name="button_card_copy">Αντιγραφή διακριτικού</string>
-    <string name="button_card_copy_format">Αντιγραφή %1$s διακριτικού</string>
     <string name="button_add">Προσθήκη νέου λογαριασμού</string>
-    <string name="button_close_menu">Κλείσιμο μενού</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Απέτυχε ο έλεγχος ταυτότητας, κλείνει το OfflineOTP!</string>
     <string name="toast_copied_to_clipboard">Αντιγράφηκε στο πρόχειρο</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">Ο κώδικας QR δεν υποστηρίζεται</string>
     <string name="toast_qr_failed_to_generate">Αποτυχία δημιουργίας κωδικού QR</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">Μη έγκυρο secret</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Ταυτοποίηση</string>
     <string name="dialog_title_remove">Διαγραφή</string>
     <string name="dialog_title_counter">Μετρητής</string>
     <string name="dialog_title_qr_code">Κώδικας QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Αυτόματη ώρα</string>
-    <string name="dialog_msg_auth">Παρακαλούμε εισαγάγετε τα διαπιστευτήριά σας για να ανοίξετε το OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Σίγουρα θέλετε να αφαιρέσετε το λογαριασμό \"%1$s\";</string>
     <string name="dialog_msg_auto_time">Παρακαλούμε ενεργοποιήστε την επιλογή <b>Αυτόματη ημερομηνία &amp; ώρα</b> στο
         των τηλεφώνων σας <b>Ρυθμίσεις</b> για να διασφαλίσετε τη σωστή δημιουργία δεδομένων χρόνου
@@ -74,5 +52,4 @@
     <string name="shortcut_name_import_qr">Εισαγωγή κώδικα QR</string>
     <string name="shortcut_name_enter_details">Εισάγετε λεπτομέρειες</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Ξεκινήστε να προσθέτετε τα διακριτικά σας πατώντας \"+\" στο κάτω μέρος</string>
 </resources>

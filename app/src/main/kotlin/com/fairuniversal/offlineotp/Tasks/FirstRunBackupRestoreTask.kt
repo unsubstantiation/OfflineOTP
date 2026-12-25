@@ -11,13 +11,12 @@ import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
 import com.fairuniversal.offlineotp.domain.BackupDocumentFailure
 import com.fairuniversal.offlineotp.domain.BackupDocumentOpen
 import com.fairuniversal.offlineotp.domain.VaultCryptoEngine
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import java.util.ArrayList
 
 /** Decrypts and validates a portable backup before the first vault is created. */
 class FirstRunBackupRestoreTask @JvmOverloads constructor(context: Context, private val uri: Uri, backupPassword: String,
                                 private val format: String? = null) :
-    UiBasedBackgroundTask<FirstRunBackupRestoreTask.Result>(Result(null)) {
+    UiBasedBackgroundTask<FirstRunBackupRestoreTask.Result>() {
 
     private val applicationContext: Context = context.getApplicationContext()
     private var password: String? = backupPassword

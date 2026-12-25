@@ -1,13 +1,11 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import com.fairuniversal.offlineotp.Database.VaultJson
+import com.fairuniversal.offlineotp.domain.PasswordEntryCodec
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
-import com.fairuniversal.offlineotp.Utilities.PasswordMaterial
 import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailField
-import java.util.Locale
 import com.fairuniversal.offlineotp.domain.PasswordEditFieldPolicy
 
 /** Password / archive creation and edit fields; never preload a stored password. */
@@ -27,152 +25,27 @@ data class PasswordEntryInput(
     /** Builds a new browser-CSV-exportable `PASSWORD` entry using the canonical Chrome column schema. */
     fun buildNew(): Entry {
         require(!archiveMode && !customColumnsMode) { "Unsupported password creation mode" }
-        require(password.isNotEmpty()) { "A password cannot be empty" }
-        val trimmedIssuer = issuer.trim()
-        val trimmedUrl = url.trim()
-        val trimmedUser = username.trim()
-        require(trimmedIssuer.isNotEmpty() || trimmedUrl.isNotEmpty() || trimmedUser.isNotEmpty()) {
-            "Enter a title, URL, or username"
-        }
-        InputPolicy.text(trimmedIssuer, InputPolicy.MAX_TEXT_CHARS)
-        listOf(url, username, password, note).forEach { value ->
-            require(value.length <= BrowserPasswordCsv.MAX_FIELD_CHARS) { "Password field exceeds limit" }
-            require('\u0000' !in value) { "Password field contains NUL" }
-        }
         require(thumbnail.isNullOrEmpty() || thumbnail in ThumbnailCatalog.names) { "Unknown thumbnail" }
-
-        val resolvedName = trimmedIssuer.ifEmpty { trimmedUrl }
-        val resolvedLabel = trimmedUser.ifEmpty { "Password" }
-        val entry = Entry.passwordFields(
-            label = resolvedLabel,
-            issuer = resolvedName,
-            fields = listOf(
-                "name" to resolvedName,
-                PasswordCsvExport.FIELD_URL to url,
-                PasswordCsvExport.FIELD_USERNAME to username,
-                PasswordCsvExport.FIELD_PASSWORD to password,
-                "note" to note
-            ),
-        )
-        try {
-            if (!thumbnail.isNullOrEmpty()) {
-                entry.setThumbnailName(thumbnail)
-            }
-            entry.validate()
-            return entry
-        } catch (error: Exception) {
-            entry.destroy()
-            throw error
-        }
+        val artwork = thumbnail.takeUnless { it.isNullOrEmpty() }
+            ?: ThumbnailCatalog.resolveName(issuer.trim().ifEmpty { url.trim() }.ifEmpty { username.trim() })
+        val document = PasswordEntryCodec().create(issuer, url, username, password, note, artwork, 0).json
+            ?: throw IllegalArgumentException("Invalid password entry")
+        return VaultJson.stringToEntries(document).single()
     }
 
     fun build(existing: Entry): Entry {
         require(thumbnail.isNullOrEmpty() || thumbnail in ThumbnailCatalog.names || thumbnail == existing.getThumbnailName()) {
             "Unknown thumbnail"
         }
-
-        if (archiveMode || existing.isPasswordArchive()) {
-            require(existing.isPasswordArchive()) { "Expected password archive entry" }
-            val replacement = existing.detachedCopy()
-            try {
-                replacement.setColor(existing.getColor())
-                replacement.setIssuer(issuer, false)
-                replacement.setLabel(label.ifBlank { existing.getLabel() })
-                if (!thumbnail.isNullOrEmpty()) replacement.setThumbnailName(thumbnail)
-                replacement.validate()
-                return replacement
-            } catch (error: Exception) {
-                replacement.destroy()
-                throw error
-            }
+        val draft = HashMap<String, String>()
+        if (archiveMode || customColumnsMode) { draft["issuer"] = issuer; draft["label"] = label }
+        else { draft["url"] = url; draft["username"] = username; draft["password"] = password }
+        extraFields?.forEachIndexed { index, field -> draft["pwColVal:$index"] = field.value }
+        if (customColumnsMode) require(draft.keys.count { it.startsWith("pwColVal:") } == existing.getPasswordFields().columns().size) {
+            "Password column count changed"
         }
-        if (customColumnsMode) {
-            require(existing.isPassword()) { "Expected password entry" }
-            val orig = existing.getPasswordFields()
-            val submitted = extraFields.orEmpty()
-            require(submitted.size == orig.columns().size) { "Password column count changed" }
-            val pairs = ArrayList<Pair<String, String>>(orig.columns().size)
-            for (idx in orig.columns().indices) {
-                val colName = orig.columns()[idx]
-                val norm = colName.trim().lowercase(Locale.ROOT)
-                val typed = submitted[idx].value
-                val nextVal = if (PasswordEditFieldPolicy.secret(norm) && typed.isEmpty()) orig.valueAt(idx) else typed
-                pairs.add(colName to nextVal)
-            }
-            val hasPasswordColumn = pairs.any { PasswordEditFieldPolicy.secret(it.first) }
-            if (hasPasswordColumn) {
-                val effectivePw = pairs.lastOrNull { it.first.trim().lowercase(Locale.ROOT) == PasswordCsvExport.FIELD_PASSWORD }?.second
-                    ?: pairs.firstOrNull { PasswordEditFieldPolicy.secret(it.first) }?.second
-                require(!effectivePw.isNullOrEmpty()) { "A password cannot be empty" }
-            } else {
-                require(pairs.any { it.second.isNotEmpty() }) { "At least one column value is required" }
-            }
-            val material = PasswordMaterial.encodeFields(pairs)
-            try {
-                val replacement = existing.detachedCopy()
-                try {
-                    replacement.setSecret(material)
-                    replacement.setColor(existing.getColor())
-                    replacement.setIssuer(issuer, false)
-                    replacement.setLabel(label.ifBlank { existing.getLabel() })
-                    if (!thumbnail.isNullOrEmpty()) replacement.setThumbnailName(thumbnail)
-                    replacement.validate()
-                    return replacement
-                } catch (error: Exception) {
-                    replacement.destroy()
-                    throw error
-                }
-            } finally {
-                material.fill(0)
-            }
-        }
-
-        require(supports(existing)) { "Unsupported password columns" }
-        val replacement = PasswordCsvExport.withEditedFields(
-            existing,
-            url = url,
-            username = username,
-            password = password.ifEmpty { null }
-        )
-        try {
-            if (extraFields != null) {
-                val currentFields = replacement.getPasswordFields()
-                val extraMap = extraFields.associate { it.name.trim().lowercase(Locale.ROOT) to it.value }
-                var changedExtra = false
-                val updatedPairs = currentFields.columns().indices.map { idx ->
-                    val colName = currentFields.columns()[idx]
-                    val norm = colName.trim().lowercase(Locale.ROOT)
-                    val curVal = currentFields.valueAt(idx)
-                    if (!PasswordEditFieldPolicy.common(norm) && norm in extraMap) {
-                        val typed = extraMap.getValue(norm)
-                        val nextVal = if (PasswordEditFieldPolicy.secret(norm) && typed.isEmpty()) curVal else typed
-                        if (nextVal != curVal) changedExtra = true
-                        colName to nextVal
-                    } else {
-                        colName to curVal
-                    }
-                }
-                if (changedExtra) {
-                    val material = PasswordMaterial.encodeFields(updatedPairs)
-                    try {
-                        replacement.setSecret(material)
-                        val editedUrl = updatedPairs.firstOrNull { it.first.trim().lowercase(Locale.ROOT) == PasswordCsvExport.FIELD_URL }?.second.orEmpty()
-                        val computedIssuer = updatedPairs.firstOrNull { it.first.trim().lowercase(Locale.ROOT) == "name" }?.second
-                            ?.ifBlank { updatedPairs.firstOrNull { it.first.trim().lowercase(Locale.ROOT) == "title" }?.second }
-                            ?.ifBlank { editedUrl }
-                            ?: editedUrl
-                        replacement.setIssuer(computedIssuer, false)
-                    } finally {
-                        material.fill(0)
-                    }
-                }
-            }
-            if (!thumbnail.isNullOrEmpty()) replacement.setThumbnailName(thumbnail)
-            replacement.validate()
-            return replacement
-        } catch (error: Exception) {
-            replacement.destroy()
-            throw error
+        return VaultJson.edited(existing) { document ->
+            PasswordEntryCodec().edit(document, draft, thumbnail.takeUnless { it.isNullOrEmpty() }).json
         }
     }
 
@@ -204,8 +77,8 @@ data class PasswordEntryInput(
                     kind = if (PasswordEditFieldPolicy.secret(name)) PortableEmailField.KIND_SECRET else PortableEmailField.KIND_TEXT)
             }
             return PasswordEntryInput(
-                url = fields.value(PasswordCsvExport.FIELD_URL),
-                username = fields.value(PasswordCsvExport.FIELD_USERNAME),
+                url = fields.value("url"),
+                username = fields.value("username"),
                 thumbnail = entry.getThumbnailName(),
                 extraFields = extras
             )

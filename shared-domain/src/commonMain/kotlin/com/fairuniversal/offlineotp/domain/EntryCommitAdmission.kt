@@ -66,35 +66,14 @@ class EntryCommitExecutor {
         proposalFor({ deleteBuilt(document, index) }, state)
     fun prepareAdd(document: String, entryDocument: String, state: EntryCommitState): EntryProposal? =
         proposalFor({ addBuilt(document, entryDocument) }, state)
-    fun prepareReplace(document: String, index: Int, entryDocument: String, state: EntryCommitState): EntryProposal? =
-        proposalFor({ replaceBuilt(document, index, entryDocument) }, state)
-    fun prepareReplaceAll(document: String, state: EntryCommitState): EntryProposal? =
-        proposalFor({ replaceAllBuilt(document) }, state)
     fun prepareAdvanceCounter(document: String, index: Int, state: EntryCommitState): EntryProposal? =
         proposalFor({ advanceBuilt(document, index) }, state)
     fun prepareSetPin(document: String, index: Int, pin: String, state: EntryCommitState): EntryProposal? =
         proposalFor({ pinBuilt(document, index, pin) }, state)
 
-    fun delete(document: String, index: Int, port: EntryDocumentCommitPort): EntryPersistenceDecision =
-        attempt({ deleteBuilt(document, index) }, port)
-
-    fun setThumbnail(document: String, index: Int, name: String, port: EntryDocumentCommitPort): EntryPersistenceDecision {
-        if (name.length > EntryMetadata.MAX_TEXT_CHARS) return EntryPersistenceDecision.FAILED
-        return attempt({ patchBuilt(document, index, "thumbnail", EntryText(name).json()) }, port)
-    }
-
     fun setCounter(document: String, index: Int, counter: Long, port: EntryDocumentCommitPort): EntryPersistenceDecision {
         if (counter < 0L || counter >= Long.MAX_VALUE) return EntryPersistenceDecision.FAILED
         return attempt({ counterBuilt(document, index, counter) }, port)
-    }
-
-    /** Advance an HOTP counter by the shared [CounterAdvance] rule; no caller derives its own next value. */
-    fun advanceCounter(document: String, index: Int, port: EntryDocumentCommitPort): EntryPersistenceDecision =
-        attempt({ advanceBuilt(document, index) }, port)
-
-    fun setPin(document: String, index: Int, pin: String, port: EntryDocumentCommitPort): EntryPersistenceDecision {
-        if (pin.isEmpty() || pin.length > OtpInputLimits.MAX_PIN_CHARS) return EntryPersistenceDecision.FAILED
-        return attempt({ pinBuilt(document, index, pin) }, port)
     }
 
     /** Stamp one use: last-used and the incremented frequency are validated together before write. */
@@ -103,13 +82,10 @@ class EntryCommitExecutor {
         return attempt({ useBuilt(document, index, now) }, port)
     }
 
-    /** Reveal/conceal is a validated field patch; no live entry changes before persistence. */
-    fun setDetailsVisible(document: String, index: Int, visible: Boolean, port: EntryDocumentCommitPort): EntryPersistenceDecision =
-        attempt({ patchBuilt(document, index, "details_visible", EntryBoolean(visible).json()) }, port)
-
-    /** Append one validated record. Duplicate accounts and the shared entry ceiling are refused. */
-    fun add(document: String, entryDocument: String, port: EntryDocumentCommitPort): EntryPersistenceDecision =
-        attempt({ addBuilt(document, entryDocument) }, port)
+    /** Reveal/conceal is a validated field patch; no live entry changes before persistence. Every
+     * card a timeout withdraws at one tick goes into one write, however many there are. */
+    fun setDetailsVisible(document: String, indices: Collection<Int>, visible: Boolean, port: EntryDocumentCommitPort): EntryPersistenceDecision =
+        attempt({ detailsBuilt(document, indices.toSet(), visible) }, port)
 
     /** Replace one validated record, refusing a duplicate account elsewhere in the document. */
     fun replace(document: String, index: Int, entryDocument: String, port: EntryDocumentCommitPort): EntryPersistenceDecision =
@@ -169,11 +145,22 @@ class EntryCommitExecutor {
         }) ?: return Built.Invalid)
     }
 
+    private fun detailsBuilt(document: String, indices: Set<Int>, visible: Boolean): Built {
+        val models = codec.decode(document).models ?: return Built.Invalid
+        if (indices.isEmpty() || !models.indices.toSet().containsAll(indices)) return Built.Stale
+        val value = EntryBoolean(visible).json()
+        return Built.Ready(codec.encodeRecords(models.mapIndexed { position, model ->
+            if (position !in indices) model.recordJson
+            else codec.replacingField(model.recordJson, "details_visible", value)?.recordJson ?: return Built.Invalid
+        }) ?: return Built.Invalid)
+    }
+
     private fun counterBuilt(document: String, index: Int, counter: Long): Built =
         patchBuilt(document, index, "counter", counter.toString(), kind = "HOTP")
 
     private fun pinBuilt(document: String, index: Int, pin: String): Built =
-        patchBuilt(document, index, "pin", EntryText(pin).json(), kind = "MOTP")
+        if (pin.isEmpty() || pin.length > OtpInputLimits.MAX_PIN_CHARS) Built.Invalid
+        else patchBuilt(document, index, "pin", EntryText(pin).json(), kind = "MOTP")
 
     private fun advanceBuilt(document: String, index: Int): Built {
         val target = codec.decode(document).models?.getOrNull(index) ?: return Built.Invalid

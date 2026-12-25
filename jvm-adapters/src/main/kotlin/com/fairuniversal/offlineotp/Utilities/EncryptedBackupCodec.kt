@@ -11,10 +11,9 @@ import com.fairuniversal.offlineotp.domain.EncryptedBackupWriter
  * Current writer format (Argon2id v1.3 + AES-256-GCM):
  * `["OOTP"][0x01][4-byte BE memoryKiB][4-byte BE iterations][1-byte parallelism][16-byte salt][12-byte GCM nonce][ciphertext][16-byte tag]`.
  *
- * The legacy PBKDF2-HMAC-SHA1 framing (`[4-byte BE iterations][12-byte salt][12-byte GCM nonce][ciphertext][16-byte tag]`)
- * is still readable, but it is no longer an OfflineOTP backup: nothing here writes it, and the old
- * OfflineOTP export that did is retired. Selecting `offlineotp` refuses it; an unselected (`auto`) restore
- * reads it as the andOTP 0.6.3+ backup it is identical to, which is also the only explicit route to it.
+ * The PBKDF2-HMAC-SHA1 framing (`[4-byte BE iterations][12-byte salt][12-byte GCM nonce][ciphertext][16-byte tag]`)
+ * is the andOTP 0.6.3+ backup, read so those users can import it. Nothing here writes it, and selecting
+ * `offlineotp` refuses it.
  * The other two andOTP shapes — unencrypted JSON and the pre-0.6.3 headerless SHA-256 framing — are not
  * supported at all, so no reader for them exists here or anywhere above this layer.
  */
@@ -59,7 +58,7 @@ object EncryptedBackupCodec {
     }
 
     /**
-     * Decrypts an Argon2id or legacy PBKDF2 password backup without asking the user to name a family.
+     * Decrypts an Argon2id or andOTP PBKDF2 password backup without asking the user to name a family.
      * A wrong password or tampered bytes surface as `javax.crypto.AEADBadTagException` (a
      * `GeneralSecurityException`); truncated or out-of-bounds framing throws
      * `IllegalArgumentException`.

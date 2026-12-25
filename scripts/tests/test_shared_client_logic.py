@@ -4,7 +4,7 @@ Android and the desktop client are thin shells over `:jvm-adapters`, but several
 written out in each shell: how a use is counted, how an HOTP counter advances, how a tag selection
 is matched, which tab an entry belongs to, and how a restored backup is merged with the open vault.
 Those copies are now single core helpers (`EntryUsage`, `VaultRestoreMerge`,
-`EntryListPresentation.categoryOf`, `Entry.hasOtpUri`, `EntryDraft`); these guards keep the shells
+`EntryListPresentation.categoryOf`, `Entry.hasOtpUri`); these guards keep the shells
 using them and keep the duplicated forms from creeping back.
 """
 import re
@@ -36,7 +36,7 @@ def joined(root):
 class SharedClientLogicTest(unittest.TestCase):
     def test_the_shared_helpers_live_in_core(self):
         for name in ("Utilities/EntryUsage.kt",
-                     "Utilities/VaultRestoreMerge.kt", "Database/EntryDraft.kt"):
+                     "Utilities/VaultRestoreMerge.kt"):
             self.assertTrue((CORE / name).is_file(), f"{name} must live in :jvm-adapters")
             self.assertFalse((APP / name).exists(), f"{name} must not be duplicated in the app")
             self.assertFalse((DESKTOP / name).exists(),
@@ -50,19 +50,16 @@ class SharedClientLogicTest(unittest.TestCase):
         self.assertIn("entryCommits.recordUse(", text(SESSION))
         # New and imported entries are stamped through the shared helper as well.
         self.assertIn("EntryUsage.markImported(", text(APP / "View/AndroidVaultController.kt"))
-        # The manual-entry form stamps through EntryDraft.create(..., newEntry = true), from the
-        # shared input model rather than from a per-host dialog.
-        self.assertIn("EntryDraft.create(", text(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"))
+        # The manual-entry form is assembled and stamped by the codec the iPhone uses.
+        self.assertIn("EntryDraftCodec().submit(", text(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"))
         # Desktop import stamping is staged by the common proposal owner.
         self.assertIn("state.importEntries(", text(DESKTOP / "control/EntryEditor.kt"))
         self.assertIn("entryCommits.importEntries(", text(SESSION))
         # The HOTP advance and its ceiling are shared, not re-derived per client.
         self.assertIn("EntryUsage.advanceHotp(", text(APP / "View/AndroidVaultController.kt"))
         # Desktop stages the advance in the common owner; the ceiling itself is defined once.
-        self.assertIn("entryCommits.advanceCounter(", text(SESSION))
+        self.assertIn("commits.prepareAdvanceCounter(", text(DESKTOP / "control/DesktopEntryTransaction.kt"))
         self.assertIn("CounterAdvance.next(", text(CORE / "Utilities/EntryUsage.kt"))
-        self.assertIn("state.advanceCounter(", text(DESKTOP / "control/EntryEditor.kt"))
-        self.assertIn("state.deleteEntry(", text(DESKTOP / "control/EntryEditor.kt"))
         for root in (APP, DESKTOP):
             # Copying metadata is fine; *counting* a use is what must go through the helper.
             for path in sources(root):
@@ -120,14 +117,16 @@ class SharedClientLogicTest(unittest.TestCase):
 
     def test_both_manual_entry_forms_build_through_the_shared_draft(self):
         compose_input = text(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt")
-        self.assertIn("EntryDraft", compose_input)
+        self.assertIn("EntryDraftCodec().submit(", compose_input)
         # A new entry is stamped; an edit keeps the stamp the entry already carries.
-        self.assertIn("newEntry = existing == null", compose_input)
+        codec = text(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt")
+        self.assertIn("create(kind, resolved, thumbnail, old == null, now)", codec)
+        self.assertIn('result["last_used"] = EntryNumber(old.metadata.lastUsed.toString())', codec)
 
     def test_the_sandbox_gate_compiles_the_shared_helpers(self):
         script = text(ROOT / "scripts/kotlin-sandbox/run.sh")
         for name in ("Utilities/EntryUsage.kt",
-                     "Utilities/VaultRestoreMerge.kt", "Database/EntryDraft.kt"):
+                     "Utilities/VaultRestoreMerge.kt"):
             self.assertIn(f'"$KOTLIN_JVM_ADAPTERS/{name}"', script,
                           f"{name} must be listed in scripts/kotlin-sandbox/run.sh")
 

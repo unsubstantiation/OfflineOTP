@@ -11,11 +11,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 
 @Composable
-fun SshBossImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean, keySelected: Boolean,
-                       onChooseKey: () -> Unit, onClearKey: () -> Unit,
+fun SshBossImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean,
                        onRead: (String) -> Unit, onConfirm: (Set<Int>) -> Unit, onDismiss: () -> Unit, choices: List<String>,
                        secretLabel: String? = null,
-                       allowKeyFileSelection: Boolean = true,
                        strings: SshBossImportStrings = SshBossImportWording.of()) {
     var selected by remember(inputKey, count) { mutableStateOf<Set<Int>>(emptySet()) }
     var password by remember(inputKey) { mutableStateOf("") }
@@ -43,11 +41,6 @@ fun SshBossImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boole
                     onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it }, enabled = !busy,
                     singleLine = true, label = { Text(text = secretLabel ?: strings.secretLabel) },
                     visualTransformation = PasswordVisualTransformation())
-                if (allowKeyFileSelection) {
-                    Text(text = if (keySelected) strings.keySelected else strings.keyPrompt)
-                    ForestTextAction(text = strings.chooseKey, enabled = !busy, onClick = onChooseKey)
-                    if (keySelected) ForestTextAction(text = strings.clearKey, enabled = !busy, onClick = onClearKey)
-                }
             }
             if (busy) Text(text = strings.reading)
             if (count != null) SshBossChoices(choices, selected, !busy) { selected = it }

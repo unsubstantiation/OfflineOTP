@@ -3,15 +3,7 @@
     <string name="about_tab_about">O aplikácií</string>
     <string name="about_tab_libraries">Knižnice</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Zoznam zmien</string>
-    <string name="about_label_license">Licencia</string>
-    <string name="about_label_source">Zdrojový kód</string>
-    <string name="about_label_version">Verzia</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Hlavný vývojár</string>
-    <string name="about_label_developer">Vývojár</string>
-    <string name="about_label_donate">Podporiť</string>
-    <string name="about_label_contributors">K vývoju prispeli</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Miniatúry - zbavenie sa zodpovednosti</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Všetky miniatúry sú ochrannými známkami ich príslušných vlastníkov.</string>
@@ -19,10 +11,5 @@
     <string name="about_thumbnails_disclaimer_no3"><b>3.</b> miniatúry možno používať iba k reprezentáci firmy alebo výrobku, ktorého sa týkajú.</string>
     <string name="about_thumbnails_disclaimer_no4"><b>4. Nepoužívajte prosím miniatúry na akékoľvek účely s výnimkou odkazu na konkrétnu značku alebo službu.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Podporte vývoj</string>
-    <string name="about_desc_support">Zistite, ako môžete podporiť vývoj OfflineOTP</string>
-    <string name="about_title_special_features">Špeciálne funkcie</string>
-    <string name="about_toast_special_features">Špeciálne funkcie povolené</string>
-    <string name="about_toast_special_features_enabled">Špeciálne funkcie už boli povolené</string>
     <string name="about_toast_copied_to_clipboard">Odkaz pre príspevok bol skopírovaný do schránky</string>
 </resources>

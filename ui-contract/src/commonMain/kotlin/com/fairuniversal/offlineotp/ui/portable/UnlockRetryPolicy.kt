@@ -20,7 +20,7 @@ enum class UnlockFailureKind {
     /** The attempt could not even be evaluated (a worker threw, a handoff failed). */
     INTERNAL,
 
-    /** There is nothing to authenticate against: no stored verifier, or a migration that cannot run. */
+    /** There is nothing to authenticate against: the vault file is missing. */
     CREDENTIALS_MISSING,
 
     /** The vault file or its configuration cannot be read, so no password could open it. */

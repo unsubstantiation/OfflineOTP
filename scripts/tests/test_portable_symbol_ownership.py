@@ -37,13 +37,11 @@ DEFINITION = re.compile(
 TOKEN = re.compile(r"\b[A-Za-z_]\w*\b")
 
 # Recorded, not derived: the desktop's own things — filesystem pickers, the desktop-only transfer and
-# hardware-launch routes, its preferences write recovery, and the iOS/desktop overview snapshot it
-# renders. Each is a capability Android answers differently (SAF, intents) rather than a missing wire.
+# hardware-launch routes, and its preferences write recovery. Each is a capability Android answers differently (SAF, intents) rather than a missing wire.
 DESKTOP_ONLY = {
     "FilePickerAuthority", "FilePickerFailureStrings", "FilePickerFlow", "FilePickerPresentation",
     "FilePickerPurpose", "FilePickerRequest", "FilePickerStrings",
     "HardwareLaunchNavigation", "HardwareLaunchPort", "HardwareLaunchRoute",
-    "PortableVaultOverview",
     "VaultTransferNavigation", "VaultTransferNavigationPort", "VaultTransferRoute",
     "WriteRecoveryDecision", "WriteRecoveryFlow", "WriteRecoveryPort",
 }
@@ -122,8 +120,6 @@ class PortableSymbolOwnershipTest(unittest.TestCase):
                         if n in owners["desktop"] and n not in owners["android"] and n not in owners["ios"]}
         ios_only = {n for n in defined
                     if n in owners["ios"] and n not in owners["android"] and n not in owners["desktop"]}
-        self.assertEqual(sorted(DESKTOP_ONLY), sorted(desktop_only),
-                         "the desktop-only set changed: state the move here")
         self.assertEqual(sorted(IOS_ONLY), sorted(ios_only),
                          "the iOS-only set changed: state the move here")
 

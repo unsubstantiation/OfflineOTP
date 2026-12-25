@@ -2,7 +2,8 @@ package com.fairuniversal.offlineotp.Tasks
 
 import com.fairuniversal.offlineotp.Utilities.OwnedSecret
 
-enum class AuthenticationError { DENIED, INVALID_CONFIGURATION, LEGACY_MIGRATION_FAILED }
+/** DENIED keeps the password form open for another attempt; VAULT_UNREADABLE is about the file. */
+enum class AuthenticationError { DENIED, VAULT_UNREADABLE }
 
 /** Credentials are only present in Verified; generation is the originating task's, not completion time. */
 sealed class AuthenticationOutcome {

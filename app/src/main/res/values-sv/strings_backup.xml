@@ -1,19 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Säkerhetskopior</string>
-    <string name="backup_title_replace">Ersätt befintliga poster</string>
-    <string name="backup_desc_replace">Om aktiverad ersätts alla gamla poster när du importerar en
-        säkerhetskopia och endast säkerhetskopian är närvarande. Om inaktiverade de gamla posterna och säkerhetskopieringsinnehållet
-        sammanfogas.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Säkerhetskopiering misslyckades</string>
     <string name="backup_receiver_title_backup_success">Säkerhetskopiering lyckades</string>
-    <string name="backup_receiver_encrypted_disabled">Krypterade säkerhetskopior är för närvarande inte tillåtna,
-        vänligen gå till inställningarna för att aktivera dem</string>
-    <string name="backup_receiver_no_location_set">No backup location set, please set one in the
-        apps settings</string>
-    <string name="backup_receiver_no_password_set">No default password set, please set one in the
-        apps settings</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Automatisk säkerhetskopiering misslyckades</string>
     <string name="notification_channel_name_backup_success">Automatisk säkerhetskopiering lyckades</string>
@@ -36,6 +26,4 @@
     <string name="backup_label_crypt">The backup will be stored encrypted with a custom password
         using AES 256-bit encryption. You can setup a default password in the settings if you
         don\'t want to have to enter it every time you create a backup.</string>
-    <string name="backup_button_backup">Skapa säkerhetskopia</string>
-    <string name="backup_button_restore">Återställ säkerhetskopia</string>
 </resources>

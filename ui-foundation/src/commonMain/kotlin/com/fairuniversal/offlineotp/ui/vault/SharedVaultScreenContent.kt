@@ -19,7 +19,7 @@ fun <T> SharedVaultScreenContent(
     onCardCommand: (T, String) -> Unit,
     title: String, lock: VaultScreenAction,
     fallbackActions: List<VaultScreenAction> = emptyList(),
-    showControls: Boolean = true, hasEntries: Boolean,
+    hasEntries: Boolean,
     globalProgress: Float, globalExpiring: Boolean, hideGlobalTimeout: Boolean,
     toolGroups: List<PortableToolGroup>, add: VaultScreenAction?, toolsLabel: String, closeToolsLabel: String,
     onTool: (String) -> Unit, toolsDescription: String = toolsLabel,
@@ -34,7 +34,7 @@ fun <T> SharedVaultScreenContent(
     SharedVaultScreenRoot(
         isEmpty = cards.isEmpty(),
         policy = SharedVaultHeaderPolicy.of(
-            showControls = showControls, hasTools = toolGroups.isNotEmpty(),
+            hasTools = toolGroups.isNotEmpty(),
             hideGlobalTimeout = hideGlobalTimeout,
             hasEntries = hasEntries, globalProgress = globalProgress
         ),

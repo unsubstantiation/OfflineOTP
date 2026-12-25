@@ -6,12 +6,7 @@
     <string name="settings_category_title_ui">Felhasználói felület</string>
     <string name="settings_category_title_backup">Biztonsági mentés</string>
     <!-- Titles -->
-    <string name="settings_title_auth">Hitelesítés</string>
-    <string name="settings_title_encryption">Adatbázis-titkosítás</string>
     <string name="settings_title_relock_screen_off">Lezárás a kijelző kikapcsolásakor</string>
-    <string name="settings_title_relock_background">Lezárás, ha háttérbe kerül</string>
-    <string name="settings_title_auth_inactivity">Lezárás tétlenségkor</string>
-    <string name="settings_title_auth_inactivity_delay">A tétlenség miatt lezárás késleltetése</string>
     <string name="settings_title_block_accessibility">Akadálymentesítési szolgáltatások blokkolása</string>
     <string name="settings_title_block_autofill">Automatikus kitöltés blokkolása</string>
     <string name="settings_title_auto_unlock_after_autofill">Automatikus feloldás az automatikus kitöltés után</string>
@@ -20,36 +15,19 @@
     <string name="settings_title_theme_black_auto">Fekete téma</string>
     <string name="settings_title_theme">Téma</string>
     <string name="settings_title_card_layout">Kártyák elrendezése</string>
-    <string name="settings_title_show_prev_token">Előző token megjelenítése</string>
-    <string name="settings_title_label_size">Cím betűmérete</string>
     <string name="settings_title_label_display">Címkemegjelenítés</string>
     <string name="settings_title_thumbnail_size_ask">Bélyegképek mérete</string>
     <string name="settings_title_split_group_size">Token elválasztása szóközzel</string>
     <string name="settings_title_minimize_on_copy">Alkalmazás minimalizálása az OTP másolása után</string>
     <string name="settings_title_search_includes">Keresés viselkedése</string>
-    <string name="settings_title_label_highlight_token">Lejáró tokenek kiemelése</string>
     <string name="settings_title_hide_global_timeout">Globális időtúllépési sáv elrejtése</string>
-    <string name="settings_title_show_individual_timeouts">Időtúllépések egyenkénti megjelenítése</string>
     <string name="settings_title_focus_search_on_start">A keresésre fókuszálás az alkalmazás indításakor</string>
     <string name="settings_title_hide_issuer">Kiállító elrejtése</string>
     <string name="settings_title_backup_append_date">Dátum hozzáfűzése a fájlnévhez</string>
     <string name="settings_title_backup_ask">Fájlnév bekérése</string>
     <string name="settings_title_backup_location">Biztonsági mentés alapértelmezett helye</string>
-    <string name="settings_title_backup_broadcasts">Továbbított biztonsági mentés</string>
-    <string name="settings_title_special_features">Speciális funkciók engedélyezése</string>
     <string name="settings_title_enable_screenshot">Képernyőképek engedélyezése</string>
-    <string name="settings_title_clear_keystore">KeyStore törlése</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Válassza ki az időt (másodpercben), miután
-        a felfedett bejegyzések újra eltűnnek</string>
-    <string name="settings_desc_relock_screen_off">Hitelesítés megkövetelése, ha az eszköz
-        kijelzője kikapcsol</string>
-    <string name="settings_desc_relock_background">Hitelesítés megkövetelése, ha az alkalmazás
-        háttérbe lett küldve (például a kezdőképernyő gombbal)</string>
-    <string name="settings_desc_auth_inactivity">Hitelesítés megkövetelése az eszköz
-        tétlensége után</string>
-    <string name="settings_desc_auth_inactivity_delay">Válassza ki az időt (másodpercben), ami
-        után hitelesítés szükséges</string>
     <string name="settings_desc_block_accessibility">Érzékeny mezők elrejtése az akadálymentesítési
         szolgáltatások elől. <b>NE kapcsolja be, ha használja ezeket!</b></string>
     <string name="settings_desc_block_autofill">Az automatikus kitöltési szolgáltatások blokkolása,
@@ -58,69 +36,25 @@
     <string name="settings_desc_auto_unlock_after_autofill">Feloldás, ha a jelszó automatikus kitöltéssel
         került megadásra</string>
     <string name="settings_desc_theme_black_auto">A fekete téma használata sötét módban</string>
-    <string name="settings_desc_show_prev_token">Az előző token megjelenítése a jelenlegi mellett</string>
     <string name="settings_desc_minimize_on_copy">Az alkalmazás minimalizálva lesz, ha a vágólapra másolja az OTP-t</string>
     <string name="settings_desc_search_includes">Adja meg, hogy mely értékek legyenek belevéve a keresésbe</string>
-    <string name="settings_desc_label_highlight_token">Tokenek kiemelése vörössel, ha 8 másodpercen belül lejár</string>
     <string name="settings_desc_hide_global_timeout">A képernyő tetején található globális időtúllépési sáv elrejtése</string>
-    <string name="settings_desc_show_individual_timeouts">Külön időtúllépési sáv megjelenítése minden bejegyzéshez.
-        Ez lelassíthatja az alkalmazást, csak akkor engedélyezze, ha szükséges.</string>
     <string name="settings_desc_focus_search_on_start">Azonnali fókuszálás a keresésre az alkalmazás megnyitásakor.</string>
-    <string name="settings_desc_hide_issuer">Elrejti a kiállítót az összes kártyán</string>
     <string name="settings_desc_backup_append_date">A jelenlegi dátum és idő hozzáfűzése a biztonsági
         mentés javasolt nevéhez</string>
-    <string name="settings_desc_backup_location">Válassza ki a biztonsági mentés alapértelmezett helyét</string>
-    <string name="settings_desc_backup_location_set">A biztonsági mentés helye kiválasztva</string>
     <string name="settings_desc_auto_backup_password_enc">Új titkosított biztonsági mentést hoz létre, ha új
         bejegyzések kerülnek hozzáadásra, szerkesztésre, vagy ha a
         beállításokban megadott feltételek teljesülnek</string>
-    <string name="settings_desc_special_features">Törölje a jelölést, hogy ismét kikapcsolja a speciális funkciókat</string>
-    <string name="settings_desc_clear_keystore">Titkosítási kulcs törlése a KeyStore-ból</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">Ezen funkció használatához biztonságos képernyőzár
-        szükséges (Beállítások -&gt; Biztonság -&gt; Képernyőzár)</string>
-    <string name="settings_toast_encryption_changing">Adatbázis-titkosítás módosítása,
-        kérjük várjon!</string>
     <string name="settings_toast_encryption_change_success">Sikeresen megváltoztatta az adatbázis
         titkosítását!</string>
     <string name="settings_toast_encryption_change_failed">Nem sikerült megváltoztatni az adatbázis titkosítását,
         visszaállítás az eredeti állapotba!</string>
-    <string name="settings_toast_encryption_backup_failed">Nem sikerült belső biztonsági mentést
-        létrehozni, megszakítás!</string>
-    <string name="settings_toast_encryption_no_key">A titkosítási kulcs elérése sikertelen, megszakítás!</string>
     <string name="settings_toast_encryption_auth_failed">A hitelesítés sikertelen!</string>
-    <string name="settings_toast_android_sync_enabled">Android szinkronizálás be</string>
-    <string name="settings_toast_android_sync_disabled">Android szinkronizálás ki</string>
-    <string name="settings_dialog_title_warning">Figyelmeztetés</string>
-    <string name="settings_dialog_title_error">Hiba</string>
-    <string name="settings_dialog_title_clear_keystore">Törli a KeyStore-t?</string>
-    <string name="settings_dialog_title_android_sync">Android sync</string>
-    <string name="settings_dialog_msg_encryption_change">Az OfflineOTP most megpróbálja megváltoztatni az adatbázis
-        titkosítását. Hiba esetén esetén a belső biztonsági mentés lesz visszaállítva, és a titkosítás
-        változatlan marad.\n\n<b>Mindig jó ötlet, ha van egy biztonsági mentése arra az esetre,
-        ha valami váratlan történik!</b></string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">Egyes esetekben a KeyStore törlése segíthet
-        megoldani a problémákat. Csak akkor folytassa, ha tudja, mit csinál!\n\n<b>Figyelmeztetés</b>:
-        Mivel az <b>Adatbázis-titkosítás</b> beállítása <b>Android KeyStore</b>, így elveszíti az
-        összes fiókját. Győződjön meg róla, hogy van biztonsági mentése!\n\n<b>Biztos, hogy
-        törölni szeretné a KeyStore-t?</b></string>
     <!-- List entries -->
-    <string-array name="settings_entries_auth">        <item>Nincs</item>
-        <item>Jelszó</item>
-        <item>Eszköz hitelesítő adatai</item>
-</string-array>
-    <string-array name="settings_entries_encryption">
-        <item>Android KeyStore</item>
-        <item>Jelszó</item>
-    </string-array>
     <string-array name="settings_entries_panic">
         <item>Összes fiók törlése</item>
         <item>Beállítások visszaállítása</item>
-    </string-array>
-    <string-array name="settings_entries_card_layout">
-        <item>Kompakt</item>
-        <item>Alapértelmezett</item>
-        <item>Teljes</item>
     </string-array>
     <string-array name="settings_entries_tap">
         <item>Semmi</item>
@@ -128,14 +62,6 @@
         <item>Másolás</item>
         <item>Másolás és háttérbe küldés</item>
         <item>Megosztás billentyűleütésekként</item>
-    </string-array>
-    <string-array name="settings_entries_search_includes">
-        <item>Cím</item>
-        <item>Kibocsátó</item>
-    </string-array>
-    <string-array name="settings_entries_theme_mode">
-        <item>Automatikus</item>
-        <item>Kézi</item>
     </string-array>
     <string-array name="settings_entries_auto_backup_password_enc">
         <item>Ki</item>
@@ -146,27 +72,6 @@
         <item>Világos téma</item>
         <item>Sötét téma</item>
         <item>Fekete téma</item>
-    </string-array>
-    <string-array name="settings_entries_label_display">
-        <item>Levágás</item>
-        <item>Görgetés</item>
-        <item>Több sor</item>
-    </string-array>
-    <string-array name="settings_entries_thumbnail_size">
-        <item>Rejtett</item>
-        <item>Apró</item>
-        <item>Kicsi</item>
-        <item>Alapértelmezett</item>
-        <item>Közepes</item>
-        <item>Nagy</item>
-    </string-array>
-    <string-array name="settings_entries_split_group_size">
-        <item>Ne válassza szét</item>
-        <item>Két karakter után</item>
-        <item>Három karakter után</item>
-    </string-array>
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>Titkosított biztonsági mentések</item>
     </string-array>
     <!-- Special -->
     <string name="settings_lang_sys_default">Rendszer alapértelmezése</string>

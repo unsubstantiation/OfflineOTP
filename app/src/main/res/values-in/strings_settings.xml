@@ -7,12 +7,7 @@
     <string name="settings_category_title_backup">Cadangan</string>
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">Batas waktu tekan untuk melihat</string>
-    <string name="settings_title_auth">Autentikasi</string>
-    <string name="settings_title_encryption">Enkripsi basis data</string>
     <string name="settings_title_relock_screen_off">Kunci saat layar mati</string>
-    <string name="settings_title_relock_background">Kunci saat aplikasi di latar belakang</string>
-    <string name="settings_title_auth_inactivity">Kunci saat perangkat tidak aktif</string>
-    <string name="settings_title_auth_inactivity_delay">Tundaan untuk penguncian karena ketidakaktifan</string>
     <string name="settings_title_block_accessibility">Blokir layanan aksesibilitas</string>
     <string name="settings_title_block_autofill">Blokir pengisian otomatis</string>
     <string name="settings_title_auto_unlock_after_autofill">Buka kunci otomatis setelah pengisian otomatis</string>
@@ -21,8 +16,6 @@
     <string name="settings_title_theme_black_auto">Tema hitam</string>
     <string name="settings_title_theme">Tema</string>
     <string name="settings_title_card_layout">Tata letak kartu</string>
-    <string name="settings_title_show_prev_token">Tampilkan token sebelumnya</string>
-    <string name="settings_title_label_size">Ukuran fon label</string>
     <string name="settings_title_label_display">Tampilan label</string>
     <string name="settings_title_tap_single">Ketuk sekali</string>
     <string name="settings_title_tap_double">Ketuk dua kali</string>
@@ -30,76 +23,32 @@
     <string name="settings_title_split_group_size">Pisah token dengan spasi</string>
     <string name="settings_title_minimize_on_copy">Kecilkan aplikasi setelah menyalin OTP</string>
     <string name="settings_title_search_includes">Perilaku pencarian</string>
-    <string name="settings_title_label_highlight_token">Sorot token yang kedaluwarsa</string>
     <string name="settings_title_hide_global_timeout">Sembunyikan bilah batas waktu global</string>
-    <string name="settings_title_show_individual_timeouts">Tampilkan batas waktu individu</string>
     <string name="settings_title_focus_search_on_start">Fokuskan pencarian saat aplikasi dimulai</string>
     <string name="settings_title_hide_issuer">Sembunyikan Penerbit</string>
     <string name="settings_title_backup_append_date">Bubuhkan tanggal ke nama berkas</string>
     <string name="settings_title_backup_ask">Tanya nama berkas</string>
     <string name="settings_title_backup_location">Lokasi pencadangan baku</string>
-    <string name="settings_title_backup_broadcasts">Pencadangan Siar</string>
-    <string name="settings_title_special_features">Aktifkan fitur khusus</string>
     <string name="settings_title_enable_screenshot">Aktifkan tangkapan layar</string>
-    <string name="settings_title_clear_keystore">Hapus KeyStore</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Pilih durasi (dalam detik) yang setelahnya entri yang terungkapkan disembunyikan lagi</string>
-    <string name="settings_desc_relock_screen_off">Diperlukan autentikasi setelah layar mati</string>
-    <string name="settings_desc_relock_background">Diperlukan autentikasi setelah aplikasi di latar belakang (contohnya setelah menekan tombol beranda)</string>
-    <string name="settings_desc_auth_inactivity">Diperlukan autentikasi setelah perangkat tidak aktif</string>
-    <string name="settings_desc_auth_inactivity_delay">Pilih durasi (dalam detik) yang setelahnya dibutuhkan autentikasi ulang</string>
     <string name="settings_desc_block_accessibility">Sembunyikan bidang sensitif dari layanan aksesibilitas. <b>JANGAN mengaktifkan ini jika Anda bergantung kepada layanan aksesibilitas</b></string>
     <string name="settings_desc_block_autofill">Blokir layanan pengisian otomatis dari mengakses bidang kata sandi di dalam aplikasi</string>
     <string name="settings_desc_auto_unlock_after_autofill">Buka kunci jika kata sandi telah diisi oleh pengisian otomatis</string>
     <string name="settings_desc_theme_black_auto">Gunakan tema hitam dalam mode gelap</string>
-    <string name="settings_desc_show_prev_token">Perlihatkan token sebelumnya dengan yang sekarang</string>
     <string name="settings_desc_minimize_on_copy">Aplikasi akan dikecilkan ketika anda menyalin OTP ke papan klip</string>
     <string name="settings_desc_search_includes">Tentukan nilai mana yang harus disertakan saat mencari</string>
-    <string name="settings_desc_label_highlight_token">Sorot token berwarna merah jika kedaluwarsa dalam 8 detik</string>
     <string name="settings_desc_hide_global_timeout">Sembunyikan bilah batas waktu global yang ditampilkan di bagian atas layar</string>
-    <string name="settings_desc_show_individual_timeouts">Tampilkan batas waktu tersendiri untuk setiap entri. Ini dapat memperlambat aplikasi, hanya aktifkan jika benar-benar dibutuhkan.</string>
     <string name="settings_desc_focus_search_on_start">Fokuskan pencarian langsung setelah membuka aplikasi.</string>
-    <string name="settings_desc_hide_issuer">Sembunyikan label Penerbit dalam setiap kartu</string>
     <string name="settings_desc_backup_append_date">Tambahkan tanggal dan waktu sekarang ke nama berkas cadangan yang disarankan</string>
-    <string name="settings_desc_backup_location">Pilih lokasi pencadangan baku</string>
-    <string name="settings_desc_backup_location_set">Lokasi pencadangan telah dipilih</string>
     <string name="settings_desc_auto_backup_password_enc">Membuat cadangan terenkripsi baru ketika entri baru ditambahkan atau disunting, jika Pengaturan memperbolehkannya</string>
-    <string name="settings_desc_special_features">Hapus centang untuk menonaktifkan fitur khusus lagi</string>
-    <string name="settings_desc_clear_keystore">Hapus kunci enkripsi dari KeyStore</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">Fitur ini memerlukan kunci layar aman untuk disiapkan (Pengaturan -&gt; Pengaman -&gt; Kunci Layar)</string>
-    <string name="settings_toast_encryption_changing">Sedang mengganti enkripsi basis data, mohon menunggu!</string>
     <string name="settings_toast_encryption_change_success">Berhasil mengganti enkripsi basis data!</string>
     <string name="settings_toast_encryption_change_failed">Gagal berganti ke enkripsi basis data, kembali ke pengaturan semula!</string>
-    <string name="settings_toast_encryption_backup_failed">Gagal membuat cadangan internal, membatalkan!</string>
-    <string name="settings_toast_encryption_no_key">Gagal mendapatkan kunci enkripsi, membatalkan!</string>
     <string name="settings_toast_encryption_auth_failed">Autentikasi gagal!</string>
-    <string name="settings_toast_android_sync_enabled">Sinkronisasi Android diaktifkan</string>
-    <string name="settings_toast_android_sync_disabled">Sinkronisasi Android dinonaktifkan</string>
-    <string name="settings_dialog_title_warning">Peringatan</string>
-    <string name="settings_dialog_title_error">Error</string>
-    <string name="settings_dialog_title_clear_keystore">Bersihkan KeyStore?</string>
-    <string name="settings_dialog_title_android_sync">Sinkronisasi Android</string>
-    <string name="settings_dialog_msg_encryption_change">Sekarang OfflineOTP akan mengganti enkripsi basis data. Jika terjadi kegagalan, cadangan internal akan dipulihkan dan enkripsi tetap tidak berubah.\n\n<b>Namun, ada baiknya untuk memiliki cadangan jika sesuatu yang tidak diinginkan terjadi!</b></string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">Dalam beberapa kasus, membersihkan KeyStore dapat membantu menyelesaikan masalah. Anda hanya boleh melanjutkan jika Anda tahu apa yang Anda lakukan.\n\n<b>Peringatan</b>: Karena <b>enkripsi basis data</b> diatur ke <b>Android KeyStore</b>, Anda akan kehilangan semua akun Anda. Pastikan Anda memiliki cadangan!\n\n<b>Apakah Anda yakin ingin membersihkan KeyStore?</b></string>
     <!-- List entries -->
-    <string-array name="settings_entries_auth">
-        <item>Tidak ada</item>
-        <item>Kata Sandi</item>
-        <item>Kredensial perangkat</item>
-    </string-array>
-    <string-array name="settings_entries_encryption">
-        <item>Android KeyStore</item>
-        <item>Kata Sandi</item>
-    </string-array>
     <string-array name="settings_entries_panic">
         <item>Hapus semua akun</item>
         <item>Atur ulang pengaturan aplikasi</item>
-    </string-array>
-    <string-array name="settings_entries_card_layout">
-        <item>Rapat</item>
-        <item>Baku</item>
-        <item>Penuh</item>
     </string-array>
     <string-array name="settings_entries_tap">
         <item>Tidak ada</item>
@@ -107,14 +56,6 @@
         <item>Salin</item>
         <item>Salin dan biarkan aplikasi ke latar belakang</item>
         <item>Bagikan sebagai otomatisasi papan ketik (Keystrokes)</item>
-    </string-array>
-    <string-array name="settings_entries_search_includes">
-        <item>Label</item>
-        <item>Penerbit</item>
-    </string-array>
-    <string-array name="settings_entries_theme_mode">
-        <item>Otomatis</item>
-        <item>Manual</item>
     </string-array>
     <string-array name="settings_entries_auto_backup_password_enc">
         <item>Nonaktif</item>
@@ -125,27 +66,6 @@
         <item>Tema terang</item>
         <item>Tema gelap</item>
         <item>Tema hitam</item>
-    </string-array>
-    <string-array name="settings_entries_label_display">
-        <item>Dipendekkan</item>
-        <item>Gulir</item>
-        <item>Beberapa baris</item>
-    </string-array>
-    <string-array name="settings_entries_thumbnail_size">
-        <item>Tersembunyi</item>
-        <item>Mungil</item>
-        <item>Kecil</item>
-        <item>Baku</item>
-        <item>Sedang</item>
-        <item>Besar</item>
-    </string-array>
-    <string-array name="settings_entries_split_group_size">
-        <item>Jangan dipisah</item>
-        <item>Setelah dua karakter</item>
-        <item>Setelah tiga karakter</item>
-    </string-array>
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>Cadangan terenkripsi</item>
     </string-array>
     <!-- Special -->
     <string name="settings_lang_sys_default">Bawaan sistem</string>

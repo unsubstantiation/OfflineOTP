@@ -15,7 +15,7 @@ object EntryEditorRouting {
     }
 
     /** Email subtype wins before generic password capability, matching imported account semantics.
-     * Connections wins if a malformed legacy caller supplies both email sub-operation flags.
+     * Connections wins if a caller supplies both email sub-operation flags.
      */
     fun edit(isEmail: Boolean, isPassword: Boolean, emailSettings: Boolean = false,
              emailPasswords: Boolean = false): EntryEditKind = when {

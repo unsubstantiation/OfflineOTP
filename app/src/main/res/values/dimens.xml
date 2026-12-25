@@ -1,9 +1,0 @@
-<resources>
-    <dimen name="activity_margin">16dp</dimen>
-    <dimen name="activity_margin_small">8dp</dimen>
-    <dimen name="activity_margin_medium">12dp</dimen>
-    <dimen name="activity_margin_xlarge">48dp</dimen>
-    <!-- Fallback for corrupt preferences only; matches settings_default_thumbnail_size. -->
-    <dimen name="card_thumbnail_size">46dp</dimen>
-
-</resources>

@@ -50,16 +50,12 @@ private fun coreLabelDisplay(display: PortableLabelDisplay): Constants.LabelDisp
  *
  * Every default below is the shared one in [PortableCardDisplayDefaults], not a second opinion:
  * [from] is the single mapping from a stored selection, and a field a host leaves untouched must
- * render the same card as a vault that was never configured. It used to be three opinions — this
- * class said 42 dp thumbnails and standard-step countdowns on, the phone's resources said 46 dp and
- * countdowns off, and the desktop's controller said `ui_tap_single` starts at `REVEAL` — so the same
- * `SharedVaultEntryCard` drew two different apps before anyone touched a setting.
+ * render the same card as a vault that was never configured. A second set of defaults here
+ * would draw two different apps before anyone touched a setting.
  */
 data class VaultAppearance(
     /** Show issuer artwork; hosts without the asset pack still render a letter tile. */
     val showThumbnails: Boolean = PortableCardDisplayDefaults.showThumbnails,
-    /** Android may retain its existing toolbar, tabs and tag drawer during migration. */
-    val showControls: Boolean = true,
     val cardLayout: Constants.CardLayouts = coreCardLayout(PortableCardDisplayDefaults.layout),
     /** SP, not pixels: platform font scaling remains the renderer's responsibility. */
     val labelSizeSp: Int? = PortableCardDisplayDefaults.labelSizeSp.takeIf { it > 0 },
@@ -79,7 +75,6 @@ data class VaultAppearance(
     val hideGlobalTimeout: Boolean = PortableCardDisplayDefaults.hideGlobalTimeout,
     /** Requests focus on the vault search box when the unlocked screen opens. */
     val focusSearchOnStart: Boolean = PortableCardDisplayDefaults.focusSearchOnStart,
-    val hideCountdownWhenMasked: Boolean = false,
     /**
      * The single/double tap gestures from the stored selection. Render inputs, not host
      * opinions: the card adapters turn them into tap keys through the shared
@@ -111,10 +106,8 @@ data class VaultAppearance(
          * The one mapping from a stored [PortableCardDisplaySelection] to render inputs.
          *
          * Android's controller and the desktop's presenter both call this; neither keeps its own
-         * field list any more. That list was the drift: the phone passed fourteen settings, the
-         * desktop's host passed `cardLayout` and left the rest to this class's defaults, and the
-         * desktop's `hideCountdownWhenMasked` was never set at all — so a tap-to-reveal vault masked
-         * a countdown on the phone and printed the seconds on the desktop.
+         * field list any more. That list was the drift: the phone passed fourteen settings, while the
+         * desktop's host passed `cardLayout` and left the rest to this class's defaults.
          *
          * `0` in a stored selection still means "no explicit size": a `0` label size keeps the
          * theme's sizes ([labelSizeSp] `null`), and a `0` thumbnail size draws
@@ -122,11 +115,10 @@ data class VaultAppearance(
          * therefore render the same card on every build, which is what
          * `VaultAppearanceDefaultsTest` pins.
          */
-        fun from(selection: PortableCardDisplaySelection, showControls: Boolean = true): VaultAppearance {
+        fun from(selection: PortableCardDisplaySelection): VaultAppearance {
             val customThumbnailDp = PortableCardLayout.normalizeThumbnailSizeDp(selection.thumbnailSizeDp)
             return VaultAppearance(
                 showThumbnails = selection.showThumbnails,
-                showControls = showControls,
                 cardLayout = coreCardLayout(selection.layout),
                 labelSizeSp = PortableTapMode.normalizeLabelSizeSp(selection.labelSizeSp).takeIf { it > 0 },
                 thumbnailSizeDp = (customThumbnailDp.takeIf { it > 0 }
@@ -142,10 +134,6 @@ data class VaultAppearance(
                 showIndividualCountdowns = selection.showIndividualCountdowns,
                 hideGlobalTimeout = selection.hideGlobalTimeout,
                 focusSearchOnStart = selection.focusSearchOnStart,
-                // Tap-to-reveal is what the phone's `getTapToReveal()` reads: a reveal on either
-                // gesture. The phone already passes it to this rule; the desktop never did.
-                hideCountdownWhenMasked = selection.tapSingle == PortableTapMode.REVEAL ||
-                    selection.tapDouble == PortableTapMode.REVEAL,
                 tapSingle = selection.tapSingle,
                 tapDouble = selection.tapDouble,
                 expiringSeconds = OtpTiming.expiringSeconds(selection.highlightExpiringTokens)

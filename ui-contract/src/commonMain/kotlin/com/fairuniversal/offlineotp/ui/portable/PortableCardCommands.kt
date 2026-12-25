@@ -16,12 +16,14 @@ package com.fairuniversal.offlineotp.ui.portable
 object PortableCardCommands {
     /** Hand over the entry's current code. */
     const val COPY = "copy"
+    /** Copy the code and step aside, so the app it is for is in front. */
+    const val COPY_BACKGROUND = "copyBackground"
+    /** Hand the code to another app as typed text. */
+    const val SEND_KEYSTROKES = "sendKeystrokes"
     const val COPY_ACCOUNT = "copyAccount"
     const val COPY_PASSWORD = "copyPassword"
     /** Toggle the revealed state. */
     const val REVEAL = "reveal"
-    /** Toggle the card's own concealment, where the host has one. */
-    const val PRIVACY = "privacy"
     /** Request a PIN for an mOTP account. */
     const val PIN = "pin"
     /** Advance an HOTP counter and refresh. */
@@ -43,7 +45,7 @@ object PortableCardCommands {
 
     /** Every key a card or its action row may send. */
     val ALL: Set<String> = setOf(
-        COPY, COPY_ACCOUNT, COPY_PASSWORD, REVEAL, PRIVACY, PIN, STEP, COUNTER, DETAILS,
+        COPY, COPY_BACKGROUND, SEND_KEYSTROKES, COPY_ACCOUNT, COPY_PASSWORD, REVEAL, PIN, STEP, COUNTER, DETAILS,
         EMAIL_DETAILS, EDIT, DELETE, MOVE_UP, MOVE_DOWN, CONFIRM, TAP, DOUBLE_TAP
     )
 }

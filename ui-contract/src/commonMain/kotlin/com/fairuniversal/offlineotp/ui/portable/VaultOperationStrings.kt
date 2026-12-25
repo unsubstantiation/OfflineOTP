@@ -195,7 +195,6 @@ data class VaultOperationStrings(
     val counterUnavailable: String = "This entry has no counter to step.",
     val entryMoved: String = "Entry moved.",
     val entryMoveFailed: String = "This entry cannot be moved here.",
-    val noQrLink: String = "This entry has no QR link.",
     val unsupportedLink: String = "Unsupported link.",
     val exportGroupChanged: String = "The password export group changed. Reopen the export dialog.",
     val passwordChoiceUnavailable: String = "That password choice is no longer available.",
@@ -287,8 +286,5 @@ data class VaultOperationStrings(
     val backupExport: String = "Back up or export vault",
     val backupExportDetail: String = "Full file copy uses your vault recovery password. It copies the saved encrypted vault unchanged, not device preferences or local unlock records. Separate exports below can use another password.",
     val saveFullVaultCopy: String = "Save full vault file copy",
-    val currentRecoveryPassword: String = "Current vault recovery password (migration only)",
-    val migrateLegacyVault: String = "Migrate legacy vault and save full copy",
-    val migrationInfo: String = "Migration keeps the password and entries, preserves original encrypted bytes in the local rollback file, then upgrades the saved file. Ordinary open/save never migrates.",
     val confirmBackupPassword: String = "Confirm backup password"
 )

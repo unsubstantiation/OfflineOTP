@@ -38,8 +38,6 @@ class VaultRenderParityTest {
         val showCodeArea: Boolean,
         val customPeriodLabel: String?,
         val detailLabel: String?,
-        val metadataLabel: String?,
-        val metadataWarning: Boolean,
         val revealedContent: String?,
         val isNote: Boolean,
         val token: String?,
@@ -78,8 +76,6 @@ class VaultRenderParityTest {
         showCodeArea = content.showCodeArea,
         customPeriodLabel = content.customPeriodLabel,
         detailLabel = content.detailLabel,
-        metadataLabel = content.metadataLabel,
-        metadataWarning = content.metadataWarning,
         revealedContent = content.revealedContent,
         isNote = content.isNote,
         token = content.token,
@@ -128,7 +124,6 @@ class VaultRenderParityTest {
             progress = 5f / 60f,
             expiring = true,
             revealed = true,
-            detailsVisible = true,
             detailLabel = "Account details",
             showCountdown = true,
             customPeriodSeconds = 60
@@ -140,7 +135,7 @@ class VaultRenderParityTest {
             concealedTitle = "alice",
             code = "123 456",
             previousCode = "654 321",
-            metadata = "TOTP",
+           
             secondsLeft = 5,
             revealed = true,
             canStep = false,
@@ -168,7 +163,7 @@ class VaultRenderParityTest {
         val portable = PortableCard(
             index = 0, title = "Example", subtitle = "a deliberately long synthetic account label",
             concealedTitle = "a deliberately long synthetic account label", code = "123 456", previousCode = "",
-            metadata = "TOTP", secondsLeft = 12, revealed = true, canStep = false, hasCode = true,
+            secondsLeft = 12, revealed = true, canStep = false, hasCode = true,
             mark = "Example", isOtp = true, showCountdown = true
         )
 
@@ -205,7 +200,7 @@ class VaultRenderParityTest {
         )
         val portable = PortableCard(
             index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
-            code = "123 456", previousCode = "", metadata = "HOTP", secondsLeft = 0,
+            code = "123 456", previousCode = "", secondsLeft = 0,
             revealed = true, canStep = true, hasCode = true, mark = "Example",
             counterLabel = "42", isOtp = true
         )
@@ -223,7 +218,7 @@ class VaultRenderParityTest {
         )
         val portable = PortableCard(
             index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
-            code = "", previousCode = "", metadata = "NOTE", secondsLeft = 0,
+            code = "", previousCode = "", secondsLeft = 0,
             revealed = true, canStep = false, hasCode = false, mark = "Example",
             revealedContent = "Synthetic note body", isNote = true, isOtp = false
         )
@@ -243,7 +238,7 @@ class VaultRenderParityTest {
         )
         val portable = PortableCard(
             index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
-            code = "123 456", previousCode = "", metadata = "TOTP", secondsLeft = 0,
+            code = "123 456", previousCode = "", secondsLeft = 0,
             revealed = true, canStep = false, hasCode = true, mark = "", isOtp = true
         )
 
@@ -253,16 +248,14 @@ class VaultRenderParityTest {
 
     @Test
     fun motpPinHintMatchesWhenConcealedAndRevealed() {
-        // DV-02: the JVM adapter exposed the PIN hint independently of reveal
-        // (pinVisibleWhenConcealed); the portable adapter used the default false, so the
-        // shared content contract carried a different pinRequired flag per build.
+        // DV-02: the PIN hint waits for the reveal on every host.
         val jvm = VaultCardState(
             id = 46L, kind = VaultEntryKind.OTP, issuer = "Example", label = "alice",
             thumbnailName = "Example", token = null, pinRequired = true, revealed = false
         )
         val portable = PortableCard(
             index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
-            code = "", previousCode = "", metadata = "MOTP", secondsLeft = 0,
+            code = "", previousCode = "", secondsLeft = 0,
             revealed = false, canStep = false, hasCode = false, mark = "Example",
             pinRequired = true, isOtp = true
         )
@@ -276,13 +269,12 @@ class VaultRenderParityTest {
     )
 
     /**
-     * Commands every host offers through the shared projection. PRIVACY is JVM-only (Android's
-     * per-entry concealment) and MOVE_UP/MOVE_DOWN are portable-only (the JVM hosts reorder with
-     * drag handles): recorded as DV-06 in docs/ui-convergence-plan.md, so they are scoped out
-     * here explicitly instead of the whole action list being ignored.
+     * MOVE_UP/MOVE_DOWN are portable-only (the JVM hosts reorder with drag handles): recorded as
+     * DV-06 in docs/ui-convergence-plan.md, so they are scoped out here explicitly instead of the
+     * whole action list being ignored.
      */
     private val hostSpecificCommands = setOf(
-        PortableCardCommands.PRIVACY, PortableCardCommands.MOVE_UP, PortableCardCommands.MOVE_DOWN
+        PortableCardCommands.MOVE_UP, PortableCardCommands.MOVE_DOWN
     )
 
     private fun visibleCommands(content: VaultCardContent): List<VisibleCommand> =
@@ -313,7 +305,7 @@ class VaultRenderParityTest {
         )
         val portableOtp = PortableCard(
             index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
-            code = "123 456", previousCode = "", metadata = "TOTP", secondsLeft = 0,
+            code = "123 456", previousCode = "", secondsLeft = 0,
             revealed = true, canStep = false, hasCode = true, mark = "Example",
             canCopy = true, canCopyAccount = true, canCopyPassword = true, isOtp = true
         )
@@ -331,7 +323,7 @@ class VaultRenderParityTest {
         )
         val portableEmail = PortableCard(
             index = 0, title = "Example", subtitle = "alice@example.com",
-            concealedTitle = "alice@example.com", code = "", previousCode = "", metadata = "EMAIL",
+            concealedTitle = "alice@example.com", code = "", previousCode = "",
             secondsLeft = 0, revealed = true, canStep = false, hasCode = false, mark = "Example",
             canCopy = true, canCopyAccount = true, revealedContent = "alice@example.com",
             isEmail = true
@@ -364,7 +356,7 @@ class VaultRenderParityTest {
                 assertEquals("$name JVM double-tap transport key", PortableCardCommands.DOUBLE_TAP, jvm.onDoubleTap)
             }
             assertEquals(
-                "$name portable tap key", VaultCardTapProjection.command(mode, portableCard.canCopy),
+                "$name portable tap key", VaultCardTapProjection.command(mode, portableCard.canCopy, portableCard.revealed),
                 portable.onTap
             )
         }
@@ -375,7 +367,7 @@ class VaultRenderParityTest {
         )
         val copyablePortable = PortableCard(
             index = 0, title = "Example", subtitle = "alice", concealedTitle = "alice",
-            code = "123 456", previousCode = "", metadata = "TOTP", secondsLeft = 0,
+            code = "123 456", previousCode = "", secondsLeft = 0,
             revealed = true, canStep = false, hasCode = true, mark = "Example",
             canCopy = true, isOtp = true
         )
@@ -384,6 +376,10 @@ class VaultRenderParityTest {
             assertTapParity(
                 "uncopyable $mode", mode, copyableJvm.copy(copyable = false),
                 copyablePortable.copy(canCopy = false)
+            )
+            assertTapParity(
+                "concealed $mode", mode, copyableJvm.copy(revealed = false),
+                copyablePortable.copy(revealed = false)
             )
         }
 

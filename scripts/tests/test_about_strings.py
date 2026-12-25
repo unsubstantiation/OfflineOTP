@@ -121,7 +121,6 @@ class AboutStringsTest(unittest.TestCase):
     def test_the_android_host_view_forwards_it(self):
         hosts = HOST_VIEWS.read_text(encoding="utf-8")
         self.assertIn("private val strings: AboutStrings", hosts)
-        self.assertIn("onVersionTap = onVersionTap, onBack = onClose,", hosts)
         self.assertIn("strings = strings, navigation = navigation)", hosts)
         self.assertIn("strings = AndroidAboutStrings.of(activity)",
                       ACTIVITY.read_text(encoding="utf-8"))

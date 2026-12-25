@@ -11,7 +11,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.fairuniversal.offlineotp.Database.Entry
 
-import java.util.ArrayList
 
 class VaultRestoreMergeTest {
 

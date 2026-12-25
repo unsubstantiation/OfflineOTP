@@ -61,11 +61,10 @@ class MigrationImportWorkflow(private val generation: Long) {
     /** Preview projection only; not an authorization to persist it. */
     fun previewDocument(): String? = pending?.json()
 
-    /** Null expectedDocument is used by the common payload coordinator's stored-preview capability.
-     * Explicit previews must match the same ordered account identities as the pending document.
-     * Every attempt consumes the ticket and destroys the pending document, including rejection.
+    /**
+     * Hands over the document the preview described. Every attempt consumes the ticket and destroys the pending document, including rejection.
      */
-    fun consume(expectedDocument: String?, currentGeneration: Long, sessionReady: Boolean): EntryMutationResult {
+    fun consume(currentGeneration: Long, sessionReady: Boolean): EntryMutationResult {
         val document = pending ?: run {
             cancel()
             return EntryMutationResult(null, EntryMutationFailure.INVALID_DOCUMENT)
@@ -74,13 +73,6 @@ class MigrationImportWorkflow(private val generation: Long) {
             if (canceled || confirmation?.consume(currentGeneration, sessionReady) != true)
                 return EntryMutationResult(null, EntryMutationFailure.INVALID_DOCUMENT)
             val json = document.json() ?: return EntryMutationResult(null, EntryMutationFailure.INVALID_DOCUMENT)
-            if (expectedDocument != null) {
-                val codec = EntryModelCodec()
-                val expectedModels = codec.decode(expectedDocument).models
-                val pendingModels = codec.decode(json).models
-                if (expectedModels == null || pendingModels == null || expectedModels != pendingModels)
-                    return EntryMutationResult(null, EntryMutationFailure.INVALID_DOCUMENT)
-            }
             EntryMutationResult(json, null)
         } finally { clearPreview() }
     }

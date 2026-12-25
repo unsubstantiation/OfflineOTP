@@ -28,9 +28,9 @@ class MigrationImportWorkflowTest {
         val models = assertNotNull(EntryModelCodec().decode(preview).models)
         assertEquals(listOf("first", "second"), models.map { it.label })
         assertTrue(models.all { it.thumbnail == "" && it.lastUsed == 43L })
-        assertEquals(preview, workflow.consume(preview, 7, true).json)
+        assertEquals(preview, workflow.consume(7, true).json)
         assertNull(workflow.previewDocument())
-        assertNull(workflow.consume(null, 7, true).json)
+        assertNull(workflow.consume(7, true).json)
         assertEquals("MigrationImportWorkflow(redacted)", workflow.toString())
     }
     @Test fun malformedDuplicateAndForeignCodesPreserveOriginalBatch() {
@@ -51,48 +51,26 @@ class MigrationImportWorkflowTest {
             assertFalse(workflow.add(code(1, 2), if (mode == 0) 8 else 7, mode != 1, 42).ready)
             assertFalse(workflow.collecting)
             assertNull(workflow.previewDocument())
-            assertNull(workflow.consume(null, 7, true).json)
+            assertNull(workflow.consume(7, true).json)
         }
     }
     @Test fun staleLockedOrCancelledConfirmationDestroysPendingDocument() {
         for (mode in 0..2) {
             val workflow = ready()
             if (mode == 2) workflow.cancel()
-            assertNull(workflow.consume(null, if (mode == 0) 8 else 7, mode != 1).json)
+            assertNull(workflow.consume(if (mode == 0) 8 else 7, mode != 1).json)
             assertNull(workflow.previewDocument())
-            assertNull(workflow.consume(null, 7, true).json)
+            assertNull(workflow.consume(7, true).json)
         }
-    }
-    @Test fun mismatchedInvalidOrReorderedPreviewConsumesTicket() {
-        for (expected in listOf("invalid", "[]", assertNotNull(ready().previewDocument()).replace("\"x\"", "\"different\""))) {
-            val workflow = ready()
-            assertNull(workflow.consume(expected, 7, true).json)
-            assertNull(workflow.previewDocument())
-            assertNull(workflow.consume(null, 7, true).json)
-        }
-        val workflow = MigrationImportWorkflow(7)
-        workflow.add(code(0, 2, label = "first"), 7, true, 42)
-        workflow.add(code(1, 2, label = "second"), 7, true, 42)
-        val models = assertNotNull(EntryModelCodec().decode(assertNotNull(workflow.previewDocument())).models)
-        val reversed = assertNotNull(EntryModelCodec().encodeRecords(models.reversed().map { it.recordJson }))
-        assertNull(workflow.consume(reversed, 7, true).json)
-    }
-    @Test fun identityAdmissionPreservesStoredMetadataRatherThanApplyingCallerChanges() {
-        val workflow = ready()
-        val original = assertNotNull(workflow.previewDocument())
-        val changed = assertNotNull(EntryMutationCodec().setThumbnail(original, "changed").json)
-        val accepted = assertNotNull(workflow.consume(changed, 7, true).json)
-        assertEquals(original, accepted)
-        assertFalse(accepted.contains("changed"))
     }
     @Test fun newCodeRevokesCompletedPreviewAndCancelIsIdempotent() {
         val workflow = ready()
-        val original = assertNotNull(workflow.previewDocument())
+        assertNotNull(workflow.previewDocument())
         val status = workflow.add(code(0, 2, label = "fresh"), 7, true, 99)
         assertFalse(status.ready)
         assertTrue(workflow.collecting)
         assertNull(workflow.previewDocument())
-        assertNull(workflow.consume(original, 7, true).json)
+        assertNull(workflow.consume(7, true).json)
         assertFalse(workflow.collecting)
         assertFalse(workflow.add(code(1, 2), 7, true, 99).ready)
         workflow.cancel(); workflow.cancel()

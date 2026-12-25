@@ -132,18 +132,11 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
             self.assertEqual("@color/forest_text_hint", items[0].get(ANDROID + "color"))
             self.assertEqual("@color/" + enabled, items[1].get(ANDROID + "color"))
         # #263F30 is `surfaceVariant` itself; the forest_surface_variant Android alias restated it and is gone.
-        for background in ("forest_background", "forest_surface", "forest_surface_elevated", "#263F30"):
+        for background in ("forest_background", "forest_surface_elevated", "#263F30"):
             for foreground in ("forest_text_primary", "forest_text_secondary", "forest_text_hint",
-                               "colorAccent", "warning_red", "expiring_red_dark"):
+                               "colorAccent"):
                 with self.subTest(foreground=foreground, background=background):
                     self.assertGreaterEqual(contrast(foreground, background), 4.5)
-        for foreground in ("forest_text_primary", "forest_text_secondary", "colorAccent"):
-            self.assertGreaterEqual(contrast(foreground, "forest_appbar"), 4.5)
-        for foreground, background in (("forest_on_primary", "colorPrimary"),
-                                       ("forest_on_primary", "warning_red"),
-                                       ("forest_on_secondary", "colorAccent"),
-                                       ("forest_on_secondary", "colorPrimary")):
-            self.assertGreaterEqual(contrast(foreground, background), 4.5, (foreground, background))
         self.assertEqual("@color/forest_text_primary_selector",
                          inherited_item(self.default, "Theme.OfflineOTP.DarkForest", "android:textColorPrimary"))
         # The app-bar overlay uses light text, so the wrapper and toolbar needed its dark surface.
@@ -157,6 +150,18 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
                           "ForestColors.kt").read_text()
         dark = palette.split("val ForestDarkColors", 1)[1].split("val ForestLightColors", 1)[0]
         self.assertIn("appBar = Color(0xFF1B4D2E)", dark)
+
+        def shared(role):
+            return "#" + re.search(r"\b" + role + r" = Color\(0xFF([0-9A-F]{6})\)", dark).group(1)
+        for foreground in ("textPrimary", "textSecondary", "textHint", "warning", "otpAmber"):
+            for background in ("background", "surface", "surfaceElevated", "surfaceVariant"):
+                with self.subTest(foreground=foreground, background=background):
+                    self.assertGreaterEqual(contrast(shared(foreground), shared(background)), 4.5)
+        for foreground, background in (("textPrimary", "appBar"), ("textSecondary", "appBar"),
+                                       ("onPrimary", "primary"), ("onPrimary", "accent"),
+                                       ("onPrimary", "warning")):
+            with self.subTest(foreground=foreground, background=background):
+                self.assertGreaterEqual(contrast(shared(foreground), shared(background)), 4.5)
 
     def test_the_setup_pages_are_legible_on_the_dark_background(self):
         """The wizard paints no surface, so it reads the theme's own colours and type scale.

@@ -1,7 +1,7 @@
 // Sandbox-only stand-in for the org.json surface the entry/database sources use.
 //
-// Unlike the other stubs this one is a *replication*: the entry document boundary (EntryJson,
-// Entry) is executed here, so the value semantics below follow the org.json the app links against
+// Unlike the other stubs this one is a *replication*: the entry document boundary (Entry,
+// VaultJson) is executed here, so the value semantics below follow the org.json the app links against
 // (JSON-java/Android): `put(name, null)` removes a mapping, `get(name)` throws JSONException for a
 // missing name, the JSON null sentinel is stored as JSONObject.NULL, and arrays are ordered.
 // The parser is a strict JSON reader; it is not the platform parser and no Android behaviour,

@@ -41,7 +41,7 @@ class DesktopFreshVaultAppearanceTest {
         val stored = DesktopLayoutSettings.from(state, controller).storedSelection()
         assertEquals(
             "the desktop's store says the same thing as the phone's",
-            PortableCardDisplayDefaults.selection().copy(tokenGroupSize = null, thumbnailSizeDp = 0),
+            PortableCardDisplayDefaults.selection().copy(thumbnailSizeDp = 0),
             stored
         )
         assertEquals(

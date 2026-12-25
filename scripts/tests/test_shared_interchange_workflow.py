@@ -15,11 +15,11 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
     def test_common_codecs_have_no_native_parser_crypto_or_document_access(self):
         for name in ['InterchangeCodec', 'InterchangeEncoding', 'CsvSyntax', 'CsvPrelude', 'BrowserCsvCodec', 'ThunderbirdCsvCodec',
                      'BrowserCsvPolicy', 'ProvisioningCodec', 'PortableOtp', 'MigrationInterchangeCodec',
-                     'CredentialMaterialCodec', 'CredentialDocumentCodec', 'SshBossSessionCodec',
+                     'CredentialMaterialCodec', 'SshBossInterchangeCodec', 'SshBossBackupReader', 'SshBossExport',
                      'PreferencesInterchangeCodec', 'InterchangeWorkflow']:
             source = read(DOMAIN + name + '.kt')
             for forbidden in ['import java.', 'import javax.', 'import android.', 'import platform.', 'org.json.',
-                              'File(', 'Context', 'SecretKey', '@Synchronized', 'JSONObject']:
+                              ' File(', 'Context', 'SecretKey', '@Synchronized', 'JSONObject']:
                 self.assertNotIn(forbidden, source, name)
         policy = read(DOMAIN + 'InterchangeWorkflow.kt')
         self.assertNotIn('ByteArray', policy)
@@ -27,8 +27,12 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('PortableBatchStatus.DIFFERENT_EXPORT', policy)
 
     def test_jvm_codecs_delegate_instead_of_retaining_parallel_tokenizers(self):
-        for native, shared in [('BrowserPasswordCsv', 'BrowserCsvCodec'), ('ThunderbirdCsv', 'ThunderbirdCsvCodec'),
-                               ('OtpUriParser', 'ProvisioningCodec'), ('GoogleAuthenticatorMigration', 'MigrationInterchangeCodec'),
+        for retired in ['BrowserPasswordCsv', 'ThunderbirdCsv', 'ImportBatch']:
+            self.assertFalse((ROOT / (CORE + retired + '.kt')).exists(), retired)
+        for native, shared in [('PasswordImport', 'PasswordEntryCodec'), ('PasswordCsvExport', 'PasswordEntryCodec'),
+                               ('ThunderbirdImport', 'ThunderbirdEntryCodec'), ('FairEmailBackup', 'FairEmailBackupCodec'),
+                               ('EmailMaterial', 'EmailEntryCodec'), ('EmailEditInput', 'EmailEntryCodec'),
+                               ('EmailSettingsInput', 'EmailEntryCodec'), ('OtpUriParser', 'ProvisioningCodec'), ('GoogleAuthenticatorMigration', 'MigrationInterchangeCodec'),
                                ('PasswordMaterial', 'CredentialMaterialCodec'), ('SshKeyMaterial', 'CredentialMaterialCodec')]:
             source = read(CORE + native + '.kt')
             self.assertIn(shared, source)
@@ -62,7 +66,7 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
     def test_apple_production_uses_shared_adapters_without_failure_fallback(self):
         store = read(IOS + 'VaultStore.swift')
         self.assertIn('InterchangeAdapter = SharedInterchangeAdapter()', store)
-        for marker in ['interchange.otp(trimmed)', 'interchange.otpUri(entries[index])',
+        for marker in ['SharedInterchangeAdapter.classify(text)', 'interchange.otpUri(entries[index])',
                        'MigrationImportWorkflow(generation: Int64(generation))', 'workflow.previewDocument()',
                        'SharedPasswordEntryAdapter.importFile(filename: filename, data: data,',
                        'SharedEmailEntryAdapter.importThunderbird(data)']:
@@ -81,20 +85,17 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
         self.assertIn('@Volatile private var publishedGeneration', read(
             'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultSessionState.kt'))
 
-    def test_sshboss_and_email_share_shape_material_and_ini_validation_above_native_crypto(self):
-        vault = read(CORE + 'SshBossVault.kt')
-        ini = read(CORE + 'SshBossIni.kt')
-        self.assertIn('SshBossInterchangeCodec().importDocument(text)', vault)
-        self.assertIn('VaultJson.stringToEntries(document)', vault)
-        self.assertIn('CredentialDocumentCodec().sshBoss(jsonText, true)', ini)
-        self.assertIn('SshBossSessionCodec().parse(iniText)', ini)
-        self.assertNotIn('for (rawLine in iniText.lineSequence())', ini)
+    def test_sshboss_and_email_share_shape_and_material_validation_above_native_crypto(self):
+        jvm = read(CORE + 'SshBossCredentials.kt')
+        self.assertIn('SshBossBackupReader(Crypto).open(bytes, password)', jvm)
+        self.assertIn('SshBossExport(Crypto).exportFile(', jvm)
+        self.assertIn('VaultJson.stringToEntries(openVaultToJson(bytes, password))', jvm)
         self.assertIn('CredentialMaterialCodec().emailValid(bytes)', read(CORE + 'EmailMaterial.kt'))
         self.assertFalse((ROOT / KIT / 'SshBossVault.swift').exists())
         shared = read(DOMAIN + 'SshBossInterchangeCodec.kt')
-        self.assertIn('SshBossSessionCodec().parse(text)', shared)
         self.assertIn('CredentialMaterialCodec().passwordDecode(bytes)', shared)
-        self.assertIn('EntryDocumentCodec().decode(text)', shared)
+        self.assertIn('EntryDocumentCodec().decode(', shared)
+        self.assertIn('SshBossInterchangeCodec().exportPlain(document)', read(DOMAIN + 'SshBossExport.kt'))
         apple = read('shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosSshBossEngine.kt')
         self.assertIn('PortableArgon2id().deriveFromPassword(password, salt, 65536, 3, 1, 32)', apple)
         self.assertIn('.decryptWithIvBlocking(nonce, ciphertext, aad)', apple)
@@ -107,9 +108,8 @@ class SharedInterchangeWorkflowTest(unittest.TestCase):
             self.assertIn('workflow.cancel()', source)
         self.assertIn('MigrationBatchPolicy(generation)', read(CORE + 'GoogleAuthenticatorMigration.kt'))
         store = read(IOS + 'VaultStore.swift')
-        self.assertIn('workflow.consume(expectedDocument: expectedDocument, currentGeneration:', store)
+        self.assertIn('workflow.consume(currentGeneration: Int64(generation), sessionReady: isUnlocked)', store)
         workflow = read(DOMAIN + 'MigrationImportWorkflow.kt')
-        self.assertIn('expectedModels != pendingModels', workflow)
         self.assertIn('confirmation?.consume(currentGeneration, sessionReady)', workflow)
         self.assertIn('finally { clearPreview() }', workflow)
         # The five byte/preferences exporters share one write spine, so the generation-bound rules
@@ -149,7 +149,7 @@ class SharedProvisioningRecordOwnershipTest(unittest.TestCase):
         self.assertIn('ProvisioningEntryCodec().assemble(', adapter)
         self.assertIn('defer { for index in 0..<bytes.size', adapter)
         store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
-        self.assertEqual(2, store.count('SharedInterchangeAdapter.entry('))
+        self.assertEqual(1, store.count('SharedInterchangeAdapter.entry('))
 
     def test_migration_parser_and_native_batch_fallback_are_retired(self):
         self.assertFalse((ROOT / KIT / 'MigrationImport.swift').exists())
@@ -183,7 +183,7 @@ class SharedSshRetirementTest(unittest.TestCase):
         self.assertNotIn('SshConnection.of(', model)
         self.assertNotIn('public static func parse(', model)
         projection = read(IOS + 'SharedEntryDocumentAdapter.swift')
-        self.assertIn('var sshHost: String? { snapshot.sshHost }', projection)
+        self.assertIn('var sshHost: String? { snapshot.sshConnection?.host }', projection)
         self.assertIn('SshEntryCodec().connection(', read(DOMAIN + 'EntryModelCodec.kt'))
         display = read(IOS + 'SharedSshEntry.swift')
         self.assertIn('SshEntryCodec().connection(document:', display)
@@ -194,4 +194,3 @@ class SharedSshRetirementTest(unittest.TestCase):
         # The master-key file input was retired with the unreleased format: the current import takes
         # the password only, and the engine still keeps its own optional master-key parameter.
         self.assertNotIn('masterKeyData:', host)
-        self.assertIn('masterKeyData: Data? = nil', read(IOS + 'SharedSshBoss.swift'))

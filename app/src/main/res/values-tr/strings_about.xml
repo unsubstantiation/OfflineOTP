@@ -3,15 +3,7 @@
     <string name="about_tab_about">Hakkında</string>
     <string name="about_tab_libraries">Kütüphaneler</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Güncelleme Notları</string>
-    <string name="about_label_license">Lisans</string>
-    <string name="about_label_source">Kaynak Kodu</string>
-    <string name="about_label_version">Versiyon</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Ana geliştirici</string>
-    <string name="about_label_developer">Geliştirici</string>
-    <string name="about_label_donate">Bağış Yap</string>
-    <string name="about_label_contributors">Katkıda Bulunanlar</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Küçük resimlerin telifleri hakkında</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> tüm küçük resimler temsil ettikleri şirket veya kuruluşun telifleri altındadır.</string>
@@ -19,10 +11,5 @@
     <string name="about_thumbnails_disclaimer_no3"><b>3.</b> küçük resimler sadece sahipleri olan şirket veya kuruluşu temsil etmek için kullanılmaktadır.</string>
     <string name="about_thumbnails_disclaimer_no4"><b>4. Lütfen ilgili şirket veya kuruluşu temsil etme amacı dışında herhangi bir amaç için küçük resimleri kullanmayın.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Geliştiriciyi Destekle</string>
-    <string name="about_desc_support">OfflineOTP\'nin geliştirilmesini nasıl destekleyebileceğinizi öğrenin</string>
-    <string name="about_title_special_features">Özel Seçenekler</string>
-    <string name="about_toast_special_features">Özel içerikler etkinleştirildi</string>
-    <string name="about_toast_special_features_enabled">Özel içerikler zaten etkinleştirilmiş</string>
     <string name="about_toast_copied_to_clipboard">Bağış linki panoya kopyalandı</string>
 </resources>

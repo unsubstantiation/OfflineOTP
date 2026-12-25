@@ -6,12 +6,27 @@ import com.fairuniversal.offlineotp.domain.AutomaticBackupRetention
 enum class ChoiceSettingsKind(val title: String, val values: List<String>, val introduction: String = "") {
     LANGUAGE("Language", listOf("system", "ast", "in", "ca", "de", "en", "es", "eu", "fr", "gl", "it", "hu",
         "nl", "pl", "pt_BR", "sk", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "ja", "zh_CN", "zh_TW")),
-    SINGLE_TAP("Single tap", listOf("NOTHING", "REVEAL", "COPY", "COPY_BACKGROUND", "SEND_KEYSTROKES")),
+    SINGLE_TAP("Single tap", PortableTapMode.entries.map { it.name }),
     DOUBLE_TAP("Double tap", SINGLE_TAP.values),
-    SPECIAL_FEATURES("Special features", listOf("false", "true"), ChoiceSettingsDefaults.SPECIAL_FEATURES_INTRODUCTION),
-    AUTO_BACKUP_MODE("Automatic backups", listOf("off", "new_entries", "all_edits")),
+    AUTO_BACKUP_MODE("Automatic backup", AutomaticBackupMode.entries.map { it.word },
+        ChoiceSettingsDefaults.AUTO_BACKUP_INTRODUCTION),
     BACKUP_RETENTION(ChoiceSettingsDefaults.BACKUP_RETENTION_TITLE, AutomaticBackupRetention.KEEP_CHOICES.map { it.toString() },
         ChoiceSettingsDefaults.BACKUP_RETENTION_INTRODUCTION);
+
+    /** Where the translations of the title and introduction live. */
+    val titleKey: String get() = when (this) {
+        LANGUAGE -> "settings_title_lang"
+        SINGLE_TAP -> "settings_title_tap_single"
+        DOUBLE_TAP -> "settings_title_tap_double"
+        AUTO_BACKUP_MODE -> "settings_title_auto_backup_password_enc"
+        BACKUP_RETENTION -> "settings_title_auto_backup_keep"
+    }
+    val introductionKey: String? get() = when (this) {
+        AUTO_BACKUP_MODE -> "settings_desc_auto_backup_password_enc"
+        BACKUP_RETENTION -> "settings_desc_auto_backup_keep"
+        else -> null
+    }
+    val gesture: Boolean get() = this == SINGLE_TAP || this == DOUBLE_TAP
 
     /** Only the language choice requires a host recreation. */
     val recreatesWindow: Boolean get() = this == LANGUAGE
@@ -23,7 +38,6 @@ enum class ChoiceSettingsKind(val title: String, val values: List<String>, val i
             "language" -> LANGUAGE
             "singleTap" -> SINGLE_TAP; "doubleTap" -> DOUBLE_TAP; "backupRetention" -> BACKUP_RETENTION
             "autoBackupMode" -> AUTO_BACKUP_MODE
-            "specialFeatures" -> SPECIAL_FEATURES
             else -> null
         }
     }
@@ -38,6 +52,8 @@ interface ChoiceSettingsPort {
     fun save(kind: ChoiceSettingsKind, value: String): Boolean
     /** Native capability snapshot only. Missing capability is fail-closed. */
     fun automaticBackupReady(): Boolean = false
+    /** Whether this system cannot carry out [value]; the option stays visible and says so. */
+    fun unavailable(kind: ChoiceSettingsKind, value: String): Boolean = false
 }
 
 /** Common option schema, draft, admission, validation, persistence failure/retry and completion. */
@@ -51,9 +67,15 @@ class ChoiceSettingsFlow(
     val available: Boolean = labels != null && labels.keys == kind.values.toSet() && labels.values.all { it.isNotBlank() }
     val items: List<String> = if (available) kind.values.map { labels!!.getValue(it) } else emptyList()
     private val backupReadyAtOpen = kind != ChoiceSettingsKind.AUTO_BACKUP_MODE || port.automaticBackupReady()
-    val enabledIndices: Set<Int> = kind.values.indices.filter { kind.optionEnabled(kind.values[it], backupReadyAtOpen) }.toSet()
-    val introduction: String get() = if (kind == ChoiceSettingsKind.AUTO_BACKUP_MODE && !backupReadyAtOpen)
-        strings.requirements else strings.introduction
+    private val unavailable: Set<Int> = kind.values.indices.filter { port.unavailable(kind, kind.values[it]) }.toSet()
+    val enabledIndices: Set<Int> = kind.values.indices.filter {
+        it !in unavailable && kind.optionEnabled(kind.values[it], backupReadyAtOpen) }.toSet()
+    val introduction: String get() = when {
+        kind == ChoiceSettingsKind.AUTO_BACKUP_MODE && !backupReadyAtOpen -> strings.requirements
+        unavailable.isNotEmpty() -> (listOf(strings.introduction) + unavailable.sorted().map { "${items.getOrElse(it) { "" }}: ${strings.unavailable}" })
+            .filter { it.isNotEmpty() }.joinToString("\n")
+        else -> strings.introduction
+    }
     private val originalValue = port.read(kind)
     var selectedIndex: Int = kind.values.indexOf(originalValue)
         private set

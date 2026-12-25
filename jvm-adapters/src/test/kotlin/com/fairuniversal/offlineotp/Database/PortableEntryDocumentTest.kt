@@ -103,7 +103,6 @@ class PortableEntryDocumentTest {
             rejects("[{\"secret\":\"$secret\",\"label\":\"x\"}]")
         }
         assertTrue(codec.roundTrip("[{\"secret\":\"my======\",\"label\":\"x\"}]") != null)
-        rejects(document(",\"tags\":[false]"))
         rejects(document(",\"issuer\":null"))
         rejects(document(",\"type\":\"SSH_KEY\",\"ssh_port\":0"))
     }

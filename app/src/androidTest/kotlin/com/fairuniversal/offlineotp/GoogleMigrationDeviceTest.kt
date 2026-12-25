@@ -8,7 +8,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -17,19 +16,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import com.fairuniversal.offlineotp.Activities.MainActivity
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
-import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
 import com.fairuniversal.offlineotp.Utilities.GoogleAuthenticatorMigration
 import com.fairuniversal.offlineotp.Utilities.MigrationBatchCollector
 import com.fairuniversal.offlineotp.Utilities.MigrationBatchStatus
 import com.fairuniversal.offlineotp.Utilities.MigrationParseResult
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.Settings
-import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
-import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 import com.fairuniversal.offlineotp.View.AndroidVaultController
 
 /** Uses a disposable real vault to exercise batch persistence and duplicate handling. */
@@ -42,16 +37,10 @@ class GoogleMigrationDeviceTest {
         VaultSession.lock()
         assumeTrue("refusing to overwrite an existing vault", DatabaseHelper.canInitialize(context))
         DeviceTestSupport.freshPreferences(context)
-        val settings = Settings(context)
-        val prepared = settings.prepareAuthCredentials("a strong test passphrase")
-        val key = EncryptionHelper.generateSymmetricKey(prepared.key)
+        val key = DeviceTestSupport.createEmptyVault(context, "a strong test passphrase")
         var vault: AndroidVaultController? = null
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         try {
-            assertTrue(DatabaseHelper.changeVaultEncryption(context, null, key, true) { id ->
-                VaultCommitDecision.fromCommit(settings.commitVaultSettings(id, Constants.EncryptionType.PASSWORD,
-                    Constants.AuthMethod.PASSWORD, prepared, true))
-            } is VaultWriteResult.Saved)
             val attempt = VaultSession.beginUnlock().generation
             assertTrue(VaultSession.activate(key, attempt) is SessionCommandResult.Applied)
             val epoch = VaultSession.generation()
@@ -66,7 +55,7 @@ class GoogleMigrationDeviceTest {
             instrumentation.runOnMainSync {
                 // The retired test-only renderer used to be the handle on this controller. The controller
                 // is the subject here, so the test drives it directly with an inert change callback.
-                val created = AndroidVaultController(context,  inertChanges)
+                val created = AndroidVaultController(context, AndroidVaultController.Changes {})
                 vault = created
                 created.encryptionKey = key
                 assertTrue(created.loadEntries())
@@ -98,7 +87,6 @@ class GoogleMigrationDeviceTest {
             }
         } finally {
             instrumentation.runOnMainSync { vault?.lockEntries() }
-            prepared.destroy()
             VaultSession.lock()
             DatabaseHelper.wipeDatabase(context)
             DeviceTestSupport.wipePreferences(context)
@@ -114,14 +102,9 @@ class GoogleMigrationDeviceTest {
         DeviceTestSupport.freshPreferences(context)
         val settings = Settings(context)
         settings.setBoolean(R.string.settings_key_dialog_hide_auto_time, true)
-        val prepared = settings.prepareAuthCredentials("a strong test passphrase")
-        val key = EncryptionHelper.generateSymmetricKey(prepared.key)
+        val key = DeviceTestSupport.createEmptyVault(context, "a strong test passphrase")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         try {
-            assertTrue(DatabaseHelper.changeVaultEncryption(context, null, key, true) { id ->
-                VaultCommitDecision.fromCommit(settings.commitVaultSettings(id, Constants.EncryptionType.PASSWORD,
-                    Constants.AuthMethod.PASSWORD, prepared, true))
-            } is VaultWriteResult.Saved)
             val epoch = VaultSession.beginUnlock().generation
             assertTrue(VaultSession.activate(key, epoch) is SessionCommandResult.Applied)
             DeviceTestSupport.startActivity(context, MainActivity::class.java)
@@ -166,7 +149,6 @@ class GoogleMigrationDeviceTest {
             }
         } finally {
             DeviceTestSupport.finishActivities()
-            prepared.destroy()
             VaultSession.lock()
             DatabaseHelper.wipeDatabase(context)
             DeviceTestSupport.wipePreferences(context)
@@ -179,14 +161,6 @@ class GoogleMigrationDeviceTest {
             val values = payload.takeAccounts()
             return try { values.map { Entry(it) } } finally { values.forEach { it.close() } }
         }
-    }
-
-    /** Nothing is rendering this vault, so every notification is a no-op. */
-    private val inertChanges = object : AndroidVaultController.Changes {
-        override fun changed() = Unit
-        override fun itemChanged(position: Int) = Unit
-        override fun itemMoved(from: Int, to: Int) = Unit
-        override fun itemRemoved(position: Int) = Unit
     }
 
     private companion object {

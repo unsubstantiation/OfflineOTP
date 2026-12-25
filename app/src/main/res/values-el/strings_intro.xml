@@ -2,9 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="intro_slide1_title">Ας αρχίσουμε</string>
     <string name="intro_slide1_desc">Καλώς ήλθατε στο <b>OfflineOTP</b>, αυτός ο οδηγός θα σας καθοδηγήσει στην αρχική εγκατάσταση. Παρακαλώ δώστε προσοχή και διαβάστε προσεχτικά διαφορετικά μπορεί να χάσετε δεδομένα! \n\nΜην ανησυχείτε, μπορείτε να αλλάξετε οποιαδήποτε από αυτές τις επιλογές στης <b>Ρυθμίσεις</b>.</string>
-    <string name="intro_slide3_desc_keystore">Εδώ μπορείτε να ρυθμίσετε έναν έλεγχο ταυτότητας για να κλειδώσετε το
-        <b>OfflineOTP</b>. Δεδομένου ότι έχετε επιλέξει <b>Android KeyStore </b> ως μέθοδο κρυπτογράφησης, αυτό είναι
-        προαιρετικό.</string>
     <string name="intro_slide3_warn_no_password">Παρακαλούμε ορίσετε έναν κωδικό για να συνεχίσετε!</string>
     <string name="intro_slide3_warn_confirm_password">Παρακαλούμε επιβεβαιώστε τον κωδικό σας για να συνεχίσετε!</string>
     <string name="intro_slide3_warn_password_mismatch">Οι κωδικοί πρέπει να είναι ίδιοι!</string>

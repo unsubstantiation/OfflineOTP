@@ -6,6 +6,41 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Removed: support for older formats and unused modes, on every build.** The app has one vault
+  format, the password-protected container with Argon2id. Gone are the Android KeyStore, PIN,
+  device-credential and unencrypted modes, the KeyStore reset, the PBKDF2 vault format with its
+  migration screens, the backup broadcasts, the Android system-backup agent, the special-features page
+  and its version-tap, and the SSHBoss INI, bundle and separate-key import paths. **A vault still in an older
+  format can no longer be opened.** andOTP 0.6.3+ and FairEmail backups can still be imported.
+
+- **Removed: duplicate and unreachable code.** The Android vault screen, the desktop editor and the
+  iPhone store each kept a second path for saving, copying or adding an entry that nothing called.
+  Android and the desktop also had their own copy of the rules for email and password entries: building
+  and editing them, FairEmail backups and browser CSV files. They now use the same shared code as the
+  iPhone. The same goes for the vault document: one reader and one writer now serve every build, and the
+  manual entry form is assembled by the code the iPhone already used.
+
+- **Manual entries follow the iPhone's rules on every build.** An mOTP secret must be hexadecimal. An
+  SSH password with a line break is refused; the iPhone stored one, and Android and the desktop then
+  could not open that vault.
+
+- **Cards are revealed and hidden the same way on every build.** Whether a card is open is saved with
+  the entry, and one shared clock applies the reveal timeout. On Android that setting did nothing. A
+  hidden card shows its name, account, icon and a masked code; its countdown, PIN hint and values wait
+  until it is revealed, and **nothing can be copied from it**. A new, scanned or imported entry starts
+  revealed. An open editor keeps its card revealed. The timeout is off until the user picks one
+  (Android's default was 30 seconds) and is set in the card layout form on every build. Revealing,
+  hiding or copying no longer starts an automatic backup.
+
+- **Removed: unused code for promoting the vault copy from before a password change.** No build ever
+  offered it. The copy itself is still written as `secrets.dat.bck` and opens with the old password.
+
+- **Thunderbird export offers email entries only, on every build.** Android and the desktop also
+  offered website passwords that had an address, and the iPhone those with a mail address.
+
+- **Desktop: a backup folder chosen before automatic backup was set up is remembered.** It was saved
+  but never read, so it was lost on restart.
+
 - **UI: the chosen appearance paints the whole screen on every build.** Light and Black changed only
   some controls; cards, dialogs and pages stayed dark green, and so did the Android system bars and the
   iPhone status bar. All of them now follow the choice. An install that never chose is dark on every
@@ -26,12 +61,6 @@ feature status are maintained in the project documentation.
   minutes. Each job now links and caches only its own slice (device-only for the unsigned
   IPA, simulator-only for the tests, the latter also gaining the Kotlin/Native cache),
   and the framework cache key no longer changes when unrelated modules' build files do.
-
-- **Android: "Migrate and save full vault copy" failed for every older-format vault.** Android
-  stores the password verifier with a trailing line break, which the shared decoder rejected as
-  corrupt, so the encrypted backup could not move such a vault to the portable format. The decoder
-  now ignores line breaks, as Android's own does. Unlocking and saving were not affected, and the
-  failed attempt changed nothing on disk. Releases v2026-12-05 through v26-12-21 have the fault.
 
 - **UI: a closed first-run wizard draws nothing.** Closing it left its page and buttons on screen,
   ignoring every press. Only a screen being torn down closes it.

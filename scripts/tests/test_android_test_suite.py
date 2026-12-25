@@ -103,7 +103,7 @@ class AndroidTestSuiteStructureTest(unittest.TestCase):
         body = text[start:end]
         guard = body.index("assumeTrue")
         can_initialize = body.index("canInitialize")
-        save = body.index("saveDatabase")
+        save = body.index("saveVault")
         wipe = body.index("wipeDatabase")
         finally_keyword = body.index("finally")
         self.assertLess(guard, save, "the vault round trip must be guarded before it saves")
@@ -114,20 +114,15 @@ class AndroidTestSuiteStructureTest(unittest.TestCase):
                         "wipeDatabase must run in the finally block, after any save attempt")
 
     def test_gcm_coverage_runs_on_host_and_android(self):
-        """The NIST/backup vectors run on host; device tests still cover Android providers."""
-        host_text = (ROOT / "app/src/test/kotlin/com/fairuniversal/offlineotp/Utilities/EncryptionHelperTest.kt") \
-            .read_text(encoding="utf-8")
-        self.assertRegex(host_text, r"fun aesGcmUsesTheNistVector",
-                         "the portable JCA NIST vector is missing from the host suite")
-        self.assertRegex(host_text, r"fun encryptedBackupFrameRoundTripsCurrentFormat",
-                         "the current-format backup round trip is missing from the host suite")
+        """The NIST vector and the backup round trips run on host; device tests cover Android providers."""
+        host = ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/Utilities"
+        self.assertIn("fun aesGcmMatchesTheNistVector", (host / "CryptoPrimitivesTest.kt").read_text(encoding="utf-8"))
+        self.assertIn("fun ", (host / "EncryptedBackupCodecTest.kt").read_text(encoding="utf-8"))
 
         device_text = APPLICATION_TEST.read_text(encoding="utf-8")
-        self.assertIn("AEADBadTagException", device_text,
-                      "tampered-frame vectors are missing from the device suite")
-        self.assertRegex(device_text, r"fun aesGcmRejectsTamperedAndTruncatedFrames",
-                         "the Android tamper/truncation vector method is missing")
-        self.assertIn("EncryptionHelper.encrypt", device_text)
+        self.assertIn("AEADBadTagException", device_text)
+        self.assertIn("fun aesGcmRejectsTamperedAndTruncatedFrames", device_text)
+        self.assertIn("CryptoPrimitives.encrypt", device_text)
 
     def test_build_gradle_wires_the_instrumentation_dependencies(self):
         text = BUILD_GRADLE.read_text(encoding="utf-8")

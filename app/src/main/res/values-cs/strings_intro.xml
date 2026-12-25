@@ -4,9 +4,6 @@
     <string name="intro_slide1_desc">Vítejte v <b>OfflineOTP</b>! Tento průvodce Vám pomůže s úvodním nastavením.
         Prosím dávejte pozor a čtěte pečlivě, jinak můžete přijít o data!
         \n\nŽádné obavy, kteroukoli volbu můžete následně změnit v <b>Nastavení</b>.</string>
-    <string name="intro_slide3_desc_keystore">Zde si můžete nastavit bezpečnostní zámek
-        <b>OfflineOTP</b>. Pokud jste zvolili šifrování pomocí <b>Android KeyStore</b>,
-        je tento krok volitelný.</string>
     <string name="intro_slide3_warn_no_password">Prosím, nastavte heslo pro pokračování!</string>
     <string name="intro_slide3_warn_confirm_password">Před pokračováním, prosím, potvrďte své heslo!</string>
     <string name="intro_slide3_warn_password_mismatch">Passwords must match!</string>

@@ -21,11 +21,11 @@ class VaultToolsTest {
         onExportEmail = { calls.add("email-export") },
         onExportThunderbird = { calls.add("thunderbird-export") },
         onAddEntry = { calls.add("add") },
-        onImportUri = { calls.add("uri") }, onImportPasswords = { calls.add("passwords") },
+        onImportUri = { calls.add("uri") }, onScanQr = { calls.add("scan-qr") }, onImportQrImage = { calls.add("qr-image") }, onImportPasswords = { calls.add("passwords") },
         onImportEmail = { calls.add("email") }, onImportThunderbird = { calls.add("thunderbird") }, onImportSshBoss = { calls.add("sshboss") },
         onImportPreferences = { calls.add("preferences-import") }, onExportPreferences = { calls.add("preferences") }, onExportSshBoss = { calls.add("sshboss-export") }, onExportEncrypted = { calls.add("export") }, onRestoreEncrypted = { calls.add("restore") },
         onConfigureLayout = { calls.add("layout") }, onConfigureSearchFields = { calls.add("search-fields") },
-        onToggleHideIssuer = { calls.add("hide-issuer") }, onConfigureAutoLock = { calls.add("lock") },
+        onToggleHideIssuer = { calls.add("hide-issuer") }, onQuickUnlock = { calls.add("quick-unlock") }, onConfigureAutoLock = { calls.add("lock") },
         onAutomaticBackup = { calls.add("automatic-backup") },
         onToggleBackupTimestamp = { calls.add("backup-timestamp") }, onConfigureAppearance = { calls.add("appearance") }, onConfigureLanguage = { calls.add("language") }, onOpenSettings = { calls.add("settings") },
             onOpenBackups = { calls.add("backups") },
@@ -50,17 +50,17 @@ class VaultToolsTest {
         val actions = actions(calls)
         val tools = VaultTool.values().toList()
         tools.forEach { it.invoke(actions) }
-        assertEquals(listOf("backups", "uri", "passwords", "email", "thunderbird", "sshboss", "automatic-backup", "archive-export", "password-export", "email-export", "thunderbird-export", "export", "restore", "sshboss-export", "hardware-enroll", "hardware-remove", "hardware-copy", "hardware", "storage", "rekey", "layout", "search-fields", "hide-issuer", "lock", "backup-timestamp", "preferences", "preferences-import", "appearance", "language", "settings", "about"), calls)
+        assertEquals(listOf("backups", "uri", "scan-qr", "qr-image", "passwords", "email", "thunderbird", "sshboss", "automatic-backup", "archive-export", "password-export", "email-export", "thunderbird-export", "export", "restore", "sshboss-export", "hardware-enroll", "hardware-remove", "hardware-copy", "hardware", "storage", "rekey", "layout", "search-fields", "hide-issuer", "quick-unlock", "lock", "backup-timestamp", "preferences", "preferences-import", "appearance", "language", "settings", "about"), calls)
     }
     @Test fun storedToolIdsDoNotRetainCallbacksAndRespectTerminalGuards() {
         val old = ArrayList<String>(); val current = ArrayList<String>(); var active = true
         val ids = VaultTool.values().toList()
         val guarded = actions(current).guarded { active }
         ids.forEach { it.invoke(guarded) }
-        assertEquals(31, current.size); assertTrue(old.isEmpty())
+        assertEquals(34, current.size); assertTrue(old.isEmpty())
         active = false
         ids.forEach { it.invoke(guarded) }
-        assertEquals(31, current.size)
+        assertEquals(34, current.size)
         ids.forEach { it.invoke(VaultActions()) }
     }
     @Test fun menuProjectionMatchesThePortableSurfacesForEquivalentSnapshots() {
@@ -95,7 +95,10 @@ class VaultToolsTest {
         assertEquals(VaultSettingsStrings().csvExport, items.getValue("csvExport").label)
         assertEquals(VaultSettingsStrings().timestampLabel(true), items.getValue("backupTimestamp").label)
         assertEquals(VaultSettingsStrings().uriImport, items.getValue("uriImport").label)
-        assertEquals(VaultTool.values().map { it.pageKey() }.toSet() + setOf("backups"), items.keys)
+        // Every tool key is in the menu except the three this snapshot states as unavailable:
+        // the QR imports and quick unlock leave it exactly as an unwired callback does.
+        assertEquals(VaultTool.values().map { it.pageKey() }.toSet() + setOf("backups") -
+            setOf("qrCamera", "qrImageFromTools", "biometricUnlock"), items.keys)
         assertTrue(VaultTool.unavailablePageKeys(actions(calls)).isEmpty())
     }
 }

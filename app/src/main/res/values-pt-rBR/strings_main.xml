@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d s</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Oculto</string>
-    <string name="label_type">Tipo</string>
-    <string name="label_secret">Segredo</string>
-    <string name="label_period">Período</string>
-    <string name="label_digits">Dígitos</string>
-    <string name="label_counter">Contador</string>
     <string name="label_issuer">Emissor</string>
     <string name="label_label">Marcador</string>
-    <string name="label_algorithm">Algoritmo</string>
-    <string name="label_advanced">Opções avançadas</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">Sobre</string>
-    <string name="menu_main_backup">Backup</string>
-    <string name="menu_main_search">Buscar</string>
     <string name="menu_main_settings">Configurações</string>
     <string name="menu_popup_edit">Editar</string>
-    <string name="menu_popup_change_image">Alterar imagem</string>
-    <string name="menu_popup_remove">Remover</string>
-    <string name="menu_popup_show_qr_code">Exibir código QR</string>
     <string name="menu_popup_establish_pin">Digite o pin</string>
-    <string name="menu_send_keystrokes">Compartilhar como teclas pressionadas</string>
     <!-- Buttons -->
-    <string name="button_card_options">Mais opções</string>
-    <string name="button_card_options_format">Mais opções para %1$s</string>
     <string name="button_card_copy">Copiar token</string>
-    <string name="button_card_copy_format">Copiar token %1$s</string>
     <string name="button_add">Adicionar nova conta</string>
-    <string name="button_close_menu">Fechar menu</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Falha na autenticação, fechando o aplicativo.</string>
     <string name="toast_copied_to_clipboard">Copiado para a área de transferência</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">Código QR não suportado</string>
     <string name="toast_qr_failed_to_generate">Falha ao gerar código QR</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">Código secreto inválido</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Autenticar</string>
     <string name="dialog_title_remove">Remover</string>
     <string name="dialog_title_counter">Contador</string>
     <string name="dialog_title_qr_code">Código QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Horário automático</string>
-    <string name="dialog_msg_auth">Por favor, insira credenciais do dispositivo para iniciar OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Você tem certeza que deseja remover a conta \"%1$s\"?</string>
     <string name="dialog_msg_auto_time">Ative a opção <b>Data e hora automáticas</b> nas
          <b>Configurações</b> do seu telefone para garantir a correta geração
@@ -74,5 +52,4 @@
     <string name="shortcut_name_import_qr">Importar código QR</string>
     <string name="shortcut_name_enter_details">Insira detalhes</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Comece a adicionar seus tokens pressionando \"+\" na parte inferior</string>
 </resources>

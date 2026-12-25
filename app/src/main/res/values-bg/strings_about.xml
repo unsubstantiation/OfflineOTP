@@ -3,15 +3,7 @@
     <string name="about_tab_about">Относно</string>
     <string name="about_tab_libraries">Библиотеки</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Списък на промените</string>
-    <string name="about_label_license">Лиценз</string>
-    <string name="about_label_source">Изходен код</string>
-    <string name="about_label_version">Версия</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Основен разработчик</string>
-    <string name="about_label_developer">Разработчик</string>
-    <string name="about_label_donate">Даряване</string>
-    <string name="about_label_contributors">Разработчици</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Права върху миниатюрите</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Всички миниатюри са търговски марки на съответните им
@@ -23,10 +15,5 @@
     <string name="about_thumbnails_disclaimer_no4"><b>4. Моля, не използвайте миниатюри за каквато и да е
         цел освен да представят тази конкретна марка или услуга.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Подкрепете разработката</string>
-    <string name="about_desc_support">Разберете как можете да подкрепите развитието на OfflineOTP</string>
-    <string name="about_title_special_features">Специални функции</string>
-    <string name="about_toast_special_features">Специалните функции са ативирани</string>
-    <string name="about_toast_special_features_enabled">Специалните функции са вече ативирани</string>
     <string name="about_toast_copied_to_clipboard">Връзката за дарения е копирана в клипборда</string>
 </resources>

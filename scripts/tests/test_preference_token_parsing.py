@@ -48,13 +48,15 @@ class PreferenceTokenGuardTest(unittest.TestCase):
 
     def test_android_reads_every_display_token_through_the_shared_rule(self):
         # The stored sort token is gone with the sort menu, so four display tokens remain.
+        # The taps are the portable enum now: its own `fromName` is the shared case-insensitive
+        # parse (Android's remaining tokens still go through `PreferenceTokens`).
         for getter, token in (("getCardLayout", "Constants.CardLayouts.values()"),
                               ("getLabelDisplay", "Constants.LabelDisplay.values()"),
-                              ("getTapSingle", "Constants.TapMode.values()"),
-                              ("getTapDouble", "Constants.TapMode.values()")):
+                              ("getTapSingle", "PortableTapMode.fromName("),
+                              ("getTapDouble", "PortableTapMode.fromName(")):
             block = " ".join(self.settings.split("open fun %s(" % getter, 1)[1]
                              .split("open fun ", 1)[0].split())
-            self.assertIn("PreferenceTokens.parse(%s" % token, block,
+            self.assertIn(token, block,
                           "%s does not use the shared parse" % getter)
             self.assertNotIn(".values().firstOrNull { it.name.equals(", block,
                              "%s parses the token itself" % getter)
@@ -74,11 +76,9 @@ class PreferenceTokenGuardTest(unittest.TestCase):
             self.assertIn(token, block, "%s must parse its own token type" % reader)
 
     def test_reads_that_must_not_fall_back_silently_stay_strict(self):
-        # A corrupt encryption or backup-mode token must not become a permissive default.
-        for getter in ("getEncryption", "getAutoBackupEncryptedSetting", "getDefaultBackupType"):
-            block = self.settings.split("fun %s(" % getter, 1)[1].split("open fun ", 1)[0]
-            self.assertIn("valueOf(", block,
-                          "%s lost its strict read; an unreadable token must not become a default" % getter)
+        # A corrupt backup-mode token must not become a permissive default.
+        block = self.settings.split("fun getAutoBackupEncryptedSetting(", 1)[1].split("open fun ", 1)[0]
+        self.assertIn("valueOf(", block)
 
     def test_the_pinned_test_proves_the_import_case_and_the_cross_locale_case(self):
         test = DESKTOP_TEST.read_text()

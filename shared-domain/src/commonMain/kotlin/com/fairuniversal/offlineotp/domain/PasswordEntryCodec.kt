@@ -88,7 +88,7 @@ class PasswordEntryCodec {
                     }
                     fun value(key: String) = names.indices.firstOrNull { normalize(names[it]) == key }?.let { values[it] }.orEmpty()
                     if (value("password").isEmpty()) reject(PasswordEntryFailure.EMPTY_PASSWORD)
-                    // Legacy common edits derive display metadata before applying extra columns.
+                    // Common edits derive display metadata before applying extra columns.
                     var issuer = value("name").ifEmpty { value("title").ifEmpty { value("url") } }
                     fields["label"] = EntryText(value("username").ifEmpty { "Password" })
                     var extra = 0

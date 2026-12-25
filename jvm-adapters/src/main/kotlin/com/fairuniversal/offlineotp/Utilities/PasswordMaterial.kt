@@ -13,9 +13,6 @@ object PasswordMaterial {
         override fun toString(): String = "PasswordMaterial.Fields(redacted)"
     }
 
-    fun encode(columns: List<String>, row: BrowserPasswordCsv.Row): ByteArray =
-        encodeFields(columns.indices.map { columns[it] to row.valueAt(it) })
-
     fun encodeFields(pairs: List<Pair<String, String>>): ByteArray =
         requireNotNull(com.fairuniversal.offlineotp.domain.CredentialMaterialCodec().passwordEncode(
             pairs.map { it.first }, pairs.map { it.second })) { "Invalid password data" }

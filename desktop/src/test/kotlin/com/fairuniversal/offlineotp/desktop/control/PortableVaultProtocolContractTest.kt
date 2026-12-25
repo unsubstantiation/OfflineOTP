@@ -33,12 +33,11 @@ class PortableVaultProtocolContractTest {
                 assertEquals(row.getInt("memory"), header.memoryKiB); assertEquals(row.getInt("iterations"), header.iterations)
                 assertEquals(row.getInt("lanes"), header.parallelism); assertTrue(hex(row.getString("saltHex")).contentEquals(header.salt()))
                 assertEquals(row.getInt("offset"), header.encryptedOffset); assertEquals(row.getInt("keyBytes"), header.keyBytes)
-                assertEquals(row.getInt("derivedBytes"), header.derivedBytes)
                 val full = input.copyOf(total)
                 if (vault) {
                     val jvm = VaultContainer.header(full)
                     assertEquals(header.iterations, jvm.iterations); assertTrue(jvm.salt.contentEquals(header.salt()))
-                    assertEquals(jvm.iterations, VaultContainer.fromParameters(jvm.kdf, jvm.salt, jvm.memoryKiB, jvm.iterations, jvm.parallelism).iterations)
+                    assertEquals(jvm.iterations, VaultContainer.fromParameters(jvm.salt, jvm.memoryKiB, jvm.iterations, jvm.parallelism).iterations)
                 } else {
                     val jvm = EncryptedBackupHeader.parse(full)
                     assertEquals(header.iterations, jvm.getIterations()); assertTrue(header.salt().contentEquals(jvm.getSalt()))

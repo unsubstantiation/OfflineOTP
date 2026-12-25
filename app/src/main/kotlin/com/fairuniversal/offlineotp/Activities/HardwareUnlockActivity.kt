@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.View
 import com.yubico.yubikit.core.application.CommandState
 import com.fairuniversal.offlineotp.R
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.JvmOperationLock
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.HardwareFidoClient
@@ -33,8 +32,7 @@ class HardwareUnlockActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         generation = VaultSession.generation()
-        if (!sessionReady() || settings?.getAuthMethod() != Constants.AuthMethod.PASSWORD ||
-            settings?.getEncryption() != Constants.EncryptionType.PASSWORD || HardwareUnlockStore.read(this) == null) {
+        if (!sessionReady() || HardwareUnlockStore.read(this) == null) {
             finish(); return
         }
         discovery = HardwareKeyDiscovery(this) { sessionReady() }

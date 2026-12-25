@@ -8,23 +8,15 @@ import com.fairuniversal.offlineotp.ui.portable.*
 sealed interface SettingsFlowDialog {
     class BooleanSettings(val flow: BooleanSettingsFlow) : SettingsFlowDialog
     class Choice(val flow: ChoiceSettingsFlow) : SettingsFlowDialog
-    class Numeric(val flow: NumericSettingsFlow) : SettingsFlowDialog
-    class Authentication(val flow: AuthenticationSelectionFlow) : SettingsFlowDialog
-    class Encryption(val flow: EncryptionSelectionFlow) : SettingsFlowDialog
     class BackupPassword(val form: BackupPasswordForm) : SettingsFlowDialog
     class BackupSource(val flow: BackupSourceFlow) : SettingsFlowDialog
-    class KeyStoreReset(val flow: KeyStoreResetFlow) : SettingsFlowDialog
 
     fun close() {
         when (this) {
             is BooleanSettings -> flow.close()
             is Choice -> flow.close()
-            is Numeric -> flow.close()
-            is Authentication -> flow.close()
-            is Encryption -> flow.close()
             is BackupPassword -> form.close()
             is BackupSource -> flow.close()
-            is KeyStoreReset -> flow.close()
         }
     }
 }
@@ -34,9 +26,31 @@ sealed interface SettingsCompletion {
     object Saved : SettingsCompletion
     class BooleanSaved(val effects: BooleanSettingsEffects) : SettingsCompletion
     class ChoiceSaved(val recreateWindow: Boolean) : SettingsCompletion
-    class Authentication(val action: AuthenticationSelectionAction) : SettingsCompletion
-    class Encryption(val action: EncryptionSelectionAction) : SettingsCompletion
 }
+
+/**
+ * Saves [dialog] with the options in [selected] (the one chosen, or every one ticked) and returns what
+ * the host still has to do, or null when nothing was saved and the dialog stays open.
+ */
+fun settingsFlowSubmit(dialog: SettingsFlowDialog, selected: Set<Int>): SettingsCompletion? = when (dialog) {
+    is SettingsFlowDialog.BooleanSettings ->
+        if (dialog.flow.confirmSelection(selected)) SettingsCompletion.BooleanSaved(dialog.flow.effectsOnSave) else null
+    is SettingsFlowDialog.Choice ->
+        if (dialog.flow.submit(selected.singleOrNull() ?: -1)) SettingsCompletion.ChoiceSaved(dialog.flow.recreateWindowOnSave) else null
+    is SettingsFlowDialog.BackupPassword -> if (dialog.form.confirm()) SettingsCompletion.Saved else null
+    is SettingsFlowDialog.BackupSource ->
+        if (dialog.flow.submit(selected.singleOrNull() ?: -1)) SettingsCompletion.Saved else null
+}
+
+/** The dialog a settings row opens, or null when the row is not one of the shared dialogs. */
+fun SettingsFlows.dialogFor(key: String): SettingsFlowDialog? =
+    BooleanSettingsKind.fromRoute(key)?.let { SettingsFlowDialog.BooleanSettings(booleans(it)) }
+        ?: ChoiceSettingsKind.fromRoute(key)?.let { SettingsFlowDialog.Choice(choice(it)) }
+        ?: when (key) {
+            "separateBackupPassword" -> SettingsFlowDialog.BackupPassword(BackupPasswordForm(backupPassword()))
+            "backupPasswordSource" -> SettingsFlowDialog.BackupSource(backupSource())
+            else -> null
+        }
 
 /** A native credential container may wrap the common password fields, never the dialog. */
 @Composable
@@ -56,20 +70,11 @@ fun SettingsFlowDialogContent(
             DisposableEffect(dialog.flow) { onDispose { dialog.flow.close() } }
             ChoiceSettingsFlowContent(dialog.flow, { onComplete(SettingsCompletion.ChoiceSaved(it)) }, onDismiss)
         }
-        is SettingsFlowDialog.Numeric -> {
-            DisposableEffect(dialog.flow) { onDispose { dialog.flow.close() } }
-            NumericSettingsFlowContent(dialog.flow, saved, onDismiss)
-        }
-        is SettingsFlowDialog.Authentication -> AuthenticationSelectionFlowContent(dialog.flow,
-            { onComplete(SettingsCompletion.Authentication(it)) }, onDismiss)
-        is SettingsFlowDialog.Encryption -> EncryptionSelectionFlowContent(dialog.flow,
-            { onComplete(SettingsCompletion.Encryption(it)) }, onDismiss)
         is SettingsFlowDialog.BackupPassword -> BackupPasswordFlowContent(dialog.form, saved, onDismiss,
             protectedFields ?: { BackupPasswordFields(dialog.form, saved) })
         is SettingsFlowDialog.BackupSource -> {
             DisposableEffect(dialog.flow) { onDispose { dialog.flow.close() } }
             BackupSourceFlowContent(dialog.flow, saved, onDismiss)
         }
-        is SettingsFlowDialog.KeyStoreReset -> KeyStoreResetFlowContent(dialog.flow, saved, onDismiss)
     }
 }

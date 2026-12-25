@@ -24,13 +24,11 @@ class DesktopPreferencesImportTest {
     private fun document(): ByteArray {
         val dir = Files.createTempDirectory("preferences-source-").toFile()
         try {
-            val controller = VaultController(DesktopStorage.open(dir))
-            controller.trySaveInactivityLockSeconds(0)
-            // Disabled is absent in ordinary exports; explicitly include it for the expiry test.
+            // Only these two are stored, so the document omits every other setting.
             val store = DesktopStorage.open(dir)
             store.preferences.putInt(PreferencesExport.UI_INACTIVITY_LOCK_SECONDS, 0)
-            val c = VaultController(store); c.trySaveCardLayout(Constants.CardLayouts.FULL)
-            return c.exportPreferences().bytes
+            store.preferences.putString(PreferencesExport.UI_CARD_LAYOUT, Constants.CardLayouts.FULL.name)
+            return VaultController(store).exportPreferences().bytes
         } finally { dir.deleteRecursively() }
     }
     @Test fun boundedReadPreviewsThenAppliesAndReopensWithoutTouchingOmittedSettings() {

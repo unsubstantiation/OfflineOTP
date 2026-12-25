@@ -1,21 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Резервне копије</string>
-    <string name="backup_title_replace">Замени постојеће уносе</string>
-    <string name="backup_desc_replace">Ако је омогућено, сви стари уноси се замењују приликом увоза
-        сигурносне копије и доступна је само сигурносна копија. Ако је онемогућено, стари уноси и садржај резервне копије
-        су спојени.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Неуспешна израда резервне копије</string>
     <string name="backup_receiver_title_backup_success">Успешна израда резервне копије</string>
-    <string name="backup_receiver_encrypted_disabled">Шифроване резервне копије тренутно нису дозвољене,
-        идите у Подешавања да бисте их омогућили</string>
-    <string name="backup_receiver_custom_encryption_failed">Шифровање засновано на лозинци/ПИН-у није
-        подржан преко емитовања резервне копије</string>
-    <string name="backup_receiver_no_location_set">Нисте поставили локацију резервне копије, поставите је у
-        подешавањима апликације</string>
-    <string name="backup_receiver_no_password_set">Нисте поставили подразумевану лозинку, поставите је у
-        подешавањима апликације</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Аутоматско прављење резервне копије није успело</string>
     <string name="notification_channel_name_backup_success">Аутоматско прављење резервне копије је успело</string>
@@ -38,6 +26,4 @@
     <string name="backup_label_crypt">Резервна копија ће се чувати шифрирана прилагођеном лозинком
 користећи АЕС 256-битну енкрипцију. Можете да поставите подразумевану лозинку у подешавањима
 ако не желите да је унесете сваки пут када креирате резервну копију.</string>
-    <string name="backup_button_backup">Направите резервну копију</string>
-    <string name="backup_button_restore">Вратити из резервне копије</string>
 </resources>

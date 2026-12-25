@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import com.fairuniversal.offlineotp.Activities.IntroScreenActivity
 import com.fairuniversal.offlineotp.Activities.SettingsActivity
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
+import com.fairuniversal.offlineotp.Utilities.PreferencesExport
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import javax.crypto.spec.SecretKeySpec
@@ -40,9 +41,7 @@ class AndroidThemeDeviceTest {
             is SessionCommandResult.Applied)
         try {
             for (theme in listOf("light", "dark", "black")) {
-                preferences.edit()
-                    .putString(context.getString(R.string.settings_key_theme_mode), "manual")
-                    .putString(context.getString(R.string.settings_key_theme), theme).commit()
+                preferences.edit().putString(PreferencesExport.UI_THEME, theme).commit()
                 ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
                     scenario.onActivity { activity ->
                         assertFalse(activity.isFinishing())
@@ -51,34 +50,31 @@ class AndroidThemeDeviceTest {
                         val field = SettingsActivity::class.java.getDeclaredField("settingsConfirmationPrompt")
                             .apply { isAccessible = true }
                         val before = requireNotNull(preferences.getAll()).mapValues { (_, value) -> if (value is Set<*>) value.toSet() else value }
-                        for (route in listOf("singleTap", "searchIncludes", "revealTimeout", "authentication")) {
+                        for (route in listOf("singleTap", "searchIncludes", "revealTimeout", "autoLock")) {
                             dispatch.invoke(activity, route)
                             val host = field.get(activity) as com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
                             assertNotNull("$route did not attach a shared settings form", host.parent)
                             host.dismiss()
                             assertEquals("canceling $route wrote preferences", before, preferences.getAll())
                         }
-                        // Both protected-input forms now live in shared Compose shells, not DialogPreference.
-                        for (method in listOf("showSharedAuthenticationPassword", "showSharedSeparateBackupPassword")) {
-                            SettingsActivity::class.java.getDeclaredMethod(method).apply { isAccessible = true }.invoke(activity)
-                            val host = field.get(activity) as com.fairuniversal.offlineotp.ui.host.ConfirmedSecretPreferenceComposeView
-                            val state = host.javaClass.getDeclaredField("state").apply { isAccessible = true }.get(host) as com.fairuniversal.offlineotp.ui.unlock.CredentialPairState
-                            val protectionView = host.javaClass.getDeclaredField("protectedContent").apply { isAccessible = true }.get(host) as android.view.View
-                            assertFalse(protectionView.isSaveEnabled)
-                            assertFalse(state.revealed)
-                            // Common Compose owns field colors/masking; native policy must surround
-                            // the actual dialog child, not just the activity's host view.
-                            if (com.fairuniversal.offlineotp.Utilities.Settings(activity).getBlockAccessibility())
-                                assertEquals(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, protectionView.getImportantForAccessibility())
-                            if (com.fairuniversal.offlineotp.Utilities.Settings(activity).getBlockAutofill())
-                                assertEquals(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS, protectionView.getImportantForAutofill())
-                            state.changePassword("temporary test password"); state.changeConfirmation("temporary test password")
-                            host.dismiss()
-                            host.confirm()
-                            assertEquals("", state.password)
-                            assertEquals("", state.confirmation)
-                            assertEquals("dismissed credential form changed preferences", before, preferences.getAll())
-                        }
+                        dispatch.invoke(activity, "separateBackupPassword")
+                        val host = field.get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
+                        val state = (host.dialog as com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialog.BackupPassword).form.input
+                        val protectionView = host.javaClass.getDeclaredField("protectedFields").apply { isAccessible = true }.get(host) as android.view.View
+                        assertFalse(protectionView.isSaveEnabled)
+                        assertFalse(state.revealed)
+                        // Common Compose owns field colors/masking; native policy must surround
+                        // the actual dialog child, not just the activity's host view.
+                        if (com.fairuniversal.offlineotp.Utilities.Settings(activity).getBlockAccessibility())
+                            assertEquals(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, protectionView.getImportantForAccessibility())
+                        if (com.fairuniversal.offlineotp.Utilities.Settings(activity).getBlockAutofill())
+                            assertEquals(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS, protectionView.getImportantForAutofill())
+                        state.changePassword("temporary test password"); state.changeConfirmation("temporary test password")
+                        host.dismiss()
+                        host.submit()
+                        assertEquals("", state.password)
+                        assertEquals("", state.confirmation)
+                        assertEquals("dismissed credential form changed preferences", before, preferences.getAll())
                     }
                 }
             }
@@ -99,9 +95,7 @@ class AndroidThemeDeviceTest {
             is SessionCommandResult.Applied)
         try {
             for (theme in listOf("light", "dark", "black")) {
-                preferences.edit()
-                    .putString(context.getString(R.string.settings_key_theme_mode), "manual")
-                    .putString(context.getString(R.string.settings_key_theme), theme).commit()
+                preferences.edit().putString(PreferencesExport.UI_THEME, theme).commit()
                 ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
                     scenario.onActivity { activity ->
                         val root = requireNotNull(activity.findViewById<android.view.ViewGroup>(android.R.id.content))

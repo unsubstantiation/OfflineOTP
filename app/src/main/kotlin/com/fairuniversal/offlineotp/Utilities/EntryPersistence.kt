@@ -137,13 +137,12 @@ class EntryPersistence(context: Context) {
             override fun availability(): PendingBackupAvailability {
                 val copy = LoginBackupPolicy.usesVaultCopy(context)
                 val login = LoginBackupPolicy.usesLoginPassword(context)
-                val passwordAuth = settings.getAuthMethod() == Constants.AuthMethod.PASSWORD
                 val folder = settings.isBackupLocationSet()
-                val key = if (!copy && login && passwordAuth && folder) VaultSession.copyBackupKey() else null
+                val key = if (!copy && login && folder) VaultSession.copyBackupKey() else null
                 val available = key != null
                 key?.close()
                 return PendingBackupAvailability(folder, VaultSession.getKey() != null, copy, login,
-                    passwordAuth, available, !copy && !login && settings.getBackupPasswordEnc().isNotEmpty())
+                    available, !copy && !login && settings.getBackupPasswordEnc().isNotEmpty())
             }
             override fun prepare(mode: PendingBackupMode, finished: (Boolean) -> Unit): PendingBackupTask {
                 val task = when (mode) {
@@ -154,7 +153,7 @@ class EntryPersistence(context: Context) {
                         catch (failure: Exception) { lease.close(); throw failure }
                     }
                     PendingBackupMode.SEPARATE_PASSWORD ->
-                        TrackedLegacyBackupTask(context, entries, settings.getBackupPasswordEnc(), finished)
+                        TrackedSeparatePasswordBackupTask(context, entries, settings.getBackupPasswordEnc(), finished)
                 }
                 return object : PendingBackupTask {
                     override fun start() {
@@ -189,8 +188,8 @@ class EntryPersistence(context: Context) {
         }
     }
 
-    /** Preserves the existing separate-password path for users who have not opted into login backups. */
-    private class TrackedLegacyBackupTask(context: Context, entries: ArrayList<Entry>, password: String,
+    /** Automatic exports under the separate backup password. */
+    private class TrackedSeparatePasswordBackupTask(context: Context, entries: ArrayList<Entry>, password: String,
                                           private val onFinished: (Boolean) -> Unit) :
         EncryptedBackupTask(context, entries, password, null, Mode.AUTO_EDIT, BooleanSupplier { true }) {
         private val completion = BackupTaskCompletion(backupTaskMutex(), onFinished)

@@ -1,15 +1,5 @@
 package com.fairuniversal.offlineotp.domain
 
-/** Read legacy sidecars only after the common owner selects a legacy file. */
-interface VaultCredentialSettingsSource {
-    @Throws(Exception::class) fun strings(): Map<String, String>
-    @Throws(Exception::class) fun integers(): Map<String, Long>
-}
-
-interface VaultCredentialPublication {
-    @Throws(Exception::class)
-    fun publish(strings: Map<String, String>, integers: Map<String, Int>)
-}
 class VaultPasswordOperationResult internal constructor(
     val failure: PersistenceExecutionFailure?, val readFailure: PersistenceReadFailure?,
     val document: String?, private var key: ByteArray?
@@ -27,24 +17,14 @@ class VaultSnapshotResult internal constructor(private var output: ByteArray?, v
 
 /** Whole credential-changing operations. Caller serializes the store pair for the entire call.
  * The same persistence executor must serve saves/recovery, so publication quarantine is not lost.
- * Native code supplies files/settings only; it cannot sequence prepare/promotion/publication.
+ * Native code supplies files only; it cannot sequence prepare/promotion/publication.
  */
 class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
     passwords: VaultPasswordCredentials, private val persistence: VaultPersistenceExecutor) {
     private val provisioning = VaultPasswordProvisioning(passwords, crypto::random)
     private val opener = VaultPasswordOpen(passwords, crypto)
-    private val protocol = VaultProtocol()
 
-    fun openPassword(password: String, vault: PersistenceByteStore, strings: Map<String, String>,
-        integers: Map<String, Long>): VaultPasswordOperationResult {
-        return openPasswordFromSettings(password, vault, object : VaultCredentialSettingsSource {
-            override fun strings() = strings
-            override fun integers() = integers
-        })
-    }
-
-    fun openPasswordFromSettings(password: String, vault: PersistenceByteStore,
-        settings: VaultCredentialSettingsSource): VaultPasswordOperationResult {
+    fun openPassword(password: String, vault: PersistenceByteStore): VaultPasswordOperationResult {
         var key: ByteArray? = null
         try {
             val opened = VaultOpenExecutor().open(object : VaultOpenPort {
@@ -55,15 +35,7 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
                 }
                 override fun read(): ByteArray = storage { vault.read() }
                 override fun decrypt(ciphertext: ByteArray): ByteArray {
-                    val parameters = mutableMapOf<String, Int>()
-                    val container = protocol.isVault(ciphertext)
-                    val strings = if (container) emptyMap() else storage { settings.strings() }
-                    val integers = if (container) emptyMap() else storage { settings.integers() }
-                    for ((name, value) in integers) {
-                        if (value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) throw VaultOpenException(PersistenceReadFailure.CORRUPT)
-                        parameters[name] = value.toInt()
-                    }
-                    val authenticated = opener.open(password, ciphertext, strings, parameters)
+                    val authenticated = opener.open(password, ciphertext)
                     return try {
                         authenticated.failure?.let { throw VaultOpenException(it) }
                         key = authenticated.keyBytes() ?: throw VaultOpenException(PersistenceReadFailure.CORRUPT)
@@ -108,7 +80,7 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
         catch (_: Exception) { throw VaultOpenException(PersistenceReadFailure.IO_FAILURE) }
 
     fun create(password: String, document: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
-        publication: VaultCredentialPublication): VaultPasswordOperationResult {
+        publication: VaultSettingsPublication? = null): VaultPasswordOperationResult {
         if (persistence.recoveryRequired) return failed(PersistenceExecutionFailure.RECOVERY_REQUIRED)
         if (!persistence.canInitialize(vault, backup)) return failed(PersistenceExecutionFailure.ALREADY_EXISTS)
         if (!validPassword(password) || EntryModelCodec().decode(document).models == null)
@@ -117,15 +89,7 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
     }
 
     fun rekey(currentPassword: String, newPassword: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
-        strings: Map<String, String>, integers: Map<String, Long>, publication: VaultCredentialPublication): VaultPasswordOperationResult {
-        return rekeyFromSettings(currentPassword, newPassword, vault, backup, object : VaultCredentialSettingsSource {
-            override fun strings() = strings
-            override fun integers() = integers
-        }, publication)
-    }
-
-    fun rekeyFromSettings(currentPassword: String, newPassword: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
-        settings: VaultCredentialSettingsSource, publication: VaultCredentialPublication): VaultPasswordOperationResult {
+        publication: VaultSettingsPublication? = null): VaultPasswordOperationResult {
         if (persistence.recoveryRequired) return failed(PersistenceExecutionFailure.RECOVERY_REQUIRED)
         if (!validPassword(newPassword)) return failed(PersistenceExecutionFailure.INVALID_INPUT)
         var prior: ByteArray? = null
@@ -134,16 +98,7 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
         try {
             if (!vault.exists().value) return readFailed(PersistenceReadFailure.MISSING)
             prior = vault.read()
-            if (prior.size !in 28..VaultPersistenceExecutor.MAX_BYTES) return readFailed(PersistenceReadFailure.CORRUPT)
-            val parameters = mutableMapOf<String, Int>()
-            val container = protocol.isVault(prior)
-            val strings = if (container) emptyMap() else settings.strings()
-            val integers = if (container) emptyMap() else settings.integers()
-            for ((key, value) in integers) {
-                if (value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return readFailed(PersistenceReadFailure.CORRUPT)
-                parameters[key] = value.toInt()
-            }
-            val opened = opener.open(currentPassword, prior, strings, parameters)
+            val opened = opener.open(currentPassword, prior)
             try {
                 opened.failure?.let { return readFailed(it) }
                 oldKey = opened.keyBytes() ?: return readFailed(PersistenceReadFailure.CORRUPT)
@@ -157,78 +112,7 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
         finally { prior?.fill(0); oldKey?.fill(0); plain?.fill(0) }
     }
 
-    /** Explicit conversion only. Preserve the exact authenticated source as rollback; no settings publication.
-     * Uses the same verified executor/quarantine as save and rekey, not the JVM phase-port promoter. */
-    fun convertToContainer(password: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
-        strings: Map<String, String>, integers: Map<String, Long>): VaultPasswordOperationResult {
-        return convertToContainerAdmitted(password, vault, backup, object : VaultCredentialSettingsSource {
-            override fun strings() = strings
-            override fun integers() = integers
-        }) { true }
-    }
-
-    /** Whole explicit conversion, including cancellation, with deferred legacy sidecar access. */
-    fun convertToContainerAdmitted(password: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
-        settings: VaultCredentialSettingsSource, permitted: () -> Boolean): VaultPasswordOperationResult {
-        return convertWithSessionKey(password, vault, backup, settings, null, true, permitted)
-    }
-
-    /** Explicit password-mode conversion with optional opaque session-key corroboration. */
-    fun convertWithSessionKey(password: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
-        settings: VaultCredentialSettingsSource, sessionKey: VaultKeyDecryption?, passwordMode: Boolean,
-        permitted: () -> Boolean): VaultPasswordOperationResult {
-        if (persistence.recoveryRequired) return failed(PersistenceExecutionFailure.RECOVERY_REQUIRED)
-        if (!passwordMode || !validPassword(password)) return failed(PersistenceExecutionFailure.INVALID_INPUT)
-        var source: ByteArray? = null
-        var key: ByteArray? = null
-        var plain: ByteArray? = null
-        var candidate: ByteArray? = null
-        var header: ByteArray? = null
-        try {
-            persistence.pendingFailure(vault, backup)?.let { return failed(it) }
-            if (!permitted()) return failed(PersistenceExecutionFailure.CANCELED)
-            if (!vault.exists().value) return readFailed(PersistenceReadFailure.MISSING)
-            source = vault.read()
-            if (source.size !in 29..VaultPersistenceExecutor.MAX_BYTES) return readFailed(PersistenceReadFailure.CORRUPT)
-            val parameters = mutableMapOf<String, Int>()
-            val container = protocol.isVault(source)
-            val strings = if (container) emptyMap() else settings.strings()
-            val integers = if (container) emptyMap() else settings.integers()
-            for ((name, value) in integers) {
-                if (value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return readFailed(PersistenceReadFailure.CORRUPT)
-                parameters[name] = value.toInt()
-            }
-            val opened = opener.open(password, source, strings, parameters)
-            try {
-                opened.failure?.let { return readFailed(it) }
-                key = opened.keyBytes() ?: return readFailed(PersistenceReadFailure.CORRUPT)
-                plain = opened.plaintextBytes() ?: return readFailed(PersistenceReadFailure.CORRUPT)
-            } finally { opened.destroy() }
-            val document = try { plain.decodeToString(throwOnInvalidSequence = true) }
-                catch (_: Exception) { return readFailed(PersistenceReadFailure.CORRUPT) }
-            if (EntryModelCodec().decode(document).models == null) return readFailed(PersistenceReadFailure.CORRUPT)
-            if (sessionKey != null) {
-                val corroborated = try { VaultOpenExecutor().decryptWithKey(source, sessionKey) }
-                    catch (_: Exception) { return readFailed(PersistenceReadFailure.AUTHENTICATION_FAILED) }
-                try {
-                    if (!corroborated.contentEquals(plain)) return readFailed(PersistenceReadFailure.AUTHENTICATION_FAILED)
-                } finally { corroborated.fill(0) }
-            }
-            // An already portable file is still authenticated/validated, never silently accepted.
-            if (container) return VaultPasswordOperationResult(null, null, null, null)
-            header = VaultPasswordSettings().descriptor(strings, parameters)
-            val sealed = VaultContainerCrypto(crypto).seal(plain, key, header)
-            try { candidate = sealed.bytes() ?: return failed(PersistenceExecutionFailure.INVALID_INPUT) }
-            finally { sealed.destroy() }
-            val result = persistence.commitAdmitted(vault, backup, candidate, key, document, source, key,
-                keepBackup = true, initialize = false, publication = null, permitted = permitted)
-            return VaultPasswordOperationResult(result.failure, null, null, null)
-        } catch (_: IllegalArgumentException) { return failed(PersistenceExecutionFailure.INVALID_INPUT) }
-        catch (_: Exception) { return readFailed(PersistenceReadFailure.IO_FAILURE) }
-        finally { source?.fill(0); key?.fill(0); plain?.fill(0); candidate?.fill(0); header?.fill(0) }
-    }
-
-    /** Normal save preserves the current wire format. Explicit conversion is a separate operation. */
+    /** Normal save keeps the container header, so the password and its parameters are unchanged. */
     fun save(document: String, key: ByteArray, vault: PersistenceByteStore, backup: PersistenceByteStore): PersistenceExecutionResult {
         return persistence.saveWithKey(document, object : VaultKeyEncryption {
             override fun portableKeySize() = key.size
@@ -247,7 +131,7 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
     }
 
     private fun write(password: String, document: String, vault: PersistenceByteStore, backup: PersistenceByteStore,
-        prior: ByteArray?, oldKey: ByteArray?, publication: VaultCredentialPublication): VaultPasswordOperationResult {
+        prior: ByteArray?, oldKey: ByteArray?, publication: VaultSettingsPublication?): VaultPasswordOperationResult {
         var provision: VaultPasswordProvision? = null
         var key: ByteArray? = null
         var plain: ByteArray? = null
@@ -257,15 +141,12 @@ class VaultPasswordOperations(private val crypto: VaultCryptoEngine,
             if (plain.size > VaultProtocol.MAX_PLAINTEXT_BYTES) return failed(PersistenceExecutionFailure.INVALID_INPUT)
             val staged = provisioning.provision(password); provision = staged
             key = staged.keyBytes()
-            val header = VaultPasswordSettings().descriptor(staged.strings, staged.integers)
+            val header = staged.headerBytes()
             val sealed = VaultContainerCrypto(crypto).seal(plain, key, header)
             try { candidate = sealed.bytes() ?: return failed(PersistenceExecutionFailure.IO_FAILURE) }
             finally { sealed.destroy(); header.fill(0) }
             val result = persistence.commit(vault, backup, candidate, key, document, prior, oldKey,
-                keepBackup = prior != null, initialize = prior == null,
-                publication = object : VaultSettingsPublication {
-                    override fun publish() = publication.publish(staged.strings, staged.integers)
-                })
+                keepBackup = prior != null, initialize = prior == null, publication = publication)
             if (!result.saved) return failed(if (persistence.recoveryRequired) PersistenceExecutionFailure.RECOVERY_REQUIRED else checkNotNull(result.failure))
             val transferred = if (prior != null) key else null
             if (prior != null) key = null

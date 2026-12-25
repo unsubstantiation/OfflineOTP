@@ -25,10 +25,10 @@ private struct SharedEntryModelView: EntryModelView {
         guard let other = other as? SharedEntryModelView else { return false }
         return snapshot.sameAccount(other: other.snapshot)
     }
-    var sshHost: String? { snapshot.sshHost }
-    var sshPort: Int? { snapshot.sshPort.map { $0.intValue } }
-    var sshUsername: String? { snapshot.sshUsername }
-    var sshPassword: String? { snapshot.sshPassword }
+    var sshHost: String? { snapshot.sshConnection?.host }
+    var sshPort: Int? { snapshot.sshConnection.map { Int($0.port) } }
+    var sshUsername: String? { snapshot.sshConnection?.username }
+    var sshPassword: String? { snapshot.sshConnection?.password }
     var noteText: String? { snapshot.noteText() }
     var rawSecretText: String? { snapshot.rawSecretText() }
     var extensionFieldsJson: [String: String] { snapshot.extensionFieldsJson }

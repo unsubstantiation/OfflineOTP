@@ -5,10 +5,7 @@
     <string name="auth_hint_password">Jelszó</string>
     <!-- Messages -->
     <string name="auth_msg_authenticate">Hitelesítse magát az OfflineOTP indításához!</string>
-    <string name="auth_msg_confirm_encryption">Erősítse meg a hitelesítést a titkosítási
-        kulcsa előállításához!</string>
     <!-- Buttons -->
     <string name="auth_button_unlock">Feloldás</string>
     <!-- Toast messages -->
-    <string name="auth_toast_password_missing">Állítsa be a jelszót a <b>Beállításokban</b>!</string>
 </resources>

@@ -4,6 +4,7 @@ package com.fairuniversal.offlineotp.ui.portable
 class VaultSettingsSnapshot(
     val biometricAvailable: Boolean,
     val biometricEnabled: Boolean,
+    /** What quick unlock uses here, as it reads in "Unlock with … on this device". */
     val biometricTitle: String,
     val inactivitySeconds: Long,
     val cardLayout: String,
@@ -17,7 +18,9 @@ class VaultSettingsSnapshot(
     val themeMode: String = PortableAppearance.DEFAULT,
     val revealTimeoutSeconds: Int = 0,
     /** Shared-page rows this host cannot act on yet: drawn disabled and left out of the tools menu. */
-    val unavailable: Set<String> = emptySet()
+    val unavailable: Set<String> = emptySet(),
+    val tapSingle: PortableTapMode = PortableCardDisplayDefaults.tapSingle,
+    val tapDouble: PortableTapMode = PortableCardDisplayDefaults.tapDouble
 )
 
 /** Shared menu definitions and capability projection, not a platform menu adapter. */
@@ -32,104 +35,38 @@ class VaultSettingsSurfaces {
     /** The locale the section headings resolve in; assigned together with [strings]. */
     var locale: String? = null
 
-    /**
-     * The settings page is [SettingsOverviewProjection]'s: the rows, their order and their headings are
-     * the ones Android and the desktop draw. This host's facts decide values and enablement, and it
-     * adds a detail line where a row needs one here.
-     */
-    fun settings(state: VaultSettingsSnapshot): PortableSurfaceState {
-        val text = strings
-        val search = text.searchSummary(listOf("LABEL" to text.searchAccount, "ISSUER" to text.searchIssuer).filter { it.first in state.searchFields }.map { it.second })
-        val groups = SettingsOverviewProjection.groups(SettingsOverviewSnapshot(
-            // This vault is always password-protected, and this host has no special-features mode.
-            authenticationRequired = true, passwordEncryption = true, passwordAuthentication = true,
-            specialFeaturesEnabled = false,
-            autoLockLabel = text.timeout(state.inactivitySeconds),
-            revealTimeoutSeconds = state.revealTimeoutSeconds,
-            cardLayout = text.layoutDetail(state.cardLayout), searchFieldsLabel = search,
-            // The row enrolls as well as disables here, so it is live wherever biometry exists.
-            biometricEnabled = state.biometricEnabled || state.biometricAvailable,
-            appearanceValue = text.appearanceDetail(state.themeMode), entryCount = state.entryCount,
-            entryFolderPath = state.folderPath,
-            unavailable = if (state.hardwareUnlockAvailable) state.unavailable
-                else state.unavailable + "hardwareRemove"
-        ), locale) { word ->
-            when (word) {
-                SettingsOverviewWord.BIOMETRIC ->
-                    if (state.biometricEnabled) text.disableQuickUnlock else text.enableQuickUnlock
-                SettingsOverviewWord.HIDE_ISSUER -> if (state.hideIssuer) text.showIssuer else text.hideIssuer
-                else -> SettingsOverviewProjection.word(word, text)
-            }
-        }
-        val details = mapOf(
-            "biometricUnlock" to text.quickUnlockDetail(state.biometricTitle),
-            "hideIssuer" to if (state.hideIssuer) text.hiddenUntilRevealed else text.shownWhileConcealed,
-            "hardwareOath" to text.hardwareOathDetail)
-        return PortableSurfaceState("settings", text.title, groups.map { group ->
+    /** The settings page as a surface: [SettingsOverviewProjection]'s rows and nothing else. */
+    fun settings(state: VaultSettingsSnapshot): PortableSurfaceState =
+        page("settings", strings.title, SettingsOverviewProjection.groups(state, locale, strings), state.message)
+
+    /** The backups page as a surface: [BackupOverviewProjection]'s rows and nothing else. */
+    fun backups(appendDateTime: Boolean, message: String): PortableSurfaceState =
+        page("backups", strings.backupsTitle, BackupOverviewProjection.groups(
+            BackupOverviewSnapshot(appendDateTime = appendDateTime), locale, strings), message)
+
+    private fun page(key: String, title: String, groups: List<PortableToolGroup>, message: String) =
+        PortableSurfaceState(key, title, groups.map { group ->
             PortableSection(group.title, group.items.map { item ->
-                PortableRow(item.key, item.label, value = item.value, detail = details[item.key].orEmpty(),
+                PortableRow(item.key, item.label, value = item.value, detail = item.detail,
                     kind = if (item.interactive) PortableRow.KIND_BUTTON else PortableRow.KIND_INFO,
                     enabled = item.enabled)
             })
-        }, confirmLabel = text.done, dismissLabel = text.close, showConfirm = false, message = state.message)
-    }
-
-    fun backups(appendDateTime: Boolean, message: String): PortableSurfaceState {
-        val text = strings
-        return PortableSurfaceState(
-            "backups", text.backupsTitle, listOf(
-                PortableSection(text.encryptedBackupSection, listOf(
-                    PortableRow("backupExport", text.backupExport, detail = text.backupExportDetail),
-                    PortableRow("backupImport", text.backupImport),
-                    PortableRow("automaticBackup", text.automaticBackup, detail = text.automaticBackupDetail),
-                    PortableRow("backupTimestamp", text.timestampLabel(appendDateTime),
-                        detail = if (appendDateTime) text.timestampOnDetail else text.timestampOffDetail))),
-                PortableSection(text.otherFormatsSection, listOf(
-                    PortableRow("csvExport", text.csvExport),
-                    PortableRow("archiveExport", text.archiveExport),
-                    PortableRow("importPasswordsCsv", text.importPasswordsCsv),
-                    PortableRow("uriImport", text.uriImport),
-                    PortableRow("qrCamera", text.qrCamera),
-                    PortableRow("qrImageFromTools", text.qrImage))),
-                PortableSection(text.emailClientsSection, listOf(
-                    PortableRow("fairEmailExport", text.fairEmailExport), PortableRow("fairEmailImport", text.fairEmailImport),
-                    PortableRow("thunderbirdExport", text.thunderbirdExport), PortableRow("thunderbirdImport", text.thunderbirdImport))),
-                PortableSection(text.linksSection, listOf(
-                    PortableRow("sshBossExport", text.sshBossExport), PortableRow("sshBossImport", text.sshBossImport)))
-            ), confirmLabel = text.done, dismissLabel = text.close, showConfirm = false, message = message
-        )
-    }
+        }, confirmLabel = strings.done, dismissLabel = strings.close, showConfirm = false, message = message)
 
     /**
-     * The expanded backups page's row labels, in its own words: the one label source the page's
-     * hosts read (DV-08/C4), so the page and the tools-menu shortcuts for the same rows cannot
-     * drift into two catalogues again. [appendDateTime] is the stored timestamp preference the
-     * timestamp row carries in its label.
+     * The tools menu: the pages' own rows as shortcuts, without values or details. A row this host
+     * cannot act on ([VaultSettingsSnapshot.unavailable]) is disabled on its page and absent here.
      */
-    fun backupRowLabels(appendDateTime: Boolean): Map<String, String> =
-        backups(appendDateTime, "").sections.flatMap { it.rows }.associate { it.key to it.title }
-
     fun toolGroups(state: VaultSettingsSnapshot, appendDateTime: Boolean, locale: String? = null): List<PortableToolGroup> {
-        // The menu offers the shortcuts the phone's tools bar does; the settings page holds every row.
-        // A row this host cannot act on ([VaultSettingsSnapshot.unavailable], page keys) is drawn
-        // disabled on its page and left out of this shortcut menu — on both pages, and for the two
-        // page entries themselves (DV-09/C4).
-        val shortcuts = VaultSurfaceCatalogue.FEATURES.values.toSet() + "about" +
-            (if (state.biometricAvailable) setOf("biometricUnlock") else emptySet())
-        val rows = backups(appendDateTime, state.message).sections.flatMap { it.rows }
-            .filter { it.key !in state.unavailable } +
-            settings(state).sections.flatMap { it.rows }
-                .filter { it.key in shortcuts && it.key !in state.unavailable }
-        val actions = rows.filter { it.kind != PortableRow.KIND_INFO }
-            .associate { it.key to PortableToolItem(it.key, it.title, enabled = it.enabled) }
-        // Full details and informational rows belong on the pages, not in the shortcut menu.
-        val entries = actions +
-            (if ("settings" !in state.unavailable)
-                mapOf("settings" to PortableToolItem("settings", strings.title)) else emptyMap()) +
-            (if ("backups" !in state.unavailable)
-                mapOf("backups" to PortableToolItem("backups", strings.backupsTitle)) else emptyMap())
+        val shortcuts = VaultSurfaceCatalogue.FEATURES.values.toSet() + "about"
+        val rows = BackupOverviewProjection.groups(BackupOverviewSnapshot(appendDateTime = appendDateTime), locale, strings) +
+            SettingsOverviewProjection.groups(state, locale, strings)
+        val actions = rows.flatMap { it.items }
+            .filter { it.interactive && it.key in shortcuts }
+            .map { PortableToolItem(it.key, it.label, enabled = it.enabled) } +
+            PortableToolItem("settings", strings.title) + PortableToolItem("backups", strings.backupsTitle)
         return VaultToolMenu.groups(
-            entries.values,
+            actions.filter { it.key !in state.unavailable },
             VaultToolHeadings.imports(locale),
             VaultToolHeadings.backups(locale),
             VaultToolHeadings.settings(locale)

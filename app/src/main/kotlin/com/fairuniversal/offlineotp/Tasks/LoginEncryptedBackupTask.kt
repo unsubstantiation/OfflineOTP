@@ -50,7 +50,6 @@ internal class LoginEncryptedBackupTask(
 
     override fun canWrite(): Boolean {
         if (isCanceled() || !VaultSession.isBackupCurrent(lease) ||
-                settings.getAuthMethod() != Constants.AuthMethod.PASSWORD ||
                 !LoginBackupPolicy.usesLoginPassword(applicationContext)) return false
         if (!automatic) return true
         return settings.getAutoBackupEncryptedPasswordsEnabled() && configuredLocation != null &&

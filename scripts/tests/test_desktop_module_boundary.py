@@ -222,16 +222,14 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
 
         # The PC/SC discovery and envelope store are assembled in the entry point, not tests only.
 
-    def test_token_copy_logic_is_headless_with_clipboard_only_in_the_swing_shell(self):
+    def test_token_copy_logic_is_headless_with_the_clipboard_only_in_the_shell(self):
         editor = (DESKTOP_MAIN / "com/fairuniversal/offlineotp/desktop/control"
                   / "EntryEditor.kt").read_text(encoding="utf-8")
-        self.assertIn("fun copyToken(entry: Entry)", editor)
-        self.assertIn("fun advanceHotp(entry: Entry): Boolean", editor)
+        self.assertIn("fun copy(entry: Entry, field: CopyField): TokenCopyResult", editor)
         self.assertIn("TokenCopyResult", editor)
         # Usage metadata is staged by the common proposal owner (see test_shared_client_logic.py);
         # clipboard/AWT must not leak into control.
         self.assertIn("state.recordUse(", editor)
-        self.assertIn("state.advanceCounter(", editor)
         self.assertNotIn("javax.swing", editor)
         self.assertNotIn("java.awt", editor)
 
@@ -244,7 +242,7 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
 
     def test_golden_interop_fixtures_are_wired_into_the_gate(self):
         resources = ROOT / "corpus/golden"
-        for name in ("secrets.dat", "vault.properties", "otp_accounts.json.aes",
+        for name in ("secrets.dat", "otp_accounts.json.aes",
                      "expected-vault.json", "README.md"):
             self.assertTrue((resources / name).is_file(), f"missing golden fixture: {name}")
         # The no-Gradle gate must mirror Gradle's test-resources classpath.

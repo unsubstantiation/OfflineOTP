@@ -62,13 +62,11 @@ class IssuerIconsTest {
 
     @Test
     fun knownIssuersResolveToTheirArtworkAndUnknownOnesToTheLetterTile() {
-        assertEquals("/thumbnails/thumb_github.xml", IssuerIcons.resourcePath("GitHub"))
         val github = IssuerIcons.artwork("GitHub", ::repoLoader)
         assertNotNull("GitHub", github)
         assertTrue(hasVisiblePixel(github!!))
         for (name in listOf("Default", "NoSuchBrand", "")) {
             assertNull("$name must fall back to the letter tile", IssuerIcons.artwork(name, ::repoLoader))
-            assertNull(IssuerIcons.resourcePath(name))
         }
         assertNull("a missing resource is not an exception", IssuerIcons.artwork("GitHub") { null })
     }

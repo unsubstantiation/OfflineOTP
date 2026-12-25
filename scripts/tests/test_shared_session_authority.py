@@ -46,7 +46,7 @@ class SharedSessionAuthorityTest(unittest.TestCase):
         state = source('jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/'
                        'VaultSessionState.kt')
         self.assertIn('domain.SessionAuthority()', state)
-        self.assertIn('session.activate(session.generation, key !== newKey)', state)
+        self.assertNotIn('newKey', state, 'a password change locks first; the session never swaps its key in place')
         self.assertIn('SessionLockReason.EXPLICIT', state)
         timer = source('jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/ScreenTimerController.kt')
         self.assertIn('domain.InactivityPolicy()', timer)

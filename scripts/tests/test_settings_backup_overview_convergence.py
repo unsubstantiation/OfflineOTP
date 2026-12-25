@@ -11,34 +11,37 @@ class SettingsBackupOverviewConvergenceTest(unittest.TestCase):
     def test_settings_host_supplies_snapshot_and_exhaustive_words_not_rows_or_sections(self):
         source = (APP / 'SettingsActivity.kt').read_text()
         publish = source.split('private fun publishSettingsOverview()', 1)[1].split('private fun dispatchSettingsOverviewAction', 1)[0]
-        self.assertIn('SettingsOverviewProjection.groups(state, locale)', publish)
+        self.assertIn('SettingsOverviewProjection.groups(snapshot, locale, words)', publish)
+        self.assertIn('AndroidVaultSettingsSnapshot.of(this, s, entryCount, vaultFolderPath())', publish)
         self.assertIn('if (!overviewSessionReady()) return', publish)
-        self.assertIn('busy = !canGoBack || overviewPickerPending', publish)
-        self.assertIn('getString(when (word)', publish)
+        self.assertIn('busy = overviewPickerPending', publish)
+        # The host supplies the shared catalogue's words in its locale (plus the platform-plural
+        # auto-lock label); it maps no word of its own.
+        self.assertIn('PortablePageChrome.of(locale)', publish)
         for forbidden in ('PortableToolItem(', 'PortableToolGroup(', '.sections.map', 'else ->'):
             self.assertNotIn(forbidden, publish)
         common = (COMMON / 'SettingsOverviewProjection.kt').read_text()
         self.assertIn('sharedPageGroups(VaultPageBody.SETTINGS, items)', common)
-        for rule in ('state.authenticationRequired', 'state.passwordEncryption && state.passwordAuthentication',
-                     'state.specialFeaturesEnabled', 'value = state.appearanceValue',
-                     'enabled = state.passwordEncryption && state.passwordAuthentication && state.biometricEnabled'):
+        for rule in (
+                     'words.appearanceDetail(state.themeMode)',):
             self.assertIn(rule, common)
         dispatch = source.split('private fun dispatchSettingsOverviewAction', 1)[1].split('private fun showSharedCardDisplay', 1)[0]
-        self.assertIn('!overviewSessionReady() || !canGoBack || overviewPickerPending', dispatch)
-        self.assertIn('settingsConfirmationPrompt != null', dispatch)
+        self.assertIn('!overviewSessionReady() || overviewPickerPending || settingsConfirmationPrompt != null', dispatch)
         self.assertNotIn('biometricPrompt', source)
-        self.assertIn('enabled = state.authenticationRequired', common)
-        self.assertIn('ChoiceSettingsKind.fromRoute(key)', dispatch)
+        self.assertIn('if (showSettingsFlow(key)) return', dispatch)
+        self.assertIn('flows.dialogFor(key)', source)
         self.assertNotIn('Build.VERSION.SDK_INT', dispatch)
 
     def test_backup_host_only_labels_common_rows_and_revalidates_native_dispatch(self):
         source = (APP / 'BackupActivity.kt').read_text()
         publish = source.split('private fun publishBackupOverview()', 1)[1].split('private fun dispatchBackupOverviewAction', 1)[0]
-        self.assertIn('BackupOverviewSnapshot(ready, backupEnabled, restoreEnabled)', publish)
+        self.assertIn('ready = ready,', publish)
+        self.assertIn('exportEnabled = backupEnabled,', publish)
+        self.assertIn('restoreEnabled = restoreEnabled,', publish)
         self.assertIn('BackupOverviewProjection.groups(', publish)
         # The page's words are the shared catalogue's row labels now (DV-08/C4): one label
         # source for the page and the tools-menu shortcuts, timestamp state included.
-        self.assertIn('surfaces.backupRowLabels((settings ?: Settings(this)).getIsAppendingDateTimeToBackups())', publish)
+        self.assertIn('appendDateTime = (settings ?: Settings(this)).getIsAppendingDateTimeToBackups()', publish)
         self.assertIn('VaultWordingResolver.of(locale)', publish)
         self.assertNotIn('VaultTool.label', publish)
         self.assertNotIn('backup_button_backup', publish)
@@ -49,9 +52,10 @@ class SettingsBackupOverviewConvergenceTest(unittest.TestCase):
                       'if (backupEnabled)', 'if (restoreEnabled)', 'else -> handOffToVaultScreen(key)'):
             self.assertIn(guard, dispatch)
         common = (COMMON / 'BackupOverviewProjection.kt').read_text()
-        self.assertIn('"backupExport" -> state.ready && state.exportEnabled', common)
-        self.assertIn('"backupImport" -> state.ready && state.restoreEnabled', common)
-        self.assertIn('sharedPageGroups(body, items)', common)
+        self.assertIn('enabled = state.ready && key !in state.unavailable', common)
+        self.assertIn('"backupExport" -> state.exportEnabled', common)
+        self.assertIn('"backupImport" -> state.restoreEnabled', common)
+        self.assertIn('sharedPageGroups(VaultPageBody.BACKUPS, items)', common)
 
     def test_both_common_owners_are_platform_free_and_have_executable_matrices(self):
         for owner in ('SettingsOverviewProjection', 'BackupOverviewProjection'):
@@ -59,7 +63,7 @@ class SettingsBackupOverviewConvergenceTest(unittest.TestCase):
             for forbidden in ('import android.', 'import java.', 'androidx.compose', 'System.currentTimeMillis', 'R.string.'):
                 self.assertNotIn(forbidden, source)
         tests = (ROOT / 'ui-contract/src/commonTest/kotlin/com/fairuniversal/offlineotp/ui/portable/OverviewProjectionTest.kt').read_text()
-        for test in ('expandedSettingsUsesCatalogueOrderSectionsAndExhaustiveLocalizedWords',
+        for test in ('expandedSettingsUsesCatalogueOrderSectionsAndLocalizedWords',
                      'everySettingsRowIsDrawnAndEnablementIsTheSnapshotsFact',
                      'expandedBackupUsesCatalogueOrderAndAllFourSections',
                      'expandedBackupReadinessAndEncryptedCapabilitiesCannotBeBypassed'):

@@ -23,7 +23,7 @@ public enum EntryDraftError: Error, Equatable {
         case .counterNotANumber: return "HOTP counter must be a number"
         case .titleRequired: return "This entry needs a title"
         case .sshKeyRequired: return "Provide a public key, a private key, or both"
-        case .invalidSshPort: return "SSH port must be between 1 and 65535"
+        case .invalidSshPort: return "Port must be between 1 and 65535"
         case .invalidSshConnection: return "Invalid SSH host, user name, or password"
         }
     }

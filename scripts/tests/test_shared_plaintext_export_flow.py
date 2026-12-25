@@ -40,9 +40,8 @@ class SharedPlaintextExportFlowTest(unittest.TestCase):
         self.assertIn('openPlaintextExport(kind: consent.kind', body)
         self.assertLess(body.index('openPlaintextExport('), body.index('store.exportFairEmailBackup('))
         self.assertNotIn('onExport(', body)
-        self.assertNotIn('completeEmailExport(', body)
         owner = (CONTRACT / 'PortableVaultController.kt').read_text()
-        admission = owner.split('fun confirmEmailExportSelection(', 1)[1].split('fun completeEmailExport(', 1)[0]
+        admission = owner.split('fun confirmEmailExportSelection(', 1)[1].split('fun restoreSurface(', 1)[0]
         for marker in ('acceptCompletion(', 'currentRevision != request.revision', 'PlaintextExportConsent(', 'close()'):
             self.assertIn(marker, admission)
 

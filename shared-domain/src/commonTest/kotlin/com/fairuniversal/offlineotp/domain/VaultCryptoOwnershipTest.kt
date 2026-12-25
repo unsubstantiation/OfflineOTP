@@ -31,17 +31,15 @@ class VaultCryptoOwnershipTest {
         override fun hmacSha256(key: ByteArray, input: ByteArray) = sha256(input)
         override fun random(count: Int) = ByteArray(if (wrongSize) count - 1 else count) { 9 }.also { output = it }
     }
-    @Test fun derivedPasswordBuffersAndSplitMaterialAreClearedOnSuccessAndFailure() {
+    @Test fun derivedPasswordBuffersAreClearedOnSuccessAndFailure() {
         val probe = Probe(); val engine = VaultCryptoEngine(probe)
         val salt = ByteArray(16) { 5 }
-        val credentials = engine.credentials("synthetic 🔑", salt, 1)
+        assertEquals(1.toByte(), engine.pbkdf2("synthetic 🔑", salt, 1)[1])
         assertTrue(probe.password!!.all { it == 0.toByte() })
+        probe.wrongSize = true
+        assertFails { engine.pbkdf2("synthetic", salt, 1) }
         assertTrue(probe.output!!.all { it == 0.toByte() })
-        val key = credentials.keyBytes(); key.fill(0)
-        assertEquals(1.toByte(), credentials.keyBytes()[1])
-        assertEquals("VaultCredentials(redacted)", credentials.toString())
-        credentials.destroy(); credentials.destroy()
-        assertFails { credentials.keyBytes() }
+        probe.wrongSize = false
         probe.fail = true
         assertFails { engine.pbkdf2("synthetic", salt, 1) }
         assertTrue(probe.password!!.all { it == 0.toByte() })
@@ -69,7 +67,6 @@ class VaultCryptoOwnershipTest {
         assertFails { engine.sha256(byteArrayOf()) }; assertTrue(probe.output!!.all { it == 0.toByte() })
         assertFails { engine.hmacSha256(byteArrayOf(1), byteArrayOf()) }; assertTrue(probe.output!!.all { it == 0.toByte() })
         assertFails { engine.random(12) }; assertTrue(probe.output!!.all { it == 0.toByte() })
-        assertFails { engine.sealRandom(byteArrayOf(1), ByteArray(32)) }
         assertEquals("VaultCryptoEngine(redacted)", engine.toString())
     }
 }

@@ -4,20 +4,15 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.fairuniversal.offlineotp.R
 
-/** Preference persistence without inflating legacy Android preference widgets.
- *
- * Keep the file name and defaults marker used by the former framework manager. Existing
- * installations must see the same values; defaults never overwrite an existing credential.
- */
+/** The app's preference file and the defaults a fresh install starts from. */
 object AppPreferences {
     @JvmStatic
     fun getDefaultSharedPreferences(context: Context): SharedPreferences =
         context.getSharedPreferences(context.getPackageName() + "_preferences", Context.MODE_PRIVATE)
 
-    /** The defaults mirror preferences.xml, checked by test_app_preferences.py. No views or keys are created. */
+    /** Writes defaults for absent keys only; an existing value is never overwritten. */
     @JvmStatic
-    fun setDefaultValues(context: Context, resourceId: Int, readAgain: Boolean) {
-        require(resourceId == R.xml.preferences)
+    fun setDefaultValues(context: Context, readAgain: Boolean) {
         val marker = context.getSharedPreferences("_has_set_default_values", Context.MODE_PRIVATE)
         synchronized(this) {
             if (!readAgain && marker.getBoolean("_has_set_default_values", false)) return
@@ -47,7 +42,6 @@ object AppPreferences {
         }
         putInt(R.string.settings_key_tap_to_reveal_timeout, context.resources.getInteger(R.integer.settings_default_tap_to_reveal_timeout))
         putBoolean(R.string.settings_key_biometric_enabled, false)
-        putString(R.string.settings_key_encryption, context.getString(R.string.settings_default_encryption))
         putStringSet(R.string.settings_key_panic, context.resources.getStringArray(R.array.settings_empty_array).toSet())
         putBoolean(R.string.settings_key_relock_screen_off, true)
         putBoolean(R.string.settings_key_relock_background, false)
@@ -58,9 +52,6 @@ object AppPreferences {
         putBoolean(R.string.settings_key_block_autofill, false)
         putBoolean(R.string.settings_key_auto_unlock_after_autofill, false)
         putString(R.string.settings_key_lang, context.getString(R.string.settings_default_lang))
-        putString(R.string.settings_key_theme_mode, context.getString(R.string.settings_default_theme_mode))
-        putBoolean(R.string.settings_key_theme_black_auto, false)
-        putString(R.string.settings_key_theme, context.getString(R.string.settings_default_theme))
         putString(R.string.settings_key_card_layout, context.getString(R.string.settings_default_card_layout))
         putString(R.string.settings_key_tap_single, context.getString(R.string.settings_default_tap_single))
         putString(R.string.settings_key_tap_double, context.getString(R.string.settings_default_tap_double))
@@ -70,8 +61,7 @@ object AppPreferences {
         putString(R.string.settings_key_thumbnail_size, context.getString(R.string.settings_default_thumbnail_size))
         putString(R.string.settings_key_split_group_size, context.getString(R.string.settings_default_split_group_size))
         putBoolean(R.string.settings_key_minimize_on_copy, false)
-        // The array is the multi-select's own default in preferences.xml, and a guard pins it to the
-        // Constants.SearchIncludes catalog, so a new field cannot be left out of a fresh vault.
+        // A guard pins the array to the Constants.SearchIncludes catalog, so a new field cannot be left out of a fresh vault.
         putStringSet(R.string.settings_key_search_includes, context.resources.getStringArray(R.array.settings_defaults_search_includes).toSet())
         putBoolean(R.string.settings_key_label_highlight_token, true)
         putBoolean(R.string.settings_key_hide_global_timeout, false)
@@ -82,7 +72,6 @@ object AppPreferences {
         putBoolean(R.string.settings_key_backup_ask, true)
         putString(R.string.settings_key_auto_backup_password_enc, context.getString(R.string.settings_default_auto_backup_password_enc))
         putString(R.string.settings_key_auto_backup_keep, "0")
-        putStringSet(R.string.settings_key_backup_broadcasts, context.resources.getStringArray(R.array.settings_empty_array).toSet())
         return editor.commit()
     }
 }

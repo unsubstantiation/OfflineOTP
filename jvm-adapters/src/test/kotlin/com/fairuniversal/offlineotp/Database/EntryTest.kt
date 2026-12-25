@@ -18,7 +18,7 @@ import org.json.JSONObject
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 
 class EntryTest {
-    private fun totp(): Entry = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Example",
+    private fun totp(period: Int = 30): Entry = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", period, 6, "Example",
         "alice", TokenCalculator.HashAlgorithm.SHA1)
 
     private fun hotp(): Entry = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 5L, 6, "Example",
@@ -123,7 +123,7 @@ class EntryTest {
         assertTrue(entry.updateOTPAt(90L, false))
         val before = entry.getCurrentOTP()
 
-        entry.setSecret(EntryJson.decodeBase32Secret("JBSWY3DPEHPK3PXQ"))
+        entry.setSecret(com.fairuniversal.offlineotp.domain.InterchangeEncoding.unbase32("JBSWY3DPEHPK3PXQ"))
         // Same step, no forced update: the changed secret must still refresh the token.
         assertTrue(entry.updateOTPAt(90L, false))
         assertNotEquals(before, entry.getCurrentOTP())
@@ -132,8 +132,6 @@ class EntryTest {
     @Test
     fun editingTokenParametersInvalidatesTheCachedToken() {
         for (edit in listOf<(Entry) -> Unit>(
-            { it.setPeriod(60) },
-            { it.setDigits(8) },
             { it.setPin("1234") },
             { it.setType(Entry.OTPType.HOTP) }
         )) {
@@ -156,7 +154,7 @@ class EntryTest {
 
         entry.setLastUsed(123L)
         entry.setUsedFrequency(5L)
-        entry.setVisible(true)
+        entry.setDetailsVisible(true)
         assertFalse(entry.updateOTPAt(95L, false))
         assertEquals(token, entry.getCurrentOTP())
     }
@@ -179,25 +177,20 @@ class EntryTest {
     fun actualTokenStepDeterminesWhetherAnIndividualCountdownIsNeeded() {
         val motp = Entry(Entry.OTPType.MOTP, "0001020304050607", "Example", "alice")
         val timed = totp()
+        val slow = totp(period = 60)
         val counter = hotp()
         try {
-            assertEquals(30, motp.getPeriod()) // legacy stored field, not the mOTP step
+            assertEquals(30, motp.getPeriod()) // the stored field, not the mOTP step
             assertEquals(10, motp.getTokenStepSeconds())
-            assertFalse(motp.hasNonDefaultPeriod())
-            assertTrue(motp.hasNonDefaultTokenStep())
-            motp.setPeriod(60)
-            assertEquals(10, motp.getTokenStepSeconds())
-            assertTrue(motp.hasNonDefaultPeriod()) // the compatibility check still reads stored data
             assertTrue(motp.hasNonDefaultTokenStep())
 
             assertFalse(timed.hasNonDefaultTokenStep())
-            timed.setPeriod(60)
-            assertTrue(timed.hasNonDefaultTokenStep())
-            counter.setPeriod(60)
+            assertTrue(slow.hasNonDefaultTokenStep())
             assertFalse(counter.hasNonDefaultTokenStep())
         } finally {
             motp.destroy()
             timed.destroy()
+            slow.destroy()
             counter.destroy()
         }
     }
@@ -230,8 +223,9 @@ class EntryTest {
             assertTrue(motp.hasColorChangedAt(3))
             assertEquals(0, motp.getColor())
 
-            timed.setPeriod(5)
-            assertTrue(timed.hasColorChangedAt(0)) // every second is within eight seconds of expiry
+            val brief = totp(period = 5)
+            assertTrue(brief.hasColorChangedAt(0)) // every second is within eight seconds of expiry
+            brief.destroy()
         } finally {
             timed.destroy()
             counter.destroy()
@@ -276,7 +270,7 @@ class EntryTest {
         // The runtime bookkeeping fields are not part of the content.
         val booked = totp()
         booked.setListId(99L)
-        booked.setVisible(true)
+        booked.setDetailsVisible(true)
         assertEquals(totp(), booked)
     }
 

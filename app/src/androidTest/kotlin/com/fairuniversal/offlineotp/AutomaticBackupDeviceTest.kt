@@ -17,16 +17,16 @@ import com.fairuniversal.offlineotp.Tasks.ChangeCredentialsTask
 import com.fairuniversal.offlineotp.Tasks.FinishIntroTask
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
-import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
+import com.fairuniversal.offlineotp.Utilities.CryptoPrimitives
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupHeader
 import com.fairuniversal.offlineotp.Utilities.EntryPersistence
 import com.fairuniversal.offlineotp.Utilities.LoginBackupKey
 import com.fairuniversal.offlineotp.Utilities.PendingAutomaticBackup
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.Settings
-import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
+import javax.crypto.spec.SecretKeySpec
 
 /** Uses a disposable password vault and real private-file writes; no SAF provider is simulated. */
 @RunWith(AndroidJUnit4::class)
@@ -41,7 +41,7 @@ class AutomaticBackupDeviceTest {
         val raw = ByteArray(32) { 7 }
         try {
             assertFalse(settings.setBackupPassword("backup-test-password"))
-            VaultSession.open(javax.crypto.spec.SecretKeySpec(raw, "AES"))
+            DeviceTestSupport.openSession(SecretKeySpec(raw, "AES"))
             assertTrue(settings.setBackupPassword("backup-test-password"))
             val prefs = AppPreferences.getDefaultSharedPreferences(context)
             val name = context.getString(R.string.settings_key_backup_password_enc)
@@ -49,10 +49,10 @@ class AutomaticBackupDeviceTest {
             assertTrue(record.startsWith("vault-abp1:")); assertFalse(record.contains("backup-test-password"))
             assertEquals("backup-test-password", Settings(context).getBackupPasswordEnc())
             VaultSession.lock(); assertEquals("", Settings(context).getBackupPasswordEnc())
-            VaultSession.open(javax.crypto.spec.SecretKeySpec(ByteArray(32) { 8 }, "AES"))
+            DeviceTestSupport.openSession(SecretKeySpec(ByteArray(32) { 8 }, "AES"))
             assertEquals("", Settings(context).getBackupPasswordEnc())
             assertEquals(record, prefs.getString(name, ""))
-            VaultSession.lock(); VaultSession.open(javax.crypto.spec.SecretKeySpec(raw, "AES"))
+            VaultSession.lock(); DeviceTestSupport.openSession(SecretKeySpec(raw, "AES"))
             assertEquals("backup-test-password", Settings(context).getBackupPasswordEnc())
         } finally { raw.fill(0); VaultSession.lock(); DeviceTestSupport.freshPreferences(context) }
     }
@@ -64,15 +64,9 @@ class AutomaticBackupDeviceTest {
         VaultSession.lock()
         assumeTrue("refusing to overwrite an existing vault", DatabaseHelper.canInitialize(context))
         DeviceTestSupport.freshPreferences(context)
-        val settings = Settings(context)
-        val prepared = settings.prepareAuthCredentials(PASSWORD)
-        val key = EncryptionHelper.generateSymmetricKey(prepared.key)
+        val key = DeviceTestSupport.createEmptyVault(context, PASSWORD)
         val entry = Entry("otpauth://hotp/alice?secret=JBSWY3DPEHPK3PXP&issuer=Example&counter=1")
         try {
-            assertTrue(DatabaseHelper.changeVaultEncryption(context, null, key, true) { id ->
-                VaultCommitDecision.fromCommit(settings.commitVaultSettings(id,
-                    Constants.EncryptionType.PASSWORD, Constants.AuthMethod.PASSWORD, prepared, true))
-            } is VaultWriteResult.Saved)
             val generation = VaultSession.beginUnlock().generation
             LoginBackupKey.derive(PASSWORD).use { candidate ->
                 assertTrue(VaultSession.offerBackupKey(candidate, generation))
@@ -112,7 +106,6 @@ class AutomaticBackupDeviceTest {
             persistence.retryPending(key, null)
             assertNull("a vault restored to its pre-change content should not need a retry", PendingAutomaticBackup.read(context))
         } finally {
-            prepared.destroy()
             entry.destroy()
             VaultSession.lock()
             DatabaseHelper.wipeDatabase(context)
@@ -127,14 +120,8 @@ class AutomaticBackupDeviceTest {
         VaultSession.lock()
         assumeTrue("refusing to overwrite an existing vault", DatabaseHelper.canInitialize(context))
         DeviceTestSupport.freshPreferences(context)
-        val settings = Settings(context)
-        val prepared = settings.prepareAuthCredentials(PASSWORD)
-        val key = EncryptionHelper.generateSymmetricKey(prepared.key)
+        val key = DeviceTestSupport.createEmptyVault(context, PASSWORD)
         try {
-            assertTrue(DatabaseHelper.changeVaultEncryption(context, null, key, true) { id ->
-                VaultCommitDecision.fromCommit(settings.commitVaultSettings(id,
-                    Constants.EncryptionType.PASSWORD, Constants.AuthMethod.PASSWORD, prepared, true))
-            } is VaultWriteResult.Saved)
             val generation = VaultSession.beginUnlock().generation
             LoginBackupKey.derive(PASSWORD).use { assertTrue(VaultSession.offerBackupKey(it, generation)) }
             assertTrue(VaultSession.activate(key, generation) is SessionCommandResult.Applied)
@@ -156,7 +143,6 @@ class AutomaticBackupDeviceTest {
             persistence.retryPending(key, null) // No destination: retry must remain pending.
             assertEquals(newer.token, PendingAutomaticBackup.read(context)?.token)
         } finally {
-            prepared.destroy()
             VaultSession.lock()
             DatabaseHelper.wipeDatabase(context)
             DeviceTestSupport.wipePreferences(context)
@@ -171,21 +157,19 @@ class AutomaticBackupDeviceTest {
         assumeTrue("refusing to overwrite an existing vault", DatabaseHelper.canInitialize(context))
         DeviceTestSupport.freshPreferences(context)
         try {
-            val setup = object : FinishIntroTask(context, Constants.EncryptionType.PASSWORD,
-                Constants.AuthMethod.PASSWORD, PASSWORD, false) {
+            val setup = object : FinishIntroTask(context, PASSWORD) {
                 fun runNow(): FinishIntroTask.Result = doInBackground()
             }.runNow()
             assertTrue("password setup failed", setup.saveSuccessful)
-            val vaultKey = EncryptionHelper.generateSymmetricKey(requireNotNull(setup.encryptionKey))
+            val vaultKey = SecretKeySpec(requireNotNull(setup.encryptionKey), "AES")
             assertTrue(VaultSession.activate(vaultKey, setup.generation) is SessionCommandResult.Applied)
             setup.encryptionKey?.fill(0)
             val oldLease = requireNotNull(VaultSession.copyBackupKey())
             val oldFrame = oldLease.key.encrypt("[]".toByteArray())
-            val changed = object : ChangeCredentialsTask(context, Constants.EncryptionType.PASSWORD,
-                vaultKey, Constants.AuthMethod.PASSWORD, NEW_PASSWORD) {
+            val changed = object : ChangeCredentialsTask(context, vaultKey, NEW_PASSWORD) {
                 fun runNow(): ChangeCredentialsTask.Result = doInBackground()
             }.runNow()
-            assertTrue("password change failed", changed.success)
+            assertNotNull("password change failed", changed.newEncryptionKey)
             assertFalse("old backup lease survived a password change", VaultSession.isBackupCurrent(oldLease))
             oldLease.close()
             assertTrue(VaultSession.activate(requireNotNull(changed.newEncryptionKey), VaultSession.generation())
@@ -196,7 +180,7 @@ class AutomaticBackupDeviceTest {
             for ((frame, password) in listOf(oldFrame to PASSWORD, newFrame to NEW_PASSWORD)) {
                 val header = EncryptedBackupHeader.parse(frame)
                 val backupKey = header.deriveKey(password)
-                assertEquals("[]", String(EncryptionHelper.decrypt(backupKey, header.getEncrypted())))
+                assertEquals("[]", String(CryptoPrimitives.decrypt(backupKey, header.getEncrypted())))
             }
         } finally {
             VaultSession.lock()

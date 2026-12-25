@@ -3,15 +3,7 @@
     <string name="about_tab_about">O aplikaci</string>
     <string name="about_tab_libraries">Knihovny</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Seznam změn</string>
-    <string name="about_label_license">Licence</string>
-    <string name="about_label_source">Zdrojový kód</string>
-    <string name="about_label_version">Verze</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Hlavní vývojář</string>
-    <string name="about_label_developer">Vývojář</string>
-    <string name="about_label_donate">Podpořit</string>
-    <string name="about_label_contributors">K vývoji přispěli</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Miniatury - zřeknutí se odpovědnosti</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Všechny miniatury jsou ochrannými známkami jejich příslušných vlastníků.</string>
@@ -19,10 +11,5 @@
     <string name="about_thumbnails_disclaimer_no3"><b>3.</b> Miniatury by měly být použity pouze k reprezentaci firmy nebo výrobku, jehož se týkají.</string>
     <string name="about_thumbnails_disclaimer_no4"><b>4. Nepoužívejte, prosím, miniatury pro jakékoli účely s výjimkou odkazu na konkrétní značku nebo službu.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Podpořte vývoj</string>
-    <string name="about_desc_support">Zjistěte, jak můžete podpořit vývoj OfflineOTP</string>
-    <string name="about_title_special_features">Speciální funkce</string>
-    <string name="about_toast_special_features">Specialní funkce povoleny</string>
-    <string name="about_toast_special_features_enabled">Speciální funkce byly již povoleny</string>
     <string name="about_toast_copied_to_clipboard">Odkaz pro příspěvek zkopírován do schránky</string>
 </resources>

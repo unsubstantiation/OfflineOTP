@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d ثا</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">مخفية</string>
-    <string name="label_type">نوع</string>
-    <string name="label_secret">سر</string>
-    <string name="label_period">مدة</string>
-    <string name="label_digits">أرقام</string>
-    <string name="label_counter">عداد</string>
     <string name="label_issuer">المصدر</string>
     <string name="label_label">تسمية</string>
-    <string name="label_algorithm">‮خوارزمية</string>
-    <string name="label_advanced">خيارات المتقدمة</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">عن التطبيق</string>
-    <string name="menu_main_backup">النسخ الإحتياطي</string>
-    <string name="menu_main_search">بحث</string>
     <string name="menu_main_settings">إعدادات</string>
     <string name="menu_popup_edit">تعديل</string>
-    <string name="menu_popup_change_image">تغيير الصورة</string>
-    <string name="menu_popup_remove">حذف</string>
-    <string name="menu_popup_show_qr_code">إظهار رمز QR</string>
     <string name="menu_popup_establish_pin">Enter pin</string>
-    <string name="menu_send_keystrokes">Share as Keystrokes</string>
     <!-- Buttons -->
-    <string name="button_card_options">More options</string>
-    <string name="button_card_options_format">More options for %1$s</string>
     <string name="button_card_copy">Copy token</string>
-    <string name="button_card_copy_format">Copy %1$s token</string>
     <string name="button_add">Add new account</string>
-    <string name="button_close_menu">Close menu</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">أخفقت عملية المصادقة، جارٍ إغلاق التطبيق!</string>
     <string name="toast_copied_to_clipboard">تم نسخه إلى الحافظة</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">رمز QR غير مدعوم</string>
     <string name="toast_qr_failed_to_generate">فشل في إنشاء رمز QR</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">سر غير صالح</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">مصادقة</string>
     <string name="dialog_title_remove">حذف</string>
     <string name="dialog_title_counter">عداد</string>
     <string name="dialog_title_qr_code">رمز QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Automatic time</string>
-    <string name="dialog_msg_auth">الرجاء إدخال بيانات الإعتماد الخاصة بجهازك لتشغيل التطبيق.</string>
     <string name="dialog_msg_confirm_delete">هل أنت متأكد من أنك تريد إزالة الحساب «%1$s»؟</string>
     <string name="dialog_msg_auto_time">Please enable the <b>Automatic date &amp; time</b> option in
         your phones <b>Settings</b> to ensure the correct generation of time-based
@@ -74,5 +52,4 @@
     <string name="shortcut_name_import_qr">استيراد رمز كيو آر</string>
     <string name="shortcut_name_enter_details">أدخل التفاصيل</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Start adding your tokens by pressing \"+\" at the bottom</string>
 </resources>

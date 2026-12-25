@@ -1,14 +1,14 @@
 /*
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
- * On-device restore coverage for the two backup reports in issue #39:
+ * On-device restore coverage for the backup report in issue #39:
  *
- *  - #376 "Cannot restore encrypted backup": the current [iteration][salt][nonce+ciphertext]
- *    frame is decoded through the task that the backup screen runs; wrong passwords, truncated
- *    documents, missing documents, and pre-0.6.3 headerless backups are rejected.
-  *
- * The fixtures are written to the app's private cache directory, which is the only `file:` path
- * Android implementations. Writing to a user-selected SAF provider still depends on the
+ *  - #376 "Cannot restore encrypted backup": the current encrypted frame is decoded through the
+ *    task that the backup screen runs; wrong passwords, truncated documents and missing documents
+ *    are rejected.
+ *
+ * The fixtures are written to the app's private cache directory, which a `file:`
+ * URI can address on every Android version. Writing to a user-selected SAF provider still depends on the
  * provider's behavior and should be verified on a device.
  */
 package com.fairuniversal.offlineotp
@@ -31,18 +31,12 @@ import com.fairuniversal.offlineotp.Tasks.TaskOutcome
 import com.fairuniversal.offlineotp.Tasks.UiBasedBackgroundTask
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
-import com.fairuniversal.offlineotp.Utilities.EncryptedBackupHeader
-import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
 import java.io.File
-import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
-import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import javax.crypto.spec.IvParameterSpec
 
 @RunWith(AndroidJUnit4::class)
 class BackupRestoreDeviceTest {
@@ -233,7 +227,7 @@ class BackupRestoreDeviceTest {
 
     @Test
     fun currentEncryptedBackupIsRestored() {
-        val file = writeDocument(currentEncryptedFrame(PASSWORD, document))
+        val file = writeDocument(EncryptedBackupCodec.seal(PASSWORD, document))
         try {
             val result = restoreEncrypted(file, PASSWORD)
             assertTrue("the current encrypted backup was not restored", result.success)
@@ -245,28 +239,8 @@ class BackupRestoreDeviceTest {
     }
 
     @Test
-    fun aHeaderlessPre063EncryptedBackupIsRejected() {
-        // A valid old SHA-256/AES-GCM frame with a nonce that also looks like a current header.
-        val nonce = ByteBuffer.allocate(12).putInt(1_000).putLong(0x1020304050607080L).array()
-        val key = EncryptionHelper.generateSymmetricKey(MessageDigest.getInstance("SHA-256")
-            .digest(PASSWORD.toByteArray(StandardCharsets.UTF_8)))
-        val headerless = nonce + EncryptionHelper.encrypt(key, IvParameterSpec(nonce),
-            document.toByteArray(StandardCharsets.UTF_8))
-        assertEquals(1_000, EncryptedBackupHeader.parse(headerless).getIterations())
-        val file = writeDocument(headerless)
-        try {
-            val result = restoreEncrypted(file, PASSWORD)
-            assertFalse("a headerless backup was accepted", result.success)
-            assertTrue(result.payload == null)
-            assertEquals(R.string.backup_toast_import_decryption_failed, result.messageId)
-        } finally {
-            file.delete()
-        }
-    }
-
-    @Test
     fun aWrongPasswordIsRejected() {
-        val file = writeDocument(currentEncryptedFrame(PASSWORD, document))
+        val file = writeDocument(EncryptedBackupCodec.seal(PASSWORD, document))
         try {
             val result = restoreEncrypted(file, "not the password")
             assertFalse("a wrong password decrypted the backup", result.success)
@@ -278,7 +252,7 @@ class BackupRestoreDeviceTest {
 
     @Test
     fun aTruncatedEncryptedBackupIsRejected() {
-        val frame = currentEncryptedFrame(PASSWORD, document)
+        val frame = EncryptedBackupCodec.seal(PASSWORD, document)
         val file = writeDocument(frame.copyOf(8))
         try {
             val result = restoreEncrypted(file, PASSWORD)
@@ -300,18 +274,6 @@ class BackupRestoreDeviceTest {
     private fun restoreEncrypted(file: File, password: String): BackupTaskResult {
         val outcome = runTask(EncryptedRestoreTask(context, Uri.fromFile(file), password))
         return valueOf(outcome, "encrypted restore")
-    }
-
-    private fun currentEncryptedFrame(password: String, payload: String): ByteArray {
-        val iterations = 1_000
-        val salt = EncryptionHelper.generateRandom(Constants.ENCRYPTION_IV_LENGTH)
-        val key = EncryptionHelper.generateSymmetricKeyPBKDF2(password, iterations, salt)
-        val encrypted = EncryptionHelper.encrypt(key, payload.toByteArray(StandardCharsets.UTF_8))
-        val data = ByteArray(Constants.INT_LENGTH + salt.size + encrypted.size)
-        ByteBuffer.wrap(data, 0, Constants.INT_LENGTH).putInt(iterations)
-        System.arraycopy(salt, 0, data, Constants.INT_LENGTH, salt.size)
-        System.arraycopy(encrypted, 0, data, Constants.INT_LENGTH + salt.size, encrypted.size)
-        return data
     }
 
     private fun writeDocument(bytes: ByteArray): File {

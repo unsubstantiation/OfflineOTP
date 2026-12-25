@@ -1,20 +1,10 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import com.fairuniversal.offlineotp.ui.portable.PortableCardCommands
-import com.fairuniversal.offlineotp.ui.portable.PortableVaultWording
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.fairuniversal.offlineotp.ui.portable.*
-import com.fairuniversal.offlineotp.ui.theme.ForestPalette
-import com.fairuniversal.offlineotp.ui.theme.ForestType
 
 /**
  * Portable unlocked vault screen. It fills [SharedVaultPage]'s slots with the shared top bar,

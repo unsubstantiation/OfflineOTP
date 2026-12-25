@@ -42,7 +42,7 @@ class ScreenOffLockDeviceTest {
         DeviceTestSupport.freshPreferences(context)
 
         try {
-            DeviceTestSupport.createEmptyPasswordVault(context, 0x33)
+            DeviceTestSupport.createUnlockedVault(context)
 
             DeviceTestSupport.startActivity(context, MainActivity::class.java)
             val resumed = DeviceTestSupport.awaitResumed<MainActivity>()

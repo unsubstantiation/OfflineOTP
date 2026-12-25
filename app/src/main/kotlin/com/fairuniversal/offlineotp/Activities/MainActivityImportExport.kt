@@ -30,12 +30,12 @@ import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.EntryUsage
-import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
-import com.fairuniversal.offlineotp.Utilities.EmailMaterial
+import com.fairuniversal.offlineotp.domain.BrowserCsvCodec
+import com.fairuniversal.offlineotp.Utilities.FairEmailBackup
 import com.fairuniversal.offlineotp.Utilities.SshBossCredentials
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
-import com.fairuniversal.offlineotp.Utilities.ThunderbirdCsv
+import com.fairuniversal.offlineotp.domain.ThunderbirdCsvCodec
 import com.fairuniversal.offlineotp.Utilities.ThunderbirdImport
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.View.EntryListPresentation
@@ -107,9 +107,7 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
                 if (!VaultSession.isCurrent(selectionGeneration) || VaultSession.getKey() == null) return@CredentialExportSelectionComposeView
                 val chosen = emailEntries.filterIndexed { index, _ -> index in selectedIndices }
                 if (chosen.isEmpty()) return@CredentialExportSelectionComposeView
-                val accounts = try { chosen.map { it.getEmailAccount() } }
-                    catch (_: Exception) { showVaultFeedback(R.string.email_export_failed, selectionGeneration); return@CredentialExportSelectionComposeView }
-                val file = try { EmailMaterial.exportBackup(accounts) }
+                val file = try { FairEmailBackup.export(chosen) }
                     catch (_: Exception) { showVaultFeedback(R.string.email_export_failed, selectionGeneration); return@CredentialExportSelectionComposeView }
                 val uriIntent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/json").putExtra(Intent.EXTRA_TITLE, ExportFileNames.FAIR_EMAIL_ACCOUNTS)
@@ -190,10 +188,8 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
     internal fun MainActivity.importEmailBytes(bytes: ByteArray, password: String?, generation: Long) {
         if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null ||
             adapter?.encryptionKey !== VaultSession.getKey()) throw IllegalStateException("Session changed")
-        val incoming = ArrayList<Entry>()
+        val incoming = FairEmailBackup.prepare(bytes, password)
         try {
-            for (account in EmailMaterial.importBackup(bytes, password))
-                incoming.add(Entry.email(account.account, account.identity, account.identities))
             val result = adapter?.importEntries(incoming)
             if (result == null) throw IllegalStateException("Vault unavailable")
             showVaultFeedback(R.string.email_import_success, generation)
@@ -334,7 +330,7 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
         if (!VaultSession.isCurrent(generation) || VaultSession.getKey() == null) return
         val bytes = try {
             getContentResolver().openInputStream(uri).use {
-                BoundedInputReader.read(it, BrowserPasswordCsv.MAX_FILE_BYTES)
+                BoundedInputReader.read(it, BrowserCsvCodec.MAX_FILE_BYTES)
             }
         } catch (_: Exception) {
             showVaultFeedback(R.string.password_import_failed, generation)
@@ -422,7 +418,7 @@ import com.fairuniversal.offlineotp.domain.MigrationDuplicateIssuerPolicy
         var bytes: ByteArray? = null
         val incoming: List<Entry>
         try {
-            bytes = getContentResolver().openInputStream(uri).use { BoundedInputReader.read(it, ThunderbirdCsv.MAX_FILE_BYTES) }
+            bytes = getContentResolver().openInputStream(uri).use { BoundedInputReader.read(it, ThunderbirdCsvCodec.MAX_FILE_BYTES) }
             incoming = ThunderbirdImport.prepare(bytes)
         } catch (_: Exception) {
             showVaultFeedback(R.string.thunderbird_import_failed, generation)

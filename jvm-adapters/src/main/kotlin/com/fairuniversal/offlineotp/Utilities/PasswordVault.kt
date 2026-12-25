@@ -8,26 +8,18 @@ import java.io.IOException
 import java.util.ArrayList
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
-import com.fairuniversal.offlineotp.domain.PersistenceCommitState
 import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
 import com.fairuniversal.offlineotp.domain.PersistenceWriteFailure
 
 /**
- * Password-encrypted vault engine, shared by the Android file store's password mode and the
- * desktop client. It owns only portable work — Argon2id (and legacy PBKDF2) credentials, AES-GCM
- * vault framing and the [VaultJson] document — and reaches the platform through [AtomicByteStore]
- * and [KeyValueSettings] ports, so the on-disk formats are identical everywhere.
+ * Password-encrypted vault engine for the desktop client. It owns only the JVM side: the
+ * [VaultJson] document model and the [AtomicByteStore] ports. Credentials, container framing,
+ * verification and promotion belong to the shared `VaultPasswordOperations`, so the on-disk format
+ * is identical everywhere.
  *
- * On-disk layout:
- *  - `secrets.dat`: nonce-prefixed AES-256-GCM over the compact `VaultJson` document, keyed by the
- *    lower 256 bits (32 bytes) of the 512-bit Argon2id output (legacy PBKDF2 vaults use the lower
- *    128 bits of the 256-bit PBKDF2 output);
- *  - settings: `auth_kdf = "argon2id"` (absent or `"pbkdf2"` on legacy vaults), a 16-byte salt,
- *    the Argon2id memory/iteration/parallelism parameters (or legacy PBKDF2 iteration count), and
- *    the Base64 URL-safe verifier (the upper 256 bits for Argon2id, upper 128 bits for legacy
- *    PBKDF2), compared in constant time.
- *
- * Android KeyStore vaults have no portable equivalent and are intentionally out of scope here.
+ * `secrets.dat` is a self-contained [VaultContainer]: the authenticated header carries the Argon2id
+ * salt and parameters, and the AES-256-GCM key is the lower half of the 512-bit derivation. Nothing
+ * about the credentials is stored beside the vault.
  */
 class PasswordVault(
     private val vaultFile: AtomicByteStore,
@@ -52,9 +44,8 @@ class PasswordVault(
     fun isInitialized(): Boolean = vaultFile.exists()
 
     /**
-     * The client's key/value settings beside the vault (the same file that holds the salt and
-     * verifier). Only client preferences such as the list sort order belong there; this class
-     * keeps ownership of the vault's own keys.
+     * The client's key/value settings beside the vault: client preferences such as the list sort
+     * order. No vault credential is stored there.
      */
     val preferences: KeyValueSettings get() = settings
 
@@ -74,11 +65,6 @@ class PasswordVault(
         catch (_: Exception) { VaultWriteResult.Rejected(PersistenceWriteFailure.IO_FAILURE) }
     }
 
-    /**
-     * Verifies [password] against the stored verifier and decrypts the vault. A wrong password
-     * maps to [PersistenceReadFailure.AUTHENTICATION_FAILED]; missing/malformed settings or documents to
-     * the same error categories [com.fairuniversal.offlineotp.Utilities.DatabaseHelper] uses.
-     */
     private val commonCrypto = com.fairuniversal.offlineotp.domain.VaultCryptoEngine(JvmVaultCryptoPrimitives)
     private val commonPersistence = com.fairuniversal.offlineotp.domain.VaultPersistenceExecutor(commonCrypto, mutationAdmission)
     private val operations = com.fairuniversal.offlineotp.domain.VaultPasswordOperations(commonCrypto,
@@ -91,32 +77,20 @@ class PasswordVault(
     }
     private val vaultStore = store(vaultFile)
     private val backupStore = store(backupFile)
-    private val publication = object : com.fairuniversal.offlineotp.domain.VaultCredentialPublication {
-        override fun publish(strings: Map<String, String>, integers: Map<String, Int>) {
-            strings.forEach { (name, value) -> settings.putString(name, value) }
-            integers.forEach { (name, value) -> settings.putInt(name, value) }
-            // Published credentials mean the vault key is new (create, rekey or a container
-            // conversion). Any record beside the vault that wraps the previous key — the
-            // hardware-unlock envelope the desktop used to leave behind — is unusable from here on.
-            settings.vaultKeyReplaced()
-        }
-    }
-    private val credentialSettings = object : com.fairuniversal.offlineotp.domain.VaultCredentialSettingsSource {
-        override fun strings() = listOf(VaultSettingsKeys.AUTH_KDF, VaultSettingsKeys.AUTH_SALT, VaultSettingsKeys.AUTH_CREDENTIALS)
-            .associateWith { settings.getString(it, "") }
-        override fun integers(): Map<String, Long> {
-            val kdf = settings.getString(VaultSettingsKeys.AUTH_KDF, "").trim().lowercase()
-            return mapOf(
-                VaultSettingsKeys.AUTH_MEMORY_KIB to settings.getInt(VaultSettingsKeys.AUTH_MEMORY_KIB, Constants.ARGON2_MEMORY_KIB).toLong(),
-                VaultSettingsKeys.AUTH_ITERATIONS to settings.getInt(VaultSettingsKeys.AUTH_ITERATIONS,
-                    if (kdf == Constants.KDF_ARGON2ID) Constants.ARGON2_ITERATIONS else Constants.PBKDF2_MIN_AUTH_ITERATIONS).toLong(),
-                VaultSettingsKeys.AUTH_PARALLELISM to settings.getInt(VaultSettingsKeys.AUTH_PARALLELISM, Constants.ARGON2_PARALLELISM).toLong())
-        }
+    private val publication = object : com.fairuniversal.offlineotp.domain.VaultSettingsPublication {
+        // A fresh vault or a password change replaces the vault key, so a record beside the vault
+        // that wraps the previous one (the hardware-unlock envelope) is unusable from here on.
+        override fun publish() = settings.vaultKeyReplaced()
     }
 
+    /**
+     * Derives the key from the container header and decrypts the vault. A wrong password maps to
+     * [PersistenceReadFailure.AUTHENTICATION_FAILED], a malformed document to
+     * [PersistenceReadFailure.CORRUPT].
+     */
     @Synchronized
     fun open(password: String): Open {
-        val result = operations.openPasswordFromSettings(password, vaultStore, credentialSettings)
+        val result = operations.openPassword(password, vaultStore)
         return try {
             result.readFailure?.let { return Open.Failed(it) }
             val raw = result.keyBytes() ?: return Open.Failed(PersistenceReadFailure.CORRUPT)
@@ -151,9 +125,7 @@ class PasswordVault(
         finally { raw.fill(0) }
     }
 
-    /** Byte-for-byte, authenticated full backup. No settings file or re-encryption is needed.
-     * Legacy files must first be explicitly migrated with a verified recovery password.
-     */
+    /** Byte-for-byte, authenticated full backup. No settings file or re-encryption is needed. */
     @Synchronized
     fun snapshot(key: SecretKey): ByteArray {
         val raw = requireNotNull(key.encoded) { "Portable key required" }
@@ -166,48 +138,14 @@ class PasswordVault(
         } finally { raw.fill(0) }
     }
 
-    /** Explicit, atomic migration: keep the original bytes in .bck before promoting the container.
-     * Opening or saving a legacy vault never silently migrates it.
-     */
-    @Synchronized
-    @JvmOverloads
-    fun migrateToContainer(password: String, permitted: () -> Boolean = { true }): VaultWriteResult {
-        if (mutationAdmission.blocked) return VaultWriteResult.RecoveryRequired(PersistenceCommitState.UNKNOWN)
-        val result = operations.convertToContainerAdmitted(password, vaultStore, backupStore, credentialSettings, permitted)
-        return try { writeResult(result) } finally { result.destroy() }
-    }
-
-    /** Preserves exact ciphertext, without authenticating it or granting session authority. */
-    @Synchronized
-    fun backup(): Boolean = copyBytes(vaultFile, backupFile)
-
-    /** Authenticate the exact rollback document before any persistent recovery mutation. */
-    @Synchronized
-    fun restoreBackup(key: SecretKey): Boolean {
-        val raw = key.encoded ?: return false
-        return try { commonPersistence.restore(vaultStore, backupStore, raw).saved }
-        finally { raw.fill(0) }
-    }
-
-    private fun copyBytes(source: AtomicByteStore, destination: AtomicByteStore): Boolean =
-        com.fairuniversal.offlineotp.domain.VaultByteCopy(mutationAdmission).copy(
-            object : com.fairuniversal.offlineotp.domain.VaultByteCopyPort {
-                override fun hasPending() = PersistenceFlag(source.hasPending() || destination.hasPending())
-                override fun readSource(): ByteArray = source.read()
-                override fun writeDestination(bytes: ByteArray) { destination.writeAtomic(bytes) }
-                override fun readDestination(): ByteArray = destination.read()
-            })
-
     /**
      * Verifies [currentPassword], provisions fresh Argon2id credentials for [newPassword], and
-     * re-encrypts the vault atomically. Credential settings remain untouched until a verified,
-     * self-contained replacement is promoted. An ambiguous promotion is never overwritten by
-     * an automatic rollback; the prior bytes remain in `.bck` and the candidate is recoverable
-     * with the new password even if publishing compatibility settings fails.
+     * re-encrypts the vault atomically. An ambiguous promotion is never overwritten by an automatic
+     * rollback: the vault from before the change stays in `.bck`, under the old password.
      */
     @Synchronized
     fun changePassword(currentPassword: String, newPassword: String): ReKey {
-        val result = operations.rekeyFromSettings(currentPassword, newPassword, vaultStore, backupStore, credentialSettings, publication)
+        val result = operations.rekey(currentPassword, newPassword, vaultStore, backupStore, publication)
         return try {
             val outcome = writeResult(result)
             if (outcome != VaultWriteResult.Saved) return ReKey.Failed((outcome as VaultWriteResult.Rejected).error)

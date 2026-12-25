@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
+import com.fairuniversal.offlineotp.domain.BrowserCsvCodec
 import com.fairuniversal.offlineotp.Utilities.GoogleAuthenticatorMigration
 import com.fairuniversal.offlineotp.Utilities.MigrationParseResult
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
@@ -24,7 +24,7 @@ class InterchangeCodecDeviceTest {
         var exported: ByteArray? = null
         try {
             exported = PasswordCsvExport.exportCsv(imported, PasswordCsvExport.Dialect.CHROME)
-            val parsed = BrowserPasswordCsv.parse(exported) as BrowserPasswordCsv.Result.Success
+            val parsed = BrowserCsvCodec.parse(exported) as BrowserCsvCodec.Result.Success
             assertEquals("keep", parsed.rows.single().valueAt(5))
             assertEquals("p,\"w\"", parsed.rows.single().valueAt(3))
             assertEquals("line1\nline2", parsed.rows.single().valueAt(4))

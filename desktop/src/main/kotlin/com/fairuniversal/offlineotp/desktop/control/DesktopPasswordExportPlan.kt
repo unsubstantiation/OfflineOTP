@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
-import com.fairuniversal.offlineotp.Utilities.ThunderbirdCsv
+import com.fairuniversal.offlineotp.domain.ThunderbirdCsvCodec
 import java.util.Locale
 
 /**
@@ -59,7 +59,7 @@ class DesktopPasswordExportPlan private constructor(
                     val columns = fields.first().columns()
                     // Exact source cells, not browser-conversion aliases: blank name/note cells
                     // must not be filled from a second title/notes column in the same source.
-                    val bytes = ThunderbirdCsv.exportCsv(columns, fields.map { row -> columns.map { row.value(it) } })
+                    val bytes = ThunderbirdCsvCodec.exportCsv(columns, fields.map { row -> columns.map { row.value(it) } })
                     prepared.add(Group(key.first, rows.size, bytes))
                 }
                 return DesktopPasswordExportPlan(prepared.toList(), foreign, archives)

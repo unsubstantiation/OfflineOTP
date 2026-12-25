@@ -3,15 +3,7 @@
     <string name="about_tab_about">Про додаток</string>
     <string name="about_tab_libraries">Бібліотеки</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Перелік змін</string>
-    <string name="about_label_license">Ліцензія</string>
-    <string name="about_label_source">Вихідний код</string>
-    <string name="about_label_version">Версія</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Головний розробник</string>
-    <string name="about_label_developer">Розробник</string>
-    <string name="about_label_donate">Donate</string>
-    <string name="about_label_contributors">Автори</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Відмова від використання піктограми</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Усі піктограми є торговими марками їхніх власників.</string>
@@ -19,10 +11,5 @@
     <string name="about_thumbnails_disclaimer_no3"><b>3.</b> Піктограми слід використовувати лише для відображення логотипу компанії або продукту, до якого вони відносяться.</string>
     <string name="about_thumbnails_disclaimer_no4"><b>4. Будь ласка, не використовуйте піктограми для будь-яких інших цілей, крім для відображення цієї торгової марки чи послуги</b></string>
     <!-- Support -->
-    <string name="about_title_support">Підтримати розробку</string>
-    <string name="about_desc_support">Find out how you can support the development of OfflineOTP</string>
-    <string name="about_title_special_features">Особливості</string>
-    <string name="about_toast_special_features">Спеціальні функції увімкнені</string>
-    <string name="about_toast_special_features_enabled">Спеціальні функції уже були ввімкнені</string>
     <string name="about_toast_copied_to_clipboard">Посилання для фінансового сприяння розробці скопійовано до буфера обміну</string>
 </resources>

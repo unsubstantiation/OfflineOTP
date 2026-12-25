@@ -9,7 +9,7 @@ class BackupPasswordOpenResult internal constructor(private var output: ByteArra
     override fun toString() = "BackupPasswordOpenResult(redacted)"
 }
 
-/** Authenticated bytes for current OOTP and historical PBKDF2 backups. No dispatch fallback,
+/** Authenticated bytes for OOTP and andOTP PBKDF2 backups. No dispatch fallback,
  * document parsing, files or settings. Header fields select the KDF, never an authentication retry.
  */
 class BackupPasswordOpen(private val crypto: VaultCryptoEngine) {

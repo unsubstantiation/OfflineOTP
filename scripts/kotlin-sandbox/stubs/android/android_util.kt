@@ -104,20 +104,23 @@ object Base64 {
 }
 
 /**
- * Stand-in for the platform's atomic private-file transaction. It refuses every operation: the
- * real `FileHelper` runs up to this boundary and then fails with `UnsupportedOperationException`,
- * so a check that reaches the disk fails loudly. Nothing is read or written here, because
- * `Context.getFilesDir()` is the working directory in this sandbox.
+ * Stand-in for the platform's atomic private-file transaction: staged as `.new`, then renamed. It
+ * refuses the working directory, which is what `Context.getFilesDir()` is unless a check overrides it.
  */
 class AtomicFile(private val file: java.io.File) {
-    fun delete(): Unit = unavailable()
-    fun openRead(): java.io.InputStream = unavailable()
-    fun startWrite(): java.io.FileOutputStream = unavailable()
-    fun finishWrite(output: java.io.FileOutputStream?): Unit = unavailable()
-    fun failWrite(output: java.io.FileOutputStream?): Unit = unavailable()
+    private val staged = java.io.File(file.path + ".new")
 
-    private fun unavailable(): Nothing =
-        throw UnsupportedOperationException("AtomicFile is not available in the sandbox: $file")
+    fun delete() { usable(); file.delete(); staged.delete() }
+    fun openRead(): java.io.InputStream { usable(); return java.io.FileInputStream(file) }
+    fun startWrite(): java.io.FileOutputStream { usable(); return java.io.FileOutputStream(staged) }
+    fun finishWrite(output: java.io.FileOutputStream?) { output?.close(); check(staged.renameTo(file)) }
+    fun failWrite(output: java.io.FileOutputStream?) { output?.close(); staged.delete() }
+
+    /** Only a check that supplies its own files folder gets storage; the default folder is the checkout. */
+    private fun usable() {
+        if (file.canonicalFile.parentFile == java.io.File(".").canonicalFile)
+            throw UnsupportedOperationException("AtomicFile is not available in the sandbox: $file")
+    }
 }
 
 /**

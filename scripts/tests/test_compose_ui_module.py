@@ -446,7 +446,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         names = {path.name for path in kotlin_files(MODEL_TEST)}
         self.assertEqual(
             {"EntryDragTargetTest.kt", "TokenDisplayTest.kt", "PortableCodeFormatTest.kt", "PortableSurfaceNavigationTest.kt", "VaultPreferenceSurfacesTest.kt", "VaultOperationSurfacesTest.kt", "VaultPreferenceSubmissionTest.kt", "VaultFileImportSubmissionTest.kt", "VaultOtpFieldSubmissionTest.kt", "VaultPasswordSubmissionTest.kt", "VaultEmailPasswordsSubmissionTest.kt", "VaultEmailEditSubmissionTest.kt", "VaultEmailSettingsSubmissionTest.kt", "VaultEmailAccountSubmissionTest.kt", "VaultEntrySubmissionTest.kt", "VaultRekeySubmissionTest.kt", "VaultRestoreSubmissionTest.kt", "NewVaultRestoreSubmissionTest.kt", "VaultEmailExportSubmissionTest.kt", "VaultSshBossExportSubmissionTest.kt", "VaultSshBossImportSubmissionTest.kt", "VaultPayloadImportSubmissionTest.kt", "VaultFileArrivalSubmissionTest.kt", "VaultFilePreviewSubmissionTest.kt", "VaultAutomaticBackupSubmissionTest.kt", "VaultAutomaticBackupResumeSubmissionTest.kt", "VaultProjectionTest.kt", "VaultSessionStateTest.kt", "VaultFilterTest.kt",
-             "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultRenderParityTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "VaultAppearanceDefaultsTest.kt", "ManualEntryInputTest.kt", "ManualEntryParityTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt", "HardwarePageActionTest.kt", "AccountNameTest.kt", "PortableCardDetailTest.kt"}, names
+             "VaultCardsTest.kt", "VaultPresenterTest.kt", "VaultDialogsTest.kt", "VaultFrameHostTest.kt", "VaultRenderParityTest.kt", "VaultClockTest.kt", "VaultAppearanceTest.kt", "VaultAppearanceDefaultsTest.kt", "ManualEntryInputTest.kt", "ManualEntryBuildTest.kt", "ManualEntryParityTest.kt", "EmailEntryInputTest.kt", "EmailEditInputTest.kt", "EmailPasswordInputTest.kt", "EmailSettingsInputTest.kt", "PasswordEntryInputTest.kt", "VaultToolsTest.kt", "PortablePresentationTest.kt", "VaultRenderContractTest.kt", "HardwarePageActionTest.kt", "AccountNameTest.kt", "PortableCardDetailTest.kt"}, names
         )
         # A host that paints one row at a time (the Swing table) asks for a single card; the same
         # per-entry rules must therefore be reachable without building a frame.
@@ -483,9 +483,9 @@ class FrameLayerBoundaryTest(unittest.TestCase):
 
     def test_codes_are_masked_until_revealed(self):
         """A card's digits are drawn only through the reveal flag, never by default."""
-        card = (CONTRACT_MAIN / "vault/VaultCardState.kt").read_text(encoding="utf-8")
+        cards = (MODEL_MAIN / "vault/VaultCards.kt").read_text(encoding="utf-8")
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text(encoding="utf-8") + card_render_chain()
-        self.assertIn("val tokenVisible: Boolean get() = token != null && revealed", card)
+        self.assertIn("token = token?.let(VaultCardContent::mask)", cards)
         self.assertIn("token = card.token, previousToken = card.previousToken, revealed = card.revealed", components)
         self.assertIn("VaultCardRenderProjection.project(", components)
         render = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt").read_text(encoding="utf-8")
@@ -631,9 +631,10 @@ class ComposeUiWiringTest(unittest.TestCase):
     def test_compose_artwork_uses_host_loaders_and_preserves_privacy(self):
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         shared_artwork = (UI_FOUNDATION / "vault/VaultArtwork.kt").read_text()
-        self.assertIn("showThumbnails = appearance.showThumbnails, detailsVisible = card.detailsVisible", widgets)
+        self.assertIn("showThumbnails = appearance.showThumbnails,", widgets)
         render = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardRenderProjection.kt").read_text()
-        self.assertIn("showThumbnail = identity.showThumbnails && identity.detailsVisible", render)
+        self.assertIn("val hideMark = identity.hideIssuer && !identity.revealed", render)
+        self.assertIn("showThumbnail = identity.showThumbnails,", render)
         self.assertIn('thumbnailName = if (hideMark) "" else identity.mark', render)
         self.assertIn("if (hideMark) identity.concealedMark else identity.mark", render)
         self.assertIn("SharedIssuerArtwork(", widgets)
@@ -655,7 +656,6 @@ class ComposeUiWiringTest(unittest.TestCase):
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
         # The controller's appearance *is* the mapper applied to its stored selection; the readings
         # themselves live in the one projection (`AndroidPreferencesPort.currentCardDisplaySelection`).
-        self.assertIn("VaultAppearance.from(settings.currentCardDisplaySelection(context), showControls = true)", controller)
         port = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text()
         for call in ("getLabelSize()", "R.string.settings_default_thumbnail_size", "getCardLayout()"):
             self.assertIn(call, port)
@@ -675,13 +675,6 @@ class ComposeUiWiringTest(unittest.TestCase):
                            "showIndividualCountdowns = isShowIndividualTimeoutsEnabled()",
                            "CardDisplayFields.storedGroupSize(getTokenSplitGroupSize())"):
             self.assertIn(expression, port)
-        # Tap-to-reveal masking is the mapper's rule now (a reveal on either gesture), which is what
-        # the phone's `getTapToReveal()` reads and what the desktop never set.
-        state = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultUiState.kt").read_text()
-        self.assertIn("hideCountdownWhenMasked = selection.tapSingle == PortableTapMode.REVEAL ||", state)
-        self.assertIn("selection.tapDouble == PortableTapMode.REVEAL,", state)
-        tools = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Tools.kt").read_text()
-        self.assertIn("PortableCodeFormat.grouped(it, chunkSize)", tools)
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         self.assertIn("card.hasCountdown && card.showCountdown", widgets)
 
@@ -707,27 +700,20 @@ class ComposeUiWiringTest(unittest.TestCase):
     def test_android_frame_bridge_keeps_async_publication_and_live_identity_checks(self):
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
         # One projection per unlocked session, and the concealment rule is the shared one: the frame
-        # is read, never rebuilt per call, Android applies no filter of its own here, and the entry's
-        # own hidden state is applied by the frame rather than by this host's lambda.
+        # is read, never rebuilt per call, Android applies no filter of its own here, and what a card
+        # shows follows the entry's own `details_visible`, which the shared row builder reads.
         self.assertIn("private val projection = VaultProjection(entries, presentation)", controller)
-        self.assertIn("concealed(entry) || !entry.areDetailsVisible()",
-                      (MODEL_MAIN / "vault/VaultProjection.kt").read_text())
-        self.assertNotIn("concealed =", controller)
-        self.assertIn("detailLabel = VaultCards::detailLabel", controller)
+        self.assertIn("val revealed = entry.areDetailsVisible()", (MODEL_MAIN / "vault/VaultCards.kt").read_text())
         self.assertNotIn("VaultProjection(entries, presentation).snapshot(", controller)
         self.assertNotIn(".applyFilter(", controller)
-        # The selection-to-filter mapping and the auxiliary line are the frame's now: Android picks
-        # its combination and passes the shared label rule instead of naming six fields or copying
-        # every card afterwards.
+        # The selection-to-filter mapping and the auxiliary line are the frame's.
         self.assertIn("VaultFilter.of(presentation.selection())", controller)
         self.assertIn("presentation.selection()", controller)
         self.assertNotIn("VaultFilterCombination", controller)
-        self.assertIn("detailLabel = VaultCards::detailLabel", controller)
         self.assertNotIn("copy(cards =", controller)
         self.assertIn("target.resolve(entries, generation)", controller)
         self.assertIn("!VaultSession.isCurrent(generation)", controller)
-        self.assertIn('cardActions.onCopyButtonClicked("", position)', controller)
-        self.assertIn("command != AndroidCardCommand.PRIVACY && command != AndroidCardCommand.TOGGLE_REVEAL", controller)
+        self.assertIn("if (!establishPinIfNeeded(position)) copyHandler(position, settings.isMinimizeAppOnCopyEnabled())", controller)
         self.assertIn("project(':jvm-adapters')", (ROOT / "app/build.gradle").read_text())
 
     def test_creation_and_copy_use_shared_forms_and_save_before_clipboard(self):
@@ -782,7 +768,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         self.assertNotIn("strings.deleteAction", widgets)
         self.assertIn("account = card.canCopyAccount, password = card.canCopyPassword", widgets)
-        self.assertIn("if (facts.detailsVisible) {", widgets)
+        self.assertEqual(2, widgets.count("if (facts.revealed) {"))
         self.assertIn("if (facts.account) addCommand(PortableCardCommands.COPY_ACCOUNT", widgets)
         self.assertIn("if (facts.password) addCommand(PortableCardCommands.COPY_PASSWORD", widgets)
         # One gate decides the code row for both adapters (see `test_code_area_gate.py`).
@@ -798,8 +784,6 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("for (type in PORTABLE_OTP_KINDS)", form)
         # The note field's label is the shared one; the native dialog that had a second copy is gone.
         self.assertIn("hiddenNoteField", strings := (UI_FOUNDATION / "vault/SharedManualEntryStrings.kt").read_text())
-        self.assertIn("label_hidden_note", (ROOT / "app/src/main/res/values/strings_main.xml").read_text(),
-                      "Android still owns the note field's words")
 
     def test_otp_copy_edit_and_previous_token_parity(self):
         activity = read_main_activity()
@@ -819,29 +803,34 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("masked = !note && (!editing || ssh)", form)
         self.assertIn("input.pin, masked = !editing", form)
 
-    def test_android_has_one_explicit_session_reveal_action(self):
+    def test_android_has_one_explicit_reveal_action(self):
         activity = read_main_activity()
         self.assertNotIn("onTogglePrivacy =", activity)
         self.assertIn("onToggleReveal = { published.perform(it.id, AndroidCardCommand.TOGGLE_REVEAL) }", activity)
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        self.assertIn("composeRevealOverrides[entry] = !composeRevealed(entry)", controller)
-        self.assertEqual(2, controller.count("composeRevealOverrides.clear()"))
-        widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
-        self.assertIn("if (actions.onTogglePrivacy != null) add(PortableCardCommands.PRIVACY)", widgets)
-        self.assertIn("!facts.detailsVisible && PortableCardCommands.PRIVACY !in capabilities", widgets)
+        self.assertIn("if (command !in CONCEALED_COMMANDS && !entry.areDetailsVisible()) return false", controller)
+        concealed = controller.split("val CONCEALED_COMMANDS = setOf(", 1)[1].split(")", 1)[0]
+        self.assertEqual({"TOGGLE_REVEAL", "MOVE_UP", "MOVE_DOWN", "SINGLE_TAP", "DOUBLE_TAP"},
+                         set(re.findall(r"AndroidCardCommand\.(\w+)", concealed)))
+        tap = controller.split("private fun performCardTap(", 1)[1].split("\n    }\n", 1)[0]
+        self.assertLess(tap.index("if (!entry.areDetailsVisible()) return false"), tap.index("copyHandler("))
 
-    def test_reveal_and_hide_choices_persist_across_android_desktop_and_ios(self):
+    def test_every_host_keeps_reveal_in_the_entry_and_expires_it_on_the_shared_clock(self):
+        clock = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/RevealClock.kt").read_text()
+        self.assertIn("fun expired(revealed: List<Long>, timeoutSeconds: Int, nowMillis: Long, held: Long? = null)", clock)
         presenter = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultPresenter.kt").read_text()
-        self.assertIn("initialRevealedIds: Set<Long> = emptySet()", presenter)
-        self.assertIn("revealChanged: ((Long, Boolean) -> Boolean)? = null", presenter)
-        desktop_main = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
-        self.assertIn("initialRevealedIds = vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet()", desktop_main)
-        self.assertIn("EntryEditor(controller, vault).setDetailsVisible(target, visible)", desktop_main)
-        android_ctrl = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        self.assertIn("persistComposeRevealKey(", android_ctrl)
-        self.assertIn("persistedComposeReveal(entry)", android_ctrl)
-        ios_store = (ROOT / "ios/App/Sources/VaultStore.swift").read_text()
-        self.assertIn("_ = setDetailsVisible(at: index, !isRevealed(entries[index]))", ios_store)
+        desktop = (ROOT / "desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt").read_text()
+        android = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
+        ios = (ROOT / "ios/App/Sources/VaultStore.swift").read_text()
+        for host in (presenter, android, ios):
+            self.assertIn("RevealClock()", host)
+            self.assertRegex(host, r"\b[cC]lock\.expired\(|revealClock\.expired\(")
+        # Nothing beside the vault remembers which cards are open.
+        for host, forbidden in ((presenter, "initialRevealedIds"), (android, "composeReveal"), (ios, "sessionVisibility")):
+            self.assertNotIn(forbidden, host)
+        self.assertIn("EntryEditor(controller, vault).setDetailsVisible(ids, visible)", desktop)
+        self.assertIn("persistence.save(entries.getEntries(), key, false, null)", android)
+        self.assertIn("commit(proposed, contentChanged: false)", ios)
 
     def test_ten_minute_inactivity_lockdown_is_default_across_android_desktop_and_ios(self):
         options = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/AutoLockOptions.kt").read_text()
@@ -863,15 +852,11 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('format(locale, "format_custom_period", seconds)', mapper)
         widgets = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
         shared_widgets = (UI_FOUNDATION / "vault/SharedVaultComponents.kt").read_text() + card_render_chain()
-        self.assertIn("card.customPeriodSeconds?.takeIf { card.detailsVisible }", widgets)
+        self.assertIn("customPeriodLabel = details.customPeriodLabel.takeIf { identity.revealed }", widgets)
         self.assertIn("strings.customPeriod(it)", widgets)
         self.assertIn("Text(text = customPeriodLabel", shared_widgets)
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        # The masking itself lives in the shared frame, so no host copies cards to hide a period and
-        # no host passes a concealment lambda that could disagree with the frame's own rule.
-        self.assertNotIn("concealed = {", controller)
-        self.assertIn("customPeriodSeconds = null", (MODEL_MAIN / "vault/VaultProjection.kt").read_text())
-        self.assertNotIn("customPeriodSeconds = null", controller)
+        self.assertNotIn("customPeriodSeconds", controller)
 
     def test_legacy_card_renderer_is_test_only(self):
         app = ROOT / "app/src/main/kotlin"
@@ -903,11 +888,9 @@ class ComposeUiWiringTest(unittest.TestCase):
             self.assertIn(rule, controller)
             self.assertNotIn(rule, harness)
         self.assertIn("val controller = AndroidVaultController(", harness)
-        self.assertIn("override fun changed() = Unit", harness)
         self.assertIn(") = controller.", harness)
         self.assertFalse((ROOT / "app/src/androidTest/kotlin/com/fairuniversal/offlineotp/View").exists(),
                          "the test-only card renderer is retired")
-        self.assertIn("interface EntryCardEvents", (view / "EntryCardEvents.kt").read_text())
 
     def test_manual_editor_accepts_a_renderer_independent_host(self):
         app = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp"
@@ -1046,7 +1029,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("emailDetails.close()", host)
         # The password-edit capability is a shared card value now; the host no longer re-derives it.
         cards = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultCards.kt").read_text()
-        self.assertIn("canEditPassword = revealed &&", cards)
+        self.assertLess(cards.index("if (!revealed) return VaultCardState("), cards.index("canEditPassword ="))
         self.assertIn("PasswordEntryInput.supports(entry)", cards)
         self.assertNotIn("PasswordEntryInput.supports(it)", host)
         components = (UI_MAIN / "vault/VaultComponents.kt").read_text() + card_render_chain()
@@ -1245,7 +1228,6 @@ class ComposeUiWiringTest(unittest.TestCase):
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text()
         self.assertNotIn("copyCode = ::copyToken", host)
         self.assertIn("val copyFrame = copier.bind(state.cards)", host)
-        self.assertIn("presenter.isRevealed(request.entryId)", host)
         self.assertIn("ExpiringClipboard(scheduler, AwtClipboard)", host)
         self.assertIn("copier.close()", host)
         self.assertIn("else if (request.immediate && request.fields.size == 1) performCopy(request, request.fields.single())", host)
@@ -1257,21 +1239,16 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertNotIn("EntryEditor", chooser)
 
     def test_manual_thumbnail_picker_uses_catalog_and_host_artwork_without_live_mutation(self):
-        picker = (UI_MAIN / "vault/ThumbnailPicker.kt").read_text()
         shared_picker = (UI_FOUNDATION / "vault/SharedThumbnailPickerDialog.kt").read_text()
         shared_artwork = (UI_FOUNDATION / "vault/VaultArtwork.kt").read_text()
-        self.assertIn("ThumbnailCatalog.names", picker)
-        self.assertNotIn("fun ThumbnailPicker(", picker)
         editor_owner = (UI_FOUNDATION / "vault/EntryEditorSurface.kt").read_text()
         self.assertIn("SharedThumbnailPickerContent(", editor_owner)
-        self.assertIn("EntryActionSurfaceContent(EntryActionSurface.Artwork(", picker)
         self.assertIn("is EntryActionSurface.Artwork -> SharedThumbnailPickerDialog(",
                       (UI_FOUNDATION / "vault/EntryActionSurface.kt").read_text())
         self.assertIn("SharedCatalogArtworkIcon(name = name, artwork = artwork)", shared_picker)
         self.assertIn("remember(artwork, name)", shared_artwork)
         self.assertIn("ignoreCase = true", shared_picker)
         self.assertIn("LazyColumn(modifier = Modifier.height(240.dp))", shared_picker)
-        self.assertNotIn("EntryEditor", picker)
         self.assertNotIn("EntryEditor", shared_picker)
         adapter = (UI_MAIN / "vault/ManualEntryDialog.kt").read_text()
         form = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
@@ -1389,7 +1366,6 @@ class ComposeUiWiringTest(unittest.TestCase):
         actions = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryActions.kt").read_text(encoding="utf-8")
         self.assertIn("QrCodeImage.matrixFor", actions)
         self.assertNotIn("state.setTags(", actions)
-        self.assertIn("state.setThumbnail(", actions)
         self.assertIn("state.setCounter(", actions)
 
         host = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
@@ -1398,7 +1374,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("kind = actionRequest.surface", host)
         self.assertNotIn("when (actionRequest.surface)", host)
         owner = (UI_FOUNDATION / "vault/EntryActionSurface.kt").read_text()
-        for kind in ("QR", "THUMBNAIL", "COUNTER"):
+        for kind in ("QR", "COUNTER"):
             self.assertIn("PortableEntryActionKind." + kind + " ->", owner)
         self.assertNotIn("saveTagFunctionality", host)
 
@@ -1509,7 +1485,6 @@ class ComposeUiWiringTest(unittest.TestCase):
             ("vault/ManualEntryDialog.kt", ("SharedEntryEditorDialog(",)),
             ("vault/PasswordEntryDialog.kt", ("EntryEditorSurfaceContent(passwordEntryPresentation(",)),
             ("vault/PasswordImportDialog.kt", ("ImportSurfaceContent(ImportSurface.Password(",)),
-            ("vault/ThumbnailPicker.kt", ("EntryActionSurfaceContent(EntryActionSurface.Artwork(",)),
             ("vault/VaultEntryDialog.kt", ("SharedVaultEntryDialog(",)),
             ("vault/VaultView.kt", ("SharedVaultScreenContent(",)),
         ):
@@ -1650,7 +1625,6 @@ class ComposeUiWiringTest(unittest.TestCase):
     def test_complete_card_display_tap_modes_and_uri_camera_scan_are_shared(self):
         portable = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt").read_text(encoding="utf-8")
         self.assertIn("enum class PortableTapMode", portable)
-        self.assertIn("val customPeriodLabel: String", portable)
         self.assertIn("val labelSizeSp: Int = PortableCardDisplayDefaults.labelSizeSp", portable)
         self.assertIn("val highlightExpiringTokens: Boolean = PortableCardDisplayDefaults.highlightExpiringTokens", portable)
         self.assertIn("val tapSingleName: String = PortableCardDisplayDefaults.tapSingle.name", portable)
@@ -1757,7 +1731,6 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         desktop_creation = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryCreation.kt").read_text(encoding="utf-8")
         self.assertIn("fun preparePassword(", desktop_creation)
-        self.assertIn("fun submitPassword(", desktop_creation)
 
         desktop_host = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
         self.assertIn("creation.preparePassword(addRequest, input, lifetime::checkActive, ::beginCreation)", desktop_host)

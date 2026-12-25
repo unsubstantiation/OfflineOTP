@@ -3,17 +3,6 @@ package com.fairuniversal.offlineotp.domain
 import kotlin.test.*
 
 class AutomaticBackupRuntimeTest {
-    @Test fun configurationRejectionPreservesExistingSessionAndItsWork() {
-        val runtime = AutomaticBackupRuntime()
-        runtime.enable(7, 15)
-        val ticket = runtime.begin(7, true).ticket
-        runtime.configurationRejected(false)
-        assertTrue(runtime.enabled); assertTrue(runtime.busy); assertFalse(runtime.failed)
-        assertTrue(runtime.message.contains("existing writable private folder"))
-        runtime.configurationRejected(true)
-        assertTrue(runtime.message.contains("Migrate the legacy vault"))
-        assertEquals(AutomaticBackupEffectKind.SCHEDULE, runtime.complete(ticket, 7, true, true).kind)
-    }
     @Test fun snapshotAuthorityIsBoundToTicketGenerationAndReadiness() {
         val runtime = AutomaticBackupRuntime()
         runtime.enable(7, 15)

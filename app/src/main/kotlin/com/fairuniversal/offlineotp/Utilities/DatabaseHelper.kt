@@ -24,6 +24,7 @@ package com.fairuniversal.offlineotp.Utilities
 
 import android.content.Context
 
+import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.VaultJson
 
@@ -31,8 +32,8 @@ import java.io.File
 import java.io.IOException
 import java.util.ArrayList
 import java.util.UUID
-import java.util.concurrent.CancellationException
 import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
 import com.fairuniversal.offlineotp.domain.PersistenceCommitState
 import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
 import com.fairuniversal.offlineotp.domain.PersistenceWriteFailure
@@ -41,12 +42,15 @@ import com.fairuniversal.offlineotp.domain.SessionLockReason
 
 /** Authenticated, bounded vault file I/O and atomic settings-journal recovery. */
 object DatabaseHelper {
-    /** The lock every vault file transaction is serialized on; `Settings`/`KeyStoreHelper` share it. */
+    /** The lock every vault file transaction is serialized on; `Settings` shares it. */
     @JvmField
     val DatabaseFileLock: Any = VaultSession.MutationLock
 
     const val TRANSACTION_ID = "vault_transaction_id"
     const val PENDING_FILE = "secrets.pending"
+
+    private val provisioning = com.fairuniversal.offlineotp.domain.VaultPasswordProvisioning(
+        com.fairuniversal.offlineotp.domain.VaultPasswordCredentials(JvmVaultPasswordDerivation), CryptoPrimitives::generateRandom)
 
     private var saveAdmission = com.fairuniversal.offlineotp.domain.VaultMutationAdmission()
     private var persistence = com.fairuniversal.offlineotp.domain.VaultPersistenceExecutor(
@@ -65,49 +69,8 @@ object DatabaseHelper {
         override fun writeAtomic(bytes: ByteArray) { FileHelper.writeBytesToFile(target, bytes) }
     }
 
-    enum class Status { SUCCESS, MISSING, MISSING_KEY, AUTHENTICATION_FAILED, CORRUPT, IO_FAILURE }
-
-    /** One-use wrapper around [VaultReadResult]; entry ownership transfers on [requireEntries]. */
-    class LoadResult private constructor(private val result: VaultReadResult) : AutoCloseable {
-        @JvmField
-        val status: Status = statusOf((result as? VaultReadResult.Unavailable)?.error)
-
-        fun isSuccess(): Boolean = result is VaultReadResult.Loaded
-
-        fun requireEntries(): ArrayList<Entry> {
-            if (!isSuccess()) throw VaultException.create(status)
-            return (result as VaultReadResult.Loaded).takeEntries()
-        }
-
-        override fun close() {
-            (result as? VaultReadResult.Loaded)?.close()
-        }
-
-        companion object {
-            @JvmSynthetic
-            internal fun create(result: VaultReadResult): LoadResult = LoadResult(result)
-        }
-    }
-
-    /** Thrown when a caller accesses entries from an unavailable vault. */
-    class VaultException private constructor(@JvmField val status: Status) :
-        IllegalStateException("Vault unavailable: $status") {
-        companion object {
-            @JvmSynthetic
-            internal fun create(status: Status): VaultException = VaultException(status)
-        }
-    }
-
-    /** Maps [PersistenceReadFailure] to [Status]; `RECOVERY_REQUIRED` maps to `IO_FAILURE`. */
-    private fun statusOf(error: PersistenceReadFailure?): Status = when (error) {
-        null -> Status.SUCCESS
-        PersistenceReadFailure.MISSING -> Status.MISSING
-        PersistenceReadFailure.MISSING_KEY -> Status.MISSING_KEY
-        PersistenceReadFailure.AUTHENTICATION_FAILED -> Status.AUTHENTICATION_FAILED
-        PersistenceReadFailure.CORRUPT -> Status.CORRUPT
-        PersistenceReadFailure.IO_FAILURE -> Status.IO_FAILURE
-        PersistenceReadFailure.RECOVERY_REQUIRED -> Status.IO_FAILURE
-    }
+    /** Entries that cannot be written, or a document that cannot be read, as a whole. */
+    class VaultException internal constructor() : IllegalStateException("Malformed vault document")
 
     private fun file(context: Context, name: String): File = File(context.getFilesDir(), name)
 
@@ -170,14 +133,6 @@ object DatabaseHelper {
     }
 
     @JvmStatic
-    fun loadDatabaseResult(context: Context, key: SecretKey?): LoadResult =
-        LoadResult.create(readVault(context, key))
-
-    @JvmStatic
-    fun loadDatabase(context: Context, key: SecretKey?): ArrayList<Entry> =
-        loadDatabaseResult(context, key).requireEntries()
-
-    @JvmStatic
     fun saveVault(context: Context, entries: ArrayList<Entry>?, key: SecretKey?): VaultWriteResult {
         synchronized(DatabaseFileLock) {
             if (!recoverPendingDatabase(context)) return recoveryRequired(PersistenceCommitState.UNKNOWN)
@@ -204,29 +159,22 @@ object DatabaseHelper {
         } catch (_: Exception) { false }
     }
 
-    /** Authenticate copied bytes without relying on another device's credential preferences. */
+    /** Derives and authenticates the key of the stored vault; an unreadable file is an [IOException]. */
     @JvmStatic
     fun portableRecoveryKey(context: Context, password: String): SecretKey = synchronized(DatabaseFileLock) {
         if (!recoverPendingDatabase(context)) throw IOException("Vault recovery required")
         val bytes = FileHelper.readFileToBytes(file(context, Constants.FILENAME_DATABASE))
         try {
-            val key = VaultContainer.deriveKey(password, VaultContainer.header(bytes))
+            val header = try { VaultContainer.header(bytes) }
+                catch (error: IllegalArgumentException) { throw IOException("Unreadable vault header", error) }
+            val key = VaultContainer.deriveKey(password, header)
             val plain = VaultContainer.openWithKey(key, bytes)
             plain.fill(0)
             key
         } finally { bytes.fill(0) }
     }
 
-    /** Non-secret format capability for UI admission; writes still authenticate/recheck independently. */
-    @JvmStatic
-    fun isPortableVault(context: Context): Boolean = synchronized(DatabaseFileLock) {
-        try {
-            val bytes = FileHelper.readFileToBytes(file(context, Constants.FILENAME_DATABASE))
-            if (!VaultContainer.isContainer(bytes)) false else { VaultContainer.header(bytes); true }
-        } catch (_: Exception) { false }
-    }
-
-    /** Ciphertext-only full backup. Legacy/Keystore vaults must explicitly migrate first. */
+    /** Ciphertext-only full backup. */
     @JvmStatic
     fun vaultSnapshot(context: Context, key: SecretKey?): ByteArray {
         synchronized(DatabaseFileLock) {
@@ -235,58 +183,6 @@ object DatabaseHelper {
                 store(context, Constants.FILENAME_DATABASE), JvmVaultKeyDecryption(requireNotNull(key)))
         }
     }
-
-    /** Explicit password-vault migration; never runs on open/save or on a device-only key. */
-    @JvmStatic
-    fun migrateToContainer(context: Context, password: String, key: SecretKey?, permitted: () -> Boolean): VaultWriteResult {
-        if (password.isEmpty() || password.length > InputPolicy.MAX_TEXT_CHARS) return rejected(PersistenceWriteFailure.INVALID_INPUT)
-        synchronized(DatabaseFileLock) {
-            if (!permitted()) return rejected(PersistenceWriteFailure.CANCELED)
-            if (!recoverPendingDatabase(context)) return recoveryRequired(PersistenceCommitState.UNKNOWN)
-            if (key == null) return rejected(PersistenceWriteFailure.MISSING_KEY)
-            try {
-                val settings = Settings(context)
-                val source = object : com.fairuniversal.offlineotp.domain.VaultCredentialSettingsSource {
-                    override fun strings(): Map<String, String> {
-                        val salt = settings.getSalt()
-                        return try { mapOf("auth_kdf" to settings.getAuthKdf(),
-                            "auth_salt" to java.util.Base64.getUrlEncoder().encodeToString(salt),
-                            "auth_credentials" to settings.getAuthCredentials()) }
-                        finally { salt.fill(0) }
-                    }
-                    override fun integers() = mapOf("auth_memory_kib" to settings.getAuthMemoryKiB().toLong(),
-                        "auth_iterations" to settings.getIterations().toLong(),
-                        "auth_parallelism" to settings.getAuthParallelism().toLong())
-                }
-                val operations = com.fairuniversal.offlineotp.domain.VaultPasswordOperations(
-                    com.fairuniversal.offlineotp.domain.VaultCryptoEngine(JvmVaultCryptoPrimitives),
-                    com.fairuniversal.offlineotp.domain.VaultPasswordCredentials(JvmVaultPasswordDerivation), persistence)
-                val result = operations.convertWithSessionKey(password,
-                    store(context, Constants.FILENAME_DATABASE), store(context, Constants.FILENAME_DATABASE_BACKUP),
-                    source, JvmVaultKeyDecryption(key),
-                    settings.getEncryption() == Constants.EncryptionType.PASSWORD && settings.getAuthMethod() == Constants.AuthMethod.PASSWORD,
-                    permitted)
-                try {
-                    result.readFailure?.let { return rejected(PersistenceWriteFailure.valueOf(it.name)) }
-                    return when (result.failure) {
-                        null -> VaultWriteResult.Saved
-                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.RECOVERY_REQUIRED -> recoveryRequired(PersistenceCommitState.UNKNOWN)
-                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.CANCELED -> rejected(PersistenceWriteFailure.CANCELED)
-                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.BACKUP_FAILED -> rejected(PersistenceWriteFailure.BACKUP_FAILED)
-                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.AUTHENTICATION_FAILED -> rejected(PersistenceWriteFailure.AUTHENTICATION_FAILED)
-                        com.fairuniversal.offlineotp.domain.PersistenceExecutionFailure.INVALID_INPUT -> rejected(PersistenceWriteFailure.INVALID_INPUT)
-                        else -> rejected(PersistenceWriteFailure.IO_FAILURE)
-                    }
-                } finally { result.destroy() }
-            } catch (_: IllegalArgumentException) { return rejected(PersistenceWriteFailure.INVALID_INPUT) }
-            catch (_: Exception) { return rejected(PersistenceWriteFailure.IO_FAILURE) }
-        }
-    }
-
-    /** Legacy boolean adapter: only fully acknowledged writes count as success. */
-    @JvmStatic
-    fun saveDatabase(context: Context, entries: ArrayList<Entry>?, key: SecretKey?): Boolean =
-        saveVault(context, entries, key) is VaultWriteResult.Saved
 
     private fun writeEntries(context: Context, entries: ArrayList<Entry>?, key: SecretKey?): VaultWriteResult {
         if (key == null) return rejected(PersistenceWriteFailure.MISSING_KEY)
@@ -306,50 +202,33 @@ object DatabaseHelper {
         catch (_: Exception) { rejected(PersistenceWriteFailure.IO_FAILURE) }
     }
 
-    /** Legacy metadata callback: false means UNKNOWN, not guaranteed rollback. */
-    fun interface SettingsCommit {
-        fun commit(transactionId: String): Boolean
+    /** A fresh vault key and the container header it was derived for. */
+    class PreparedPassword internal constructor(@JvmField val key: SecretKey, @JvmField val header: ByteArray)
+
+    /** Derives fresh credentials under the shared provisioning policy; nothing is written. */
+    @JvmStatic
+    fun provisionPassword(password: String): PreparedPassword {
+        val provision = provisioning.provision(password)
+        try {
+            val raw = provision.keyBytes()
+            return try { PreparedPassword(SecretKeySpec(raw, "AES"), provision.headerBytes()) } finally { raw.fill(0) }
+        } finally { provision.destroy() }
     }
 
     fun interface VaultSettingsCommit {
         fun commit(transactionId: String): VaultCommitDecision
     }
 
+    /**
+     * Creates or rekeys the vault. Header and encrypted payload are staged together before any
+     * metadata change; an ambiguous commit quarantines later writes.
+     */
     @JvmStatic
-    fun changeEncryption(context: Context, oldKey: SecretKey?, newKey: SecretKey?, initialize: Boolean,
-                         commit: SettingsCommit): Boolean {
-        return changeVaultEncryption(context, oldKey, newKey, initialize) { id ->
-            try {
-                VaultCommitDecision.fromCommit(commit.commit(id))
-            } catch (canceled: CancellationException) {
-                VaultCommitDecision.CANCELED
-            }
-        } is VaultWriteResult.Saved
-    }
-
-    /** Ciphertext -> explicit metadata decision/UUID -> promotion; ambiguous commits quarantine writes. */
-    @JvmStatic
-    fun changeVaultEncryption(context: Context, oldKey: SecretKey?, newKey: SecretKey?, initialize: Boolean,
-                              commit: VaultSettingsCommit): VaultWriteResult =
-        changeVaultEncryptionWithEntries(context, oldKey, newKey, initialize, null, commit)
-
-    /** Creates or rekeys a vault, optionally using decoded entries for first-run restore. */
-    @JvmStatic
-    fun changeVaultEncryptionWithEntries(context: Context, oldKey: SecretKey?, newKey: SecretKey?,
-                                         initialize: Boolean, initialEntries: ArrayList<Entry>?,
-                                         commit: VaultSettingsCommit): VaultWriteResult {
-        return changeVaultEncryptionWithContainer(context, oldKey, newKey, initialize, initialEntries, null, commit)
-    }
-
-    /** Header and encrypted payload are staged together before any metadata change. */
-    @JvmStatic
-    fun changeVaultEncryptionWithContainer(context: Context, oldKey: SecretKey?, newKey: SecretKey?,
-                                           initialize: Boolean, initialEntries: ArrayList<Entry>?,
-                                           header: VaultContainer.Header?, commit: VaultSettingsCommit): VaultWriteResult {
+    fun changeVaultEncryption(context: Context, oldKey: SecretKey?, credentials: PreparedPassword,
+                              initialize: Boolean, initialEntries: ArrayList<Entry>?,
+                              commit: VaultSettingsCommit): VaultWriteResult {
         synchronized(DatabaseFileLock) {
             if (!recoverPendingDatabase(context)) return recoveryRequired(PersistenceCommitState.UNKNOWN)
-            if (newKey == null) return rejected(PersistenceWriteFailure.MISSING_KEY)
-            val headerBytes = header?.bytes
             try {
                 val port = object : com.fairuniversal.offlineotp.domain.JournalTransactionPort,
                     com.fairuniversal.offlineotp.domain.JournalRecoveryPort by journalPort(context) {
@@ -358,7 +237,7 @@ object DatabaseHelper {
                 }
                 val result = persistence.changeKeyWithJournal(initialize,
                     if (initialize) entriesToString(initialEntries ?: ArrayList()) else null,
-                    oldKey?.let { JvmVaultKeyDecryption(it) }, JvmVaultKeyEncryption(newKey), headerBytes,
+                    oldKey?.let { JvmVaultKeyDecryption(it) }, JvmVaultKeyEncryption(credentials.key), credentials.header,
                     store(context, Constants.FILENAME_DATABASE), store(context, Constants.FILENAME_DATABASE_BACKUP),
                     journalTransactions, port, UUID.randomUUID().toString())
                 result.readFailure?.let { return rejected(PersistenceWriteFailure.valueOf(it.name)) }
@@ -378,7 +257,6 @@ object DatabaseHelper {
             } catch (_: IllegalArgumentException) { return rejected(PersistenceWriteFailure.INVALID_INPUT) }
             catch (_: VaultException) { return rejected(PersistenceWriteFailure.INVALID_INPUT) }
             catch (_: Exception) { return rejected(PersistenceWriteFailure.IO_FAILURE) }
-            finally { headerBytes?.fill(0) }
         }
     }
 
@@ -390,7 +268,7 @@ object DatabaseHelper {
         }
     }
 
-    /** Explicit destructive operation, serialized with migration and backup operations. */
+    /** Explicit destructive operation, serialized with vault writes and backups. */
     @JvmStatic
     fun wipeDatabase(context: Context) {
         VaultSession.lock(SessionLockReason.RESET)
@@ -415,6 +293,10 @@ object DatabaseHelper {
                 }
             })
             if (!complete) throw IOException("Vault reset incomplete; recovery required")
+            // A deliberate wipe returns the app to first-run setup. A vault file that vanished on its
+            // own leaves the marker set, so it is reported instead of quietly replaced.
+            AppPreferences.getDefaultSharedPreferences(context).edit()
+                .remove(context.getString(R.string.settings_key_setup_complete)).commit()
             saveAdmission = com.fairuniversal.offlineotp.domain.VaultMutationAdmission()
             resetExecutor = com.fairuniversal.offlineotp.domain.VaultResetExecutor(saveAdmission)
             journalTransactions = com.fairuniversal.offlineotp.domain.JournalTransactionExecutor(saveAdmission)
@@ -424,21 +306,21 @@ object DatabaseHelper {
     }
 
     /** Bounded all-or-nothing writer: any per-entry failure becomes a corrupt-vault result. The
-     *  portable encoding lives in core [VaultJson]; only the legacy exception translation stays here. */
+     *  portable encoding lives in [VaultJson]; only the exception translation stays here. */
     @JvmStatic
     fun entriesToString(entries: ArrayList<Entry>?): String =
         try {
             VaultJson.entriesToString(entries)
         } catch (error: VaultJson.MalformedVaultException) {
-            throw VaultException.create(Status.CORRUPT)
+            throw VaultException()
         }
 
-    /** All-or-nothing parser. Never return a prefix of a malformed backup. Delegates to core [VaultJson]. */
+    /** All-or-nothing parser. Never return a prefix of a malformed backup. Delegates to [VaultJson]. */
     @JvmStatic
     fun stringToEntries(data: String?): ArrayList<Entry> =
         try {
             VaultJson.stringToEntries(data)
         } catch (error: VaultJson.MalformedVaultException) {
-            throw VaultException.create(Status.CORRUPT)
+            throw VaultException()
         }
 }

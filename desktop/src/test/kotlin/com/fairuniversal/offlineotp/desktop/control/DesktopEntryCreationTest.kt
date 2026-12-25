@@ -66,128 +66,28 @@ class DesktopEntryCreationTest {
         } finally { creation.close(); state.lock() }
     }
 
-    @Test fun emailCreationPersistsBothCredentialsAndRejectsReusedRequest() {
-        val dir = Files.createTempDirectory("compose-email-add-").toFile()
-        val controller = VaultController(DesktopStorage.open(dir))
-        val loaded = controller.createVault("password") as VaultController.Session.Loaded
-        val state = DesktopVaultState(loaded.key)
-        val creation = DesktopEntryCreation(state, EntryEditor(controller, state)::add)
-        try {
-            creation.open(); val request = creation.pending!!
-            assertTrue(creation.submitEmail(request, email))
-            assertFalse(creation.submitEmail(request, email))
-            val reopened = controller.openVault("password") as VaultController.Session.Loaded
-            try {
-                val account = reopened.entries.single().getEmailAccount()
-                assertEquals("incoming", account.account.getString("password"))
-                assertEquals("outgoing", account.identity.getString("password"))
-            } finally { DesktopUnlockOperation.discard(reopened) }
-        } finally { creation.close(); state.lock(); dir.deleteRecursively() }
-    }
-
-    @Test fun emailFailureCleanupAndStaleAuthorityUseTheSameCreationTransaction() {
-        val state = state(); var rejected: Entry? = null
-        val creation = DesktopEntryCreation(state) { rejected = it; false }
-        try {
-            creation.open(); val first = creation.pending!!
-            assertFalse(creation.submitEmail(first, email.copy(incomingPort = "bad")))
-            assertEquals(DesktopEntryCreation.Failure.INVALID_INPUT, first.failure)
-            assertTrue(rejected == null)
-            assertFalse(creation.submitEmail(first, email))
-            assertEquals(DesktopEntryCreation.Failure.SAVE_FAILED, first.failure)
-            assertEquals(0, rejected!!.getSecretSize())
-            rejected = null
-            creation.open(); val second = creation.pending!!
-            assertFalse(creation.submitEmail(first, email))
-            creation.dismiss(second)
-            assertFalse(creation.submitEmail(second, email))
-            creation.open(); val third = creation.pending!!
-            state.lock()
-            assertFalse(creation.submitEmail(third, email))
-            assertTrue(rejected == null)
-        } finally { creation.close(); state.lock() }
-    }
-
     @Test
-    fun successfulAddPersistsAndDuplicateDoesNotReplaceLiveEntry() {
-        val dir = Files.createTempDirectory("compose-add-").toFile()
-        val controller = VaultController(DesktopStorage.open(dir))
-        val loaded = controller.createVault("test-password") as VaultController.Session.Loaded
-        val state = DesktopVaultState(loaded.key)
-        try {
-            val creation = DesktopEntryCreation(state, EntryEditor(controller, state)::add)
-            creation.open()
-            val request = creation.pending!!
-            assertTrue(creation.submit(request, input.copy(thumbnailName = "Google")))
-            assertTrue(creation.pending == null)
-            assertFalse(creation.submit(request, input))
-            creation.open()
-            assertFalse(creation.submit(creation.pending!!, input))
-            assertEquals(1, state.entries().size)
-            assertTrue(state.entries().single().getSecretSize() > 0)
-            val reopened = controller.openVault("test-password") as VaultController.Session.Loaded
-            val check = DesktopVaultState(reopened.key)
-            check.load(reopened.entries)
-            try {
-                assertEquals("alice", check.entries().single().getLabel())
-                assertEquals("Google", check.entries().single().getThumbnailName())
-            } finally { check.lock() }
-        } finally { state.lock(); dir.deleteRecursively() }
-    }
-
-    @Test
-    fun failuresDestroyUnadoptedDraftAndPermitExplicitRetry() {
+    fun dismissReplacementAndLockRejectLateHandoffs() {
         val state = state()
-        var rejected: Entry? = null
-        val creation = DesktopEntryCreation(state) { rejected = it; false }
-        try {
-            creation.open()
-            val request = creation.pending!!
-            assertFalse(creation.submit(request, input.copy(secret = "!")))
-            assertTrue(rejected == null)
-            assertEquals(DesktopEntryCreation.Failure.INVALID_INPUT, request.failure)
-            assertFalse(creation.submit(request, input))
-            assertEquals(DesktopEntryCreation.Failure.SAVE_FAILED, request.failure)
-            assertEquals(0, rejected!!.getSecretSize())
-            assertTrue(state.entries().isEmpty())
-        } finally { creation.close(); state.lock() }
-    }
-
-    @Test
-    fun dismissReplacementAndLockRejectLateSubmitsBeforeBuildingOrSaving() {
-        val state = state()
-        var saves = 0
-        val creation = DesktopEntryCreation(state) { saves++; false }
+        var handoffs = 0
+        val creation = DesktopEntryCreation(state)
         creation.open()
         val first = creation.pending!!
         creation.open()
         val second = creation.pending!!
-        assertFalse(creation.submit(first, input))
+        assertFalse(creation.prepare(first, input, { true }) { handoffs++ })
         creation.dismiss(first)
         assertTrue(creation.pending === second)
         creation.dismiss(second)
-        assertFalse(creation.submit(second, input))
+        assertFalse(creation.prepare(second, input, { true }) { handoffs++ })
         creation.open()
         val third = creation.pending!!
         state.lock() // Even if the UI hasn't disposed its dialog yet.
-        assertFalse(creation.submit(third, input))
+        assertFalse(creation.prepare(third, input, { true }) { handoffs++ })
         creation.close()
         creation.open()
         assertTrue(creation.pending == null)
-        assertEquals(0, saves)
-    }
-
-    @Test
-    fun throwingSaveAlsoDestroysTheCandidate() {
-        val state = state()
-        var rejected: Entry? = null
-        val creation = DesktopEntryCreation(state) { rejected = it; error("save failed") }
-        try {
-            creation.open()
-            assertFalse(creation.submit(creation.pending!!, input))
-            assertEquals(0, rejected!!.getSecretSize())
-            assertTrue(state.entries().isEmpty())
-        } finally { creation.close(); state.lock() }
+        assertEquals(0, handoffs)
     }
 
     @Test
@@ -196,13 +96,12 @@ class DesktopEntryCreationTest {
         val controller = VaultController(DesktopStorage.open(dir))
         val loaded = controller.createVault("password") as VaultController.Session.Loaded
         val state = DesktopVaultState(loaded.key)
-        val editor = EntryEditor(controller, state)
-        val creation = DesktopEntryCreation(state, editor::add)
+        val creation = DesktopEntryCreation(state)
         try {
             creation.open(EntryListPresentation.Category.PASSWORDS)
             val request = creation.pending!!
             assertEquals(EntryListPresentation.Category.PASSWORDS, request.initialCategory)
-            assertFalse(creation.submitPassword(request, PasswordEntryInput(issuer = "GitHub", password = "")))
+            assertFalse(creation.preparePassword(request, PasswordEntryInput(issuer = "GitHub", password = ""), { true }) { })
             assertEquals(DesktopEntryCreation.Failure.INVALID_INPUT, request.failure)
             creation.clearFailure(request)
             assertEquals(null, request.failure)

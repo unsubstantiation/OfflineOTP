@@ -8,10 +8,10 @@ ROOT = Path(__file__).resolve().parents[2]
 class SharedBiometricDisableFlowTest(unittest.TestCase):
     def test_settings_only_attaches_common_confirmation(self):
         activity = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt').read_text()
-        body = activity.split('private fun showSharedBiometricSelection()', 1)[1].split('private fun showSharedKeyStoreReset()', 1)[0]
+        body = activity.split('private fun showSharedBiometricSelection()', 1)[1].split('private fun openAppearancePrompt()', 1)[0]
         for marker in ('AndroidBiometricDisable.flow(this)', 'if (!flow.available) return', 'BiometricDisableComposeView(', 'ownsHost = isOwned'):
             self.assertIn(marker, body)
-        for forbidden in ('DeleteConfirmationComposeView', 'BiometricKeyStore.clear', 'BiometricKeyStore.save', 'R.string.biometric_disable', 'onConfirm ='):
+        for forbidden in ('DeleteConfirmationComposeView', 'onConfirm =', 'BiometricKeyStore.clear', 'BiometricKeyStore.save', 'R.string.biometric_disable'):
             self.assertNotIn(forbidden, body)
 
     def test_common_owns_retry_confirmation_and_completion(self):

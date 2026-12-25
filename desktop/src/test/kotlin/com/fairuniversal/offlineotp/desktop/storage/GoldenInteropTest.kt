@@ -17,6 +17,7 @@ import com.fairuniversal.offlineotp.desktop.control.BackupCoordinator
 import com.fairuniversal.offlineotp.desktop.control.DesktopVaultState
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
+import com.fairuniversal.offlineotp.Utilities.VaultContainer
 import com.fairuniversal.offlineotp.desktop.control.VaultController
 import com.fairuniversal.offlineotp.domain.EntryDocumentCodec
 import com.fairuniversal.offlineotp.domain.EntryValue
@@ -34,11 +35,8 @@ class GoldenInteropTest {
     private val password = "golden-interop-password"
 
     private val expectedHashes = mapOf(
-        "secrets.dat" to "f2d570403c9644864a316bff851bf578029fb1b4b834b5f6ef5eba7820fba556",
-        "vault.properties" to "14f37ba98dfae0f07b8cbc317ec3d4ab4b667e5f7f43462aabc054fbd943e0ac",
+        "secrets.dat" to "80fc8309e6eaa466da013872f4176f937812c6f856966e465987bb79b3af7582",
         "otp_accounts.json.aes" to "a2451ff086486ff3cb0e82ae9d19d55c10de6943924ffab13143273a432d760f",
-        "argon2id-secrets.dat" to "2869d0debe4f8dd686695572f6eb11bbde2e3c3cc22fc7ed564294d2e2cbd437",
-        "argon2id-vault.properties" to "b93abf2e7323af5dd32cbf22936075589b58fbc76371cb28a84879c4bc8f9a39",
         "argon2id-otp_accounts.json.aes" to "834abc43d097ed344a17e572d1f3a7bb11e5e84cdf7976efa4fbcb5cc6fffd5b",
         "desktop-export.json.aes" to "44ed6234519c772056ad314fb454415cb216b03431ccea25b34a88ff2751cbc9",
         "desktop-note-export.json.aes" to "8f0491db28888e5a5f729be396db6b6e16336f24a42ba05185fe44c3d27e25cc",
@@ -67,7 +65,6 @@ class GoldenInteropTest {
     fun goldenVaultOpensThroughTheDesktopStorageStack() {
         val dir = Files.createTempDirectory("offlineotp-golden-").toFile()
         File(dir, Constants.FILENAME_DATABASE).writeBytes(resource("secrets.dat"))
-        File(dir, DesktopStorage.SETTINGS_FILE).writeBytes(resource("vault.properties"))
 
         val controller = VaultController(DesktopStorage.open(dir))
         val session = controller.openVault(password)
@@ -88,11 +85,13 @@ class GoldenInteropTest {
         assertEquals(8, second.getDigits())
         assertEquals(9L, second.getCounter())
 
-        // The vault file keeps the documented nonce-prefixed GCM framing.
+        // The documented framing: a 40-byte header, then the fixed nonce.
         val blob = resource("secrets.dat")
+        assertEquals("OTPVLT\r\n", String(blob, 0, 8, Charsets.US_ASCII))
         for (index in 0 until Constants.ENCRYPTION_IV_LENGTH) {
-            assertEquals((0x10 + index).toByte(), blob[index])
+            assertEquals((0x10 + index).toByte(), blob[VaultContainer.HEADER_BYTES + index])
         }
+        assertDocumentEquals(String(resource("expected-vault.json"), Charsets.UTF_8), VaultJson.entriesToString(loaded.entries))
 
         val denied = controller.openVault("$password-wrong")
         assertEquals(VaultController.Failure.AUTHENTICATION_FAILED,
@@ -100,22 +99,9 @@ class GoldenInteropTest {
     }
 
     @Test
-    fun argon2idGoldenVaultAndBackupOpenThroughTheDesktopStack() {
+    fun theArgon2idGoldenBackupOpens() {
         val expected = String(resource("expected-vault.json"), Charsets.UTF_8)
-
-        val dir = Files.createTempDirectory("offlineotp-argon2id-golden-").toFile()
-        File(dir, Constants.FILENAME_DATABASE).writeBytes(resource("argon2id-secrets.dat"))
-        File(dir, DesktopStorage.SETTINGS_FILE).writeBytes(resource("argon2id-vault.properties"))
-
-        val controller = VaultController(DesktopStorage.open(dir))
-        val loaded = controller.openVault(password) as VaultController.Session.Loaded
-        assertEquals(2, loaded.entries.size)
-        assertDocumentEquals(expected, VaultJson.entriesToString(loaded.entries))
-
-        val denied = controller.openVault("$password-wrong")
-        assertEquals(VaultController.Failure.AUTHENTICATION_FAILED,
-            (denied as VaultController.Session.Error).failure)
-
+        // This app's own export format.
         val argonBackup = resource("argon2id-otp_accounts.json.aes")
         val header = com.fairuniversal.offlineotp.Utilities.EncryptedBackupHeader.parse(argonBackup)
         assertTrue(header.isArgon2id())
@@ -126,12 +112,12 @@ class GoldenInteropTest {
     }
 
     @Test
-    fun goldenBackupBlobsOpenInTheCurrentFormat() {
+    fun theAndOtpGoldenBackupOpens() {
         val expected = String(resource("expected-vault.json"), Charsets.UTF_8)
 
         val current = resource("otp_accounts.json.aes")
         // Framing: 4-byte big-endian iteration count, then the 12-byte salt.
-        assertEquals(Constants.PBKDF2_MIN_BACKUP_ITERATIONS, ByteBuffer.wrap(current).getInt(0))
+        assertEquals(140_000, ByteBuffer.wrap(current).getInt(0))
         assertEquals(expected, EncryptedBackupCodec.open(password, current))
 
         try {

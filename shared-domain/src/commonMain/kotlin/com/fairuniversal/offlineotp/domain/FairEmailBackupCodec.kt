@@ -17,8 +17,7 @@ class FairEmailBackupCodec {
                     EntryJsonText.parse(bytes.decodeToString(throwOnInvalidSequence = true)) as EntryObject
                 } finally { bytes.fill(0) }
                 val account = (material["fairmail_account"] as EntryObject).fields.toMutableMap()
-                val identities = (material["fairmail_identities"] as? EntryArray)?.values
-                    ?: listOf(material["fairmail_identity"] ?: throw IllegalArgumentException())
+                val identities = (material["fairmail_identities"] as EntryArray).values
                 if ((account["name"] as? EntryText)?.value.orEmpty().isBlank()) {
                     account["name"] = (identities.first() as EntryObject)["email"] ?: throw IllegalArgumentException()
                 }

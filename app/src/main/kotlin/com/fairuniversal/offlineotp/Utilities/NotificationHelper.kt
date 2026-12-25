@@ -58,11 +58,10 @@ object NotificationHelper {
         }
     }
 
-    // The andOTP_ prefix is retained for existing notification settings: channel IDs are persisted
-    // machine tokens. Case-map with Locale.ROOT, never the default locale (Turkish would create
-    // "andOTP_backup_faıled" next to the existing channel).
+    // Channel ids are persisted machine tokens: case-map with Locale.ROOT, never the default locale
+    // (Turkish would create "backup_faıled" next to the existing channel).
     private fun channelId(channel: Constants.NotificationChannel): String =
-        "andOTP_" + channel.name.lowercase(Locale.ROOT)
+        channel.name.lowercase(Locale.ROOT)
 
     /** Creates the channel for the given type. */
     private fun createNotificationChannel(context: Context, channel: Constants.NotificationChannel) {

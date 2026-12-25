@@ -5,15 +5,13 @@ whenever someone picks artwork: the search field, the "default uses a letter til
 line, the "(selected)" marker and the back action. Nine names now live in `SharedThumbnailPickerStrings`,
 with `AndroidSharedThumbnailPickerStrings` behind them.
 
-Three things this guard pins:
+Two things this guard pins:
 
 * **the `(selected)` marker is a formatter**, not a suffix glued onto the name in code — a language may put
   the marker before the noun, after it, or express it with a different word;
 * **the embedding dialogs forward the value**: `EmailEditDialog`, `EmailEntryDialog`, `ManualEntryDialog` and
-  `PasswordEntryDialog` each take `pickerStrings` and pass it to `ThumbnailPicker`, and the shared vault view host
-  passes one value to all four. Without that the picker would be translated inside a form that is not;
-* **the `:ui` adapter no longer says "Cancel"**: its standalone dialog takes the value and uses
-  `strings.close` for the dismiss button.
+  `PasswordEntryDialog` each take `pickerStrings` and pass it to the picker, and the shared vault view host
+  passes one value to all four. Without that the picker would be translated inside a form that is not.
 
 What this does not prove: no Android build, no device. Nothing renders the picker, so the 240 dp list and the
 search field are unmeasured in any locale, and the iOS host still takes the English defaults.
@@ -28,7 +26,6 @@ VAULT = ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp
 STRINGS = VAULT / "SharedThumbnailPickerStrings.kt"
 CONTENT = VAULT / "SharedThumbnailPickerDialog.kt"
 MAPPER = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSharedThumbnailPickerStrings.kt"
-ADAPTER = ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ThumbnailPicker.kt"
 EMBEDDERS = ("EmailEditDialog", "EmailEntryDialog", "ManualEntryDialog", "PasswordEntryDialog")
 HOST_VIEW = ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt"
 ACTIVITY = read_main_activity()
@@ -117,10 +114,6 @@ class SharedThumbnailPickerWiringTest(unittest.TestCase):
         self.assertIn("pickerStrings = AndroidSharedThumbnailPickerStrings.of(this)",
                       ACTIVITY)
 
-    def test_the_adapter_no_longer_hard_codes_cancel(self):
-        text = ADAPTER.read_text(encoding="utf-8")
-        self.assertNotIn('dismissLabel = "Cancel"', text)
-        self.assertIn("dismissLabel = strings.close", text)
 
 
 if __name__ == "__main__":

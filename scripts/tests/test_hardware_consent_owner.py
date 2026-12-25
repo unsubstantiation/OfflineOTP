@@ -14,7 +14,6 @@ class HardwareConsentOwnershipTest(unittest.TestCase):
         enrollment = host.split("private fun confirmEnrollment()", 1)[1].split("private fun enroll(", 1)[0]
         self.assertNotIn("getAuthMethod", enrollment)
         self.assertNotIn("getEncryption", enrollment)
-        self.assertIn("if (!flow.available)", enrollment)
 
     def test_common_renderer_owns_form_selection(self):
         renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedHardwareConsentFlow.kt").read_text()

@@ -63,11 +63,14 @@ class VaultPageBodyTest {
         // never by disappearing: the bar is the one route that is not a page.
         val statedAnywhere = VaultPageBody.values().flatMap { body -> body.rows().map { it.key } }
             .mapNotNull { VaultSurfaceCatalogue.toolKey(it) }.toSet()
+        val drawnKeys = VaultPageBody.values().flatMap { body -> body.rows().map { it.key } }.toSet()
         VaultSurfaceCatalogue.rows(SurfacePage.TOOLS)
             .filter { it.key !in VaultSurfaceCatalogue.NAVIGATION }
             .forEach { row ->
+                // ABOUT is the one tool stated outside FEATURES: the menu aliases it to the
+                // settings page's `about` row, so its route is that row being drawn.
                 assertTrue(
-                    row.key in statedAnywhere || row.key in VaultPageBody.TOOLS_BAR,
+                    row.key in statedAnywhere || (row.key == "ABOUT" && "about" in drawnKeys),
                     "${row.key} has no route on any build"
                 )
             }
@@ -89,34 +92,14 @@ class VaultPageBodyTest {
         }
     }
 
-    @Test fun aToolsBarRowIsReachedAnotherWayAndNotByAPageToo() {
-        // The bar is not a second copy of a page: a row on it must be a row the bar really has,
-        // must not be drawn by a body, and must not be a way into another page.
-        val offered = VaultSurfaceCatalogue.rows(SurfacePage.TOOLS).map { it.key }.toSet()
-        val drawn = VaultPageBody.values().flatMap { body -> body.rows().map { it.key } }.toSet()
-        VaultPageBody.TOOLS_BAR.forEach { key ->
-            assertTrue(offered.contains(key), "the bar offers $key it does not have")
-            val pageKey = VaultSurfaceCatalogue.pageKey(key)
-            // A twin: the feature drawn under its page key. Every FEATURES pair is drawn by a page
-            // (the page is the union), so the assertion is that the *tools* key is not drawn.
-            assertFalse(key in drawn, "the bar draws its own keys on a page")
-            if (pageKey != null) assertTrue(pageKey in drawn, "the bar's $key has no page twin")
-            assertFalse(
-                key in VaultSurfaceCatalogue.NAVIGATION,
-                "the bar puts $key on its tools bar and it is a navigation row"
-            )
-        }
-    }
-
     @Test fun everyBackupsRowStaysOnThePage() {
-        // The backups page draws every row; enablement comes from the snapshot. The tools bar's
-        // `AUTOMATIC_BACKUP` is not on the bar — the row lives on the page.
+        // The backups page draws every row; enablement comes from the snapshot. Even the tools
+        // bar's `AUTOMATIC_BACKUP` lives here: the bar is a shortcut list, not a page.
         assertTrue(VaultPageBody.BACKUPS.rows().any { it.key == "automaticBackup" })
-        assertFalse("AUTOMATIC_BACKUP" in VaultPageBody.TOOLS_BAR)
         val drawn = BackupOverviewProjection.groups(
             BackupOverviewSnapshot(ready = true, exportEnabled = true, restoreEnabled = true),
             locale = null,
-            label = { it }
+            words = VaultSettingsStrings(autoLock = "word:autoLock")
         ).flatMap { it.items }.map { it.key }
         assertEquals(VaultPageBody.BACKUPS.rows().map { it.key }, drawn)
     }

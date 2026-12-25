@@ -6,7 +6,6 @@ object MigrationPresentation {
     val duplicateNotice: String get() = "Only import an export you trust. Exact duplicates are skipped. Additional accounts with an issuer already used in the vault or this export follow the option selected before collecting this batch."
     val invalid: String get() = "Invalid Google Authenticator export. No accounts from this code were imported."
     val unsupported: String get() = "This export contains an unsupported version, field, account type, algorithm, or digit count. No accounts from this code were imported."
-    val expectedQR: String get() = "Choose another QR code from the same Google Authenticator export."
     val alreadyScanned: String get() = "This export QR code was already scanned."
     val wrongBatch: String get() = "This code belongs to a different export. Choose a code from the original export."
     val tooMany: String get() = "This export has more accounts than the vault can import."

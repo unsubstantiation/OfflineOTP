@@ -33,8 +33,8 @@ data class PortableAutomaticBackupStrings(
     val chooseFolder: String = "Choose destination folder…",
     val vaultCopyToggle: String = "Full saved vault file copies (no extra encryption layer)",
     val copyInfo: String = "Copies the saved encrypted vault unchanged; recover each copy using the vault " +
-        "recovery password at the time. No separate backup password. Migrate a legacy vault in Backups " +
-        "first. Does not include preferences or device unlock credentials.",
+        "recovery password at the time. No separate backup password. " +
+        "Does not include preferences or device unlock credentials.",
     val password: String = "Separate backup password",
     val confirmation: String = "Confirm backup password",
     val minutes: String = "Interval minutes (1–1440)",

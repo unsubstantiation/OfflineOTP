@@ -499,14 +499,16 @@ fun RenderSharedSurface(
                     labelDisplay = currentLabelDisplay, showThumbnails = rowValue("showThumbnails") != "false",
                     labelSizeSp = PortableTapMode.normalizeLabelSizeSp(rowValue("labelSizeSp").toIntOrNull() ?: 0),
                     highlightExpiringTokens = rowValue("highlightToken") != "false",
-                    tapSingle = PortableTapMode.fromName(rowValue("tapSingle"), PortableTapMode.REVEAL),
-                    tapDouble = PortableTapMode.fromName(rowValue("tapDouble"), PortableTapMode.NOTHING),
+                    tapSingle = PortableTapMode.fromName(rowValue("tapSingle")),
+                    tapDouble = PortableTapMode.fromName(rowValue("tapDouble")),
                     hideGlobalTimeout = rowValue("hideGlobalTimeout") == "true",
                     tapToRevealTimeoutSeconds = PortableTapMode.normalizeRevealTimeoutSeconds(rowValue("tapToRevealTimeoutSeconds").toIntOrNull() ?: 0),
                     thumbnailSizeDp = PortableCardLayout.normalizeThumbnailSizeDp(rowValue("thumbnailSizeDp").toIntOrNull() ?: 0),
                     focusSearchOnStart = rowValue("focusSearchOnStart") == "true"),
                 failed = dialog.message.isNotEmpty(), busy = dialog.busy,
-                error = dialog.message.ifEmpty { null }, allowDefaultGrouping = false,
+                error = dialog.message.ifEmpty { null },
+                unavailableTaps = dialog.sections.flatMap { it.rows }.filter { it.key.startsWith("unavailableTap:") }
+                    .map { PortableTapMode.fromName(it.key.substringAfter(':')) }.toSet(),
                 onDismiss = onDismiss,
                 onSave = { selection ->
                     com.fairuniversal.offlineotp.ui.portable.CardDisplayFields.values(selection).forEach { (key, value) ->
@@ -633,15 +635,11 @@ fun RenderSharedSurface(
         "sshBossImport" -> {
             val choiceRows = rows.filter { it.key.startsWith("sshBossSelect:") }
             val count = choiceRows.size.takeIf { it > 0 }
-            val keySelected = rows.firstOrNull { it.key == "sshBossKey" }?.checked == true
             ImportSurfaceContent(ImportSurface.SshBoss(
                 inputKey = dialogKey,
                 busy = dialog.busy,
                 count = count,
                 failed = dialog.message.isNotEmpty(),
-                keySelected = keySelected,
-                onChooseKey = { onAction("sshBossKey") },
-                onClearKey = { onAction("sshBossClearKey") },
                 onRead = { password ->
                     surfaceActions.change("sshBossPassword", password)
                     onAction("sshBossRead")
@@ -652,8 +650,7 @@ fun RenderSharedSurface(
                 },
                 onDismiss = onDismiss,
                 choices = choiceRows.map { it.title },
-                secretLabel = strings.backupPasswordOrKey,
-                allowKeyFileSelection = false
+                secretLabel = strings.backupPassword
             ))
         }
         "uriImport" -> {

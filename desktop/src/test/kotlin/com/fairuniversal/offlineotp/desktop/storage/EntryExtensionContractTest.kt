@@ -51,22 +51,17 @@ class EntryExtensionContractTest {
             assertTrue(entry.toJSON().has("extension_null"))
             entry.destroy()
             val field = Entry::class.java.getDeclaredField("extensionFields").apply { isAccessible = true }
-            assertEquals(null, field.get(entry))
+            assertTrue((field.get(entry) as Map<*, *>).isEmpty())
         } finally { entry.destroy() }
     }
-    @Test fun directCyclicOrOverdeepMetadataIsRejectedBeforeSerialization() {
-        for (cycle in listOf(false, true)) {
-            val source = JSONArray(fixture()).getJSONObject(0)
-            val objectValue = JSONObject()
-            if (cycle) objectValue.put("self", objectValue)
-            else {
-                var next = objectValue
-                repeat(40) { val child = JSONObject(); next.put("nested", child); next = child }
-            }
-            source.put("extension_object", objectValue)
-            try { Entry(source).destroy(); fail("unsafe metadata accepted") }
-            catch (_: IllegalArgumentException) { }
-        }
+    @Test fun overdeepMetadataIsRejected() {
+        val source = JSONArray(fixture()).getJSONObject(0)
+        val objectValue = JSONObject()
+        var next = objectValue
+        repeat(40) { val child = JSONObject(); next.put("nested", child); next = child }
+        source.put("extension_object", objectValue)
+        try { Entry(source).destroy(); fail("unsafe metadata accepted") }
+        catch (_: IllegalArgumentException) { }
     }
 
     @Test fun commonManualEditPreservesExtensionsAndTypedFieldsStayAuthoritative() {

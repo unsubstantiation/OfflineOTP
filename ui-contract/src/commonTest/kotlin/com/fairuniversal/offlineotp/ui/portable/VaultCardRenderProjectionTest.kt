@@ -16,7 +16,7 @@ class VaultCardRenderProjectionTest {
 
     @Test fun hideIssuerConcealsBothNamedArtworkAndTileSeed() {
         val concealed = VaultCardRenderProjection.project(
-            VaultCardIdentityFacts("account", "", false, true, true, true, "Secret Brand", "account"),
+            VaultCardIdentityFacts("account", "", false, true, true, "Secret Brand", "account"),
             layout, VaultCardDetailFacts(), code(false), actions)
         assertTrue(concealed.showThumbnail)
         assertEquals("", concealed.thumbnailName)
@@ -24,7 +24,7 @@ class VaultCardRenderProjectionTest {
         assertEquals("••• •••", concealed.token)
         assertNull(concealed.previousToken)
         val shown = VaultCardRenderProjection.project(
-            VaultCardIdentityFacts("brand", "account", true, true, true, true, "Secret Brand", "account"),
+            VaultCardIdentityFacts("brand", "account", true, true, true, "Secret Brand", "account"),
             layout, VaultCardDetailFacts(), code(true), actions)
         assertEquals("Secret Brand", shown.thumbnailName)
         assertEquals("Secret Brand", shown.tileSeed)
@@ -33,7 +33,7 @@ class VaultCardRenderProjectionTest {
     }
 
     @Test fun hiddenDetailsAndHostFallbacksAreExplicit() {
-        val identity = VaultCardIdentityFacts("title", "", false, true, false, false, "", "account", "title", true)
+        val identity = VaultCardIdentityFacts("title", "", false, false, false, "", "account", "title", true)
         val details = VaultCardDetailFacts(detailLabel = "hidden", revealedContent = "private", counterText = "Counter 7")
         val projected = VaultCardRenderProjection.project(identity, layout, details, code(false), actions)
         assertFalse(projected.showThumbnail)

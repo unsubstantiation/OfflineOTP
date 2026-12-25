@@ -58,26 +58,6 @@ class VaultCryptoEngineTest {
         assertFails { engine.open(ByteArray(27), key, aad) }
         for (size in listOf(16, 24, 32)) assertContentEquals(byteArrayOf(1), engine.open(engine.seal(byteArrayOf(1), ByteArray(size), ByteArray(12), aad), ByteArray(size), aad))
     }
-    @Test fun legacyVaultCredentialsAndCiphertextMatchIndependentGoldenFiles() {
-        val credentials = engine.credentials("golden-interop-password", ByteArray(16) { it.toByte() }, 4096)
-        try {
-            assertEquals("TJU9JVeBdEaFFFYX0KW4XA==", Base64.getEncoder().encodeToString(credentials.verifierBytes()))
-            val plain = engine.open(Files.readAllBytes(Paths.get("corpus/golden/secrets.dat")), credentials.keyBytes(), byteArrayOf())
-            assertContentEquals(Files.readAllBytes(Paths.get("corpus/golden/expected-vault.json")), plain)
-            plain.fill(0)
-        } finally { credentials.destroy() }
-        assertFails { credentials.keyBytes() }
-        assertFails { credentials.verifierBytes() }
-    }
-    @Test fun argonVaultCredentialsPreserveProductionParametersAndGoldenVerifier() {
-        val credentials = engine.argon2idCredentials("golden-interop-password", ByteArray(16) { it.toByte() }, 65536, 3, 4)
-        try {
-            assertEquals("VSf8r3Yzwk4Ho1i1AQA6HstSMmmDSf7kFEcU+T0xw5k=", Base64.getEncoder().encodeToString(credentials.verifierBytes()))
-            val plain = engine.open(Files.readAllBytes(Paths.get("corpus/golden/argon2id-secrets.dat")), credentials.keyBytes(), byteArrayOf())
-            assertContentEquals(Files.readAllBytes(Paths.get("corpus/golden/expected-vault.json")), plain)
-            plain.fill(0)
-        } finally { credentials.destroy() }
-    }
     @Test fun standardHashAndMacVectorsAndConstantTimeComparisonContract() {
         assertContentEquals(hex("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"), engine.sha256("abc".encodeToByteArray()))
         assertContentEquals(hex("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"), engine.hmacSha256(ByteArray(20) { 11 }, "Hi There".encodeToByteArray()))
@@ -121,77 +101,60 @@ class VaultCryptoEngineTest {
         assertContentEquals(byteArrayOf(7), plain); assertContentEquals(byteArrayOf(8), aad)
         assertFails { engine.pbkdf2("", ByteArray(16), 1) }
         assertFails { engine.pbkdf2("synthetic", ByteArray(7), 1) }
-        assertFails { engine.pbkdf2("synthetic", ByteArray(16), 20_000_001) }
+        assertFails { engine.pbkdf2("synthetic", ByteArray(16), KdfPolicy.MAX_BACKUP_PBKDF2 + 1) }
         assertFails { engine.argon2id("synthetic", ByteArray(16), 262145, 3, 4, 32) }
         assertFails { engine.seal(plain, ByteArray(15), nonce, aad) }
         assertFails { engine.seal(plain, key, ByteArray(11), aad) }
         assertFails { engine.random(-1) }
     }
-    @Test fun commonContainerCryptoAuthenticatesHeaderNonceCiphertextAndTagForBothKeyLayouts() {
+    @Test fun commonContainerCryptoAuthenticatesHeaderNonceCiphertextAndTag() {
         val owner = VaultContainerCrypto(engine)
-        for (kdf in listOf("argon2id", "pbkdf2")) {
-            val descriptor = kotlin.test.assertNotNull(VaultProtocol().makeVaultHeader(kdf, ByteArray(16), 32, 1, 1).header).bytes()
-            val key = ByteArray(if (kdf == "argon2id") 32 else 16) { it.toByte() }
-            val plaintext = "synthetic container document".encodeToByteArray()
-            val sealed = owner.seal(plaintext, key, descriptor)
-            val bytes = kotlin.test.assertNotNull(sealed.bytes())
-            sealed.destroy()
-            val opened = owner.open(bytes, key)
-            assertContentEquals(plaintext, opened.bytes()); opened.destroy()
-            for (offset in listOf(24, 40, 52, bytes.lastIndex)) {
-                val altered = bytes.copyOf().also { it[offset] = (it[offset].toInt() xor 1).toByte() }
-                val rejected = owner.open(altered, key)
-                assertEquals(VaultContainerCryptoFailure.CRYPTO, rejected.failure)
-                kotlin.test.assertNull(rejected.bytes())
-            }
-            assertEquals(VaultContainerCryptoFailure.CRYPTO, owner.open(bytes, ByteArray(key.size) { 99 }).failure)
+        val descriptor = kotlin.test.assertNotNull(VaultProtocol().makeVaultHeader(ByteArray(16), 32, 1, 1).header).bytes()
+        val key = ByteArray(32) { it.toByte() }
+        val plaintext = "synthetic container document".encodeToByteArray()
+        val sealed = owner.seal(plaintext, key, descriptor)
+        val bytes = kotlin.test.assertNotNull(sealed.bytes())
+        sealed.destroy()
+        val opened = owner.open(bytes, key)
+        assertContentEquals(plaintext, opened.bytes()); opened.destroy()
+        for (offset in listOf(24, 40, 52, bytes.lastIndex)) {
+            val altered = bytes.copyOf().also { it[offset] = (it[offset].toInt() xor 1).toByte() }
+            val rejected = owner.open(altered, key)
+            assertEquals(VaultContainerCryptoFailure.CRYPTO, rejected.failure)
+            kotlin.test.assertNull(rejected.bytes())
         }
+        assertEquals(VaultContainerCryptoFailure.CRYPTO, owner.open(bytes, ByteArray(key.size) { 99 }).failure)
     }
-    private fun passwordOwner(): VaultPasswordOpen = VaultPasswordOpen(VaultPasswordCredentials(object : VaultPasswordDerivation {
+    private val passwords = VaultPasswordCredentials(object : VaultPasswordDerivation {
         override fun argon2id(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int, parallelism: Int) = engine.argon2id(password, salt, memoryKiB, iterations, parallelism, 64)
-        override fun pbkdf2(password: String, salt: ByteArray, iterations: Int) = engine.pbkdf2(password, salt, iterations)
-    }), engine)
-    @Test fun passwordOpenAuthenticatesLegacyAndPublishesOwnedOutputTogether() {
-        val strings = mapOf("auth_salt" to "AAECAwQFBgcICQoLDA0ODw==", "auth_credentials" to "TJU9JVeBdEaFFFYX0KW4XA==")
+    })
+    private fun passwordOwner(): VaultPasswordOpen = VaultPasswordOpen(passwords, engine)
+    @Test fun passwordOpenReturnsTheGoldenDocumentAndOwnsItsOutput() {
         val bytes = Files.readAllBytes(Paths.get("corpus/golden/secrets.dat"))
         val before = bytes.copyOf()
         val owner = passwordOwner()
-        val opened = owner.open("golden-interop-password", bytes, strings, mapOf("auth_iterations" to 4096))
+        val opened = owner.open("golden-interop-password", bytes)
         kotlin.test.assertNull(opened.failure)
         val key = kotlin.test.assertNotNull(opened.keyBytes())
         val plaintext = kotlin.test.assertNotNull(opened.plaintextBytes())
-        assertContentEquals(engine.open(bytes, key, byteArrayOf()), plaintext)
+        assertContentEquals(Files.readAllBytes(Paths.get("corpus/golden/expected-vault.json")), plaintext)
         key.fill(0); plaintext.fill(0)
         assertTrue(kotlin.test.assertNotNull(opened.keyBytes()).any { it != 0.toByte() })
         opened.destroy(); opened.destroy(); kotlin.test.assertNull(opened.keyBytes()); kotlin.test.assertNull(opened.plaintextBytes())
         assertContentEquals(before, bytes)
-        val rejected = owner.open("wrong-password", bytes, strings, mapOf("auth_iterations" to 4096))
-        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, rejected.failure)
-        kotlin.test.assertNull(rejected.keyBytes()); kotlin.test.assertNull(rejected.plaintextBytes())
-        assertEquals(PersistenceReadFailure.CORRUPT, owner.open("password", bytes, emptyMap(), emptyMap()).failure)
-    }
-    @Test fun passwordContainerOpenIgnoresSidecarsAndNeverFallsBackAfterFailure() {
-        val password = "synthetic-password"
-        val descriptor = kotlin.test.assertNotNull(VaultProtocol().makeVaultHeader("pbkdf2", ByteArray(16), 0, 32, 0).header)
-        val credentials = engine.credentials(password, descriptor.salt(), 32)
-        val key = credentials.keyBytes(); credentials.destroy()
-        val sealed = VaultContainerCrypto(engine).seal("synthetic".encodeToByteArray(), key, descriptor.bytes())
-        key.fill(0)
-        val bytes = kotlin.test.assertNotNull(sealed.bytes()); sealed.destroy()
-        val owner = passwordOwner()
-        val strings = mapOf("auth_kdf" to "unknown", "auth_salt" to "broken")
-        val opened = owner.open(password, bytes, strings, mapOf("auth_iterations" to -1))
-        assertContentEquals("synthetic".encodeToByteArray(), opened.plaintextBytes()); opened.destroy()
-        val wrong = owner.open("wrong-password", bytes, strings, emptyMap())
-        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, wrong.failure)
-        kotlin.test.assertNull(wrong.keyBytes()); kotlin.test.assertNull(wrong.plaintextBytes())
+        for (password in listOf("wrong-password", "")) {
+            val rejected = owner.open(password, bytes)
+            assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, rejected.failure)
+            kotlin.test.assertNull(rejected.keyBytes()); kotlin.test.assertNull(rejected.plaintextBytes())
+        }
         bytes[24] = 1
-        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, owner.open(password, bytes, strings, emptyMap()).failure)
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, owner.open("golden-interop-password", bytes).failure)
         bytes[8] = 127
-        assertEquals(PersistenceReadFailure.CORRUPT, owner.open(password, bytes, strings, emptyMap()).failure)
-        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, owner.open("", bytes, strings, emptyMap()).failure)
+        assertEquals(PersistenceReadFailure.CORRUPT, owner.open("golden-interop-password", bytes).failure)
+        // Ciphertext without a container header is not a vault.
+        assertEquals(PersistenceReadFailure.CORRUPT, owner.open("golden-interop-password", before.copyOfRange(40, before.size)).failure)
     }
-    @Test fun vaultCopyPasswordOpenMatchesIndependentBothKdfVectorsWithoutExportingKeys() {
+    @Test fun vaultCopyPasswordOpenMatchesTheIndependentVectorWithoutExportingKeys() {
         val root = EntryJsonText.parse(Files.readString(Paths.get("corpus/golden/vault-container.json"))) as EntryObject
         val owner = passwordOwner()
         for (entry in (root["vectors"] as EntryArray).values) {
@@ -211,28 +174,28 @@ class VaultCryptoEngineTest {
             assertEquals(VaultContainerCryptoFailure.KEY, owner.openContainer(text("password"), bytes).failure)
             assertEquals(VaultContainerCryptoFailure.FORMAT, owner.openContainer(text("password"), bytes.copyOf(40)).failure)
         }
-        val legacy = Files.readAllBytes(Paths.get("corpus/golden/secrets.dat"))
-        val rejected = owner.openContainer("golden-interop-password", legacy)
+        val headerless = Files.readAllBytes(Paths.get("corpus/golden/secrets.dat")).let { it.copyOfRange(40, it.size) }
+        val rejected = owner.openContainer("golden-interop-password", headerless)
         assertEquals(VaultContainerCryptoFailure.FORMAT, rejected.failure); kotlin.test.assertNull(rejected.bytes())
         assertEquals(VaultContainerCryptoFailure.FORMAT, owner.openContainer("", byteArrayOf()).failure)
     }
-    @Test fun backupPasswordOpenMatchesIndependentArgonAndLegacyGoldenFiles() {
+    @Test fun backupPasswordOpenMatchesTheArgonVectorAndTheAndOtpGoldenFile() {
         val owner = BackupPasswordOpen(engine)
         val current = hex("4f4f545001000100000000000304404142434445464748494a4b4c4d4e4f505152535455565758595a5b282bebdd19d732677ca62ef064bbfaa193d1")
         val opened = owner.open("golden-interop-password", current)
         kotlin.test.assertNull(opened.failure); assertContentEquals("[]".encodeToByteArray(), opened.bytes())
         val copy = kotlin.test.assertNotNull(opened.bytes()); copy.fill(0)
         assertContentEquals("[]".encodeToByteArray(), opened.bytes()); opened.destroy(); opened.destroy(); kotlin.test.assertNull(opened.bytes())
-        val legacy = Files.readAllBytes(Paths.get("corpus/golden/otp_accounts.json.aes"))
-        val before = legacy.copyOf()
-        val accepted = owner.open("golden-interop-password", legacy)
+        val andOtp = Files.readAllBytes(Paths.get("corpus/golden/otp_accounts.json.aes"))
+        val before = andOtp.copyOf()
+        val accepted = owner.open("golden-interop-password", andOtp)
         val plain = kotlin.test.assertNotNull(accepted.bytes())
         kotlin.test.assertNotNull(EntryDocumentCodec().decode(plain.decodeToString()).document)
-        accepted.destroy(); plain.fill(0); assertContentEquals(before, legacy)
-        val rejected = owner.open("wrong-password", legacy)
+        accepted.destroy(); plain.fill(0); assertContentEquals(before, andOtp)
+        val rejected = owner.open("wrong-password", andOtp)
         assertEquals(BackupPasswordOpenFailure.AUTHENTICATION, rejected.failure); kotlin.test.assertNull(rejected.bytes())
-        for (offset in listOf(16, 28, legacy.lastIndex)) {
-            val altered = legacy.copyOf().also { it[offset] = (it[offset].toInt() xor 1).toByte() }
+        for (offset in listOf(16, 28, andOtp.lastIndex)) {
+            val altered = andOtp.copyOf().also { it[offset] = (it[offset].toInt() xor 1).toByte() }
             val failed = owner.open("golden-interop-password", altered)
             assertEquals(BackupPasswordOpenFailure.AUTHENTICATION, failed.failure); kotlin.test.assertNull(failed.bytes())
         }
@@ -291,34 +254,29 @@ class VaultCryptoEngineTest {
             assertTrue(bytes.isNotEmpty())
         }
     }
-    @Test fun wholeCredentialOperationsUseRealArgonAndAuthenticatePublishedSettings() {
+    @Test fun wholeCredentialOperationsUseRealArgon() {
         class Bytes : PersistenceByteStore {
             var value: ByteArray? = null
             override fun exists() = PersistenceFlag(value != null)
             override fun read() = kotlin.test.assertNotNull(value).copyOf()
             override fun writeAtomic(bytes: ByteArray) { value = bytes.copyOf() }
         }
-        val passwords = VaultPasswordCredentials(object : VaultPasswordDerivation {
-            override fun argon2id(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int, parallelism: Int) = engine.argon2id(password, salt, memoryKiB, iterations, parallelism, 64)
-            override fun pbkdf2(password: String, salt: ByteArray, iterations: Int) = engine.pbkdf2(password, salt, iterations)
-        })
         val owner = VaultPasswordOperations(engine, passwords, VaultPersistenceExecutor(engine))
-        val vault = Bytes(); val backup = Bytes(); var capturedStrings = emptyMap<String, String>(); var capturedIntegers = emptyMap<String, Int>()
-        val captured = object : VaultCredentialPublication {
-            override fun publish(strings: Map<String, String>, integers: Map<String, Int>) { capturedStrings = strings; capturedIntegers = integers }
-        }
+        val vault = Bytes(); val backup = Bytes()
+        var publications = 0
+        val captured = object : VaultSettingsPublication { override fun publish() { publications++ } }
         val created = owner.create("original", "[]", vault, backup, captured)
         kotlin.test.assertNull(created.failure)
-        val verified = kotlin.test.assertNotNull(VaultStoredPasswordCredentials(passwords).authenticate("original", capturedStrings, capturedIntegers))
-        verified.destroy()
+        assertEquals(1, publications)
         val before = kotlin.test.assertNotNull(vault.value).copyOf()
-        val changed = owner.rekey("original", "replacement", vault, backup, capturedStrings, capturedIntegers.mapValues { it.value.toLong() }, captured)
+        val changed = owner.rekey("original", "replacement", vault, backup, captured)
         kotlin.test.assertNull(changed.failure); kotlin.test.assertNull(changed.readFailure)
         assertContentEquals(before, backup.value)
         val key = kotlin.test.assertNotNull(changed.keyBytes())
         val opened = VaultContainerCrypto(engine).open(kotlin.test.assertNotNull(vault.value), key)
         assertContentEquals("[]".encodeToByteArray(), opened.bytes()); opened.destroy(); key.fill(0); changed.destroy()
-        val updated = kotlin.test.assertNotNull(VaultStoredPasswordCredentials(passwords).authenticate("replacement", capturedStrings, capturedIntegers))
-        updated.destroy()
+        assertEquals(2, publications)
+        assertEquals("[]", owner.openPassword("replacement", vault).also { it.destroy() }.document)
+        assertEquals(PersistenceReadFailure.AUTHENTICATION_FAILED, owner.openPassword("original", vault).readFailure)
     }
 }

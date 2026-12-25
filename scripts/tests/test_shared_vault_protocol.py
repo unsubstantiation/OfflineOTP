@@ -27,7 +27,6 @@ class SharedVaultProtocolTest(unittest.TestCase):
         self.assertEqual('PORTABLE', by_name['argon-vault-copy']['route'])
         self.assertEqual('PORTABLE', by_name['argon-auto']['route'])
         self.assertEqual({'SIZE', 'VERSION', 'PARAMETERS'}, {row['error'] for row in corpus['headers'] if row['error']})
-        self.assertTrue(any(row['name'] == 'vault-pbkdf2-ceiling' for row in corpus['headers']))
         self.assertTrue(any(row['name'] == 'backup-pbkdf2-ceiling' for row in corpus['headers']))
 
     def test_jvm_framing_and_dispatch_are_shared_not_reimplemented(self):
@@ -74,7 +73,7 @@ class SharedVaultProtocolTest(unittest.TestCase):
     def test_apple_production_never_silently_uses_the_standalone_oracle(self):
         store = source('ios/App/Sources/VaultStore.swift')
         self.assertIn('self.protocolPolicy = SharedVaultProtocolAdapter()', store)
-        self.assertIn('settings: settings, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())', store)
+        self.assertIn('PasswordVault(documents: documents, vaultFile: vaultFile, backupFile: backupFile, protocolPolicy: protocolPolicy, persistence: SharedPersistenceAdapter())', store)
         self.assertEqual(2, len(re.findall(r'documents: (?:self\.)?entryDocuments,', store)))
         self.assertEqual(4, store.count('sshBossOpen: SharedSshBoss.openDocument'))
         self.assertIn('IosSessionAutomaticBackup()', source('ios/App/Sources/ComposeVaultHost.swift'))
@@ -106,11 +105,10 @@ class SharedVaultProtocolTest(unittest.TestCase):
             self.assertIn('throw EncryptedBackupError' + error, adapter)
 
     def test_swift_version_errors_use_unambiguous_common_projection(self):
-        for file in ['ios/App/Sources/SharedVaultProtocolAdapter.swift', 'ios/App/Sources/SharedVaultCrypto.swift']:
-            adapter = source(file)
-            self.assertIn('if result.unsupportedVersion { throw EncryptedBackupError.unsupportedVersion }', adapter)
-            self.assertNotRegex(adapter, r'case\s+\.version\b')
-            self.assertNotIn('.version()', adapter)
+        adapter = source('ios/App/Sources/SharedVaultProtocolAdapter.swift')
+        self.assertIn('if result.unsupportedVersion { throw EncryptedBackupError.unsupportedVersion }', adapter)
+        self.assertNotRegex(adapter, r'case\s+\.version\b')
+        self.assertNotIn('.version()', adapter)
         protocol = source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultProtocol.kt')
         backup = source('shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/BackupPasswordOpen.kt')
         self.assertIn('val unsupportedVersion: Boolean get() = failure == ProtocolFailure.VERSION', protocol)
@@ -123,7 +121,6 @@ class SharedVaultProtocolTest(unittest.TestCase):
         self.assertIn('ProtocolHeader(redacted)', policy)
         self.assertIn('memoryKiB.toLong() * iterations', policy)
         self.assertIn('MAX_BACKUP_PBKDF2 = 1_000_000', policy)
-        self.assertIn('MAX_VAULT_PBKDF2 = 20_000_000', policy)
 
     def test_native_bridge_and_android_regressions_are_bundled(self):
         project = source('ios/project.yml')

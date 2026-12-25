@@ -23,7 +23,7 @@ import java.nio.charset.CodingErrorAction
  *   rather than an omission.
  * - **Secrets that *are* portable are exported in plaintext, and say so.** The backup password is
  *   read back through the platform's own decryption ([SettingsPort.readBackupPassword]) and written
- *   as a value. Retired OpenPGP options are not portable settings. [Export.includesSecrets] reports
+ *   as a value. [Export.includesSecrets] reports
  *   whether the document actually carries any, so a client can warn before writing and the reader
  *   can refuse a file that claims otherwise.
  *
@@ -45,7 +45,7 @@ object PreferencesExport {
      * Which client wrote the file.
      *
      * The two clients do not share preference key names — Android's preferences are `pref_*`
-     * resources, the desktop's vault properties are `auth_method`, `ui_inactivity_lock_seconds` and
+     * resources, the desktop's vault properties are `ui_inactivity_lock_seconds` and
      * friends — and several settings have no equivalent on the other side at all. A document is
      * therefore addressed to *one* platform, and an import into another platform is refused with a
      * clear reason rather than applied as the handful of keys that happened to collide. Cross-client
@@ -54,11 +54,9 @@ object PreferencesExport {
      */
     const val PLATFORM_ANDROID = "android"
     const val PLATFORM_DESKTOP = "desktop"
-    const val PLATFORM_IOS = "ios"
 
     /** Bounds: a settings file is much smaller than a backup, and a hostile one must not be read. */
     const val MAX_BYTES = 512 * 1024
-    const val MAX_KEYS = 512
     const val MAX_STRING_CHARS = 64 * 1024
     const val MAX_SET_VALUES = 256
 
@@ -86,32 +84,11 @@ object PreferencesExport {
      */
     val neverExported: List<Pair<String, String>> = listOf(
         "pref_backup_password_enc" to "the backup password is wrapped by this device's Keystore",
-        "pref_backup_password" to "legacy plaintext backup password, migrated on read",
-        "pref_auth_credentials" to "the vault credential verifier belongs to this vault and its KDF",
-        "pref_auth_salt" to "the vault salt belongs to this vault and its KDF",
-        "pref_auth_iterations" to "KDF parameters belong to this vault, not to the app",
-        "pref_auth_memory_kib" to "KDF parameters belong to this vault, not to the app",
-        "pref_auth_parallelism" to "KDF parameters belong to this vault, not to the app",
         "pref_hardware_unlock" to "the hardware-unlock envelope is bound to this security key",
         "pref_backup_location" to "a SAF tree URI is only meaningful on the device that granted it",
         UI_BACKUP_FOLDER to "a desktop folder path is only meaningful on the machine that chose it",
         UI_BACKUP_RETENTION to "only a pre-configuration default on this machine; a configured backup keeps its own retention",
-        "pref_openpgp_recipient_files" to "SAF recipient key-file grants belong to the granting device",
-        "pref_openpgp_secret_file" to "a SAF secret key-file grant belongs to the granting device",
         "pref_dialog_hide_auto_time" to "a one-session dialog acknowledgement",
-
-        // The desktop's vault material shares the same properties file as its settings. These keys
-        // describe *that vault* (its KDF and verifier), so they belong to the vault, not to the app:
-        // a new install has its own salt and could not use these values, and naming them in a
-        // shareable file would only suggest that vault material is portable.
-        "auth_method" to "the vault's unlock method belongs to the vault, not to the app's preferences",
-        "auth_encryption" to "the vault's encryption mode belongs to the vault",
-        "auth_kdf" to "the vault's KDF belongs to the vault",
-        "auth_credentials" to "the vault's verifier belongs to the vault",
-        "auth_salt" to "the vault's salt belongs to the vault",
-        "auth_iterations" to "the vault's KDF parameters belong to the vault",
-        "auth_memory_kib" to "the vault's KDF parameters belong to the vault",
-        "auth_parallelism" to "the vault's KDF parameters belong to the vault",
 
         // The iOS client's key for the same device-bound concept. It is listed here even though the
         // iOS exchange is not implemented yet, so the shared code states the reason rather than
@@ -125,8 +102,6 @@ object PreferencesExport {
      */
     val catalog: List<Setting> = listOf(
         // Security / locking
-        Setting("pref_auth", Kind.STRING),
-        Setting("pref_encryption", Kind.STRING),
         Setting("pref_auth_inactivity", Kind.BOOLEAN),
         Setting("pref_auth_inactivity_timeout", Kind.INTEGER),
         Setting("pref_relock_screen_off", Kind.BOOLEAN),
@@ -136,15 +111,13 @@ object PreferencesExport {
         Setting("pref_block_autofill", Kind.BOOLEAN),
         Setting("pref_auto_unlock_after_autofill", Kind.BOOLEAN),
         Setting("pref_enable_screenshot", Kind.BOOLEAN),
-        Setting("pref_enable_android_backup_service", Kind.BOOLEAN),
         Setting("pref_biometric_enabled", Kind.BOOLEAN),
         Setting("pref_panic", Kind.STRING),
 
         // Appearance / behaviour
         Setting("pref_lang", Kind.STRING),
-        Setting("pref_theme", Kind.STRING),
-        Setting("pref_theme_mode", Kind.STRING),
-        Setting("pref_theme_black_auto", Kind.BOOLEAN),
+        Setting(UI_THEME, Kind.STRING),
+        Setting(UI_THEME_BLACK_AUTO, Kind.BOOLEAN),
         Setting("pref_show_prev_token", Kind.BOOLEAN),
         Setting("pref_label_size_sp", Kind.STRING),
         Setting("pref_card_layout", Kind.STRING),
@@ -161,14 +134,10 @@ object PreferencesExport {
         Setting("pref_show_individual_timeouts", Kind.BOOLEAN),
         Setting("pref_focus_search_on_start", Kind.BOOLEAN),
         Setting("pref_hide_issuer", Kind.BOOLEAN),
-        Setting("pref_sort_mode", Kind.STRING),
-        Setting("pref_special_features", Kind.BOOLEAN),
 
         // Backups
         Setting("pref_backup_ask", Kind.BOOLEAN),
         Setting("pref_backup_append_date_time", Kind.BOOLEAN),
-        Setting("pref_backup_broadcasts", Kind.BOOLEAN),
-        Setting("pref_backup_default_type", Kind.STRING),
         Setting("pref_backup_auto_password_enc", Kind.STRING),
         Setting("pref_backup_auto_keep", Kind.STRING),
         Setting("pref_auto_backup_use_login", Kind.BOOLEAN),
@@ -181,17 +150,14 @@ object PreferencesExport {
     /**
      * The backup password. Android keeps it wrapped by a Keystore key, so it is read back through
      * the platform ([SettingsPort.readBackupPassword]) and written back the same way.
-     * Retired key-file grants remain excluded from old preference stores (see [neverExported]).
      */
     const val SECRET_BACKUP_PASSWORD = "secret_backup_password"
 
     /**
      * The desktop's portable settings, and the whole of them.
      *
-     * The desktop stores list order, inactivity lock delay and Compose card layout beside the vault. Everything else in its properties file is `auth_*` and describes *this vault's*
-     * KDF and verifier, so it belongs to the vault rather than to the app and cannot be moved to
-     * another install (a new vault has its own salt). A desktop export is therefore a small file,
-     * and [Export.keysWritten] says so instead of implying more.
+     * These live in the properties file beside the vault. What opens the vault is in the vault's own
+     * authenticated header, so none of it can reach a settings file.
      */
     val desktopCatalog: List<Setting> = listOf(
         Setting(UI_THEME, Kind.STRING),
@@ -219,9 +185,7 @@ object PreferencesExport {
         // The desktop twins of the phone's settings-page preferences, added when the desktop
         // settings page grew the same rows: same value shapes, same meanings, `ui_` keys.
         Setting(UI_LANGUAGE, Kind.STRING),
-        Setting(UI_SPECIAL_FEATURES, Kind.BOOLEAN),
         Setting(UI_PANIC, Kind.STRING_SET),
-        Setting(UI_BACKUP_BROADCASTS, Kind.BOOLEAN),
         Setting(UI_ALLOW_SCREENSHOTS, Kind.BOOLEAN),
         Setting(UI_HIDE_IN_APP_SWITCHER, Kind.BOOLEAN),
         Setting(UI_BLOCK_ACCESSIBILITY, Kind.BOOLEAN),
@@ -230,7 +194,7 @@ object PreferencesExport {
         Setting(UI_BACKUP_ASK, Kind.BOOLEAN)
     )
 
-    /** Desktop key for the Compose card layout; ignored by the shipping Swing renderer. */
+    /** Desktop key for the Compose card layout. */
     const val UI_CARD_LAYOUT = "ui_card_layout"
     /** Desktop key for how card labels overflow (`TRUNCATE`, `SCROLL`, `MULTILINE`). */
     const val UI_LABEL_DISPLAY = "ui_label_display"
@@ -268,21 +232,16 @@ object PreferencesExport {
     const val UI_SPLIT_GROUP_SIZE = "ui_split_group_size"
     /** Desktop key for which fields (`LABEL`, `ISSUER`) search matches. */
     const val UI_SEARCH_INCLUDES = "ui_search_includes"
-    /** Desktop & iOS key for the shared Compose theme's appearance (`system`, `light`, `dark`, `black`). */
+    /** Every client's key for the shared Compose theme's appearance (`system`, `light`, `dark`, `black`). */
     const val UI_THEME = "ui_theme"
-    /** Desktop & iOS key for "black when the system is dark", paired with [UI_THEME] = `system`. */
+    /** Every client's key for "black when the system is dark", paired with [UI_THEME] = `system`. */
     const val UI_THEME_BLACK_AUTO = "ui_theme_black_auto"
-    /** Desktop key for the saved list order. Mirrors `VaultController.SORT_MODE_KEY`. */
-    /** Desktop key for the inactivity lock delay. Mirrors `VaultSettingsKeys.UI_INACTIVITY_LOCK_SECONDS`. */
+    /** Desktop key for the inactivity lock delay. */
     const val UI_INACTIVITY_LOCK_SECONDS = "ui_inactivity_lock_seconds"
     /** Desktop key for the per-app language override; same values as Android's `pref_lang`. */
     const val UI_LANGUAGE = "ui_language"
-    /** Desktop key for the special-features opt-in (screenshot/KeyStore-reset options). */
-    const val UI_SPECIAL_FEATURES = "ui_special_features"
     /** Desktop key for the configured panic actions (`accounts`/`settings` tokens). */
     const val UI_PANIC = "ui_panic"
-    /** Desktop key for the encrypted-backup broadcast opt-in, mirroring `pref_backup_broadcasts`. */
-    const val UI_BACKUP_BROADCASTS = "ui_backup_broadcasts"
     /** Desktop key for allowing screenshots of the window. */
     const val UI_ALLOW_SCREENSHOTS = "ui_allow_screenshots"
     /** Desktop key for hiding the window from the OS task switcher. */
@@ -337,14 +296,6 @@ object PreferencesExport {
     @JvmOverloads
     fun setting(key: String, platform: String = PLATFORM_ANDROID): Setting? =
         if (platform == PLATFORM_DESKTOP) desktopByKey[key] else byKey[key]
-
-    /** True when [key] is deliberately left out of exports; [whyNotExported] says why. */
-    @JvmStatic
-    fun isDeviceBound(key: String): Boolean = neverExported.any { it.first == key }
-
-    /** The reason [key] never travels, or null when it is not a known device-bound key. */
-    @JvmStatic
-    fun whyNotExported(key: String): String? = neverExported.firstOrNull { it.first == key }?.second
 
     /**
      * The platform side of the exchange: a flat key/value store plus the two things only the platform

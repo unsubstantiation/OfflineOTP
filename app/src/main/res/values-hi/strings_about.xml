@@ -3,15 +3,7 @@
     <string name="about_tab_about">विवरण</string>
     <string name="about_tab_libraries">फाइल संग्रह</string>
     <!-- Misc -->
-    <string name="about_label_changelog">परिवर्तन लॉग</string>
-    <string name="about_label_license">लाइसेन्स</string>
-    <string name="about_label_source">स्रोत कोड</string>
-    <string name="about_label_version">संस्करण</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">मुख्य डेवलपर</string>
-    <string name="about_label_developer">डेवलपर</string>
-    <string name="about_label_donate">दान करें</string>
-    <string name="about_label_contributors">योगदान कर्ता</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">थंबनेल अस्वीकरण</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> सभी थंबनेल उनके संबंधित स्वामियों के ट्रेडमार्क हैं|</string>
@@ -19,10 +11,5 @@
     <string name="about_thumbnails_disclaimer_no3"><b>3.</b> थंबनेल का उपयोग केवल उस कंपनी या उत्पाद का प्रतिनिधित्व करने के लिए किया जाना चाहिए जिसका वह उल्लेख करते हैं।</string>
     <string name="about_thumbnails_disclaimer_no4"><b>4. कृपया उस विशेष ब्रांड या सेवा का प्रतिनिधित्व करने के अलावा किसी भी उद्देश्य के लिए थंबनेल का उपयोग न करें। </b></string>
     <!-- Support -->
-    <string name="about_title_support">विकास का समर्थन करें</string>
-    <string name="about_desc_support">यह जानें कि आप OfflineOTP के विकास का समर्थन कैसे कर सकते हैं</string>
-    <string name="about_title_special_features">विशेष खूबियां</string>
-    <string name="about_toast_special_features">विशेष सुविधाएँ सक्षम</string>
-    <string name="about_toast_special_features_enabled">विशेष सुविधाएं पहले से ही सक्षम</string>
     <string name="about_toast_copied_to_clipboard">सहयोगी लिंक क्लिपबोर्ड पर कॉपी हो गया है</string>
 </resources>

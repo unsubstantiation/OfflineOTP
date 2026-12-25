@@ -14,7 +14,6 @@ import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.ScreenTimerController
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import javax.crypto.KeyGenerator
-import java.util.ArrayList
 
 class DesktopTokenRefreshContractTest {
 
@@ -52,7 +51,7 @@ class DesktopTokenRefreshContractTest {
         val state = DesktopVaultState(KeyGenerator.getInstance("AES").generateKey())
         state.add(entry())
         var callbacks = 0
-        ScreenTimerController(scheduler, Runnable { state.refreshTokens(); callbacks++ }, Runnable {}).use { timer ->
+        ScreenTimerController(scheduler, Runnable { state.ui().reapply(); callbacks++ }, Runnable {}).use { timer ->
             timer.startTicks()
             assertTrue(scheduler.hasTickScheduled())
 

@@ -16,7 +16,7 @@ class VaultFailureStrings(
     val creationSubmitNotice: String = "Saving pauses other edits and runs in the background. Unlock again afterwards to continue.",
     val backupPassword: String = "Enter matching, nonempty passwords.",
     val backupExists: String = "That filename already exists. Cancel and choose a new filename.",
-    val backupFailed: String = "Backup export failed. Full file copies require the new self-contained vault format; legacy vaults must be migrated first. A partial file may remain; choose a new filename before retrying.",
+    val backupFailed: String = "Backup export failed. A partial file may remain; choose a new filename before retrying.",
     val vaultMissing: String = "No vault found in this folder.",
     val vaultCorrupt: String = "The vault file is damaged.",
     val vaultIoFailure: String = "The vault file could not be read or written.",

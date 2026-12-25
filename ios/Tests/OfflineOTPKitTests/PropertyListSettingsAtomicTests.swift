@@ -9,11 +9,11 @@ final class PropertyListSettingsAtomicTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("settings.plist")
         let settings = PropertyListSettings(url: url)
-        settings.setString("auth_salt", "synthetic-vault-material")
+        settings.setString("ui_language", "sv")
         settings.setString("future_key", "keep")
         try settings.mergeAtomic(["ui_card_layout": "full", "ui_inactivity_lock_seconds": 45])
         let reopened = PropertyListSettings(url: url)
-        XCTAssertEqual("synthetic-vault-material", reopened.string("auth_salt"))
+        XCTAssertEqual("sv", reopened.string("ui_language"))
         XCTAssertEqual("keep", reopened.string("future_key"))
         XCTAssertEqual("full", reopened.string("ui_card_layout"))
         XCTAssertEqual(45, reopened.integer("ui_inactivity_lock_seconds"))

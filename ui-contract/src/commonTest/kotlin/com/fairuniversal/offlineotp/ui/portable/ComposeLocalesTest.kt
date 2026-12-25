@@ -3,6 +3,7 @@ package com.fairuniversal.offlineotp.ui.portable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Behavioral coverage for the generated catalogue's lookup, independent of host bridges. */
 class ComposeLocalesTest {
@@ -37,8 +38,9 @@ class ComposeLocalesTest {
     }
 
     @Test fun settingsWordsThePhoneTranslatesAreCarried() {
-        assertEquals("Spezielle Funktionen aktivieren", ComposeLocales.of("de", "settings_title_special_features"))
-        assertEquals("Spezielle Funktionen aktivieren", PortablePageChrome.of("de").specialFeatures)
+        val word = ComposeLocales.of("de", "settings_title_card_layout")
+        assertEquals(word, PortablePageChrome.of("de").cardLayout)
+        assertTrue(word != null && word != PortablePageChrome.of("en").cardLayout)
     }
 
     @Test fun effectiveLocaleUsesTheSystemOnlyWhenRequestedOrUnset() {

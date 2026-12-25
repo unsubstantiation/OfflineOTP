@@ -29,7 +29,7 @@ class DesktopEntryEditingTest {
         try {
             val note = ManualEntryInput(type = Entry.OTPType.NOTE, label = "Note", secret = "original body").build()
             val otp = input.copy(hiddenLabel = "private label").build()
-            assertTrue(editor.add(note)); assertTrue(editor.add(otp))
+            assertTrue(state.addSaved(controller, note)); assertTrue(state.addSaved(controller, otp))
             edits.open(note.getListId()); val noteRequest = edits.pending!!
             assertEquals("original body", edits.initialInput(noteRequest)!!.secret)
             assertTrue(edits.submit(noteRequest, edits.initialInput(noteRequest)!!.copy(secret = "edited body"), true))
@@ -59,7 +59,7 @@ class DesktopEntryEditingTest {
             val extra = org.json.JSONObject(account.identity.toString()).put("primary", false)
                 .put("email", "alias@example.com").put("password", "alias-secret")
             val original = Entry.email(account.account, account.identity, listOf(account.identity, extra))
-            seed.destroy(); assertTrue(editor.add(original))
+            seed.destroy(); assertTrue(state.addSaved(controller, original))
             edits.open(original.getListId(), emailSettings = true); val canceled = edits.pending!!
             val draft = edits.initialEmailSettings(canceled)!!.copy(removedIdentities = setOf(1))
             edits.dismiss(canceled)
@@ -89,7 +89,7 @@ class DesktopEntryEditingTest {
         val state = DesktopVaultState(loaded.key); val editor = EntryEditor(controller, state)
         val edits = DesktopEntryEditing(state, editor::replace)
         try {
-            val original = email(); assertTrue(editor.add(original))
+            val original = email(); assertTrue(state.addSaved(controller, original))
             edits.open(original.getListId(), emailSettings = true); val request = edits.pending!!
             val initial = edits.initialEmailSettings(request)!!
             assertTrue(edits.initialEmailPasswords(request) == null)
@@ -142,7 +142,7 @@ class DesktopEntryEditingTest {
         val editor = EntryEditor(controller, state)
         val edits = DesktopEntryEditing(state, editor::replace)
         try {
-            val original = email(); assertTrue(editor.add(original))
+            val original = email(); assertTrue(state.addSaved(controller, original))
             edits.open(original.getListId()); val request = edits.pending!!
             assertTrue(request.isEmail); assertTrue(edits.initialInput(request) == null)
             val input = edits.initialEmailPasswords(request)!!.copy(incoming = "new credential")
@@ -211,7 +211,7 @@ class DesktopEntryEditingTest {
             val original = Entry.passwordFields("alice", "site", listOf("url" to "https://old", "username" to "alice",
                 "password" to "secret", "notes" to "preserved"))
             val editor = EntryEditor(controller, state)
-            assertTrue(editor.add(original))
+            assertTrue(state.addSaved(controller, original))
             val edits = DesktopEntryEditing(state, editor::replace)
             edits.open(original.getListId()); val request = edits.pending!!
             assertTrue(request.isPassword)
@@ -260,7 +260,7 @@ class DesktopEntryEditingTest {
             val editor = EntryEditor(controller, state)
             val original = ManualEntryInput(type = Entry.OTPType.MOTP, secret = "0123456789abcdef",
                 pin = "1234", hiddenLabel = "protected").build()
-            assertTrue(editor.add(original))
+            assertTrue(state.addSaved(controller, original))
             val failing = DesktopEntryEditing(state) { _, _ -> false }
             failing.open(original.getListId())
             val failed = failing.pending!!
@@ -293,7 +293,7 @@ class DesktopEntryEditingTest {
         try {
             val editor = EntryEditor(controller, state)
             val original = input.build()
-            assertTrue(editor.add(original))
+            assertTrue(state.addSaved(controller, original))
             val id = original.getListId()
             val edits = DesktopEntryEditing(state, editor::replace)
             edits.open(id)

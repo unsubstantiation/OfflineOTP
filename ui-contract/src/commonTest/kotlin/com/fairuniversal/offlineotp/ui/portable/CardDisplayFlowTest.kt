@@ -69,11 +69,13 @@ class CardDisplayFlowTest {
         assertEquals(0, port.writes)
     }
 
-    @Test fun capabilitiesPreserveUnsupportedFieldsAndDefaultGrouping() {
+    @Test fun minimizeOnCopyIsPreservedFromTheCurrentSelection() {
+        // The form does not show minimize-on-copy; the vault behaviour dialog owns it, so a
+        // submitted value never changes it here. A null group size is simply invalid (above).
         val port = Port()
-        val flow = CardDisplayFlow(port, initial(), allowDefaultGrouping = true)
-        assertTrue(flow.submit(initial().copy(tokenGroupSize = null, minimizeOnCopy = true)))
-        assertEquals(null, port.saved?.tokenGroupSize)
+        val flow = CardDisplayFlow(port, initial())
+        assertTrue(flow.submit(initial().copy(minimizeOnCopy = true)))
+        assertEquals(3, port.saved?.tokenGroupSize)
         assertEquals(false, port.saved?.minimizeOnCopy)
     }
 

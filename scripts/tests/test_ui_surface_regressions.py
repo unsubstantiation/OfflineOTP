@@ -2,12 +2,8 @@
 
 Three defects fixed in one pass, each pinned here:
 
-1. **Editing an existing entry could never save.** ``ManualEntryDialog`` validates the typed
-   secret with ``Entry.validateSecret(secret, type)`` for every entry type, but when editing,
-   the secret field is display-only (GONE, empty) and the edit branches never consume the
-   typed value. The strict validator rejects the empty string (``decodeBase32Secret("")``
-   returns null), so ``Save`` silently no-opped for TOTP/HOTP/STEAM entries. The fix gates
-   typed-secret validation (and the throwaway ``Entry`` construction) on ``isNewEntry``.
+1. **Editing an existing entry could never save**, because a blank secret field was validated as a
+   new secret. A blank field now keeps the stored value; the shared draft codec decides.
 
 2. **The custom-period card row was never wired.** Every card layout ships a
    ``customPeriodLayout``/``customPeriod`` row (alarm icon + bold label) and every translation
@@ -44,30 +40,20 @@ class ManualEntryEditSaveTest(unittest.TestCase):
 
     def test_an_empty_secret_on_edit_keeps_the_stored_one(self):
         text = self.INPUT.read_text(encoding="utf-8")
-        self.assertIn("val entered = EntryDraft.sanitizeSecret(type, secret)", text)
-        self.assertIn("EntryDraftEditPolicy.materialPlan", text)
-        self.assertIn("material.secret.resolve(entered)", text,
-                      "the common plan decides whether to fetch the stored secret")
-        self.assertIn("Entry.OTPType.NOTE -> existing?.getNote()", text)
-        self.assertIn("Entry.OTPType.SSH_KEY -> priorKeys?.privateKey.orEmpty()", text)
+        self.assertIn("EntryDraftCodec().submit(", text)
+        self.assertIn("existingDocument = existing?.let { VaultJson.entriesToString(listOf(it)) }", text)
         policy = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftEditPolicy.kt").read_text(encoding="utf-8")
         self.assertIn("empty && mayRetain -> EntryDraftFieldSource.PREVIOUS", policy)
 
-    def test_new_entries_are_built_through_the_shared_draft(self):
+    def test_the_form_never_assembles_an_entry_itself(self):
         text = self.INPUT.read_text(encoding="utf-8")
-        self.assertIn("return EntryDraft.create(", text,
-                      "the model must build through EntryDraft, never by hand")
-        self.assertIn("newEntry = existing == null", text,
-                      "a new entry is stamped; an edit keeps the stamp it carries")
-        self.assertNotRegex(text, r"\bEntry\.sshKey\(", "the SSH assembly belongs to EntryDraft")
+        self.assertNotRegex(text, r"\bEntry\(|\bEntry\.sshKey\(")
 
     def test_edits_replace_through_the_adapter(self):
         text = (APP_KOTLIN / "View/AndroidVaultController.kt").read_text(encoding="utf-8")
         self.assertIn("private fun replaceEntry(existing: Entry, replacement: Entry, preserveMissingPin: Boolean): Boolean", text)
         entry = (CORE_KOTLIN / "Database/Entry.kt").read_text(encoding="utf-8")
-        self.assertTrue("fun applyEdit(mutate: (Entry) -> Unit)" in entry,
-                        "the rollback wrapper stays the only in-place mutation")
-        self.assertNotIn("oldEntry!!.applyEdit", text)
+        self.assertNotIn("fun applyEdit(", entry, "an edit replaces the entry; nothing mutates it in place")
 
 
 class CustomPeriodCardLabelTest(unittest.TestCase):
@@ -99,9 +85,8 @@ class CustomPeriodCardLabelTest(unittest.TestCase):
         presentation = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
                         "PortablePresentation.kt").read_text(encoding="utf-8")
         self.assertIn('val hasCustomPeriod: Boolean', presentation)
-        self.assertIn('get() = hasCode && periodSeconds > 0 &&', presentation)
-        self.assertIn('periodSeconds != OtpTiming.PERIOD_SECONDS && !metadata.startsWith("MOTP")', presentation,
-                      "the label is for a code whose actual step differs from the shared default, including unrevealed cards")
+        self.assertIn('get() = isOtp && periodSeconds > 0 && periodSeconds != OtpTiming.PERIOD_SECONDS', presentation,
+                      "the label is for a code whose actual step differs from the shared default")
         portable = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/"
                     "PortableCardPresentation.kt").read_text(encoding="utf-8")
         self.assertIn("customPeriodLabel = card.periodSeconds.takeIf { card.hasCustomPeriod }", portable)
@@ -136,18 +121,7 @@ class PinLoginRemovalTest(unittest.TestCase):
 
     def test_the_auth_enum_has_no_pin_member(self):
         text = self.CONSTANTS.read_text(encoding="utf-8")
-        self.assertIn("NONE, PASSWORD, DEVICE", text)
         self.assertNotIn("AUTH_MIN_PIN_LENGTH", text)
-
-    def test_a_stored_method_from_an_older_release_reads_as_a_password(self):
-        # The fallback has to exist: a vault set up with the removed PIN login is still encrypted
-        # with that PIN, and throwing or returning NONE would leave it unopenable.
-        text = self.CONSTANTS.read_text(encoding="utf-8")
-        self.assertIn("fun fromStored(token: String): AuthMethod", text)
-        self.assertIn("it.name.equals(token.trim(), ignoreCase = true)", text)
-        self.assertIn("?: PASSWORD", text)
-        settings = (APP_KOTLIN / "Utilities/Settings.kt").read_text(encoding="utf-8")
-        self.assertIn("return Constants.AuthMethod.fromStored(authString)", settings)
 
     def test_no_login_pin_strings_survive_in_any_translation(self):
         removed = (
@@ -164,21 +138,6 @@ class PinLoginRemovalTest(unittest.TestCase):
                 self.assertNotIn(f'name="{name}"', path.read_text(encoding="utf-8"),
                                  f"{name} is still declared in {path}")
 
-    def test_every_translation_offers_the_same_three_auth_methods(self):
-        resources = ROOT / "app/src/main/res"
-        for path in sorted(resources.glob("values*/strings_settings.xml")):
-            text = path.read_text(encoding="utf-8")
-            match = re.search(r'<string-array name="settings_entries_auth">(.*?)</string-array>',
-                              text, re.DOTALL)
-            self.assertIsNotNone(match, path)
-            self.assertEqual(match.group(1).count("<item>"), 3, path)
-
-    def test_the_backup_password_dialog_has_no_pin_mode(self):
-        # The dialog both preferences use is one prompt now, so this reads that prompt.
-        text = (APP_KOTLIN / "Activities/SettingsActivity.kt").read_text(encoding="utf-8").split("private fun showSharedAuthenticationPassword()", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
-        self.assertNotIn("Mode.PIN", text)
-        self.assertNotIn("enum class Mode", text)
-        self.assertIn("ConfirmedSecretPreferenceComposeView(", text)
 
 
 if __name__ == "__main__":

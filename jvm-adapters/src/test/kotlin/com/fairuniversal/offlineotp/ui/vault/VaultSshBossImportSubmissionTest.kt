@@ -11,7 +11,7 @@ class VaultSshBossImportSubmissionTest {
         PortableInterchangeCandidate(1, "PASSWORD", "session"))
     private fun controller() = PortableVaultController().also { it.openSshBossImport(8) }
     private fun ready() = controller().also {
-        val r = checkNotNull(it.beginSshBossRead(true, 0, 8, true))
+        val r = checkNotNull(it.beginSshBossRead(true, 8, true))
         assertEquals("", r.takePassword())
         assertTrue(it.completeSshBossRead(r, candidates, true, 8, true).accepted)
         it.change("sshBossImportSelected", "0,1", true, false)
@@ -19,41 +19,40 @@ class VaultSshBossImportSubmissionTest {
     @Test fun readCredentialIsOneUseRedactedAndBusyBlocksEditsAndDuplicateWork() {
         val c = controller()
         c.change("sshBossPassword", "secret", true, false)
-        val r = checkNotNull(c.beginSshBossRead(true, 4096, 8, true))
+        val r = checkNotNull(c.beginSshBossRead(true, 8, true))
         assertFalse(c.draftSnapshot().containsKey("sshBossPassword"))
         assertFalse(r.toString().contains("secret"))
-        assertTrue(c.sshBossImportSurface(false).busy)
+        assertTrue(c.sshBossImportSurface().busy)
         assertFalse(c.change("sshBossPassword", "other", true, false).accepted)
         assertFalse(c.invalidateSshBossRead())
         assertFalse(c.acceptsSshBossSource(8, true))
-        assertEquals(null, c.beginSshBossRead(true, 0, 8, true))
+        assertEquals(null, c.beginSshBossRead(true, 8, true))
         assertEquals(null, c.beginSshBossImport(2, 8, true))
         assertEquals("secret", r.takePassword())
         assertEquals(null, r.takePassword())
         assertTrue(c.completeSshBossRead(r, candidates, true, 8, true).accepted)
-        assertFalse(c.sshBossImportSurface(false).busy)
+        assertFalse(c.sshBossImportSurface().busy)
         assertFalse(c.completeSshBossRead(r, candidates, true, 8, true).accepted)
     }
     @Test fun readAdmissionRejectsMissingSourceOversizeAndWrongSessionAndReleasesPassword() {
-        for ((hasFile, keySize, generation, authorized) in listOf(
-            ReadContext(false, 0, 8, true), ReadContext(true, -1, 8, true), ReadContext(true, 4097, 8, true),
-            ReadContext(true, 0, 9, true), ReadContext(true, 0, 8, false))) {
+        for ((hasFile, generation, authorized) in listOf(
+            ReadContext(false, 8, true), ReadContext(true, 9, true), ReadContext(true, 8, false))) {
             val c = controller()
             c.change("sshBossPassword", "secret", true, false)
-            assertEquals(null, c.beginSshBossRead(hasFile, keySize, generation, authorized))
+            assertEquals(null, c.beginSshBossRead(hasFile, generation, authorized))
             assertFalse(c.draftSnapshot().containsKey("sshBossPassword"))
             assertTrue(c.submitError.isNotEmpty())
         }
         val c = controller()
         c.change("sshBossPassword", "x".repeat(1025), true, false)
-        assertEquals(null, c.beginSshBossRead(true, 0, 8, true))
+        assertEquals(null, c.beginSshBossRead(true, 8, true))
     }
     @Test fun failedEmptyAndInvalidDecodeCannotPublishImportableCandidates() {
         for ((records, decoded) in listOf(candidates to false, emptyList<PortableInterchangeCandidate>() to true,
             listOf(PortableInterchangeCandidate(1, "SSH_KEY", "bad")) to true,
             listOf(PortableInterchangeCandidate(0, "EMAIL", "bad")) to true)) {
             val c = controller()
-            val r = checkNotNull(c.beginSshBossRead(true, 0, 8, true))
+            val r = checkNotNull(c.beginSshBossRead(true, 8, true))
             val result = c.completeSshBossRead(r, records, decoded, 8, true)
             assertTrue(result.accepted)
             assertTrue(result.message.isNotEmpty())
@@ -72,7 +71,7 @@ class VaultSshBossImportSubmissionTest {
         assertEquals(null, ready().beginSshBossImport(2, 9, true))
         assertEquals(null, ready().beginSshBossImport(2, 8, false))
     }
-    @Test fun changedPasswordKeyAndRereadInvalidateOldSelection() {
+    @Test fun changedPasswordAndRereadInvalidateOldSelection() {
         val c = ready()
         c.change("sshBossPassword", "new", true, false)
         assertEquals(null, c.beginSshBossImport(2, 8, true))
@@ -80,7 +79,7 @@ class VaultSshBossImportSubmissionTest {
         assertTrue(key.invalidateSshBossRead())
         assertEquals(null, key.beginSshBossImport(2, 8, true))
         val reread = ready()
-        val r = checkNotNull(reread.beginSshBossRead(true, 0, 8, true))
+        val r = checkNotNull(reread.beginSshBossRead(true, 8, true))
         reread.completeSshBossRead(r, candidates, true, 8, true)
         assertEquals(null, reread.beginSshBossImport(2, 8, true))
     }
@@ -100,7 +99,7 @@ class VaultSshBossImportSubmissionTest {
     @Test fun cancellationReopeningAndAuthorityChangesRejectOldResults() {
         val c = controller()
         c.change("sshBossPassword", "secret", true, false)
-        val read = checkNotNull(c.beginSshBossRead(true, 0, 8, true))
+        val read = checkNotNull(c.beginSshBossRead(true, 8, true))
         c.close()
         assertEquals(null, read.takePassword())
         c.openSshBossImport(8)
@@ -112,5 +111,5 @@ class VaultSshBossImportSubmissionTest {
             assertFalse(other.completeSshBossImport(request, true, 2, null, if (mode == 1) 9 else 8, mode != 2).accepted)
         }
     }
-    private data class ReadContext(val hasFile: Boolean, val keySize: Long, val generation: Long, val authorized: Boolean)
+    private data class ReadContext(val hasFile: Boolean, val generation: Long, val authorized: Boolean)
 }

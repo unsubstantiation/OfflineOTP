@@ -15,8 +15,7 @@ import com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot
  *
  * The main screen's tools menu derives from this snapshot through the same projection iOS
  * renders, and `SettingsActivity` builds its overview snapshot's shared facts from it too; the
- * page keeps only the facts a portable snapshot cannot carry (the auth method, the encryption
- * type, special features, and the platform-plural auto-lock label). [unavailable] is stated by
+ * page adds only the platform-plural auto-lock label. [unavailable] is stated by
  * the caller for the surface it feeds — the menu's is derived from its unwired callbacks; the
  * page acts on every row it draws, so it passes none.
  *

@@ -10,11 +10,12 @@ import kotlin.test.*
  * but never reachable, or reachable but never declared, is the bug this file can catch without a build.
  */
 class PortableContractVocabularyTest {
-    @Test fun theCardVocabularyIsTheSeventeenKeysTheHostsAnswer() {
-        assertEquals(17, PortableCardCommands.ALL.size)
+    @Test fun theCardVocabularyIsTheEighteenKeysTheHostsAnswer() {
+        assertEquals(18, PortableCardCommands.ALL.size)
         assertEquals(
             setOf(
-                "copy", "copyAccount", "copyPassword", "reveal", "privacy", "pin", "step", "counter",
+                "copy", "copyBackground", "sendKeystrokes", "copyAccount", "copyPassword", "reveal",
+                "pin", "step", "counter",
                 "details", "emailDetails", "edit", "delete", "moveUp", "moveDown", "confirm", "tap",
                 "doubleTap"
             ),

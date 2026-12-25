@@ -25,7 +25,8 @@ class EntryMutationCodec {
     }
     /** Replace known fields while retaining newer-client metadata from the original record.
      * Original opaque fields win collisions; new opaque fields survive if absent originally.
-     * Neither secret/known fields nor usage metadata are copied from the original.
+     * Whether the card is revealed is the user's choice about the card, not part of the edit, so it
+     * is kept. No other known field, secret or usage metadata is copied from the original.
      */
     fun replacing(document: String, replacement: String): EntryMutationResult {
         val original = EntryDocumentCodec().decode(document).document
@@ -33,8 +34,10 @@ class EntryMutationCodec {
         return try {
             if (original.entries.size != 1) return bad(EntryMutationFailure.INVALID_DOCUMENT)
             val extensions = original.entries.single().extensionFieldsJson()
+            val visible = original.entries.single().metadata.detailsVisible
             change(replacement) { _, fields ->
                 for ((name, json) in extensions) fields[name] = EntryJsonText.parse(json)
+                if (visible) fields["details_visible"] = EntryBoolean(true) else fields.remove("details_visible")
                 null
             }
         } finally { original.destroy() }

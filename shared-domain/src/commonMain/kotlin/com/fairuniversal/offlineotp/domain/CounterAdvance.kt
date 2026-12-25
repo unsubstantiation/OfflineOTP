@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.domain
 
 /** The single HOTP advance rule and ceiling, shared by native engine and common proposal staging.
- * Counters are signed 64-bit legacy values; [Long.MAX_VALUE] itself is not a valid stored counter.
+ * Counters are signed 64-bit values; [Long.MAX_VALUE] itself is not a valid stored counter.
  */
 object CounterAdvance {
     const val MAX_COUNTER: Long = Long.MAX_VALUE - 1

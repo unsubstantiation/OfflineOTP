@@ -8,9 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
 
-/** Default refresh interval: one frame per second of token life. */
-const val TOKEN_TICK_MILLIS: Long = VaultClock.DEFAULT_TICK_MILLIS
-
 /**
  * Re-sample the host's wall clock on each tick, including after a clock correction or resume.
  * The delay aligns refreshes to the next boundary but never substitutes for real token time.

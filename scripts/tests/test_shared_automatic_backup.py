@@ -76,23 +76,17 @@ class SharedAutomaticBackupTest(unittest.TestCase):
         self.assertIn('file.isDirectory()', read(APP + 'Utilities/AutomaticBackupPruner.kt'))
         self.assertIn('canDropReverted(', read(APP + 'Utilities/PendingAutomaticBackup.kt'))
 
-    def test_android_workers_cannot_bootstrap_a_locked_vault(self):
-        worker = read(APP + 'Tasks/EncryptedBackupWorker.kt')
-        self.assertNotIn('KeyStoreHelper.loadEncryptionKeyFromKeyStore', worker)
-        self.assertIn('val encryptionKey: SecretKey? = VaultSession.getKey()', worker)
-        self.assertIn('VaultSession.isCurrent(generation) && VaultSession.getKey() != null', worker)
-        receiver = read(APP + 'Receivers/EncryptedBackupBroadcastReceiver.kt')
-        self.assertLess(receiver.index('override fun unlocked() = com.fairuniversal.offlineotp.Utilities.VaultSession.getKey() != null'), receiver.index('enqueueUniqueWork('))
+    def test_android_saved_password_opens_only_under_the_live_vault_key(self):
         settings = read(APP + 'Utilities/Settings.kt')
-        block = settings.split('open fun setBackupPassword(value:', 1)[1].split('open fun tryAcquireBroadcastBackupSlot()', 1)[0]
-        self.assertIn('AutomaticBackupCredentialCodec.seal(key, plain)', block)
-        self.assertIn('vault-abp1:', block)
+        block = settings.split('open fun setBackupPassword(value:', 1)[1].split('open fun ', 1)[0]
+        self.assertIn('sealBackupPassword(key, value)', block)
         self.assertIn('VaultSession.getKey() !== key', block)
-        self.assertNotIn('loadOrGenerateAsymmetricKeyPair', block)
+        self.assertIn('AutomaticBackupCredentialCodec.seal(', settings)
         reader = settings.split('open fun getBackupPasswordEnc()', 1)[1].split('open fun setBackupPassword(', 1)[0]
         self.assertIn('AutomaticBackupCredentialCodec.open(vaultKey, encrypted)', reader)
         self.assertIn('val vaultKey = VaultSession.getKey() ?: return ""', reader)
         self.assertIn('return admitted(', reader)
+        self.assertNotIn('KeyStore', settings.split('open fun getBackupPasswordEnc()', 1)[1].split('open fun ', 1)[0])
 
     def test_detached_handoff_uses_common_authority_under_native_lock(self):
         common = read(DOMAIN + 'AutomaticBackupSession.kt')

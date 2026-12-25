@@ -23,7 +23,7 @@ class OperationNoticeOwnershipTest(unittest.TestCase):
 
     def test_desktop_exhaustively_maps_engine_outcomes_without_presentation(self):
         host = _host_text()
-        for outcome in ('DELETED', 'COUNTER_ADVANCED', 'PIN_SAVED', 'ADDED', 'REPLACED', 'SAVE_FAILED'):
+        for outcome in ('DELETED', 'COUNTER_ADVANCED', 'PIN_SAVED', 'ADDED', 'SAVE_FAILED'):
             self.assertIn('DesktopEntryTransaction.Result.' + outcome + ' -> VaultTransactionOutcome.' + outcome, host)
         for phase in ('WRITING', 'SAVED', 'EXISTS', 'FAILED'):
             self.assertIn('PlaintextExportStatus.' + phase + ' -> SettingsExportPhase.' + phase, host)

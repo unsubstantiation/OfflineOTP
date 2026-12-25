@@ -19,8 +19,7 @@ class VaultEmailExportSubmissionTest {
             assertEquals(listOf("1", "3"), request.indices)
             assertTrue(c.emailExportSurface().busy)
             assertEquals(null, c.beginEmailExport(9, listOf("1", "3"), 7, true))
-            assertTrue(c.completeEmailExport(request, true, null, 9, 7, true).closeSurface)
-            assertFalse(c.completeEmailExport(request, true, null, 9, 7, true).accepted)
+            assertTrue(c.confirmEmailExportSelection(request, 9, 7, true) != null)
         }
     }
     @Test fun selectionTransfersToSnapshotBoundPlaintextConsentExactlyOnce() {
@@ -33,7 +32,6 @@ class VaultEmailExportSubmissionTest {
             assertEquals(2, consent.count)
             assertEquals(PlaintextExportPhase.CONFIRM, consent.phase)
             assertEquals(null, c.confirmEmailExportSelection(request, 9, 7, true))
-            assertFalse(c.completeEmailExport(request, true, null, 9, 7, true).accepted)
             var prepares = 0
             val port = object : PlaintextExportHandoffPort {
                 override fun generation() = 7L
@@ -69,21 +67,12 @@ class VaultEmailExportSubmissionTest {
         assertEquals(null, controller().beginEmailExport(9, listOf("1", "3"), 8, true))
         assertEquals(null, controller().beginEmailExport(9, listOf("1", "3"), 7, false))
     }
-    @Test fun changedRevisionPreventsDeliveryAndFailureAllowsRetry() {
-        val c = controller()
-        val request = checkNotNull(c.beginEmailExport(9, listOf("1", "3"), 7, true))
-        assertFalse(c.completeEmailExport(request, true, null, 10, 7, true).closeSurface)
-        val retry = checkNotNull(c.beginEmailExport(9, listOf("1", "3"), 7, true))
-        assertFalse(c.completeEmailExport(retry, false, "Export failed.", 9, 7, true).closeSurface)
-        assertEquals("Export failed.", c.submitError)
-        assertFalse(c.emailExportSurface().busy)
-    }
     @Test fun cancellationAndReopeningRejectOldCompletion() {
         val c = controller()
         val request = checkNotNull(c.beginEmailExport(9, listOf("1", "3"), 7, true))
         c.close()
         c.openEmailExport("fairEmailExportSelect", emptyList(), 9, 7)
-        assertFalse(c.completeEmailExport(request, true, null, 9, 7, true).accepted)
+        assertEquals(null, c.confirmEmailExportSelection(request, 9, 7, true))
         assertEquals(null, c.beginEmailExport(9, emptyList(), 7, true))
     }
 }

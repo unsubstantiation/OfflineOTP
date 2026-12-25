@@ -11,9 +11,9 @@ import Foundation
 /// `"OOTP" ‖ 0x01 ‖ 4-byte BE memoryKiB ‖ 4-byte BE iterations ‖ 1-byte parallelism ‖ 16-byte salt
 ///  ‖ 12-byte nonce ‖ ciphertext ‖ 16-byte tag`.
 ///
-/// The legacy PBKDF2-HMAC-SHA1 layout (`4-byte BE iterations ‖ 12-byte salt ‖ 12-byte nonce ‖
-/// ciphertext ‖ 16-byte tag`) is still readable, but only as the andOTP 0.6.3+ backup it is identical to:
-/// the old OfflineOTP export that wrote it is retired, and selecting `offlineotp` refuses that header.
+/// The PBKDF2-HMAC-SHA1 layout (`4-byte BE iterations ‖ 12-byte salt ‖ 12-byte nonce ‖
+/// ciphertext ‖ 16-byte tag`) is the andOTP 0.6.3+ backup, read so it can be imported; selecting
+/// `offlineotp` refuses that header.
 public enum EncryptedBackup {
     public static let magic: [UInt8] = [0x4F, 0x4F, 0x54, 0x50] // "OOTP"
 

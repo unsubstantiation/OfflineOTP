@@ -1,8 +1,7 @@
 """The Swift kit's mirrored constants must still equal the Kotlin ones.
 
 `VaultCrypto.swift` and `TokenCalculator.swift` restate a handful of numbers that make an iOS-written
-vault, backup or token readable on Android and the desktop: the Argon2id parameters, the KDF names,
-the legacy PBKDF2 bounds, the GCM nonce/tag sizes and the token defaults. Nothing in this repository
+vault, backup or token readable on Android and the desktop: the Argon2id parameters, the GCM nonce/tag sizes and the token defaults. Nothing in this repository
 compiles Swift, so a change on either side of that mirror would only show up as an iOS build that
 cannot read a JVM vault (or the reverse) — the exact failure the shared formats exist to prevent.
 
@@ -84,13 +83,10 @@ def _strip_quotes(value: str) -> str:
 # Swift mirror -> (Kotlin file, Kotlin constant). Only pairs with a real Kotlin counterpart.
 MIRRORS = {
     "VaultCrypto": {
-        "kdfArgon2id": (CORE / "Constants.kt", "KDF_ARGON2ID"),
-        "kdfPbkdf2": (CORE / "Constants.kt", "KDF_PBKDF2"),
         "argon2MemoryKiB": (CORE / "Constants.kt", "ARGON2_MEMORY_KIB"),
         "argon2Iterations": (CORE / "Constants.kt", "ARGON2_ITERATIONS"),
         "argon2Parallelism": (CORE / "Constants.kt", "ARGON2_PARALLELISM"),
         "argon2SaltBytes": (CORE / "Constants.kt", "ARGON2_SALT_LENGTH"),
-        "saltBytes": (CORE / "Constants.kt", "PBKDF2_SALT_LENGTH"),
         "nonceBytes": (CORE / "Constants.kt", "ENCRYPTION_IV_LENGTH"),
     },
     "EncryptedBackup": {
@@ -116,7 +112,7 @@ MIRRORS = {
 # Swift-only shape constants with no Kotlin constant to compare against. They are listed so a *new*
 # unmapped mirror fails instead of slipping through.
 SHAPE_ONLY = {
-    "VaultCrypto": {"derivedKeyBytes", "vaultKeyBytes", "tagBytes"},
+    "VaultCrypto": {"derivedKeyBytes", "saltBytes", "tagBytes"},
     "EncryptedBackup": {"nonceBytes", "tagBytes", "minBytes", "argon2HeaderBytes"},
     "VaultContainer": set(),
     "PreferencesExport": set(),

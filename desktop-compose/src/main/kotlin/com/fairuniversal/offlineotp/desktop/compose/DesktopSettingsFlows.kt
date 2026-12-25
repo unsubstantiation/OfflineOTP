@@ -5,9 +5,6 @@ import com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopVaultState
 import com.fairuniversal.offlineotp.desktop.control.VaultController
 import com.fairuniversal.offlineotp.desktop.storage.DesktopAutomaticBackupStore
-import com.fairuniversal.offlineotp.ui.portable.AuthenticationMethod
-import com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionFlow
-import com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionPort
 import com.fairuniversal.offlineotp.ui.portable.BackupPasswordFlow
 import com.fairuniversal.offlineotp.ui.portable.BackupPasswordPort
 import com.fairuniversal.offlineotp.ui.portable.BackupPasswordSource
@@ -22,18 +19,10 @@ import com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind
 import com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsDefaults
 import com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsPort
 import com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsStrings
-import com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionFlow
-import com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionPort
-import com.fairuniversal.offlineotp.ui.portable.KeyStoreResetFlow
-import com.fairuniversal.offlineotp.ui.portable.KeyStoreResetPort
-import com.fairuniversal.offlineotp.ui.portable.NumericSettingsFlow
-import com.fairuniversal.offlineotp.ui.portable.NumericSettingsPort
-import com.fairuniversal.offlineotp.ui.portable.NumericSettingsSchema
-import com.fairuniversal.offlineotp.ui.portable.NumericSettingsStrings
 import com.fairuniversal.offlineotp.ui.portable.PortableAutomaticBackupPolicy
 import com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
 import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
-import com.fairuniversal.offlineotp.ui.portable.VaultEncryptionMethod
+import com.fairuniversal.offlineotp.ui.portable.SettingsFlowWording
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 
 /**
@@ -49,18 +38,12 @@ import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 
 /** Host effects a completed flow may ask for; the flows themselves never invoke them. */
 internal class DesktopSettingsHostActions(
-    /** Open the vault password change (authentication PASSWORD_ENTRY / encryption AUTHENTICATE_PASSWORD). */
-    val onPasswordEntry: () -> Unit,
-    /** Open hardware-unlock enrollment (the DEVICE answer, unreachable while password encryption holds). */
-    val onDeviceAuthentication: () -> Unit,
     /** A language choice was saved; the host rewords the window. */
     val onLanguageChosen: (String) -> Unit,
     /** A theme choice was saved; the host re-resolves the shared theme from storage. */
     val onAppearancePersisted: () -> Unit,
     /** The automatic-backup record changed under the dialog; the host refreshes its session. */
-    val onAutomaticBackupSaved: () -> Unit,
-    /** The keystore-reset dialog was confirmed; the host removes its device-bound credential. */
-    val onClearDeviceCredential: () -> Unit
+    val onAutomaticBackupSaved: () -> Unit
 )
 
 /**
@@ -101,8 +84,6 @@ internal fun desktopBooleanSettingsFlow(
             BooleanSettingsKind.PANIC -> controller.savedPanicActions().let { tokens -> mapOf(
                 BooleanSetting.PANIC_WIPE_ACCOUNTS to ("accounts" in tokens),
                 BooleanSetting.PANIC_RESET_SETTINGS to ("settings" in tokens)) }
-            BooleanSettingsKind.BACKUP_BROADCASTS -> mapOf(
-                BooleanSetting.ENCRYPTED_BACKUP_BROADCAST to controller.savedBackupBroadcasts())
             BooleanSettingsKind.SCREEN_PRIVACY -> mapOf(
                 BooleanSetting.ALLOW_SCREENSHOTS to controller.savedAllowScreenshots(),
                 BooleanSetting.HIDE_IN_APP_SWITCHER to controller.savedHideInAppSwitcher(),
@@ -125,8 +106,6 @@ internal fun desktopBooleanSettingsFlow(
             return when (kind) {
                 BooleanSettingsKind.PANIC -> controller.trySavePanicActions(
                     values.filterValues { it }.keys.mapNotNull { it.policyValue }.toSet())
-                BooleanSettingsKind.BACKUP_BROADCASTS -> controller.trySaveBackupBroadcasts(
-                    values[BooleanSetting.ENCRYPTED_BACKUP_BROADCAST] == true)
                 BooleanSettingsKind.SCREEN_PRIVACY ->
                     controller.trySaveAllowScreenshots(values.getValue(BooleanSetting.ALLOW_SCREENSHOTS)) &&
                         controller.trySaveHideInAppSwitcher(values.getValue(BooleanSetting.HIDE_IN_APP_SWITCHER)) &&
@@ -164,23 +143,13 @@ internal fun desktopChoiceSettingsFlow(
             ChoiceSettingsKind.LANGUAGE -> controller.savedLanguage()
             ChoiceSettingsKind.SINGLE_TAP -> controller.savedTapSingle().name
             ChoiceSettingsKind.DOUBLE_TAP -> controller.savedTapDouble().name
-            ChoiceSettingsKind.SPECIAL_FEATURES -> controller.savedSpecialFeatures().toString()
             ChoiceSettingsKind.AUTO_BACKUP_MODE -> autoBackup.mode()
             ChoiceSettingsKind.BACKUP_RETENTION -> retentionChoice(autoBackup.keep()).toString()
         }
 
-        override fun labels(kind: ChoiceSettingsKind): Map<String, String>? = when (kind) {
-            ChoiceSettingsKind.LANGUAGE -> LANGUAGE_LABELS +
-                ("system" to PortablePageChrome.systemDefaultLanguage(DesktopStrings.locale))
-            ChoiceSettingsKind.SINGLE_TAP, ChoiceSettingsKind.DOUBLE_TAP -> TAP_LABELS
-            ChoiceSettingsKind.SPECIAL_FEATURES -> mapOf("false" to "Off", "true" to "On")
-            ChoiceSettingsKind.AUTO_BACKUP_MODE -> mapOf(
-                "off" to "Off", "new_entries" to "New Entries", "all_edits" to "Any Edits")
-            ChoiceSettingsKind.BACKUP_RETENTION ->
-                com.fairuniversal.offlineotp.domain.AutomaticBackupRetention.KEEP_CHOICES.associate { keep ->
-                    keep.toString() to if (keep == 0) "Off (keep everything)" else "Keep $keep"
-                }
-        }
+        // One shared wording table serves every host; the port answers storage only.
+        override fun labels(kind: ChoiceSettingsKind): Map<String, String>? =
+            SettingsFlowWording.labels(kind, DesktopStrings.locale)
 
         override fun automaticBackupReady(): Boolean = autoBackup.ready()
 
@@ -190,15 +159,12 @@ internal fun desktopChoiceSettingsFlow(
                 ChoiceSettingsKind.LANGUAGE -> controller.trySaveLanguage(value)
                 ChoiceSettingsKind.SINGLE_TAP -> controller.trySaveTapSingle(desktopTapMode(value))
                 ChoiceSettingsKind.DOUBLE_TAP -> controller.trySaveTapDouble(desktopTapMode(value))
-                ChoiceSettingsKind.SPECIAL_FEATURES ->
-                    controller.trySaveSpecialFeatures(value.toBooleanStrict())
                 ChoiceSettingsKind.AUTO_BACKUP_MODE -> autoBackup.applyMode(value)
                 ChoiceSettingsKind.BACKUP_RETENTION -> autoBackup.applyKeep(value.toInt())
             }
         }
     }
     val titleKey = when (kind) {
-        ChoiceSettingsKind.SPECIAL_FEATURES -> "about_title_special_features"
         ChoiceSettingsKind.SINGLE_TAP -> "settings_title_tap_single"
         ChoiceSettingsKind.DOUBLE_TAP -> "settings_title_tap_double"
         ChoiceSettingsKind.AUTO_BACKUP_MODE -> "settings_title_auto_backup_password_enc"
@@ -208,8 +174,6 @@ internal fun desktopChoiceSettingsFlow(
     return ChoiceSettingsFlow(kind, port, ChoiceSettingsStrings(
         title = DesktopStrings.t(titleKey) ?: kind.title,
         introduction = when (kind) {
-            ChoiceSettingsKind.SPECIAL_FEATURES ->
-                DesktopStrings.t("about_dialog_special_features") ?: kind.introduction
             ChoiceSettingsKind.BACKUP_RETENTION ->
                 DesktopStrings.t("settings_desc_auto_backup_keep") ?: kind.introduction
             ChoiceSettingsKind.AUTO_BACKUP_MODE ->
@@ -223,72 +187,6 @@ internal fun desktopChoiceSettingsFlow(
         requirements = DesktopStrings.t("settings_desc_auto_backup_requirements")
             ?: ChoiceSettingsDefaults.AUTO_BACKUP_REQUIREMENTS
     ))
-}
-
-internal fun desktopRevealTimeoutFlow(
-    controller: VaultController,
-    vault: DesktopVaultState,
-    isCurrent: () -> Boolean
-): NumericSettingsFlow {
-    val epoch = vault.generation
-    return NumericSettingsFlow(NumericSettingsSchema.REVEAL_TIMEOUT, object : NumericSettingsPort {
-        override fun generation(): Long = vault.generation
-        override fun authorized(): Boolean = isCurrent() && vault.generation == epoch
-        // Stored 0 means "no explicit timeout"; the editor opens on the phone's default instead.
-        override fun read(): Int =
-            controller.savedTapToRevealTimeoutSeconds().takeIf { it in 5..60 } ?: 30
-        override fun save(value: Int): Boolean =
-            authorized() && controller.trySaveTapToRevealTimeoutSeconds(value)
-    }, NumericSettingsStrings(
-        title = DesktopStrings.t("settings_title_tap_to_reveal_timeout") ?: "Tap-to-reveal timeout",
-        inputLabel = DesktopStrings.t("settings_desc_tap_to_reveal_timeout") ?: "Seconds",
-        save = DesktopStrings.t("button_ok") ?: "OK",
-        cancel = DesktopStrings.t("button_cancel") ?: "Cancel",
-        saveFailed = DesktopStrings.t("settings_save_failed")
-            ?: VaultSentences.preferences.settingSaveFailed
-    ))
-}
-
-internal fun desktopAuthenticationFlow(
-    vault: DesktopVaultState,
-    isCurrent: () -> Boolean
-): AuthenticationSelectionFlow {
-    val epoch = vault.generation
-    return AuthenticationSelectionFlow(object : AuthenticationSelectionPort {
-        override fun generation(): Long = vault.generation
-        override fun authorized(): Boolean = isCurrent() && vault.generation == epoch
-        // The desktop vault always opens with the vault password; the security key is an
-        // additional quick-unlock, never a replacement the password encryption would allow.
-        override fun current(): AuthenticationMethod = AuthenticationMethod.PASSWORD
-        override fun passwordEncryption(): Boolean = true
-        override fun deviceSecure(): Boolean = false
-        override fun labels(): Map<AuthenticationMethod, String> = mapOf(
-            AuthenticationMethod.NONE to "None",
-            AuthenticationMethod.PASSWORD to "Password",
-            AuthenticationMethod.DEVICE to "Device credentials"
-        )
-    })
-}
-
-internal fun desktopEncryptionFlow(
-    vault: DesktopVaultState,
-    isCurrent: () -> Boolean
-): EncryptionSelectionFlow {
-    val epoch = vault.generation
-    return EncryptionSelectionFlow(object : EncryptionSelectionPort {
-        override fun generation(): Long = vault.generation
-        override fun authorized(): Boolean = isCurrent() && vault.generation == epoch
-        override fun current(): VaultEncryptionMethod = VaultEncryptionMethod.PASSWORD
-        // The desktop vault file is portable by construction; the shared flow keeps the
-        // device-key choice disabled for exactly that reason, on every build alike.
-        override fun portableVault(): Boolean = true
-        override fun passwordAuthentication(): Boolean = true
-        override fun hasPassword(): Boolean = true
-        override fun labels(): Map<VaultEncryptionMethod, String> = mapOf(
-            VaultEncryptionMethod.KEYSTORE to "Device keystore",
-            VaultEncryptionMethod.PASSWORD to "Password"
-        )
-    })
 }
 
 internal fun desktopBackupPasswordFlow(
@@ -322,9 +220,7 @@ internal fun desktopBackupSourceFlow(
             }
         } ?: BackupPasswordSource.VAULT_COPY
 
-        override fun hasLegacyPassword(): Boolean = false
-
-        override fun save(source: BackupPasswordSource, removeLegacy: Boolean): Boolean {
+        override fun save(source: BackupPasswordSource): Boolean {
             if (!authorized()) return false
             // Copy what the new record needs out of the loaded one, then retire the loaded copy.
             val current = autoBackup.load()
@@ -351,20 +247,6 @@ internal fun desktopBackupSourceFlow(
     })
 }
 
-internal fun desktopKeyStoreResetFlow(
-    controller: VaultController,
-    vault: DesktopVaultState,
-    isCurrent: () -> Boolean
-): KeyStoreResetFlow {
-    val epoch = vault.generation
-    return KeyStoreResetFlow(object : KeyStoreResetPort {
-        override fun generation(): Long = vault.generation
-        override fun authorized(): Boolean = isCurrent() && vault.generation == epoch
-        override fun specialFeaturesEnabled(): Boolean = controller.savedSpecialFeatures()
-        override fun encryption(): VaultEncryptionMethod = VaultEncryptionMethod.PASSWORD
-    })
-}
-
 /** The nearest offered retention at or below a stored one (configurations may hold any 1..100). */
 private fun retentionChoice(keep: Int): Int =
     com.fairuniversal.offlineotp.domain.AutomaticBackupRetention.KEEP_CHOICES
@@ -379,38 +261,14 @@ private fun desktopTapMode(value: String): PortableTapMode = when (value) {
     else -> PortableTapMode.COPY
 }
 
-/** The language names exactly as the phone's picker spells them. */
-private val LANGUAGE_LABELS: Map<String, String> = mapOf(
-    "ast" to "Asturianu", "in" to "Bahasa Indonesia", "ca" to "Català", "de" to "Deutsch",
-    "en" to "English", "es" to "Español", "eu" to "Euskara", "fr" to "Français",
-    "gl" to "Galego", "it" to "Italiano", "hu" to "Magyar", "nl" to "Nederlands",
-    "pl" to "Polski", "pt_BR" to "Português (Brasil)", "sk" to "Slovenčina",
-    "sl" to "Slovenščina", "sv" to "Svenska", "tr" to "Türkçe", "cs" to "Čeština",
-    "el" to "Ελληνικά", "ru" to "Русский", "uk" to "Українська", "bg" to "български",
-    "sr" to "српски", "iw" to "עִברִית", "ar" to "العربية", "fa" to "فارسی",
-    "hi" to "हिन्दी", "ja" to "日本語", "zh_CN" to "简体中文", "zh_TW" to "繁體中文"
-)
-
-private val TAP_LABELS: Map<String, String> = mapOf(
-    "NOTHING" to "Nothing",
-    "REVEAL" to "Reveal/Hide",
-    "COPY" to "Copy",
-    "COPY_BACKGROUND" to "Copy and go to background",
-    "SEND_KEYSTROKES" to "Share as keystrokes"
-)
+/**
+ * Nothing here: the language names and tap words the desktop once spelled itself now come from
+ * [SettingsFlowWording], the one table every host reads.
+ */
 
 /** Translate a committed operation to native effects, never to a host-specific dialog. */
 internal fun DesktopSettingsHostActions.complete(dialog: SettingsFlowDialog, result: SettingsCompletion) {
     when (result) {
-        is SettingsCompletion.Authentication -> when (result.action) {
-            com.fairuniversal.offlineotp.ui.portable.AuthenticationSelectionAction.DEVICE -> onDeviceAuthentication()
-            else -> onPasswordEntry()
-        }
-        is SettingsCompletion.Encryption -> when (result.action) {
-            com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.AUTHENTICATE_PASSWORD -> onPasswordEntry()
-            com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.DEVICE_KEY -> onDeviceAuthentication()
-            com.fairuniversal.offlineotp.ui.portable.EncryptionSelectionAction.UNCHANGED -> Unit
-        }
         is SettingsCompletion.ChoiceSaved -> if (dialog is SettingsFlowDialog.Choice) {
             when (dialog.flow.kind) {
                 ChoiceSettingsKind.LANGUAGE -> onLanguageChosen(dialog.flow.kind.values[dialog.flow.selectedIndex])
@@ -419,7 +277,6 @@ internal fun DesktopSettingsHostActions.complete(dialog: SettingsFlowDialog, res
         }
         SettingsCompletion.Saved -> when (dialog) {
             is SettingsFlowDialog.BackupPassword, is SettingsFlowDialog.BackupSource -> onAutomaticBackupSaved()
-            is SettingsFlowDialog.KeyStoreReset -> onClearDeviceCredential()
             else -> Unit
         }
         is SettingsCompletion.BooleanSaved -> Unit

@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,15 +16,12 @@ import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 fun EncryptedExportDialog(inputKey: Any, busy: Boolean, error: String?,
                           onSubmit: (String, String) -> Unit, onDismiss: () -> Unit,
                           onSnapshot: (() -> Unit)? = null,
-                          onMigrateAndSnapshot: ((String) -> Unit)? = null,
                           title: String? = null,
                           description: String? = null,
                           strings: BackupDialogStrings = BackupDialogWording.of()) {
     var password by remember(inputKey) { mutableStateOf("") }
     var confirmation by remember(inputKey) { mutableStateOf("") }
-    var recoveryPassword by remember(inputKey) { mutableStateOf("") }
-    var migrating by remember(inputKey) { mutableStateOf(false) }
-    fun clear() { password = ""; confirmation = ""; recoveryPassword = "" }
+    fun clear() { password = ""; confirmation = "" }
     fun dismiss() { clear(); onDismiss() }
     SharedDialogFrame(
         title = title ?: strings.exportTitle,
@@ -47,22 +43,6 @@ fun EncryptedExportDialog(inputKey: Any, busy: Boolean, error: String?,
                 ForestTextAction(strings.saveFullVaultCopy, enabled = !busy, onClick = {
                     if (!busy) { clear(); onSnapshot() }
                 })
-                if (onMigrateAndSnapshot != null) {
-                    ForestTextAction(strings.migrateLegacyFirst, enabled = !busy, onClick = {
-                        if (!busy) { clear(); migrating = !migrating }
-                    })
-                    if (migrating) {
-                        Text(strings.migrateNote)
-                        OutlinedTextField(value = recoveryPassword,
-                            onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) recoveryPassword = it },
-                            enabled = !busy, singleLine = true, label = { Text(strings.currentRecoveryPassword) }, visualTransformation = PasswordVisualTransformation())
-                        ForestTextAction(strings.migrateAndSave, enabled = !busy && EncryptedExportInput.valid(recoveryPassword, recoveryPassword), onClick = {
-                            if (!busy && EncryptedExportInput.valid(recoveryPassword, recoveryPassword)) {
-                                val current = recoveryPassword; clear(); onMigrateAndSnapshot(current)
-                            }
-                        })
-                    }
-                }
                 Text(strings.orSeparateExport)
             }
             Text(text = description ?: strings.exportDescription)

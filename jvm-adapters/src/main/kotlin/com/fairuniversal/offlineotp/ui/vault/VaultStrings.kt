@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.ui.portable.PortableCardStrings
 import com.fairuniversal.offlineotp.ui.portable.PortableCardText
 import com.fairuniversal.offlineotp.ui.portable.PortableVaultWording
@@ -32,8 +31,6 @@ data class VaultStrings(
     val clearFilters: String = "Clear",
     /** Screen-reader text for the clear-filters button, which shows only an icon. */
     val clearFiltersDescription: String = "Clear the search",
-    val privacyReveal: String = "Reveal entry details",
-    val privacyHide: String = "Hide entry details",
     val moveUp: String = "Move up",
     val moveDown: String = "Move down",
     val copyContent: String = "Copy",
@@ -42,7 +39,6 @@ data class VaultStrings(
     val copyPassword: String = "Copy Password",
     val revealAction: String = "Reveal",
     val hideAction: String = "Hide",
-    val entryActions: String = "Account actions",
     val deleteAction: String = "Delete",
     val enterPin: String = "Enter PIN",
     val pinRequired: String = PortableCardText.PIN_REQUIRED,

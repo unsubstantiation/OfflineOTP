@@ -58,10 +58,14 @@ def titles_text():
 
 
 def base_strings():
-    """Every string name declared in the base (values/) catalogue."""
+    """Every string name declared in the base (values/) catalogue, array items indexed as the
+    shared chrome addresses them (`settings_entries_theme_0` is item 0 of the array)."""
     names = set()
     for path in RES.glob("values/*.xml"):
-        names.update(re.findall(r'<string name="([\w.]+)"', path.read_text(encoding="utf-8")))
+        text = path.read_text(encoding="utf-8")
+        names.update(re.findall(r'<string name="([\w.]+)"', text))
+        for array, body in re.findall(r'<string-array name="([\w.]+)"[^>]*>(.*?)</string-array>', text, re.S):
+            names.update(f"{array}_{index}" for index in range(len(re.findall(r"<item", body))))
     return names
 
 

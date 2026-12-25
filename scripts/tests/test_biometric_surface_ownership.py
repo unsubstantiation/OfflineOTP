@@ -35,13 +35,3 @@ class BiometricSurfaceOwnershipTest(unittest.TestCase):
         self.assertNotIn('rememberSaveable', leaf)
         self.assertIn('fun dismiss() { password = ""; onDismiss() }', leaf)
 
-    def test_android_keeps_native_busy_and_closed_guards(self):
-        android = (ROOT / 'ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt').read_text()
-        start = android.index('class BiometricEnableComposeView(')
-        end = android.index('class DeleteConfirmationComposeView(', start)
-        route = android[start:end]
-        self.assertIn('SettingsSurfaceContent(SettingsSurface.Biometric(', route)
-        self.assertIn('inputKey = this', route)
-        self.assertIn('if (dismissals > 0 || busy) return null', route)
-        self.assertIn('onConfirm = ::submitPassword', route)
-        self.assertIn('operationError = operationError', route)

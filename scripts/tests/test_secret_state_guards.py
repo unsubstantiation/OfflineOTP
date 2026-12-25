@@ -100,13 +100,13 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         self.assertIn("fun withoutSecrets()", model)
 
     def test_password_prompt_clears_when_dismissed(self):
-        """The prompt that replaced the AppCompat dialog clears both fields on dismiss."""
-        self.assertFalse((ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Dialogs/PasswordEntryDialog.kt").exists())
+        """The prompt clears both fields on dismiss, and clearing is the only way they leave it."""
         text = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/EncryptedExportDialog.kt").read_text()
-        self.assertIn('fun clear() { password = ""; confirmation = ""; recoveryPassword = "" }', text)
+        self.assertIn('fun clear() { password = ""; confirmation = "" }', text)
         self.assertIn("fun dismiss() { clear(); onDismiss() }", text)
+        self.assertEqual(1, text.count('password = ""; confirmation = ""'))
+        self.assertIn("if (!busy) { clear(); onSnapshot() }", text)
         # Nothing else may keep the typed secrets: clearing is the only way they leave the dialog.
-        self.assertEqual(1, text.count('password = ""; confirmation = ""; recoveryPassword = ""'))
 
     def test_intro_clears_credentials_after_transfer(self):
         # The shared wizard holds the typed password; the activity must drop that snapshot once
@@ -115,7 +115,7 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         setup = text.split("internal fun createInitialVaultFromSetup", 1)[1]
         setup = setup.split("internal fun chooseFirstRunBackup", 1)[0]
         self.assertIn("wizard.clearCredentials()", setup)
-        self.assertLess(setup.index("wizard.clearCredentials()"), setup.index("saveSettings("))
+        self.assertLess(setup.index("wizard.clearCredentials()"), setup.index("provisionVault(password, entries)"))
         self.assertIn("override fun onDestroy() {\n        passwordEnrollment.cancel()\n        wizardView?.close(); wizardView = null", text)
         # The rule is the shared state's: teardown closes and clears, and the host only forwards.
         wizard = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock/SharedSetupWizard.kt").read_text()
@@ -124,7 +124,7 @@ class SecretWidgetCleanupTest(unittest.TestCase):
         self.assertIn("clearCredentials()", close)
 
     def test_password_encrypted_preference_keeps_no_decrypted_field(self):
-        text = self.app_source("Activities/SettingsActivity.kt").split("private fun showSharedSeparateBackupPassword", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
+        text = self.app_source("Activities/SettingsActivity.kt").split("private fun showSettingsFlow(", 1)[1].split("private fun showSharedSearchFields", 1)[0]
         self.assertNotRegex(text, r"private var (plain|decrypted)\w*[Pp]assword", text)
 
 

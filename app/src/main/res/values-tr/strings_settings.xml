@@ -7,12 +7,7 @@
     <string name="settings_category_title_backup">Yedek</string>
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">Görüntülemek için dokunma zaman aşımı</string>
-    <string name="settings_title_auth">Kimlik Doğrulama</string>
-    <string name="settings_title_encryption">Veritabanı şifreleme</string>
     <string name="settings_title_relock_screen_off">Ekran kapandığında yeniden kilitle</string>
-    <string name="settings_title_relock_background">Arka plana alınırken yeniden kilitle</string>
-    <string name="settings_title_auth_inactivity">Hareketsizlik durumunda yeniden kilitle</string>
-    <string name="settings_title_auth_inactivity_delay">Hareketsizlik yeniden kilitlemesi için gecikme süresi</string>
     <string name="settings_title_block_accessibility">Erişilebilirlik hizmetlerini engelle</string>
     <string name="settings_title_block_autofill">Otomatik tamamlayıcı programları engelleme</string>
     <string name="settings_title_auto_unlock_after_autofill">Otomatik doldurma (parola yönetici programlar) ardından program kilidi otomatik olarak çözülsün</string>
@@ -21,8 +16,6 @@
     <string name="settings_title_theme_black_auto">Siyah tema</string>
     <string name="settings_title_theme">Tema</string>
     <string name="settings_title_card_layout">Kart düzeni</string>
-    <string name="settings_title_show_prev_token">Önceki token\'i göster</string>
-    <string name="settings_title_label_size">Etiket yazı tipi boyutu</string>
     <string name="settings_title_label_display">Etiket görünümü</string>
     <string name="settings_title_tap_single">Tek dokunma</string>
     <string name="settings_title_tap_double">Çift dokunma</string>
@@ -30,27 +23,14 @@
     <string name="settings_title_split_group_size">Token\'ı boşluk karakteri ile böl</string>
     <string name="settings_title_minimize_on_copy">OTP\'yi kopyaladıktan sonra uygulamayı minimize et</string>
     <string name="settings_title_search_includes">Arama davranışı</string>
-    <string name="settings_title_label_highlight_token">Süresi dolan tokenleri vurgula</string>
     <string name="settings_title_hide_global_timeout">Kalan süre barını gizle</string>
-    <string name="settings_title_show_individual_timeouts">Her bir kod için kalan süre barı göster</string>
     <string name="settings_title_focus_search_on_start">Uygulama başladığında arama bölümüne odaklan</string>
     <string name="settings_title_hide_issuer">Token\'ı veren bilgisini gizle</string>
     <string name="settings_title_backup_append_date">Dosya adına tarihi ekleme</string>
     <string name="settings_title_backup_ask">Dosya adı için sor</string>
     <string name="settings_title_backup_location">Varsayılan yedekleme konumu</string>
-    <string name="settings_title_backup_broadcasts">Yedek Yayınları (Broadcast)</string>
-    <string name="settings_title_special_features">Özel özellikleri etkinleştir</string>
     <string name="settings_title_enable_screenshot">Ekran görüntülerini aktifleştir</string>
-    <string name="settings_title_clear_keystore">KeyStore\'u temizle</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">        Ortaya çıkarılan girdileri tekrar gizlemek için geçecek süreyi (saniye cinsinden) seçin</string>
-    <string name="settings_desc_relock_screen_off">Ekran kapandığında kimlik doğrulama sor</string>
-    <string name="settings_desc_relock_background">Uygulama arka plana gönderildikten sonra (örn. Ana sayfa
-        düğmesine basarak) kimlik doğrulaması iste</string>
-    <string name="settings_desc_auth_inactivity">Cihaz hareketsiz kaldıktan sonra kimlik doğrulaması
-        iste</string>
-    <string name="settings_desc_auth_inactivity_delay">Yeniden kimlik doğrulaması istemek için gereken
-        süreyi (saniye cinsinden) seçin</string>
     <string name="settings_desc_block_accessibility">Hassas alanları erişilebilirlik hizmetlerinden gizleyin.
         <b>Erişilebilirlik hizmetlerine ihtiyacınız varsa bunu etkinleştirmeyin!</b></string>
     <string name="settings_desc_block_autofill">Otomatik doldurma (parola vb.) programlarının uygulama
@@ -58,68 +38,23 @@
     <string name="settings_desc_auto_unlock_after_autofill">Eğer parola otomatik doldurma programları ile doldurulduysa
         kilidi aç</string>
     <string name="settings_desc_theme_black_auto">Karanlık modda siyah temayı kullan</string>
-    <string name="settings_desc_show_prev_token">Mevcut token\'a ek olarak bir önceki token\'ı da göster</string>
     <string name="settings_desc_minimize_on_copy">OTP\'yi panoya kopyaladığınızda uygulama minimize edilecek</string>
     <string name="settings_desc_search_includes">Arama yaparken hangi değerlerin dahil edilmesi gerektiğini belirtin</string>
-    <string name="settings_desc_label_highlight_token">8 saniye içerisinde süresi doluyorsa tokeni kırmızı renkte vurgular</string>
     <string name="settings_desc_hide_global_timeout">Ekranın tepesindeki kalan süre barını gizle</string>
-    <string name="settings_desc_show_individual_timeouts">Her bir kod için ayrı ayrı kalan süre barı görüntüler.
-        Bu uygulamayı yavaşlatabilir, sadece gerçekten gerekliyse aktifleştirin.</string>
     <string name="settings_desc_focus_search_on_start">Uygulama açılır açılmaz arama menüsüne odaklan.</string>
-    <string name="settings_desc_hide_issuer">Her kartın altındaki token veren site bilgisini gizle</string>
     <string name="settings_desc_backup_append_date">Önerilen yedek adına mevcut tarih ve saati ekleme</string>
-    <string name="settings_desc_backup_location">Varsayılan yedekleme konumu seçin</string>
-    <string name="settings_desc_backup_location_set">Yedekleme konumu seçildi</string>
     <string name="settings_desc_auto_backup_password_enc">Yeni girişler eklendiğinde veya düzenlendiğinde,
         ayarlanan koşullar sağlanıyorsa yeni bir şifreli yedekleme oluşturur</string>
-    <string name="settings_desc_special_features">Özel içerikleri devre dışı bırakmak için onayı kaldırın</string>
-    <string name="settings_desc_clear_keystore">KeyStore\'dan iifreleme anahtarını silin</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">Bu özelliğin
-        kurulabilmesi için güvenli bir kilit ekranı gereklidir. (Ayarlar &gt; Güvenlik &gt; Ekran Kilidi)</string>
-    <string name="settings_toast_encryption_changing">Veritabanı şifrelemesi değiştirmeye çalışılıyor,
-        lütfen bekleyin!</string>
     <string name="settings_toast_encryption_change_success">Veritabanı şifrelemesini başarıyla
         değiştirildi!</string>
     <string name="settings_toast_encryption_change_failed">Veritabanı şifrele etkinleştirilemedi,
 ilk haline dönülüyor!</string>
-    <string name="settings_toast_encryption_backup_failed">Dahili yedekleme oluşturma işlemi
-        başarısız, durduruluyor!</string>
-    <string name="settings_toast_encryption_no_key">Şifreleme anahtarı alınamadı, durduruluyor!</string>
     <string name="settings_toast_encryption_auth_failed">Kimlik doğrulama başarısız!</string>
-    <string name="settings_toast_android_sync_enabled">Android sync aktifleştirildi</string>
-    <string name="settings_toast_android_sync_disabled">Android sync pasifleştirildi</string>
-    <string name="settings_dialog_title_warning">Uyarı</string>
-    <string name="settings_dialog_title_error">Hata</string>
-    <string name="settings_dialog_title_clear_keystore">KeyStore\'u temizle?</string>
-    <string name="settings_dialog_title_android_sync">Android sync (Google)</string>
-    <string name="settings_dialog_msg_encryption_change">OfflineOTP şimdi veritabanı şifreleme metodunu değiştirmeye çalışacak. Olası bir hata karşısında
-dahili yedeklerden biri geri yüklenecek ve de şifreleme metodu değiştirimeyecek.\n\n<b>Lakin,
-beklenmedik durumlar karşısında her zaman bir yedek barındırmak iyi bir alışkanlık!</b></string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">Bazı durumlarda KeyStore\'u temizlemek
-        sorunu çözebilir. Bunu yanlızca ne yaptığınızı biliyorsanız yapmalısınız!\n
-\n<b>Uyarı</b>:
-        <b>Veritabanı şifrelemesi</b> <b>Android KeyStore</b> olarak ayarlandığından tüm
-        hesaplarını kaybedeceksin. Yedek aldığınızdan emin olunuz!\n\n<b>Gerçekten KeyStore\'u temizlemek
-        istediğine emin misin?</b></string>
     <!-- List entries -->
-    <string-array name="settings_entries_auth">
-        <item>Hiçbiri</item>
-        <item>Şifre</item>
-        <item>Alet kimlik bilgileri</item>
-    </string-array>
-    <string-array name="settings_entries_encryption">
-        <item>Android KeyStore</item>
-        <item>Şifre</item>
-    </string-array>
     <string-array name="settings_entries_panic">
         <item>Tüm hesapları sil</item>
         <item>Uygulama ayarlarını sıfırla</item>
-    </string-array>
-    <string-array name="settings_entries_card_layout">
-        <item>Kompakt</item>
-        <item>Varsayılan</item>
-        <item>Tam</item>
     </string-array>
     <string-array name="settings_entries_tap">
         <item>Hiçbir şey</item>
@@ -127,14 +62,6 @@ beklenmedik durumlar karşısında her zaman bir yedek barındırmak iyi bir al�
         <item>Kopyala</item>
         <item>Kopyala ve arkaplana at</item>
         <item>Tuş girişi (keystroke, klavyede tek tek tuşa basmış gibi) olarak paylaş</item>
-    </string-array>
-    <string-array name="settings_entries_search_includes">
-        <item>Etiket</item>
-        <item>Sağlayan</item>
-    </string-array>
-    <string-array name="settings_entries_theme_mode">
-        <item>Otomatik</item>
-        <item>Manuel</item>
     </string-array>
     <string-array name="settings_entries_auto_backup_password_enc">
         <item>Kapalı</item>
@@ -145,27 +72,6 @@ beklenmedik durumlar karşısında her zaman bir yedek barındırmak iyi bir al�
         <item>Aydınlık tema</item>
         <item>Koyu tema</item>
         <item>Siyah tema</item>
-    </string-array>
-    <string-array name="settings_entries_label_display">
-        <item>Kırp / kısalt</item>
-        <item>Kaydır</item>
-        <item>Çoklu satır</item>
-    </string-array>
-    <string-array name="settings_entries_thumbnail_size">
-        <item>Gizli</item>
-        <item>Çok küçük</item>
-        <item>Küçük</item>
-        <item>Varsayılan</item>
-        <item>Orta</item>
-        <item>Büyük</item>
-    </string-array>
-    <string-array name="settings_entries_split_group_size">
-        <item>Bölünmesin</item>
-        <item>İki karakterden sonra</item>
-        <item>Üç karakterden sonra</item>
-    </string-array>
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>Şifrelenmiş yedekler</item>
     </string-array>
     <!-- Special -->
     <string name="settings_lang_sys_default">Sistem varsayılanı</string>

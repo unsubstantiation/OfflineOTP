@@ -19,7 +19,7 @@ import com.fairuniversal.offlineotp.ui.portable.VaultControllerStrings
 @Composable
 fun EncryptedExportDispatchContent(inputKey: Any, authorized: () -> Boolean,
     onConfirm: (String) -> String?, onDismiss: () -> Unit,
-    onSnapshot: (() -> Unit)? = null, onMigrateAndSnapshot: ((String) -> Unit)? = null,
+    onSnapshot: (() -> Unit)? = null,
     strings: BackupDialogStrings = BackupDialogWording.of(), words: VaultControllerStrings = VaultControllerStrings()) {
     val flow = remember(inputKey) { EncryptedBackupExportFlow(0) }
     var revision by remember(inputKey) { mutableStateOf(0) }
@@ -50,8 +50,5 @@ fun EncryptedExportDispatchContent(inputKey: Any, authorized: () -> Boolean,
         error = error, strings = strings,
         onSubmit = { first, second -> dispatch(first, second) { onConfirm(first) } },
         onDismiss = { flow.close(); onDismiss() },
-        onSnapshot = onSnapshot?.let { effect -> { dispatch(null, null) { effect(); null } } },
-        onMigrateAndSnapshot = onMigrateAndSnapshot?.let { effect -> { password ->
-            dispatch(password, password) { effect(password); null }
-        } }))
+        onSnapshot = onSnapshot?.let { effect -> { dispatch(null, null) { effect(); null } } }))
 }

@@ -531,9 +531,6 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("MIN_VAULT_PASSWORD_CHARS = 8", portable_limits)
         policy = (IOS / "Sources/OfflineOTPKit/InputPolicy.swift").read_text(encoding="utf-8")
         self.assertIn("minVaultPasswordChars = 8", policy)
-        constants = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Constants.kt"
-                     ).read_text(encoding="utf-8")
-        self.assertIn("AUTH_MIN_PASSWORD_LENGTH = com.fairuniversal.offlineotp.domain.PortableInputLimits.MIN_VAULT_PASSWORD_CHARS", constants)
         # A wrong password must not be explained in terms a reader could act on.
         catalogue = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
                      / "VaultControllerStrings.kt").read_text(encoding="utf-8")
@@ -637,15 +634,16 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("SharedEntryMutationAdapter.recordUse(proposed[index]", store)
         self.assertIn("advanceHotp: true", store)
 
-    def test_a_concealed_entry_can_copy_without_showing_its_code(self):
-        """Both other clients redact the token until the entry is revealed."""
+    def test_a_concealed_entry_shows_a_mask_and_refuses_every_value_command(self):
+        """The other clients do the same: a concealed card can be moved and revealed."""
         store = (SOURCES / "VaultStore.swift").read_text(encoding="utf-8")
         self.assertIn("guard isRevealed(entry) else { return nil }", store)
-        self.assertIn("SharedEntryMutationAdapter.setDetailsVisible(current, visible: true)", store)
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertIn("let revealed = store.isRevealed(entry)", host)
         self.assertIn('let hasCode = VaultCardPolicy.shared.hasCode(kind: kind, codeAvailable: code != nil && code != Entry.motpNoPinCode, requiresPin: pinRequired)', host)
-        self.assertIn('subtitle: VaultCardPolicy.shared.subtitle(issuer: entry.issuer, label: entry.label, revealed: revealed)', host)
+        card = host.split("func card(index: Int32, action: String) {", 1)[1].split("func showQrUnavailable", 1)[0]
+        gate = 'guard ["reveal", "moveUp", "moveDown"].contains(action) || store.isRevealed(store.entries[position]) else { return }'
+        self.assertLess(card.index(gate), card.index("switch action {"))
         policy = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultCardPolicy.kt").read_text()
         self.assertIn("fun hasCode(kind: String, codeAvailable: Boolean, requiresPin: Boolean): Boolean = isOtp(kind) && codeAvailable && !requiresPin", policy)
         renderer = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
@@ -655,8 +653,8 @@ class IosAppTest(unittest.TestCase):
 
     def test_the_manual_form_offers_only_what_it_can_build(self):
         draft = (IOS / "Sources/OfflineOTPKit/EntryDraft.swift").read_text(encoding="utf-8")
-        shared = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/"
-                  "EntryDraft.kt").read_text(encoding="utf-8")
+        shared = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/"
+                  "ManualEntryInput.kt").read_text(encoding="utf-8")
         self.assertIn("EntryDraftCodec().offerableKinds().map { Entry.OTPType.valueOf(it) }", shared)
         self.assertNotIn("public enum EntryDraft {", draft)
         portable_draft = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/EntryDraftCodec.kt").read_text()
@@ -668,14 +666,9 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("controller.cycleEditorOption(action: command, fallbackKind: editorKind.rawValue,", host)
         self.assertIn("SharedEntryDraftAdapter.submit(", host)
         self.assertIn("SharedEntryDraftAdapter.preservingMetadata(of: entry, in: built)", host)
-        # The shared wording for a refused number, verbatim.
         for wording in ('"Digits must be a number"', '"Period must be a number"',
                         '"HOTP counter must be a number"'):
             self.assertIn(wording, draft)
-            self.assertIn(wording, shared)
-
-    def test_an_edit_keeps_the_metadata_the_form_does_not_show(self):
-        draft = (IOS / "Sources/OfflineOTPKit/EntryDraft.swift").read_text(encoding="utf-8")
 
     def test_the_views_do_not_compute_codes_or_touch_files(self):
         """A view asks the store or the format layer; it never reimplements either."""
@@ -831,7 +824,7 @@ class IosAppTest(unittest.TestCase):
 
     def test_qr_camera_scan_and_image_import_are_available_on_ios(self):
         host = (SOURCES / "ComposeVaultHost.swift").read_text(encoding="utf-8")
-        self.assertIn('PortableRow("qrCamera", text.qrCamera)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('item("qrCamera", words.qrCamera)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt').read_text())
         self.assertIn('func importUriPayload(_ text: String)', host)
         self.assertIn("store.importPayload(text, allowDuplicateIssuer: request.allowAdditional)", host)
         root = (SOURCES / "AppRootViewController.swift").read_text(encoding="utf-8")
@@ -964,8 +957,8 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("title: store.biometryTitle, locale: Locale.preferredLanguages.first", unlock)
         self.assertNotIn("Unlock with \\(store.biometryTitle)", unlock)
         host = sources["ComposeVaultHost.swift"]
-        settings_surface = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text()
-        self.assertIn('if (state.biometricEnabled) text.disableQuickUnlock else text.enableQuickUnlock', settings_surface)
+        settings_surface = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt').read_text()
+        self.assertIn('if (state.biometricEnabled) words.disableQuickUnlock else words.enableQuickUnlock', settings_surface)
         settings_wording = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsStrings.kt').read_text()
         self.assertIn('val disableQuickUnlock: String = "Disable quick unlock"', settings_wording)
         self.assertIn("store.enableBiometricUnlock(password: password)", host)
@@ -985,11 +978,6 @@ class IosAppTest(unittest.TestCase):
 
     def test_a_code_is_announced_one_character_at_a_time_and_fits_a_thumb(self):
         """TalkBack and VoiceOver read the same Compose semantics, not a SwiftUI copy."""
-        code = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCodeFormat.kt").read_text()
-        self.assertIn("fun spoken(code: String): String", code)
-        self.assertIn('code.toCharArray().joinToString(" ")', code)
-        self.assertIn("fun remainingDescription(seconds: Int?): String", code)
-        self.assertIn("strings.secondsLeft(it)", code)
         # The words themselves are the card catalogue's now, singular and plural in one function.
         card = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableCardStrings.kt").read_text()
         self.assertIn('val secondsLeft: (Int) -> String', card)

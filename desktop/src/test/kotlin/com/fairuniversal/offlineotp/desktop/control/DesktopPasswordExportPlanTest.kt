@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
+import com.fairuniversal.offlineotp.domain.BrowserCsvCodec
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
 import javax.crypto.spec.SecretKeySpec
@@ -15,7 +15,7 @@ class DesktopPasswordExportPlanTest {
     private fun row(vararg fields: Pair<String, String>) = Entry.passwordFields("alice", "site", fields.toList())
     private fun chrome(extra: Pair<String, String> = "note" to "note") = row(
         "name" to "Site", "url" to "https://example.com", "username" to "alice", "password" to "secret", extra)
-    private fun parsed(bytes: ByteArray) = BrowserPasswordCsv.parse(bytes) as BrowserPasswordCsv.Result.Success
+    private fun parsed(bytes: ByteArray) = BrowserCsvCodec.parse(bytes) as BrowserCsvCodec.Result.Success
 
     @Test fun mixedDialectsAndUnknownColumnsAreNeverConvertedOrDropped() {
         val state = state()

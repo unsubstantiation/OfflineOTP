@@ -55,12 +55,11 @@ EXTRA_KEYS = (
     "sshboss_export", "sshboss_import", "email_import", "compose_import_thunderbird",
     "compose_import_passwords", "compose_import_uri", "compose_restore_encrypted",
     "compose_export_encrypted", "menu_popup_edit", "compose_search_hint", "compose_lock_action",
-    "compose_clear_filters", "button_all_tags",
-    "compose_tag_rule_any", "compose_tag_rule_all", "compose_tag_rule_single",
-    "compose_tag_rule_description", "compose_clear_filters_description",
-    "privacy_reveal", "privacy_hide", "compose_move_up", "compose_move_down",
+    "compose_clear_filters",
+    "compose_clear_filters_description",
+    "compose_move_up", "compose_move_down",
     "compose_copy_content", "button_card_copy", "compose_copy_account", "compose_copy_password",
-    "compose_reveal_token", "compose_hide_token", "compose_account_actions",
+    "compose_reveal_token", "compose_hide_token",
     "compose_delete_action", "menu_popup_establish_pin", "compose_pin_required",
     "compose_code_description", "compose_code_previous_description", "compose_code_seconds",
     "compose_expiring_label", "compose_counter_label", "compose_next_code", "compose_no_code",
@@ -70,7 +69,6 @@ EXTRA_KEYS = (
     "auth_activity_title", "auth_msg_authenticate",
     "compose_empty_title", "compose_empty_description", "compose_no_matches_title",
     "compose_no_matches_description", "compose_empty_tab_title", "compose_empty_tab_description",
-    "compose_tag_chip_untagged",
     "tab_otp", "tab_notes", "tab_ssh_keys", "tab_passwords", "tab_email",
     "label_issuer", "label_label",
     "format_custom_period", "settings_title_lang", "settings_title_appearance",
@@ -80,7 +78,7 @@ EXTRA_KEYS = (
     "settings_activity_title", "compose_navigation_back",
     "settings_category_title_security", "settings_category_title_vault", "hardware_title",
     "settings_category_title_preferences", "settings_category_title_ui",
-    "settings_category_title_backup", "about_title_special_features",
+    "settings_category_title_backup",
     "backups_section_other_formats", "backups_section_email_clients", "backups_section_links",
     # the language picker's system row
     "settings_lang_sys_default",
@@ -88,13 +86,11 @@ EXTRA_KEYS = (
     "about_tab_about",
     # the settings rows and dialog words the shared pages and the desktop's settings flows look up
     # by key; the phone resolves the same resources
-    "settings_title_auth", "settings_title_encryption", "settings_title_tap_to_reveal_timeout",
+    "settings_title_tap_to_reveal_timeout", "compose_card_layout_stay_visible",
     "settings_title_theme_mode", "settings_title_theme_black_auto", "settings_title_theme",
-    "settings_title_tap_single", "settings_title_tap_double", "settings_title_backup_broadcasts",
-    "settings_title_backup_location", "settings_title_special_features",
-    "settings_title_clear_keystore", "settings_desc_tap_to_reveal_timeout",
-    "settings_desc_auto_backup_password_enc", "button_ok", "about_toast_special_features",
-    "about_toast_special_features_enabled",
+    "settings_title_tap_single", "settings_title_tap_double",
+    "settings_title_backup_location",
+    "settings_desc_auto_backup_password_enc", "button_ok",
     # the duplicate-issuer question the import flows ask as a dialog (`VaultControllerStrings`);
     # the keys already exist on the phone, so the shared faces reuse them under their own names
     "dialog_title_duplicate_issuer", "dialog_msg_duplicate_issuer", "button_add_anyway",
@@ -102,6 +98,19 @@ EXTRA_KEYS = (
     "settings_desc_theme_black_auto",
 )
 
+
+
+SETTINGS_WORDS = ("BooleanSettingsStrings.kt", "BackupSourceStrings.kt", "BackupPasswordStrings.kt",
+                  "ChoiceSettingsFlow.kt", "SettingsFlows.kt")
+
+
+def settings_words():
+    """(strings, arrays) the shared settings dialogs look up; each names its key beside its English."""
+    text = "\n".join((OUT.parent / name).read_text(encoding="utf-8") for name in SETTINGS_WORDS)
+    found = re.findall(r'"((?:settings|button|compose)_[a-z][a-z_]*?)(?:_(?:\d+|\$\{[^}]*\}))?"', text)
+    keys = dict.fromkeys(found)
+    arrays = [key for key in keys if key.startswith("settings_entries_")]
+    return [key for key in keys if key not in arrays], arrays
 
 
 def wording_generator():
@@ -190,8 +199,9 @@ def render() -> str:
     catalogue = {}
     locales = []
     wording = wording_generator()
-    faces = wording.keys()
-    arrays = wording.arrays()
+    words, word_arrays = settings_words()
+    faces = [*wording.keys(), *words]
+    arrays = sorted({*wording.arrays(), *word_arrays})
     for directory in sorted(RES.iterdir()):
         if not directory.is_dir() or directory.name == "values":
             continue

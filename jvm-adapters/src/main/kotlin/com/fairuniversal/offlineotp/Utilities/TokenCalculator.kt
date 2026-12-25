@@ -11,7 +11,6 @@ import javax.crypto.spec.SecretKeySpec
 object TokenCalculator {
     const val TOTP_DEFAULT_PERIOD = OtpTiming.PERIOD_SECONDS
     const val TOTP_DEFAULT_DIGITS = 6
-    const val HOTP_INITIAL_COUNTER = 1
     const val STEAM_DEFAULT_DIGITS = 5
     const val MOTP_STEP_SECONDS = OtpTiming.MOTP_STEP_SECONDS
     enum class HashAlgorithm { SHA1, SHA256, SHA512 }
@@ -31,8 +30,6 @@ object TokenCalculator {
         engine.totp(secret, period, time, digits, algorithm.shared(), offset).toInt()
     @JvmStatic fun TOTP_RFC6238(secret: ByteArray, period: Int, digits: Int, algorithm: HashAlgorithm, offset: Int): String =
         engine.totp(secret, period, System.currentTimeMillis() / 1000, digits, algorithm.shared(), offset)
-    @JvmStatic fun TOTP_Steam(secret: ByteArray, period: Int, digits: Int, algorithm: HashAlgorithm, offset: Int): String =
-        TOTP_SteamAt(secret, period, System.currentTimeMillis() / 1000, digits, algorithm, offset)
     @JvmStatic fun TOTP_SteamAt(secret: ByteArray, period: Int, time: Long, digits: Int, algorithm: HashAlgorithm, offset: Int): String =
         engine.steam(secret, period, time, digits, algorithm.shared(), offset)
     @JvmStatic fun HOTP(secret: ByteArray, counter: Long, digits: Int, algorithm: HashAlgorithm): String =

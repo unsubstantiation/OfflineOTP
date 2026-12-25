@@ -7,7 +7,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Database.EntryJson
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
 
@@ -16,6 +15,12 @@ class EmailMaterialTest {
         "Work", "person@example.org", "imap.example.org", 993, 0, 0,
         "person@example.org", "incoming secret", 0,
         "smtp.example.org", 465, 0, "person@example.org", "outgoing secret", 0)
+
+    private fun exportBackup(accounts: List<EmailMaterial.Account>): ByteArray =
+        FairEmailBackup.export(accounts.map { Entry.email(it.account, it.identity, it.identities) })
+
+    private fun importBackup(bytes: ByteArray, password: String? = null): List<EmailMaterial.Account> =
+        FairEmailBackup.prepare(bytes, password).map { it.getEmailAccount() }
 
     @Test fun detailsIdentifyEverySenderWithoutExposingCredentialsOrMutatingRecords() {
         val source = sample()
@@ -66,7 +71,6 @@ class EmailMaterialTest {
         val source = sample()
         val entry = Entry.email(source.account, source.identity)
         assertTrue(entry.isEmail())
-        val document = EntryJson.parse(entry.toJSON()) as com.fairuniversal.offlineotp.Database.EntryJsonResult.Success
         val restored = Entry(entry.toJSON())
         try {
             val account = restored.getEmailAccount()
@@ -84,8 +88,8 @@ class EmailMaterialTest {
             .put("email", "alias@example.org").put("primary", false)
             .put("host", "smtp2.example.org").put("password", "alternate secret")
         val original = EmailMaterial.Account(source.account, listOf(source.identity, alternate))
-        val plain = EmailMaterial.exportBackup(listOf(original))
-        val fromPlain = EmailMaterial.importBackup(plain).single()
+        val plain = exportBackup(listOf(original))
+        val fromPlain = importBackup(plain).single()
         assertEquals(2, fromPlain.identities.size)
         assertEquals("alternate secret", fromPlain.identities[1].getString("password"))
 
@@ -96,7 +100,7 @@ class EmailMaterialTest {
         val compressed = ByteArrayOutputStream().also { buffer ->
             GZIPOutputStream(buffer).use { it.write(root.toString().toByteArray(Charsets.UTF_8)) }
         }.toByteArray()
-        val fromGzip = EmailMaterial.importBackup(compressed).single()
+        val fromGzip = importBackup(compressed).single()
         assertEquals(2, fromGzip.identities.size)
         assertEquals("alias@example.org", fromGzip.identities[1].getString("email"))
         plain.fill(0); compressed.fill(0)
@@ -104,13 +108,13 @@ class EmailMaterialTest {
 
     @Test fun encryptedFairEmailV0AndV1ExportsCanBeImported() {
         val account = sample()
-        val plain = EmailMaterial.exportBackup(listOf(account))
+        val plain = exportBackup(listOf(account))
         val password = "backup passphrase"
         try {
             for (version in 0..1) {
                 val backup = encryptedFairEmailBackup(version, plain, password)
                 try {
-                    val imported = EmailMaterial.importBackup(backup, password).single()
+                    val imported = importBackup(backup, password).single()
                     assertEquals(account.address, imported.address)
                     assertEquals("incoming secret", imported.account.getString("password"))
                     assertEquals("outgoing secret", imported.identity.getString("password"))
@@ -122,7 +126,7 @@ class EmailMaterialTest {
     /**
      * Independent known-answer fixture for FairEmail's still-current headerless v0 writer:
      * PBKDF2-HMAC-SHA1 (65,536 iterations, 256-bit key), AES-256-CBC/PKCS#5, 16-byte salt and IV.
-     * Generated with Python hashlib.pbkdf2_hmac plus OpenSSL, not with EmailMaterial's reader.
+     * Generated with Python hashlib.pbkdf2_hmac plus OpenSSL, not with this reader.
      */
     @Test fun fairEmailV0UpstreamWireFormatStillImports() {
         val backup = hexBytes(
@@ -140,7 +144,7 @@ class EmailMaterialTest {
             "211bd71eabec96ed562bdbb81b5aa20510e02249db763226edf836949e09f55111" +
             "a654f30a362318")
         try {
-            val imported = EmailMaterial.importBackup(backup, "FairEmail compatibility test").single()
+            val imported = importBackup(backup, "FairEmail compatibility test").single()
             assertEquals("person@example.org", imported.address)
             assertEquals("Work", imported.name)
             assertEquals("incoming secret", imported.account.getString("password"))
@@ -151,34 +155,34 @@ class EmailMaterialTest {
     }
 
     @Test fun fairEmailV1RejectsWrongPasswordTamperingAndUnsupportedFraming() {
-        val plain = EmailMaterial.exportBackup(listOf(sample()))
+        val plain = exportBackup(listOf(sample()))
         val password = "backup passphrase"
         val backup = encryptedFairEmailBackup(1, plain, password)
         try {
             assertThrows(IllegalArgumentException::class.java) {
-                EmailMaterial.importBackup(backup, "$password-wrong")
+                importBackup(backup, "$password-wrong")
             }
             val tamperedTag = backup.copyOf()
             tamperedTag[tamperedTag.lastIndex] = (tamperedTag[tamperedTag.lastIndex].toInt() xor 1).toByte()
             assertThrows(IllegalArgumentException::class.java) {
-                EmailMaterial.importBackup(tamperedTag, password)
+                importBackup(tamperedTag, password)
             }
             val tamperedCiphertext = backup.copyOf()
             val ciphertextStart = 16 + 16 + 12
             tamperedCiphertext[ciphertextStart] = (tamperedCiphertext[ciphertextStart].toInt() xor 1).toByte()
             assertThrows(IllegalArgumentException::class.java) {
-                EmailMaterial.importBackup(tamperedCiphertext, password)
+                importBackup(tamperedCiphertext, password)
             }
             val unsupportedVersion = backup.copyOf()
             unsupportedVersion[15] = 2
             assertThrows(IllegalArgumentException::class.java) {
-                EmailMaterial.importBackup(unsupportedVersion, password)
+                importBackup(unsupportedVersion, password)
             }
             assertThrows(IllegalArgumentException::class.java) {
-                EmailMaterial.importBackup(backup.copyOfRange(0, ciphertextStart + 15), password)
+                importBackup(backup.copyOfRange(0, ciphertextStart + 15), password)
             }
             assertThrows(IllegalArgumentException::class.java) {
-                EmailMaterial.importBackup(backup, null)
+                importBackup(backup, null)
             }
             tamperedTag.fill(0); tamperedCiphertext.fill(0); unsupportedVersion.fill(0)
         } finally { plain.fill(0); backup.fill(0) }
@@ -223,7 +227,7 @@ class EmailMaterialTest {
             throw AssertionError("invalid port accepted")
         } catch (_: IllegalArgumentException) { }
         try {
-            EmailMaterial.importBackup(JSONObject().put("accounts", JSONArray().put(
+            importBackup(JSONObject().put("accounts", JSONArray().put(
                 JSONObject(source.account.toString()).put("identities", JSONArray()))).toString().toByteArray())
             throw AssertionError("missing SMTP identity accepted")
         } catch (_: IllegalArgumentException) { }

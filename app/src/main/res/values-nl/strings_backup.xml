@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Reservekopieën</string>
-    <string name="backup_title_replace">Bestaande accounts vervangen</string>
-    <string name="backup_desc_replace">Indien ingeschakeld worden alle oude vermeldingen vervangen wanneer een reservekopie geïmporteerd wordt en alleen de reservekopie is aanwezig. Indien uitgeschakeld worden de oude vermeldingen en reservekopieën samengevoegd.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Reservekopie mislukt</string>
     <string name="backup_receiver_title_backup_success">Reservekopie geslaagd</string>
-    <string name="backup_receiver_encrypted_disabled">Versleutelde reservekopieën zijn op dit moment uitgeschakeld, ga naar de Instellingen om deze in te schakelen</string>
-    <string name="backup_receiver_no_location_set">Geen back-up locatie ingesteld, stel er een in in de instellingen van de app</string>
-    <string name="backup_receiver_no_password_set">Geen standaard wachtwoord ingesteld, stel er een in in de instellingen van de app</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Automatische reservekopie mislukt</string>
     <string name="notification_channel_name_backup_success">Automatische reservekopie geslaagd</string>
@@ -27,6 +22,4 @@
     <string name="backup_toast_import_failed">Importeren uit externe opslag mislukt</string>
     <string name="backup_toast_file_selection_failed">Kan bestand selectie niet openen!</string>
     <string name="backup_label_crypt">De back-up wordt versleuteld opgeslagen met een aangepast wachtwoord met behulp van AES 256-bit encryptie. U kunt een standaard wachtwoord instellen in de instellingen als u het niet elke keer in wil voeren als u een back-up maakt.</string>
-    <string name="backup_button_backup">Back-up maken</string>
-    <string name="backup_button_restore">Back-up terugzetten</string>
 </resources>

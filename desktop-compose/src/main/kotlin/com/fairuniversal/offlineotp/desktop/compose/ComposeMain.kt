@@ -41,24 +41,17 @@ import com.fairuniversal.offlineotp.ui.vault.EntryActionPresentation
 import com.fairuniversal.offlineotp.ui.vault.EntryActionPresentationContent
 
 
-import com.fairuniversal.offlineotp.ui.vault.CopyFieldKind
-import com.fairuniversal.offlineotp.ui.vault.CopyFieldStrings
 
 import com.fairuniversal.offlineotp.ui.vault.ActionChooserSurface
 import com.fairuniversal.offlineotp.ui.vault.ActionChooserSurfaceContent
 
 import com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings
-import com.fairuniversal.offlineotp.ui.portable.EntryFailureKind
-import com.fairuniversal.offlineotp.ui.portable.BackupExportFailureKind
 
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeSurface
 import com.fairuniversal.offlineotp.ui.vault.PasswordChangeSurfaceContent
-import com.fairuniversal.offlineotp.ui.vault.PasswordChangePhase
 
 import com.fairuniversal.offlineotp.ui.vault.VaultOperationNotice
 import com.fairuniversal.offlineotp.ui.vault.VaultOperationNoticeContent
-import com.fairuniversal.offlineotp.ui.vault.VaultTransactionOutcome
-import com.fairuniversal.offlineotp.ui.vault.SettingsExportPhase
 import com.fairuniversal.offlineotp.ui.vault.VaultAcknowledgementKind
 
 import com.fairuniversal.offlineotp.ui.vault.BackupPasswordForm
@@ -71,11 +64,8 @@ import com.fairuniversal.offlineotp.ui.vault.ImportSurfaceContent
 import com.fairuniversal.offlineotp.ui.vault.SettingsSurface
 import com.fairuniversal.offlineotp.ui.vault.SettingsSurfaceContent
 
-import com.fairuniversal.offlineotp.desktop.control.PlaintextExportStatus
 
-import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordChange
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordChangeFlow
-import com.fairuniversal.offlineotp.ui.vault.PasswordChangeDialog
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorageLocation
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareUnlock
 import com.fairuniversal.offlineotp.desktop.control.DesktopHardwareEnrollment
@@ -97,7 +87,6 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopQrImageRead
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailDetails
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesImport
-import com.fairuniversal.offlineotp.ui.vault.PreferencesImportDialog
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.PreferencesExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopArchiveExport
@@ -113,9 +102,7 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopThunderbirdExport
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryActions
 import com.fairuniversal.offlineotp.ui.vault.ImportResultNotice
 import com.fairuniversal.offlineotp.ui.vault.HardwareEnrollmentPhase
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
 import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
-import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.desktop.control.DesktopPasswordImport
 import com.fairuniversal.offlineotp.ui.vault.PasswordImportDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopUriImport
@@ -133,7 +120,6 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopSessionLifetime
 import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
 import com.fairuniversal.offlineotp.Database.VaultJson
-import com.fairuniversal.offlineotp.ui.unlock.NewVaultRestoreDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryCreation
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryEditing
 import com.fairuniversal.offlineotp.desktop.control.EntryEditor
@@ -141,10 +127,6 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopUnlockOperation
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryMove
 import com.fairuniversal.offlineotp.desktop.control.DesktopEntryCopy
 import com.fairuniversal.offlineotp.Utilities.ExpiringClipboard
-import com.fairuniversal.offlineotp.ui.vault.HardwareRemovalPhase
-import com.fairuniversal.offlineotp.ui.vault.HardwareCopyPhase
-import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
-import com.fairuniversal.offlineotp.ui.vault.EntryCreationMode
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryDialog
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
 import androidx.compose.runtime.getValue
@@ -170,14 +152,12 @@ import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import com.fairuniversal.offlineotp.ui.vault.SettingsFlowDialog
 import com.fairuniversal.offlineotp.ui.unlock.SetupWizardState
-import com.fairuniversal.offlineotp.ui.unlock.SharedSetupWizardScreen
 import com.fairuniversal.offlineotp.ui.vault.VaultDialogs
 import com.fairuniversal.offlineotp.ui.vault.VaultDialogKind
 import com.fairuniversal.offlineotp.ui.vault.VaultEntryDialog
 import com.fairuniversal.offlineotp.ui.vault.VaultClock
 import com.fairuniversal.offlineotp.ui.vault.VaultPresenter
 import com.fairuniversal.offlineotp.ui.vault.VaultFilter
-import com.fairuniversal.offlineotp.ui.vault.VaultProjection
 import com.fairuniversal.offlineotp.ui.vault.VaultView
 import com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPage
 import com.fairuniversal.offlineotp.ui.vault.VaultPageNavigation
@@ -194,7 +174,7 @@ import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 /**
  * Compose Desktop entry point: the shared `:ui` screen over the existing portable vault.
  *
- * This is the default desktop host; the Swing UI has been removed. It renders the frame the shared
+ * The desktop host. It renders the frame the shared
  * [VaultPresenter] builds and adds only artwork and platform wiring; every card decision (code,
  * copy, password edit, move affordances) is a value on that frame. Widgets come from `:ui`, and
  * unlocking/saving go through the same [VaultController] and [DesktopVaultState] shared engine,
@@ -580,9 +560,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     }
     val exporter = remember(vault) { DesktopEncryptedExport(vault, exportWorker,
         { task -> completionDelivery.dispatch(task) }, { revision++ }, rawSnapshot = { key ->
-            controller.vaultSnapshot(key) ?: error("The vault is legacy, busy or unavailable")
-        }, migrateSnapshot = { password, key, permitted ->
-            controller.migrateAndSnapshot(password, key, permitted) ?: error("Migration unavailable")
+            controller.vaultSnapshot(key) ?: error("The vault is busy or unavailable")
         }) }
     var sshBossSelectedIds by remember(vault) { mutableStateOf<Set<Long>>(emptySet()) }
     val sshBossExporter = remember(vault) { DesktopEncryptedExport(vault, exportWorker,
@@ -655,7 +633,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val automaticBackupStore = remember(vault) { com.fairuniversal.offlineotp.desktop.storage.DesktopAutomaticBackupStore(java.io.File(location.dataDirectory)) }
     var rememberedAutomaticBackup by remember(vault) { mutableStateOf(automaticBackupStore.exists) }
     var automaticVaultCopyMode by remember(vault) { mutableStateOf(!automaticBackupStore.exists) }
-    var automaticBackupFolder by remember(vault) { mutableStateOf(location.dataDirectory) }
+    var automaticBackupFolder by remember(vault) {
+        mutableStateOf(controller.savedBackupFolder().ifBlank { location.dataDirectory })
+    }
     var automaticBackupMinutes by remember(vault) { mutableStateOf(com.fairuniversal.offlineotp.ui.portable.PortableAutomaticBackupPolicy.DEFAULT_MINUTES) }
     var automaticBackupRetention by remember(vault) { mutableStateOf(com.fairuniversal.offlineotp.ui.portable.PortableAutomaticBackupPolicy.DEFAULT_RETENTION) }
     var showAutomaticBackup by remember(vault) { mutableStateOf(false) }
@@ -687,10 +667,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     DisposableEffect(pageNavigation) { onDispose { pageNavigation.close() } }
     // About is a page over the vault, as on the phone; the version-tap celebration and its
     // special-features confirmation keep the phone's counters and words.
-    var aboutNotice by remember(vault) { mutableStateOf("") }
-    var aboutTaps by remember(vault) { mutableStateOf(0) }
-    var aboutLastTap by remember(vault) { mutableStateOf(0L) }
-    var showSpecialFeaturesConfirm by remember(vault) { mutableStateOf(false) }
     val buildVersion = remember(vault) {
         object {}.javaClass.getResourceAsStream("/offlineotp-build-version.txt")
             ?.bufferedReader(Charsets.UTF_8)?.use { it.readText().trim() } ?: VaultSentences.preferences.buildUnavailable
@@ -839,15 +815,19 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 onLock()
             },
             onChange = { revision++ },
-            initialRevealedIds = vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet(),
-            revealChanged = { id, visible ->
-                if (vault.isLocked || lifetimeHolder[0]?.checkActive() == false) false
+            setRevealed = { ids, visible ->
+                // While a transaction is being written the vault must not change under it; the clock
+                // asks again on the next frame.
+                if (vault.isLocked || controller.persistenceBusy || lifetimeHolder[0]?.checkActive() == false) false
                 else {
-                    val target = vault.entryById(id)
-                    val saved = target != null && EntryEditor(controller, vault).setDetailsVisible(target, visible)
+                    val saved = EntryEditor(controller, vault).setDetailsVisible(ids, visible)
                     if (!saved && !vault.isLocked) copyNotice = VaultSentences.controller.visibilitySaveFailed
                     saved
                 }
+            },
+            openEntry = {
+                editing.pending?.entryId ?: emailDetails.pending?.entryId ?: entryActions.pending?.entryId
+                    ?: copier.pending?.entryId ?: dialogs.pending?.entryId
             }
         ).also {
             it.setDisplaySelection(storedDisplay)
@@ -987,24 +967,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     )
 
     val settingsHostActions = DesktopSettingsHostActions(
-        onPasswordEntry = {
-            if (lifetime.checkActive() && !vault.isLocked) onChangePassword(lifetime::checkActive, presenter::lock)
-        },
-        onDeviceAuthentication = {
-            hardwareNavigation.launch(HardwareLaunchRoute.ENROLL) {
-                onEnrollHardware(lifetime::checkActive, presenter::lock, exportWorker)
-            }
-        },
         onLanguageChosen = { value -> DesktopStrings.applyLanguageChoice(value) },
         onAppearancePersisted = {
             com.fairuniversal.offlineotp.ui.theme.ForestThemeState.applyStored(controller.savedTheme(), controller.savedThemeBlackAuto())
         },
-        onAutomaticBackupSaved = { refreshAutomaticBackupSession() },
-        onClearDeviceCredential = {
-            com.fairuniversal.offlineotp.desktop.storage.DesktopHardwareUnlockStore(
-                java.io.File(location.dataDirectory)).removeEnvelope()
-            revision++
-        }
+        onAutomaticBackupSaved = { refreshAutomaticBackupSession() }
     )
 
     /** Opens the shared settings flow a settings-page row names, mirroring the phone's dispatch:
@@ -1018,12 +985,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             settingsDialog === opened[0] && lifetime.checkActive() && !vault.isLocked
         }
         val dialog: SettingsFlowDialog? = when (key) {
-            "revealTimeout" -> SettingsFlowDialog.Numeric(
-                desktopRevealTimeoutFlow(controller, vault, isCurrent))
-            "authentication" -> SettingsFlowDialog.Authentication(
-                desktopAuthenticationFlow(vault, isCurrent))
-            "encryption" -> SettingsFlowDialog.Encryption(
-                desktopEncryptionFlow(vault, isCurrent))
             "separateBackupPassword" -> {
                 // With no configuration there is no record to hold a password yet; the shared
                 // automatic-backup form is where one is set up whole.
@@ -1033,8 +994,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             }
             "backupPasswordSource" -> SettingsFlowDialog.BackupSource(
                 desktopBackupSourceFlow(vault, isCurrent, automaticBackupAccess))
-            "resetKeyStore" -> SettingsFlowDialog.KeyStoreReset(
-                desktopKeyStoreResetFlow(controller, vault, isCurrent))
             "backupFolder" -> { pickBackupFolder(); null }
             else -> com.fairuniversal.offlineotp.ui.portable.BooleanSettingsKind.fromRoute(key)?.let { kind ->
                 SettingsFlowDialog.BooleanSettings(
@@ -1050,24 +1009,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }
     }
 
-    /** The phone's version-tap celebration: three taps count aloud, seven ask for special features. */
-    fun aboutVersionTap() {
-        if (!lifetime.checkActive() || vault.isLocked) return
-        val now = System.currentTimeMillis()
-        aboutTaps = if (now - aboutLastTap < 500) aboutTaps + 1 else 0
-        aboutLastTap = now
-        aboutNotice = ""
-        when {
-            aboutTaps == 7 -> {
-                aboutTaps = 0
-                if (controller.savedSpecialFeatures()) {
-                    aboutNotice = DesktopStrings.t("about_toast_special_features_enabled")
-                        ?: "Special features already enabled"
-                } else showSpecialFeaturesConfirm = true
-            }
-            aboutTaps >= 3 -> aboutNotice = aboutTaps.toString()
-        }
-    }
     val transaction = remember(vault, lifetime) {
         DesktopEntryTransaction(vault, controller.detachedSave(exportWorker) { task -> completionDelivery.dispatch(task) }, presenter::lock)
             .also { transactionHolder[0] = it }
@@ -1164,7 +1105,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }
     }
     fun performCopy(request: DesktopEntryCopy.Request, field: EntryEditor.CopyField) {
-        reportCopyOutcome(copier.copy(request, field, presenter.isRevealed(request.entryId), lifetime::checkActive))
+        reportCopyOutcome(copier.copy(request, field, lifetime::checkActive))
     }
 
     // The vault screen's words as supplied. The tools-menu and backups-page words — the
@@ -1181,7 +1122,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
 
     val vaultActions = presenter.actions(copyEntry = { card ->
         modalNavigation.open(VaultModalKind.COPY) {
-            val request = copier.open(copyFrame, card, presenter.isRevealed(card.id))
+            val request = copier.open(copyFrame, card)
             if (request == null) copyNotice = VaultSentences.operations.noCopyableValue
             else if (request.immediate && request.fields.size == 1) performCopy(request, request.fields.single())
         }
@@ -1412,8 +1353,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     // The one settings snapshot this window assembles (DV-15/C4): the tools menu derives from
     // it through the shared projection, and the settings page below reads its shared facts from
     // it too. Quick unlock here is the hardware envelope (there is no biometric enrolment on
-    // this host), so the biometric shortcut stays unavailable and the enrollment fact travels
-    // as [biometricEnabled]/[hardwareUnlockAvailable], as the page has always read it.
+    // this host), so the enrollment fact travels as
+    // [biometricEnabled]/[hardwareUnlockAvailable], as the page has always read it. The page
+    // passes no unavailable rows — it acts on every row it draws, through the shared flows;
+    // the tools-menu wrapper states the unwired callbacks (and the JVM-unavailable QR and
+    // quick-unlock shortcuts) into the menu's copy of this snapshot instead.
     val settingsSnapshot = com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot(
         biometricAvailable = false,
         biometricEnabled = quickUnlockEnrollment.value,
@@ -1427,8 +1371,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         hardwareUnlockAvailable = quickUnlockEnrollment.value,
         message = "",
         themeMode = controller.savedTheme(),
-        revealTimeoutSeconds = controller.savedTapToRevealTimeoutSeconds(),
-        unavailable = com.fairuniversal.offlineotp.ui.vault.VaultTool.unavailablePageKeys(vaultActions)
+        revealTimeoutSeconds = controller.savedTapToRevealTimeoutSeconds()
     )
     VaultWorkspaceContent(
         navigation = pageNavigation,
@@ -1445,10 +1388,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             },
             libraries = com.fairuniversal.offlineotp.ui.vault.AboutLibraries.desktop,
             extraLinks = emptyList(),
-            onVersionTap = ::aboutVersionTap,
             onBack = back,
-            notice = aboutNotice,
-            onDismissNotice = { aboutNotice = "" },
+            notice = "",
+            onDismissNotice = {},
             strings = com.fairuniversal.offlineotp.ui.vault.AboutWording.of(DesktopStrings.locale),
             navigation = com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings(
                 back = com.fairuniversal.offlineotp.ui.portable.PortablePageChrome.navigationBack(DesktopStrings.locale))
@@ -1476,7 +1418,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                                 if (activeSettingsDialog.flow.kind == com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.SINGLE_TAP ||
                                     activeSettingsDialog.flow.kind == com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsKind.DOUBLE_TAP)
                                     refreshDisplaySettings()
-                            is SettingsFlowDialog.Numeric -> refreshDisplaySettings()
                             else -> Unit
                         }
                         revision++
@@ -1490,34 +1431,26 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             // whose state cannot be answered (quick unlock never enrolled here) is absent by state,
             // not by a second row list.
             val route = page.route
-            // The backups page's words from the shared catalogue (DV-08/C4), timestamp state
-            // included: the same labels the tools-menu shortcuts carry.
-            val backupLabels = settingsSurfaces.backupRowLabels(controller.savedBackupAppendDateTime())
             val groups = when (page) {
                 VaultSecondaryPage.SETTINGS ->
                     com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.groups(
-                        com.fairuniversal.offlineotp.ui.portable.PortableVaultOverview.snapshot(
-                            appearance = settingsSnapshot.themeMode,
-                            specialFeaturesEnabled = controller.savedSpecialFeatures(),
-                            autoLockLabel = pageWords.timeout(settingsSnapshot.inactivitySeconds),
-                            revealTimeoutSeconds = settingsSnapshot.revealTimeoutSeconds,
-                            cardLayout = settingsSnapshot.cardLayout,
-                            searchFieldsLabel = settingsSnapshot.searchFields.joinToString { it.lowercase(java.util.Locale.ROOT) },
-                            biometricEnabled = settingsSnapshot.biometricEnabled,
-                            entryCount = settingsSnapshot.entryCount,
-                            entryFolderPath = settingsSnapshot.folderPath
-                        ),
-                        DesktopStrings.locale
-                    ) { word -> com.fairuniversal.offlineotp.ui.portable.SettingsOverviewProjection.word(word, pageWords) }
+                        settingsSnapshot,
+                        DesktopStrings.locale,
+                        pageWords
+                    )
                 VaultSecondaryPage.BACKUPS ->
+                    // The backups page's words from the shared catalogue (DV-08/C4), timestamp
+                    // state included: the same labels the tools-menu shortcuts carry.
                     com.fairuniversal.offlineotp.ui.portable.BackupOverviewProjection.groups(
                         com.fairuniversal.offlineotp.ui.portable.BackupOverviewSnapshot(
                             ready = true,
                             exportEnabled = vaultActions.onExportEncrypted != null,
-                            restoreEnabled = vaultActions.onRestoreEncrypted != null
+                            restoreEnabled = vaultActions.onRestoreEncrypted != null,
+                            appendDateTime = controller.savedBackupAppendDateTime()
                         ),
-                        DesktopStrings.locale
-                    ) { key -> backupLabels[key] ?: key }
+                        DesktopStrings.locale,
+                        settingsSurfaces.strings
+                    )
             }
             com.fairuniversal.offlineotp.ui.vault.VaultSecondaryPresentation(
                 body = page.body,
@@ -1554,23 +1487,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             settingsSurfaces = settingsSurfaces,
             backupAppendDateTime = controller.savedBackupAppendDateTime()
         )
-    }
-    if (showSpecialFeaturesConfirm) {
-        ConfirmationSurfaceContent(ConfirmationSurface.Message(
-            title = DesktopStrings.t("about_title_special_features") ?: "Special features",
-            message = DesktopStrings.t("about_dialog_special_features")
-                ?: com.fairuniversal.offlineotp.ui.portable.ChoiceSettingsDefaults.SPECIAL_FEATURES_INTRODUCTION,
-            confirmLabel = DesktopStrings.t("button_ok") ?: "OK",
-            dismissLabel = DesktopStrings.t("button_cancel") ?: "Cancel",
-            onConfirm = {
-                showSpecialFeaturesConfirm = false
-                if (lifetime.checkActive() && !vault.isLocked && controller.trySaveSpecialFeatures(true)) {
-                    aboutNotice = DesktopStrings.t("about_toast_special_features") ?: "Special features enabled"
-                }
-                revision++
-            },
-            onDismiss = { showSpecialFeaturesConfirm = false }
-        ))
     }
     if (showAutomaticBackup) com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurfaceContent(
         com.fairuniversal.offlineotp.ui.vault.AutomaticBackupSurface(
@@ -1681,9 +1597,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val sshBossRequest = sshBossImporter.pending
     if (sshBossRequest != null) {
         ImportSurfaceContent(ImportSurface.SshBoss(inputKey = sshBossRequest, busy = sshBossRequest.busy,
-            count = sshBossRequest.count, failed = sshBossRequest.failed, keySelected = false,
-            onChooseKey = {}, onClearKey = {}, allowKeyFileSelection = false,
-            onRead = { password -> sshBossImporter.submit(sshBossRequest, DesktopSshBossImport.Input(password), lifetime::checkActive) },
+            count = sshBossRequest.count, failed = sshBossRequest.failed,
+            onRead = { password -> sshBossImporter.submit(sshBossRequest, password, lifetime::checkActive) },
             choices = sshBossRequest.choiceLabels,
             onConfirm = { selected ->
                 if (sshBossImporter.confirmSelected(sshBossRequest, selected, lifetime::checkActive)) revision++
@@ -1804,10 +1719,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onDecode = { password -> restorer.submit(restoreRequest, password, lifetime::checkActive) },
         onDecodeSelected = { password, format -> restorer.submitSelected(restoreRequest, password, format, lifetime::checkActive) },
         onConfirm = { replace ->
-            if (restorer.confirm(restoreRequest, replace, lifetime::checkActive)) {
-                presenter.syncRevealedIds(vault.entries().filter { it.areDetailsVisible() }.map { it.getListId() }.toSet())
-                revision++
-            }
+            if (restorer.confirm(restoreRequest, replace, lifetime::checkActive)) revision++
         }, onDismiss = { restorer.dismiss(restoreRequest) }, strings = backupStrings))
     restorer.restoredCount?.let { count ->
         val noticeIdentity = restorer.noticeIdentity
@@ -1964,7 +1876,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val exportRequest = exporter.pending
     if (exportRequest != null) TransferSurfaceContent(TransferSurface.BackupExport(inputKey = exportRequest, busy = exportRequest.busy,
         onSnapshot = { if (lifetime.checkActive()) exporter.submitSnapshot(exportRequest) },
-        onMigrateAndSnapshot = { password -> if (lifetime.checkActive()) exporter.submitMigration(exportRequest, password) },
         error = com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings().backup(exportRequest.failure?.toPresentationFailure()),
         onSubmit = { password, confirmation ->
             if (lifetime.checkActive()) exporter.submit(exportRequest, password, confirmation)
@@ -2222,21 +2133,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             kind = actionRequest.surface, inputKey = actionRequest, title = actionRequest.title,
             matrixSize = if (revealed) actionRequest.qrMatrix?.size ?: 0 else 0,
             matrixBits = if (revealed) actionRequest.qrMatrix?.bits.orEmpty() else "",
-
-            selectedThumbnail = actionRequest.selectedThumbnail, initialCounter = actionRequest.initialCounter,
+            initialCounter = actionRequest.initialCounter,
             detailsText = actionRequest.detailsText.takeIf { revealed },
-            catalogNames = ThumbnailCatalog.names, artwork = artwork,
-            unchangedLabel = VaultSentences.operations.resetTo(ThumbnailCatalog.defaultName),
             isCounterValid = DesktopEntryActions::isValidCounter,
-
-            onArtwork = { chosen ->
-                if (entryActions.submitThumbnail(actionRequest, chosen, lifetime::checkActive)) {
-                    revision++
-                } else if (lifetime.checkActive()) {
-                    copyNotice = VaultSentences.controller.artworkSaveFailed
-                }
-                revision++
-            },
             onCounter = { value ->
                 if (entryActions.submitCounter(actionRequest, value, presenter.isRevealed(actionRequest.entryId), lifetime::checkActive)) {
                     revision++
@@ -2313,7 +2212,8 @@ private fun desktopSettingsAction(key: String, actions: com.fairuniversal.offlin
     when (key) {
         "autoLock" -> actions.onConfigureAutoLock?.invoke()
         "passwordChange" -> actions.onChangePassword?.invoke()
-        "cardLayout" -> actions.onConfigureLayout?.invoke()
+        // The timeout is one of the card display choices, so its row opens that dialog.
+        "cardLayout", "revealTimeout" -> actions.onConfigureLayout?.invoke()
         "searchIncludes" -> actions.onConfigureSearchFields?.invoke()
         "hideIssuer" -> actions.onToggleHideIssuer?.invoke()
         "storageLocation" -> actions.onStorageLocation?.invoke()

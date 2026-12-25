@@ -1,17 +1,14 @@
 package com.fairuniversal.offlineotp.ui.portable
 
 /** Semantic preference fields, not native preference keys or presentation indices. */
-enum class BooleanSetting(val policyValue: String? = null) { ALLOW_SCREENSHOTS, HIDE_IN_APP_SWITCHER, RELOCK_ON_SCREEN_OFF, BLOCK_ACCESSIBILITY, BLOCK_AUTOFILL, AUTO_UNLOCK_AFTER_AUTOFILL, MINIMIZE_ON_COPY, FOCUS_SEARCH_ON_START, HIDE_GLOBAL_TIMEOUT, APPEND_DATE_TIME, ASK_FOR_DESTINATION, PANIC_WIPE_ACCOUNTS("accounts"), PANIC_RESET_SETTINGS("settings"), ENCRYPTED_BACKUP_BROADCAST("encrypted") }
+enum class BooleanSetting(val policyValue: String? = null) { ALLOW_SCREENSHOTS, HIDE_IN_APP_SWITCHER, RELOCK_ON_SCREEN_OFF, BLOCK_ACCESSIBILITY, BLOCK_AUTOFILL, AUTO_UNLOCK_AFTER_AUTOFILL, MINIMIZE_ON_COPY, FOCUS_SEARCH_ON_START, HIDE_GLOBAL_TIMEOUT, APPEND_DATE_TIME, ASK_FOR_DESTINATION, PANIC_WIPE_ACCOUNTS("accounts"), PANIC_RESET_SETTINGS("settings") }
 
-/** Common wording identities. Native resource adapters translate identities, never order rows. */
 /** Shared field order, message composition and capability-specific form identity. */
 enum class BooleanSettingsKind(val route: String, val title: BooleanSettingsText,
     val fields: List<BooleanSetting>, val paragraphs: List<BooleanSettingsText>) {
     PANIC("panicActions", BooleanSettingsText.PANIC_TITLE,
         listOf(BooleanSetting.PANIC_WIPE_ACCOUNTS, BooleanSetting.PANIC_RESET_SETTINGS),
         listOf(BooleanSettingsText.PANIC_INTRO)),
-    BACKUP_BROADCASTS("backupBroadcasts", BooleanSettingsText.BACKUP_BROADCASTS_TITLE,
-        listOf(BooleanSetting.ENCRYPTED_BACKUP_BROADCAST), listOf(BooleanSettingsText.BACKUP_BROADCASTS_INTRO)),
     SCREEN_PRIVACY("screenPrivacy", BooleanSettingsText.SCREEN_PRIVACY_TITLE,
         listOf(BooleanSetting.ALLOW_SCREENSHOTS, BooleanSetting.HIDE_IN_APP_SWITCHER, BooleanSetting.RELOCK_ON_SCREEN_OFF),
         listOf(BooleanSettingsText.SCREEN_PRIVACY_INTRO)),
@@ -33,10 +30,12 @@ interface BooleanSettingsPort {
     fun authorized(): Boolean
     fun read(kind: BooleanSettingsKind): Map<BooleanSetting, Boolean>
     fun save(kind: BooleanSettingsKind, values: Map<BooleanSetting, Boolean>): Boolean
+    /** The value this system imposes, or null when the user decides. */
+    fun fixed(setting: BooleanSetting): FixedSetting? = null
 }
 
 /** Native capabilities requested by an accepted save; no effect is invoked from common code. */
-class BooleanSettingsEffects(val refreshScreenPrivacy: Boolean, val requestNotificationPermission: Boolean)
+class BooleanSettingsEffects(val refreshScreenPrivacy: Boolean)
 
 /** Whole-form validation, failure retention and single-use completion are shared, not Activity logic. */
 class BooleanSettingsFlow(
@@ -47,21 +46,21 @@ class BooleanSettingsFlow(
     private val generation = port.generation()
     private val snapshot = port.read(kind).toMap()
     private val snapshotValid = kind.fields.all { it in snapshot }
-    private var values = snapshot.filterKeys { it in kind.fields }
+    private val fixed = kind.fields.mapNotNull { field -> port.fixed(field)?.let { field to it } }.toMap()
+    private var values = snapshot.filterKeys { it in kind.fields } + fixed.mapValues { it.value.value }
     private var closed = false
     private var submitting = false
     private var error = ""
-    /** Effect capability requested only after a successful encrypted-broadcast selection save. */
+    /** Effects are requested only after a successful save. */
     private var saved = false
-    val requestNotificationPermissionOnSave: Boolean get() = saved &&
-        kind == BooleanSettingsKind.BACKUP_BROADCASTS && values[BooleanSetting.ENCRYPTED_BACKUP_BROADCAST] == true
     val effectsOnSave: BooleanSettingsEffects get() = BooleanSettingsEffects(
-        saved && kind == BooleanSettingsKind.SCREEN_PRIVACY, requestNotificationPermissionOnSave)
+        saved && kind == BooleanSettingsKind.SCREEN_PRIVACY)
     val state: PortableSurfaceState get() = PortableSurfaceState(
         kind.route, words(kind.title), listOf(PortableSection(
             kind.paragraphs.joinToString("\n\n", transform = words),
             kind.fields.map { field -> PortableRow("choice:${field.name}", words(BooleanSettingsText.valueOf(field.name)),
-                kind = PortableRow.KIND_TOGGLE, checked = values[field] == true) }
+                kind = PortableRow.KIND_TOGGLE, checked = values[field] == true, enabled = field !in fixed,
+                detail = fixed[field]?.let { words(it.reason) }.orEmpty()) }
         )), confirmLabel = words(BooleanSettingsText.SAVE), dismissLabel = words(BooleanSettingsText.CANCEL),
         message = if (snapshotValid) error else words(BooleanSettingsText.SAVE_FAILED),
         showConfirm = snapshotValid, busy = submitting)
@@ -79,6 +78,7 @@ class BooleanSettingsFlow(
         if (!snapshotValid || closed || submitting || !live()) return false
         val selected = if (raw.isEmpty()) emptyList() else raw.split(',')
         if (selected.distinct().size != selected.size || selected.any { name -> kind.fields.none { it.name == name } }) return false
+        if (fixed.any { (field, it) -> it.value != (field.name in selected) }) return false
         values = kind.fields.associateWith { it.name in selected }
         submitting = true
         val saved = try { port.save(kind, values.toMap()) } catch (_: Exception) { false }

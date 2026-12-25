@@ -33,13 +33,10 @@ import com.fairuniversal.offlineotp.ui.host.TimedNotice
 import android.view.ViewGroup
 import com.fairuniversal.offlineotp.R
 import com.fairuniversal.offlineotp.Utilities.AboutFlavorLinks
-import com.fairuniversal.offlineotp.Utilities.Settings
-import com.fairuniversal.offlineotp.Utilities.applySpecialFeatures
 import com.fairuniversal.offlineotp.ui.AndroidAboutStrings
 import com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
 import com.fairuniversal.offlineotp.ui.vault.SharedNavigationStrings
 import com.fairuniversal.offlineotp.ui.host.AboutScreenComposeView
-import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
 import com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice
 import com.fairuniversal.offlineotp.ui.vault.AboutLibraries
 import com.fairuniversal.offlineotp.ui.vault.AboutLinkTrust
@@ -50,18 +47,15 @@ import org.json.JSONObject
  * The About page, drawn over the vault frame instead of in a window of its own.
  *
  * The page body is the shared `AboutScreenComposeView`; what used to live in a second activity is
- * the build metadata this platform reads (the generated version and the AboutLibraries JSON), the
- * external link intents, the version-tap celebration and the special-features confirmation. All of
- * that stays here, and the host only adds the page to the frame's content and takes it down again.
+ * the build metadata this platform reads (the generated version and the AboutLibraries JSON) and the
+ * external link intents. All of that stays here, and the host only adds the page to the frame's
+ * content and takes it down again.
  */
 class AboutPageHost(
     private val activity: Activity,
     private val container: ViewGroup
 ) : VaultPageHost {
     private var closed = false
-    private var confirmation: DeleteConfirmationComposeView? = null
-    private var taps = 0
-    private var lastTap = 0L
     private var page: AboutScreenComposeView? = null
     private val feedbackTimer = TimedNotice()
 
@@ -84,7 +78,7 @@ class AboutPageHost(
                 "Please consult the source distribution for this build."), AboutLibraries.interFont)
         }
         val view = AboutScreenComposeView(activity, version, libraries, AboutFlavorLinks.extras(),
-            onOpenLink = ::openLink, onVersionTap = ::versionTap, onClose = { close() },
+            onOpenLink = ::openLink, onClose = { close() },
             strings = AndroidAboutStrings.of(activity),
             navigation = SharedNavigationStrings(
                 back = PortablePageChrome.navigationBack(com.fairuniversal.offlineotp.ui.AndroidLocale.of(activity))))
@@ -93,12 +87,10 @@ class AboutPageHost(
         page = view
     }
 
-    /** Takes the page down: its confirmation, its feedback timer and the view itself. */
+    /** Takes the page down: its feedback timer and the view itself. */
     override fun close() {
         if (page == null) return
         closed = true
-        confirmation?.dismiss()
-        confirmation = null
         clearFeedback()
         page?.close()
         page?.let { container.removeView(it) }
@@ -132,43 +124,6 @@ class AboutPageHost(
             showFeedback(activity.getString(R.string.about_toast_copied_to_clipboard))
         }
         return true
-    }
-
-    private fun versionTap() {
-        if (closed || activity.isFinishing()) return
-        val now = System.currentTimeMillis()
-        taps = if (now - lastTap < 500) taps + 1 else 0
-        lastTap = now
-        clearFeedback()
-        page?.showNotice("")
-        if (taps == 7) {
-            taps = 0
-            if (Settings(activity).getSpecialFeatures()) {
-                showFeedback(activity.getString(R.string.about_toast_special_features_enabled))
-            } else showSpecialFeatures()
-        } else if (taps >= 3) showFeedback(taps.toString())
-    }
-
-    private fun showSpecialFeatures() {
-        if (confirmation != null) return
-        lateinit var prompt: DeleteConfirmationComposeView
-        prompt = DeleteConfirmationComposeView(activity,
-            activity.getString(R.string.about_title_special_features),
-            activity.getString(R.string.about_dialog_special_features),
-            activity.getString(R.string.button_ok),
-            activity.getString(R.string.button_cancel), onConfirm = {
-                if (confirmation === prompt) {
-                    confirmation = null
-                    prompt.dismiss()
-                    if (Settings(activity).applySpecialFeatures(activity, true))
-                        showFeedback(activity.getString(R.string.about_toast_special_features))
-                }
-            }, onDismiss = {
-                if (confirmation === prompt) { confirmation = null; prompt.dismiss() }
-            })
-        confirmation = prompt
-        prompt.setOnDismissListener { if (confirmation === prompt) confirmation = null }
-        prompt.show()
     }
 
     companion object {

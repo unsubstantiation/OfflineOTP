@@ -10,13 +10,12 @@ import kotlin.test.assertTrue
 class BackupSnapshotSubmissionTest {
     private fun controller() = PortableVaultController().also {
         it.open(VaultSurfaceKeys.BACKUP_EXPORT_DIALOG, 7, false)
-        it.replaceDraft(mapOf("backupPassword" to "separate", "backupConfirm" to "separate",
-            "migrationPassword" to "current", "public" to "kept"))
+        it.replaceDraft(mapOf("backupPassword" to "separate", "backupConfirm" to "separate", "public" to "kept"))
     }
 
     @Test fun snapshotNeedsNoExportPasswordAndScrubsUnusedCredentials() {
         val controller = controller()
-        val request = assertNotNull(controller.beginBackupSnapshot(false, 7, true))
+        val request = assertNotNull(controller.beginBackupSnapshot(7, true))
         assertEquals(BackupExportMode.FULL_VAULT_COPY, request.mode)
         assertNull(request.takePassword())
         assertEquals(mapOf("public" to "kept"), controller.draftSnapshot())
@@ -25,25 +24,21 @@ class BackupSnapshotSubmissionTest {
         assertTrue(controller.completeBackupExport(request, true, null, 7, true).closeSurface)
     }
 
-    @Test fun migrationHasOneShotCurrentCredentialsAndSingleCompletion() {
+    @Test fun aFailedSnapshotCompletesOnceAndCanBeRetried() {
         val controller = controller()
-        val request = assertNotNull(controller.beginBackupSnapshot(true, 7, true))
-        assertEquals(BackupExportMode.MIGRATE_VAULT_COPY, request.mode)
-        assertEquals("current", request.takePassword())
-        assertNull(request.takePassword())
-        assertNull(controller.beginBackupSnapshot(false, 7, true))
+        val request = assertNotNull(controller.beginBackupSnapshot(7, true))
+        assertNull(controller.beginBackupSnapshot(7, true))
         val failed = controller.completeBackupExport(request, false, "safe failure", 7, true)
         assertTrue(failed.accepted)
         assertFalse(failed.closeSurface)
         assertFalse(controller.completeBackupExport(request, true, null, 7, true).accepted)
-        assertNull(controller.beginBackupSnapshot(true, 7, true)) // No retained migration password.
-        assertNotNull(controller.beginBackupSnapshot(false, 7, true))
+        assertNotNull(controller.beginBackupSnapshot(7, true))
     }
 
     @Test fun staleAndClosedSnapshotCannotBeOfferedToTheShareCapability() {
         for (reason in 0..2) {
             val controller = controller()
-            val request = assertNotNull(controller.beginBackupSnapshot(true, 7, true))
+            val request = assertNotNull(controller.beginBackupSnapshot(7, true))
             if (reason == 0) controller.close()
             val completion = controller.completeBackupExport(request, true, null, if (reason == 1) 8 else 7, reason != 2)
             assertFalse(completion.accepted)

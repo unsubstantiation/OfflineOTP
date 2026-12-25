@@ -7,12 +7,7 @@
     <string name="settings_category_title_backup">النسخ الإحتياطي</string>
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">المهلة المتاحة للكشف عند الضغط</string>
-    <string name="settings_title_auth">المصادقة</string>
-    <string name="settings_title_encryption">تشفير قاعدة البيانات</string>
     <string name="settings_title_relock_screen_off">الإقفال عند إغلاق الجهاز</string>
-    <string name="settings_title_relock_background">إعادة قفل عند الذهاب إلى الخلفية</string>
-    <string name="settings_title_auth_inactivity">إعادة قفل عند عدم النشاط</string>
-    <string name="settings_title_auth_inactivity_delay">تأخير إعادة قفل عدم النشاط</string>
     <string name="settings_title_block_accessibility">حظر إمكانية الوصول</string>
     <string name="settings_title_block_autofill">حظر التعبئة التلقائية</string>
     <string name="settings_title_auto_unlock_after_autofill">Unlock automatically after autofill</string>
@@ -21,8 +16,6 @@
     <string name="settings_title_theme_black_auto">Black theme</string>
     <string name="settings_title_theme">المظهر</string>
     <string name="settings_title_card_layout">تصميم البطاقة</string>
-    <string name="settings_title_show_prev_token">Show previous token</string>
-    <string name="settings_title_label_size">حجم خط إسم العلامات</string>
     <string name="settings_title_label_display">Label display</string>
     <string name="settings_title_tap_single">نقرة</string>
     <string name="settings_title_tap_double">نقر مزدوج</string>
@@ -30,27 +23,14 @@
     <string name="settings_title_split_group_size">تقسيم تذكرة أمان النفاذ بمسافة بيضاء</string>
     <string name="settings_title_minimize_on_copy">تصغير التطبيق عند نسخ رمز OTP</string>
     <string name="settings_title_search_includes">سلوك البحث</string>
-    <string name="settings_title_label_highlight_token">Highlight expiring tokens</string>
     <string name="settings_title_hide_global_timeout">Hide global timeout bar</string>
-    <string name="settings_title_show_individual_timeouts">Show individual timeouts</string>
     <string name="settings_title_focus_search_on_start">Focus search on app start</string>
     <string name="settings_title_hide_issuer">Hide Issuer</string>
     <string name="settings_title_backup_append_date">إلحاق تاريخ اليوم باسم الملف</string>
     <string name="settings_title_backup_ask">إسأل عن إسم الملف</string>
     <string name="settings_title_backup_location">Default backup location</string>
-    <string name="settings_title_backup_broadcasts">النسخ الاحتياطي المبث</string>
-    <string name="settings_title_special_features">تمكين الميزات الخاصة</string>
     <string name="settings_title_enable_screenshot">تمكين أخذ لقطات للشاشة</string>
-    <string name="settings_title_clear_keystore">تنضيف مخزن المفاتيح</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">تحديد الوقت (بالثانية) قبل إخفاء الإدخالات</string>
-    <string name="settings_desc_relock_screen_off">طلب المصادقة بعد إغلاق شاشة الجهاز</string>
-    <string name="settings_desc_relock_background">Require authentication after the app was sent to
-        the background (e.g. by pressing the home button)</string>
-    <string name="settings_desc_auth_inactivity">Require authentication after the device has been
-        inactive</string>
-    <string name="settings_desc_auth_inactivity_delay">Select the time (in sec) after which to
-        require reauthentication</string>
     <string name="settings_desc_block_accessibility">Hide sensitive fields from the accessibility
         services. <b>DO NOT enable this if you rely on the accessibility services!</b></string>
     <string name="settings_desc_block_autofill">Block autofill services from accessing password
@@ -58,63 +38,22 @@
     <string name="settings_desc_auto_unlock_after_autofill">Unlock if the password has been filled
         in by autofill</string>
     <string name="settings_desc_theme_black_auto">Use the black theme in dark mode</string>
-    <string name="settings_desc_show_prev_token">Show the previous token in addition to the current one</string>
     <string name="settings_desc_minimize_on_copy">App will be minimized when you copy the OTP to clipboard</string>
     <string name="settings_desc_search_includes">Specify which values should be included when searching</string>
-    <string name="settings_desc_label_highlight_token">Highlights token in red if it\'s expiring in 8 seconds</string>
     <string name="settings_desc_hide_global_timeout">Hide the global timeout bar shown at the top of the screen</string>
-    <string name="settings_desc_show_individual_timeouts">Show an individual timeout bar for every entry.
-        This can slow down the app, only enable if really necessary.</string>
     <string name="settings_desc_focus_search_on_start">Focus the search immediately after opening the app.</string>
-    <string name="settings_desc_hide_issuer">Hides issuer label on each card</string>
     <string name="settings_desc_backup_append_date">إلحاق بالتاريخ الحالي والوقت إلى اسم الملف النسخ الاحتياطي المقترح</string>
-    <string name="settings_desc_backup_location">Choose a default backup location</string>
-    <string name="settings_desc_backup_location_set">Backup location has been chosen</string>
     <string name="settings_desc_auto_backup_password_enc">Creates a new encrypted backup when new
         entries are added, or edited, if settings conditions are met</string>
-    <string name="settings_desc_special_features">قم بإلغاء الخيار لتعطيل الميزات الخاصة مجددا</string>
-    <string name="settings_desc_clear_keystore">حذف مفتاح التعمية من مخزن المفاتيح</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">هذه الخاصة تتطلب ضبط القفل الآمن
-(الإعدادت -> شاشة القفل والحماية -> ضبط القفل الآمن) </string>
-    <string name="settings_toast_encryption_changing">محاولة تغيير تشفيرة قاعدة البيانات،
-الرجاء إنتظر!</string>
     <string name="settings_toast_encryption_change_success">نجح تغيير عملية التشفير لقاعدة البيانات!</string>
     <string name="settings_toast_encryption_change_failed">فشل في تغيير تشفيرة قاعدة البيانات،
         العودة إلى الحالة الأصلية!</string>
-    <string name="settings_toast_encryption_backup_failed">فشلت عملية إنشاء نسخة داخلية, إلغاء العملية!</string>
-    <string name="settings_toast_encryption_no_key">فشل في إستيراد مفتاح التشفير, إلغاء العملية!</string>
     <string name="settings_toast_encryption_auth_failed">أخفقت المصادقة!</string>
-    <string name="settings_toast_android_sync_enabled">Android sync enabled</string>
-    <string name="settings_toast_android_sync_disabled">Android sync disabled</string>
-    <string name="settings_dialog_title_warning">تحذير</string>
-    <string name="settings_dialog_title_error">خطأ</string>
-    <string name="settings_dialog_title_clear_keystore">تخلص من مخزن المفاتيح؟</string>
-    <string name="settings_dialog_title_android_sync">مزامنة الأندرويد</string>
-    <string name="settings_dialog_msg_encryption_change">التطبيق الآن سوف يغير تشفيرة قاعدة البيانات.
-في حال الفشل, نسخة داخلية سوف تستعاد والتشفيرة ستبقى كما هي.
-مع ذلك, من الأفضل أن يكون لديك نسخة إحتياطية في حال وقوع شيئ غير
-متوقع. </string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">في بعض الحالات محو مخزن المفاتيح يساعد في حل المشكلة.
-        يجب المتابعة فقط إذا تعرف ماذا تفعل! إنتباه: لأن تشفير قاعدة البيانات هو عبر مخزن المفاتيح لأندرويد,
-        سوف تخسر جميع الحسابات. قم بالنسخ الإحتياطي!. هل أنت متأكد إنك تريد محو مخزن المفاتيح؟</string>
     <!-- List entries -->
-    <string-array name="settings_entries_auth">        <item>بدون مصادقة</item>
-        <item>كلمة المرور</item>
-        <item>بيانات اعتماد الجهاز</item>
-</string-array>
-    <string-array name="settings_entries_encryption">
-        <item>مخزن مفاتيح أندرويد</item>
-        <item>كلمة المرور</item>
-    </string-array>
     <string-array name="settings_entries_panic">
         <item>حذف كافة الحسابات</item>
         <item>إعادة تعيين إعدادات التطبيق</item>
-    </string-array>
-    <string-array name="settings_entries_card_layout">
-        <item>مضغوطة</item>
-        <item>افتراضية</item>
-        <item>كاملة</item>
     </string-array>
     <string-array name="settings_entries_tap">
         <item>Nothing</item>
@@ -122,14 +61,6 @@
         <item>Copy</item>
         <item>Copy and go to background</item>
         <item>Share as Keystrokes</item>
-    </string-array>
-    <string-array name="settings_entries_search_includes">
-        <item>Label</item>
-        <item>المصدر</item>
-    </string-array>
-    <string-array name="settings_entries_theme_mode">
-        <item>Auto</item>
-        <item>Manual</item>
     </string-array>
     <string-array name="settings_entries_auto_backup_password_enc">
         <item>Off</item>
@@ -140,27 +71,6 @@
         <item>مظهر فاتح</item>
         <item>مظهر داكن</item>
         <item>مظهر أسود</item>
-    </string-array>
-    <string-array name="settings_entries_label_display">
-        <item>Truncate</item>
-        <item>Scroll</item>
-        <item>Multiple lines</item>
-    </string-array>
-    <string-array name="settings_entries_thumbnail_size">
-        <item>مخفية</item>
-        <item>صغيرة جدًا</item>
-        <item>صغيرة</item>
-        <item>افتراضية</item>
-        <item>متوسطة</item>
-        <item>كبيرة</item>
-    </string-array>
-    <string-array name="settings_entries_split_group_size">
-        <item>بدون تقسيم</item>
-        <item>بعد حرفين</item>
-        <item>بعد ثلاثة أحرف</item>
-    </string-array>
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>نسخ احتياطية مشفرة</item>
     </string-array>
     <!-- Special -->
     <string name="settings_lang_sys_default">اللغة الإفتراضية للنظام</string>

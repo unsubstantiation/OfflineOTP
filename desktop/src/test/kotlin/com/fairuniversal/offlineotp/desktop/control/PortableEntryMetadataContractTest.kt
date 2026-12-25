@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.VaultJson
-import com.fairuniversal.offlineotp.domain.EntryMetadata
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -25,11 +24,8 @@ class PortableEntryMetadataContractTest {
                     }
                     org.junit.Assert.assertFalse(actual.has("tags"))
                     if (expected.has("counter")) assertEquals(expected.getLong("counter"), actual.getLong("counter"))
-                    val model = EntryMetadata(entries[0].getIssuer(), entries[0].getLabel(), "",
-                        entries[0].getLastUsed(), entries[0].getUsedFrequency(), false)
-                    val patch = JSONObject(model.toJson())
-                    assertEquals(expected.getLong("last_used"), patch.getLong("last_used"))
-                    assertEquals(expected.getLong("used_frequency"), patch.getLong("used_frequency"))
+                    assertEquals(expected.getLong("last_used"), entries[0].getLastUsed())
+                    assertEquals(expected.getLong("used_frequency"), entries[0].getUsedFrequency())
                 } finally { reopened.forEach { it.destroy() } }
             } finally { entries.forEach { it.destroy() } }
         }

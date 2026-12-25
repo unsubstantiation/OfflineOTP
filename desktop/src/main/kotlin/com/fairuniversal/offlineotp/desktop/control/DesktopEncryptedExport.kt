@@ -23,8 +23,7 @@ class DesktopEncryptedExport(
     private val write: (File, ByteArray) -> Unit = EncryptedBackupFile::writeNew,
     private val snapshot: () -> String = { VaultJson.entriesToString(state.entries()) },
     private val plainSeal: ((String) -> ByteArray)? = null,
-    private val rawSnapshot: ((javax.crypto.SecretKey) -> ByteArray)? = null,
-    private val migrateSnapshot: ((String, javax.crypto.SecretKey, () -> Boolean) -> ByteArray)? = null
+    private val rawSnapshot: ((javax.crypto.SecretKey) -> ByteArray)? = null
 ) {
     enum class Failure { PASSWORD, EXPORT, EXISTS }
     class Request internal constructor(internal val target: File, internal val generation: Long) {
@@ -94,15 +93,6 @@ class DesktopEncryptedExport(
         return start(request, Input("", "", false, key))
     }
 
-    fun submitMigration(request: Request, recoveryPassword: String): Boolean {
-        if (migrateSnapshot == null || !begin(request)) return false
-        if (!EncryptedExportInput.valid(recoveryPassword, recoveryPassword))
-            return refuse(request, EncryptedBackupExportFailure.PASSWORD)
-        val key = try { state.key.encoded?.copyOf() } catch (_: Exception) { null }
-        if (key == null) return refuse(request, EncryptedBackupExportFailure.EXPORT)
-        return start(request, Input(recoveryPassword, "", false, key))
-    }
-
     fun submit(request: Request, password: String, confirmation: String, plainText: Boolean = false): Boolean {
         if (!begin(request)) return false
         if ((plainText && plainSeal == null) || (!plainText && !EncryptedExportInput.valid(password, confirmation)))
@@ -127,10 +117,7 @@ class DesktopEncryptedExport(
                 val failure = try {
                     encrypted = if (input.key != null) {
                         val key = javax.crypto.spec.SecretKeySpec(input.key, "AES")
-                        try {
-                            if (input.password.isEmpty()) requireNotNull(rawSnapshot).invoke(key)
-                            else requireNotNull(migrateSnapshot).invoke(input.password, key) { !state.isLocked && task.claimWrite(state.generation, !state.isLocked) }
-                        } finally { runCatching { key.destroy() } }
+                        try { requireNotNull(rawSnapshot).invoke(key) } finally { runCatching { key.destroy() } }
                     } else if (input.plainText) requireNotNull(plainSeal).invoke(input.document) else seal(input.password, input.document)
                     if (state.isLocked || !task.claimWrite(state.generation, !state.isLocked)) return@execute
                     val target = if (input.plainText) File(request.target.parentFile,

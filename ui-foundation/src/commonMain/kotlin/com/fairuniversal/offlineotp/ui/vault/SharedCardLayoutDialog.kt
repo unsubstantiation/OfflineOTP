@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,19 +24,19 @@ fun SharedCardLayoutDialog(
     hideIssuer: Boolean? = null,
     showPreviousToken: Boolean? = null,
     tokenGroupSize: Int? = null,
-    allowDefaultGrouping: Boolean = true,
     showIndividualCountdowns: Boolean? = null,
     labelDisplay: PortableLabelDisplay? = null,
     showThumbnails: Boolean? = null,
     labelSizeSp: Int? = null,
     highlightExpiringTokens: Boolean? = null,
+    /** Gestures this system cannot carry out; shown, but not selectable. */
+    unavailableTaps: Set<PortableTapMode> = emptySet(),
     tapSingle: PortableTapMode? = null,
     tapDouble: PortableTapMode? = null,
     hideGlobalTimeout: Boolean? = null,
     tapToRevealTimeoutSeconds: Int? = null,
     thumbnailSizeDp: Int? = null,
     focusSearchOnStart: Boolean? = null,
-    minimizeOnCopy: Boolean? = null,
     onSaveSelection: (PortableCardDisplaySelection) -> Unit,
     busy: Boolean = false,
     error: String? = null,
@@ -64,7 +63,6 @@ fun SharedCardLayoutDialog(
         mutableStateOf(PortableCardLayout.normalizeThumbnailSizeDp(thumbnailSizeDp ?: 0))
     }
     var focusSearchChecked by remember(inputKey) { mutableStateOf(focusSearchOnStart == true) }
-    var minimizeOnCopyChecked by remember(inputKey) { mutableStateOf(minimizeOnCopy == true) }
     fun save() {
         if (busy) return
         onSaveSelection(PortableCardDisplaySelection(
@@ -74,8 +72,7 @@ fun SharedCardLayoutDialog(
             labelSizeSp = selectedLabelSizeSp, highlightExpiringTokens = highlightExpiringChecked,
             tapSingle = selectedTapSingle, tapDouble = selectedTapDouble,
             hideGlobalTimeout = hideGlobalTimeoutChecked, tapToRevealTimeoutSeconds = selectedRevealTimeoutSeconds,
-            thumbnailSizeDp = selectedThumbnailSizeDp, focusSearchOnStart = focusSearchChecked,
-            minimizeOnCopy = minimizeOnCopyChecked
+            thumbnailSizeDp = selectedThumbnailSizeDp, focusSearchOnStart = focusSearchChecked
         ))
     }
 
@@ -140,12 +137,7 @@ fun SharedCardLayoutDialog(
                 text = strings.tokenGrouping,
                 modifier = Modifier.padding(top = 8.dp)
             )
-            val groupOptions = buildList<Pair<Int?, String>> {
-                if (allowDefaultGrouping) add(null to strings.defaultOption)
-                add(0 to strings.dontSplit)
-                add(2 to strings.afterTwo)
-                add(3 to strings.afterThree)
-            }
+            val groupOptions = listOf(0 to strings.dontSplit, 2 to strings.afterTwo, 3 to strings.afterThree)
             for ((size, label) in groupOptions) {
                 ForestTextAction(
                     text = if (selectedGroupSize == size) strings.selected(label) else label,
@@ -158,13 +150,10 @@ fun SharedCardLayoutDialog(
                     modifier = Modifier.padding(top = 8.dp)
                 )
                 for (mode in PortableTapMode.values()) {
-                    val label = when (mode) {
-                        PortableTapMode.NOTHING -> strings.nothing
-                        PortableTapMode.REVEAL -> strings.revealOrHide
-                        PortableTapMode.COPY -> strings.copyToken
-                    }
+                    val label = strings.tap(mode)
                     ForestTextAction(
                         text = if (selectedTapSingle == mode) strings.selected(label) else label,
+                        enabled = mode !in unavailableTaps,
                         onClick = { selectedTapSingle = mode }
                     )
                 }
@@ -175,13 +164,10 @@ fun SharedCardLayoutDialog(
                     modifier = Modifier.padding(top = 8.dp)
                 )
                 for (mode in PortableTapMode.values()) {
-                    val label = when (mode) {
-                        PortableTapMode.NOTHING -> strings.nothing
-                        PortableTapMode.REVEAL -> strings.revealOrHide
-                        PortableTapMode.COPY -> strings.copyToken
-                    }
+                    val label = strings.tap(mode)
                     ForestTextAction(
                         text = if (selectedTapDouble == mode) strings.selected(label) else label,
+                        enabled = mode !in unavailableTaps,
                         onClick = { selectedTapDouble = mode }
                     )
                 }
@@ -272,13 +258,6 @@ fun SharedCardLayoutDialog(
                     label = strings.focusSearch,
                     checked = focusSearchChecked,
                     onCheckedChange = { focusSearchChecked = it }
-                )
-            }
-            if (minimizeOnCopy != null) {
-                SharedToggleRow(
-                    label = strings.minimizeOnCopy,
-                    checked = minimizeOnCopyChecked,
-                    onCheckedChange = { minimizeOnCopyChecked = it }
                 )
             }
             if (busy) Text(text = strings.saving)

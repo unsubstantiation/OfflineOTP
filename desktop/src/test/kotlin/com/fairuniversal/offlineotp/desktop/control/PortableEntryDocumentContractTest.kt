@@ -76,7 +76,7 @@ class PortableEntryDocumentContractTest {
             if (kind != "PASSWORD" && kind != "EMAIL") continue
             val source = row.getString("document").dropLast(2) + ",\"future\":{\"wide\":1e9999}}]"
             val entries = VaultJson.stringToEntries(source)
-            val replacement = if (kind == "PASSWORD") com.fairuniversal.offlineotp.Utilities.PasswordCsvExport.withEditedFields(entries.single(), password = "changed synthetic")
+            val replacement = if (kind == "PASSWORD") com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.fromEntry(entries.single()).copy(password = "changed synthetic").build(entries.single())
                 else com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput(incoming = "changed synthetic", outgoing = listOf("")).build(entries.single())
             try { assertTrue(VaultJson.entriesToString(listOf(replacement)).contains("1e9999")) }
             finally { replacement.destroy(); entries.forEach { it.destroy() } }

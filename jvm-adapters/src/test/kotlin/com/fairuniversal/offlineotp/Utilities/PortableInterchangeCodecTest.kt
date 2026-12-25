@@ -124,30 +124,6 @@ class PortableInterchangeCodecTest {
         assertEquals("PLATFORM", parse("{}", "ios").error)
         assertFalse(valid.toString().contains("secret"))
     }
-    @Test fun iniPreservesUnknownFieldsEscapesAndLastDuplicateSectionInOriginalOrder() {
-        val sections = SshBossSessionCodec().parse("""[First]
-password=old
-[Second]
-host=server
-[First]
-password=new\nline
-unknown=keep\q
-""")!!
-        assertEquals(listOf("First", "Second"), sections.map { it.name })
-        assertEquals("new\nline", sections.first().fields["password"])
-        assertEquals("keep\\q", sections.first().fields["unknown"])
-        assertFalse(sections.first().toString().contains("new"))
-        assertNull(SshBossSessionCodec().parse("host=orphan"))
-    }
-    @Test fun sshBossRefusesWrongFamilyTruncatedFramingAndMalformedBundles() {
-        val policy = CredentialDocumentCodec()
-        assertTrue(policy.encryptedSshBoss("sshboss-".encodeToByteArray(), 63))
-        assertFalse(policy.encryptedSshBoss("sshboss-".encodeToByteArray(), 62))
-        assertFalse(policy.encryptedSshBoss("SSHBOSSVLT1".encodeToByteArray(), 100))
-        assertNull(policy.sshBoss("[]", false)); assertNull(policy.sshBoss("""[{"type":"SSH_KEY","label":"bad","secret":"AAAA"}]""", false))
-        assertNull(policy.sshBoss("""{"version":2,"sessions_ini":"[x]"}""", true))
-        assertNotNull(policy.sshBoss("""{"version":1,"sessions_ini":"[x]","future":[1,true]}""", true))
-    }
     @Test fun pendingWorkflowAndBatchMetadataCannotCrossSessionsOrDeliverTwice() {
         val preview = InterchangeWorkflow(8)
         assertFalse(preview.consume(8, true)); assertTrue(preview.preview(1))

@@ -1,28 +1,13 @@
 package com.fairuniversal.offlineotp.Utilities
 
 import java.nio.ByteBuffer
-import java.util.Base64
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VaultContainerTest {
-    private class Settings : KeyValueSettings {
-        val strings = mutableMapOf<String, String>(); val ints = mutableMapOf<String, Int>()
-        override fun getString(key: String, default: String) = strings[key] ?: default
-        override fun putString(key: String, value: String) { strings[key] = value }
-        override fun getInt(key: String, default: Int) = ints[key] ?: default
-        override fun putInt(key: String, value: Int) { ints[key] = value }
-        override fun remove(key: String) { strings.remove(key); ints.remove(key) }
-    }
-    private fun header(): VaultContainer.Header = VaultContainer.fromSettings(Settings().apply {
-        strings[VaultSettingsKeys.AUTH_KDF] = Constants.KDF_ARGON2ID
-        strings[VaultSettingsKeys.AUTH_SALT] = Base64.getUrlEncoder().encodeToString(ByteArray(16) { it.toByte() })
-        ints[VaultSettingsKeys.AUTH_MEMORY_KIB] = 32
-        ints[VaultSettingsKeys.AUTH_ITERATIONS] = 1
-        ints[VaultSettingsKeys.AUTH_PARALLELISM] = 1
-    })
+    private fun header(): VaultContainer.Header = VaultContainer.fromParameters(ByteArray(16) { it.toByte() }, 32, 1, 1)
     private fun rejected(action: () -> Unit) {
         var failed = false
         try { action() } catch (_: Exception) { failed = true }

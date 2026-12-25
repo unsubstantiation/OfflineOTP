@@ -17,14 +17,14 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Headless security-key workflows for the desktop client, mirroring the Android
- * HardwareKeyActivity/HardwareUnlockActivity contracts without any Android or Swing types:
+ * HardwareKeyActivity/HardwareUnlockActivity contracts without any Android or UI types:
  *  - OATH account listing, explicit HOTP calculation and vault-entry copy-to-key;
  *  - FIDO2 PRF enrollment that seals the current vault key into the persisted envelope, and
  *    hardware unlock that recovers the key through the PRF.
  *
  * Every operation runs through [withDevice]: a missing key, cancellation or any provider failure
  * becomes a typed [Result] with no device-derived message, matching the Android rule that
- * exception text may carry key or account data. The Swing layer runs these off the event thread
+ * exception text may carry key or account data. The UI runs these off the event thread
  * with a [CancelToken]; headless tests inject a fake [HardwareDeviceSource].
  */
 class HardwareKeyManager(
@@ -64,9 +64,6 @@ class HardwareKeyManager(
         object Canceled : Result<Nothing>()
         object Failed : Result<Nothing>()
     }
-
-    /** True when a hardware-unlock envelope is enrolled for this vault directory. */
-    fun isEnrolled(): Boolean = unlockStore.readEnvelope() != null
 
     fun listOathAccounts(pin: CharArray?, token: CancelToken): Result<HardwareOathClient.Accounts> =
         withDevice(pin, token) { device, permitted ->
@@ -131,11 +128,6 @@ class HardwareKeyManager(
                 }
             }
         }
-
-    fun removeEnrollment(): Boolean = try {
-        if (unlockStore.readEnvelope() == null) false
-        else { unlockStore.removeEnvelope(); true }
-    } catch (_: Exception) { false }
 
     /**
      * Recovers the vault key from the enrolled envelope and the key's PRF. The returned key owns

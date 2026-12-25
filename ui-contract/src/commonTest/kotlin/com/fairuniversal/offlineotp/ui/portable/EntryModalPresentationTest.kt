@@ -14,13 +14,12 @@ class EntryModalPresentationTest {
 
     @Test fun modalTitlesUseCommonLabelsAndLocalizedNameFormatting() {
         val words = VaultOperationStrings(qrCode = "QR", passwordDetailsTitle = "PW", details = "D",
-            setHotpCounter = "C", chooseArtwork = "A", namedModalTitle = { title, name -> "$name:$title" })
+            setHotpCounter = "C", namedModalTitle = { title, name -> "$name:$title" })
         assertEquals("name:QR", EntryModalPresentation.title(PortableEntryActionKind.QR, "name", words))
         assertEquals("name:PW", EntryModalPresentation.title(PortableEntryActionKind.PASSWORD_DETAILS, "name", words))
         assertEquals("name:D", EntryModalPresentation.title(PortableEntryActionKind.ENTRY_DETAILS, "name", words))
         assertEquals("D", EntryModalPresentation.title(PortableEntryActionKind.ENTRY_DETAILS, " ", words))
         assertEquals("C", EntryModalPresentation.title(PortableEntryActionKind.COUNTER, "name", words))
-        assertEquals("A", EntryModalPresentation.title(PortableEntryActionKind.THUMBNAIL, "name", words))
     }
 
     @Test fun commonPolicyChoosesModalAndGuardsEntryKindAndDisclosure() {

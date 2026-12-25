@@ -10,7 +10,7 @@ package com.fairuniversal.offlineotp.ui.vault
  * host for now — renders exactly what it did before.
  *
  * The backup copy is the part of the UI a translator most needs and the part that reads worst in
- * another language: the legacy-format warning and the plaintext warning are long, normative sentences,
+ * another language: the plaintext warning is a long, normative sentence,
  * and `Backup contains 12 entries.` puts the count inside the sentence. That count is a formatter for
  * the same reason the email section numbers are.
  *
@@ -52,7 +52,6 @@ data class BackupDialogStrings(
     /** @param title the format's own title, so a language can mark the selection differently. */
     val selected: (String) -> String = { title -> "$title — selected" },
     // No encoding picker: the andOTP family has one supported encoding, the 0.6.3+ encrypted backup.
-    // The unencrypted and pre-0.6.3 wordings are gone with the options they described.
 
     // Merge or replace, in both the decoded-preview path and the picker-first path.
     val mergeDisclosure: String = "Merge keeps current entries and adds entries not already present.",
@@ -65,12 +64,8 @@ data class BackupDialogStrings(
     // The export dialog. `cancel` and `backupPasswordField` are shared with the restore editor above.
     val exportTitle: String = "Export encrypted backup",
     val exportDescription: String = "Protect the full vault with a backup password. It cannot be recovered if forgotten. Existing files will not be overwritten.",
-    val fullVaultCopyNote: String = "Full vault copy: copies the saved encrypted vault file unchanged. Recover it using the vault recovery password, not a separate backup password. Includes all saved entries, not device settings or local unlock credentials. Legacy vaults must be migrated first.",
+    val fullVaultCopyNote: String = "Full vault copy: copies the saved encrypted vault file unchanged. Recover it using the vault recovery password, not a separate backup password. Includes all saved entries, not device settings or local unlock credentials.",
     val saveFullVaultCopy: String = "Save full vault copy",
-    val migrateLegacyFirst: String = "Migrate a legacy password vault first",
-    val migrateNote: String = "Enter the current vault password. Migration preserves the password and entries, keeps original bytes in the local rollback file, and makes future full-file copies independently recoverable. A device-only vault must first be switched to password authentication and password encryption in Settings. Cancel stops pending work; an atomic promotion already started may finish.",
-    val currentRecoveryPassword: String = "Current vault recovery password",
-    val migrateAndSave: String = "Migrate and save full vault copy",
     val orSeparateExport: String = "Or create a separate password-encrypted export:",
     val confirmPasswordField: String = "Confirm password",
     val exportWorking: String = "Working… Cancel or lock stops pending work; a file write already started may finish.",

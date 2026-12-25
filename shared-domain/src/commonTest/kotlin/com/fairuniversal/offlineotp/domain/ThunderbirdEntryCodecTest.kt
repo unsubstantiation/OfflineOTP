@@ -53,21 +53,13 @@ class ThunderbirdEntryCodecTest {
             assertEquals(1, (root["fairmail_identities"] as EntryArray).values.size)
         }
     }
-    @Test fun legacyMailPasswordEntriesExportButBrowserLoginsDoNot() {
-        fun entry(url: String) = PasswordEntryCodec().importFile("mail.csv", csv(listOf(listOf("Mail", url, "alice", "secret")),
-            listOf("name", "url", "username", "password")), false, 0).json!!
-        val legacy = entry("imap://mail.test")
-        assertTrue(codec.isExportable(legacy))
-        val bytes = codec.exportFile(legacy, uuid)!!
-        try {
-            val table = ThunderbirdCsvCodec.parse(bytes) as ThunderbirdCsvCodec.Result.Success
-            assertEquals(2, table.rows.size)
-            assertEquals("imap://mail.test:993", table.rows[0].valueAt(0))
-            assertEquals("smtp://mail.test:993", table.rows[1].valueAt(0))
-        } finally { bytes.fill(0) }
-        val browser = entry("https://example.test")
-        assertFalse(codec.isExportable(browser))
-        assertNull(codec.exportFile(browser, uuid))
+    @Test fun onlyEmailEntriesAreExportable() {
+        for (url in listOf("imap://mail.test", "https://example.test")) {
+            val login = PasswordEntryCodec().importFile("mail.csv", csv(listOf(listOf("Mail", url, "alice", "secret")),
+                listOf("name", "url", "username", "password")), false, 0).json!!
+            assertFalse(codec.isExportable(login))
+            assertNull(codec.exportFile(login, uuid))
+        }
     }
     @Test fun recordSeparatorsAndQuotedSecretsRemainLossless() {
         for (separator in listOf("\r\n", "\n", "\r")) {

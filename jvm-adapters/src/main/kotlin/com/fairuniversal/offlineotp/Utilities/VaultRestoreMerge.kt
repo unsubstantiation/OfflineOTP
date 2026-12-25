@@ -7,7 +7,7 @@ import com.fairuniversal.offlineotp.domain.RestoreMergePolicy
  * How a restored backup is combined with the entries already in the vault — the rule behind both
  * clients' **Replace existing entries** switch.
  *
- * The imports are also the entries [RestoredEntries] adopts: a restore shows what it installs.
+ * The imports are also the entries [NewEntries] adopts: a restore shows what it installs.
  *
  * Android's restore screen and the desktop restore dialogs ask the same question with the same
  * default (merge), so the combination itself lives here: the imported entries come first, an entry
@@ -44,7 +44,7 @@ object VaultRestoreMerge {
             index++
         }
         // What arrives is adopted visible; what the vault already holds is left exactly as it is.
-        RestoredEntries.show(imported)
+        NewEntries.show(imported)
         val merged = ArrayList<Entry>(imported)
         if (decision.retainCurrent) merged.addAll(current)
         return merged

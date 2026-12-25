@@ -7,12 +7,7 @@
     <string name="settings_category_title_backup">Backup</string>
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">Timeout (in secondi) di visualizzazione codice OTP</string>
-    <string name="settings_title_auth">Autenticazione</string>
-    <string name="settings_title_encryption">Crittografia del database</string>
     <string name="settings_title_relock_screen_off">Blocca quando lo schermo è spento</string>
-    <string name="settings_title_relock_background">Blocca di nuovo quando messo in secondo piano</string>
-    <string name="settings_title_auth_inactivity">Blocca nuovamente quando inattivo</string>
-    <string name="settings_title_auth_inactivity_delay">Ritarda il blocco quando inattivo</string>
     <string name="settings_title_block_accessibility">Blocca servizi di accessibilità</string>
     <string name="settings_title_block_autofill">Blocca autocompletamento</string>
     <string name="settings_title_auto_unlock_after_autofill">Sblocca automaticamente dopo l\'autocompletamento</string>
@@ -21,8 +16,6 @@
     <string name="settings_title_theme_black_auto">Tema nero</string>
     <string name="settings_title_theme">Tema</string>
     <string name="settings_title_card_layout">Layout scheda</string>
-    <string name="settings_title_show_prev_token">Mostra il token precedente</string>
-    <string name="settings_title_label_size">Dimensione carattere dell\'etichetta</string>
     <string name="settings_title_label_display">Visualizzazione etichette</string>
     <string name="settings_title_tap_single">Tocco singolo</string>
     <string name="settings_title_tap_double">Doppio tocco</string>
@@ -30,29 +23,14 @@
     <string name="settings_title_split_group_size">Dividi i Token con uno spazio</string>
     <string name="settings_title_minimize_on_copy">Minimizza l\'app dopo aver copiato un codice OTP</string>
     <string name="settings_title_search_includes">Comportamento della ricerca</string>
-    <string name="settings_title_label_highlight_token">Evidenzia token in scadenza</string>
     <string name="settings_title_hide_global_timeout">Nascondi la barra di timeout globale</string>
-    <string name="settings_title_show_individual_timeouts">Mostra i singoli timeout</string>
     <string name="settings_title_focus_search_on_start">Seleziona la ricerca all\'avvio dell\'app</string>
     <string name="settings_title_hide_issuer">Nascondi fornitore</string>
     <string name="settings_title_backup_append_date">Aggiungi la data al nome del file</string>
     <string name="settings_title_backup_ask">Chiedi un nome di file</string>
     <string name="settings_title_backup_location">Posizione di backup predefinita</string>
-    <string name="settings_title_backup_broadcasts">Backup Broadcast</string>
-    <string name="settings_title_special_features">Abilita funzionalità speciali</string>
     <string name="settings_title_enable_screenshot">Abilita screenshot</string>
-    <string name="settings_title_clear_keystore">Pulisci il KeyStore</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Selezionare il tempo (in sec) dopo il quale
-        le voci rivelate verranno nascoste</string>
-    <string name="settings_desc_relock_screen_off">Richiedi l\'autenticazione dopo lo spegnimento
-        dello schermo del dispositivo</string>
-    <string name="settings_desc_relock_background">Richiedi l\'autenticazione dopo che l\'applicazione
-    è passata in background (ad es. dopo aver premuto il tasto home)</string>
-    <string name="settings_desc_auth_inactivity">Richiedi l\'autenticazione dopo che il dispositivo è stato
-        inattivo</string>
-    <string name="settings_desc_auth_inactivity_delay">Seleziona il tempo (in sec) dopo la quale
-sarà richiesta nuovamente l\'autenticazione</string>
     <string name="settings_desc_block_accessibility">Nascondi i campi sensibili dai servizi di accessibilità.
 <b> NON abilitarlo se fai affidamento sui servizi di accessibilità!</b></string>
     <string name="settings_desc_block_autofill">Impedisci ai servizi di autocompletamento di accedere ai campi
@@ -60,69 +38,24 @@ sarà richiesta nuovamente l\'autenticazione</string>
     <string name="settings_desc_auto_unlock_after_autofill">Sblocca se la password è stata inserita
         dall\'autocompletamento</string>
     <string name="settings_desc_theme_black_auto">Usa il tema nero in modalità notturna</string>
-    <string name="settings_desc_show_prev_token">Mostra il token precedente oltre a quello attuale</string>
     <string name="settings_desc_minimize_on_copy">L\'app verrà minimizzata quando si copia un codice OTP negli appunti</string>
     <string name="settings_desc_search_includes">Specifica quali valori devono essere inclusi durante la ricerca</string>
-    <string name="settings_desc_label_highlight_token">Evidenzia in rosso i token se scadono in 8 secondi</string>
     <string name="settings_desc_hide_global_timeout">Nascondi la barra del conto alla rovescia globale mostrata nella parte superiore dello schermo</string>
-    <string name="settings_desc_show_individual_timeouts">Mostra una barra di conto alla rovescia individuale per ogni voce.
-        Ciò può rallentare l\'app, attivarlo solo se davvero necessario.</string>
     <string name="settings_desc_focus_search_on_start">Focalizza la ricerca immediatamente dopo l\'apertura dell\'app.</string>
-    <string name="settings_desc_hide_issuer">Nasconde l\'etichetta del fornitore su ogni carta</string>
     <string name="settings_desc_backup_append_date">Aggiungi la data e l\'ora correnti al nome del
         file di backup suggerito</string>
-    <string name="settings_desc_backup_location">Scegli una posizione di backup predefinita</string>
-    <string name="settings_desc_backup_location_set">La posizione di backup è stata scelta</string>
     <string name="settings_desc_auto_backup_password_enc">Crea un nuovo backup cifrato quando vengono create nuove
 voci o editate, se le condizioni delle impostazioni sono configurate</string>
-    <string name="settings_desc_special_features">Deselezionare per disattivare nuovamente le funzionalità speciali</string>
-    <string name="settings_desc_clear_keystore">Eliminare la chiave di crittografia dal KeyStore</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">Questa funzionalità richiede la configurazione di una
-        schermata di blocco sicuro (Impostazioni -&gt; Sicurezza -&gt; Blocco schermo)</string>
-    <string name="settings_toast_encryption_changing">Provando a cambiare la crittografia del database,
-        si prega di attendere!</string>
     <string name="settings_toast_encryption_change_success">Crittografia del database cambiata
         con successo!</string>
     <string name="settings_toast_encryption_change_failed">Impossibile cambiare la crittografia del database,
         ripristinato allo stato originale!</string>
-    <string name="settings_toast_encryption_backup_failed">Creazione di backup interno
-  fallita!</string>
-    <string name="settings_toast_encryption_no_key">Impossibile ottenere la chiave di crittografia, interrompendo!</string>
     <string name="settings_toast_encryption_auth_failed">Autenticazione fallita!</string>
-    <string name="settings_toast_android_sync_enabled">Sincronizzazione Android attivata</string>
-    <string name="settings_toast_android_sync_disabled">Sincronizzazione Android disattivata</string>
-    <string name="settings_dialog_title_warning">Attenzione</string>
-    <string name="settings_dialog_title_error">Errore</string>
-    <string name="settings_dialog_title_clear_keystore">Pulire il KeyStore?</string>
-    <string name="settings_dialog_title_android_sync">Sincronizzazione Android</string>
-    <string name="settings_dialog_msg_encryption_change">OfflineOTP ora tenterà di modificare la crittografia
-        del database. In caso di errore verrà ripristinato un backup interno e la crittografia
-        rimarrà invariata.\n\n<b>Tuttavia, è sempre una buona idea avere un backup nel
-        caso in cui accada qualcosa di inaspettato!</b></string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">In alcuni casi pulire il KeyStore
-        può aiutare a risolvere problemi. Dovresti procedere solo se sai ciò che stai facendo!\n\n<b>Attenzione</b>:
-        Poiché la <b>crittografia del Database</b> è impostata su <b>Android KeyStore</b> perderai tutti i
-        tuoi account. Assicurati di avere un backup!\n\n<b>Sei davvero sicuro di voler pulire
-        il KeyStore?</b></string>
     <!-- List entries -->
-    <string-array name="settings_entries_auth">
-        <item>Nessuno</item>
-        <item>Password</item>
-        <item>Credenziali del dispositivo</item>
-    </string-array>
-    <string-array name="settings_entries_encryption">
-        <item>KeyStore Android</item>
-        <item>Password</item>
-    </string-array>
     <string-array name="settings_entries_panic">
         <item>Elimina tutti gli account</item>
         <item>Ripristina le impostazioni dell\'app</item>
-    </string-array>
-    <string-array name="settings_entries_card_layout">
-        <item>Compatto</item>
-        <item>Predefinito</item>
-        <item>Pieno</item>
     </string-array>
     <string-array name="settings_entries_tap">
         <item>Niente</item>
@@ -130,14 +63,6 @@ voci o editate, se le condizioni delle impostazioni sono configurate</string>
         <item>Copia</item>
         <item>Copia e vai in secondo piano</item>
         <item>Condividi come sequenza tasti</item>
-    </string-array>
-    <string-array name="settings_entries_search_includes">
-        <item>Etichetta</item>
-        <item>Emittente</item>
-    </string-array>
-    <string-array name="settings_entries_theme_mode">
-        <item>Automatico</item>
-        <item>Manuale</item>
     </string-array>
     <string-array name="settings_entries_auto_backup_password_enc">
         <item>Disattivo</item>
@@ -148,27 +73,6 @@ voci o editate, se le condizioni delle impostazioni sono configurate</string>
         <item>Tema chiaro</item>
         <item>Tema scuro</item>
         <item>Tema nero</item>
-    </string-array>
-    <string-array name="settings_entries_label_display">
-        <item>Tronca</item>
-        <item>Scorri</item>
-        <item>Righe multiple</item>
-    </string-array>
-    <string-array name="settings_entries_thumbnail_size">
-        <item>Nascosto</item>
-        <item>Minuscolo</item>
-        <item>Piccolo</item>
-        <item>Predefinito</item>
-        <item>Medio</item>
-        <item>Grande</item>
-    </string-array>
-    <string-array name="settings_entries_split_group_size">
-        <item>Non dividere</item>
-        <item>Dopo due caratteri</item>
-        <item>Dopo tre caratteri</item>
-    </string-array>
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>Backup crittografati</item>
     </string-array>
     <!-- Special -->
     <string name="settings_lang_sys_default">Impostazioni predefinite di sistema</string>

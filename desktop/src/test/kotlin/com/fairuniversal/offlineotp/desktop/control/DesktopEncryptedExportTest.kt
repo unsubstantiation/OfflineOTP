@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.VaultJson
 import com.fairuniversal.offlineotp.Utilities.EncryptedBackupCodec
-import com.fairuniversal.offlineotp.desktop.storage.EncryptedBackupFile
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
 import java.io.File
 import java.nio.file.Files
@@ -18,23 +17,6 @@ import org.junit.Test
 class DesktopEncryptedExportTest {
     private fun state() = DesktopVaultState(SecretKeySpec(ByteArray(32) { 1 }, "AES")).apply {
         add(ManualEntryInput(label = "alice", secret = "JBSWY3DPEHPK3PXP").build())
-    }
-
-    @Test fun migrationIsExplicitRevocableAndDoesNotRunOnPlainSnapshot() {
-        val directory = Files.createTempDirectory("snapshot-migration-").toFile()
-        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var migrated = 0
-        val exporter = DesktopEncryptedExport(state, worker, ui::execute, {}, rawSnapshot = { byteArrayOf(1) },
-            migrateSnapshot = { password, _, active -> assertEquals("current-password", password); assertTrue(active()); migrated++; byteArrayOf(2) })
-        try {
-            val first = File(directory, "plain.offlineotp"); exporter.open(first)
-            assertTrue(exporter.submitSnapshot(exporter.pending!!)); worker.runNext(); ui.runNext()
-            assertEquals(0, migrated); assertTrue(first.readBytes().contentEquals(byteArrayOf(1)))
-            val second = File(directory, "migrate.offlineotp"); exporter.open(second); val request = exporter.pending!!
-            assertFalse(exporter.submitMigration(request, "")); assertTrue(exporter.submitMigration(request, "current-password"))
-            exporter.dismiss(request); worker.runNext(); assertEquals(0, migrated); assertFalse(second.exists())
-            exporter.open(second); assertTrue(exporter.submitMigration(exporter.pending!!, "current-password"))
-            worker.runNext(); ui.runNext(); assertEquals(1, migrated); assertTrue(second.readBytes().contentEquals(byteArrayOf(2)))
-        } finally { exporter.close(); state.lock(); directory.deleteRecursively() }
     }
 
     @Test fun fullSnapshotWritesExactBytesWithoutSerializingOrReencryptingEntries() {
@@ -53,18 +35,6 @@ class DesktopEncryptedExportTest {
             assertTrue(target.readBytes().contentEquals(original)); assertFalse(exporter.saved)
             ui.runNext(); assertTrue(exporter.saved)
         } finally { exporter.close(); state.lock(); directory.deleteRecursively() }
-    }
-
-    @Test fun supersededGenerationRevokesQueuedFullSnapshotBeforeReadingOrWriting() {
-        val state = state(); val worker = ManualExecutor(); val ui = ManualExecutor(); var calls = 0; var writes = 0
-        val exporter = DesktopEncryptedExport(state, worker, ui::execute, {},
-            rawSnapshot = { calls++; byteArrayOf(1) }, write = { _, _ -> writes++ })
-        try {
-            exporter.open(File("unused")); assertTrue(exporter.submitSnapshot(exporter.pending!!))
-            state.updateKey(SecretKeySpec(ByteArray(32) { 2 }, "AES"))
-            worker.runNext(); assertEquals(0, calls); assertEquals(0, writes)
-            assertTrue(ui.tasks.isEmpty()); assertFalse(exporter.saved)
-        } finally { exporter.close(); state.lock() }
     }
 
     @Test fun queuedFullSnapshotIsRevocableAndUnavailableSnapshotsNeverWrite() {

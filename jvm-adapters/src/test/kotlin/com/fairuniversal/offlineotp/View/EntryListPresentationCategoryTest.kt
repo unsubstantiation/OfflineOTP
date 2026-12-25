@@ -11,7 +11,6 @@ import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.PasswordImport
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 
-import java.util.ArrayList
 
 class EntryListPresentationCategoryTest {
 

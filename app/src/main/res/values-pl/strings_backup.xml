@@ -1,16 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">Kopie zapasowe</string>
-    <string name="backup_title_replace">Zastąp istniejące konta</string>
-    <string name="backup_desc_replace">Jeśli włączone, wszystkie stare konta zostaną zastąpione podczas importowania kopii zapasowej. Jeśli wyłączone, stare konta zostaną scalone z kontami z importowanej kopii zapasowej.</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">Tworzenie kopii zapasowej nie powiodło się</string>
     <string name="backup_receiver_title_backup_success">Kopia zapasowa wykonana pomyślnie</string>
-    <string name="backup_receiver_encrypted_disabled">Zaszyfrowane kopie zapasowe nie są obecnie dozwolone, proszę przejść do ustawień, aby je włączyć</string>
-    <string name="backup_receiver_no_location_set">Nie ustawiono lokalizacji kopii zapasowej, należy ją ustawić w
-        ustawienia aplikacji</string>
-    <string name="backup_receiver_no_password_set">Nie ustawiono domyślnego hasła, należy je ustawić w
-        ustawienia aplikacji</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">Tworzenie automatycznej kopii zapasowej nie powiodło się</string>
     <string name="notification_channel_name_backup_success">Automatyczna kopia zapasowa wykonana pomyślnie</string>
@@ -31,6 +24,4 @@
     <string name="backup_label_crypt">Kopia zapasowa będzie przechowywana zaszyfrowana hasłem niestandardowym
         przy użyciu 256-bitowego szyfrowania AES. W ustawieniach można skonfigurować hasło domyślne,
         jeśli nie chcesz wprowadzać go za każdym razem podczas tworzenia kopii zapasowej.</string>
-    <string name="backup_button_backup">Utwórz kopię zapasową</string>
-    <string name="backup_button_restore">Przywróć kopię zapasową</string>
 </resources>

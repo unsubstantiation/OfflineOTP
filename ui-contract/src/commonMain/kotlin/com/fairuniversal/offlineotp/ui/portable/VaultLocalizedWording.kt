@@ -93,8 +93,6 @@ object VaultWordingResolver {
                     VaultCardCommandWord.EDIT -> t("menu_popup_edit", word.fallback)
                     VaultCardCommandWord.MOVE_UP -> t("compose_move_up", word.fallback)
                     VaultCardCommandWord.MOVE_DOWN -> t("compose_move_down", word.fallback)
-                    VaultCardCommandWord.PRIVACY_HIDE -> t("privacy_hide", word.fallback)
-                    VaultCardCommandWord.PRIVACY_REVEAL -> t("privacy_reveal", word.fallback)
                 } }
             ),
             emptyState = empty.copy(addEntry = t("button_add", empty.addEntry))

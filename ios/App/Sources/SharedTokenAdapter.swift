@@ -2,8 +2,7 @@ import Foundation
 import OfflineOTPKit
 import OfflineOTPPresentation
 
-/// Transitional value conversion only. Kotlin owns record interpretation and token generation;
-/// the app never falls back to the legacy Swift calculator on failure.
+/// Value conversion only. Kotlin owns record interpretation and token generation.
 struct SharedTokenAdapter {
     private let engine = IosOtpEngine()
     func code(for entry: Entry, unixTime: Int64) throws -> String {

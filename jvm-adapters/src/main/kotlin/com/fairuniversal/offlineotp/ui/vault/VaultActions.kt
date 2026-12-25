@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 
 /**
@@ -15,9 +14,9 @@ import com.fairuniversal.offlineotp.View.EntryListPresentation
 class VaultActions(
     /** Copy the entry's current code; the host decides whether that is allowed. */
     val onCopyToken: (VaultCardState) -> Unit = {},
-    /** Copy the entry's account/username even while concealed; null hides the button. */
+    /** Copy the entry's account/username; null hides the button. */
     val onCopyAccount: ((VaultCardState) -> Unit)? = null,
-    /** Copy the entry's password even while concealed; null hides the button. */
+    /** Copy the entry's password; null hides the button. */
     val onCopyPassword: ((VaultCardState) -> Unit)? = null,
     /** Reveal or hide this row's protected content. */
     val onToggleReveal: (VaultCardState) -> Unit = {},
@@ -26,16 +25,10 @@ class VaultActions(
      * persist a counter yet must not offer a button that silently drops it.
      */
     val onNextCounter: ((VaultCardState) -> Unit)? = null,
-    /**
-     * Open the host's per-entry actions (edit, thumbnail, delete, export). Null hides the
-     * action, which is how a partially migrated host avoids advertising what it cannot do.
-     */
-    val onEntryActions: ((VaultCardState) -> Unit)? = null,
     /** Request a PIN for an mOTP account. Null hides the input action. */
     val onEnterPin: ((VaultCardState) -> Unit)? = null,
     /** Request confirmed deletion; null hides Delete for read-only hosts. */
     val onDelete: ((VaultCardState) -> Unit)? = null,
-    val onTogglePrivacy: ((VaultCardState) -> Unit)? = null,
     val onCardTap: ((VaultCardState) -> Unit)? = null,
     val onCardDoubleTap: ((VaultCardState) -> Unit)? = null,
     val onEditCounter: ((VaultCardState) -> Unit)? = null,
@@ -51,6 +44,10 @@ class VaultActions(
     val onExportEncrypted: (() -> Unit)? = null,
     val onRestoreEncrypted: (() -> Unit)? = null,
     val onImportUri: (() -> Unit)? = null,
+    val onScanQr: (() -> Unit)? = null,
+    val onImportQrImage: (() -> Unit)? = null,
+    /** Turn quick unlock on or off. */
+    val onQuickUnlock: (() -> Unit)? = null,
     val onImportPasswords: (() -> Unit)? = null,
     val onImportEmail: (() -> Unit)? = null,
     val onImportThunderbird: (() -> Unit)? = null,
@@ -118,6 +115,9 @@ class VaultActions(
         onImportThunderbird = onImportThunderbird?.let { action -> { if (isActive()) action() } },
         onImportPasswords = onImportPasswords?.let { action -> { if (isActive()) action() } },
         onImportUri = onImportUri?.let { action -> { if (isActive()) action() } },
+        onScanQr = onScanQr?.let { action -> { if (isActive()) action() } },
+        onImportQrImage = onImportQrImage?.let { action -> { if (isActive()) action() } },
+        onQuickUnlock = onQuickUnlock?.let { action -> { if (isActive()) action() } },
         onRestoreEncrypted = onRestoreEncrypted?.let { action -> { if (isActive()) action() } },
         onExportEncrypted = onExportEncrypted?.let { action -> { if (isActive()) action() } },
         onConfigureAutoLock = onConfigureAutoLock?.let { action -> { if (isActive()) action() } },
@@ -128,10 +128,8 @@ class VaultActions(
         onCopyPassword = onCopyPassword?.let { action -> { if (isActive()) action(it) } },
         onToggleReveal = { if (isActive()) onToggleReveal(it) },
         onNextCounter = onNextCounter?.let { action -> { if (isActive()) action(it) } },
-        onEntryActions = onEntryActions?.let { action -> { if (isActive()) action(it) } },
         onEnterPin = onEnterPin?.let { action -> { if (isActive()) action(it) } },
         onDelete = onDelete?.let { action -> { if (isActive()) action(it) } },
-        onTogglePrivacy = onTogglePrivacy?.let { action -> { if (isActive()) action(it) } },
         onCardTap = onCardTap?.let { action -> { if (isActive()) action(it) } },
         onCardDoubleTap = onCardDoubleTap?.let { action -> { if (isActive()) action(it) } },
         onEditCounter = onEditCounter?.let { action -> { if (isActive()) action(it) } },

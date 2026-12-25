@@ -93,41 +93,25 @@ class BooleanSettingsFlowTest {
         assertEquals(1, port.writes)
     }
 
-    @Test fun policyWireValuesAndNotificationEffectAreCommon() {
+    @Test fun policyWireValuesAndPrivacyEffectAreCommon() {
         assertEquals(listOf("accounts", "settings"), BooleanSettingsKind.PANIC.fields.map { it.policyValue })
-        assertEquals(listOf("encrypted"), BooleanSettingsKind.BACKUP_BROADCASTS.fields.map { it.policyValue })
         for (kind in BooleanSettingsKind.entries) {
             val port = Port()
             val flow = BooleanSettingsFlow(kind, port)
-            assertFalse(flow.requestNotificationPermissionOnSave)
+            assertFalse(flow.effectsOnSave.refreshScreenPrivacy)
             assertTrue(flow.confirmSelection(kind.fields.indices.toSet()))
-            assertEquals(kind == BooleanSettingsKind.BACKUP_BROADCASTS, flow.requestNotificationPermissionOnSave)
             assertEquals(kind == BooleanSettingsKind.SCREEN_PRIVACY, flow.effectsOnSave.refreshScreenPrivacy)
-            assertEquals(kind == BooleanSettingsKind.BACKUP_BROADCASTS, flow.effectsOnSave.requestNotificationPermission)
         }
-        val empty = BooleanSettingsFlow(BooleanSettingsKind.BACKUP_BROADCASTS, Port())
-        assertTrue(empty.confirmSelection(emptySet()))
-        assertFalse(empty.requestNotificationPermissionOnSave)
     }
 
-    @Test fun failedOrRevokedBroadcastSaveCannotRequestPermission() {
-        val failed = Port().also { it.succeeds = false }
-        val retry = BooleanSettingsFlow(BooleanSettingsKind.BACKUP_BROADCASTS, failed)
-        assertFalse(retry.confirmSelection(setOf(0)))
-        assertFalse(retry.requestNotificationPermissionOnSave)
-        failed.succeeds = true
-        assertTrue(retry.confirmSelection(setOf(0)))
-        assertTrue(retry.requestNotificationPermissionOnSave)
-        lateinit var flow: BooleanSettingsFlow
-        val revoked = object : Port() {
-            override fun save(kind: BooleanSettingsKind, values: Map<BooleanSetting, Boolean>): Boolean {
-                flow.close()
-                return true
-            }
-        }
-        flow = BooleanSettingsFlow(BooleanSettingsKind.BACKUP_BROADCASTS, revoked)
+    @Test fun aFailedSaveCannotRefreshScreenPrivacy() {
+        val port = Port().also { it.succeeds = false }
+        val flow = BooleanSettingsFlow(BooleanSettingsKind.SCREEN_PRIVACY, port)
         assertFalse(flow.confirmSelection(setOf(0)))
-        assertFalse(flow.requestNotificationPermissionOnSave)
+        assertFalse(flow.effectsOnSave.refreshScreenPrivacy)
+        port.succeeds = true
+        assertTrue(flow.confirmSelection(setOf(0)))
+        assertTrue(flow.effectsOnSave.refreshScreenPrivacy)
     }
 
     @Test fun authorizationCallbackThatClosesFormCannotAuthorizeItsWrite() {
@@ -139,5 +123,4 @@ class BooleanSettingsFlowTest {
         assertFalse(flow.confirmSelection(setOf(0, 1)))
         assertEquals(0, port.writes)
     }
-
 }

@@ -11,7 +11,7 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
         if (card.canReorder) { add(PortableCardCommands.MOVE_UP); add(PortableCardCommands.MOVE_DOWN) }
     }
     val commands = VaultCardCommandProjection.commands(VaultCardCommandFacts(
-        revealed = card.revealed, isOtp = card.isOtp, hasCode = card.hasCode, copyable = card.canCopy,
+        revealed = card.revealed, hasCode = card.hasCode, copyable = card.canCopy,
         account = card.canCopyAccount, password = card.canCopyPassword, pin = card.pinRequired,
         counter = card.canStep, email = card.isEmail, editable = card.canEdit), capabilities, title,
         word = strings.commandWord, description = strings.commandDescription, specialDescription = { key -> when (key) {
@@ -27,16 +27,12 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
         hasCounter = card.counterLabel.isNotEmpty(),
         countdownEligible = card.hasCode && card.showCountdown && card.secondsLeft > 0,
         progress = card.countdownProgress, remainingSeconds = card.secondsLeft,
-        expiring = state.highlightExpiringTokens && card.isExpiring,
-        // The JVM adapter passes true (its PIN command is reachable without revealing first);
-        // the portable default used to leave the content contract host-dependent. Parity is
-        // pinned by VaultRenderParityTest (docs/ui-convergence-plan.md, DV-02).
-        pinVisibleWhenConcealed = true
+        expiring = state.highlightExpiringTokens && card.isExpiring
     ))
     return VaultCardRenderProjection.project(
         identity = VaultCardIdentityFacts(
             title = title, subtitle = card.subtitle, revealed = card.revealed,
-            showThumbnails = state.showThumbnails, detailsVisible = true,
+            showThumbnails = state.showThumbnails,
             hideIssuer = state.hiddenTitleEnabled, mark = card.mark, concealedMark = card.concealedTitle,
             // The JVM adapter seeds a blank mark's tile from the entry title; portable cards used
             // to seed from "", so every unbranded entry shared one tile colour here (DV-01).
@@ -55,10 +51,6 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
             customPeriodLabel = card.periodSeconds.takeIf { card.hasCustomPeriod }
                 ?.let(strings.customPeriod),
             detailLabel = card.visibleDetailLabel().ifEmpty { null },
-            // The shared code area already renders countdown/counter status; a second type/time
-            // metadata line existed only on iOS and duplicated those values.
-            metadataLabel = null,
-            metadataWarning = false,
             revealedContent = card.visibleRevealedContent().ifEmpty { null },
             isNote = card.isNote,
             counterText = card.counterLabel.takeIf { card.revealed && it.isNotEmpty() }
@@ -68,8 +60,8 @@ fun portableCardContent(card: PortableCard, state: PortableVaultState, layout: P
         ),
         code = code,
         interactions = VaultCardInteractionFacts(
-            onTap = VaultCardTapProjection.command(state.tapSingle, card.canCopy),
-            onDoubleTap = VaultCardTapProjection.command(state.tapDouble, card.canCopy), actions = commands
+            onTap = VaultCardTapProjection.command(state.tapSingle, card.canCopy, card.revealed),
+            onDoubleTap = VaultCardTapProjection.command(state.tapDouble, card.canCopy, card.revealed), actions = commands
         )
     )
 }

@@ -16,7 +16,6 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import java.io.File
 import java.nio.file.Files
-import java.util.ArrayList
 
 class VaultControllerTest {
 
@@ -77,23 +76,13 @@ class VaultControllerTest {
     }
 
     @Test
-    fun backupWritesTheSiblingBackupFile() {
-        val (dir, controller) = newController()
-        val session = controller.createVault(password) as VaultController.Session.Loaded
-        controller.save(session.key, arrayListOf(entry("Issuer", "label")))
-
-        assertTrue(controller.backup())
-        assertTrue(File(dir, Constants.FILENAME_DATABASE_BACKUP).exists())
-    }
-
-    @Test
     fun changePasswordReKeysVaultAndPersistsInactivityTimeout() {
         val (dir, controller) = newController()
         val session = controller.createVault(password) as VaultController.Session.Loaded
         assertTrue(controller.save(session.key, arrayListOf(entry("GitHub", "alice"))))
 
         assertEquals(600, controller.savedInactivityLockSeconds())
-        controller.saveInactivityLockSeconds(120)
+        controller.trySaveAutoLockSettings(120, false)
         assertEquals(120, controller.savedInactivityLockSeconds())
 
         val nextPassword = "updated-controller-password"

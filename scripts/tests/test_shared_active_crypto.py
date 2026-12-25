@@ -27,13 +27,12 @@ class SharedActiveCryptoTest(unittest.TestCase):
         adapter = (APP / 'SharedVaultCrypto.swift').read_text()
         self.assertIn('private let engine = IosVaultCrypto()', adapter)
         self.assertIn('defer { buffers.forEach(clear) }', adapter)
-        self.assertIn('defer { value.destroy() }', adapter)
         self.assertIn('defer { clear(bytes) }', adapter)
+        self.assertEqual(4, adapter.count('defer { result.destroy() }'))
         self.assertNotIn('NativeVaultCrypto', adapter)
 
     def test_vault_backup_and_key_wrappers_all_require_explicit_shared_crypto(self):
         store = (APP / 'VaultStore.swift').read_text()
-        self.assertIn('PasswordVault(crypto: SharedVaultCrypto.make(),', store)
         self.assertEqual(4, store.count('SharedBackupDocumentOpen.open'))
         import re
         self.assertEqual(4, len(re.findall(
@@ -48,7 +47,7 @@ class SharedActiveCryptoTest(unittest.TestCase):
             self.assertIn(call, (APP / file).read_text())
         # Every remaining `crypto: VaultCrypto` handle is a forwarding facade over Kotlin. The
         # envelope was the one that still *implemented* its format in Swift; it is a byte bridge now.
-        for file in ('PasswordVault.swift', 'EncryptedBackup.swift', 'VaultContainer.swift'):
+        for file in ('EncryptedBackup.swift', 'VaultContainer.swift'):
             self.assertIn('crypto: VaultCrypto', (KIT / file).read_text())
         self.assertFalse((KIT / 'HardwareUnlockEnvelope.swift').exists())
         bridge = (APP / 'SharedHardwareUnlockEnvelope.swift').read_text()
@@ -61,11 +60,11 @@ class SharedActiveCryptoTest(unittest.TestCase):
         for marker in ('CryptographyProvider.Openssl3', 'secretDerivation(SHA1', 'get(AES.GCM)', 'SecRandomCopyBytes', '@Throws(Exception::class)'):
             self.assertIn(marker, provider)
         shared = (DOMAIN / 'VaultCryptoEngine.kt').read_text()
-        for marker in ('PortableArgon2id().derive(', 'finally { bytes.fill(0) }', 'finally { derived.fill(0) }',
-                       'finally { ciphertext.fill(0) }', 'nonce.fill(0); ciphertext.fill(0)', 'VaultCredentials(redacted)'):
+        for marker in ('PortableArgon2id().derive(', 'finally { bytes.fill(0) }', 
+                       'finally { ciphertext.fill(0) }', 'nonce.fill(0); ciphertext.fill(0)'):
             self.assertIn(marker, shared)
         self.assertTrue((ROOT / 'shared-domain/src/iosTest/kotlin/com/fairuniversal/offlineotp/domain/AppleVaultCryptoTest.kt').exists())
         tests = (ROOT / 'shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain/VaultCryptoEngineTest.kt').read_text()
-        for fixture in ('secrets.dat', 'argon2id-secrets.dat', 'vault-container.json', 'automatic-backup-credentials.json', 'hardware-unlock-envelope.json'):
+        for fixture in ('secrets.dat', 'vault-container.json', 'automatic-backup-credentials.json', 'hardware-unlock-envelope.json'):
             self.assertIn(fixture, tests)
         self.assertIn('token-vectors.json', (ROOT / 'shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain/OtpCryptoCorpusTest.kt').read_text())

@@ -7,10 +7,8 @@ import com.fairuniversal.offlineotp.ui.vault.SharedCodeAreaStrings
 /**
  * The Android face of the words the shared code area adds around the digits.
  *
- * Three formatters and one label. The PIN label reuses the existing translated `compose_pin_required`; the
- * accessibility prefixes and the seconds suffix are new `compose_code_*` names, because until now they were
- * concatenated in Kotlin — `"${remainingSeconds}s"` and `"Code " + digits` — which fixed both the word order and
- * the absence of a space between the number and its unit.
+ * Three formatters and one label. `scripts/generate-shared-wording.py` reads this mapping to build the
+ * wording every host uses, so it is needed even though no Android screen calls it directly.
  *
  * Parity is checked by `scripts/tests/test_code_area_strings.py`, which compares the plain member against the
  * default and checks the three formatters' placeholders separately.

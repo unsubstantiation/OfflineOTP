@@ -9,14 +9,13 @@ interface VaultOpenPort {
     @Throws(Exception::class) fun read(): ByteArray
     @Throws(Exception::class) fun decrypt(ciphertext: ByteArray): ByteArray
 }
-/** Opaque key capability: common code never requests key material. Size is queried only for
- * portable containers, whose descriptor specifies an exportable password-key layout. */
+/** Opaque key capability: common code never requests key material, only its size. */
 interface VaultKeyDecryption {
     @Throws(Exception::class) fun portableKeySize(): Int
     @Throws(Exception::class) fun open(nonce: ByteArray, ciphertext: ByteArray, aad: ByteArray): ByteArray
 }
 
-/** Provider chooses the nonce (required by AndroidKeyStore randomized encryption).
+/** The provider chooses the nonce.
  * Arrays transfer to this destroyable result; framing and verification stay common-owned. */
 class VaultKeySealResult(private val nonce: ByteArray, private val ciphertext: ByteArray) {
     fun nonceBytes(): ByteArray = nonce.copyOf()
@@ -51,15 +50,14 @@ class VaultOpenExecutor {
 
     internal fun decryptWithKey(bytes: ByteArray, key: VaultKeyDecryption): ByteArray {
         val protocol = VaultProtocol()
-        val header = if (protocol.isVault(bytes)) protocol.vaultHeader(bytes, bytes.size).header
-            ?: throw VaultOpenException(PersistenceReadFailure.CORRUPT) else null
-        val offset = header?.encryptedOffset ?: 0
-        if (bytes.size < offset + 28) throw VaultOpenException(PersistenceReadFailure.CORRUPT)
-        val aad = header?.bytes() ?: byteArrayOf()
+        val header = protocol.vaultHeader(bytes, bytes.size).header
+            ?: throw VaultOpenException(PersistenceReadFailure.CORRUPT)
+        val offset = header.encryptedOffset
+        val aad = header.bytes()
         val nonce = bytes.copyOfRange(offset, offset + 12)
         val ciphertext = bytes.copyOfRange(offset + 12, bytes.size)
         try {
-            if (header != null && key.portableKeySize() != header.keyBytes)
+            if (key.portableKeySize() != header.keyBytes)
                 throw VaultOpenException(PersistenceReadFailure.AUTHENTICATION_FAILED)
             return key.open(nonce, ciphertext, aad)
         } catch (error: VaultOpenException) { throw error }
@@ -75,7 +73,7 @@ class VaultOpenExecutor {
         return try {
             if (!port.exists().value) return failed(PersistenceReadFailure.MISSING)
             encrypted = port.read()
-            if (encrypted.size !in 28..VaultPersistenceExecutor.MAX_BYTES) return failed(PersistenceReadFailure.CORRUPT)
+            if (encrypted.size !in VaultProtocol.OVERHEAD_BYTES + 1..VaultPersistenceExecutor.MAX_BYTES) return failed(PersistenceReadFailure.CORRUPT)
             plaintext = port.decrypt(encrypted)
             if (plaintext.size > VaultCryptoEngine.MAX_BYTES) return failed(PersistenceReadFailure.CORRUPT)
             val document = plaintext.decodeToString(throwOnInvalidSequence = true)

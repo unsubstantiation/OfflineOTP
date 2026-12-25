@@ -9,18 +9,12 @@ import android.provider.OpenableColumns
 
 import java.io.File
 import java.io.IOException
-import java.nio.charset.StandardCharsets
 import java.util.function.BooleanSupplier
 
 /** Bounded document reads and chunked writes through the Storage Access Framework. */
 object StorageAccessHelper {
     /** Write granularity: the permission is consulted again before every chunk. */
     private const val WRITE_CHUNK_BYTES = 8192
-
-    /** Legacy overload without a permission callback; provider writes are not atomic. */
-    @JvmStatic
-    fun saveFile(context: Context, file: Uri?, data: ByteArray?): Boolean =
-        saveFile(context, file, data, BooleanSupplier { true })
 
     /**
      * Writes [data] to a `content:` document, re-checking [permitted] before opening, after
@@ -89,11 +83,6 @@ object StorageAccessHelper {
         }
     }
 
-    /** Legacy UTF-8 overload without a permission callback. */
-    @JvmStatic
-    fun saveFile(context: Context, file: Uri?, data: String): Boolean =
-        saveFile(context, file, data.toByteArray(StandardCharsets.UTF_8))
-
     /** Reads a `content:` document or private-cache file with a hard byte limit. */
     @JvmStatic
     @Throws(IOException::class)
@@ -109,19 +98,6 @@ object StorageAccessHelper {
         }
         return context.getContentResolver().openInputStream(file).use { inputStream ->
             BoundedInputReader.read(inputStream, BoundedInputReader.MAX_DOCUMENT_BYTES)
-        }
-    }
-
-    /** Reads the document as UTF-8 text, or "" if it cannot be read. */
-    @JvmStatic
-    fun loadFileString(context: Context, file: Uri?): String {
-        return try {
-            String(loadFile(context, file), StandardCharsets.UTF_8)
-        } catch (error: IOException) {
-            // No provider messages or document content in logs.
-            ""
-        } catch (error: RuntimeException) {
-            ""
         }
     }
 }

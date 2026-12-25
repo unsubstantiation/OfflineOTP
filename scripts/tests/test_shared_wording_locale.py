@@ -41,8 +41,10 @@ class SharedWordingLocaleTest(unittest.TestCase):
 
     def test_backup_timestamp_row_resolves_the_catalogue(self):
         text = read(COMPOSE_MAIN)
-        # The row's label comes from the shared surfaces' backups projection, not a bare default.
-        self.assertIn("settingsSurfaces.backupRowLabels(controller.savedBackupAppendDateTime())", text)
+        # The row's label comes from the shared backups projection over a snapshot carrying the
+        # timestamp state, with the catalogue's words — not a bare default.
+        self.assertIn("appendDateTime = controller.savedBackupAppendDateTime()", text)
+        self.assertIn("BackupOverviewProjection.groups(", text)
         self.assertIn("VaultWordingResolver.of(DesktopStrings.locale)", text)
         self.assertNotIn("VaultSettingsStrings().timestampLabel(", text)
         self.assertNotIn("VaultTool.label", text)

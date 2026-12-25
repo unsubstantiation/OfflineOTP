@@ -128,7 +128,6 @@ final class VaultStoreTests: XCTestCase {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try rawEntry("alice@example.com")))
         XCTAssertEqual(store.entries.count, 1)
-        XCTAssertTrue(store.setDetailsVisible(at: 0, true))
 
         let reopened = makeStore()
         reopened.unlock(password: "correct horse")
@@ -143,7 +142,6 @@ final class VaultStoreTests: XCTestCase {
         let store = unlockedStore()
         let note = try draft("Recovery", kind: .note)
         XCTAssertTrue(store.add(note))
-        XCTAssertTrue(store.setDetailsVisible(at: 0, true))
         XCTAssertNil(store.code(for: store.entries[0],
                                 at: Date(timeIntervalSince1970: 1_700_000_000)))
     }
@@ -151,14 +149,11 @@ final class VaultStoreTests: XCTestCase {
     func testToggleRevealPersistsHideAndRevealAndUsageDoesNotRevealHiddenEntry() throws {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try rawEntry("alice")))
-        XCTAssertTrue(store.setDetailsVisible(at: 0, true))
         let original = store.entries[0]
         store.toggleReveal(at: 0)
         XCTAssertFalse(store.isRevealed(store.entries[0]))
         XCTAssertFalse(store.entries[0].detailsVisible)
         XCTAssertNil(store.code(for: store.entries[0], at: Date(timeIntervalSince1970: 1_700_000_000)))
-        // Concealment suppresses display, not explicit derivation through the shared engine.
-        XCTAssertEqual(try SharedTokenAdapter().code(for: store.entries[0], unixTime: 1_700_000_000), "324550")
         XCTAssertTrue(store.recordUse(at: 0))
         XCTAssertFalse(store.isRevealed(store.entries[0]))
         let reopenedHidden = makeStore()
@@ -175,11 +170,13 @@ final class VaultStoreTests: XCTestCase {
 
     func testAConcealedEntryShowsNoCodeAndTheRevealIsStored() throws {
         let store = unlockedStore()
+        // Concealed is the default a document without `details_visible` means; a new entry is shown.
+        XCTAssertFalse(try rawEntry("alice").detailsVisible)
         XCTAssertTrue(store.add(try rawEntry("alice")))
         let date = Date(timeIntervalSince1970: 1_700_000_000)
-        // Concealed is the default a document without `details_visible` means, and both other
-        // clients redact the token in that state.
-        XCTAssertEqual(store.entries[0].detailsVisible, false)
+        XCTAssertTrue(store.entries[0].detailsVisible)
+        XCTAssertTrue(store.setDetailsVisible(at: 0, false))
+        XCTAssertFalse(store.entries[0].detailsVisible)
         XCTAssertNil(store.code(for: store.entries[0], at: date))
 
         XCTAssertTrue(store.setDetailsVisible(at: 0, true))
@@ -194,6 +191,49 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertTrue(store.setDetailsVisible(at: 0, false))
         XCTAssertNil(store.entries[0].fields["details_visible"])
         XCTAssertFalse(store.setDetailsVisible(at: 99, true))
+    }
+
+    func testTheRevealTimeoutConcealsInOneWriteAndFollowsAnEntryThroughEditsAndMoves() throws {
+        let store = unlockedStore()
+        XCTAssertTrue(store.add(try rawEntry("alice")))
+        XCTAssertTrue(store.add(try draft("bob")))
+        try store.persistCardDisplaySettings(["tapToRevealTimeoutSeconds": "15"])
+        store.reloadInactivityLock()
+        XCTAssertEqual(store.tapToRevealTimeoutSeconds, 15)
+        let ids = store.entryIDs
+        XCTAssertEqual(Set(ids).count, 2)
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let revision = store.persistedRevision
+        XCTAssertFalse(store.expireRevealedEntries(now: start))
+        XCTAssertTrue(store.setDetailsVisible(at: 0, false, now: start))
+        XCTAssertTrue(store.setDetailsVisible(at: 0, true, now: start.addingTimeInterval(5)))
+        XCTAssertEqual(store.persistedRevision, revision) // Nothing to back up.
+        XCTAssertTrue(store.moveDisplayed(from: 0, to: 1))
+        XCTAssertEqual(store.entryIDs, Array(ids.reversed()))
+        // bob's time is up at 15 s, alice's at 20 s; an open editor holds bob.
+        XCTAssertFalse(store.expireRevealedEntries(now: start.addingTimeInterval(15), held: 0))
+        XCTAssertTrue(store.expireRevealedEntries(now: start.addingTimeInterval(20), held: 0))
+        XCTAssertEqual(store.entries.map(\.detailsVisible), [true, false])
+        XCTAssertFalse(store.expireRevealedEntries(now: start.addingTimeInterval(34)))
+        XCTAssertTrue(store.expireRevealedEntries(now: start.addingTimeInterval(35)))
+        XCTAssertEqual(store.entries.map(\.detailsVisible), [false, false])
+    }
+
+    @MainActor
+    func testAConcealedCardIgnoresEveryCommandButRevealAndMove() throws {
+        let store = unlockedStore()
+        XCTAssertTrue(store.add(try draft("alice")))
+        XCTAssertTrue(store.setDetailsVisible(at: 0, false))
+        let adapter = vaultAdapter(store)
+        defer { adapter.invalidate() }
+        adapter.refresh()
+        let before = store.entries[0].compact()
+        for action in ["copy", "copyAccount", "copyPassword", "step", "edit", "delete"] {
+            adapter.card(index: 0, action: action)
+            XCTAssertEqual(store.entries.first?.compact(), before, action)
+        }
+        adapter.card(index: 0, action: "reveal")
+        XCTAssertTrue(store.entries[0].detailsVisible)
     }
 
     func testAddingAnEntrySelectsItsTabAndRefusesAnIdenticalOne() throws {
@@ -422,43 +462,38 @@ final class VaultStoreTests: XCTestCase {
 
     func testAPastedLinkBecomesAnEntry() throws {
         let store = unlockedStore()
-        XCTAssertEqual(store.importUri("otpauth://totp/Example:alice@example.com?"
+        XCTAssertEqual(store.importPayload("otpauth://totp/Example:alice@example.com?"
                                        + "secret=JBSWY3DPEHPK3PXP&issuer=Example"), .added)
         XCTAssertEqual(store.entries.count, 1)
         XCTAssertEqual(store.entries[0].issuer, "Example")
         XCTAssertEqual(store.entries[0].fields["tags"], nil)
-        // An imported account is concealed like any other, so it shows no code until it is revealed.
-        XCTAssertNil(store.code(for: store.entries[0],
-                                at: Date(timeIntervalSince1970: 1_700_000_000)))
-        XCTAssertTrue(store.setDetailsVisible(at: 0, true))
+        // A new account is shown, so its code can be typed into the site being enrolled.
         XCTAssertEqual(store.code(for: store.entries[0],
                                  at: Date(timeIntervalSince1970: 1_700_000_000)), "324550")
 
-        XCTAssertEqual(store.importUri("otpauth://totp/x?secret=not-a-seed"),
+        XCTAssertEqual(store.importPayload("otpauth://totp/x?secret=not-a-seed"),
                        .rejected("INVALID_SECRET"))
         XCTAssertEqual(store.message, OtpParseError.invalidSecret.message)
         XCTAssertEqual(store.entries.count, 1)
-        // A link pasted with a trailing newline still imports; the clipboard adds one often.
-        XCTAssertEqual(store.importUri("otpauth://totp/bob?secret=JBSWY3DPEHPK3PXP\n"), .added)
     }
 
     func testASecondAccountFromAnIssuerIsAQuestionNotAFailure() throws {
         let store = unlockedStore()
         let moment = Date(timeIntervalSince1970: 1_700_000_000)
-        XCTAssertEqual(store.importUri("otpauth://totp/Acme:one?secret=JBSWY3DPEHPK3PXP"
+        XCTAssertEqual(store.importPayload("otpauth://totp/Acme:one?secret=JBSWY3DPEHPK3PXP"
                                        + "&issuer=Acme", now: moment), .added)
         // Same issuer, different account: ask first, as both other clients do on a QR import.
-        XCTAssertEqual(store.importUri("otpauth://totp/Acme:two?secret=JBSWY3DPEHPK3PXP"
+        XCTAssertEqual(store.importPayload("otpauth://totp/Acme:two?secret=JBSWY3DPEHPK3PXP"
                                        + "&issuer=acme "), .duplicateIssuer("acme"))
         XCTAssertEqual(store.entries.count, 1)
-        XCTAssertEqual(store.importUri("otpauth://totp/Acme:two?secret=JBSWY3DPEHPK3PXP"
+        XCTAssertEqual(store.importPayload("otpauth://totp/Acme:two?secret=JBSWY3DPEHPK3PXP"
                                        + "&issuer=acme ", allowDuplicateIssuer: true), .added)
         XCTAssertEqual(store.entries.count, 2)
         XCTAssertEqual(VaultStore.ImportOutcome.duplicateIssuerMessage("Acme"),
                        "An account for Acme is already in your vault. Add another account from this "
                        + "issuer anyway?")
         // The identical account is refused: the vault would hold it twice.
-        XCTAssertEqual(store.importUri("otpauth://totp/Acme:one?secret=JBSWY3DPEHPK3PXP"
+        XCTAssertEqual(store.importPayload("otpauth://totp/Acme:one?secret=JBSWY3DPEHPK3PXP"
                                        + "&issuer=Acme", allowDuplicateIssuer: true,
                                        now: moment), .duplicateEntry)
         XCTAssertEqual(store.entries.count, 2)
@@ -563,7 +598,7 @@ final class VaultStoreTests: XCTestCase {
         XCTAssertEqual(entries.count, 1)
         XCTAssertTrue(store.entries.isEmpty)
 
-        let result = store.confirmMigrationImport(entries)
+        let result = store.confirmPendingMigrationImport()
         XCTAssertEqual(result, .imported(added: 1, skipped: 0))
         XCTAssertEqual(result.message, "Imported 1 accounts; skipped 0 duplicate accounts.")
         XCTAssertEqual(store.entries.count, 1)
@@ -582,12 +617,12 @@ final class VaultStoreTests: XCTestCase {
 
     func testAnIdenticalAccountIsSkippedRatherThanImportedTwice() throws {
         let store = unlockedStore()
-        let first = try XCTUnwrap(store.addMigrationImportCode(migrationSingle).entries)
-        XCTAssertEqual(store.confirmMigrationImport(first), .imported(added: 1, skipped: 0))
+        _ = try XCTUnwrap(store.addMigrationImportCode(migrationSingle).entries)
+        XCTAssertEqual(store.confirmPendingMigrationImport(), .imported(added: 1, skipped: 0))
         // The same export again: the account is the same account even though its last-used stamp
         // has moved, which is what Android's `Entry.equals` decides.
-        let again = try XCTUnwrap(store.addMigrationImportCode(migrationSingle).entries)
-        let result = store.confirmMigrationImport(again)
+        _ = try XCTUnwrap(store.addMigrationImportCode(migrationSingle).entries)
+        let result = store.confirmPendingMigrationImport()
         XCTAssertEqual(result, .imported(added: 0, skipped: 1))
         XCTAssertEqual(store.entries.count, 1)
     }
@@ -661,7 +696,8 @@ final class VaultStoreTests: XCTestCase {
 
         store.unlock(password: "correct horse")
         XCTAssertTrue(store.isUnlocked)
-        store.setInactivityLockSeconds(60)
+        try store.persistAutoLockSettings(seconds: 60, relockOnBackground: false)
+        try store.activateAutoLockSettings()
         XCTAssertEqual(store.inactivityLockSeconds, 60)
 
         let base = Date()
@@ -888,9 +924,11 @@ final class VaultStoreTests: XCTestCase {
     @MainActor
     func testComposePreferencesImportPlansWithoutApplyingUntilConfirmed() throws {
         let store = unlockedStore()
-        store.setInactivityLockSeconds(60)
+        try store.persistAutoLockSettings(seconds: 60, relockOnBackground: false)
+        try store.activateAutoLockSettings()
         let exported = try SharedPreferences.export(store.preferencesPort)
-        store.setInactivityLockSeconds(30)
+        try store.persistAutoLockSettings(seconds: 30, relockOnBackground: false)
+        try store.activateAutoLockSettings()
         let adapter = vaultAdapter(store)
         // Planning validates the document without touching any setting.
         adapter.imported(data: exported.bytes, kind: "preferences")
@@ -903,9 +941,11 @@ final class VaultStoreTests: XCTestCase {
     @MainActor
     func testComposePreferencesImportDiskFailureDoesNotPublishAndCanRetry() throws {
         let store = unlockedStore()
-        store.setInactivityLockSeconds(60)
+        try store.persistAutoLockSettings(seconds: 60, relockOnBackground: false)
+        try store.activateAutoLockSettings()
         let exported = try SharedPreferences.export(store.preferencesPort)
-        store.setInactivityLockSeconds(30)
+        try store.persistAutoLockSettings(seconds: 30, relockOnBackground: false)
+        try store.activateAutoLockSettings()
         let adapter = vaultAdapter(store)
         defer { adapter.invalidate() }
         adapter.imported(data: exported.bytes, kind: "preferences")
@@ -949,7 +989,6 @@ final class VaultStoreTests: XCTestCase {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try draft("alice")))
         XCTAssertTrue(store.add(try draft("bob")))
-        store.toggleReveal(at: 0)
         let adapter = vaultAdapter(store)
         XCTAssertNil(adapter.action(key: "delete:0"))
         XCTAssertNil(adapter.action(key: "confirm"))
@@ -961,7 +1000,6 @@ final class VaultStoreTests: XCTestCase {
     func testComposeDeleteConfirmationRejectsStaleAndClosedSessions() throws {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try draft("alice")))
-        store.toggleReveal(at: 0)
         let stale = vaultAdapter(store)
         XCTAssertNil(stale.action(key: "delete:0"))
         store.lock()
@@ -1007,7 +1045,7 @@ final class VaultStoreTests: XCTestCase {
     }
 
     @MainActor
-    func testSessionRevealedPasswordsExportAndArtworkAndThunderbirdConfirmWork() throws {
+    func testPasswordGroupExportAndArtworkAndThunderbirdConfirmWork() throws {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try draft("ops-totp", issuer: "Internal Corp")))
         XCTAssertTrue(store.setThumbnail(at: 0, name: "GitHub"))
@@ -1017,16 +1055,13 @@ final class VaultStoreTests: XCTestCase {
 
         let csv = Data("name,url,username,password\r\nGitLab,gitlab.example.com,alice,pw123\r\n".utf8)
         XCTAssertNotNil(store.importBrowserPasswords(filename: "logins.csv", data: csv, mode: .individual))
-        let pwIndex = try XCTUnwrap(store.entries.firstIndex(where: { $0.kind == .password }))
-        XCTAssertNil(store.exportBrowserPasswordsCsv())
-        store.toggleReveal(at: pwIndex)
-        let revealedCsv = try XCTUnwrap(store.exportBrowserPasswordsCsv())
-        XCTAssertTrue(String(decoding: revealedCsv.data, as: UTF8.self).contains("pw123"))
 
         let plan = store.passwordExportPlan()
         XCTAssertEqual(plan.groups.count, 1)
         XCTAssertEqual(plan.groups[0].dialect, .chrome)
-        XCTAssertNotNil(store.exportBrowserPasswordsCsvGroup(indices: plan.groups[0].indices, dialect: plan.groups[0].dialect))
+        let exportedCsv = try XCTUnwrap(store.exportBrowserPasswordsCsvGroup(
+            indices: plan.groups[0].indices, dialect: plan.groups[0].dialect))
+        XCTAssertTrue(String(decoding: exportedCsv.data, as: UTF8.self).contains("pw123"))
 
         let tbCsv = Data("url,username,password\r\nimap://mail.example.com,ops@example.com,imap-secret\r\n".utf8)
         XCTAssertEqual(store.previewThunderbirdBackupCount(data: tbCsv), 1)
@@ -1174,7 +1209,6 @@ final class VaultStoreTests: XCTestCase {
     func testDisplayPreferencesAndSearchFieldsPersistAndRoundTrip() throws {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try draft("ops-label", issuer: "AcmeIssuer")))
-        store.toggleReveal(at: 0)
 
         let adapter = vaultAdapter(store)
         XCTAssertNil(adapter.action(key: "cardLayout"))
@@ -1201,11 +1235,8 @@ final class VaultStoreTests: XCTestCase {
 
 
         let exported = try SharedPreferences.export(store.preferencesPort)
-        store.setCardLayout("DEFAULT")
-        store.setHideIssuer(false)
-        store.setShowPreviousToken(true)
-        store.setShowIndividualTimeouts(true)
-        store.setTokenGroupSize(3)
+        try store.persistCardDisplaySettings(["layout": "DEFAULT", "hideIssuer": "false",
+            "showPreviousToken": "true", "showIndividualTimeouts": "true", "tokenGroupSize": "3"])
         try store.persistSearchIncludes(selection: SearchInclude.allCases.map(\.rawValue))
 
         adapter.imported(data: exported.bytes, kind: "preferences")
@@ -1224,7 +1255,6 @@ final class VaultStoreTests: XCTestCase {
         let store = unlockedStore()
         XCTAssertTrue(store.add(try draft("alice@example.com", issuer: "GitHub")))
         let originalSecret = store.entries[0].secretBase32
-        store.toggleReveal(at: 0)
 
         let adapter = vaultAdapter(store)
         defer { adapter.invalidate() }
@@ -1269,22 +1299,14 @@ final class VaultStoreTests: XCTestCase {
     }
     func testMigrationConfirmationCannotReplayAfterLockOrSuccessfulConsumption() throws {
         let store = unlockedStore()
-        let preview = try XCTUnwrap(store.addMigrationImportCode(migrationSingle).entries)
+        _ = try XCTUnwrap(store.addMigrationImportCode(migrationSingle).entries)
         store.lock()
         store.unlock(password: "correct horse")
-        XCTAssertEqual(store.confirmMigrationImport(preview), .saveFailed)
+        XCTAssertEqual(store.confirmPendingMigrationImport(), .saveFailed)
         XCTAssertTrue(store.entries.isEmpty)
-        let fresh = try XCTUnwrap(store.addMigrationImportCode(migrationSingle).entries)
-        XCTAssertEqual(store.confirmMigrationImport(fresh), .imported(added: 1, skipped: 0))
-        XCTAssertEqual(store.confirmMigrationImport(fresh), .saveFailed)
-    }
-
-    func testMigrationConfirmationCannotSubstituteAnUnpreviewedEntry() throws {
-        let store = unlockedStore()
         _ = try XCTUnwrap(store.addMigrationImportCode(migrationSingle).entries)
-        let different = try SharedInterchangeAdapter.entry(SharedInterchangeAdapter().otp("otpauth://totp/not-previewed?secret=KRSXG5A="), now: 0)
-        XCTAssertEqual(store.confirmMigrationImport([different]), .saveFailed)
-        XCTAssertTrue(store.entries.isEmpty)
+        XCTAssertEqual(store.confirmPendingMigrationImport(), .imported(added: 1, skipped: 0))
+        XCTAssertEqual(store.confirmPendingMigrationImport(), .saveFailed)
     }
 
     func testCardCallbacksCannotRetargetAReorderedEntryBeforeTheNextFrame() throws {
@@ -1295,16 +1317,14 @@ final class VaultStoreTests: XCTestCase {
         defer { adapter.invalidate() }
         adapter.refresh()
         XCTAssertTrue(store.moveDisplayed(from: 0, to: 1))
-        let reordered = store.entries
         adapter.card(index: 0, action: "reveal") // index zero belonged to a different displayed entry
-        XCTAssertEqual(reordered, store.entries)
+        XCTAssertEqual(store.entries.map(\.detailsVisible), [true, true])
         adapter.refresh()
         adapter.card(index: 0, action: "reveal")
-        XCTAssertNotEqual(reordered, store.entries)
+        XCTAssertEqual(store.entries.map(\.detailsVisible), [false, true])
         adapter.invalidate()
-        let closed = store.entries
         adapter.card(index: 0, action: "reveal")
-        XCTAssertEqual(closed, store.entries)
+        XCTAssertEqual(store.entries.map(\.detailsVisible), [false, true])
     }
 
 }

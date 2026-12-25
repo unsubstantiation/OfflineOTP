@@ -20,8 +20,6 @@ class VaultCardContent(
     val showCodeArea: Boolean = false,
     val customPeriodLabel: String? = null,
     val detailLabel: String? = null,
-    val metadataLabel: String? = null,
-    val metadataWarning: Boolean = false,
     val revealedContent: String? = null,
     val isNote: Boolean = false,
     token: String? = null,
@@ -50,7 +48,7 @@ class VaultCardContent(
      * 8-digit code read `•• ••• •••` on the desktop and six dots on the iPhone.
      */
     val token: String? = token?.let { value ->
-        if (tokenVisible) value else value.map { if (it == ' ') ' ' else MASK_CHARACTER }.joinToString("")
+        if (tokenVisible) value else mask(value)
     }
     val previousToken: String? = previousToken?.takeIf { tokenVisible }
     override fun toString() = "VaultCardContent(redacted)"
@@ -58,6 +56,10 @@ class VaultCardContent(
     companion object {
         /** U+2022, which the bundled Inter typeface (every build) provides. */
         const val MASK_CHARACTER = '\u2022'
+
+        /** The shape of a code without its characters. */
+        fun mask(code: String): String =
+            code.map { if (it == ' ') ' ' else MASK_CHARACTER }.joinToString("")
 
         /**
          * Whether a card reserves its code row — the one gate both adapters use.

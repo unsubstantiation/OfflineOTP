@@ -35,14 +35,6 @@ object PortableCodeFormat {
         return chunks.asReversed().joinToString(" ")
     }
 
-    fun spoken(code: String): String = code.toCharArray().joinToString(" ")
-
-    fun remainingDescription(seconds: Int?): String =
-        remainingDescriptionWithStrings(seconds, PortableCardStrings())
-
-    fun remainingDescriptionWithStrings(seconds: Int?, strings: PortableCardStrings): String =
-        seconds?.let { strings.secondsLeft(it) }.orEmpty()
-
     fun stepSeconds(kind: String, period: Int): Int? = when (kind) {
         "TOTP", "STEAM" -> period.takeIf { it > 0 }
         "MOTP" -> OtpTiming.MOTP_STEP_SECONDS
@@ -57,11 +49,6 @@ object PortableCodeFormat {
         return step - elapsed.toInt()
     }
 
-    fun fractionRemaining(kind: String, period: Int, unixSeconds: Long): Double {
-        val remaining = secondsRemaining(kind, period, unixSeconds) ?: return 0.0
-        val step = stepSeconds(kind, period) ?: return 0.0
-        return (remaining.toDouble() / step).coerceIn(0.0, 1.0)
-    }
 }
 
 /** Native pasteboards execute this bounded expiry policy; expired results never get copied. */

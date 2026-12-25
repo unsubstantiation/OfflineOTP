@@ -223,7 +223,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("returnToSettingsOverview()", settings)
         self.assertIn("overviewGeneration = VaultSession.generation()", settings)
         self.assertIn("VaultSession.getKey() === encryptionKey", settings)
-        for dialog in ("CardDisplayComposeView", "AutoLockComposeView", "ChoiceSettingsComposeView"):
+        for dialog in ("CardDisplayComposeView", "AutoLockComposeView", "SettingsFlowComposeView"):
             self.assertIn(dialog + "(", settings)
         self.assertIn("settingsOverview?.clear()", settings)
         self.assertIn("overviewPickerPending || settingsConfirmationPrompt != null", settings)
@@ -248,17 +248,19 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_tap_preferences_use_shared_single_choice_with_guarded_typed_persistence(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        section = settings.split("private fun showSharedChoiceSettings", 1)[1].split("private fun showSharedBooleanSettings", 1)[0]
-        self.assertIn("ChoiceSettingsComposeView(", section)
-        self.assertIn("AndroidChoiceSettings.flow(", section)
-        self.assertIn("isOwned()", section)
-        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidChoiceSettings.kt").read_text()
-        self.assertIn("values.size != labels.size", adapter)
+        section = settings.split("private fun showSettingsFlow(", 1)[1].split("private fun showSharedSearchFields", 1)[0]
+        self.assertIn("SettingsFlowComposeView(", section)
+        self.assertIn("AndroidSettingsFlows.of(", section)
+        self.assertIn("ownsHost() && overviewSessionReady()", section)
+        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSettingsFlows.kt").read_text()
         self.assertIn("VaultSession.isCurrent(epoch)", adapter)
-        self.assertIn("settings.applyTapAction(context, kind == ChoiceSettingsKind.DOUBLE_TAP, Constants.TapMode.valueOf(value))", adapter)
+        self.assertIn("StoredSetting.SINGLE_TAP to R.string.settings_key_tap_single", adapter)
+        self.assertIn("StoredSetting.DOUBLE_TAP to R.string.settings_key_tap_double", adapter)
+        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ChoiceSettingsFlow.kt").read_text()
+        self.assertIn("labels.keys == kind.values.toSet()", common)
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
         for key in ("singleTap", "doubleTap"):
-            self.assertIn('items["' + key + '"]', projection)
+            self.assertIn('item("' + key + '"', projection)
         shared = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text()
         self.assertIn("fun SingleChoiceSelectionDialog(", shared)
         self.assertIn("remember(inputKey)", shared)
@@ -268,78 +270,69 @@ class SharedUiFeedbackTest(unittest.TestCase):
 
     def test_screen_privacy_uses_shared_form_without_changing_other_checklist_defaults(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        form = settings.split("private fun showSharedBooleanSettings", 1)[1].split("private fun showSharedSearchFields", 1)[0]
-        for marker in ("BooleanSettingsComposeView(", "AndroidBooleanSettings.flow(",
-                       "isOwned()", "applyScreenshotPolicyForForeground()"):
+        form = settings.split("private fun showSettingsFlow(", 1)[1].split("private fun showSharedSearchFields", 1)[0]
+        for marker in ("SettingsFlowComposeView(", "AndroidSettingsFlows.of(",
+                       "ownsHost() && overviewSessionReady()", "applyScreenshotPolicyForForeground()"):
             self.assertIn(marker, form)
         self.assertNotIn("initialSelected", form)
         self.assertNotIn("MultiChoiceSelectionComposeView(", form)
         shared = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text()
         self.assertIn("allowEmpty: Boolean = false", shared)
         self.assertIn("confirmEnabled = !busy && (allowEmpty || selected.isNotEmpty())", shared)
-        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text()
-        policy = adapter.split("fun Settings.applyScreenPrivacy", 1)[1].split("enum class AppearancePreference", 1)[0]
-        for key in ("enable_screenshot", "hide_in_app_switcher", "relock_screen_off"):
-            self.assertIn("R.string.settings_key_" + key, policy)
-        self.assertEqual(1, policy.count(".commit()"))
+        # The checklist's keys are the storage face's one table; the screen-privacy effects
+        # still re-apply on save (asserted in the form above).
+        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSettingsFlows.kt").read_text()
+        for setting, key in (("ALLOW_SCREENSHOTS", "settings_key_enable_screenshot"),
+                             ("HIDE_IN_APP_SWITCHER", "settings_key_hide_in_app_switcher"),
+                             ("RELOCK_ON_SCREEN_OFF", "settings_key_relock_screen_off")):
+            self.assertIn("StoredSetting.%s to R.string.%s" % (setting, key), adapter)
+        self.assertEqual(1, adapter.count("editor.commit()"))
 
     def test_shared_appearance_choices_preserve_wire_values_and_recreation_ownership(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
         self.assertNotIn("private fun showSharedAppearance", settings)
-        form = settings.split("private fun showSharedChoiceSettings", 1)[1].split("private fun showSharedBooleanSettings", 1)[0]
-        self.assertIn("ChoiceSettingsComposeView(", form)
-        self.assertIn("AndroidChoiceSettings.flow(", form)
-        self.assertIn("onSaved = { recreateWindow ->", form)
-        self.assertLess(form.index("closeHost()", form.index("onSaved =")), form.index("recreate()"))
+        form = settings.split("private fun showSettingsFlow(", 1)[1].split("private fun showSharedSearchFields", 1)[0]
+        self.assertIn("SettingsFlowComposeView(", form)
+        self.assertIn("AndroidSettingsFlows.of(", form)
+        self.assertIn("result.recreateWindow", form)
+        self.assertLess(form.index("closeHost()", form.index("onComplete =")), form.index("recreate()"))
         self.assertIn("appearanceWriteInProgress = true", form)
         self.assertIn("finally { appearanceWriteInProgress = false }", form)
-        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidChoiceSettings.kt").read_text()
-        self.assertIn("values.distinct().size != values.size", native)
-        self.assertIn("appearanceWrite", native)
+        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSettingsFlows.kt").read_text()
+        self.assertIn("synchronized(VaultSession.MutationLock)", native)
+        self.assertIn("whileWriting(write)", native)
         projection_text = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
         for key in ("language", "appearance"):
-            self.assertIn('PortableToolItem("' + key + '"', projection_text)
+            self.assertIn('item("' + key + '"', projection_text)
         # The theme rows are one shared switch now; the tools-bar theme keys do not exist here.
         for retired in ("themeMode", "blackAuto"):
-            self.assertNotIn('items["' + retired + '"]', projection_text)
+            self.assertNotIn('item("' + retired + '"', projection_text)
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text()
-        self.assertIn("value !in context.resources.getStringArray(preference.valuesId)", adapter)
-        self.assertIn('putString(context.getString(preference.keyId), value)', adapter)
-        # The allowlist holds exactly the one portable choice this adapter writes; the appearance
-        # pair lives in applyPortableAppearance and the migration, never in this catalog.
-        self.assertIn("LANGUAGE(R.string.settings_key_lang", adapter)
-        self.assertNotIn("BLACK_AUTO(", adapter)
+        self.assertIn("if (portable !in com.fairuniversal.offlineotp.ui.portable.PortableAppearance.values) return@synchronized false", adapter)
+        self.assertIn('putString(PreferencesExport.UI_THEME, portable)', adapter)
+        # The language choice writes through the one storage table; the appearance pair lives
+        # in applyPortableAppearance alone.
+        self.assertIn("StoredSetting.LANGUAGE to R.string.settings_key_lang", native)
+        self.assertNotIn("BLACK_AUTO(", native)
 
-    def test_reveal_and_input_protection_use_shared_forms_with_platform_bounds(self):
+    def test_input_protection_uses_the_shared_form(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        numeric = settings.split("private fun showSharedRevealTimeout", 1)[1].split("private fun showSharedChoiceSettings", 1)[0]
-        for marker in ("NumericPreferenceComposeView(", "AndroidNumericSettings.revealTimeout(", "isOwned()"):
-            self.assertIn(marker, numeric)
-        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidNumericSettings.kt").read_text()
-        self.assertIn("NumericSettingsSchema.REVEAL_TIMEOUT", native)
-        self.assertIn("VaultSession.isCurrent(epoch)", native)
-        self.assertIn("settings.applyRevealTimeout(context, value)", native)
         common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BooleanSettingsFlow.kt").read_text()
         for field in ("BLOCK_ACCESSIBILITY", "BLOCK_AUTOFILL", "AUTO_UNLOCK_AFTER_AUTOFILL"):
             self.assertIn("BooleanSetting." + field, common)
         self.assertNotIn("private fun showSharedInputProtection", settings)
-        host = (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/offlineotp/ui/host/ComposeDialogViews.kt").read_text().split("class NumericPreferenceComposeView(", 1)[1]
-        self.assertIn("SettingsFlowDialog.Numeric(flow)", host)
-        renderer = (FOUNDATION / "SharedNumericSettingsFlow.kt").read_text()
-        self.assertIn("EntryCounterDialog(", renderer)
-        self.assertIn("clearOnSubmit = false", renderer)
-        self.assertIn("isValid = flow::valid", renderer)
-        self.assertIn("if (flow.submit(text)) onSaved()", host)
 
     def test_shared_backup_preferences_keep_retention_warning_and_platform_persistence(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        form = settings.split("private fun showSharedChoiceSettings", 1)[1].split("private fun showSharedBooleanSettings", 1)[0]
-        for marker in ("ChoiceSettingsComposeView(", "AndroidChoiceSettings.flow(", "isOwned()"):
+        form = settings.split("private fun showSettingsFlow(", 1)[1].split("private fun showSharedSearchFields", 1)[0]
+        for marker in ("SettingsFlowComposeView(", "AndroidSettingsFlows.of(", "ownsHost() && overviewSessionReady()"):
             self.assertIn(marker, form)
-        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidChoiceSettings.kt").read_text()
-        for marker in ("context.getString(R.string.settings_desc_auto_backup_keep)", "VaultSession.isCurrent(epoch)",
-                       "settings.applyBackupRetention(context, value.toInt())"):
+        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSettingsFlows.kt").read_text()
+        for marker in ("VaultSession.isCurrent(epoch)",
+                       "settings.applyBackupRetention(context, keep)"):
             self.assertIn(marker, native)
+        choice = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ChoiceSettingsFlow.kt").read_text()
+        self.assertIn("BACKUP_RETENTION_INTRODUCTION", choice)
         common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BooleanSettingsFlow.kt").read_text()
         for field in ("APPEND_DATE_TIME", "ASK_FOR_DESTINATION"):
             self.assertIn("BooleanSetting." + field, common)
@@ -369,15 +362,14 @@ class SharedUiFeedbackTest(unittest.TestCase):
     def test_auto_backup_mode_keeps_off_available_and_rechecks_readiness(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
         self.assertNotIn("private fun showSharedAutoBackupMode", settings)
-        form = settings.split("private fun showSharedChoiceSettings", 1)[1].split("private fun showSharedBooleanSettings", 1)[0]
-        self.assertIn("ChoiceSettingsComposeView(", form)
-        self.assertIn("AndroidChoiceSettings.flow(", form)
+        form = settings.split("private fun showSettingsFlow(", 1)[1].split("private fun showSharedSearchFields", 1)[0]
+        self.assertIn("SettingsFlowComposeView(", form)
+        self.assertIn("AndroidSettingsFlows.of(", form)
         flow = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ChoiceSettingsFlow.kt").read_text()
         self.assertIn('value == "off" || automaticBackupReady', flow)
         self.assertIn('val ready = port.automaticBackupReady()', flow)
-        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidChoiceSettings.kt").read_text()
-        self.assertIn('override fun automaticBackupReady()', native)
-        self.assertIn('BackupHelper.autoBackupType(context) == Constants.BackupType.ENCRYPTED', native)
+        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSettingsFlows.kt").read_text()
+        self.assertIn('override fun ready() = BackupHelper.autoBackupType(context) == Constants.BackupType.ENCRYPTED', native)
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text().split("fun Settings.applyAutoBackupMode", 1)[1]
         self.assertIn("ChoiceSettingsKind.AUTO_BACKUP_MODE.optionEnabled(mode.name.lowercase(Locale.ROOT), ready)", adapter)
         common = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text().split("fun SingleChoiceSelectionDialog", 1)[1]
@@ -388,22 +380,18 @@ class SharedUiFeedbackTest(unittest.TestCase):
     def test_policy_checklists_only_configure_allowlisted_future_actions(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
         self.assertNotIn("private fun showSharedPolicyChecklist", settings)
-        form = settings.split("private fun showSharedBooleanSettings", 1)[1].split("private fun showSharedSearchFields", 1)[0]
-        for marker in ("BooleanSettingsComposeView(", "AndroidBooleanSettings.flow(",
-                       "NotificationHelper.requestNotificationPermission(this)", "if (effects.requestNotificationPermission)"):
+        form = settings.split("private fun showSettingsFlow(", 1)[1].split("private fun showSharedSearchFields", 1)[0]
+        for marker in ("SettingsFlowComposeView(", "AndroidSettingsFlows.of("):
             self.assertIn(marker, form)
-        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidBooleanSettings.kt").read_text()
-        self.assertIn("values.toSet() != policy.allowed", native)
-        self.assertIn("VaultSession.isCurrent(generation)", native)
-        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BooleanSettingsFlow.kt").read_text()
-        self.assertIn("requestNotificationPermissionOnSave", common)
-        self.assertIn("kind == BooleanSettingsKind.BACKUP_BROADCASTS", common)
+        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSettingsFlows.kt").read_text()
+        self.assertIn("VaultSession.isCurrent(epoch)", native)
         self.assertNotIn("wipeDatabase", form)
         self.assertNotIn("sendBroadcast", form)
-        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text().split("fun Settings.applyPolicyChecklist", 1)[1]
-        self.assertIn("values.any { it !in policy.allowed }", adapter)
-        self.assertIn(".putStringSet", adapter)
-        self.assertNotIn(".clear()", adapter)
+        # The panic checklist writes the selected policy values as a string set and nothing
+        # else: no platform policy function survives to run or clear anything.
+        self.assertIn("editor.putStringSet(key, StoredSettings.words(value))", native)
+        self.assertNotIn(".clear()", native)
+        self.assertNotIn("applyPanicActions", (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text())
         strings = (ROOT / "app/src/main/res/values/strings_settings.xml").read_text()
         self.assertIn("Saving does not run them now", strings)
 
@@ -506,41 +494,33 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("inflate(", auth)
         self.assertIn("SharedCredentialInput(credential,", host)
 
-    def test_backup_password_source_requires_consent_and_atomic_legacy_removal(self):
+    def test_backup_password_source_is_session_bound_and_atomic(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        source = settings.split("private fun showSharedBackupPasswordSource", 1)[1].split("private fun showSharedRevealTimeout", 1)[0]
-        for marker in ("BackupSourceComposeView(", "AndroidBackupSourceSettings.flow(", "isOwned()"):
+        source = settings.split("private fun showSettingsFlow(", 1)[1].split("private fun showSharedSearchFields", 1)[0]
+        for marker in ("SettingsFlowComposeView(", "AndroidSettingsFlows.of(", "ownsHost() && overviewSessionReady()"):
             self.assertIn(marker, source)
-        self.assertNotIn("private fun confirmLegacyBackupPasswordRemoval", settings)
-        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupSourceFlow.kt").read_text()
-        for marker in ("val legacy = try { port.hasLegacyPassword() }", "stage = BackupSourceStage.REMOVE_LEGACY",
-                       "stage != BackupSourceStage.REMOVE_LEGACY", "persist(BackupPasswordSource.VAULT_PASSWORD, removeLegacy = true)"):
-            self.assertIn(marker, common)
-        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidBackupSourceSettings.kt").read_text()
+        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSettingsFlows.kt").read_text()
         self.assertIn("VaultSession.isCurrent(epoch)", native)
         self.assertIn("LoginBackupPolicy.usesLoginPassword(context)", native)
-        self.assertIn("settings.applyBackupPasswordSource(context, useLogin = true, removeLegacy = removeLegacy)", native)
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text().split("fun Settings.applyBackupPasswordSource", 1)[1].split("fun Settings.applyVaultCopyBackupSource", 1)[0]
-        self.assertIn("useLogin && hasLegacyBackupPassword(context) && !removeLegacy", adapter)
-        self.assertIn("useLogin && removeLegacy", adapter)
         self.assertEqual(1, adapter.count(".commit()"))
         self.assertNotIn("settings_key_backup_password_enc", adapter)
 
     def test_separate_backup_password_uses_shared_shell_and_protected_input(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        form = settings.split("private fun showSharedSeparateBackupPassword()", 1)[1].split("private fun showSharedBackupPasswordSource", 1)[0]
-        for marker in ("BackupPasswordComposeView(", "blockAccessibility = settings!!.getBlockAccessibility()",
-                       "blockAutofill = settings!!.getBlockAutofill()", "AndroidBackupPasswordSettings.flow",
-                       "isOwned() && canGoBack && overviewSessionReady()", "showTrackedSettingsPrompt"):
+        form = settings.split("private fun showSettingsFlow(", 1)[1].split("private fun showSharedSearchFields", 1)[0]
+        for marker in ("SettingsFlowComposeView(", "blockAccessibility = store.getBlockAccessibility()",
+                       "blockAutofill = store.getBlockAutofill()", "AndroidSettingsFlows.of(",
+                       "showTrackedSettingsPrompt"):
             self.assertIn(marker, form)
         self.assertNotIn("getBackupPasswordEnc()", form)
-        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidBackupPasswordSettings.kt").read_text()
-        for marker in ("VaultSession.isCurrent(epoch)", "synchronized(VaultSession.MutationLock)", "settings.applySeparateBackupPassword(context, value)"):
+        native = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSettingsFlows.kt").read_text()
+        for marker in ("VaultSession.isCurrent(epoch)", "synchronized(VaultSession.MutationLock)"):
             self.assertIn(marker, native)
-        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/AndroidPreferencesPort.kt").read_text().split("fun Settings.applySeparateBackupPassword", 1)[1]
-        self.assertIn('if (value.isEmpty()) "" else', adapter)
-        self.assertIn("EncryptionHelper.encrypt(pair.public, plain)", adapter)
-        self.assertIn("finally { plain.fill(0) }", adapter)
+        self.assertIn("settings.setBackupPassword(value)", native)
+        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Settings.kt").read_text() \
+            .split("open fun setBackupPassword(value:", 1)[1].split("open fun ", 1)[0]
+        self.assertIn("sealBackupPassword(key, value)", adapter)
         self.assertIn(".commit()", adapter)
         self.assertNotIn("settings_key_auto_backup_use_login", adapter)
         shared = (FOUNDATION / "SharedBackupPasswordFlow.kt").read_text()
@@ -548,27 +528,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("BackupPasswordPolicy::valid", shared)
         self.assertIn("if (saved) input.close()", shared)
         self.assertIn("fun close() { flow.close(); input.close() }", shared)
-
-    def test_keystore_reset_has_one_guarded_shared_confirmation_for_both_routes(self):
-        settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
-        form = settings.split("private fun showSharedKeyStoreReset", 1)[1].split("private fun showSharedSeparateBackupPassword", 1)[0]
-        for marker in ("KeyStoreResetComposeView(", "if (!flow.available) return", "ownsHost = isOwned",
-                       "AndroidKeyStoreReset.flow", "clearKeyStore()"):
-            self.assertIn(marker, form)
-        common_reset = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/KeyStoreResetFlow.kt").read_text()
-        for marker in ("port.specialFeaturesEnabled()", "port.encryption() == originalEncryption", "port.generation() == generation"):
-            self.assertIn(marker, common_reset)
-        reset_adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidKeyStoreReset.kt").read_text()
-        for marker in ("VaultSession.isCurrent(epoch)", "R.string.settings_dialog_msg_clear_keystore_password", "R.string.settings_dialog_msg_clear_keystore_keystore"):
-            self.assertIn(marker, reset_adapter)
-        self.assertNotIn("findPreference", settings)
-        self.assertIn('"resetKeyStore" -> showSharedKeyStoreReset()', settings)
-        self.assertNotIn("private fun showSharedSpecialFeatures", settings)
-        adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidChoiceSettings.kt").read_text()
-        self.assertIn("ChoiceSettingsKind.SPECIAL_FEATURES -> context.getString(R.string.about_dialog_special_features)", adapter)
-        self.assertIn("settings.applySpecialFeatures(context, value.toBooleanStrict())", adapter)
-        common = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ChoiceSettingsFlow.kt").read_text()
-        self.assertIn('"specialFeatures" -> SPECIAL_FEATURES', common)
 
     def test_biometric_password_enrollment_rechecks_ownership_at_persistence(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()
@@ -593,7 +552,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         base = ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities"
         main = read_main_activity()
         controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text()
-        self.assertIn("showControls = true", controller)
         # The native shell is deleted, not hidden: one frame, one Compose host, no second bar.
         # The frame is one FrameLayout built in the activity, carrying the id the vault mounts into.
         self.assertFalse((ROOT / "app/src/main/res/layout/activity_main.xml").exists())
@@ -610,8 +568,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         settings = (base / "SettingsActivity.kt").read_text()
         self.assertNotIn('PortableToolItem("advanced"', settings)
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
-        for key in ("authentication", "encryption"):
-            self.assertIn(f'items["{key}"]', projection)
         self.assertIn("pendingMigrationImport !== pending", main)
         about = (base / "AboutPageHost.kt").read_text()
         self.assertIn("AboutScreenComposeView(", about)
@@ -679,7 +635,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("currentGeneration == epoch", common)
         self.assertIn("finally { pending.clear(); busy = false }", common)
         confirm = settings.split("private fun confirmPreferencesImport(", 1)[1].split("private fun completeSettingsDocumentPicker(", 1)[0]
-        self.assertIn("ownsHost() && overviewSessionReady() && canGoBack", confirm)
         common_import = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PreferencesImportFlow.kt").read_text()
         self.assertLess(common_import.index("if (!admission.beginApply(port))"), common_import.index("val applying = bytes.copyOf()"))
         admission = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PreferencesImportAdmission.kt").read_text()
@@ -730,12 +685,11 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn("Snackbar.make", settings)
         self.assertNotIn("setOnPreferenceChangeListener", settings)
         self.assertNotIn("findPreference", settings)
-        login = settings.split("private fun showSharedBackupPasswordSource", 1)[1].split("private fun ", 1)[0]
-        self.assertIn("AndroidBackupSourceSettings.flow(", login)
+        login = settings.split("private fun showSettingsFlow(", 1)[1].split("private fun ", 1)[0]
+        self.assertIn("AndroidSettingsFlows.of(", login)
         self.assertIn("overviewSessionReady()", login)
         biometric = settings.split("private fun showSharedBiometric", 1)[1].split("private fun showSharedKeyStoreReset", 1)[0]
         self.assertIn("overviewSessionReady()", biometric)
-        self.assertIn("ownsHost() && canGoBack && overviewSessionReady()", biometric)
         self.assertIn("AndroidBiometricDisable.flow(this)", biometric)
         self.assertNotIn("BiometricKeyStore.clear(this)", biometric)
 
@@ -932,7 +886,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("showHardwareStatus(R.string.hardware_no_candidates)", hardware)
         self.assertIn("if (result.items.isEmpty()) R.string.hardware_empty else R.string.hardware_title", hardware)
         consent = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidHardwareConsent.kt").read_text()
-        self.assertIn("HardwareConsentText.PASSWORD_REQUIRED -> R.string.hardware_enroll_password_only", consent)
 
     def test_persistent_status_is_shared_across_tools_authentication_and_secret_forms(self):
         tools = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()

@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="backup_activity_title">バックアップ</string>
-    <string name="backup_title_replace">既存のエントリを置き換える</string>
-    <string name="backup_desc_replace">有効にすると、バックアップのインポート時に古いエントリがすべて置き換えられ、バックアップのみが存在します。無効にすると、古いエントリとバックアップコンテンツがマージされます。</string>
     <!-- Dialogs -->
     <string name="backup_receiver_title_backup_failed">バックアップに失敗しました</string>
     <string name="backup_receiver_title_backup_success">バックアップに成功しました</string>
-    <string name="backup_receiver_encrypted_disabled">暗号化バックアップは現在許可されていません、それらを有効にする設定に移動してください</string>
-    <string name="backup_receiver_no_location_set">バックアップ保存先が未設定です。設定してください。</string>
-    <string name="backup_receiver_no_password_set">既定のバックアップパスワードが未設定です。設定してください。</string>
     <!-- Notification channels -->
     <string name="notification_channel_name_backup_failed">自動バックアップに失敗しました</string>
     <string name="notification_channel_name_backup_success">自動バックアップに成功しました</string>
@@ -29,6 +24,4 @@
     <string name="backup_label_crypt">The backup will be stored encrypted with a custom password
         using AES 256-bit encryption. You can setup a default password in the settings if you
         don\'t want to have to enter it every time you create a backup.</string>
-    <string name="backup_button_backup">バックアップを作成</string>
-    <string name="backup_button_restore">バックアップから復元</string>
 </resources>

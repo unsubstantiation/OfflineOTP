@@ -2,7 +2,7 @@ package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.ScreenTimerController
 
-/** UI-thread session lifetime, independent of Swing/Compose. Closing is terminal and locks once. */
+/** UI-thread session lifetime, independent of the UI toolkit. Closing is terminal and locks once. */
 class DesktopSessionLifetime(
     scheduler: ScreenTimerController.Scheduler,
     timeoutSeconds: Int,

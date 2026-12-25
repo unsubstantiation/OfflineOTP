@@ -15,18 +15,17 @@ class VaultOperationSurfacesTest {
     private val screens = VaultOperationSurfaces()
     private val sshBoss = VaultSshBossSurfaces()
 
-    @Test fun sshBossImportKeepsReadAvailableBeforeCandidatesAndReportsSelectedKey() {
-        val empty = sshBoss.importScreen(emptyList(), emptyList(), false, "", "Failure")
+    @Test fun sshBossImportKeepsReadAvailableBeforeCandidates() {
+        val empty = sshBoss.importScreen(emptyList(), emptyList(), "", "Failure")
         assertFalse(empty.showConfirm)
         assertEquals("Failure", empty.message)
         assertTrue(empty.interactiveRows.any { it.key == "sshBossRead" })
         val ready = sshBoss.importScreen(listOf(PortableInterchangeCandidate(7, "SSH_KEY", "key"),
-            PortableInterchangeCandidate(12, "PASSWORD", "session")), listOf("12"), true, "supplied", "")
+            PortableInterchangeCandidate(12, "PASSWORD", "session")), listOf("12"), "supplied", "")
         assertTrue(ready.showConfirm)
         val rows = ready.sections.single().rows.associateBy { it.key }
         assertEquals("secure", rows.getValue("sshBossPassword").kind)
         assertEquals("supplied", rows.getValue("sshBossPassword").value)
-        assertEquals("Key selected", rows.getValue("sshBossKey").detail)
         assertFalse(rows.getValue("sshBossSelect:7").checked)
         assertTrue(rows.getValue("sshBossSelect:12").checked)
         assertEquals("[Key] key", rows.getValue("sshBossSelect:7").title)
@@ -171,15 +170,12 @@ class VaultOperationSurfacesTest {
     }
 
     @Test fun backupExportKeepsFullCopyAndPasswordExportExplicitlySeparate() {
-        val state = screens.backupExport(mapOf("migrationPassword" to "recovery", "backupPassword" to "export", "backupConfirm" to "confirm"))
+        val state = screens.backupExport(mapOf("backupPassword" to "export", "backupConfirm" to "confirm"))
         val rows = state.sections.single().rows.associateBy { it.key }
         assertEquals("button", rows.getValue("vaultSnapshot").kind)
-        assertEquals("button", rows.getValue("migrateVaultSnapshot").kind)
-        assertEquals("recovery", rows.getValue("migrationPassword").value)
         assertEquals("export", rows.getValue("backupPassword").value)
         assertEquals("confirm", rows.getValue("backupConfirm").value)
         assertEquals("secure", rows.getValue("backupPassword").kind)
-        assertFalse(state.interactiveRows.any { it.key == "migrationInfo" })
         assertEquals("Export", state.confirmLabel)
     }
 

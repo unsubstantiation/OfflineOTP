@@ -3,15 +3,7 @@
     <string name="about_tab_about">アプリの概要</string>
     <string name="about_tab_libraries">ライブラリ</string>
     <!-- Misc -->
-    <string name="about_label_changelog">更新履歴</string>
-    <string name="about_label_license">ライセンス</string>
-    <string name="about_label_source">ソースコード</string>
-    <string name="about_label_version">バージョン</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">主要な開発者</string>
-    <string name="about_label_developer">開発者</string>
-    <string name="about_label_donate">寄付</string>
-    <string name="about_label_contributors">貢献者</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">サムネイルに関する免責事項</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1。</b> すべてのサムネイルは、それぞれの所有者の商標です。</string>
@@ -19,10 +11,5 @@
     <string name="about_thumbnails_disclaimer_no3"><b>3.</b> サムネイルは、参照先の会社または製品を表す場合にのみ使用してください。</string>
     <string name="about_thumbnails_disclaimer_no4"><b>4. 特定のブランドまたはサービスを表す以外の目的でサムネイルを使用しないでください。</b></string>
     <!-- Support -->
-    <string name="about_title_support">開発を支援する</string>
-    <string name="about_desc_support">OfflineOTP の開発を支援する方法を知る</string>
-    <string name="about_title_special_features">特別機能</string>
-    <string name="about_toast_special_features">特別機能が有効です</string>
-    <string name="about_toast_special_features_enabled">特別機能は既に有効になっています</string>
     <string name="about_toast_copied_to_clipboard">寄付リンクをクリップボードにコピーしました</string>
 </resources>

@@ -301,34 +301,13 @@ fun forestColorsFor(appearance: ForestAppearance): ForestColors = when (appearan
     ForestAppearance.Dark, ForestAppearance.System -> ForestDarkColors
 }
 
-/**
- * Mirrors the stored appearance values (`system`/`light`/`dark`/`black`), case-insensitively, with
- * the Android preference screen's `auto` as an alias for `system`. An absent or unknown value is
- * the shared default, `PortableAppearance.DEFAULT`.
- */
+/** The appearance behind a stored `ui_theme` value; absent or unknown is `PortableAppearance.DEFAULT`. */
 fun forestAppearanceFrom(mode: String?): ForestAppearance =
     when (com.fairuniversal.offlineotp.ui.portable.PortableAppearance.value(mode)) {
         com.fairuniversal.offlineotp.ui.portable.PortableAppearance.LIGHT -> ForestAppearance.Light
         com.fairuniversal.offlineotp.ui.portable.PortableAppearance.DARK -> ForestAppearance.Dark
         com.fairuniversal.offlineotp.ui.portable.PortableAppearance.BLACK -> ForestAppearance.Black
         else -> ForestAppearance.System
-    }
-
-/**
- * The stored Android combination — `pref_theme_mode` (`auto`/`manual`), `pref_theme`
- * (`light`/`dark`/`black`) and `pref_theme_black_auto` — resolved through the OS appearance. Kept
- * here so the mapping the phone applies to its window theme and the mapping its Compose surfaces
- * apply cannot drift apart.
- */
-fun forestAppearanceFor(mode: String?, theme: String?, blackAuto: Boolean, systemDark: Boolean): ForestAppearance =
-    if (mode?.trim()?.lowercase() == "manual") {
-        forestAppearanceFrom(theme)
-    } else if (systemDark && blackAuto) {
-        ForestAppearance.Black
-    } else if (systemDark) {
-        ForestAppearance.Dark
-    } else {
-        ForestAppearance.Light
     }
 
 /**

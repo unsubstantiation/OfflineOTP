@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp
 
 import android.content.Context
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.AndroidVaultController
 import com.fairuniversal.offlineotp.View.EntryEditorHost
 import com.fairuniversal.offlineotp.View.EntryListPresentation
@@ -22,12 +21,7 @@ import javax.crypto.SecretKey
  * call the way a host's subclass would.
  */
 open class SandboxHarness(context: Context) : EntryEditorHost {
-    val controller = AndroidVaultController(context,  object : AndroidVaultController.Changes {
-        override fun changed() = Unit
-        override fun itemChanged(position: Int) = Unit
-        override fun itemMoved(from: Int, to: Int) = Unit
-        override fun itemRemoved(position: Int) = Unit
-    })
+    val controller = AndroidVaultController(context, AndroidVaultController.Changes {})
 
     var encryptionKey: SecretKey?
         get() = controller.encryptionKey
@@ -43,7 +37,6 @@ open class SandboxHarness(context: Context) : EntryEditorHost {
     open fun getEntries() = controller.getEntries()
     fun hasIssuer(issuer: String?) = controller.hasIssuer(issuer)
     open fun saveAndRefresh(auto_backup: Boolean) = controller.saveAndRefresh(auto_backup)
-    open fun saveAndRefresh(auto_backup: Boolean, itemPos: Int) = controller.saveAndRefresh(auto_backup, itemPos)
     open fun saveEntries(auto_backup: Boolean) = controller.saveEntries(auto_backup)
     fun retryPendingAutomaticBackup() = controller.retryPendingAutomaticBackup()
     open fun lockEntries() = controller.lockEntries()
@@ -55,7 +48,6 @@ open class SandboxHarness(context: Context) : EntryEditorHost {
     fun passwordArchiveForExport(entry: Entry, generation: Long) = controller.passwordArchiveForExport(entry, generation)
     open fun setSearchQuery(query: String) = controller.setSearchQuery(query)
     fun updateTimeBasedTokens() = controller.updateTimeBasedTokens()
-    fun changeThumbnail(position: Int) = controller.changeThumbnail(position)
     fun establishPIN(position: Int) = controller.establishPIN(position)
     fun removeItem(position: Int) = controller.removeItem(position)
     fun clearFilter() = controller.clearFilter()

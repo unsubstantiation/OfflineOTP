@@ -12,19 +12,12 @@ object VaultCardPolicy {
     fun canStep(kind: String, revealed: Boolean): Boolean = kind == "HOTP" && revealed
     fun customPeriod(kind: String, period: Int): Boolean =
         PortableCodeFormat.stepSeconds(kind, period)?.let { it != OtpTiming.PERIOD_SECONDS } ?: false
-    fun showCountdown(kind: String, period: Int, individual: Boolean, revealed: Boolean, hideWhenMasked: Boolean): Boolean =
-        PortableCodeFormat.stepSeconds(kind, period) != null && (individual || customPeriod(kind, period)) && (!hideWhenMasked || revealed)
+    fun showCountdown(kind: String, period: Int, individual: Boolean): Boolean =
+        PortableCodeFormat.stepSeconds(kind, period) != null && (individual || customPeriod(kind, period))
     fun copyable(kind: String, codeAvailable: Boolean, tokenCopyable: Boolean, noteAvailable: Boolean, sshMaterialAvailable: Boolean): Boolean = when (kind) {
         "NOTE" -> noteAvailable
         "SSH_KEY" -> sshMaterialAvailable
         else -> codeAvailable && tokenCopyable
     }
-    fun subtitle(issuer: String, label: String, revealed: Boolean): String =
-        if (revealed && issuer.isNotEmpty() && label.isNotEmpty()) label else ""
     fun counterLabel(kind: String, counter: Long, revealed: Boolean): String = if (canStep(kind, revealed)) counter.toString() else ""
-    fun metadata(kind: String, secondsLeft: Int, countdown: Boolean, revealed: Boolean, counter: Long): String = buildString {
-        append(kind)
-        if (isOtp(kind) && countdown && secondsLeft > 0) append(" · ${secondsLeft}s")
-        if (canStep(kind, revealed)) append(CardMetadataStrings.counterSegment(counter))
-    }
 }

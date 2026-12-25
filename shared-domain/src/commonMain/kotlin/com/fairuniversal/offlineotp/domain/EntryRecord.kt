@@ -22,6 +22,7 @@ class EntryParameters(val kind: EntryRecordKind, val algorithm: EntryRecordAlgor
  * Destroy releases references; immutable strings/COW snapshots are not physically wipeable.
  */
 class EntryRecord internal constructor(input: EntryObject) {
+    // andOTP backups carry tags; this app has none, so they are dropped rather than kept as an extension.
     private var owned: EntryObject? = EntryObject(input.fields - "tags")
     private fun value(): EntryObject = checkNotNull(owned) { "Entry record destroyed" }
     val parameters: EntryParameters
@@ -31,10 +32,6 @@ class EntryRecord internal constructor(input: EntryObject) {
     val encodedPayload: String get() = (value()["secret"] as EntryText).value
 
     init {
-        input["tags"]?.let { rawTags ->
-            val tags = rawTags as? EntryArray ?: throw IllegalArgumentException()
-            require(tags.values.all { it is EntryText })
-        }
         val fields = value()
         val kindText = optionalText(fields, "type", "TOTP")
         val kind = EntryRecordKind.entries.firstOrNull { it.name == kindText } ?: throw IllegalArgumentException()
@@ -57,11 +54,12 @@ class EntryRecord internal constructor(input: EntryObject) {
             EntryRecordKind.EMAIL -> CredentialMaterialCodec.MAX_EMAIL_BYTES
             else -> PortableInputLimits.MAX_SECRET_BYTES
         }
-        validateBase32(secret, limit)
-        if (kind == EntryRecordKind.NOTE) {
-            val noteBytes = InterchangeEncoding.unbase32(secret)
-            try { NoteTextPolicy.decode(noteBytes) } finally { noteBytes.fill(0) }
-        }
+        require(secret.length <= limit * 2)
+        val payload = InterchangeEncoding.unbase32(secret)
+        try {
+            require(payload.size in 1..limit)
+            if (kind == EntryRecordKind.NOTE) NoteTextPolicy.decode(payload)
+        } finally { payload.fill(0) }
         if (kind in listOf(EntryRecordKind.NOTE, EntryRecordKind.SSH_KEY, EntryRecordKind.PASSWORD, EntryRecordKind.PASSWORD_ARCHIVE)) require(metadata.label.isNotBlank())
         if (kind == EntryRecordKind.MOTP) require(optionalText(fields, "pin", "").length <= OtpInputLimits.MAX_PIN_CHARS)
         if (kind == EntryRecordKind.SSH_KEY) {
@@ -117,7 +115,7 @@ class EntryRecord internal constructor(input: EntryObject) {
             "details_visible", "ssh_host", "ssh_port", "ssh_username", "ssh_password")
         private fun requiredText(fields: EntryObject, name: String): String = (fields[name] as? EntryText)?.value ?: throw IllegalArgumentException()
         private fun optionalText(fields: EntryObject, name: String, fallback: String) = if (fields[name] == null) fallback else requiredText(fields, name)
-        // Numeric strings are accepted by historical JVM documents. The record retains their JSON
+        // Numeric strings are accepted, as org.json accepts them on the JVM. The record retains their JSON
         // type; adapters can still impose their engine's stricter material validation.
         private fun integer(fields: EntryObject, name: String, fallback: Long): Long =
             if (fields[name] == null) fallback else integerValue(fields[name]) ?: throw IllegalArgumentException()
@@ -127,20 +125,5 @@ class EntryRecord internal constructor(input: EntryObject) {
             return text.toLongOrNull()
         }
         private fun usage(value: EntryValue?) = integerValue(value) ?: 0L
-        private fun validateBase32(text: String, limit: Int) {
-            require(text.isNotEmpty() && text.length <= limit * 2)
-            val raw = text.uppercase()
-            val body = raw.trimEnd('=')
-            val padding = raw.length - body.length
-            val remainder = body.length % 8
-            require(remainder in listOf(0, 2, 4, 5, 7))
-            val expectedPadding = (8 - remainder) % 8
-            require(padding == 0 || padding == expectedPadding)
-            val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-            require(body.all { it in alphabet })
-            require(body.length.toLong() * 5 / 8 in 1..limit.toLong())
-            val unused = body.length * 5 % 8
-            require(unused == 0 || alphabet.indexOf(body.last()) and ((1 shl unused) - 1) == 0)
-        }
     }
 }

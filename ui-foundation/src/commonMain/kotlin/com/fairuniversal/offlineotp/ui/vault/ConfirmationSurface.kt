@@ -57,7 +57,9 @@ sealed interface ConfirmationSurface {
         val allowEmpty: Boolean = false,
         val busy: Boolean = false,
         val error: String? = null,
-        val strings: SharedProgressStrings = SharedProgressWording.of()
+        val strings: SharedProgressStrings = SharedProgressWording.of(),
+        /** Rows that cannot be changed, with the reason shown under each. */
+        val fixed: Map<Int, String> = emptyMap()
     ) : ConfirmationSurface {
         fun confirm(selection: Set<Int>) {
             if (busy || (!allowEmpty && selection.isEmpty()) || selection.any { it !in items.indices }) return
@@ -135,7 +137,8 @@ fun ConfirmationSurfaceContent(surface: ConfirmationSurface) {
             allowEmpty = surface.allowEmpty,
             busy = surface.busy,
             error = surface.error,
-            strings = surface.strings
+            strings = surface.strings,
+            fixed = surface.fixed
         )
         is ConfirmationSurface.SingleChoice -> SingleChoiceSelectionDialog(
             inputKey = surface.inputKey,

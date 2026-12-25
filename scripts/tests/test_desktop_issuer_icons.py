@@ -18,29 +18,6 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 RES = ROOT / "app/src/main/res"
 
 
-def palette():
-    root = ET.parse(RES / "values/colors.xml").getroot()
-    return {node.attrib["name"]: (node.text or "").strip() for node in root.findall("color")}
-
-
-def color(value):
-    if re.fullmatch(r"#[0-9a-fA-F]{6}", value):
-        return value
-    name = value.removeprefix("@color/")
-    assert name in palette(), name
-    return palette()[name]
-
-
-def contrast(foreground, background):
-    def luminance(hex_value):
-        channels = [int(hex_value[index:index + 2], 16) / 255 for index in (1, 3, 5)]
-        linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in channels]
-        return sum(value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
-
-    low, high = sorted((luminance(color(foreground)), luminance(color(background))))
-    return (high + 0.05) / (low + 0.05)
-
-
 class DesktopIssuerIconsTest(unittest.TestCase):
     def test_generated_table_is_current(self):
         result = subprocess.run(
@@ -91,15 +68,14 @@ class DesktopIssuerIconsTest(unittest.TestCase):
 
 
 class OtpAmberColorTest(unittest.TestCase):
-    def test_amber_token_exists_and_is_readable_on_every_forest_surface(self):
-        self.assertEqual("#FFC857", color("forest_otp_amber"))
-        # #263F30 is `surfaceVariant` itself; the forest_surface_variant Android alias restated it and is gone.
-        for surface in ("forest_background", "forest_background_deep", "forest_surface",
-                        "forest_surface_elevated", "#263F30", "forest_appbar"):
-            with self.subTest(surface=surface):
-                self.assertGreaterEqual(contrast("forest_otp_amber", surface), 4.5)
-        # The warning color stays distinct from the resting token color.
-        self.assertNotEqual(color("forest_otp_amber"), color("expiring_red_dark"))
+    def test_the_warning_color_stays_distinct_from_the_resting_code(self):
+        # Contrast on every surface is pinned with the other roles in test_android_dark_forest_theme.
+        common = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestColors.kt").read_text()
+        for name in ("ForestDarkColors", "ForestLightColors", "ForestBlackColors"):
+            colors = common.split("val " + name, 1)[1].split("\n)", 1)[0]
+            amber, warning = (re.search(role + r" = Color\((0x[0-9A-F]{8})\)", colors).group(1)
+                              for role in ("otpAmber", "warning"))
+            self.assertNotEqual(amber, warning, name)
 
     def test_native_otp_theme_attributes_are_retired_in_favour_of_shared_palette(self):
         styles = ET.parse(RES / "values/styles.xml").getroot()

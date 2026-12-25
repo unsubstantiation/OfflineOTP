@@ -1,10 +1,10 @@
 /*
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
- * On-device vectors for the app's core crypto, AndroidKeyStore and database surfaces. The host
- * suite now exercises the same standard GCMParameterSpec crypto path, while the AndroidKeyStore
- * wrapper and real database transaction require an Android runtime. The calculator/document
- * vectors are repeated here so a device failure points at platform integration, not the algorithm.
+ * On-device vectors for the app's core crypto and database surfaces. The host suite exercises the
+ * same GCMParameterSpec crypto path, while the real database transaction requires an Android
+ * runtime. The calculator/document vectors are repeated here so a device failure points at
+ * platform integration, not the algorithm.
  *
  * The suite is wired in app/build.gradle (androidx.test ext:junit/runner/core) and runs on
  * a connected device or emulator.
@@ -17,9 +17,6 @@ import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -28,17 +25,13 @@ import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
 import com.fairuniversal.offlineotp.Utilities.RfcTestVectors
-import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
-import com.fairuniversal.offlineotp.Utilities.KeyStoreHelper
-import com.fairuniversal.offlineotp.Utilities.SecretKeyWrapper
-import com.fairuniversal.offlineotp.Utilities.Settings
+import com.fairuniversal.offlineotp.Utilities.CryptoPrimitives
 import com.fairuniversal.offlineotp.Utilities.TokenCalculator
-import com.fairuniversal.offlineotp.Utilities.VaultCommitDecision
+import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
-import java.security.KeyStore
-import java.util.UUID
 import javax.crypto.AEADBadTagException
 import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
 
 @RunWith(AndroidJUnit4::class)
 class ApplicationTest {
@@ -59,7 +52,7 @@ class ApplicationTest {
     /**
      * The stored document format, byte-exact: field names, their order, the conditional
      * period/counter/pin fields and the re-encoded Base32 seed. An ordering or naming change
-     * in EntryJson fails here (and in the host-side EntryJson vectors).
+     * in EntryRecordWriter fails here (and in EntryRecordWriterTest and StoredEntryTest).
      */
     @Test
     fun testEntry() {
@@ -96,9 +89,8 @@ class ApplicationTest {
     }
 
     /**
-     * A full vault round trip through the real transaction path. The test owns the key (a plain
-     * AES key, not the KeyStore-wrapped one) and wipes the vault afterwards; it is skipped when
-     * a vault already exists so it never destroys real data.
+     * A full vault round trip through the real transaction path. The test wipes the vault
+     * afterwards; it is skipped when a vault already exists so it never destroys real data.
      */
     @Test
     fun databaseRoundTrip() {
@@ -107,40 +99,23 @@ class ApplicationTest {
             DatabaseHelper.canInitialize(context))
 
         try {
-            val key: SecretKey = EncryptionHelper.generateSymmetricKey(EncryptionHelper.generateRandom(32))
-            val settings = Settings(context)
-            val initialized = DatabaseHelper.changeVaultEncryption(context, null, key, true) { transactionId ->
-                VaultCommitDecision.fromCommit(settings.commitVaultSettings(
-                    transactionId, Constants.EncryptionType.PASSWORD, null, null, true))
-            }
-            assertTrue("empty test vault initialization failed", initialized is VaultWriteResult.Saved)
-
+            val key = DeviceTestSupport.createEmptyVault(context, "a strong test passphrase")
             val first = Entry(Entry.OTPType.TOTP, "JBSWY3DPEHPK3PXP", 30, 6, "Example", "alice",
                 TokenCalculator.HashAlgorithm.SHA1)
             val second = Entry(Entry.OTPType.HOTP, "JBSWY3DPEHPK3PXP", 7L, 6, "Example", "bob",
                 TokenCalculator.HashAlgorithm.SHA1)
-
-            // saveDatabase destroys its argument list; keep expected copies for the comparison.
             val expected = listOf(first.toJSON().toString(), second.toJSON().toString())
-            assertTrue(DatabaseHelper.saveDatabase(context, ArrayList(listOf(first, second)), key))
+            assertEquals(VaultWriteResult.Saved, DatabaseHelper.saveVault(context, arrayListOf(first, second), key))
 
-            val loaded = DatabaseHelper.loadDatabase(context, key)
-            try {
-                assertEquals(2, loaded.size)
-                assertEquals(expected, loaded.map { it.toJSON().toString() })
-            } finally {
-                loaded.forEach { it.destroy() }
+            (DatabaseHelper.readVault(context, key) as VaultReadResult.Loaded).use { loaded ->
+                val entries = loaded.takeEntries()
+                try { assertEquals(expected, entries.map { it.toJSON().toString() }) }
+                finally { entries.forEach { it.destroy() } }
             }
 
-            // A wrong key must not decrypt the vault.
-            val wrongKey: SecretKey = EncryptionHelper.generateSymmetricKey(EncryptionHelper.generateRandom(32))
-            var rejected = false
-            try {
-                DatabaseHelper.loadDatabase(context, wrongKey)
-            } catch (expected2: Exception) {
-                rejected = true
-            }
-            assertTrue("a wrong key decrypted the vault", rejected)
+            val wrongKey = SecretKeySpec(CryptoPrimitives.generateRandom(32), "AES")
+            assertTrue("a wrong key decrypted the vault",
+                DatabaseHelper.readVault(context, wrongKey) is VaultReadResult.Unavailable)
         } finally {
             DatabaseHelper.wipeDatabase(context)
         }
@@ -148,10 +123,10 @@ class ApplicationTest {
 
     @Test
     fun aesGcmRoundTripWithTheAndroidProviders() {
-        val key: SecretKey = EncryptionHelper.generateSymmetricKey(EncryptionHelper.generateRandom(32))
-        val plaintext = EncryptionHelper.generateRandom(123)
-        val ciphertext = EncryptionHelper.encrypt(key, plaintext)
-        assertArrayEquals(plaintext, EncryptionHelper.decrypt(key, ciphertext))
+        val key: SecretKey = SecretKeySpec(CryptoPrimitives.generateRandom(32), "AES")
+        val plaintext = CryptoPrimitives.generateRandom(123)
+        val ciphertext = CryptoPrimitives.encrypt(key, plaintext)
+        assertArrayEquals(plaintext, CryptoPrimitives.decrypt(key, ciphertext))
         assertFalse(plaintext.contentEquals(ciphertext))
 
         // The nonce-prefixed framing: 12-byte nonce + ciphertext + 16-byte tag.
@@ -160,14 +135,14 @@ class ApplicationTest {
 
     @Test
     fun aesGcmRejectsTamperedAndTruncatedFrames() {
-        val key: SecretKey = EncryptionHelper.generateSymmetricKey(EncryptionHelper.generateRandom(32))
-        val ciphertext = EncryptionHelper.encrypt(key, ByteArray(64))
+        val key: SecretKey = SecretKeySpec(CryptoPrimitives.generateRandom(32), "AES")
+        val ciphertext = CryptoPrimitives.encrypt(key, ByteArray(64))
 
         for (position in intArrayOf(0, ciphertext.size / 2, ciphertext.size - 1)) {
             val tampered = ciphertext.copyOf()
             tampered[position] = (tampered[position].toInt() xor 0x01).toByte()
             try {
-                EncryptionHelper.decrypt(key, tampered)
+                CryptoPrimitives.decrypt(key, tampered)
                 throw AssertionError("tampered frame accepted at byte $position")
             } catch (expected: AEADBadTagException) {
                 // expected
@@ -176,49 +151,11 @@ class ApplicationTest {
 
         for (cut in intArrayOf(0, 15, 27)) {
             try {
-                EncryptionHelper.decrypt(key, ciphertext.copyOf(cut))
+                CryptoPrimitives.decrypt(key, ciphertext.copyOf(cut))
                 throw AssertionError("truncated frame accepted at $cut bytes")
             } catch (expected: IllegalArgumentException) {
                 // expected: framing is rejected before any provider work
             }
         }
-    }
-
-    @Test
-    fun androidKeyStoreWrappingKeyCanBeLoadedAndMissingAliasesFailClosed() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val alias = "offlineotp-test-${UUID.randomUUID()}"
-        val store = KeyStore.getInstance("AndroidKeyStore")
-        try {
-            assertNull("a fresh test alias must not exist", KeyStoreHelper.loadAsymmetricKeyPair(context, alias))
-            val generated = KeyStoreHelper.loadOrGenerateAsymmetricKeyPair(context, alias)
-            assertNotNull("AndroidKeyStore did not create a wrapping key", generated)
-
-            val raw = EncryptionHelper.generateRandom(32)
-            val wrapped = SecretKeyWrapper(generated!!)
-                .wrap(EncryptionHelper.generateSymmetricKey(raw))
-            val loaded = KeyStoreHelper.loadAsymmetricKeyPair(context, alias)
-            assertNotNull("read-only lookup lost the generated alias", loaded)
-            assertArrayEquals(raw, SecretKeyWrapper(loaded!!).unwrap(wrapped).encoded)
-        } finally {
-            store.load(null)
-            if (store.containsAlias(alias)) store.deleteEntry(alias)
-        }
-        assertNull("a deleted alias must not silently regenerate", KeyStoreHelper.loadAsymmetricKeyPair(context, alias))
-    }
-
-    @Test
-    fun encryptedBackupHeaderAndKeyDerivationAgree() {
-        // PBKDF2 credential split and backup key derivation with a 12-byte backup salt.
-        val salt = EncryptionHelper.generateRandom(12)
-        val credentials = EncryptionHelper.generatePBKDF2Credentials("correct horse battery staple", salt, 1000)
-        assertEquals(16, credentials.key.size)
-        assertEquals(16, credentials.password.size)
-
-        val key = EncryptionHelper.generateSymmetricKeyPBKDF2("correct horse battery staple", 1000, salt)
-        val plaintext = EncryptionHelper.generateRandom(31)
-        val sealed = EncryptionHelper.encrypt(key, plaintext)
-        assertArrayEquals(plaintext, EncryptionHelper.decrypt(key, sealed))
-        assertNotEquals(plaintext.size, 0)
     }
 }

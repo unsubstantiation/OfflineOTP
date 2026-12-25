@@ -52,10 +52,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     let onExport: (Data, String) -> Void
     let onImport: (String) -> Void
     let onOpenLink: (URL) -> Void
-    // Native identity snapshots never enter display state; cleared on session/background teardown.
-    private var cardIdentities: [Entry: Int64] = [:]
+    // Native entry snapshots never enter display state; cleared on session/background teardown.
     private var displayedEntries: [Int: Entry] = [:]
-    private var nextCardIdentity: Int64 = 0
     private var timer: Timer?
     private var sessionChanges: AnyCancellable?
     private var toast: String = ""
@@ -108,7 +106,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private var emailSecretsVisible = false
     private var sshBossCandidates: [Entry] = []
     private var sshBossPendingData = Data()
-    private var sshBossMasterKeyData = Data()
     private var editorIndex: Int?
     private var editorKind: EntryKind = .totp
     private var active = true
@@ -149,12 +146,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         NotificationCenter.default.addObserver(self, selector: #selector(resumeSensitiveOperations),
             name: UIScene.didActivateNotification, object: nil)
         DispatchQueue.main.async { [weak self] in self?.restoreAutomaticBackups() }
-        if store.cardLayout == "DEFAULT",
-           let legacyLayout = UserDefaults.standard.string(forKey: "offlineotp.card_layout"),
-           ["DEFAULT", "COMPACT", "FULL"].contains(legacyLayout) {
-            store.setCardLayout(legacyLayout)
-            UserDefaults.standard.removeObject(forKey: "offlineotp.card_layout")
-        }
         presentation.registerArtworkXmlLoader { drawableFile in
             let url = Bundle.main.url(forResource: drawableFile, withExtension: "xml")
                 ?? Bundle.main.url(forResource: drawableFile, withExtension: "xml", subdirectory: "drawable")
@@ -193,7 +184,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     private func revokeNativeCapabilities() {
         automaticResume.cancel()
         presentation.clearFrame()
-        cardIdentities = [:]; displayedEntries = [:]
+        displayedEntries = [:]
         nativeRequestID = UUID()
         cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
         automaticBackup.disable(); automaticFolder = nil; backupFolderPickForSettings = false
@@ -201,11 +192,17 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     // MARK: - Frame
 
+    /// The entry the open editor or dialog belongs to; its surface key names it ("delete:3").
+    private var openEntryIndex: Int? {
+        guard !surfaceKey.isEmpty else { return nil }
+        return editorIndex ?? passwordEditIndex ?? surfaceKey.split(separator: ":").compactMap { Int($0) }.first
+    }
+
     func refresh() {
         guard active else { return }
         guard foreground, store.isUnlocked else {
             presentation.clearFrame()
-            cardIdentities = [:]; displayedEntries = [:]
+            displayedEntries = [:]
             cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil
             automaticBackup.disable(); draft = [:]
             return
@@ -213,7 +210,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let now = Date()
         if let expires = hardwareCodeExpiry, expires <= now { hardwareCode = nil; hardwareCodeExpiry = nil }
         if toastExpiry < now { toast = "" }
-        _ = store.expireRevealedEntries(now: now)
+        _ = store.expireRevealedEntries(now: now, held: openEntryIndex)
         presentation.updateVault(state: vaultState())
         if !surfaceKey.isEmpty {
             presentation.updateSurface(state: surfaceState(surfaceKey))
@@ -222,8 +219,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
 
     private func vaultState(at now: Date = Date()) -> PortableVaultState {
         let indices = store.visibleIndices
-        let previousIdentities = cardIdentities
-        cardIdentities = [:]; displayedEntries = [:]
+        displayedEntries = [:]
         // The result type is written out because this body is long enough that Swift infers the
         // closure from its returns instead of from `compactMap`: it decided this closure returns
         // `PortableCard` and rejected `return nil` ("'nil' is not compatible with closure result type
@@ -231,10 +227,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         let cards: [PortableCard] = indices.compactMap { index -> PortableCard? in
             guard store.entries.indices.contains(index) else { return nil }
             let entry = store.entries[index]
-            let identity: Int64
-            if let previous = previousIdentities[entry] { identity = previous }
-            else { nextCardIdentity += 1; identity = nextCardIdentity }
-            cardIdentities[entry] = identity; displayedEntries[index] = entry
+            displayedEntries[index] = entry
             let revealed = store.isRevealed(entry)
             let kind = entry.kind?.rawValue ?? "ENTRY"
             let pinRequired = VaultCardPolicy.shared.pinRequired(kind: kind, hasPin: !entry.pin.isEmpty)
@@ -256,11 +249,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             }
             let seconds = PortableCodeFormat.shared.secondsRemaining(kind: kind, period: Int32(entry.period), unixSeconds: Int64(now.timeIntervalSince1970))?.intValue ?? 0
             let showCountdown = VaultCardPolicy.shared.showCountdown(kind: kind, period: Int32(entry.period),
-                individual: store.showIndividualTimeouts, revealed: revealed, hideWhenMasked: false)
+                individual: store.showIndividualTimeouts)
             // The title rule, the untitled word and the concealed word are the contract's now.
             let title = PortableVaultWording.shared.cardTitle(issuer: entry.issuer, label: entry.label)
-            let metadata = VaultCardPolicy.shared.metadata(kind: kind, secondsLeft: Int32(seconds),
-                countdown: showCountdown, revealed: revealed, counter: entry.counter)
             // The hidden label names the account and an SSH key falls back to its connection: the one
             // rule the phone and the desktop use. This host dropped the hidden label entirely.
             let detailLabel: String = PortableCardDetail.shared.detailLabel(
@@ -296,11 +287,10 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return PortableCard(
                 index: Int32(index),
                 title: title,
-                subtitle: VaultCardPolicy.shared.subtitle(issuer: entry.issuer, label: entry.label, revealed: revealed),
+                subtitle: entry.label,
                 concealedTitle: PortableVaultWording.shared.concealedTitle(label: entry.label),
                 code: PortableCodeFormat.shared.grouped(code: code ?? "", groupSize: Int32(store.tokenGroupSize)),
                 previousCode: previous,
-                metadata: metadata,
                 secondsLeft: Int32(seconds),
                 revealed: revealed,
                 canStep: VaultCardPolicy.shared.canStep(kind: kind, revealed: revealed),
@@ -317,7 +307,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
                 periodSeconds: entry.kind == .motp ? Int32(OtpTiming.shared.motpStepSeconds()) : Int32(max(entry.period, 1)),
                 showCountdown: showCountdown,
                 counterLabel: counterLabel,
-                isEmail: entry.kind == .email, stableId: identity,
+                isEmail: entry.kind == .email, stableId: store.entryIDs[index],
                 isOtp: VaultCardPolicy.shared.isOtp(kind: kind),
                 canEdit: entry.kind != .password && entry.kind != .passwordArchive || SharedPasswordEntryAdapter.supportsCommonEdit(entry))
         }
@@ -398,6 +388,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         guard active, foreground, store.isUnlocked else { return }
         let position = Int(index)
         guard store.entries.indices.contains(position), displayedEntries[position] == store.entries[position] else { return }
+        // A concealed entry can be moved and revealed, and nothing else, as its card offers.
+        guard ["reveal", "moveUp", "moveDown"].contains(action) || store.isRevealed(store.entries[position]) else { return }
         noteActivity()
         switch action {
         case "reveal":
@@ -528,7 +520,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         if cleanup.clearSshBossImport {
             sshBossPendingData = Data()
-            sshBossMasterKeyData = Data()
             sshBossCandidates = []
         }
         if cleanup.clearPendingImport {
@@ -563,7 +554,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         if cleanup.clearSshBossImport {
             sshBossPendingData = Data()
-            sshBossMasterKeyData = Data()
             sshBossCandidates = []
         }
         if cleanup.clearPendingImport {
@@ -727,7 +717,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             return selectCopySurface(at: position)
         }
         if key == "sshBossImport" {
-            return controller.sshBossImportSurface(keySelected: !sshBossMasterKeyData.isEmpty)
+            return controller.sshBossImportSurface()
         }
         if key == "sshBossExport" {
             return controller.sshBossExportSurface()
@@ -1024,10 +1014,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     /// Shared settings-page rows this host cannot act on yet. They are drawn, disabled, in the same
     /// places as on Android and the desktop.
     private static let unavailableSettingsRows: Set<String> = [
-        "authentication", "encryption", "panicActions", "screenPrivacy", "inputProtection",
-        "vaultBehavior", "backupBroadcasts", "backupPasswordSource",
-        "backupFiles", "language",
-        "specialFeatures", "resetKeyStore"]
+        "panicActions", "screenPrivacy", "inputProtection", "vaultBehavior",
+        "backupPasswordSource", "backupFiles", "language"]
 
     private func settingsSnapshot() -> VaultSettingsSnapshot {
         VaultSettingsSnapshot(biometricAvailable: store.biometry.isAvailable,
@@ -1037,7 +1025,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             entryCount: Int32(store.entries.count), folderPath: store.folderPath,
             hardwareUnlockAvailable: store.hasHardwareUnlockRecord, message: store.message ?? "",
             themeMode: store.theme, revealTimeoutSeconds: Int32(store.tapToRevealTimeoutSeconds),
-            unavailable: Self.unavailableSettingsRows)
+            unavailable: Self.unavailableSettingsRows,
+            tapSingle: store.tapSingle, tapDouble: store.tapDouble)
     }
 
     /// The entry form is the contract's surface: it owns the rows, their order and the edit/create mode, so
@@ -1336,18 +1325,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
     }
 
-    private func submitBackupSnapshot(migrating: Bool) -> String? {
-        guard let request = controller.beginBackupSnapshot(migrating: migrating,
+    private func submitBackupSnapshot() -> String? {
+        guard let request = controller.beginBackupSnapshot(
                 sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
         presentation.updateSurface(state: controller.backupExportSurface())
-        let snapshot: VaultStore.ExportedBackup?
-        if request.mode == .migrateVaultCopy {
-            snapshot = request.takePassword().flatMap { store.migrateAndExportVaultSnapshot(password: $0) }
-        } else {
-            snapshot = store.exportVaultSnapshot()
-        }
+        let snapshot = store.exportVaultSnapshot()
         let completion = controller.completeBackupExport(request: request, generated: snapshot != nil,
             safeError: store.message, sessionGeneration: Int64(store.generation),
             authorized: active && foreground && store.isUnlocked)
@@ -1590,13 +1574,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     }
 
     private func readSshBossImport() -> String? {
-        guard let request = controller.beginSshBossRead(hasFile: !sshBossPendingData.isEmpty, keyByteCount: Int64(sshBossMasterKeyData.count),
+        guard let request = controller.beginSshBossRead(hasFile: !sshBossPendingData.isEmpty,
             sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
             sshBossCandidates = []
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
         sshBossCandidates = []
-        presentation.updateSurface(state: controller.sshBossImportSurface(keySelected: !sshBossMasterKeyData.isEmpty))
+        presentation.updateSurface(state: controller.sshBossImportSurface())
         var candidates: [Entry] = []
         var decoded = false
         if let password = request.takePassword(), active && foreground && store.isUnlocked && request.authority == Int64(store.generation) {
@@ -1619,7 +1603,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
             sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else {
             return controller.submitError.isEmpty ? nil : controller.submitError
         }
-        presentation.updateSurface(state: controller.sshBossImportSurface(keySelected: !sshBossMasterKeyData.isEmpty))
+        presentation.updateSurface(state: controller.sshBossImportSurface())
         let indices = request.indices.compactMap { Int($0) }
         var plan: RestorePlan?
         if active && foreground && store.isUnlocked && request.authority == Int64(store.generation) &&
@@ -1632,7 +1616,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         if completion.closeSurface {
             sshBossCandidates = []
             sshBossPendingData = Data()
-            sshBossMasterKeyData = Data()
             closeSurface()
             message(completion.message)
             return nil
@@ -2350,15 +2333,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "aboutLink":
             return nil
 
-        case "sshBossKey":
-            guard controller.acceptsSshBossSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked) else { return nil }
-            onImport("sshBossKey")
-            return nil
-        case "sshBossClearKey":
-            guard controller.invalidateSshBossRead() else { return nil }
-            sshBossMasterKeyData = Data()
-            sshBossCandidates = []
-            return nil
         case "sshBossRead":
             return readSshBossImport()
         case "sshBossPlain":
@@ -2377,10 +2351,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "thunderbirdExport":
             openEmailExport(operation: "thunderbirdExportSelect")
             return nil
-        case "migrateVaultSnapshot":
-            return submitBackupSnapshot(migrating: true)
         case "vaultSnapshot":
-            return submitBackupSnapshot(migrating: false)
+            return submitBackupSnapshot()
         case "copy", "copyNote", "copyPublic", "copyPrivate", "copySshPassword",
              "copyPassword", "copyUsername", "copyImapPassword", "copySmtpPassword":
             guard let index, store.entries.indices.contains(index) else { return wording.surface.operations.entryChanged }
@@ -2516,15 +2488,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
     /// Native document pickers hand bytes to the shared restore dialog. Nothing is applied here.
     func imported(data: Data, kind: String) {
         guard active, foreground, store.isUnlocked, !data.isEmpty else { return }
-        if kind == "sshBossKey" {
-            guard controller.acceptsSshBossSource(sessionGeneration: Int64(store.generation), authorized: active && foreground && store.isUnlocked),
-                controller.invalidateSshBossRead() else { return }
-            noteActivity()
-            sshBossCandidates = []
-            sshBossMasterKeyData = data
-            refresh()
-            return
-        }
         closeSurface()
         noteActivity()
         pendingImport = data
@@ -2536,10 +2499,9 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         if result.destination == "sshBossImport" {
             sshBossPendingData = pendingImport
             pendingImport = Data()
-            sshBossMasterKeyData = Data()
             sshBossCandidates = []
             controller.openSshBossImport(generation: Int64(store.generation))
-            presentation.updateSurface(state: controller.sshBossImportSurface(keySelected: false))
+            presentation.updateSurface(state: controller.sshBossImportSurface())
         } else if !result.destination.isEmpty {
             draft = result.draft
             openSurface(result.destination, keepDraft: true)
@@ -2894,7 +2856,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         nativeRequestID = UUID()
         active = false
         hardwareRemoval?.close(); hardwareRemoval = nil
-        cardIdentities = [:]; displayedEntries = [:]
+        displayedEntries = [:]
         automaticBackup.disable(); automaticFolder = nil
         cancelHardwareSeedCopy(); hardwareCopyIndex = nil; hardwareCopyFields = nil; cancelHardwareEnrollment(); cancelHardwareOath(); hardwareAccounts = []; hardwareCode = nil; hardwareCodeExpiry = nil; hardwareMessage = ""
         backupChanges?.cancel(); backupChanges = nil
@@ -2904,7 +2866,6 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         pendingImport = Data()
         payloadImport.cancel()
         sshBossPendingData = Data()
-        sshBossMasterKeyData = Data()
         sshBossCandidates = []
         presentation.close()
     }

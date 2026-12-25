@@ -4,7 +4,7 @@ import kotlin.test.*
 
 class PendingBackupLauncherTest {
     private class Port : PendingBackupLaunchPort {
-        var state = PendingBackupAvailability(true, true, false, false, false, false, true)
+        var state = PendingBackupAvailability(true, true, false, false, false, true)
         var claims = 0; var releases = 0; var completions = 0; var starts = 0; var cancellations = 0
         var admitted = true; var failClaim = false; var failPrepare = false; var failStart = false; var failComplete = false
         var finishInPrepare = false; var mode: PendingBackupMode? = null
@@ -38,9 +38,9 @@ class PendingBackupLauncherTest {
     }
     @Test fun choosesEachModeAndCompletesExactlyOnceAfterSuccess() {
         val states = listOf(
-            PendingBackupAvailability(true, true, true, true, true, true, true),
-            PendingBackupAvailability(true, true, false, true, true, true, true),
-            PendingBackupAvailability(true, true, false, false, true, true, true))
+            PendingBackupAvailability(true, true, true, true, true, true),
+            PendingBackupAvailability(true, true, false, true, true, true),
+            PendingBackupAvailability(true, true, false, false, true, true))
         for ((index, mode) in PendingBackupMode.entries.withIndex()) {
             val port = Port().apply { state = states[index] }
             launcher.launch(port)
@@ -57,10 +57,9 @@ class PendingBackupLauncherTest {
     }
     @Test fun unavailableModesCannotFallBackToAnotherCredentialSource() {
         val states = listOf(
-            PendingBackupAvailability(false, true, false, false, true, true, true),
-            PendingBackupAvailability(true, false, true, true, true, true, true),
-            PendingBackupAvailability(true, true, false, true, false, true, true),
-            PendingBackupAvailability(true, true, false, false, false, false, false))
+            PendingBackupAvailability(false, true, false, false, true, true),
+            PendingBackupAvailability(true, false, true, true, true, true),
+            PendingBackupAvailability(true, true, false, false, false, false))
         for (state in states) {
             val port = Port().apply { this.state = state }; launcher.launch(port)
             assertEquals(listOf(PendingBackupLaunchFailure.UNAVAILABLE), port.failures)
@@ -68,7 +67,7 @@ class PendingBackupLauncherTest {
         }
     }
     @Test fun hardwareOnlyUnlockWaitsForPasswordWithoutConsumingMarker() {
-        val port = Port().apply { state = PendingBackupAvailability(true, true, false, true, true, false, true) }
+        val port = Port().apply { state = PendingBackupAvailability(true, true, false, true, false, true) }
         launcher.launch(port)
         assertEquals(listOf(PendingBackupLaunchFailure.AWAITING_PASSWORD), port.failures)
         assertEquals(1, port.releases); assertEquals(0, port.completions); assertNull(port.mode)

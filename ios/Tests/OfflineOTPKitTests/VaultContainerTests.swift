@@ -36,36 +36,15 @@ final class VaultContainerTests: XCTestCase {
             }
         }
     }
-    func testExplicitLegacyMigrationPreservesPortableRecoveryAndOriginalRollback() throws {
-        let original = try GoldenCorpus.golden("secrets.dat")
-        let (vault, file) = GoldenCorpus.fixtureVault(secrets: original)
-        let password = GoldenCorpus.password
-        XCTAssertFalse(VaultContainer.isContainer(original))
-        XCTAssertNoThrow(try vault.open(password: password))
-        XCTAssertEqual(original, file.data)
-        XCTAssertThrowsError(try vault.migrateToContainer(password: "wrong password"))
-        XCTAssertEqual(original, file.data)
-        try vault.migrateToContainer(password: password)
-        let migrated = try XCTUnwrap(file.data)
-        XCTAssertTrue(VaultContainer.isContainer(migrated))
-        XCTAssertEqual(try SharedVaultCrypto.make().open(original, key: vault.open(password: password).key),
-                       try VaultContainer.open(crypto: SharedVaultCrypto.make(), password: password, data: migrated))
-        let orphan = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: MemoryByteStore(data: migrated), backupFile: MemoryByteStore(data: nil), settings: MemorySettings(), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
-        XCTAssertNoThrow(try orphan.open(password: password))
-        XCTAssertTrue(vault.restoreBackup(key: try vault.open(password: password).key))
-        XCTAssertEqual(original, file.data)
-        XCTAssertNoThrow(try vault.open(password: password))
-    }
-
-    func testCopiedContainerOpensAndSavesWithoutTheOriginalSettings() throws {
+    func testACopiedContainerOpensAndSavesOnItsOwn() throws {
         let file = MemoryByteStore(data: nil)
-        let engine = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: MemoryByteStore(data: nil), settings: MemorySettings(), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
+        let engine = PasswordVault(documents: SharedEntryDocumentAdapter(), vaultFile: file, backupFile: MemoryByteStore(data: nil), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         try engine.create(password: "recovery password")
         let opened = try engine.open(password: "recovery password")
         let snapshot = try engine.snapshot(key: opened.key)
         XCTAssertEqual(file.data, snapshot)
         let copied = MemoryByteStore(data: snapshot)
-        let restored = PasswordVault(crypto: SharedVaultCrypto.make(), documents: SharedEntryDocumentAdapter(), vaultFile: copied, backupFile: MemoryByteStore(data: nil), settings: MemorySettings(), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
+        let restored = PasswordVault(documents: SharedEntryDocumentAdapter(), vaultFile: copied, backupFile: MemoryByteStore(data: nil), protocolPolicy: SharedVaultProtocolAdapter(), persistence: SharedPersistenceAdapter())
         let recovered = try restored.open(password: "recovery password")
         XCTAssertEqual(engine.vaultIdentifier, restored.vaultIdentifier)
         try restored.save(key: recovered.key, entries: recovered.entries)

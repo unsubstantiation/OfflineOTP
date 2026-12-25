@@ -1,8 +1,8 @@
 package com.fairuniversal.offlineotp.domain
 
 /** Bounded text encodings used by provisioning/interchange, never crypto primitives. */
-internal object InterchangeEncoding {
-    fun percent(value: String, plusAsSpace: Boolean): String {
+object InterchangeEncoding {
+    internal fun percent(value: String, plusAsSpace: Boolean): String {
         val raw = value.encodeToByteArray(throwOnInvalidSequence = true)
         val out = ByteArray(raw.size)
         try {
@@ -46,7 +46,7 @@ internal object InterchangeEncoding {
         if (normalized != canonical && normalized != canonical.trimEnd('=')) { out.fill(0); throw IllegalArgumentException() }
         return out
     }
-    fun unbase64(text: String): ByteArray {
+    internal fun unbase64(text: String): ByteArray {
         val body = text.trimEnd('=')
         val padding = text.length - body.length
         require(body.length % 4 != 1 && (padding == 0 || (text.length % 4 == 0 && padding == (4 - body.length % 4) % 4)))

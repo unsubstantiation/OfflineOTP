@@ -143,11 +143,11 @@ class VaultPageBodyTest(unittest.TestCase):
 
     def test_android_settings_reads_its_rows_from_the_one_projection(self):
         text = SETTINGS_ACTIVITY.read_text(encoding="utf-8")
-        self.assertIn("SettingsOverviewProjection.groups(state, locale)", text)
+        self.assertIn("SettingsOverviewProjection.groups(snapshot, locale, words)", text)
         self.assertIn("VaultPageComposeView(this, VaultPageBody.SETTINGS,", text)
         self.assertNotIn("_ANDROID", text.split("VaultPageComposeView(", 1)[1].split(")", 1)[0])
         projection = (PORTABLE / "SettingsOverviewProjection.kt").read_text()
-        self.assertIn("sharedPageGroups(VaultPageBody.SETTINGS, items)", projection)
+        self.assertIn("sharedPageGroups(VaultPageBody.SETTINGS, items) { PortablePageChrome.sectionTitle(it, locale) }", projection)
         grouping = (PORTABLE / "VaultPageGrouping.kt").read_text()
         self.assertIn("body.sections.mapNotNull { section ->", grouping)
         self.assertIn("body.rows().filter { it.section == section }", grouping)
@@ -159,9 +159,7 @@ class VaultPageBodyTest(unittest.TestCase):
         self.assertIn("BackupOverviewProjection.groups(", text)
         self.assertIn("VaultPageComposeView(this, VaultPageBody.BACKUPS,", text)
         projection = (PORTABLE / "BackupOverviewProjection.kt").read_text()
-        self.assertIn("val body = VaultPageBody.BACKUPS", projection)
-        self.assertIn("body.rows().associate { row ->", projection)
-        self.assertIn("sharedPageGroups(body, items)", projection)
+        self.assertIn("sharedPageGroups(VaultPageBody.BACKUPS, items) { PortablePageChrome.sectionTitle(it, locale) }", projection)
         # The page draws sections, not one hand-picked section of them: the `section == BACKUP`
         # filter this had drawn two rows and left the transfers on the tools bar.
         self.assertNotIn("it.section == VaultSurfaceCatalogue.BACKUP", text)
@@ -179,12 +177,10 @@ class VaultPageBodyTest(unittest.TestCase):
         self.assertNotIn("!in absent", contract)
         settings = (PORTABLE / "SettingsOverviewProjection.kt").read_text()
         # Every row is stated; the host's snapshot answers for it. No row disappears per build.
-        self.assertIn('enabled = state.passwordEncryption && state.passwordAuthentication && state.biometricEnabled', settings)
-        self.assertIn('enabled = state.authenticationRequired', settings)
-        self.assertIn('enabled = state.specialFeaturesEnabled', settings)
         backup = (PORTABLE / "BackupOverviewProjection.kt").read_text()
-        self.assertIn('"backupExport" -> state.ready && state.exportEnabled', backup)
-        self.assertIn('"backupImport" -> state.ready && state.restoreEnabled', backup)
+        self.assertIn('enabled = state.ready && key !in state.unavailable', backup)
+        self.assertIn('"backupExport" -> state.exportEnabled', backup)
+        self.assertIn('"backupImport" -> state.restoreEnabled', backup)
         # The JVM tools bar keeps its shortcut vocabulary; the pages carry every row.
         self.assertIn('row("AUTOMATIC_BACKUP", SurfacePage.TOOLS, BACKUP),',
                       CATALOGUE.read_text(encoding="utf-8"))

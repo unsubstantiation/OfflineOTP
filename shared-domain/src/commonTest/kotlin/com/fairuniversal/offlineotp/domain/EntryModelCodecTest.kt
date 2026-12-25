@@ -67,8 +67,8 @@ class EntryModelCodecTest {
         val original = ssh("example.test", "synthetic")
         assertEquals(original, ssh("example.test", "different"))
         assertNotEquals(original, ssh("other.test", "synthetic"))
-        assertEquals("example.test", original.sshHost)
-        assertEquals(22, original.sshPort)
+        assertEquals("example.test", original.sshConnection?.host)
+        assertEquals(22, original.sshConnection?.port)
     }
     @Test fun materialValidationIsAllOrNothingAndCannotBeBypassedByEncoding() {
         val malformedPassword = """{"secret":"MY","label":"bad","type":"PASSWORD"}"""

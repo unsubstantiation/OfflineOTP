@@ -47,48 +47,16 @@ class IosVaultCrypto {
     internal val passwords = VaultPasswordCredentials(object : VaultPasswordDerivation {
         override fun argon2id(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int,
             parallelism: Int): ByteArray = engine.argon2id(password, salt, memoryKiB, iterations, parallelism, 64)
-        override fun pbkdf2(password: String, salt: ByteArray, iterations: Int): ByteArray = engine.pbkdf2(password, salt, iterations)
     })
     private val passwordOpen = VaultPasswordOpen(passwords, engine)
-    fun openPassword(password: String, bytes: ByteArray, strings: Map<String, String>, integers: Map<String, Long>): VaultPasswordOpenResult {
-        // Container sidecars are irrelevant, including integers outside the legacy Int domain.
-        if (VaultProtocol().isVault(bytes)) return passwordOpen.open(password, bytes, emptyMap(), emptyMap())
-        val checked = mutableMapOf<String, Int>()
-        for ((key, value) in integers) {
-            if (value !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong())
-                return VaultPasswordOpenResult(null, null, PersistenceReadFailure.CORRUPT)
-            checked[key] = value.toInt()
-        }
-        return passwordOpen.open(password, bytes, strings, checked)
-    }
     fun openContainerPassword(password: String, bytes: ByteArray): VaultContainerCryptoResult =
         passwordOpen.openContainer(password, bytes)
     @Throws(Exception::class)
-    fun headerFromSettings(strings: Map<String, String>, integers: Map<String, Int>): ByteArray =
-        VaultPasswordSettings().descriptor(strings, integers)
-    private val storedPasswords = VaultStoredPasswordCredentials(passwords)
-    @Throws(Exception::class)
-    fun authenticateSettings(password: String, strings: Map<String, String>, integers: Map<String, Int>): VaultCredentials? =
-        storedPasswords.authenticate(password, strings, integers)
-    private val provisioning = VaultPasswordProvisioning(passwords, engine::random)
-    @Throws(Exception::class)
-    fun provisionCredentials(password: String): VaultPasswordProvision = provisioning.provision(password)
-    @Throws(Exception::class)
-    fun authenticateCredentials(password: String, kdf: String, salt: ByteArray, verifier: ByteArray,
-        memoryKiB: Int, iterations: Int, parallelism: Int): VaultCredentials? =
-        passwords.authenticate(password, kdf, salt, verifier, memoryKiB, iterations, parallelism)
-    @Throws(Exception::class)
     fun argon2id(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int, parallelism: Int, tagLength: Int): ByteArray = engine.argon2id(password, salt, memoryKiB, iterations, parallelism, tagLength)
-    @Throws(Exception::class)
-    fun argon2idCredentials(password: String, salt: ByteArray, memoryKiB: Int, iterations: Int, parallelism: Int): VaultCredentials = engine.argon2idCredentials(password, salt, memoryKiB, iterations, parallelism)
     @Throws(Exception::class)
     fun pbkdf2(password: String, salt: ByteArray, iterations: Int): ByteArray = engine.pbkdf2(password, salt, iterations)
     @Throws(Exception::class)
-    fun credentials(password: String, salt: ByteArray, iterations: Int): VaultCredentials = engine.credentials(password, salt, iterations)
-    @Throws(Exception::class)
     fun seal(plaintext: ByteArray, key: ByteArray, nonce: ByteArray, aad: ByteArray): ByteArray = engine.seal(plaintext, key, nonce, aad)
-    @Throws(Exception::class)
-    fun sealRandom(plaintext: ByteArray, key: ByteArray): ByteArray = engine.sealRandom(plaintext, key)
     @Throws(Exception::class)
     fun open(sealed: ByteArray, key: ByteArray, aad: ByteArray): ByteArray = engine.open(sealed, key, aad)
     @Throws(Exception::class)

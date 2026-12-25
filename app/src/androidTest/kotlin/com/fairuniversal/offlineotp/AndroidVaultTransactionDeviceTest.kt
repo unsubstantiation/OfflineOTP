@@ -1,20 +1,17 @@
 package com.fairuniversal.offlineotp
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.fairuniversal.offlineotp.Utilities.JvmVaultCryptoPrimitives
 import com.fairuniversal.offlineotp.Utilities.JvmVaultKeyEncryption
+import com.fairuniversal.offlineotp.Utilities.VaultContainer
 import com.fairuniversal.offlineotp.domain.*
 import java.io.File
 import java.io.IOException
-import java.security.KeyStore
 import java.util.UUID
-import javax.crypto.KeyGenerator
-import org.junit.Assert.assertNull
+import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
@@ -23,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Real Android IO/provider tests for common transaction owners, not process-kill evidence.
- * Unique private files/preferences and a unique Keystore alias; no production vault is touched. */
+ * Unique private files and preferences; no production vault is touched. */
 @RunWith(AndroidJUnit4::class)
 class AndroidVaultTransactionDeviceTest {
     private fun isolated(test: (File, android.content.SharedPreferences, JvmVaultKeyEncryption) -> Unit) {
@@ -32,20 +29,16 @@ class AndroidVaultTransactionDeviceTest {
         val root = File(context.getCacheDir(), "journal-device-$token")
         check(root.mkdirs())
         val prefs = context.getSharedPreferences("journal-device-$token", Context.MODE_PRIVATE)
-        val alias = "offlineotp-journal-test-$token"
-        val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        try {
-            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-            generator.init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
-            val key = generator.generateKey()
-            assertNull(key.encoded)
-            test(root, prefs, JvmVaultKeyEncryption(key))
-        } finally {
-            try { if (keys.containsAlias(alias)) keys.deleteEntry(alias) }
-            finally { prefs.edit().clear().commit(); root.deleteRecursively() }
-        }
+        try { test(root, prefs, JvmVaultKeyEncryption(SecretKeySpec(ByteArray(32) { 5 }, "AES"))) }
+        finally { prefs.edit().clear().commit(); root.deleteRecursively() }
+    }
+
+    /** Only the framing is under test, so the key does not come from this header's parameters. */
+    private val header = VaultContainer.fromParameters(ByteArray(16) { 6 }, 65_536, 3, 4).bytes
+
+    private fun vaultFile(key: JvmVaultKeyEncryption): ByteArray {
+        val sealed = key.seal("[]".toByteArray(), header)
+        return try { header + sealed.nonceBytes() + sealed.ciphertextBytes() } finally { sealed.destroy() }
     }
 
     private class Store(val file: File) : PersistenceByteStore {
@@ -62,7 +55,7 @@ class AndroidVaultTransactionDeviceTest {
     }
 
     @Test
-    fun committedPromotionFailureRecoversWithFreshOwnersAndProviderKey() = isolated { root, prefs, key ->
+    fun committedPromotionFailureRecoversWithFreshOwners() = isolated { root, prefs, key ->
         val live = Store(File(root, "vault")); val backup = Store(File(root, "backup")); val staged = Store(File(root, "journal"))
         val gate = VaultMutationAdmission()
         val transactions = JournalTransactionExecutor(gate)
@@ -91,7 +84,7 @@ class AndroidVaultTransactionDeviceTest {
             override fun readVault() = live.read()
             override fun deleteJournal() = AtomicFile(staged.file).delete()
         }
-        val result = owner.changeKeyWithJournal(true, "[ ]", null, key, null, live, backup,
+        val result = owner.changeKeyWithJournal(true, "[ ]", null, key, header, live, backup,
             transactions, journal, UUID.randomUUID().toString())
         assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, result.failure)
         assertTrue(result.metadataCommitted)
@@ -113,8 +106,7 @@ class AndroidVaultTransactionDeviceTest {
     @Test
     fun rekeyRejectsAtomicStagingDiscoveredAfterBackupBeforeReadingLiveAgain() = isolated { root, _, key ->
         val live = Store(File(root, "vault")); val backup = Store(File(root, "backup"))
-        val sealed = key.seal("[]".toByteArray(), byteArrayOf())
-        val original = try { sealed.nonceBytes() + sealed.ciphertextBytes() } finally { sealed.destroy() }
+        val original = vaultFile(key)
         live.writeAtomic(original)
         val sidecar = File(live.file.path + ".new")
         backup.afterRead = { sidecar.writeBytes(byteArrayOf(9)) }
@@ -132,7 +124,7 @@ class AndroidVaultTransactionDeviceTest {
         }
         val gate = VaultMutationAdmission()
         val owner = VaultPersistenceExecutor(VaultCryptoEngine(JvmVaultCryptoPrimitives), gate)
-        val result = owner.changeKeyWithJournal(false, null, key, key, null, live, backup,
+        val result = owner.changeKeyWithJournal(false, null, key, key, header, live, backup,
             JournalTransactionExecutor(gate), journal, UUID.randomUUID().toString())
         assertEquals(PersistenceExecutionFailure.RECOVERY_REQUIRED, result.failure)
         assertTrue(gate.blocked)
@@ -148,8 +140,7 @@ class AndroidVaultTransactionDeviceTest {
         val live = Store(File(root, "vault")); val staged = Store(File(root, "journal"))
         val prior = byteArrayOf(4, 5, 6)
         live.writeAtomic(prior)
-        val sealed = key.seal("[]".toByteArray(), byteArrayOf())
-        val candidate = try { sealed.nonceBytes() + sealed.ciphertextBytes() } finally { sealed.destroy() }
+        val candidate = vaultFile(key)
         staged.writeAtomic(UUID.randomUUID().toString().toByteArray() + candidate)
         val journal = object : JournalRecoveryPort {
             override fun journalHasPendingWrite() = staged.hasPending().value

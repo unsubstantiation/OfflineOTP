@@ -22,25 +22,19 @@ SWIFT_KIT = ROOT / "ios/Sources/OfflineOTPKit"
 SHARED_DOMAIN = ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain"
 IOS_DOMAIN = ROOT / "shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain"
 
-# Swift `VaultCryptoProvider` requirement -> Kotlin declaration in IosVaultCrypto.kt. The two aliases
-# are deliberate vocabulary: the Swift side names the effect, Kotlin names the primitive.
+# Swift `VaultCryptoProvider` requirement -> Kotlin declaration in IosVaultCrypto.kt. The one alias
+# is deliberate vocabulary: the Swift side names the effect, Kotlin names the primitive.
 CRYPTO_BRIDGE = {
     "sealFreshBackup": "sealFreshBackup",
-    "openBackupPassword": "openBackupPassword",
     "openContainer": "openContainer",
     "sealContainer": "sealContainer",
-    "headerFromSettings": "headerFromSettings",
     "openContainerPassword": "openContainerPassword",
     "argon2id": "argon2id",
-    "argon2idCredentials": "argon2idCredentials",
     "pbkdf2": "pbkdf2",
-    "credentials": "credentials",
     "seal": "seal",
     "open": "open",
-    "sealWithRandomNonce": "sealRandom",
     "randomBytes": "random",
     "sha256": "sha256",
-    "hmacSha256": "hmacSha256",
     "constantTimeEquals": "constantTimeEquals",
 }
 
@@ -60,7 +54,6 @@ RESULT_MEMBERS = {
     "BackupWriteResult": ["bytes", "failure"],
     "BackupPasswordOpenResult": ["bytes", "failure", "unsupportedVersion"],
     "VaultContainerCryptoResult": ["bytes", "failure"],
-    "VaultCredentials": ["keyBytes", "verifierBytes"],
 }
 
 
@@ -77,8 +70,7 @@ class IosKotlinBridgeContractTest(unittest.TestCase):
     def test_every_provider_requirement_is_mapped(self):
         provider = self.swift_provider.split("public protocol VaultCryptoProvider {", 1)[1].split("}", 1)[0]
         requirements = set(re.findall(r"func ([a-zA-Z0-9]+)\(", provider))
-        self.assertEqual(sorted(CRYPTO_BRIDGE), sorted(requirements),
-                         "the Swift crypto provider and the contract table disagree")
+        self.assertEqual(set(CRYPTO_BRIDGE), requirements)
 
     def test_every_mapped_primitive_exists_in_the_kotlin_bridge(self):
         for swift_name, kotlin_name in CRYPTO_BRIDGE.items():

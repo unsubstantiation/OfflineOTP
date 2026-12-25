@@ -40,10 +40,6 @@ object IssuerIcons {
         return load(file, loader)
     }
 
-    /** Classpath path of a bundled mark, or null when the name has no artwork. */
-    fun resourcePath(thumbnailName: String?): String? =
-        PortableThumbnailAssets.drawableFile(thumbnailName)?.let { "$RESOURCES$it.xml" }
-
     private fun load(file: String, loader: (String) -> InputStream?): BufferedImage? =
         loader("$RESOURCES$file.xml")?.use { VectorArtwork.render(it, SIZE) }
 }

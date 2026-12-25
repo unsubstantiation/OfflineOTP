@@ -8,9 +8,8 @@ import javax.crypto.SecretKey
  * Validates encrypted-backup framing before any expensive password derivation.
  *
  * Supports both the current versioned Argon2id format (`"OOTP" || 0x01 || BE32(memoryKiB) ||
- * BE32(iterations) || parallelism || 16-byte salt || nonce || ciphertext || tag`) and legacy
- * PBKDF2 backups (`BE32(iterations in 1..1,000,000) || 12-byte salt || nonce || ciphertext || tag`)
- * so existing `.json.aes` exports continue to restore seamlessly.
+ * BE32(iterations) || parallelism || 16-byte salt || nonce || ciphertext || tag`) and
+ * andOTP's PBKDF2 backups (`BE32(iterations in 1..1,000,000) || 12-byte salt || nonce || ciphertext || tag`).
  */
 class EncryptedBackupHeader private constructor(
     private val kdf: Kdf,
@@ -69,8 +68,7 @@ class EncryptedBackupHeader private constructor(
         const val MIN_BACKUP_BYTES = ITERATION_BYTES + SALT_BYTES + NONCE_BYTES + TAG_BYTES
         const val MIN_ARGON2_BACKUP_BYTES = ARGON2_HEADER_BYTES + NONCE_BYTES + TAG_BYTES
 
-        // Legacy PBKDF2 read compatibility includes historical counts below the old writer's range.
-        // Counts above this ceiling require explicit review, not unbounded CPU consumption.
+        // andOTP picks its own iteration count; a ceiling keeps a crafted file from spinning the CPU.
         const val MAX_ITERATIONS = 1_000_000
 
         @JvmStatic

@@ -16,13 +16,7 @@ import com.fairuniversal.offlineotp.Utilities.EmailMaterial
  */
 class EmailAccountsTest {
 
-    private fun sample(): Entry = EmailAccounts.create(
-        name = "Work", address = "person@example.org", protocol = 0,
-        incomingHost = "imap.example.org", incomingPort = 993, incomingEncryption = 0,
-        incomingAuth = 1, incomingUser = "person@example.org", incomingPassword = "incoming secret",
-        outgoingHost = "smtp.example.org", outgoingPort = 465, outgoingEncryption = 0,
-        outgoingAuth = 1, outgoingUser = "person@example.org", outgoingPassword = "outgoing secret"
-    )
+    private fun sample(): Entry = sampleEmail()
 
     @Test
     fun manualAccountBecomesAnEmailEntryWithIssuerAndLabel() {
@@ -98,9 +92,9 @@ class EmailAccountsTest {
     fun manualAccountRejectsFieldsFairEmailWouldRefuse() {
         fun build(protocol: Int = 0, port: Int = 993, encryption: Int = 0,
                   address: String = "person@example.org", host: String = "imap.example.org"): Entry =
-            EmailAccounts.create("Work", address, protocol, host, port, encryption, 1,
-                "person@example.org", "secret", "smtp.example.org", 465, 0, 1,
-                "person@example.org", "secret")
+            com.fairuniversal.offlineotp.ui.vault.EmailEntryInput("Work", address, protocol, host, port.toString(),
+                encryption, incomingUser = "person@example.org", incomingPassword = "secret",
+                outgoingHost = "smtp.example.org", outgoingUser = "person@example.org", outgoingPassword = "secret").build()
 
         // Ports, encryptions and the protocol are bounded, and the identity needs an address.
         assertThrows(IllegalArgumentException::class.java) { build(port = 0).destroy() }
@@ -160,22 +154,4 @@ class EmailAccountsTest {
         } finally { source.destroy(); note.destroy() }
     }
 
-    @Test
-    fun labelsStayReadableAndNeverDangleAnIssuer() {
-        val entry = sample()
-        try {
-            assertEquals("Work (person@example.org)", EmailAccounts.displayLabel(entry))
-        } finally { entry.destroy() }
-    }
-
-    @Test
-    fun onlyEmailEntriesAreListedForExport() {
-        val source = sample()
-        val note = Entry(Entry.OTPType.NOTE, "private note", "Notes", "Recovery")
-        try {
-            val listed = EmailAccounts.entries(listOf(note, source))
-            assertEquals(1, listed.size)
-            assertTrue(listed.single() === source)
-        } finally { source.destroy(); note.destroy() }
-    }
 }

@@ -7,14 +7,12 @@ stay off unless the user turns it on. These guards complement `ScreenshotPolicyT
 sandbox check that drives the window flags.
 """
 import unittest
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "app/src/main"
 RES = APP / "res"
 KOTLIN = APP / "kotlin/com/fairuniversal/offlineotp"
-ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 
 def read(path):
@@ -25,7 +23,6 @@ class AppSwitcherSettingTest(unittest.TestCase):
     def setUp(self):
         self.settings_xml = read(RES / "values/settings.xml")
         self.strings = read(RES / "values/strings_settings.xml")
-        self.preferences = read(RES / "xml/preferences.xml")
 
     def test_the_preference_is_a_default_off_security_option(self):
         self.assertIn(
@@ -33,33 +30,15 @@ class AppSwitcherSettingTest(unittest.TestCase):
             "pref_hide_in_app_switcher</string>",
             self.settings_xml,
         )
-        root = ET.parse(RES / "xml/preferences.xml").getroot()
-        preference = root.find(f".//*[@{ANDROID}key='@string/settings_key_hide_in_app_switcher']")
-        self.assertIsNotNone(preference, "the setting needs a row in preferences.xml")
-        self.assertEqual("CheckBoxPreference", preference.tag.split("}")[-1])
-        self.assertEqual("false", preference.get(ANDROID + "defaultValue"))
-        # It is a privacy option, not a "special feature" hidden behind another switch. The
-        # dormant special-features screen (`preferences_special.xml`) is gone; the guard pins its
-        # absence and pins that the hidden-features flow can never offer the switch either.
-        self.assertFalse((RES / "xml/preferences_special.xml").exists(),
-                         "the dormant special-features preference screen must not come back")
-        about = read(KOTLIN / "Activities/AboutPageHost.kt")
-        self.assertNotIn("settings_key_hide_in_app_switcher", about,
-                         "the app switcher setting must not be offered by the hidden-features flow")
-        settings = read(KOTLIN / "Activities/SettingsActivity.kt")
-        start = settings.index("settings_title_special_features")
-        end = settings.index("showSharedKeyStoreReset")
-        self.assertNotIn("hide_in_app_switcher", settings[start:end],
-                         "the special-features dialog must not offer the app switcher setting")
-        # The dialog itself is the shared special-features choice: a boolean enable, not the switcher.
-        flow = read(ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/ChoiceSettingsFlow.kt")
-        self.assertIn('SPECIAL_FEATURES("Special features", listOf("false", "true"),', flow)
-        self.assertNotIn("hide_in_app_switcher", flow,
-                         "the special-features choice must not offer the app switcher setting")
-        boolean = read(KOTLIN / "ui/AndroidBooleanSettings.kt")
-        self.assertIn("BooleanSettingsText.HIDE_IN_APP_SWITCHER -> R.string.settings_title_hide_in_app_switcher", boolean)
+        defaults = read(KOTLIN / "Utilities/AppPreferences.kt")
+        self.assertIn("putBoolean(R.string.settings_key_hide_in_app_switcher, false)", defaults)
+        # The switch is one row of the shared boolean schema; Android's storage face maps it
+        # to the same preference key whose default-off seed is asserted above.
+        flows = read(KOTLIN / "ui/AndroidSettingsFlows.kt")
+        self.assertIn("StoredSetting.HIDE_IN_APP_SWITCHER to R.string.settings_key_hide_in_app_switcher", flows)
+        text = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BooleanSettingsStrings.kt").read_text()
+        self.assertIn('HIDE_IN_APP_SWITCHER("Hide in the app switcher", "settings_title_hide_in_app_switcher")', text)
         self.assertIn("settings_title_hide_in_app_switcher", self.strings)
-        self.assertIn("settings_desc_hide_in_app_switcher", self.strings)
 
     def test_the_getter_defaults_to_showing_the_preview(self):
         settings = read(KOTLIN / "Utilities/Settings.kt")

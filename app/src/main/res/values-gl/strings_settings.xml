@@ -7,12 +7,7 @@
     <string name="settings_category_title_backup">Copia de seguranza</string>
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">Tempo de espera para que ao tocar mostre</string>
-    <string name="settings_title_auth">Autenticación</string>
-    <string name="settings_title_encryption">Cifrado de Base de datos</string>
     <string name="settings_title_relock_screen_off">Voltar a asegurar ao apagarse a pantalla</string>
-    <string name="settings_title_relock_background">Bloquear cando pasa a segundo plano</string>
-    <string name="settings_title_auth_inactivity">Bloquear ao quedar inactiva</string>
-    <string name="settings_title_auth_inactivity_delay">Retraso para bloqueo por inactividade</string>
     <string name="settings_title_block_accessibility">Bloquear servizos de accesibilidade</string>
     <string name="settings_title_block_autofill">Bloquear autocompletado</string>
     <string name="settings_title_auto_unlock_after_autofill">Desactivar automáticamente tras autocompletar</string>
@@ -21,8 +16,6 @@
     <string name="settings_title_theme_black_auto">Decorado negro</string>
     <string name="settings_title_theme">Decorado</string>
     <string name="settings_title_card_layout">Disposición das entradas</string>
-    <string name="settings_title_show_prev_token">Mostrar token anterior</string>
-    <string name="settings_title_label_size">Tamaño da tipografía</string>
     <string name="settings_title_label_display">Mostrar etiqueta</string>
     <string name="settings_title_tap_single">Un toque</string>
     <string name="settings_title_tap_double">Dobre toque</string>
@@ -30,29 +23,14 @@
     <string name="settings_title_split_group_size">Separa o testemuño cun espazo</string>
     <string name="settings_title_minimize_on_copy">Minimizar app tras copiar OTP</string>
     <string name="settings_title_search_includes">Comportamento da busca</string>
-    <string name="settings_title_label_highlight_token">Resaltar testemuños caducados</string>
     <string name="settings_title_hide_global_timeout">Agochar a barra de caducidade</string>
-    <string name="settings_title_show_individual_timeouts">Mostrar caducidades individuais</string>
     <string name="settings_title_focus_search_on_start">Foco na busca ao abrir a app</string>
     <string name="settings_title_hide_issuer">Agochar provedor</string>
     <string name="settings_title_backup_append_date">Engadir data ao nome do ficheiro</string>
     <string name="settings_title_backup_ask">Preguntar polo nome do ficheiro</string>
     <string name="settings_title_backup_location">Localización por omisión</string>
-    <string name="settings_title_backup_broadcasts">Respaldo Broadcasts</string>
-    <string name="settings_title_special_features">Activar funcionalidades especiais</string>
     <string name="settings_title_enable_screenshot">Activar capturas de pantalla</string>
-    <string name="settings_title_clear_keystore">Limpar KeyStore</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Selecciona o tempo (en segundos) tras o cal esconder
-        as entradas reveladas</string>
-    <string name="settings_desc_relock_screen_off">Require autenticación depois de que a pantalla
-        se apague</string>
-    <string name="settings_desc_relock_background">Solicitar autenticación após a app foi enviada ao
-        segundo plano (ex. premendo botón inicio)</string>
-    <string name="settings_desc_auth_inactivity">Solicitar autenticación após o dispositivo quedou
-        inactivo</string>
-    <string name="settings_desc_auth_inactivity_delay">Establecer o tempo (en seg) após o cal se
-        solicita autenticación</string>
     <string name="settings_desc_block_accessibility">Agocharlle aos servizos de accesibilidade os
         campos con datos sensibles. <b>NON activar esto se dependes dos servizos de accesibilidade!</b></string>
     <string name="settings_desc_block_autofill">Bloquear que servizos de autocompletado accedan
@@ -60,67 +38,24 @@ a campos de contrasinal dentro da app</string>
     <string name="settings_desc_auto_unlock_after_autofill">Desbloquear se o contrasinal foi completado
         de xeito automático</string>
     <string name="settings_desc_theme_black_auto">Usa o decorado negro no modo escuro</string>
-    <string name="settings_desc_show_prev_token">Mostra o token anterior en adición ao actual</string>
     <string name="settings_desc_minimize_on_copy">A app minimizarase ao copiar o OTP ao portapapeis</string>
     <string name="settings_desc_search_includes">Indicar que valores se incluirán ao buscar</string>
-    <string name="settings_desc_label_highlight_token">Resaltar testemuño en vermello se vai caducar en 8 segundos</string>
     <string name="settings_desc_hide_global_timeout">Agochar a barra de caducidade xeral mostrada na parte superior</string>
-    <string name="settings_desc_show_individual_timeouts">Mostrar unha barra de progreso individual para cada entrada.
-        Pode facer máis lenta a app, actívao só se é preciso.</string>
     <string name="settings_desc_focus_search_on_start">Foco na busca xusto tras abrir a app.</string>
-    <string name="settings_desc_hide_issuer">Agocha a etiqueta do provedor en cada tarxeta</string>
     <string name="settings_desc_backup_append_date">Engadir a data actual e hora ao nome de
         ficheiro de respaldo suxerido</string>
-    <string name="settings_desc_backup_location">Escolle a localización por omisión</string>
-    <string name="settings_desc_backup_location_set">Foi escollida a localización para a copia</string>
     <string name="settings_desc_auto_backup_password_enc">Crea unha nova copia de apoio cifrada cando
         se engaden novas entradas, ou se editan, se se dan as condicións</string>
-    <string name="settings_desc_special_features">Desmarcar para desactivar as funcionalidades especiais</string>
-    <string name="settings_desc_clear_keystore">Eliminar a chave de cifrado da KeyStore</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">Esta característica require bloqueo de pantalla
-        seguro (Axustes -&gt; Seguranza -&gt; Bloqueo de pantalla)</string>
-    <string name="settings_toast_encryption_changing">Intentando cambiar o cifrado da base de datos,
-   agarda por favor!</string>
     <string name="settings_toast_encryption_change_success">Cambiouse correctamente o cifrado
    da base de datos!</string>
     <string name="settings_toast_encryption_change_failed">Fallou o cambio do cifrado da base de datos,
    voltando ao estado orixinal!</string>
-    <string name="settings_toast_encryption_backup_failed">Fallou a creación do respaldo
-   interno, abortando!</string>
-    <string name="settings_toast_encryption_no_key">Fallou ao obter a chave de cifrado, abortanto!</string>
     <string name="settings_toast_encryption_auth_failed">Fallou a autenticación!</string>
-    <string name="settings_toast_android_sync_enabled">Activada a sincronización Android</string>
-    <string name="settings_toast_android_sync_disabled">Desactivada a sincronización Android</string>
-    <string name="settings_dialog_title_warning">Aviso</string>
-    <string name="settings_dialog_title_error">Erro</string>
-    <string name="settings_dialog_title_clear_keystore">Baleirar a KeyStore?</string>
-    <string name="settings_dialog_title_android_sync">Android sync</string>
-    <string name="settings_dialog_msg_encryption_change">OfflineOTP intentará agora cambiar o cifrado
-        da base de datos. En caso de fallo restaurarase unha copia interna e o cifrado permanecerá
-        sen cambios.\n\n<b>Porén, sempre é boa idea ter copias de apoio por se algo terrible acontece!</b></string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">Nalgúns casos limpar a KeyStore
-   pode axudar a resolver problemas. Só deberías seguir se sabes o que fas!\n\n<b>Aviso</b>:
-   Xa que o <b>cifrado da base de datos</b> está establecido a <b>Android KeyStore</b> perderás todas as túas contas.
-   Asegúrate de ter unha copia!\n\n<b>Seguro que queres baleirar a KeyStore?</b></string>
     <!-- List entries -->
-    <string-array name="settings_entries_auth">
-        <item>Ningún</item>
-        <item>Contrasinal</item>
-        <item>Credenciais do dispositivo</item>
-    </string-array>
-    <string-array name="settings_entries_encryption">
-        <item>Android KeyStore</item>
-        <item>Contrasinal</item>
-    </string-array>
     <string-array name="settings_entries_panic">
         <item>Eliminar todas as contas</item>
         <item>Restablecer axustes</item>
-    </string-array>
-    <string-array name="settings_entries_card_layout">
-        <item>Compacto</item>
-        <item>Por omisión</item>
-        <item>Completo</item>
     </string-array>
     <string-array name="settings_entries_tap">
         <item>Nada</item>
@@ -128,14 +63,6 @@ a campos de contrasinal dentro da app</string>
         <item>Copiar</item>
         <item>Copiar e mandar a segundo plano</item>
         <item>Compartir como Keystrokes</item>
-    </string-array>
-    <string-array name="settings_entries_search_includes">
-        <item>Etiqueta</item>
-        <item>Provedor</item>
-    </string-array>
-    <string-array name="settings_entries_theme_mode">
-        <item>Auto</item>
-        <item>Manual</item>
     </string-array>
     <string-array name="settings_entries_auto_backup_password_enc">
         <item>Apagado</item>
@@ -146,27 +73,6 @@ a campos de contrasinal dentro da app</string>
         <item>Decorado claro</item>
         <item>Decorado escuro</item>
         <item>Decorado negro</item>
-    </string-array>
-    <string-array name="settings_entries_label_display">
-        <item>Dividir</item>
-        <item>Desprazar</item>
-        <item>Varias liñas</item>
-    </string-array>
-    <string-array name="settings_entries_thumbnail_size">
-        <item>Agochado</item>
-        <item>Minúsculo</item>
-        <item>Pequeno</item>
-        <item>Por omisión</item>
-        <item>Medio</item>
-        <item>Grande</item>
-    </string-array>
-    <string-array name="settings_entries_split_group_size">
-        <item>Non separar</item>
-        <item>Após dous caracteres</item>
-        <item>Após tres caracteres</item>
-    </string-array>
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>Copias cifradas</item>
     </string-array>
     <!-- Special -->
     <string name="settings_lang_sys_default">Predefinido do sistema</string>

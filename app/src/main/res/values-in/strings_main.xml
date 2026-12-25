@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d detik</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">Tersembunyi</string>
-    <string name="label_type">Tipe</string>
-    <string name="label_secret">Rahasia</string>
-    <string name="label_period">Waktu</string>
-    <string name="label_digits">Digit</string>
-    <string name="label_counter">Penghitung</string>
     <string name="label_issuer">Penerbit</string>
     <string name="label_label">Label</string>
-    <string name="label_algorithm">Algoritma</string>
-    <string name="label_advanced">Opsi lanjutan</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">Tentang</string>
-    <string name="menu_main_backup">Cadangan</string>
-    <string name="menu_main_search">Telusuri</string>
     <string name="menu_main_settings">Pengaturan</string>
     <string name="menu_popup_edit">Sunting</string>
-    <string name="menu_popup_change_image">Ubah gambar</string>
-    <string name="menu_popup_remove">Hapus</string>
-    <string name="menu_popup_show_qr_code">Tampilkan Kode QR</string>
     <string name="menu_popup_establish_pin">Masukkan PIN</string>
-    <string name="menu_send_keystrokes">Bagikan sebagai otomatisasi papan ketik (Keystrokes)</string>
     <!-- Buttons -->
-    <string name="button_card_options">Lebih banyak opsi</string>
-    <string name="button_card_options_format">Opsi lainnya untuk %1$s</string>
     <string name="button_card_copy">Salin token</string>
-    <string name="button_card_copy_format">Salin token %1$s</string>
     <string name="button_add">Tambahkan akun baru</string>
-    <string name="button_close_menu">Tutup menu</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Autentikasi gagal, menutup OfflineOTP!</string>
     <string name="toast_copied_to_clipboard">Disalin ke papan klip</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">QR Code tidak didukung</string>
     <string name="toast_qr_failed_to_generate">Gagal menghasilkan Kode QR</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">Rahasia tidak valid</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">Autentikasi</string>
     <string name="dialog_title_remove">Hapus</string>
     <string name="dialog_title_counter">Penghitung</string>
     <string name="dialog_title_qr_code">Kode QR</string>
     <string name="dialog_title_pin">PIN</string>
     <string name="dialog_title_auto_time">Waktu otomatis</string>
-    <string name="dialog_msg_auth">Masukkan kredensial perangkat untuk memulai OfflineOTP.</string>
     <string name="dialog_msg_confirm_delete">Anda yakin ingin menghapus akun \"%1$s\"?</string>
     <string name="dialog_msg_auto_time">Mohon untuk mengaktifkan opsi <b>Tanggal dan waktu otomatis</b> di <b>Pengaturan</b> ponsel Anda untuk menjamin penghasilan TOTP (Algoritme Kata Sandi Sekali-pakai berbasis Waktu) dengan benar.</string>
     <string name="dialog_hint_dont_show_again">Jangan perlihatkan pesan ini lagi.</string>
@@ -72,5 +50,4 @@
     <string name="shortcut_name_import_qr">Impor Kode QR</string>
     <string name="shortcut_name_enter_details">Masukkan rincian</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">Mulai menambahkan token Anda dengan menekan \"+\" di bawah</string>
 </resources>

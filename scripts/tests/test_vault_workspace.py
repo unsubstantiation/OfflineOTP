@@ -62,8 +62,12 @@ class VaultWorkspaceTest(unittest.TestCase):
         cached_lookup = desktop[desktop.index(lookup):desktop.index('VaultWorkspaceContent(')]
         self.assertIn('lazy {', cached_lookup,
                       'showing the vault root must not read the enrollment file eagerly')
-        self.assertIn('biometricEnabled = settingsSnapshot.biometricEnabled', page)
+        # The one settings snapshot is assembled once, before the workspace, from the cached
+        # enrollment lookup; the page lambda only projects it and never reads the lookup itself.
+        self.assertIn('val settingsSnapshot = com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot(', desktop)
         self.assertIn('biometricEnabled = quickUnlockEnrollment.value', desktop)
+        self.assertIn('settingsSnapshot,', page)
+        self.assertNotIn('quickUnlockEnrollment', page)
 
     def test_route_and_payload_diagnostics_are_redacted_and_catalogue_based(self):
         common = (COMMON / 'VaultWorkspace.kt').read_text()

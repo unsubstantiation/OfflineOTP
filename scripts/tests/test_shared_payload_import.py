@@ -38,5 +38,5 @@ class SharedPayloadImportTest(unittest.TestCase):
         self.assertIn('case "migrationReview":\n            return confirmPendingMigrationReview()', host)
         store = (ROOT / 'ios/App/Sources/VaultStore.swift').read_text()
         self.assertIn('if migrationImport == nil { migrationAllowAdditionalIssuers = allowAdditionalIssuers }', store)
-        self.assertIn('now: EntryUsage.nowMillis(now), allowAdditional: allowAdditional)', store)
+        self.assertIn('now: EntryUsage.nowMillis(Date()), allowAdditional: allowAdditional)', store)
         self.assertIn('public var pendingMigrationPreview: String?', store)

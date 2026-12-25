@@ -16,16 +16,18 @@ class ApplePersistenceTest {
             val backup = IosAtomicFileStore("$directory/backup")
             val crypto = VaultCryptoEngine(AppleVaultCryptoPrimitives())
             val executor = VaultPersistenceExecutor(crypto)
-            val key = ByteArray(16) { 1 }; val nextKey = ByteArray(16) { 2 }
-            val original = crypto.sealRandom("[]".encodeToByteArray(), key)
+            val key = ByteArray(32) { 1 }; val nextKey = ByteArray(32) { 2 }
+            val header = assertNotNull(VaultProtocol().makeVaultHeader(ByteArray(16), 32, 1, 1).header).bytes()
+            fun sealed(key: ByteArray): ByteArray {
+                val result = VaultContainerCrypto(crypto).seal("[]".encodeToByteArray(), key, header)
+                return try { assertNotNull(result.bytes()) } finally { result.destroy() }
+            }
+            val original = sealed(key)
             assertTrue(executor.canInitialize(live, backup))
             assertTrue(executor.commit(live, backup, original, key, "[]", null, null, false, true).saved)
-            val next = crypto.sealRandom("[]".encodeToByteArray(), nextKey)
+            val next = sealed(nextKey)
             assertTrue(executor.commit(live, backup, next, nextKey, "[]", original, key, true, false).saved)
             assertContentEquals(original, backup.read()); assertContentEquals(next, live.read())
-            assertFalse(executor.restore(live, backup, nextKey).saved)
-            assertTrue(executor.restore(live, backup, key).saved)
-            assertContentEquals(original, live.read()); assertContentEquals(original, backup.read())
             assertFalse(live.hasPending().value); assertFalse(backup.hasPending().value)
         } finally { NSFileManager.defaultManager.removeItemAtPath(directory, null) }
     }
@@ -47,7 +49,9 @@ class ApplePersistenceTest {
             orphan.writeAtomic(byteArrayOf(1))
             val live = IosAtomicFileStore("$directory/vault")
             assertTrue(live.hasPending().value)
-            assertFalse(IosVaultPersistence().canInitialize(live, IosAtomicFileStore("$directory/backup")))
+            val created = IosVaultPersistence().create("synthetic password", "[]", live, IosAtomicFileStore("$directory/backup"))
+            assertTrue(created.failure != null)
+            created.destroy()
             assertContentEquals(byteArrayOf(1), orphan.read())
         } finally { NSFileManager.defaultManager.removeItemAtPath(directory, null) }
     }

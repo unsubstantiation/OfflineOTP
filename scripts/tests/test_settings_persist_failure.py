@@ -25,22 +25,10 @@ HOST = ROOT / "ios/App/Sources/ComposeVaultHost.swift"
 CATALOGUE = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPreferenceStrings.kt"
 ANDROID_RES = ROOT / "app/src/main/res/values/strings_settings.xml"
 
-# Two setters left this list with the features they persisted: the sort order (`setSortMode`) and
-# the token-usage notice's remembered answer (`setUsedTokensDialogShown`).
-SETTERS = (
-    "setCardLayout", "setBackupAppendDateTime", "setHideIssuer", "setShowPreviousToken",
-    "setShowIndividualTimeouts", "setTokenGroupSize",
-    "setInactivityLockSeconds",
-)
-
 SETTER_SIGNATURES = {
-    "setCardLayout": r"public func setCardLayout\(_ layout: String\) -> Bool",
     "setBackupAppendDateTime": r"public func setBackupAppendDateTime\(_ append: Bool\) -> Bool",
+    "setBackupRetentionDefault": r"public func setBackupRetentionDefault\(_ keep: Int\) -> Bool",
     "setHideIssuer": r"public func setHideIssuer\(_ hidden: Bool\) -> Bool",
-    "setShowPreviousToken": r"public func setShowPreviousToken\(_ show: Bool\) -> Bool",
-    "setShowIndividualTimeouts": r"public func setShowIndividualTimeouts\(_ show: Bool\) -> Bool",
-    "setTokenGroupSize": r"public func setTokenGroupSize\(_ groupSize: Int\) -> Bool",
-    "setInactivityLockSeconds": r"public func setInactivityLockSeconds\(_ seconds: Int\) -> Bool",
 }
 
 

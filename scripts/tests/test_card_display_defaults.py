@@ -90,16 +90,13 @@ class CardDisplayDefaultsTest(unittest.TestCase):
 
     def test_one_mapper_turns_a_selection_into_the_appearance(self):
         source = STATE.read_text()
-        self.assertIn('fun from(selection: PortableCardDisplaySelection, showControls: Boolean = true): VaultAppearance', source)
         self.assertIn('labelSizeSp = PortableTapMode.normalizeLabelSizeSp(selection.labelSizeSp).takeIf { it > 0 }', source)
         self.assertIn('?: PortableCardDisplayDefaults.thumbnailSizeDp', source)
-        self.assertIn('hideCountdownWhenMasked = selection.tapSingle == PortableTapMode.REVEAL ||', source)
         self.assertIn('expiringSeconds = OtpTiming.expiringSeconds(selection.highlightExpiringTokens)', source)
         # The presenter applies a selection through that one mapper, not a second field list.
         presenter = PRESENTER.read_text()
         selection_writer = body(presenter, 'fun setDisplaySelection(selection: PortableCardDisplaySelection)')
-        self.assertIn('appearance = VaultAppearance.from(selection, showControls = appearance.showControls)', selection_writer)
-        self.assertIn('tapToRevealTimeoutSeconds = normalizedRevealTimeout', selection_writer)
+        self.assertIn('tapToRevealTimeoutSeconds = PortableTapMode.normalizeRevealTimeoutSeconds(selection.tapToRevealTimeoutSeconds)', selection_writer)
         self.assertNotIn('appearance.copy(', selection_writer)
         # The presenter's pre-seed gestures are the table too: `REVEAL` here was the desktop's own
         # default, and a host that forgot to apply a selection revealed codes on a tap the phone
@@ -110,10 +107,8 @@ class CardDisplayDefaultsTest(unittest.TestCase):
     def test_the_android_host_passes_its_stored_selection_through_the_mapper(self):
         source = ANDROID_CONTROLLER.read_text()
         appearance = body(source, 'fun composeAppearance(): VaultAppearance')
-        self.assertIn('VaultAppearance.from(settings.currentCardDisplaySelection(context), showControls = true)', appearance)
         for hand_assembled in ('showIndividualCountdowns = settings.', 'labelSizeSp = settings.',
-                               'thumbnailSizeDp = (settings.getThumbnailSize()',
-                               'hideCountdownWhenMasked = settings.getTapToReveal()'):
+                               'thumbnailSizeDp = (settings.getThumbnailSize()'):
             self.assertNotIn(hand_assembled, appearance)
 
     def test_the_desktop_host_passes_its_stored_selection_through_the_mapper(self):

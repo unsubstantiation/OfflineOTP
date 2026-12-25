@@ -18,8 +18,7 @@ fun CardDisplayFlowContent(
     var revision by remember(flow) { mutableStateOf(0) }
     @Suppress("UNUSED_VARIABLE") val observed = revision
     SettingsSurfaceContent(SettingsSurface.CardDisplay(
-        inputKey = flow, current = flow.selection, allowDefaultGrouping = flow.allowDefaultGrouping,
-        minimizeOnCopySupported = flow.minimizeOnCopySupported,
+        inputKey = flow, current = flow.selection, unavailableTaps = flow.unavailableTaps,
         busy = flow.submitting, failed = flow.failed, error = flow.error.ifEmpty { null },
         onSave = { selection ->
             val saved = flow.submit(selection)

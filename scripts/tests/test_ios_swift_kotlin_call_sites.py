@@ -248,8 +248,6 @@ class SwiftKotlinCallSiteTest(unittest.TestCase):
         # the secondary-constructor scan is intact.
         self.assertEqual(1, len(shapes["PortableVaultState"]))
         self.assertIn("strings", shapes["PortableVaultState"][0])
-        self.assertGreaterEqual(len(shapes["PortableCardDisplaySelection"]), 3,
-                                "the secondary constructors are part of the exported surface")
         self.assertNotIn("untaggedCount", shapes["PortableVaultState"][0],
                          "tags were removed, and with them the untagged chip count")
         calls = swift_constructions()
@@ -261,7 +259,7 @@ class SwiftKotlinCallSiteTest(unittest.TestCase):
         card = shapes["PortableCard"][0]
         self.assertIn("isOtp", card, "the last member is declared after a comment holding commas")
         self.assertIn("stableId", card)
-        self.assertEqual(len(card), 27, card)
+        self.assertEqual(len(card), 26, card)
 
     def test_no_swift_call_asks_for_a_member_that_is_not_there(self):
         """A selector that does not exist reads like any other call, so the names are checked.

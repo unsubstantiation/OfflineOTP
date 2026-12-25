@@ -6,7 +6,6 @@ class VaultOperationNoticeStrings(
     val lockVault: String = "Lock vault",
     val deleted: String = "The account was deleted and the vault saved. Unlock again to continue.",
     val counterAdvanced: String = "The counter was advanced and the vault saved. Unlock again to continue.",
-    val replaced: String = "The changes were saved. Unlock again to continue.",
     val added: String = "The account was added and the vault saved. Unlock again to continue.",
     val pinSaved: String = "The PIN was saved. Unlock again to continue.",
     val saveFailed: String = "The change did not report success. Unlock again and inspect the vault before retrying; preserve your backup.",
@@ -49,7 +48,6 @@ class VaultOperationNoticeStrings(
         is VaultOperationNotice.Transaction -> when (notice.outcome) {
             VaultTransactionOutcome.DELETED -> deleted
             VaultTransactionOutcome.COUNTER_ADVANCED -> counterAdvanced
-            VaultTransactionOutcome.REPLACED -> replaced
             VaultTransactionOutcome.ADDED -> added
             VaultTransactionOutcome.PIN_SAVED -> pinSaved
             VaultTransactionOutcome.SAVE_FAILED -> saveFailed

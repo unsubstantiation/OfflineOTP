@@ -35,11 +35,6 @@ class PortableCodeRulesTest {
         assertEquals(3, PortableCodeFormat.normalizeGroupSize(3))
     }
 
-    @Test fun everyCodeIsSpokenOneCharacterAtATime() {
-        assertEquals("1 2 3 4 5 6", PortableCodeFormat.spoken("123456"))
-        assertEquals("", PortableCodeFormat.spoken(""))
-    }
-
     @Test fun theCountdownStepsAreTheKindsOwnAndNotEveryKindHasOne() {
         assertEquals(30, PortableCodeFormat.stepSeconds("TOTP", 30))
         assertEquals(30, PortableCodeFormat.stepSeconds("STEAM", 30))
@@ -57,12 +52,6 @@ class PortableCodeRulesTest {
         assertEquals(10, PortableCodeFormat.secondsRemaining("MOTP", 30, 0L))
         assertNull(PortableCodeFormat.secondsRemaining("HOTP", 30, 5L))
         assertNull(PortableCodeFormat.secondsRemaining("TOTP", 0, 5L))
-    }
-
-    @Test fun theRingFractionStaysBetweenEmptyAndFull() {
-        assertEquals(1.0, PortableCodeFormat.fractionRemaining("TOTP", 30, 0L), 0.0001)
-        assertEquals(0.5, PortableCodeFormat.fractionRemaining("TOTP", 30, 15L), 0.0001)
-        assertEquals(0.0, PortableCodeFormat.fractionRemaining("HOTP", 30, 15L), 0.0001)
     }
 
     @Test fun aCopiedCodeExpiresEarlierThanTheOwnersWindowButNeverInstantly() {

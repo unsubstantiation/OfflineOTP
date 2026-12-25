@@ -3,15 +3,7 @@
     <string name="about_tab_about">Περί</string>
     <string name="about_tab_libraries">Βιβλιοθήκες</string>
     <!-- Misc -->
-    <string name="about_label_changelog">Αρχείο αλλαγών</string>
-    <string name="about_label_license">Άδεια Χρήσης</string>
-    <string name="about_label_source">Πηγαίος κώδικας</string>
-    <string name="about_label_version">Έκδοση</string>
     <!-- Authors -->
-    <string name="about_label_main_developer">Κύριοι προγραμματιστές</string>
-    <string name="about_label_developer">Προγραμματιστής</string>
-    <string name="about_label_donate">Δωρεά</string>
-    <string name="about_label_contributors">Συντελεστές</string>
     <!-- Thumbnail disclaimer -->
     <string name="about_title_thumbnail_disclaimer">Αποποίηση ευθυνών για μικρογραφίες</string>
     <string name="about_thumbnails_disclaimer_no1"><b>1.</b> Όλες οι μικρογραφίες είναι εμπορικά σήματα των αντίστοιχων ιδιοκτητών τους.</string>
@@ -19,10 +11,5 @@
     <string name="about_thumbnails_disclaimer_no3"><b>3.</b> Οι μικρογραφίες πρέπει να χρησιμοποιείται μόνο για να εκπροσωπείται η εταιρεία ή το προϊόν στο οποίο παραπέμπουν.</string>
     <string name="about_thumbnails_disclaimer_no4"><b>4. Παρακαλώ μην χρησιμοποιείτε μικρογραφίες για οποιονδήποτε σκοπό εκτός από το να εκπροσωπηθεί η συγκεκριμένη μάρκα ή υπηρεσία.</b></string>
     <!-- Support -->
-    <string name="about_title_support">Υποστηρίξτε την ανάπτυξη της εφαρμογής</string>
-    <string name="about_desc_support">Μάθετε πώς μπορείτε να υποστηρίξετε την ανάπτυξη του OfflineOTP</string>
-    <string name="about_title_special_features">Ειδικά χαρακτηριστικά</string>
-    <string name="about_toast_special_features">Τα ειδικά χαρακτηριστικά είναι ενεργοποιημένα</string>
-    <string name="about_toast_special_features_enabled">Τα ειδικά χαρακτηριστικά είναι ήδη ενεργοποιημένα</string>
     <string name="about_toast_copied_to_clipboard">Ο σύνδεσμος δωρεάς αντιγράφηκε στο πρόχειρο</string>
 </resources>

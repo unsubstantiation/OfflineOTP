@@ -31,16 +31,14 @@ class ChoiceSettingsFlowTest {
         }
     }
 
-    @Test fun specialFeaturesUsesSharedRetryAndNeverRequestsAppearanceRecreation() {
-        val port = Port().also { it.current = "false"; it.succeeds = false }
-        val flow = ChoiceSettingsFlow(ChoiceSettingsKind.SPECIAL_FEATURES, port)
-        assertEquals(ChoiceSettingsKind.SPECIAL_FEATURES, ChoiceSettingsKind.fromRoute("specialFeatures"))
-        assertEquals(listOf("false", "true"), flow.kind.values)
-        assertFalse(flow.submit(2)); assertEquals(0, port.writes)
+    @Test fun aFailedSaveKeepsTheChoiceForRetryWithoutWindowRecreation() {
+        val port = Port().also { it.current = "off"; it.succeeds = false }
+        val flow = ChoiceSettingsFlow(ChoiceSettingsKind.AUTO_BACKUP_MODE, port)
+        assertFalse(flow.submit(3)); assertEquals(0, port.writes)
         assertFalse(flow.submit(1)); assertEquals(1, flow.selectedIndex)
         assertTrue(flow.error.isNotEmpty()); assertFalse(flow.recreateWindowOnSave)
         port.succeeds = true
-        assertTrue(flow.submit(1)); assertEquals("true", port.saved)
+        assertTrue(flow.submit(1)); assertEquals("new_entries", port.saved)
         assertFalse(flow.recreateWindowOnSave)
         assertFalse(flow.submit(0)); assertEquals(2, port.writes)
     }

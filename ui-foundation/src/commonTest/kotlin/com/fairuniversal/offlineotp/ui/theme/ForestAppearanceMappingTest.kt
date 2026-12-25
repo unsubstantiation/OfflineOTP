@@ -13,26 +13,21 @@ class ForestAppearanceMappingTest {
     }
 
     @Test fun theRendererReadsTheSameVocabularyTheSettingsPageDoes() {
-        // The settings page decides a stored value's mode with `PortableAppearance`; the window paints from
-        // `forestAppearanceFrom`. One vocabulary means the two cannot disagree about what "auto" is.
-        val stored = PortableAppearance.themes + listOf(PortableAppearance.SYSTEM, PortableAppearance.AUTO,
-            " Light ", "BLACK", "")
+        val stored = PortableAppearance.values + listOf(" Light ", "BLACK", "")
         for (value in stored) {
             assertEquals(expected(PortableAppearance.value(value)), forestAppearanceFrom(value), value)
         }
         // Absent and unknown values are the shared default, matching the page's row state.
         assertEquals(ForestAppearance.Dark, forestAppearanceFrom(null))
         assertEquals(ForestAppearance.Dark, forestAppearanceFrom("purple"))
-        assertEquals(PortableAppearance.MANUAL, PortableAppearance.mode("purple"))
     }
 
-    @Test fun storedAutomaticAndManualPairsResolveToTheSameThemeOnEveryHost() {
-        assertEquals(ForestAppearance.Black, forestAppearanceFor("system", null, blackAuto = true, systemDark = true))
-        assertEquals(ForestAppearance.Dark, forestAppearanceFor("system", null, blackAuto = false, systemDark = true))
-        assertEquals(ForestAppearance.Light, forestAppearanceFor("system", null, blackAuto = true, systemDark = false))
-        assertEquals(ForestAppearance.Light, forestAppearanceFor("manual", "light", blackAuto = true, systemDark = true))
-        assertEquals(ForestAppearance.Dark, forestAppearanceFor("manual", "dark", blackAuto = false, systemDark = false))
-        assertEquals(ForestAppearance.Black, forestAppearanceFor("manual", "black", blackAuto = false, systemDark = false))
+    @Test fun theBlackFlagAppliesOnlyWhileFollowingADarkOs() {
+        assertEquals(ForestAppearance.Black, resolveForestAppearance(ForestAppearance.System, blackInAuto = true, systemDark = true))
+        assertEquals(ForestAppearance.Dark, resolveForestAppearance(ForestAppearance.System, blackInAuto = false, systemDark = true))
+        assertEquals(ForestAppearance.Light, resolveForestAppearance(ForestAppearance.System, blackInAuto = true, systemDark = false))
+        assertEquals(ForestAppearance.Light, resolveForestAppearance(ForestAppearance.Light, blackInAuto = true, systemDark = true))
+        assertEquals(ForestAppearance.Dark, resolveForestAppearance(ForestAppearance.Dark, blackInAuto = true, systemDark = true))
     }
 
     @Test fun theAppsOwnRolesAndMaterialsRolesComeFromOneAppearance() {

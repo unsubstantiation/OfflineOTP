@@ -4,9 +4,6 @@
     <string name="intro_slide1_desc">Benvenuto in <b>OfflineOTP</b>, questo tutorial ti guiderà attraverso
         la configurazione iniziale. Presta attenzione e leggi attentamente per evitare la perdita di dati!
         \n\nNon preoccuparti, potrai comunque modificare qualsiasi opzione nelle <b>Impostazioni</b>.</string>
-    <string name="intro_slide3_desc_keystore">Qui puoi configurare un\'autenticazione per bloccare
-        <b>OfflineOTP</b>. Poiché hai scelto <b>Android KeyStore</b> come metodo di crittografia,
-        questa impostazione è facoltativa.</string>
     <string name="intro_slide3_warn_no_password">Imposta una password per continuare!</string>
     <string name="intro_slide3_warn_confirm_password">Conferma la password per continuare!</string>
     <string name="intro_slide3_warn_password_mismatch">Le password devono coincidere!</string>

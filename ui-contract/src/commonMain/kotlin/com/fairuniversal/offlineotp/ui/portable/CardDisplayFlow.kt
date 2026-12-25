@@ -45,12 +45,6 @@ object CardDisplayFields {
     fun storedTapMode(raw: String?, fallback: String): String =
         PortableTapMode.fromName(raw, PortableTapMode.fromName(fallback)).name
 
-    /** Null means a malformed form value; specialized stored gestures survive an ordinary COPY. */
-    fun storedTapToken(chosen: String, existing: String?): String? =
-        PortableTapMode.values().firstOrNull { it.name == chosen }?.let {
-            PortableTapMode.storeToken(it, existing)
-        }
-
     fun storedGroupSize(value: Int): Int = PortableCodeFormat.normalizeGroupSize(value)
 
     fun values(selection: PortableCardDisplaySelection): Map<String, String> = with(selection) {
@@ -64,17 +58,16 @@ object CardDisplayFields {
             "thumbnailSizeDp" to thumbnailSizeDp.toString(), "focusSearchOnStart" to focusSearchOnStart.toString())
     }
 
-    fun valid(selection: PortableCardDisplaySelection, allowDefaultGrouping: Boolean): Boolean =
-        (selection.tokenGroupSize != null || allowDefaultGrouping) &&
-            VaultPreferenceSurfaces().cardChanges(values(selection)) != null
+    fun valid(selection: PortableCardDisplaySelection): Boolean =
+        selection.tokenGroupSize != null && VaultPreferenceSurfaces().cardChanges(values(selection)) != null
 }
 
 /** Dialog-owned admission, validation, retry and single-use save completion. */
 class CardDisplayFlow(
     private val port: CardDisplayPort,
     val current: PortableCardDisplaySelection,
-    val allowDefaultGrouping: Boolean = false,
-    val minimizeOnCopySupported: Boolean = false,
+    /** Gestures this system cannot carry out. */
+    val unavailableTaps: Set<PortableTapMode> = emptySet(),
     private val strings: VaultControllerStrings = VaultHostWording.controller
 ) {
     private val generation = port.generation()
@@ -95,8 +88,9 @@ class CardDisplayFlow(
 
     fun submit(value: PortableCardDisplaySelection): Boolean {
         if (closed || submitting || !live()) return false
-        selection = if (minimizeOnCopySupported) value else value.copy(minimizeOnCopy = current.minimizeOnCopy)
-        if (!CardDisplayFields.valid(selection, allowDefaultGrouping)) {
+        // The form does not show this one; the vault behaviour dialog owns it.
+        selection = value.copy(minimizeOnCopy = current.minimizeOnCopy)
+        if (!CardDisplayFields.valid(selection)) {
             error = strings.cardDisplayInvalid
             return false
         }

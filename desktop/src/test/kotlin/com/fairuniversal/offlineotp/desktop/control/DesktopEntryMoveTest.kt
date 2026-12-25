@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.desktop.control
 
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.desktop.storage.DesktopStorage
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
 import com.fairuniversal.offlineotp.ui.vault.VaultCards
@@ -78,7 +77,7 @@ class DesktopEntryMoveTest {
         try {
             val editor = EntryEditor(controller, state)
             val a = entry("a"); val b = entry("b"); val c = entry("c")
-            listOf(a, b, c).forEach { assertTrue(editor.add(it)) }
+            listOf(a, b, c).forEach { assertTrue(state.addSaved(controller, it)) }
             state.ui().reapply() // The host builds a frame before it binds the visible rows.
             val mover = DesktopEntryMove(state, editor::move)
             val cards = listOf(a, b, c).map { VaultCards.of(it, 0L) }
@@ -128,7 +127,7 @@ class DesktopEntryMoveTest {
         try {
             val editor = EntryEditor(controller, state)
             val a = entry("a"); val b = entry("b")
-            editor.add(a); editor.add(b)
+            state.addSaved(controller, a); state.addSaved(controller, b)
             val mover = DesktopEntryMove(state, editor::move)
             val cards = listOf(a, b).map { VaultCards.of(it, 0L) }
             val frame = mover.bind(cards)

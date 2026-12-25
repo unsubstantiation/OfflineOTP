@@ -67,9 +67,7 @@ class NativePresentationFollowupOwnershipTest(unittest.TestCase):
         self.assertIn('AccountName.of(issuer, account,', common)
         projection = (PORTABLE / 'VaultSshBossSurfaces.kt').read_text()
         self.assertIn('SshBossCandidatePresentation.label(candidate.kind, "", candidate.label, strings)', projection)
-        self.assertIn('checked = keySelected', projection)
         renderer = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SharedPortableSurface.kt').read_text()
-        self.assertIn('rows.firstOrNull { it.key == "sshBossKey" }?.checked == true', renderer)
         self.assertNotIn('rowDetail("sshBossKey") == "Key selected"', renderer)
         for name in ('app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/MainActivityImportExport.kt',
                      'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt'):
@@ -142,7 +140,6 @@ class NativePresentationFollowupOwnershipTest(unittest.TestCase):
         self.assertIn('ExportSelectionPresentation.shared.plan(action: command,', swift)
         self.assertIn('guard selection.accepted, let surface = selection.surface else', swift)
         self.assertIn('if selection.requiresSshBossSnapshot', swift)
-        self.assertNotIn('store.exportBrowserPasswordsCsv()', swift)
         common = (PORTABLE / 'ExportSelectionPresentation.kt').read_text()
         for key in ('PASSWORD_EXPORT', 'ARCHIVE_EXPORT', 'SSHBOSS_EXPORT'):
             self.assertIn('VaultSurfaceKeys.' + key, common)
@@ -194,11 +191,11 @@ class NativePresentationFollowupOwnershipTest(unittest.TestCase):
         self.assertNotIn('entry.kind == .hotp', modal)
         self.assertNotIn('entry.kind == .motp', modal)
         android = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt').read_text()
-        for action in ('pin', 'counter', 'thumbnail'):
+        for action in ('pin', 'counter'):
             self.assertIn('if (!permitsEntryModal("' + action + '", entry)) return@BiConsumer', android)
         desktop = (ROOT / 'desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryActions.kt').read_text()
         self.assertIn('EntryModalPresentation.plan(action,', desktop)
-        for action in ('qr', 'counter', 'details', 'thumbnail'):
+        for action in ('qr', 'counter', 'details'):
             self.assertIn('permitsModal("' + action + '", entry,', desktop)
 
     def test_desktop_copy_feedback_and_minimize_policy_are_common(self):
@@ -232,7 +229,6 @@ class NativePresentationFollowupOwnershipTest(unittest.TestCase):
                         'OPEN_PREFERENCES', 'OPEN_QR_IMAGE', 'EXPORT_ARCHIVE',
                         'EXPORT_PASSWORDS', 'EXPORT_EMAIL', 'EXPORT_THUNDERBIRD', 'EXPORT_PREFERENCES'):
             self.assertIn('selectFile(FilePickerPurpose.' + purpose + ',', compose)
-        self.assertIn('allowKeyFileSelection = false', compose)
         self.assertNotIn('could not be selected.', compose)
         for owner in ('archiveExporter', 'passwordExporter', 'emailExporter', 'thunderbirdExporter'):
             self.assertIn('{ ' + owner + '.pending === ', compose)

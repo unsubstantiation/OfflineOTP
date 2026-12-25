@@ -43,10 +43,8 @@ class PreferencesFormatTest(unittest.TestCase):
     def test_device_bound_material_is_documented_and_never_catalogued(self):
         kotlin = read(CORE / "PreferencesExport.kt")
         # The wrapped backup password, the vault KDF, the SAF grants and the hardware envelope.
-        for key in ("pref_backup_password_enc", "pref_auth_salt", "pref_auth_iterations",
-                    "pref_backup_location", "pref_hardware_unlock",
-                    "pref_openpgp_secret_file", "pref_openpgp_recipient_files",
-                    "auth_salt", "auth_credentials"):
+        for key in ("pref_backup_password_enc", 
+                    "pref_backup_location", "pref_hardware_unlock"):
             self.assertIn(f'"{key}" to', kotlin)
         # The one movable secret is the backup password, read back through the platform.
         self.assertIn("fun readBackupPassword()", kotlin)
@@ -89,12 +87,6 @@ class PreferencesFormatTest(unittest.TestCase):
 
 class PreferencesWiringTest(unittest.TestCase):
     def test_android_settings_screen_offers_export_and_import(self):
-        prefs = read(RES / "xml/preferences.xml")
-        self.assertIn('android:key="@string/settings_key_preferences_export"', prefs)
-        self.assertIn('android:key="@string/settings_key_preferences_import"', prefs)
-        settings_xml = read(RES / "values/settings.xml")
-        self.assertIn("pref_preferences_export", settings_xml)
-        self.assertIn("pref_preferences_import", settings_xml)
         activity = read(APP / "Activities/SettingsActivity.kt")
         # The password question is asked before the picker, and the answer travels with the export.
         self.assertIn("fun confirmPreferencesExport()", activity)

@@ -88,7 +88,7 @@ class VaultSentencesTest(unittest.TestCase):
         properties, functions = pointer()
         self.assertEqual({"controller", "operations", "preferences", "export", "hardware"},
                          set(properties))
-        self.assertEqual({"controllerStrings", "operationStrings", "preferenceStrings",
+        self.assertEqual({"controllerStrings", "preferenceStrings",
                           "exportStrings", "hardwareStrings"}, set(functions))
         catalogues()  # parses, and fails loudly if a catalogue lost its shape
 

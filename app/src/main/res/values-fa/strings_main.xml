@@ -11,35 +11,16 @@
     <string name="format_custom_period">%d ثانیه</string>
     <!-- Hints -->
     <!-- Labels -->
-    <string name="label_hidden">پنهان</string>
-    <string name="label_type">نوع</string>
-    <string name="label_secret">رمز</string>
-    <string name="label_period">دوره</string>
-    <string name="label_digits">ارقام</string>
-    <string name="label_counter">شمارنده</string>
     <string name="label_issuer">صادر کننده</string>
     <string name="label_label">برچسب</string>
-    <string name="label_algorithm">الگوریتم</string>
-    <string name="label_advanced">تنظیمات پیشرفته</string>
     <!-- Drawer -->
     <!-- Menu -->
-    <string name="menu_main_about">درباره</string>
-    <string name="menu_main_backup">پشتیبان‌گیری</string>
-    <string name="menu_main_search">جستجو</string>
     <string name="menu_main_settings">تنظیمات</string>
     <string name="menu_popup_edit">ویرایش</string>
-    <string name="menu_popup_change_image">تغییر تصویر</string>
-    <string name="menu_popup_remove">حذف</string>
-    <string name="menu_popup_show_qr_code">نمایش کد QR</string>
     <string name="menu_popup_establish_pin">وارد کردن پین</string>
-    <string name="menu_send_keystrokes">اشتراک گذاری به عنوان کلید</string>
     <!-- Buttons -->
-    <string name="button_card_options">گزینه‌های بیشتر</string>
-    <string name="button_card_options_format">گزینه‌های بیشتر برای %1$s</string>
     <string name="button_card_copy">روگیری توکن</string>
-    <string name="button_card_copy_format">روگیری %1$s توکن</string>
     <string name="button_add">افزودن حساب کاربری جدید</string>
-    <string name="button_close_menu">بستن منو</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">احراز هویت ناموفق بود، در حال بستن OfflineOTP!</string>
     <string name="toast_copied_to_clipboard">به کلیپ بورد روگیری شد</string>
@@ -53,15 +34,12 @@
     <string name="toast_qr_unsupported">کد QR پشتیبانی نمی شود</string>
     <string name="toast_qr_failed_to_generate">ناموفق در تولید کد QR</string>
     <!-- Errors -->
-    <string name="error_invalid_secret">رمز نامعتبر</string>
     <!-- Dialogs -->
-    <string name="dialog_title_auth">احراز هویت</string>
     <string name="dialog_title_remove">حذف</string>
     <string name="dialog_title_counter">شمارنده</string>
     <string name="dialog_title_qr_code">کد QR</string>
     <string name="dialog_title_pin">پین</string>
     <string name="dialog_title_auto_time">زمان خودکار</string>
-    <string name="dialog_msg_auth">برای شروع OfflineOTP لطفا اعتبارنامه دستگاه خود را وارد کنید.</string>
     <string name="dialog_msg_confirm_delete">آیا مطمئن هستید که می‌خواهید حساب «%1$s» را حذف کنید؟</string>
     <string name="dialog_msg_auto_time">لطفا گزینه <b>تاریخ و زمان</b> خودکار را فعال کنید تا از تولید درست رمز عبور یکبار مصرف بر پایه زمان (TOTP) مطمئن باشید.</string>
     <string name="dialog_hint_dont_show_again">این پیغام دوباره نشان داده نشود.</string>
@@ -72,5 +50,4 @@
     <string name="shortcut_name_import_qr">وارد کردن کد QR</string>
     <string name="shortcut_name_enter_details">جزئیات را وارد کنید</string>
     <!-- Empty List Text -->
-    <string name="empty_list_view_text">توکن‌های خود را با زدن «+» در پایین صفحه اضافه کنید</string>
 </resources>

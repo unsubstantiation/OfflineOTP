@@ -1,57 +1,20 @@
 package com.fairuniversal.offlineotp.Activities
 
-import com.fairuniversal.offlineotp.ui.host.SingleChoiceSelectionComposeView
-import com.fairuniversal.offlineotp.ui.AndroidSharedProgressStrings
-
 import android.widget.FrameLayout
 import android.view.ViewGroup
-import com.fairuniversal.offlineotp.View.AndroidIssuerArtwork
-import com.fairuniversal.offlineotp.View.AndroidCardCommand
 import com.fairuniversal.offlineotp.ui.vault.VaultViewHost
-import com.fairuniversal.offlineotp.ui.vault.VaultActions
 import com.fairuniversal.offlineotp.ui.vault.VaultTool
-import com.fairuniversal.offlineotp.ui.vault.HardwarePageAction
 import com.fairuniversal.offlineotp.ui.host.TimedNotice
 import com.fairuniversal.offlineotp.ui.vault.VaultAppearance
-import com.fairuniversal.offlineotp.ui.vault.VaultEntryKind
-import com.fairuniversal.offlineotp.ui.AndroidEmailDialogStrings
-import com.fairuniversal.offlineotp.ui.AndroidEmailImportStrings
-import com.fairuniversal.offlineotp.ui.AndroidUriImportStrings
-import com.fairuniversal.offlineotp.ui.AndroidArchiveExportStrings
-import com.fairuniversal.offlineotp.ui.AndroidPasswordExportStrings
-import com.fairuniversal.offlineotp.ui.AndroidAutoLockStrings
-import com.fairuniversal.offlineotp.ui.AndroidSharedCardLayoutStrings
-import com.fairuniversal.offlineotp.ui.AndroidStorageLocationStrings
-import com.fairuniversal.offlineotp.ui.AndroidPasswordChangeStrings
-import com.fairuniversal.offlineotp.ui.AndroidSharedThumbnailPickerStrings
-import com.fairuniversal.offlineotp.ui.AndroidSharedEmailAccountStrings
-import com.fairuniversal.offlineotp.ui.AndroidSharedPasswordImportStrings
-import com.fairuniversal.offlineotp.ui.AndroidSshBossExportStrings
-import com.fairuniversal.offlineotp.ui.AndroidSshBossImportStrings
-import com.fairuniversal.offlineotp.ui.AndroidVaultStrings
-import com.fairuniversal.offlineotp.ui.host.StorageLocationComposeView
-import com.fairuniversal.offlineotp.ui.host.ArchiveExportComposeView
-import com.fairuniversal.offlineotp.ui.host.AutoLockComposeView
-import com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
 import com.fairuniversal.offlineotp.ui.host.ComposeDialogHost
-import com.fairuniversal.offlineotp.ui.host.DeleteConfirmationComposeView
-import com.fairuniversal.offlineotp.ui.host.EmailImportPasswordComposeView
 import com.fairuniversal.offlineotp.ui.host.EntryDetailsComposeView
 import com.fairuniversal.offlineotp.ui.host.HideableNoticeComposeView
-import com.fairuniversal.offlineotp.ui.host.MultiChoiceSelectionComposeView
-import com.fairuniversal.offlineotp.ui.host.PasswordChangeComposeView
-import com.fairuniversal.offlineotp.ui.host.PasswordExportComposeView
-import com.fairuniversal.offlineotp.ui.host.PasswordImportComposeView
-import com.fairuniversal.offlineotp.ui.host.UriImportComposeView
-import android.app.KeyguardManager
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
 import com.fairuniversal.offlineotp.Utilities.AppPreferences
 import android.provider.Settings as AndroidSettings
-import android.text.TextUtils
 import android.view.View
 
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -62,36 +25,15 @@ import com.google.zxing.integration.android.IntentIntegrator
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.R
-import com.fairuniversal.offlineotp.Tasks.AuthenticationOutcome
-import com.fairuniversal.offlineotp.Tasks.AuthenticationTask
-import com.fairuniversal.offlineotp.Tasks.ChangeCredentialsTask
-import com.fairuniversal.offlineotp.Tasks.TaskOutcome
 import com.fairuniversal.offlineotp.Tasks.UiBasedBackgroundTask
 import com.fairuniversal.offlineotp.Utilities.Constants
-import com.fairuniversal.offlineotp.Utilities.InputPolicy
-import com.fairuniversal.offlineotp.Utilities.EntryUsage
-import com.fairuniversal.offlineotp.Utilities.Constants.AuthMethod
-import com.fairuniversal.offlineotp.Utilities.Constants.EncryptionType
 import com.fairuniversal.offlineotp.Utilities.AuthenticationResultPolicy
-import com.fairuniversal.offlineotp.Utilities.BrowserPasswordCsv
-import com.fairuniversal.offlineotp.Utilities.EmailMaterial
-import com.fairuniversal.offlineotp.Utilities.SshBossCredentials
-import com.fairuniversal.offlineotp.Utilities.PasswordCsvExport
-import com.fairuniversal.offlineotp.Utilities.PasswordImport
-import com.fairuniversal.offlineotp.Utilities.ThunderbirdCsv
-import com.fairuniversal.offlineotp.Utilities.ThunderbirdImport
-import com.fairuniversal.offlineotp.Utilities.BoundedInputReader
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
-import com.fairuniversal.offlineotp.Utilities.EncryptionHelper
 import com.fairuniversal.offlineotp.Utilities.HandlerTimerScheduler
 import com.fairuniversal.offlineotp.Utilities.GoogleAuthenticatorMigration
 import com.fairuniversal.offlineotp.Utilities.MigrationBatchCollector
-import com.fairuniversal.offlineotp.Utilities.MigrationBatchStatus
-import com.fairuniversal.offlineotp.Utilities.MigrationError
-import com.fairuniversal.offlineotp.Utilities.MigrationParseResult
 import com.fairuniversal.offlineotp.Utilities.PendingMigrationImport
-import com.fairuniversal.offlineotp.Utilities.KeyStoreHelper
 import com.fairuniversal.offlineotp.Utilities.NotificationHelper
 import com.fairuniversal.offlineotp.Utilities.PendingEntryImport
 import com.fairuniversal.offlineotp.Utilities.ScanQRCodeFromFile
@@ -99,14 +41,8 @@ import com.fairuniversal.offlineotp.Utilities.ScreenTimerController
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
 import com.fairuniversal.offlineotp.domain.SessionLockReason
-import com.fairuniversal.offlineotp.Utilities.TokenCalculator
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
-import com.fairuniversal.offlineotp.Utilities.applyAutoLockSettings
-import com.fairuniversal.offlineotp.Utilities.applyCardDisplaySelection
-import com.fairuniversal.offlineotp.Utilities.currentAutoLockSeconds
-import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
-import com.fairuniversal.offlineotp.Utilities.setSearchValues
 import com.fairuniversal.offlineotp.View.AndroidVaultController
 import com.fairuniversal.offlineotp.ui.portable.PendingPlaintextExport
 import com.fairuniversal.offlineotp.ui.portable.VaultModalKind
@@ -114,12 +50,9 @@ import com.fairuniversal.offlineotp.ui.portable.VaultModalNavigation
 import com.fairuniversal.offlineotp.ui.portable.VaultModalPort
 
 import java.util.Arrays
-import java.util.HashMap
-import java.util.Locale
 
 import javax.crypto.SecretKey
-import com.fairuniversal.offlineotp.domain.AccountName
-import com.fairuniversal.offlineotp.domain.ExportFileNames
+import javax.crypto.spec.SecretKeySpec
 
 /** Main screen hosting the shared vault Compose screen and the authentication flow. */
 open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceChangeListener {
@@ -181,7 +114,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     internal var composeVaultGeneration: Long = -1L
     internal var composeVaultAppearance: VaultAppearance? = null
 
-    private var encryptionType: EncryptionType = EncryptionType.KEYSTORE
     private var requireAuthentication = false
     private var authenticationPending = false
     private var authenticationGeneration: Long = 0
@@ -229,35 +161,17 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         startActivityForResult(introIntent, Constants.INTENT_MAIN_INTRO)
     }
 
-    /** Starts the configured authentication flow, showing [messageId] as prompt. */
+    /** Opens the unlock screen, showing [messageId] as prompt. */
     fun authenticate(messageId: Int) {
         if (terminalAuthenticationFailure || authenticationPending) return
         val attempt = VaultSession.beginUnlock().generation
         requireAuthentication = false
         authenticationPending = true
         authenticationGeneration = attempt
-        val authMethod = settings!!.getAuthMethod()
-        if (authMethod == AuthMethod.DEVICE) {
-            val manager = getSystemService(KEYGUARD_SERVICE) as KeyguardManager?
-            if (manager == null || !manager.isKeyguardSecure()) {
-                vaultUnavailable()
-                return
-            }
-            val challenge = manager.createConfirmDeviceCredentialIntent(
-                getString(R.string.dialog_title_auth), getString(R.string.dialog_msg_auth))
-            if (challenge == null) {
-                vaultUnavailable()
-                return
-            }
-            startActivityForResult(challenge, Constants.INTENT_MAIN_AUTHENTICATE)
-        } else if (authMethod == AuthMethod.PASSWORD) {
-            val challenge = Intent(this, AuthenticateActivity::class.java)
-            challenge.putExtra(Constants.EXTRA_AUTH_MESSAGE, messageId)
-            challenge.putExtra(Constants.EXTRA_AUTH_ALLOW_HARDWARE, true)
-            startActivityForResult(challenge, Constants.INTENT_MAIN_AUTHENTICATE)
-        } else {
-            vaultUnavailable()
-        }
+        val challenge = Intent(this, AuthenticateActivity::class.java)
+        challenge.putExtra(Constants.EXTRA_AUTH_MESSAGE, messageId)
+        challenge.putExtra(Constants.EXTRA_AUTH_ALLOW_HARDWARE, true)
+        startActivityForResult(challenge, Constants.INTENT_MAIN_AUTHENTICATE)
     }
 
     private fun vaultUnavailable() {
@@ -552,14 +466,12 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         content.id = R.id.cardList
         setContentView(content)
 
-        AppPreferences.setDefaultValues(this, R.xml.preferences, false)
+        AppPreferences.setDefaultValues(this, false)
         settings!!.registerPreferenceChangeListener(this)
-
-        encryptionType = settings!!.getEncryption()
 
         // Reuse the in-process session across Activity recreation; never serialize keys in saved state.
         requireAuthentication = !authenticationPending && !introPending && VaultSession.getKey() == null &&
-                (settings!!.getAuthMethod() != AuthMethod.NONE || encryptionType == EncryptionType.PASSWORD)
+                settings!!.isSetupComplete()
 
         setBroadcastCallback {
             if (settings!!.getRelockOnScreenOff()) onVaultLocked()
@@ -567,34 +479,19 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(processObserver)
 
-        if (!settings!!.getFirstTimeWarningShown()) {
+        if (!settings!!.isSetupComplete()) {
             if (!introPending) showFirstTimeWarning()
         } else if (!requireAuthentication && !authenticationPending && !introPending) {
             afterAuthentication()
         }
 
-        val cardAdapter = AndroidVaultController(this, object : AndroidVaultController.Changes {
-            override fun changed() { publishComposeVault() }
-            override fun itemChanged(position: Int) = changed()
-            override fun itemMoved(from: Int, to: Int) = changed()
-            override fun itemRemoved(position: Int) = changed()
-        })
+        val cardAdapter = AndroidVaultController(this, AndroidVaultController.Changes { publishComposeVault() })
         adapter = cardAdapter
         // No chip selected is a real state, and the one the other clients start in: null keeps the whole
         // vault on screen. Only a remembered tab narrows it.
         val selectedCategory = savedInstanceState?.getInt(STATE_ENTRY_CATEGORY, NO_CATEGORY) ?: NO_CATEGORY
         cardAdapter.setCategory(EntryListPresentation.Category.entries.getOrNull(selectedCategory))
         NotificationHelper.initializeNotificationChannels(this)
-
-        cardAdapter.setCallback(object : AndroidVaultController.Callback {
-            override fun onMoveEventStart() {
-                stopUpdater()
-            }
-
-            override fun onMoveEventStop() {
-                startUpdater()
-            }
-        })
 
         screenTimers = ScreenTimerController(HandlerTimerScheduler(), Runnable { renderTokenTick() },
             Runnable { authenticate(R.string.auth_msg_authenticate) })
@@ -670,14 +567,10 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         hardwarePageHost?.resume()
 
         if (terminalAuthenticationFailure || isFinishing() || authenticationPending || introPending) return
-        if (!settings!!.getFirstTimeWarningShown()) return
+        if (!settings!!.isSetupComplete()) return
         if (requireAuthentication) {
-            if (settings!!.getAuthMethod() != AuthMethod.NONE ||
-                    settings!!.getEncryption() == EncryptionType.PASSWORD) {
-                authenticate(R.string.auth_msg_authenticate)
-                return
-            }
-            requireAuthentication = false
+            authenticate(R.string.auth_msg_authenticate)
+            return
         }
         val currentAdapter = adapter ?: return
         if (currentAdapter.encryptionKey == null) {
@@ -724,10 +617,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     public override fun onPause() {
         feedbackForeground = false
         hardwarePageHost?.pause()
-        if (settings!!.getAuthMethod() == AuthMethod.DEVICE)
-            runOnUiThread {
-                requireNotNull(findViewById<View>(R.id.cardList)).visibility = View.INVISIBLE
-            }
         super.onPause()
         stopUpdater()
 
@@ -769,7 +658,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
             filterString?.let { setFilterString(it) }
         } else if (key == getString(R.string.settings_key_tap_single) ||
                 key == getString(R.string.settings_key_tap_double) ||
-                key == getString(R.string.settings_key_theme) ||
                 key == getString(R.string.settings_key_lang) ||
                 key == getString(R.string.settings_key_enable_screenshot) ||
                 key == getString(R.string.settings_key_hide_in_app_switcher) ||
@@ -841,20 +729,13 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 (automaticBackupPrompt as? com.fairuniversal.offlineotp.ui.host.AutomaticBackupComposeView)
                     ?.chooseFolderResult(uri.toString())
             }
-        } else if (requestCode == Constants.INTENT_MAIN_SETTINGS && resultCode == RESULT_OK) {
+        } else if (requestCode == Constants.INTENT_MAIN_SETTINGS) {
+            // Leaving with back or up reports no result; the page is closed either way.
             vaultPageNavigation.close()
             if (intent != null && intent.getBooleanExtra(Constants.EXTRA_SETTINGS_OPEN_ABOUT, false)) openAboutPage()
             if (intent != null && intent.getBooleanExtra(Constants.EXTRA_SETTINGS_OPEN_PASSWORD_CHANGE, false)) {
                 openPasswordChangeDialog()
             }
-            val encryptionChanged = intent != null &&
-                    intent.getBooleanExtra(Constants.EXTRA_SETTINGS_ENCRYPTION_CHANGED, false)
-            if (encryptionChanged) {
-                val key = VaultSession.getKey()
-                if (key != null) adapter?.encryptionKey = key
-                else requireAuthentication = true
-            }
-
             if (recreateActivity) {
                 recreate()
             }
@@ -975,24 +856,11 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 vaultUnavailable()
                 return
             }
-            var encryptionKey: SecretKey? = null
-
-            encryptionType = settings!!.getEncryption()
-
-            if (encryptionType == EncryptionType.KEYSTORE) {
-                encryptionKey = KeyStoreHelper.loadEncryptionKeyFromKeyStore(this, false)
-            } else if (encryptionType == EncryptionType.PASSWORD) {
-                if (newKey != null && newKey.isNotEmpty()) {
-                    encryptionKey = EncryptionHelper.generateSymmetricKey(newKey)
-                } else {
-                    authenticate(R.string.auth_msg_confirm_encryption)
-                }
-            }
-
-            if (encryptionKey == null) {
-                if (!authenticationPending) vaultUnavailable()
+            if (newKey == null || newKey.isEmpty()) {
+                authenticate(R.string.auth_msg_authenticate)
                 return
             }
+            val encryptionKey: SecretKey = SecretKeySpec(newKey, "AES")
             val loaded = DatabaseHelper.readVault(this, encryptionKey)
             if (loaded !is VaultReadResult.Loaded) {
                 vaultUnavailable()
@@ -1115,8 +983,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
 
     /** Zero when inactivity relocking is not configured; the timer treats it as disabled. */
     private fun relockInactivityDelayMillis(): Long {
-        if (settings!!.getAuthMethod() == AuthMethod.NONE || !settings!!.getAuthInactivity())
-            return 0L
+        if (!settings!!.getAuthInactivity()) return 0L
         return 1000L * settings!!.getAuthInactivityDelay()
     }
 
@@ -1138,9 +1005,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
     /** Locks the app when it is sent to the background (if enabled). */
     private inner class ProcessLifecycleObserver : DefaultLifecycleObserver {
         override fun onStop(owner: LifecycleOwner) {
-            // No key is loaded while the system device-credential challenge is pending.
-            if (settings!!.getRelockOnBackground() &&
-                    !(authenticationPending && settings!!.getAuthMethod() == AuthMethod.DEVICE))
+            if (settings!!.getRelockOnBackground())
                 VaultSession.lock(SessionLockReason.BACKGROUND)
         }
     }

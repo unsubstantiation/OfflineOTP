@@ -27,9 +27,6 @@ internal object HardwareUnlockStore {
              permitted: () -> Boolean): Boolean {
         synchronized(VaultSession.MutationLock) {
             if (!permitted() || !VaultSession.isCurrent(generation) || VaultSession.getKey() !== key) return false
-            val settings = Settings(context)
-            if (settings.getAuthMethod() != Constants.AuthMethod.PASSWORD ||
-                settings.getEncryption() != Constants.EncryptionType.PASSWORD) return false
             // SecretKey.encoded may be provider-owned: only wipe a clone.
             val encoded = key.encoded ?: return false
             val original = encoded.clone()

@@ -20,7 +20,4 @@ object HardwareDeviceSelector {
     @JvmStatic
     fun firstAvailable(source: HardwareDeviceSource): YubiKeyDevice? = source.scan().firstOrNull()
 
-    /** True when at least one key is reachable right now. */
-    @JvmStatic
-    fun isKeyPresent(source: HardwareDeviceSource): Boolean = source.scan().isNotEmpty()
 }

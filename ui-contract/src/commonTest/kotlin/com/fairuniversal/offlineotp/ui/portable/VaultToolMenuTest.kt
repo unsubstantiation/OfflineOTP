@@ -33,12 +33,16 @@ class VaultToolMenuTest {
         }
         val pageRows = surfaces.settings(state).sections.flatMap { it.rows }.associateBy { it.key }
         assertTrue(!pageRows.getValue("language").enabled)
-        val labels = surfaces.backupRowLabels(false)
+        // The backups page's own row labels are the menu's label source (DV-08/C4): derive them
+        // from the page surface the way a host drawing the page reads them.
+        fun backupLabels(appendDateTime: Boolean) = surfaces.backups(appendDateTime, "")
+            .sections.flatMap { it.rows }.associate { it.key to it.title }
+        val labels = backupLabels(false)
         assertEquals(VaultSurfaceCatalogue.keys(SurfacePage.BACKUPS).toSet(), labels.keys)
         assertEquals(VaultSettingsStrings().timestampLabel(false), labels.getValue("backupTimestamp"))
         assertEquals(VaultSettingsStrings().csvExport, labels.getValue("csvExport"))
         assertEquals(VaultSettingsStrings().timestampLabel(true),
-            VaultSettingsSurfaces().backupRowLabels(true).getValue("backupTimestamp"))
+            backupLabels(true).getValue("backupTimestamp"))
     }
 
     @Test fun shortcutsKeepNativeCapabilitiesButDoNotExposePageOnlyData() {

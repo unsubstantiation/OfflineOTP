@@ -98,19 +98,22 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
                     "storageLocation", "hardwareOath", "hardwareSeedCopy", "hardwareEnroll",
                     "hardwareRemove", "prefsExport", "prefsImport", "appearance", "about"):
             self.assertIn(key, offered)
-        emitted_backups = re.findall(r'PortableRow\("([^"]+)"', backups)
+        # The backups overlay is the shared projection too: it states the whole inventory page.
+        self.assertIn("BackupOverviewProjection.groups(", backups)
+        projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt").read_text()
+        emitted_backups = re.findall(r'item\("(\w+)"', projection)
         # The backups overlay draws the whole inventory page.
         self.assertEqual(sorted(self.keys_for("BACKUPS", "IOS")), sorted(emitted_backups),
                          "the iOS backups overlay and the inventory disagree")
 
     def test_android_settings_page_rows_are_exactly_the_android_inventory(self):
         settings = SETTINGS.read_text(encoding="utf-8")
-        self.assertIn("SettingsOverviewProjection.groups(state, locale)", settings)
+        self.assertIn("SettingsOverviewProjection.groups(snapshot, locale, words)", settings)
         overview = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/SettingsOverviewProjection.kt").read_text()
         # The projection states the whole shared page; a host's capability snapshot removes rows at
         # render time. So the inventory is a subset of what the projection can emit, and a row the
         # phone offers that the projection cannot draw is the failure.
-        emitted = set(re.findall(r'items\["(\w+)"\]', overview))
+        emitted = set(re.findall(r'item\("(\w+)"', overview))
         self.assertEqual(set(self.keys_for("SETTINGS", "ANDROID")), emitted,
                          "the shared settings projection and the inventory disagree")
 
@@ -151,17 +154,22 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         settings = SETTINGS.read_text(encoding="utf-8")
         handler = settings.split("private fun dispatchSettingsOverviewAction", 1)[1].split(
             "private fun showSharedCardDisplay", 1)[0]
-        self.assertIn("BooleanSettingsKind.fromRoute(key)", handler)
-        self.assertIn("ChoiceSettingsKind.fromRoute(key)", handler)
+        # Rows the shared dialogs own are answered by `showSettingsFlow`, which builds the
+        # dialog through the one route table (`dialogFor`) rather than naming kinds here.
+        self.assertIn("if (showSettingsFlow(key)) return", handler)
+        surface = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/SettingsFlowSurface.kt").read_text(encoding="utf-8")
+        self.assertIn("BooleanSettingsKind.fromRoute(key)", surface)
+        self.assertIn("ChoiceSettingsKind.fromRoute(key)", surface)
         # Rows whose route resolves through the shared boolean/choice schemas are handled by
         # those shared forms; the `when` block below them names only the remaining routes.
-        handled = set(re.findall(r'"(\w+)"\s*->', handler))
+        handled = {key for keys in re.findall(r'((?:"\w+",?\s*)+)->', handler) for key in re.findall(r'\w+', keys)}
         contract = ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable"
         boolean = (contract / "BooleanSettingsFlow.kt").read_text(encoding="utf-8")
         handled.update(re.findall(r'\w+\("(\w+)", BooleanSettingsText\.', boolean))
         choice = (contract / "ChoiceSettingsFlow.kt").read_text(encoding="utf-8")
         block = choice.split("fun fromRoute(route: String): ChoiceSettingsKind?", 1)[1]
         handled.update(re.findall(r'"(\w+)" ->', block))
+        handled.update(re.findall(r'"(\w+)" -> SettingsFlowDialog', surface))
         # The informational rows are not actions: the projection draws them non-interactive.
         unhandled = set(self.keys_for("SETTINGS", "ANDROID")) - {"info", "info2"} - handled
         self.assertEqual(set(), unhandled, "an Android settings row has no handler")
@@ -170,9 +178,7 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         backup = BACKUP.read_text(encoding="utf-8")
         self.assertIn("BackupOverviewProjection.groups(", backup)
         projection = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt").read_text()
-        self.assertIn("val body = VaultPageBody.BACKUPS", projection)
-        self.assertIn("body.rows().associate { row ->", projection)
-        self.assertIn("sharedPageGroups(body, items)", projection)
+        self.assertIn("sharedPageGroups(VaultPageBody.BACKUPS, items)", projection)
         # The one shared body reads the BACKUPS inventory, on every build.
         page_body = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultPageBody.kt").read_text()
         self.assertIn("BACKUPS(\n        SurfacePage.BACKUPS,", page_body,
@@ -186,7 +192,7 @@ class HostsMatchTheInventoryTest(unittest.TestCase):
         self.assertEqual(declared, tool_keys)
         # The phone hands the page's rows back to the vault screen by page key; the words resolve
         # through the shared catalogue's row labels, never through a second list (DV-08/C4).
-        self.assertIn("surfaces.backupRowLabels(", backup)
+        self.assertIn("appendDateTime = (settings ?: Settings(this)).getIsAppendingDateTimeToBackups()", backup)
         self.assertNotIn("VaultTool.label", backup)
 
     def test_android_backups_dispatch_answers_every_inventory_row(self):

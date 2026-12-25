@@ -87,7 +87,6 @@ class TagEditorRetirementTest(unittest.TestCase):
     def test_entry_forms_cards_and_native_adapters_carry_no_tags(self):
         filenames = (
             'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/Entry.kt',
-            'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryDraft.kt',
             'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Database/EntryList.kt',
             'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt',
             'jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/PasswordEntryInput.kt',

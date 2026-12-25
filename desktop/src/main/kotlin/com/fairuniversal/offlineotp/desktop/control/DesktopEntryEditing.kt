@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Database.EntryDraft
 import com.fairuniversal.offlineotp.desktop.qr.QrCodeImage
 import com.fairuniversal.offlineotp.Utilities.EmailSettingsInput
 import com.fairuniversal.offlineotp.ui.vault.EmailPasswordInput
@@ -38,7 +37,7 @@ class DesktopEntryEditing(private val state: DesktopVaultState, private val repl
     private fun openInternal(id: Long, emailMode: EmailMode) {
         if (closed || state.isLocked) return
         val target = state.entries().firstOrNull { it.getListId() == id } ?: return
-        if (!target.isEmail() && !PasswordEntryInput.supportsAny(target) && target.getType() !in EntryDraft.offerableTypes()) return
+        if (!target.isEmail() && !PasswordEntryInput.supportsAny(target) && target.getType() !in com.fairuniversal.offlineotp.ui.vault.ManualEntryInput.offerableTypes) return
         if (emailMode != EmailMode.FULL && !target.isEmail()) return
         pending = Request(target, emailMode)
     }

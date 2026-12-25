@@ -7,19 +7,15 @@ enum class ProtocolKdf { ARGON2ID, PBKDF2_SHA1 }
  * What a route is: the vault container, this app's own portable backup (`OOTP`, Argon2id), the only
  * andOTP shape this app reads (0.6.3+ encrypted), or a SSHBoss vault.
  *
- * There is no "older OfflineOTP backup" route. The legacy PBKDF2-HMAC-SHA1 `OOTP` export that older
- * OfflineOTP versions wrote is a dead format here — it was never distinguishable from an andOTP 0.6.3+
- * encrypted backup, so it is read only through that route, and only when the bytes really are PBKDF2.
- *
- * The unencrypted and pre-0.6.3 andOTP files are not routes at all: neither shape is supported, so
- * there is nothing to select, offer or keep a reader for.
+ * Unencrypted and pre-0.6.3 andOTP files are not routes at all: neither shape is supported, so there is
+ * nothing to select, offer or keep a reader for.
  */
 enum class BackupRoute { VAULT_COPY, PORTABLE, ANDOTP_PBKDF2, SSHBOSS }
 
 /** Copies at both boundaries; contains public recovery metadata, never key material. */
 class ProtocolHeader internal constructor(
     val kdf: ProtocolKdf, val memoryKiB: Int, val iterations: Int, val parallelism: Int,
-    salt: ByteArray, bytes: ByteArray, val encryptedOffset: Int, val keyBytes: Int, val derivedBytes: Int
+    salt: ByteArray, bytes: ByteArray, val encryptedOffset: Int, val keyBytes: Int
 ) {
     private val saltValue = salt.copyOf()
     private val headerValue = bytes.copyOf()
@@ -34,13 +30,12 @@ class ProtocolHeaderResult internal constructor(val header: ProtocolHeader?, val
 }
 class ProtocolRouteResult internal constructor(val route: BackupRoute?, val failure: ProtocolFailure?)
 
-/** Central KDF resource ceiling. Historical PBKDF2 vault and backup ceilings intentionally differ. */
+/** Central KDF resource ceiling. PBKDF2 exists only to read andOTP backups. */
 object KdfPolicy {
     const val MAX_MEMORY_KIB = 262_144
     const val MAX_ARGON_ITERATIONS = 64
     const val MAX_PARALLELISM = 16
     const val MAX_BLOCK_PASSES = 1_048_576L
-    const val MAX_VAULT_PBKDF2 = 20_000_000
     const val MAX_BACKUP_PBKDF2 = 1_000_000
     fun validArgon(saltBytes: Int, memoryKiB: Int, iterations: Int, parallelism: Int, tagBytes: Int): Boolean =
         saltBytes in 8..1024 && parallelism in 1..MAX_PARALLELISM &&
@@ -65,13 +60,11 @@ class VaultProtocol {
     fun vaultDescriptor(bytes: ByteArray): ProtocolHeaderResult =
         if (bytes.size != HEADER_BYTES) bad(ProtocolFailure.SIZE) else checkedVault(bytes.copyOf())
 
-    fun makeVaultHeader(kdf: String, salt: ByteArray, memoryKiB: Int, iterations: Int, parallelism: Int): ProtocolHeaderResult {
-        if (salt.size != 16) return bad(ProtocolFailure.PARAMETERS)
-        val algorithm = when (kdf) { "argon2id" -> 1; "pbkdf2" -> 2; else -> return bad(ProtocolFailure.PARAMETERS) }
+    fun makeVaultHeader(salt: ByteArray, memoryKiB: Int, iterations: Int, parallelism: Int): ProtocolHeaderResult {
+        if (salt.size != SALT_BYTES) return bad(ProtocolFailure.PARAMETERS)
         val out = ByteArray(HEADER_BYTES)
-        VAULT_MAGIC.copyInto(out); out[8] = 1; out[9] = 1; out[10] = algorithm.toByte()
-        putInt(out, 12, if (algorithm == 1) memoryKiB else 0)
-        putInt(out, 16, iterations); putInt(out, 20, if (algorithm == 1) parallelism else 0)
+        VAULT_MAGIC.copyInto(out); out[8] = 1; out[9] = 1; out[10] = VAULT_ARGON2ID
+        putInt(out, 12, memoryKiB); putInt(out, 16, iterations); putInt(out, 20, parallelism)
         salt.copyInto(out, 24)
         return checkedVault(out)
     }
@@ -79,10 +72,9 @@ class VaultProtocol {
         if (!isVault(bytes)) return bad(ProtocolFailure.FORMAT)
         if (bytes[8].toInt() != 1 || bytes[9].toInt() != 1 || bytes[11].toInt() != 0) return bad(ProtocolFailure.VERSION)
         val memory = intAt(bytes, 12); val iterations = intAt(bytes, 16); val lanes = intAt(bytes, 20)
-        val argon = when (bytes[10].toInt()) { 1 -> true; 2 -> false; else -> return bad(ProtocolFailure.PARAMETERS) }
-        if (if (argon) !KdfPolicy.validArgon(16, memory, iterations, lanes, 64)
-            else memory != 0 || lanes != 0 || iterations !in 1..KdfPolicy.MAX_VAULT_PBKDF2) return bad(ProtocolFailure.PARAMETERS)
-        return good(argon, memory, iterations, lanes, bytes.copyOfRange(24, 40), bytes, 40, if (argon) 32 else 16, if (argon) 64 else 32)
+        if (bytes[10] != VAULT_ARGON2ID || !KdfPolicy.validArgon(SALT_BYTES, memory, iterations, lanes, 64))
+            return bad(ProtocolFailure.PARAMETERS)
+        return good(true, memory, iterations, lanes, bytes.copyOfRange(24, 40), bytes, 40)
     }
     fun backupHeader(prefix: ByteArray, totalBytes: Int): ProtocolHeaderResult {
         if (totalBytes !in 44..MAX_DOCUMENT_BYTES || prefix.size < 16) return bad(ProtocolFailure.SIZE)
@@ -91,11 +83,11 @@ class VaultProtocol {
             if (prefix[4].toInt() != 1) return bad(ProtocolFailure.VERSION)
             val memory = intAt(prefix, 5); val iterations = intAt(prefix, 9); val lanes = prefix[13].toInt() and 255
             if (!KdfPolicy.validArgon(16, memory, iterations, lanes, 32)) return bad(ProtocolFailure.PARAMETERS)
-            return good(true, memory, iterations, lanes, prefix.copyOfRange(14, 30), prefix.copyOfRange(0, 30), 30, 32, 32)
+            return good(true, memory, iterations, lanes, prefix.copyOfRange(14, 30), prefix.copyOfRange(0, 30), 30)
         }
         val iterations = intAt(prefix, 0)
         if (iterations !in 1..KdfPolicy.MAX_BACKUP_PBKDF2) return bad(ProtocolFailure.PARAMETERS)
-        return good(false, 0, iterations, 0, prefix.copyOfRange(4, 16), prefix.copyOfRange(0, 16), 16, 32, 32)
+        return good(false, 0, iterations, 0, prefix.copyOfRange(4, 16), prefix.copyOfRange(0, 16), 16)
     }
     fun makeBackupHeader(salt: ByteArray, memoryKiB: Int, iterations: Int, parallelism: Int): ProtocolHeaderResult {
         if (salt.size != 16 || !KdfPolicy.validArgon(salt.size, memoryKiB, iterations, parallelism, 32)) return bad(ProtocolFailure.PARAMETERS)
@@ -118,17 +110,15 @@ class VaultProtocol {
             val header = parsed.header ?: return fail(parsed.failure!!)
             // No selection means no claim about who wrote the file: the KDF is the only thing the framing
             // says, and it is enough to pick the reader. Argon2id is this app's own export; PBKDF2 can only
-            // be an andOTP 0.6.3+ backup, because nothing here writes that framing any more.
+            // be an andOTP 0.6.3+ backup, because nothing here writes that framing.
             return if (header.kdf == ProtocolKdf.PBKDF2_SHA1) route(BackupRoute.ANDOTP_PBKDF2)
                 else route(BackupRoute.PORTABLE)
         }
         if (format == "vault-copy") {
             if (vault) return route(BackupRoute.VAULT_COPY)
-            // "Current OfflineOTP backup" covers both shapes this app writes today: the vault container
-            // and the `OOTP` Argon2id export. It is still one selection, decided by magic bytes, so no
-            // password is ever tried against the wrong framing. The legacy PBKDF2 `OOTP` header that older
-            // OfflineOTP versions wrote is refused here: that export is retired, and its bytes restore only
-            // as the andOTP 0.6.3+ backup they are identical to.
+            // "Current OfflineOTP backup" covers both shapes this app writes: the vault container and
+            // the `OOTP` Argon2id export. It is still one selection, decided by magic bytes, so no
+            // password is ever tried against the wrong framing.
             if (sshboss) return fail(ProtocolFailure.FORMAT)
             val parsed = backupHeader(prefix, totalBytes)
             val header = parsed.header ?: return fail(parsed.failure!!)
@@ -142,12 +132,14 @@ class VaultProtocol {
         }
         return fail(ProtocolFailure.FORMAT)
     }
-    private fun good(argon: Boolean, memory: Int, iterations: Int, lanes: Int, salt: ByteArray, bytes: ByteArray, offset: Int, key: Int, derived: Int) =
-        ProtocolHeaderResult(ProtocolHeader(if (argon) ProtocolKdf.ARGON2ID else ProtocolKdf.PBKDF2_SHA1, memory, iterations, lanes, salt, bytes, offset, key, derived), null)
+    private fun good(argon: Boolean, memory: Int, iterations: Int, lanes: Int, salt: ByteArray, bytes: ByteArray, offset: Int) =
+        ProtocolHeaderResult(ProtocolHeader(if (argon) ProtocolKdf.ARGON2ID else ProtocolKdf.PBKDF2_SHA1, memory, iterations, lanes, salt, bytes, offset, 32), null)
     private fun bad(error: ProtocolFailure) = ProtocolHeaderResult(null, error)
     companion object {
         const val MAX_DOCUMENT_BYTES = PortableInputLimits.MAX_DOCUMENT_BYTES
         const val HEADER_BYTES = 40
+        const val SALT_BYTES = 16
+        private const val VAULT_ARGON2ID: Byte = 1
         const val OVERHEAD_BYTES = 68
         const val MAX_PLAINTEXT_BYTES = MAX_DOCUMENT_BYTES - OVERHEAD_BYTES
         private val VAULT_MAGIC = byteArrayOf(79, 84, 80, 86, 76, 84, 13, 10)

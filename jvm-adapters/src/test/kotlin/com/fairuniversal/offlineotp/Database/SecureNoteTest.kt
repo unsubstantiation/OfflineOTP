@@ -1,6 +1,6 @@
 package com.fairuniversal.offlineotp.Database
 
-import org.apache.commons.codec.binary.Base32
+import com.fairuniversal.offlineotp.domain.InterchangeEncoding
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,19 +42,10 @@ class SecureNoteTest {
     @Test fun malformedOrOversizedNoteDocumentsFailClosed() {
         for (bytes in listOf(byteArrayOf(0xc3.toByte(), 0x28), "x".repeat(201).toByteArray())) {
             val json = JSONObject().put("type", "NOTE").put("label", "Title")
-                .put("secret", Base32().encodeAsString(bytes))
-            assertTrue(EntryJson.parse(json) is EntryJsonResult.Failure)
+                .put("secret", InterchangeEncoding.base32(bytes))
+            assertTrue(runCatching { Entry(json) }.exceptionOrNull() is IllegalArgumentException)
         }
         assertEquals(200, InputPolicy.MAX_NOTE_CHARACTERS)
     }
 
-    @Test fun failedNoteEditRestoresOriginalText() {
-        val value = note("original")
-        try {
-            value.applyEdit { it.setNote("replacement"); it.setLabel("") }
-            throw AssertionError("invalid edit accepted")
-        } catch (_: IllegalArgumentException) { }
-        assertEquals("original", value.getNote())
-        assertEquals("Private key", value.getLabel())
-    }
 }

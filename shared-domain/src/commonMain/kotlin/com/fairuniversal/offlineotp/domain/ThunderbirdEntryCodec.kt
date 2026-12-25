@@ -66,21 +66,11 @@ class ThunderbirdEntryCodec {
         EntryMutationResult(document, null)
     } catch (_: IllegalArgumentException) { EntryMutationResult(null, EntryMutationFailure.INVALID_DOCUMENT) }
 
-    private fun legacy(fields: CredentialFields): String? {
-        fun value(name: String): String = fields.names.indexOfFirst { it.trim().equals(name, true) }.let { if (it < 0) "" else fields.values[it] }
-        val origin = value("url").ifEmpty { value("hostname") }
-        return origin.takeIf { raw -> listOf("imap://", "pop://", "pop3://", "smtp://", "mailbox://").any { raw.startsWith(it, true) } }
-    }
     fun isExportable(document: String): Boolean {
         val parsed = EntryDocumentCodec().decode(document).document ?: return false
-        return try { parsed.entries.any { record ->
-            if (record.parameters.kind == EntryRecordKind.EMAIL) true
-            else if (record.parameters.kind == EntryRecordKind.PASSWORD) {
-                val bytes = InterchangeEncoding.unbase32((record.field("secret") as EntryText).value)
-                try { CredentialMaterialCodec().passwordDecode(bytes)?.let { legacy(it) != null } == true } finally { bytes.fill(0) }
-            } else false
-        } } finally { parsed.destroy() }
+        return try { parsed.entries.any { it.parameters.kind == EntryRecordKind.EMAIL } } finally { parsed.destroy() }
     }
+    /** Writes the email accounts of [document]; other entries are skipped, and none at all is a failure. */
     fun exportFile(document: String, uuid: () -> String): ByteArray? {
         val parsed = EntryDocumentCodec().decode(document).document ?: return null
         return try {
@@ -91,34 +81,18 @@ class ThunderbirdEntryCodec {
                 fun port(obj: EntryObject, fallback: String) = (obj["port"] as? EntryNumber)?.decimal ?: fallback
                 val scheme = if ((account["protocol"] as? EntryNumber)?.decimal == "1") "pop" else "imap"
                 rows.add(listOf("$scheme://${text(account, "host")}:${port(account, "993")}", text(account, "user"), text(account, "password"), "Incoming (${scheme.uppercase()})", "", "{${uuid()}}", "0", "0", "0"))
-                val identities = (material["fairmail_identities"] as? EntryArray)?.values ?: listOf(material["fairmail_identity"]!!)
+                val identities = (material["fairmail_identities"] as EntryArray).values
                 for (value in identities) {
                     val id = value as EntryObject
                     rows.add(listOf("smtp://${text(id, "host")}:${port(id, "465")}", text(id, "user"), text(id, "password"), "Outgoing (SMTP)", "", "{${uuid()}}", "0", "0", "0"))
                 }
             }
             for (record in parsed.entries) {
-                if (record.parameters.kind !in listOf(EntryRecordKind.EMAIL, EntryRecordKind.PASSWORD)) continue
+                if (record.parameters.kind != EntryRecordKind.EMAIL) continue
                 val bytes = InterchangeEncoding.unbase32((record.field("secret") as EntryText).value)
                 try {
-                    if (record.parameters.kind == EntryRecordKind.EMAIL) {
-                        require(CredentialMaterialCodec().emailValid(bytes))
-                        append(EntryJsonText.parse(bytes.decodeToString(throwOnInvalidSequence = true)) as EntryObject)
-                    } else {
-                        val fields = CredentialMaterialCodec().passwordDecode(bytes) ?: continue
-                        val origin = legacy(fields) ?: continue
-                        fun value(key: String) = fields.names.indexOfFirst { it.trim().equals(key, true) }.let { if (it < 0) "" else fields.values[it] }
-                        val csv = ThunderbirdCsvCodec.exportCsv(listOf("url", "username", "password"), listOf(listOf(origin, value("username"), value("password"))))
-                        val imported = try { importFile(csv, 0, uuid).json ?: throw IllegalArgumentException() } finally { csv.fill(0) }
-                        val output = FairEmailBackupCodec().exportPlain(imported) ?: throw IllegalArgumentException()
-                        try {
-                            val accounts = (EntryJsonText.parse(output.decodeToString()) as EntryObject)["accounts"] as EntryArray
-                            for (account in accounts.values) {
-                                val obj = account as EntryObject
-                                append(EntryObject(mapOf("fairmail_account" to obj, "fairmail_identities" to obj["identities"]!!)))
-                            }
-                        } finally { output.fill(0) }
-                    }
+                    require(CredentialMaterialCodec().emailValid(bytes))
+                    append(EntryJsonText.parse(bytes.decodeToString(throwOnInvalidSequence = true)) as EntryObject)
                 } finally { bytes.fill(0) }
             }
             require(rows.isNotEmpty())

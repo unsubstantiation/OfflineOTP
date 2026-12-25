@@ -13,23 +13,7 @@
       "lanes": 1,
       "saltHex": "000102030405060708090a0b0c0d0e0f",
       "offset": 40,
-      "keyBytes": 32,
-      "derivedBytes": 64
-    },
-    {
-      "name": "vault-pbkdf2",
-      "family": "vault",
-      "prefixHex": "4f5450564c540d0a01010200000000000000000100000000000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 70,
-      "error": null,
-      "kdf": "PBKDF2_SHA1",
-      "memory": 0,
-      "iterations": 1,
-      "lanes": 0,
-      "saltHex": "000102030405060708090a0b0c0d0e0f",
-      "offset": 40,
-      "keyBytes": 16,
-      "derivedBytes": 32
+      "keyBytes": 32
     },
     {
       "name": "backup-argon",
@@ -43,8 +27,7 @@
       "lanes": 1,
       "saltHex": "000102030405060708090a0b0c0d0e0f",
       "offset": 30,
-      "keyBytes": 32,
-      "derivedBytes": 32
+      "keyBytes": 32
     },
     {
       "name": "backup-pbkdf2",
@@ -58,8 +41,7 @@
       "lanes": 0,
       "saltHex": "000102030405060708090a0b",
       "offset": 16,
-      "keyBytes": 32,
-      "derivedBytes": 32
+      "keyBytes": 32
     },
     {
       "name": "vault-size-0",
@@ -185,8 +167,7 @@
       "lanes": 1,
       "saltHex": "000102030405060708090a0b0c0d0e0f",
       "offset": 40,
-      "keyBytes": 32,
-      "derivedBytes": 64
+      "keyBytes": 32
     },
     {
       "name": "vault-edge-128-64-16",
@@ -200,8 +181,7 @@
       "lanes": 16,
       "saltHex": "000102030405060708090a0b0c0d0e0f",
       "offset": 40,
-      "keyBytes": 32,
-      "derivedBytes": 64
+      "keyBytes": 32
     },
     {
       "name": "vault-edge-262144-4-1",
@@ -215,8 +195,7 @@
       "lanes": 1,
       "saltHex": "000102030405060708090a0b0c0d0e0f",
       "offset": 40,
-      "keyBytes": 32,
-      "derivedBytes": 64
+      "keyBytes": 32
     },
     {
       "name": "backup-size-0",
@@ -342,8 +321,7 @@
       "lanes": 1,
       "saltHex": "000102030405060708090a0b0c0d0e0f",
       "offset": 30,
-      "keyBytes": 32,
-      "derivedBytes": 32
+      "keyBytes": 32
     },
     {
       "name": "backup-edge-128-64-16",
@@ -357,8 +335,7 @@
       "lanes": 16,
       "saltHex": "000102030405060708090a0b0c0d0e0f",
       "offset": 30,
-      "keyBytes": 32,
-      "derivedBytes": 32
+      "keyBytes": 32
     },
     {
       "name": "backup-edge-262144-4-1",
@@ -372,8 +349,7 @@
       "lanes": 1,
       "saltHex": "000102030405060708090a0b0c0d0e0f",
       "offset": 30,
-      "keyBytes": 32,
-      "derivedBytes": 32
+      "keyBytes": 32
     },
     {
       "name": "vault-reserved-9",
@@ -390,9 +366,16 @@
       "error": "VERSION"
     },
     {
-      "name": "vault-unknown-kdf",
+      "name": "vault-unknown-kdf-0",
       "family": "vault",
-      "prefixHex": "4f5450564c540d0a01010300000000200000000100000001000102030405060708090a0b0c0d0e0f",
+      "prefixHex": "4f5450564c540d0a01010000000000200000000100000001000102030405060708090a0b0c0d0e0f",
+      "totalBytes": 70,
+      "error": "PARAMETERS"
+    },
+    {
+      "name": "vault-unknown-kdf-2",
+      "family": "vault",
+      "prefixHex": "4f5450564c540d0a01010200000000200000000100000001000102030405060708090a0b0c0d0e0f",
       "totalBytes": 70,
       "error": "PARAMETERS"
     },
@@ -432,34 +415,6 @@
       "error": "PARAMETERS"
     },
     {
-      "name": "vault-pbkdf2-0",
-      "family": "vault",
-      "prefixHex": "4f5450564c540d0a01010200000000000000000000000000000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 69,
-      "error": "PARAMETERS"
-    },
-    {
-      "name": "vault-pbkdf2--1",
-      "family": "vault",
-      "prefixHex": "4f5450564c540d0a0101020000000000ffffffff00000000000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 69,
-      "error": "PARAMETERS"
-    },
-    {
-      "name": "vault-pbkdf2-20000001",
-      "family": "vault",
-      "prefixHex": "4f5450564c540d0a010102000000000001312d0100000000000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 69,
-      "error": "PARAMETERS"
-    },
-    {
-      "name": "vault-pbkdf2-2147483647",
-      "family": "vault",
-      "prefixHex": "4f5450564c540d0a01010200000000007fffffff00000000000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 69,
-      "error": "PARAMETERS"
-    },
-    {
       "name": "backup-pbkdf2-ceiling",
       "family": "backup",
       "prefixHex": "000f4240000102030405060708090a0b",
@@ -471,37 +426,7 @@
       "lanes": 0,
       "saltHex": "000102030405060708090a0b",
       "offset": 16,
-      "keyBytes": 32,
-      "derivedBytes": 32
-    },
-    {
-      "name": "vault-pbkdf2-ceiling",
-      "family": "vault",
-      "prefixHex": "4f5450564c540d0a010102000000000001312d0000000000000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 69,
-      "error": null,
-      "kdf": "PBKDF2_SHA1",
-      "memory": 0,
-      "iterations": 20000000,
-      "lanes": 0,
-      "saltHex": "000102030405060708090a0b0c0d0e0f",
-      "offset": 40,
-      "keyBytes": 16,
-      "derivedBytes": 32
-    },
-    {
-      "name": "vault-pbkdf2-reserved-10",
-      "family": "vault",
-      "prefixHex": "4f5450564c540d0a01010200000000010000000100000000000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 69,
-      "error": "PARAMETERS"
-    },
-    {
-      "name": "vault-pbkdf2-reserved-01",
-      "family": "vault",
-      "prefixHex": "4f5450564c540d0a01010200000000000000000100000001000102030405060708090a0b0c0d0e0f",
-      "totalBytes": 69,
-      "error": "PARAMETERS"
+      "keyBytes": 32
     }
   ],
   "routes": [

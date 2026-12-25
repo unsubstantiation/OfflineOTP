@@ -62,7 +62,7 @@ internal object PendingAutomaticBackup {
     fun complete(context: Context, token: String) = stored(context) { owner.complete(token) }
     fun clear(context: Context) = stored(context) { owner.clear() }
 
-    /** Returns null for non-exportable legacy Keystore keys; retry then errs toward preserving data. */
+    /** Returns null for non-exportable keys; retry then errs toward preserving data. */
     fun fingerprint(serialized: String, key: SecretKey): String? {
         // Some providers may return an aliased encoding. Wipe only our own copy, never the
         // provider's array, which might also be the active vault key.

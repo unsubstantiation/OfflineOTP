@@ -25,11 +25,8 @@ package com.fairuniversal.offlineotp.Activities
 
 import android.app.Activity
 import android.os.Bundle
-import androidx.work.WorkManager
 
-import com.fairuniversal.offlineotp.Receivers.EncryptedBackupBroadcastReceiver
 import com.fairuniversal.offlineotp.Utilities.DatabaseHelper
-import com.fairuniversal.offlineotp.Utilities.KeyStoreHelper
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 
@@ -46,17 +43,14 @@ open class PanicResponderActivity : Activity() {
 
             if (response.contains("accounts") || response.contains("settings")) {
                 settings.disableAutomaticBackups()
-                WorkManager.getInstance(this)
-                    .cancelUniqueWork(EncryptedBackupBroadcastReceiver.UNIQUE_WORK_NAME)
                 VaultSession.lock()
             }
             if (response.contains("accounts")) {
                 DatabaseHelper.wipeDatabase(this)
-                KeyStoreHelper.wipeKeys(this)
             }
 
             if (response.contains("settings")) {
-                settings.clear(true)
+                settings.clear()
                 // clear() removes every preference, including the "off" marker written above;
                 // the automatic backups must stay disabled after a settings wipe.
                 settings.disableAutomaticBackups()

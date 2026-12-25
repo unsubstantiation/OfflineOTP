@@ -16,7 +16,7 @@ import java.io.IOException
 import java.security.GeneralSecurityException
 
 /**
- * Headless backup, restore and QR-import workflows for the unlocked vault. The Swing dialogs only
+ * Headless backup, restore and QR-import workflows for the unlocked vault. The dialogs only
  * collect passwords, key files and image files; every byte-level operation lives here and is
  * covered by headless tests. Password backups use the shared [EncryptedBackupCodec], and QR images a [QrImageDecoder] whose text
  * is routed by the portable [QrImport].
@@ -146,8 +146,7 @@ class BackupCoordinator(
     fun importQrImage(imageBytes: ByteArray): ImportResult =
         importQrImage(imageBytes, duplicateIssuerPolicy)
 
-    /** Same as [importQrImage], but with a call-specific duplicate-issuer policy (the Swing
-     *  confirmation dialog uses this; headless tests inject a fixed policy). */
+    /** Same as [importQrImage], but with a call-specific duplicate-issuer policy. */
     fun importQrImage(imageBytes: ByteArray, policy: DuplicateIssuerPolicy): ImportResult {
         val decoded = qrDecoder.decode(imageBytes) ?: return ImportResult.NotRecognized
         return importQrPayload(decoded, policy)

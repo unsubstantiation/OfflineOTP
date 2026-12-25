@@ -7,12 +7,7 @@
     <string name="settings_category_title_backup">Kopia zapasowa</string>
     <!-- Titles -->
     <string name="settings_title_tap_to_reveal_timeout">Czas wyświetlania</string>
-    <string name="settings_title_auth">Uwierzytelnianie</string>
-    <string name="settings_title_encryption">Szyfrowanie bazy danych</string>
     <string name="settings_title_relock_screen_off">Zablokuj po wyłączeniu ekranu</string>
-    <string name="settings_title_relock_background">Zablokuj podczas umieszczania w tle</string>
-    <string name="settings_title_auth_inactivity">Zablokuj przy braku aktywności</string>
-    <string name="settings_title_auth_inactivity_delay">Opóźnienie blokowania przy braku aktywności</string>
     <string name="settings_title_block_accessibility">Blokuj usługi ułatwień dostępu</string>
     <string name="settings_title_block_autofill">Zablokuj autowypełnianie</string>
     <string name="settings_title_auto_unlock_after_autofill">Odblokuj automatycznie po autowypełnieniu</string>
@@ -21,8 +16,6 @@
     <string name="settings_title_theme_black_auto">Czarny motyw</string>
     <string name="settings_title_theme">Motyw</string>
     <string name="settings_title_card_layout">Układ karty</string>
-    <string name="settings_title_show_prev_token">Pokaż poprzedni token</string>
-    <string name="settings_title_label_size">Rozmiar czcionki etykiet</string>
     <string name="settings_title_label_display">Wyświetlanie etykiet</string>
     <string name="settings_title_tap_single">Pojedyncze stuknięcie</string>
     <string name="settings_title_tap_double">Podwójne stuknięcie</string>
@@ -30,27 +23,14 @@
     <string name="settings_title_split_group_size">Rozdzielanie tokena spacją</string>
     <string name="settings_title_minimize_on_copy">Zminimalizuj aplikację po skopiowaniu OTP</string>
     <string name="settings_title_search_includes">Zachowanie wyszukiwania</string>
-    <string name="settings_title_label_highlight_token">Podświetl wygasające tokeny</string>
     <string name="settings_title_hide_global_timeout">Ukryj globalny pasek czasu</string>
-    <string name="settings_title_show_individual_timeouts">Pokaż indywidualne limity czasu</string>
     <string name="settings_title_focus_search_on_start">Uaktywnij wyszukiwanie przy uruchamianiu aplikacji</string>
     <string name="settings_title_hide_issuer">Ukryj wystawcę</string>
     <string name="settings_title_backup_append_date">Dodaj datę do nazwy pliku</string>
     <string name="settings_title_backup_ask">Pytaj o nazwę pliku</string>
     <string name="settings_title_backup_location">Domyślna lokalizacja kopii zapasowej</string>
-    <string name="settings_title_backup_broadcasts">Nadawanie kopii zapasowej</string>
-    <string name="settings_title_special_features">Włącz specjalne funkcje</string>
     <string name="settings_title_enable_screenshot">Zezwól na zrzuty ekranu</string>
-    <string name="settings_title_clear_keystore">Wyczyść KeyStore</string>
     <!-- Descriptions -->
-    <string name="settings_desc_tap_to_reveal_timeout">Wybierz czas (w sekundach), po którym wyświetlane tokeny zostaną ukryte</string>
-    <string name="settings_desc_relock_screen_off">Wymagaj uwierzytelnienia po wyłączeniu ekranu urządzenia</string>
-    <string name="settings_desc_relock_background">Wymagaj uwierzytelnienia po umieszczeniu aplikacji w
-        tle (np. naciskając przycisk Home)</string>
-    <string name="settings_desc_auth_inactivity">Wymagaj uwierzytelnienia po nieaktywności
-        urządzenia</string>
-    <string name="settings_desc_auth_inactivity_delay">Wybierz czas (w sekundach), po którym będzie
-        wymagane ponowne uwierzytelnienie</string>
     <string name="settings_desc_block_accessibility">Ukryj pola wrażliwe w usługach ułatwień
         dostępu. <b>NIE włączaj tego, jeśli polegasz na usługach ułatwień dostępu!</b></string>
     <string name="settings_desc_block_autofill">Zablokuj usługom autowypełniania dostęp do pól
@@ -58,61 +38,22 @@
     <string name="settings_desc_auto_unlock_after_autofill">Odblokuj, jeśli hasło zostało wypełnione
         przez autowypełnienie</string>
     <string name="settings_desc_theme_black_auto">Użyj czarnego motywu w trybie ciemnym</string>
-    <string name="settings_desc_show_prev_token">Pokaż poprzedni token jako dodatek do bieżącego</string>
     <string name="settings_desc_minimize_on_copy">Aplikacja zostanie zminimalizowana po skopiowaniu OTP do schowka</string>
     <string name="settings_desc_search_includes">Określ, które wartości powinny zostać uwzględnione podczas wyszukiwania</string>
-    <string name="settings_desc_label_highlight_token">Podświetla token na czerwono, jeśli wygasa za 8 sekund</string>
     <string name="settings_desc_hide_global_timeout">Ukryj globalny pasek limitu czasu widoczny u góry ekranu</string>
-    <string name="settings_desc_show_individual_timeouts">Pokaż indywidualny pasek limitu czasu dla każdego wpisu.
-        Może to spowolnić działanie aplikacji, włącz to tylko w razie potrzeby.</string>
     <string name="settings_desc_focus_search_on_start">Przejdź do wyszukiwania natychmiast po otwarciu aplikacji.</string>
-    <string name="settings_desc_hide_issuer">Ukrywa wystawcę na każdej karcie</string>
     <string name="settings_desc_backup_append_date">Dodaj bieżącą datę i czas do proponowanej nazwy pliku kopii zapasowej</string>
-    <string name="settings_desc_backup_location">Wybierz domyślną lokalizację kopii zapasowej</string>
-    <string name="settings_desc_backup_location_set">Wybrano lokalizację kopii zapasowej</string>
     <string name="settings_desc_auto_backup_password_enc">Tworzy nową zaszyfrowaną kopię zapasową po dodaniu
         lub edycji nowych wpisów, jeśli spełnione są warunki ustawień</string>
-    <string name="settings_desc_special_features">Odznacz, aby ponownie wyłączyć funkcje specjalne</string>
-    <string name="settings_desc_clear_keystore">Usuń klucz kryptograficzny z KeyStore</string>
     <!-- Toasts -->
-    <string name="settings_toast_auth_device_not_secure">Ta funkcja wymaga włączenia blokady ekranu. Sprawdź Ustawienia - &gt; Zabezpieczenia - &gt; Blokada ekranu</string>
-    <string name="settings_toast_encryption_changing">Próba zmiany szyfrowania bazy danych, proszę czekać!</string>
     <string name="settings_toast_encryption_change_success">Pomyślnie zmieniono szyfrowanie bazy danych!</string>
     <string name="settings_toast_encryption_change_failed">Nie udało się zmienić szyfrowania bazy danych,
         przywracanie do poprzedniego stanu!</string>
-    <string name="settings_toast_encryption_backup_failed">Nie udało się utworzyć wewnętrznej
-        kopii, przerywam!</string>
-    <string name="settings_toast_encryption_no_key">Nie można uzyskać klucza szyfrowania, przerywam!</string>
     <string name="settings_toast_encryption_auth_failed">Uwierzytelnianie nie powiodło się!</string>
-    <string name="settings_toast_android_sync_enabled">Synchronizacja systemu Android włączona</string>
-    <string name="settings_toast_android_sync_disabled">Synchronizacja systemu Android wyłączona</string>
-    <string name="settings_dialog_title_warning">Uwaga</string>
-    <string name="settings_dialog_title_error">Błąd</string>
-    <string name="settings_dialog_title_clear_keystore">Wyczyść KeyStore?</string>
-    <string name="settings_dialog_title_android_sync">Synchronizacja systemu Android</string>
-    <string name="settings_dialog_msg_encryption_change">OfflineOTP spróbuje teraz zmienić szyfrowanie
-        bazy danych. W razie wypadku wewnętrzna kopia zapasowa zostanie przywrócona i szyfrowanie
-        zostanie niezmienione.\n\n<b>W przypadku gdy wydarzy się coś nieprzewidzianego dobrze
-        jest mieć kopię zapasową</b></string>
-    <string name="settings_dialog_msg_clear_keystore_keystore">W niektórych przypadkach wyczyszczenie KeyStore może pomóc rozwiązać problemy. Powinieneś kontynuować tylko w przypadku, gdy wiesz co robisz!\n\n<b>Uwaga</b>: <b>Szyfrowanie bazy danych</b> ustawione jest na <b>Android KeyStore</b>, dlatego utracisz wszystkie konta. Upewnij się, że posiadasz aktualną kopię zapasową!\n\n<b>Czy na pewno chcesz wyczyścić KeyStore?</b></string>
     <!-- List entries -->
-    <string-array name="settings_entries_auth">
-        <item>Brak</item>
-        <item>Hasło</item>
-        <item>Poświadczenia urządzenia</item>
-    </string-array>
-    <string-array name="settings_entries_encryption">
-        <item>Android KeyStore</item>
-        <item>Hasło</item>
-    </string-array>
     <string-array name="settings_entries_panic">
         <item>Usuń wszystkie konta</item>
         <item>Resetowanie ustawień</item>
-    </string-array>
-    <string-array name="settings_entries_card_layout">
-        <item>Kompaktowy</item>
-        <item>Domyślny</item>
-        <item>Pełny</item>
     </string-array>
     <string-array name="settings_entries_tap">
         <item>Nic</item>
@@ -120,14 +61,6 @@
         <item>Skopiuj</item>
         <item>Skopiuj i przejdź do tła</item>
         <item>Udostępnij jako naciśnięcia klawiszy</item>
-    </string-array>
-    <string-array name="settings_entries_search_includes">
-        <item>Etykieta</item>
-        <item>Wystawca</item>
-    </string-array>
-    <string-array name="settings_entries_theme_mode">
-        <item>Automatycznie</item>
-        <item>Ręcznie</item>
     </string-array>
     <string-array name="settings_entries_auto_backup_password_enc">
         <item>Wyłączone</item>
@@ -138,27 +71,6 @@
         <item>Jasny motyw</item>
         <item>Ciemny motyw</item>
         <item>Czarny motyw</item>
-    </string-array>
-    <string-array name="settings_entries_label_display">
-        <item>Przycinanie</item>
-        <item>Przewijanie</item>
-        <item>Wiele wierszy</item>
-    </string-array>
-    <string-array name="settings_entries_thumbnail_size">
-        <item>Ukryte</item>
-        <item>Malutki</item>
-        <item>Mały</item>
-        <item>Domyślny</item>
-        <item>Średni</item>
-        <item>Duży</item>
-    </string-array>
-    <string-array name="settings_entries_split_group_size">
-        <item>Nie dziel</item>
-        <item>Po dwóch znakach</item>
-        <item>Po trzech znakach</item>
-    </string-array>
-    <string-array name="settings_entries_backup_broadcasts">
-        <item>Zaszyfrowana kopia zapasowa</item>
     </string-array>
     <!-- Special -->
     <string name="settings_lang_sys_default">Domyślny</string>

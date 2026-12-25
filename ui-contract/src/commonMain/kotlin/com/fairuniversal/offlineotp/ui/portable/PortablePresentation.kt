@@ -6,7 +6,7 @@ import com.fairuniversal.offlineotp.domain.OtpTiming
  * Toolkit-free presentation values for the shared production renderer and Apple host bridge.
  *
  * JVM entry projections are adapters in `:jvm-adapters/jvmHostMain`, not portable UI dependencies.
- * Both JVM and Apple adapters feed the engine-free VaultCardContent contract. Legacy bridge values
+ * Both JVM and Apple adapters feed the engine-free VaultCardContent contract. Bridge values
  * here contain strings, numbers and booleans only; no engine type enters the Compose framework.
  */
 
@@ -18,7 +18,6 @@ data class PortableCard(
     val concealedTitle: String,
     val code: String,
     val previousCode: String,
-    val metadata: String,
     val secondsLeft: Int,
     val revealed: Boolean,
     val canStep: Boolean,
@@ -40,8 +39,7 @@ data class PortableCard(
     val stableId: Long = index.toLong(),
     /**
      * An OTP row (TOTP, HOTP, mOTP or Steam), whether or not a code is available yet. The card needs
-     * this to keep its code row when there is nothing to mask yet; declared last so every existing
-     * positional construction still lines up.
+     * this to keep its code row when there is nothing to mask yet.
      */
     val isOtp: Boolean = false,
     val canEdit: Boolean = true
@@ -49,13 +47,6 @@ data class PortableCard(
     /** The name shown while the row is concealed, never the hidden label. */
     fun visibleTitle(hideIssuer: Boolean): String =
         if (revealed || !hideIssuer) title else concealedTitle
-
-    /** Brand thumbnail name or tile seed while visible; falls back to [concealedTitle] when issuer hiding is active. */
-    fun visibleMark(hideIssuer: Boolean): String =
-        if (revealed || !hideIssuer) mark else concealedTitle
-
-    /** A displayed code is never guessed from a hidden entry. */
-    fun visibleCode(): String = if (revealed && hasCode) code else ""
 
     /** Connection/detail summary is disclosed only while the card is revealed. */
     fun visibleDetailLabel(): String = if (revealed) detailLabel else ""
@@ -75,18 +66,13 @@ data class PortableCard(
     val countdownProgress: Float
         get() {
             if (!hasCode || secondsLeft <= 0) return 0f
-            val step = if (metadata.startsWith("MOTP")) OtpTiming.MOTP_STEP_SECONDS else maxOf(periodSeconds.coerceAtLeast(1), secondsLeft)
+            val step = maxOf(periodSeconds.coerceAtLeast(1), secondsLeft)
             return (secondsLeft.toFloat() / step.toFloat()).coerceIn(0f, 1f)
         }
 
     /** Whether the renderer should show a custom-period label; wording comes from its string value. */
     val hasCustomPeriod: Boolean
-        get() = hasCode && periodSeconds > 0 &&
-            periodSeconds != OtpTiming.PERIOD_SECONDS && !metadata.startsWith("MOTP")
-
-    /** Legacy English summary retained for source compatibility; UI renderers use localized strings. */
-    val customPeriodLabel: String
-        get() = if (hasCustomPeriod) "${periodSeconds}s period" else ""
+        get() = isOtp && periodSeconds > 0 && periodSeconds != OtpTiming.PERIOD_SECONDS
 
     /** Redacts secret-bearing strings from diagnostic logs and assertion failures. */
     override fun toString(): String =
@@ -270,31 +256,6 @@ data class PortablePasswordEditDraft(
     val archiveSizeBytes: Int = 0,
     val note: String = ""
 ) {
-    constructor(
-        url: String,
-        username: String,
-        password: String,
-        issuer: String,
-        label: String,
-        thumbnail: String,
-        extraFields: List<PortableEmailField>,
-        customColumnsMode: Boolean,
-        archiveMode: Boolean,
-        archiveSizeBytes: Int
-    ) : this(
-        url = url,
-        username = username,
-        password = password,
-        issuer = issuer,
-        label = label,
-        thumbnail = thumbnail,
-        extraFields = extraFields,
-        customColumnsMode = customColumnsMode,
-        archiveMode = archiveMode,
-        archiveSizeBytes = archiveSizeBytes,
-        note = ""
-    )
-
     fun withoutPassword(): PortablePasswordEditDraft = copy(
         password = "",
         extraFields = extraFields.map { field ->
@@ -323,41 +284,6 @@ data class PortableEmailAccountDraft(
     val outgoingPassword: String = "",
     val thumbnail: String = ""
 ) {
-    constructor(
-        name: String,
-        address: String,
-        protocol: Int,
-        incomingHost: String,
-        incomingPort: String,
-        incomingEncryption: Int,
-        incomingAuth: String,
-        incomingUser: String,
-        incomingPassword: String,
-        outgoingHost: String,
-        outgoingPort: String,
-        outgoingEncryption: Int,
-        outgoingAuth: String,
-        outgoingUser: String,
-        outgoingPassword: String,
-    ) : this(
-        name = name,
-        address = address,
-        protocol = protocol,
-        incomingHost = incomingHost,
-        incomingPort = incomingPort,
-        incomingEncryption = incomingEncryption,
-        incomingAuth = incomingAuth,
-        incomingUser = incomingUser,
-        incomingPassword = incomingPassword,
-        outgoingHost = outgoingHost,
-        outgoingPort = outgoingPort,
-        outgoingEncryption = outgoingEncryption,
-        outgoingAuth = outgoingAuth,
-        outgoingUser = outgoingUser,
-        outgoingPassword = outgoingPassword,
-        thumbnail = ""
-    )
-
     fun withoutSecrets(): PortableEmailAccountDraft = copy(incomingPassword = "", outgoingPassword = "")
     override fun toString(): String = "PortableEmailAccountDraft(redacted)"
 }
@@ -435,10 +361,6 @@ enum class PortableCardLayout {
         fun normalizeThumbnailSizeDp(value: Int): Int =
             if (value <= 0) 0 else value.coerceIn(20, 96)
 
-        fun thumbnailSizeLabel(value: Int): String {
-            val normalized = normalizeThumbnailSizeDp(value)
-            return if (normalized <= 0) "Default" else "$normalized dp"
-        }
     }
 }
 
@@ -458,11 +380,18 @@ enum class PortableLabelDisplay {
     }
 }
 
-/** Toolkit-free mirror of portable card single/double-tap actions across Desktop and iOS. */
+/** What a tap or double-tap on a card does. The order is the order of the choices. */
 enum class PortableTapMode {
     NOTHING,
     REVEAL,
-    COPY;
+    COPY,
+    /** Copy, then step aside so the app the code is for is in front. */
+    COPY_BACKGROUND,
+    /** Hand the code to another app as typed text. */
+    SEND_KEYSTROKES;
+
+    /** Whether the gesture uses the code itself, which only a revealed card allows. */
+    val usesCode: Boolean get() = this == COPY || this == COPY_BACKGROUND || this == SEND_KEYSTROKES
 
     companion object {
         val LABEL_SIZE_OPTIONS: List<Int> = listOf(0, 14, 16, 18, 20, 24)
@@ -470,10 +399,7 @@ enum class PortableTapMode {
 
         /**
          * The one reading of a stored label size: `0` (or a missing, negative or unreadable value)
-         * means "no explicit size — use the host's default", and any other number is clamped into the
-         * supported band. Every host that reads the setting goes through it; it used to be four
-         * readings, two of which clamped and two of which threw an out-of-band value away, and the
-         * phone clamped a stored `0` up to 12 sp first so its dialog offered a size its cards never used.
+         * means "no explicit size", and any other number is clamped into the supported band.
          */
         fun normalizeLabelSizeSp(value: Int): Int =
             if (value <= 0) 0 else value.coerceIn(12, 24)
@@ -481,46 +407,10 @@ enum class PortableTapMode {
         fun normalizeRevealTimeoutSeconds(value: Int): Int =
             if (value <= 0) 0 else value.coerceIn(5, 600)
 
-        fun revealTimeoutLabel(seconds: Int): String =
-            revealTimeoutLabelWithStrings(seconds, PortableCardStrings())
-
-        fun revealTimeoutLabelWithStrings(seconds: Int, strings: PortableCardStrings): String =
-            if (seconds <= 0) strings.stayVisible else "${seconds}s"
-
-        /**
-         * The one reading of a stored tap token.
-         *
-         * The phone stores two copy gestures this vocabulary has no name for: copying in the
-         * background so the vault can step aside, and sending the code to the previously used app as
-         * keystrokes. Both are a copy. Reading them as *no match* turned an imported copy-on-tap into
-         * a reveal-on-tap on the other two hosts — the secret shown where the phone hides the app —
-         * and made a double-tap of `SEND_KEYSTROKES` do nothing at all.
-         */
+        /** The one reading of a stored tap token; a token nothing recognises takes the fallback. */
         fun fromName(raw: String?, fallback: PortableTapMode = NOTHING): PortableTapMode {
             val normalized = raw?.trim()?.uppercase() ?: return fallback
-            if (normalized == SPECIALIZED_COPY_BACKGROUND || normalized == SPECIALIZED_SEND_KEYSTROKES) return COPY
-            return values().firstOrNull { it.name == normalized } ?: fallback
-        }
-
-        /** Stored spellings the phone uses for a copy; no other host can perform them. */
-        const val SPECIALIZED_COPY_BACKGROUND = "COPY_BACKGROUND"
-        const val SPECIALIZED_SEND_KEYSTROKES = "SEND_KEYSTROKES"
-
-        /**
-         * What to store after the user picks a gesture in the shared card display dialog.
-         *
-         * A host that cannot perform the phone's two specialised copies still has to keep their
-         * spelling. Picking "copy" on the desktop is the same intent as the phone's copy-in-the-
-         * background, so writing `COPY` over a stored `copy_background` would take that gesture away
-         * the next time the same vault is opened on the phone. Every other choice is stored as its own
-         * name. The comparison is case-insensitive without upper-casing, so no locale can rewrite a
-         * token.
-         */
-        fun storeToken(chosen: PortableTapMode, existing: String?): String {
-            val current = existing?.trim()
-            val specialized = current != null && (current.equals(SPECIALIZED_COPY_BACKGROUND, ignoreCase = true) ||
-                current.equals(SPECIALIZED_SEND_KEYSTROKES, ignoreCase = true))
-            return if (chosen == COPY && specialized) current else chosen.name
+            return entries.firstOrNull { it.name == normalized } ?: fallback
         }
     }
 }
@@ -543,75 +433,7 @@ data class PortableCardDisplaySelection(
     val thumbnailSizeDp: Int = 0,
     val focusSearchOnStart: Boolean = false,
     val minimizeOnCopy: Boolean = false
-) {
-    constructor(
-        layout: PortableCardLayout,
-        hideIssuer: Boolean,
-        showPreviousToken: Boolean,
-        tokenGroupSize: Int?,
-        showIndividualCountdowns: Boolean,
-        labelDisplay: PortableLabelDisplay,
-        showThumbnails: Boolean,
-        labelSizeSp: Int,
-        highlightExpiringTokens: Boolean,
-        tapSingle: PortableTapMode,
-        tapDouble: PortableTapMode,
-        hideGlobalTimeout: Boolean,
-        tapToRevealTimeoutSeconds: Int
-    ) : this(
-        layout = layout,
-        hideIssuer = hideIssuer,
-        showPreviousToken = showPreviousToken,
-        tokenGroupSize = tokenGroupSize,
-        showIndividualCountdowns = showIndividualCountdowns,
-        labelDisplay = labelDisplay,
-        showThumbnails = showThumbnails,
-        labelSizeSp = labelSizeSp,
-        highlightExpiringTokens = highlightExpiringTokens,
-        tapSingle = tapSingle,
-        tapDouble = tapDouble,
-        hideGlobalTimeout = hideGlobalTimeout,
-        tapToRevealTimeoutSeconds = tapToRevealTimeoutSeconds,
-        thumbnailSizeDp = 0,
-        focusSearchOnStart = false,
-        minimizeOnCopy = false
-    )
-
-    constructor(
-        layout: PortableCardLayout,
-        hideIssuer: Boolean,
-        showPreviousToken: Boolean,
-        tokenGroupSize: Int?,
-        showIndividualCountdowns: Boolean,
-        labelDisplay: PortableLabelDisplay,
-        showThumbnails: Boolean,
-        labelSizeSp: Int,
-        highlightExpiringTokens: Boolean,
-        tapSingle: PortableTapMode,
-        tapDouble: PortableTapMode,
-        hideGlobalTimeout: Boolean,
-        tapToRevealTimeoutSeconds: Int,
-        thumbnailSizeDp: Int,
-        focusSearchOnStart: Boolean
-    ) : this(
-        layout = layout,
-        hideIssuer = hideIssuer,
-        showPreviousToken = showPreviousToken,
-        tokenGroupSize = tokenGroupSize,
-        showIndividualCountdowns = showIndividualCountdowns,
-        labelDisplay = labelDisplay,
-        showThumbnails = showThumbnails,
-        labelSizeSp = labelSizeSp,
-        highlightExpiringTokens = highlightExpiringTokens,
-        tapSingle = tapSingle,
-        tapDouble = tapDouble,
-        hideGlobalTimeout = hideGlobalTimeout,
-        tapToRevealTimeoutSeconds = tapToRevealTimeoutSeconds,
-        thumbnailSizeDp = thumbnailSizeDp,
-        focusSearchOnStart = focusSearchOnStart,
-        minimizeOnCopy = false
-    )
-}
+)
 
 /**
  * Typed, lossless FairEmail account/identity field for shared multi-identity editing across
@@ -633,7 +455,7 @@ data class PortableEmailField(
         const val KIND_ARRAY: String = "ARRAY"
         const val KIND_NULL: String = "NULL"
 
-        /** Updates [index] and keeps legacy `pop` / `starttls` compatibility flags synchronized. */
+        /** Updates [index] and keeps the `pop` / `starttls` flags FairEmail also writes synchronized. */
         fun updated(fields: List<PortableEmailField>, index: Int, value: String): List<PortableEmailField> {
             val name = fields[index].name
             return fields.mapIndexed { i, old ->
@@ -720,26 +542,6 @@ data class PortableEmailSettingsDraft(
     val primaryIdentityIndex: Int? = null,
     val addedIdentities: List<PortableAddedEmailIdentityDraft> = emptyList()
 ) {
-    constructor(
-        protocol: Int,
-        incoming: PortableEmailConnectionDraft,
-        outgoing: List<PortableEmailConnectionDraft>,
-        identities: List<PortableEmailIdentityDraft>?,
-        accountName: String?,
-        removedIdentities: Set<Int>,
-        removableIdentities: Set<Int>
-    ) : this(
-        protocol = protocol,
-        incoming = incoming,
-        outgoing = outgoing,
-        identities = identities,
-        accountName = accountName,
-        removedIdentities = removedIdentities,
-        removableIdentities = removableIdentities,
-        primaryIdentityIndex = null,
-        addedIdentities = emptyList()
-    )
-
     val protocolMode: Int get() = protocol
 
     fun withoutSecrets(): PortableEmailSettingsDraft =
@@ -756,16 +558,7 @@ data class PortableToolItem(
     val value: String = "",
     val enabled: Boolean = true,
     val interactive: Boolean = true
-) {
-    constructor(key: String, label: String) : this(
-        key = key,
-        label = label,
-        detail = "",
-        value = "",
-        enabled = true,
-        interactive = true
-    )
-}
+)
 
 /** A titled section of secondary vault tools (Import, Backup & export, Settings). */
 data class PortableToolGroup(

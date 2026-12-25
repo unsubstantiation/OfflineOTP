@@ -11,8 +11,7 @@ The same code read three ways on the three hosts:
 All three settings keys are the same portable preference (`ui_split_group_size`, `0`/`2`/`3`), so the
 hosts disagreed about what the user had chosen. `ui-contract` `PortableCodeFormat.grouped` is now the
 one rule (right-aligned at the size, `DEFAULT_GROUP_SIZE` when nothing was chosen), the desktop and the
-Apple host call it, `core` `TokenFormat` only formats counters, and the Android facade `Tools.formatToken`
-delegates to it as well.
+Apple host call it, and `core` `TokenFormat` only formats counters.
 
 A guard failure means a host started grouping codes itself again — halves, left chunks, or a fourth
 default — or the stored-size readers stopped agreeing with [`normalizeGroupSize`].
@@ -88,8 +87,7 @@ class CodeGroupingGuardTest(unittest.TestCase):
     def test_no_second_grouping_implementation_is_left(self):
         self.assertNotIn("groupFromRight", CORE_FORMAT.read_text(),
                          "core must not own a second grouping rule")
-        self.assertIn("PortableCodeFormat.grouped(it, chunkSize)", TOOLS.read_text(),
-                      "the Android facade must delegate instead of grouping")
+        self.assertNotIn("chunked(", TOOLS.read_text(), "Android must not group codes itself")
 
     def test_the_pinned_tests_assert_the_shared_answer(self):
         rule_test = RULE_TEST.read_text()

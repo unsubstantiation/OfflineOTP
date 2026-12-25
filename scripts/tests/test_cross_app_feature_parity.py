@@ -30,13 +30,14 @@ IOS_APP = ROOT / "ios/App/Sources"
 class CrossAppFeatureParityTest(unittest.TestCase):
     def test_opaque_entry_extensions_have_shared_roundtrip_contract_and_editor_handoffs(self):
         entry = (CORE / "Database/Entry.kt").read_text()
-        self.assertIn("EntryJson.extensionFields(jsonObj)", entry)
         self.assertIn("fun preserveExtensionFieldsFrom(source: Entry)", entry)
-        self.assertIn("extensionFields = null", entry)
+        self.assertIn("extensionFields = emptyMap()", entry)
         for path in [ANDROID / "View/AndroidVaultController.kt",
-                     DESKTOP / "control/DesktopEntryTransaction.kt",
-                     ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt"]:
+                     DESKTOP / "control/EntryEditor.kt"]:
             self.assertIn("preserveExtensionFieldsFrom(", path.read_text())
+        # The form edits through the shared codec, which keeps them itself.
+        self.assertIn("EntryDraftCodec().submit(",
+                      (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryInput.kt").read_text())
         for path in [ROOT / "desktop/src/test/kotlin/com/fairuniversal/offlineotp/desktop/storage/EntryExtensionContractTest.kt",
                      ROOT / "shared-domain/src/desktopTest/kotlin/com/fairuniversal/offlineotp/domain/EntryModelCorpusTest.kt"]:
             self.assertIn("entry-extension-fields.json", path.read_text())
@@ -48,14 +49,12 @@ class CrossAppFeatureParityTest(unittest.TestCase):
     def test_all_three_clients_support_ssh_passwords_and_email_materials(self):
         # :jvm-adapters
         self.assertTrue((CORE / "Utilities/SshKeyMaterial.kt").is_file())
-        self.assertTrue((CORE / "Utilities/SshConnection.kt").is_file())
         self.assertTrue((CORE / "Utilities/PasswordMaterial.kt").is_file())
-        self.assertTrue((CORE / "Utilities/BrowserPasswordCsv.kt").is_file())
+        self.assertTrue((CORE / "Utilities/PasswordImport.kt").is_file())
+        self.assertTrue((CORE / "Utilities/FairEmailBackup.kt").is_file())
         self.assertTrue((CORE / "Utilities/EmailMaterial.kt").is_file())
         self.assertTrue((CORE / "Utilities/ThunderbirdImport.kt").is_file())
         self.assertTrue((CORE / "Utilities/SshBossCredentials.kt").is_file())
-        for shard in ("SshBossVault.kt", "SshBossIni.kt", "SshBoss1Codec.kt", "SshBossText.kt"):
-            self.assertTrue((CORE / f"Utilities/{shard}").is_file())
 
         # OfflineOTPKit (iOS)
         self.assertFalse((IOS_KIT / "SshMaterial.swift").exists())
@@ -138,7 +137,7 @@ class CrossAppFeatureParityTest(unittest.TestCase):
 
         # Direct password editing and bulk CSV export on iOS; tag editing is removed.
         self.assertIn("SharedPasswordEntryAdapter.supportsCommonEdit(entry)", ios_backup)
-        self.assertIn('PortableRow("csvExport", text.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
+        self.assertIn('item("csvExport", words.csvExport)', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/BackupOverviewProjection.kt').read_text())
         controller = (ANDROID / "View/AndroidVaultController.kt").read_text(encoding="utf-8")
         self.assertNotIn("openTagsDialog(", controller)
         self.assertNotIn("TagsComposeView(", controller)

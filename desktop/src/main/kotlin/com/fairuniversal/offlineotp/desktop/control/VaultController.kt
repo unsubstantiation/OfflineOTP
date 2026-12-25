@@ -6,7 +6,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplayDefaults
 import com.fairuniversal.offlineotp.Utilities.KeyValueSettings
 import com.fairuniversal.offlineotp.Utilities.PasswordVault
 import com.fairuniversal.offlineotp.domain.PersistenceReadFailure
-import com.fairuniversal.offlineotp.Utilities.VaultSettingsKeys
+import com.fairuniversal.offlineotp.Utilities.PreferencesExport
 import com.fairuniversal.offlineotp.domain.PersistenceWriteFailure
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
 
@@ -31,6 +31,7 @@ private fun defaultLabelDisplay(): Constants.LabelDisplay =
 class VaultController(private val vault: PasswordVault) {
     private val writeGate = DesktopWriteGate()
     private val successfulSaves = java.util.concurrent.atomic.AtomicLong()
+    /** Counts saves that changed what the vault stores; the automatic backup follows it. */
     val persistedRevision: Long get() = successfulSaves.get()
     val persistenceBusy: Boolean get() = writeGate.busy
     val persistenceRecoveryRequired: Boolean get() = writeGate.recoveryRequired
@@ -97,21 +98,16 @@ class VaultController(private val vault: PasswordVault) {
         }
     }
 
-    fun save(key: SecretKey, entries: ArrayList<Entry>): Boolean =
+    fun save(key: SecretKey, entries: ArrayList<Entry>, contentChanged: Boolean = true): Boolean =
         writeGate.exclusive(false) {
-            (vault.save(key, entries) is VaultWriteResult.Saved).also { if (it) successfulSaves.incrementAndGet() }
+            (vault.save(key, entries) is VaultWriteResult.Saved)
+                .also { if (it && contentChanged) successfulSaves.incrementAndGet() }
         }
 
     /** A full backup copies authenticated container bytes under the same persistence lease as saves. */
     fun vaultSnapshot(key: SecretKey): ByteArray? = writeGate.exclusive<ByteArray?>(null) {
         try { vault.snapshot(key) } catch (_: Exception) { null }
     }
-
-    fun migrateAndSnapshot(password: String, key: SecretKey, permitted: () -> Boolean): ByteArray? =
-        writeGate.exclusive<ByteArray?>(null) {
-            if (vault.migrateToContainer(password, permitted) !is VaultWriteResult.Saved || !permitted()) null
-            else try { vault.snapshot(key) } catch (_: Exception) { null }
-        }
 
     /** The worker already owns this controller's lease; do not recursively call save(). */
     fun detachedSave(worker: java.util.concurrent.Executor, dispatch: (Runnable) -> Unit): DesktopDetachedSave =
@@ -122,25 +118,11 @@ class VaultController(private val vault: PasswordVault) {
     /** Configured idle auto-lock timeout in seconds (defaults to 10 minutes; `0` disables auto-lock). */
     fun savedInactivityLockSeconds(): Int = try {
         vault.preferences.getInt(
-            VaultSettingsKeys.UI_INACTIVITY_LOCK_SECONDS,
+            PreferencesExport.UI_INACTIVITY_LOCK_SECONDS,
             com.fairuniversal.offlineotp.ui.vault.AutoLockOptions.DEFAULT_SECONDS
         ).coerceAtLeast(0)
     } catch (_: RuntimeException) {
         com.fairuniversal.offlineotp.ui.vault.AutoLockOptions.DEFAULT_SECONDS
-    }
-
-    /** Persists the idle auto-lock timeout (`0` explicitly disables auto-lock). */
-    fun saveInactivityLockSeconds(seconds: Int) {
-        trySaveInactivityLockSeconds(seconds.coerceAtLeast(0))
-    }
-
-    /** Reports failure so the Compose settings form does not claim an unsaved change. */
-    fun trySaveInactivityLockSeconds(seconds: Int): Boolean {
-        if (seconds < 0) return false
-        return try {
-            vault.preferences.putInt(VaultSettingsKeys.UI_INACTIVITY_LOCK_SECONDS, seconds)
-            true
-        } catch (_: Exception) { false }
     }
 
     fun trySaveAutoLockSettings(seconds: Int, relockOnBackground: Boolean): Boolean {
@@ -148,7 +130,7 @@ class VaultController(private val vault: PasswordVault) {
         return try {
             val settings = vault.preferences as? com.fairuniversal.offlineotp.desktop.storage.DesktopSettings ?: return false
             settings.putAll(mapOf(
-                VaultSettingsKeys.UI_INACTIVITY_LOCK_SECONDS to seconds.toString(),
+                PreferencesExport.UI_INACTIVITY_LOCK_SECONDS to seconds.toString(),
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_RELOCK_BACKGROUND to relockOnBackground.toString()
             ))
             true
@@ -169,11 +151,6 @@ class VaultController(private val vault: PasswordVault) {
             PortableCardDisplayDefaults.layout.name),
         defaultCardLayout()
     )
-
-    fun trySaveCardLayout(layout: Constants.CardLayouts): Boolean = try {
-        vault.preferences.putString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT, layout.name)
-        true
-    } catch (_: Exception) { false }
 
     /**
      * The stored appearance (`system`, `light`, `dark`, `black`); unset is the shared default.
@@ -230,28 +207,12 @@ class VaultController(private val vault: PasswordVault) {
         ).toBooleanStrictOrNull() ?: PortableCardDisplayDefaults.showPreviousToken
     } catch (_: RuntimeException) { PortableCardDisplayDefaults.showPreviousToken }
 
-    fun trySaveShowPreviousToken(showPrevious: Boolean): Boolean = try {
-        vault.preferences.putString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SHOW_PREV_TOKEN,
-            showPrevious.toString()
-        )
-        true
-    } catch (_: Exception) { false }
-
     fun savedShowIndividualTimeouts(): Boolean = try {
         vault.preferences.getString(
             com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SHOW_INDIVIDUAL_TIMEOUTS,
             PortableCardDisplayDefaults.showIndividualCountdowns.toString()
         ).toBooleanStrictOrNull() ?: PortableCardDisplayDefaults.showIndividualCountdowns
     } catch (_: RuntimeException) { PortableCardDisplayDefaults.showIndividualCountdowns }
-
-    fun trySaveShowIndividualTimeouts(showIndividual: Boolean): Boolean = try {
-        vault.preferences.putString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SHOW_INDIVIDUAL_TIMEOUTS,
-            showIndividual.toString()
-        )
-        true
-    } catch (_: Exception) { false }
 
     fun savedHideGlobalTimeout(): Boolean = try {
         vault.preferences.getString(
@@ -278,14 +239,6 @@ class VaultController(private val vault: PasswordVault) {
             defaultLabelDisplay()
         )
 
-    fun trySaveLabelDisplay(labelDisplay: Constants.LabelDisplay): Boolean = try {
-        vault.preferences.putString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_DISPLAY,
-            labelDisplay.name
-        )
-        true
-    } catch (_: Exception) { false }
-
     fun savedShowThumbnails(): Boolean = try {
         vault.preferences.getString(
             com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SHOW_THUMBNAILS,
@@ -293,29 +246,16 @@ class VaultController(private val vault: PasswordVault) {
         ).toBooleanStrictOrNull() ?: PortableCardDisplayDefaults.showThumbnails
     } catch (_: RuntimeException) { PortableCardDisplayDefaults.showThumbnails }
 
-    fun trySaveShowThumbnails(showThumbnails: Boolean): Boolean = try {
-        vault.preferences.putString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SHOW_THUMBNAILS,
-            showThumbnails.toString()
-        )
-        true
-    } catch (_: Exception) { false }
-
     /** Commit the common card-display form as one atomic preferences transaction. */
     fun trySaveCardDisplaySelection(selection: com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection): Boolean {
-        if (!com.fairuniversal.offlineotp.ui.portable.CardDisplayFields.valid(selection, allowDefaultGrouping = true)) return false
+        if (!com.fairuniversal.offlineotp.ui.portable.CardDisplayFields.valid(selection)) return false
         return try {
             val settings = vault.preferences as? com.fairuniversal.offlineotp.desktop.storage.DesktopSettings ?: return false
-            // A stored gesture this host cannot perform (the phone copies in the background or sends
-            // keystrokes) keeps its spelling when the choice is a copy; the shared rule decides.
-            val tapSingle = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
-                selection.tapSingle,
-                vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE, "")
-            )
-            val tapDouble = com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
-                selection.tapDouble,
-                vault.preferences.getString(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE, "")
-            )
+            // All five gestures are first-class tap modes on every host, so the stored spelling is
+            // the chosen mode's own name; a host that cannot perform a stored gesture performs a
+            // copy for it at tap time and leaves the stored gesture untouched.
+            val tapSingle = selection.tapSingle.name
+            val tapDouble = selection.tapDouble.name
             settings.putAll(mapOf(
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_CARD_LAYOUT to selection.layout.name,
                 com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIDE_ISSUER to (selection.hideIssuer).toString(),
@@ -353,31 +293,12 @@ class VaultController(private val vault: PasswordVault) {
         )
     } catch (_: RuntimeException) { PortableCardDisplayDefaults.labelSizeSp }
 
-    fun trySaveLabelSizeSp(sizeSp: Int): Boolean {
-        if (sizeSp != 0 && sizeSp !in 12..24) return false
-        return try {
-            vault.preferences.putInt(
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_LABEL_SIZE_SP,
-                sizeSp
-            )
-            true
-        } catch (_: Exception) { false }
-    }
-
     fun savedHighlightToken(): Boolean = try {
         vault.preferences.getString(
             com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIGHLIGHT_TOKEN,
             PortableCardDisplayDefaults.highlightExpiringTokens.toString()
         ).toBooleanStrictOrNull() ?: PortableCardDisplayDefaults.highlightExpiringTokens
     } catch (_: RuntimeException) { PortableCardDisplayDefaults.highlightExpiringTokens }
-
-    fun trySaveHighlightToken(highlight: Boolean): Boolean = try {
-        vault.preferences.putString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIGHLIGHT_TOKEN,
-            highlight.toString()
-        )
-        true
-    } catch (_: Exception) { false }
 
     fun savedTapSingle(): com.fairuniversal.offlineotp.ui.portable.PortableTapMode = try {
         com.fairuniversal.offlineotp.ui.portable.PortableTapMode.fromName(
@@ -391,10 +312,7 @@ class VaultController(private val vault: PasswordVault) {
 
     fun trySaveTapSingle(mode: com.fairuniversal.offlineotp.ui.portable.PortableTapMode): Boolean = try {
         val key = com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_SINGLE
-        // The shared rule: choosing "copy" keeps a stored copy-in-the-background/keystrokes gesture
-        // rather than replacing it with the one this host can perform.
-        vault.preferences.putString(key, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
-            mode, vault.preferences.getString(key, "")))
+        vault.preferences.putString(key, mode.name)
         true
     } catch (_: Exception) { false }
 
@@ -410,8 +328,7 @@ class VaultController(private val vault: PasswordVault) {
 
     fun trySaveTapDouble(mode: com.fairuniversal.offlineotp.ui.portable.PortableTapMode): Boolean = try {
         val key = com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_DOUBLE
-        vault.preferences.putString(key, com.fairuniversal.offlineotp.ui.portable.PortableTapMode.storeToken(
-            mode, vault.preferences.getString(key, "")))
+        vault.preferences.putString(key, mode.name)
         true
     } catch (_: Exception) { false }
 
@@ -422,17 +339,6 @@ class VaultController(private val vault: PasswordVault) {
         )
         com.fairuniversal.offlineotp.ui.portable.PortableTapMode.normalizeRevealTimeoutSeconds(raw)
     } catch (_: RuntimeException) { PortableCardDisplayDefaults.tapToRevealTimeoutSeconds }
-
-    fun trySaveTapToRevealTimeoutSeconds(seconds: Int): Boolean {
-        if (seconds != 0 && seconds !in 5..600) return false
-        return try {
-            vault.preferences.putInt(
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_TAP_TO_REVEAL_TIMEOUT,
-                seconds
-            )
-            true
-        } catch (_: Exception) { false }
-    }
 
     /**
      * `0` is the selection's "no explicit size", not a size of its own: `VaultAppearance.from`
@@ -446,17 +352,6 @@ class VaultController(private val vault: PasswordVault) {
         )
         if (raw == 0 || raw in 20..96) raw else 0
     } catch (_: RuntimeException) { 0 }
-
-    fun trySaveThumbnailSizeDp(sizeDp: Int): Boolean {
-        if (sizeDp != 0 && sizeDp !in 20..96) return false
-        return try {
-            vault.preferences.putInt(
-                com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THUMBNAIL_SIZE_DP,
-                sizeDp
-            )
-            true
-        } catch (_: Exception) { false }
-    }
 
     fun savedFocusSearchOnStart(): Boolean = try {
         vault.preferences.getString(
@@ -526,18 +421,6 @@ class VaultController(private val vault: PasswordVault) {
         raw.toIntOrNull()?.takeIf { it == 0 || it == 2 || it == 3 }
     } catch (_: RuntimeException) { null }
 
-    fun trySaveTokenGroupSize(groupSize: Int?): Boolean {
-        if (groupSize != null && groupSize != 0 && groupSize != 2 && groupSize != 3) return false
-        return try {
-            if (groupSize == null) {
-                vault.preferences.remove(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SPLIT_GROUP_SIZE)
-            } else {
-                vault.preferences.putInt(com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SPLIT_GROUP_SIZE, groupSize)
-            }
-            true
-        } catch (_: Exception) { false }
-    }
-
     fun savedSearchIncludes(): List<Constants.SearchIncludes> = try {
         val raw = vault.preferences.getString(
             com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SEARCH_INCLUDES,
@@ -595,21 +478,6 @@ class VaultController(private val vault: PasswordVault) {
         } catch (_: Exception) { false }
     }
 
-    fun savedSpecialFeatures(): Boolean = try {
-        vault.preferences.getString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SPECIAL_FEATURES,
-            "false"
-        ).toBooleanStrictOrNull() ?: false
-    } catch (_: RuntimeException) { false }
-
-    fun trySaveSpecialFeatures(enabled: Boolean): Boolean = try {
-        vault.preferences.putString(
-            com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_SPECIAL_FEATURES,
-            enabled.toString()
-        )
-        true
-    } catch (_: Exception) { false }
-
     /** The configured panic actions (tokens `accounts`/`settings`); empty until chosen. */
     fun savedPanicActions(): Set<String> = try {
         vault.preferences.getString(
@@ -627,15 +495,6 @@ class VaultController(private val vault: PasswordVault) {
             true
         } catch (_: Exception) { false }
     }
-
-    /** Whether encrypted-backup broadcasts are configured on. Stored as a boolean, the shape the
-     * desktop catalog declares for this key (the phone's `pref_backup_broadcasts` set is its own
-     * key and spelling). */
-    fun savedBackupBroadcasts(): Boolean = savedDesktopBoolean(
-        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_BROADCASTS, false)
-
-    fun trySaveBackupBroadcasts(enabled: Boolean): Boolean = trySaveDesktopBoolean(
-        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_BROADCASTS, enabled)
 
     fun savedAllowScreenshots(): Boolean = savedDesktopBoolean(
         com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_ALLOW_SCREENSHOTS, false)
@@ -674,7 +533,7 @@ class VaultController(private val vault: PasswordVault) {
     fun trySaveBackupAsk(ask: Boolean): Boolean = trySaveDesktopBoolean(
         com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_ASK, ask)
 
-    /** The default backup folder chosen on this machine; empty until one is picked. */
+    /** The folder chosen in settings before an automatic-backup configuration exists to hold it. */
     fun savedBackupFolder(): String = try {
         vault.preferences.getString(
             com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BACKUP_FOLDER, "")
@@ -724,8 +583,6 @@ class VaultController(private val vault: PasswordVault) {
         plan.applyTo(vault.preferences)
         true
     } catch (_: Exception) { false }
-
-    fun backup(): Boolean = vault.backup()
 
     private companion object {
         /** Key used in the client settings file; never part of the encrypted vault document. */

@@ -12,15 +12,9 @@ CORE = ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp"
 
 class ThunderbirdSupportTest(unittest.TestCase):
     def test_core_has_thunderbird_csv_and_import(self):
-        for path in ("Utilities/ThunderbirdCsv.kt", "Utilities/ThunderbirdImport.kt"):
-            self.assertTrue((CORE / path).exists(), f"missing {path}")
-        csv = (CORE / "Utilities/ThunderbirdCsv.kt").read_text(encoding="utf-8")
-        self.assertIn("object ThunderbirdCsv", csv)
-        self.assertIn("MAX_FILE_BYTES", csv)
-        self.assertIn("EXPORT_COLUMNS = ThunderbirdCsvCodec.EXPORT_COLUMNS", csv)
-        # The native wrapper delegates the common tokenizer and header validation.
-        self.assertIn("ThunderbirdCsvCodec.parse(bytes)", csv)
         csv = (ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ThunderbirdCsvCodec.kt").read_text()
+        self.assertIn("object ThunderbirdCsvCodec", csv)
+        self.assertIn("MAX_FILE_BYTES", csv)
         self.assertIn('"hostname"', csv)
         self.assertIn('"url"', csv)
         self.assertIn('"username"', csv)
@@ -32,7 +26,7 @@ class ThunderbirdSupportTest(unittest.TestCase):
         self.assertTrue("Entry.email" in imp or "isEmail" in imp, "ThunderbirdImport must handle EMAIL entries")
         # Sandbox must compile the new core sources
         run_sh = (ROOT / "scripts/kotlin-sandbox/run.sh").read_text(encoding="utf-8")
-        self.assertIn("ThunderbirdCsv.kt", run_sh)
+        self.assertIn("ThunderbirdCsvCodec.kt", run_sh)
         self.assertIn("ThunderbirdImport.kt", run_sh)
 
     def test_core_thunderbird_has_tests(self):
@@ -65,7 +59,7 @@ class ThunderbirdSupportTest(unittest.TestCase):
             self.assertTrue((DESKTOP / path).exists(), f"missing {path}")
         imp = (DESKTOP / "control/DesktopThunderbirdImport.kt").read_text(encoding="utf-8")
         self.assertIn("ThunderbirdImport.prepare", imp)
-        self.assertIn("ThunderbirdCsv.MAX_FILE_BYTES", imp)
+        self.assertIn("ThunderbirdCsvCodec.MAX_FILE_BYTES", imp)
         exp = (DESKTOP / "control/DesktopThunderbirdExport.kt").read_text(encoding="utf-8")
         self.assertIn("ThunderbirdImport.exportCsv", exp)
         self.assertIn("ThunderbirdImport.isExportable", exp)

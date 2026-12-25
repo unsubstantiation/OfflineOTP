@@ -538,9 +538,6 @@ class VaultOperationSurfaces {
             "backupExportDialog", text.backupExport, text.backupExportDetail,
             listOf(
                 PortableRow("vaultSnapshot", text.saveFullVaultCopy),
-                secret("migrationPassword", text.currentRecoveryPassword, draft),
-                PortableRow("migrateVaultSnapshot", text.migrateLegacyVault),
-                PortableRow("migrationInfo", text.migrationInfo, kind = PortableRow.KIND_INFO),
                 secret("backupPassword", text.backupPassword, draft), secret("backupConfirm", text.confirmBackupPassword, draft)
             ), text.export)
     }

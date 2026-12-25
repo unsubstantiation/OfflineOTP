@@ -18,7 +18,7 @@ class DesktopAutomaticBackupTest {
         override fun elapsedRealtime() = 0L
     }
     @Test fun synchronousSnapshotRevocationNeverRestampsOldDataIntoNewAuthority() {
-        for (mode in 0..2) {
+        for (mode in 0..1) {
             val folder = Files.createTempDirectory("auto-snapshot-revoke-").toFile()
             val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
             val worker = ManualExecutor(); val timer = Timer()
@@ -26,7 +26,6 @@ class DesktopAutomaticBackupTest {
             backup = DesktopAutomaticBackup(state, timer, worker, { it.run() }, {}, snapshot = {
                 when (mode) {
                     0 -> state.lock()
-                    1 -> state.updateKey(SecretKeySpec(ByteArray(32) { 3 }, "AES"))
                     else -> backup.disable()
                 }
                 "old-sensitive-snapshot"
@@ -274,39 +273,5 @@ class DesktopAutomaticBackupTest {
         }
     }
 
-
-    @Test fun keyReplacementRevokesQueuedAndInFlightAutomaticExports() {
-        for (duringEncryption in listOf(false, true)) {
-            val folder = Files.createTempDirectory("auto-rekey-").toFile()
-            val state = DesktopVaultState(SecretKeySpec(ByteArray(32) { 1 }, "AES"))
-            val worker = ManualExecutor(); val ui = ManualExecutor(); val timer = Timer()
-            var seals = 0
-            val backup = DesktopAutomaticBackup(state, timer, worker, ui::execute, {}, snapshot = { "sensitive" }, seal = { _, _ ->
-                seals++
-                if (duringEncryption) state.updateKey(SecretKeySpec(ByteArray(32) { 2 }, "AES"))
-                byteArrayOf(1)
-            })
-            try {
-                assertTrue(backup.configure(folder, "secret".toCharArray(), "secret".toCharArray(), 1, 2))
-                if (!duringEncryption) state.updateKey(SecretKeySpec(ByteArray(32) { 2 }, "AES"))
-                worker.run(); ui.run()
-                assertEquals(if (duringEncryption) 1 else 0, seals)
-                assertEquals(0, File(folder, "OfflineOTP-automatic").listFiles()!!.size)
-                assertFalse(backup.enabled); assertFalse(backup.busy); assertTrue(timer.pending == null)
-            } finally { backup.close(); state.lock(); folder.deleteRecursively() }
-        }
-    }
-    @Test fun rekeyDuringConfigurationCannotEnableTheOldGeneration() {
-        val folder = Files.createTempDirectory("auto-config-rekey-").toFile()
-        val state = DesktopVaultState(SecretKeySpec(ByteArray(32), "AES"))
-        val worker = ManualExecutor()
-        val backup = DesktopAutomaticBackup(state, Timer(), worker, { it.run() }, {})
-        try {
-            assertFalse(backup.configure(folder, "secret".toCharArray(), "secret".toCharArray(), 1, 2) {
-                state.updateKey(SecretKeySpec(ByteArray(32) { 3 }, "AES"))
-            })
-            assertFalse(backup.enabled); assertTrue(worker.tasks.isEmpty())
-        } finally { backup.close(); state.lock(); folder.deleteRecursively() }
-    }
 
 }

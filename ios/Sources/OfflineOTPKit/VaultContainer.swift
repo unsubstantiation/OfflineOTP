@@ -1,7 +1,7 @@
 import Foundation
 
 /// Byte-compatible with :jvm-adapters VaultContainer. A copied file carries all password recovery metadata.
-/// The complete 40-byte header is authenticated as AES-GCM associated data. No device keys/verifier.
+/// The complete 40-byte header is authenticated as AES-GCM associated data. No device keys.
 public enum VaultContainer {
     private static let magic: [UInt8] = [79, 84, 80, 86, 76, 84, 13, 10]
     public static let headerBytes = 40
@@ -9,7 +9,6 @@ public enum VaultContainer {
     public struct Header {
         fileprivate let bytes: Data
         public var salt: [UInt8] { Array(bytes.dropFirst(24).prefix(16)) }
-        public var kdf: String { bytes[10] == 1 ? VaultCrypto.kdfArgon2id : VaultCrypto.kdfPbkdf2 }
         public var memoryKiB: Int { VaultContainer.intAt(bytes, 12) }
         public var iterations: Int { VaultContainer.intAt(bytes, 16) }
         public var parallelism: Int { VaultContainer.intAt(bytes, 20) }

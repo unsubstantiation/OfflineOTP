@@ -31,7 +31,6 @@ class KotlinCoreBoundaryTest(unittest.TestCase):
     def test_core_third_party_imports_stay_declared(self):
         """Any non-kotlin/java import in core must be a dependency jvm-adapters/build.gradle declares."""
         allowed_prefixes = (
-            "org.apache.commons.codec",
             "org.json",
             # Only the portable PC/SC-capable core/oath/fido surface. A separate guard below rejects
             # the Android-transport packages, which stay in :app.

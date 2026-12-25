@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryList
-import com.fairuniversal.offlineotp.Utilities.Constants
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.ui.portable.VaultRolloverProjection
 import com.fairuniversal.offlineotp.ui.portable.VaultEmptyStateKind
@@ -57,40 +56,25 @@ class VaultProjection(
         return this
     }
 
-    /** [applyFilter] followed by [snapshot]: one frame for a host that owns no async search. */
-    fun refresh(
-        filter: VaultFilter,
-        nowMillis: Long,
-        revealedIds: Set<Long> = emptySet(),
-        appearance: VaultAppearance = VaultAppearance(),
-        strings: VaultStrings = VaultStrings.English
-    ): VaultUiState = applyFilter(filter).snapshot(filter, nowMillis, revealedIds, appearance, strings)
+    /** The revealed rows of the whole vault, on screen or not: the reveal timeout withdraws each. */
+    fun revealedIds(): List<Long> =
+        entries.getEntries().filter { it.areDetailsVisible() }.map { it.getListId() }
+
+    /** Whether one row's protected content may be shown, copied or edited. */
+    fun isRevealed(id: Long): Boolean =
+        entries.getEntries().any { it.getListId() == id && it.areDetailsVisible() }
 
     /**
      * Builds the frame for [filter] at [nowMillis].
      *
-     * [revealedIds] holds the stable ids whose protected content is on screen; the frame contains
-     * that content only for those ids. The caller must clear the set when the session locks.
-     *
-     * [detailLabel] supplies the auxiliary line shown under a revealed row's title; the default draws
-     * nothing, because the desktop renderer has never shown that line. `VaultCards.detailLabel` is the
-     * rule every host that does show it should pass.
-     *
-     * A row whose entry has its own details hidden (`Entry.areDetailsVisible()` is false, persisted as
-     * `details_visible`) is always concealed: it keeps its identity and placement and loses every
-     * protected or identifying value (code, artwork, counter, timings, copy and reveal
-     * affordances). [concealed] is an *extra* host policy on top of that rule, never a way around it —
-     * the desktop client used to pass nothing and render entries hidden on the phone in full, because
-     * the rule lived only in Android's lambda.
+     * What a row shows follows the entry's own `details_visible` ([VaultCards.of]), so every host's
+     * frame conceals the same rows without passing a reveal set or a policy of its own.
      */
     fun snapshot(
         filter: VaultFilter,
         nowMillis: Long,
-        revealedIds: Set<Long> = emptySet(),
         appearance: VaultAppearance = VaultAppearance(),
-        strings: VaultStrings = VaultStrings.English,
-        concealed: (Entry) -> Boolean = { false },
-        detailLabel: (Entry) -> String = { "" }
+        strings: VaultStrings = VaultStrings.English
     ): VaultUiState {
         // A mutation invalidates the rows; the frame that follows rebuilds them with the selection
         // this projection last applied, so every host gets fresh rows without re-filtering on every
@@ -102,11 +86,7 @@ class VaultProjection(
         val nowSeconds = nowMillis / 1000L
         val cards = ArrayList<VaultCardState>(presentation.size())
         for (index in 0 until presentation.size()) {
-            val entry = presentation.get(index)
-            cards.add(
-                card(entry, nowSeconds, entry.getListId() in revealedIds, appearance, index,
-                    presentation.size(), concealed(entry) || !entry.areDetailsVisible(), detailLabel)
-            )
+            cards.add(card(presentation.get(index), nowSeconds, appearance, index, presentation.size()))
         }
         val all = entries.getEntries()
         val empty = emptyMessages(all.size, filter, strings)
@@ -135,49 +115,18 @@ class VaultProjection(
      * Builds one row. [nowSeconds] is sampled once per frame by [snapshot].
      *
      * The row itself is [VaultCards.of]; the frame is the one host that also owns the tick, so it
-     * refreshes the cached code here (same reuse rule as the Android card and the Swing table:
-     * recompute only when the step changed) before asking for the card. A token failure must not
+     * refreshes the cached code here (recomputed only when the step changed) before asking for the card. A token failure must not
      * take the whole list down with it, hence the `runCatching`.
      */
-    private fun card(entry: Entry, nowSeconds: Long, revealed: Boolean, appearance: VaultAppearance,
-        index: Int, count: Int, concealed: Boolean, detailLabel: (Entry) -> String): VaultCardState {
+    private fun card(entry: Entry, nowSeconds: Long, appearance: VaultAppearance,
+        index: Int, count: Int): VaultCardState {
         if (VaultCards.hasCode(entry)) runCatching { entry.updateOTPAt(nowSeconds, false) }
         // The shared reorder rule decides whether a row may move, so the frame answers the
         // question once instead of every host re-deriving it from its own presentation.
         val canMove = presentation.canDrag()
-        val placed = VaultCards.of(entry, nowSeconds * 1000L, revealed && !concealed, appearance).copy(
+        return VaultCards.of(entry, nowSeconds * 1000L, appearance).copy(
             canMoveUp = canMove && index > 0,
             canMoveDown = canMove && index < count - 1
-        )
-        if (!concealed) {
-            // The auxiliary line under a revealed title is a per-entry rule (`VaultCards.detailLabel`),
-            // so the frame attaches it: a host used to copy every card afterwards and index back into
-            // its own list to find the entry, which silently mismatched once a frame was reordered.
-            if (!revealed) return placed
-            val label = detailLabel(entry)
-            return if (label.isEmpty()) placed else placed.copy(detailLabel = label)
-        }
-        // Concealment is decided here, once, instead of by each host copying cards afterwards: the
-        // row keeps identity, kind and placement and drops every value the vault would not show.
-        return placed.copy(
-            detailsVisible = false,
-            token = null,
-            previousToken = null,
-
-            thumbnailName = "",
-            counter = null,
-            remainingSeconds = null,
-            progress = null,
-            customPeriodSeconds = null,
-            expiring = false,
-            revealed = false,
-            revealedContent = null,
-            detailLabel = null,
-            pinRequired = false,
-            copyable = false,
-            canCopyAccount = false,
-            canCopyPassword = false,
-            canEditPassword = false
         )
     }
 

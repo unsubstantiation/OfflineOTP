@@ -9,7 +9,6 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
     def test_required_batch_publication_has_no_default_fallback(self):
         source = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordVault.swift').read_text()
         protocol, rest = source.split('extension KeyValueSettings', 1)
-        self.assertIn('func publish(strings: [String: String], integers: [String: Int]) throws', protocol)
         self.assertNotIn('func publish(', rest.split('public enum VaultSettingsKeys', 1)[0])
         self.assertNotIn('CredentialSettings', source)
         self.assertNotIn('candidateSettings', source)
@@ -17,29 +16,23 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
 
     def test_native_batch_calls_verified_kotlin_merge_and_propagates_errors(self):
         source = (ROOT / 'ios/App/Sources/SharedPropertyListSettings.swift').read_text()
-        batch = source.split('func publish(strings:', 1)[1].split('func mergeAtomic', 1)[0]
-        self.assertEqual(1, batch.count('try engine.merge(changes: changes)'))
-        self.assertNotIn('try?', batch)
+        self.assertIn('func mergeAtomic(_ changes: [String: Any]) throws { try engine.merge(changes: changes) }', source)
         bridge = (ROOT / 'ios/App/Sources/SharedPersistenceAdapter.swift').read_text()
-        self.assertIn('publication: publication.map { SettingsPublicationBridge($0) }', bridge)
         self.assertIn('if engine.recoveryRequired { throw PersistenceWriteFailure.recoveryRequired }', bridge)
-        self.assertIn('func publish() throws { try action() }', bridge)
         common = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt').read_text()
         publication = common.split('fun publishSettings(', 1)[1].split('fun canInitialize(', 1)[0]
         self.assertIn('promoted.saved && publication != null', common)
         self.assertIn('private fun publishSettings(', common)
-        self.assertIn('recoveryRequired = true', publication)
+        self.assertIn('admission.quarantine()', publication)
         self.assertIn('publication.publish()', publication)
 
     def test_password_open_deletes_native_routing_and_credential_decisions(self):
         source = (ROOT / 'ios/Sources/OfflineOTPKit/PasswordVault.swift').read_text()
         self.assertNotIn('private func deriveSessionKey(', source)
         opened = source.split('public func open(password:', 1)[1].split('/// Unlocks with', 1)[0]
-        self.assertIn('persistence.openPassword(password: password, vault: vaultFile, settings: settings)', opened)
         for deleted in ['isContainer', 'deriveKey', 'base64URLDecode', 'authenticateSettings', 'decrypt(key:']:
             self.assertNotIn(deleted, opened)
-        operations = (ROOT / 'shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPasswordOperations.kt').read_text()
-        self.assertIn('val authenticated = opener.open(password, ciphertext, strings, parameters)', operations)
+        self.assertIn('persistence.openPassword(password: password, vault: vaultFile)', opened)
         bridge = (ROOT / 'ios/App/Sources/SharedPersistenceAdapter.swift').read_text()
         self.assertIn('engine.openPassword(password: password, vault: PersistenceStoreBridge(vault)', bridge)
         self.assertNotIn('vaultFile.read()', opened)
@@ -56,7 +49,6 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
         bridge = (ROOT / 'ios/App/Sources/SharedPersistenceAdapter.swift').read_text()
         self.assertIn('engine.create(', bridge)
         self.assertIn('engine.rekey(', bridge)
-        self.assertIn('try settings.publish(strings: strings, integers:', bridge)
 
     def test_container_password_open_keeps_derived_key_inside_common(self):
         source = (ROOT / 'ios/Sources/OfflineOTPKit/VaultContainer.swift').read_text()
@@ -70,14 +62,10 @@ class CredentialSettingsPublicationTest(unittest.TestCase):
         self.assertIn('engine.openContainerPassword(password: password, bytes: buffers[0])', bridge)
         self.assertIn('defer { result.destroy() }', bridge)
 
-    def test_header_from_settings_deletes_native_metadata_policy(self):
-        # The unreferenced stored-KDF-settings opener is gone; the container opens via `open(`/`openWithKey(`.
-        source = (ROOT / 'ios/Sources/OfflineOTPKit/VaultContainer.swift').read_text()
-        self.assertNotIn('fromSettings', source)
-        bridge = (ROOT / 'ios/App/Sources/SharedVaultCrypto.swift').read_text()
-        self.assertIn('try engine.headerFromSettings(strings: strings, integers: numbers)', bridge)
-        native = (ROOT / 'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosVaultCrypto.kt').read_text()
-        self.assertIn('VaultPasswordSettings().descriptor(strings, integers)', native)
+    def test_the_vault_header_never_comes_from_settings(self):
+        for path in ('ios/Sources/OfflineOTPKit/VaultContainer.swift', 'ios/App/Sources/SharedVaultCrypto.swift',
+                     'shared-domain/src/iosMain/kotlin/com/fairuniversal/offlineotp/domain/IosVaultCrypto.kt'):
+            self.assertNotIn('FromSettings', (ROOT / path).read_text(), path)
 
     def test_container_crypto_deletes_native_framing_and_uses_common_results(self):
         source = (ROOT / 'ios/Sources/OfflineOTPKit/VaultContainer.swift').read_text()

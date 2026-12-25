@@ -30,14 +30,17 @@ class RekeyInvalidatesWrappersTest(unittest.TestCase):
         self.assertIn("fun vaultKeyReplaced() {}", ports)
         self.assertIn("FIDO2 hardware-unlock envelope", ports)
 
-    def test_the_shared_owner_calls_it_where_credentials_are_published(self):
+    def test_the_shared_owner_calls_it_after_the_replacement_vault_is_promoted(self):
         vault = read(CORE / "PasswordVault.kt")
-        publication = vault.split("object : com.fairuniversal.offlineotp.domain.VaultCredentialPublication", 1)[1] \
-            .split("private val credentialSettings", 1)[0]
-        self.assertIn("settings.putString(name, value)", publication)
-        self.assertIn("settings.putInt(name, value)", publication)
-        self.assertIn("settings.vaultKeyReplaced()", publication,
-                      "the publication path is the only place that knows the key changed")
+        self.assertIn("override fun publish() = settings.vaultKeyReplaced()", vault)
+        self.assertIn("operations.rekey(currentPassword, newPassword, vaultStore, backupStore, publication)", vault)
+        executor = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/VaultPersistenceExecutor.kt")
+        self.assertIn("if (promoted.saved && publication != null) publishSettings(publication)", executor)
+        # Android commits the same invalidation with the vault's own transaction record.
+        settings = read(ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/Settings.kt")
+        commit = settings.split("fun commitVaultSettings(", 1)[1].split("return editor.commit()", 1)[0]
+        self.assertIn("HardwareUnlockStore.clearOnVaultChange(editor)", commit)
+        self.assertIn("BiometricKeyStore.clearOnVaultChange(editor)", commit)
 
     def test_the_desktop_adapter_deletes_the_sibling_record(self):
         settings = read(DESKTOP / "storage/DesktopSettings.kt")

@@ -3,7 +3,6 @@ package com.fairuniversal.offlineotp.desktop.control
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Utilities.EntryMetadataDetails
 import com.fairuniversal.offlineotp.Utilities.SshBossCredentials
-import com.fairuniversal.offlineotp.domain.ThumbnailCatalog
 import com.fairuniversal.offlineotp.domain.CounterAdvance
 import com.fairuniversal.offlineotp.desktop.qr.QrCodeImage
 import com.fairuniversal.offlineotp.ui.portable.PortableEntryActionKind as Surface
@@ -25,7 +24,6 @@ class DesktopEntryActions(
         val surface: Surface,
         val title: String = "",
         val qrMatrix: QrCodeImage.Matrix? = null,
-        val selectedThumbnail: String = ThumbnailCatalog.defaultName,
         val initialCounter: String = "0",
         val detailsText: String? = null
     )
@@ -104,29 +102,6 @@ class DesktopEntryActions(
         )
         changed()
         return true
-    }
-
-    /** Opens the artwork picker for [entryId]. */
-    fun openThumbnail(entryId: Long, active: () -> Boolean): Boolean {
-        if (closed || state.isLocked || !active()) return false
-        val entry = liveEntry(entryId) ?: return false
-        if (!permitsModal("thumbnail", entry, false)) return false
-        pending = Request(
-            entryId = entryId,
-            surface = Surface.THUMBNAIL,
-            title = title(Surface.THUMBNAIL, entry),
-            selectedThumbnail = entry.getThumbnailName()
-        )
-        changed()
-        return true
-    }
-
-    fun submitThumbnail(request: Request, chosen: String?, active: () -> Boolean): Boolean {
-        if (!current(request) || request.surface != Surface.THUMBNAIL || !active()) return false
-        val resolved = chosen ?: ThumbnailCatalog.defaultName
-        val ok = state.setThumbnail(request.entryId, resolved, persist)
-        dismiss(request)
-        return ok
     }
 
     fun submitCounter(request: Request, counterText: String, revealed: Boolean, active: () -> Boolean): Boolean {

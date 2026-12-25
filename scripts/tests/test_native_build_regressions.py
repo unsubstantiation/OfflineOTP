@@ -32,7 +32,6 @@ class NativeBuildRegressionTest(unittest.TestCase):
         for path in paths:
             self.assertNotRegex(path.read_text(), r'\.code\(unixTime:', str(path))
         for relative, entry, timestamp in (
-            ('ios/App/Tests/VaultStoreTests.swift', 'store.entries[0]', '1_700_000_000'),
             ('ios/Tests/OfflineOTPKitTests/VaultRoundTripTests.swift', 'reopened.entries[0]', '1700000000'),
         ):
             source = (ROOT / relative).read_text()

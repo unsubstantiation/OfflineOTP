@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.Utilities
 
+import com.fairuniversal.offlineotp.domain.BrowserCsvCodec
 import com.fairuniversal.offlineotp.Database.Entry
-import com.fairuniversal.offlineotp.Database.EntryDraft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,9 +28,9 @@ class PasswordCsvExportTest {
                 assertEquals(PasswordCsvExport.Dialect.CHROME, (support as PasswordCsvExport.Support.Exportable).dialect)
             }
             val exported = PasswordCsvExport.exportCsv(entries, PasswordCsvExport.Dialect.CHROME)
-            val reparsed = BrowserPasswordCsv.parse(exported)
-            assertTrue("export did not parse: $reparsed", reparsed is BrowserPasswordCsv.Result.Success)
-            val success = reparsed as BrowserPasswordCsv.Result.Success
+            val reparsed = BrowserCsvCodec.parse(exported)
+            assertTrue("export did not parse: $reparsed", reparsed is BrowserCsvCodec.Result.Success)
+            val success = reparsed as BrowserCsvCodec.Result.Success
             // The original header is kept, every row comes back in order, and the values match.
             assertEquals(entries[0].getPasswordFields().columns(), success.columns)
             assertEquals(2, success.rows.size)
@@ -63,8 +63,8 @@ class PasswordCsvExportTest {
         val second = imported(safari)
         try {
             val exported = PasswordCsvExport.exportCsv(listOf(first[0], second[0]), PasswordCsvExport.Dialect.FIREFOX)
-            val success = BrowserPasswordCsv.parse(exported) as BrowserPasswordCsv.Result.Success
-            assertEquals(PasswordCsvExport.canonicalHeader(PasswordCsvExport.Dialect.FIREFOX), success.columns)
+            val success = BrowserCsvCodec.parse(exported) as BrowserCsvCodec.Result.Success
+            assertEquals(com.fairuniversal.offlineotp.domain.BrowserCsvPolicy().header("FIREFOX"), success.columns)
             // Chrome's row lands under the canonical Firefox header; nothing invents a GUID.
             assertEquals("https://site.test", success.rows[0].valueAt(0))
             assertEquals("alice", success.rows[0].valueAt(1))
@@ -78,8 +78,7 @@ class PasswordCsvExportTest {
             "alice@host", "host",
             listOf("url" to "ssh://host:22", "username" to "alice", "password" to "pw", "sshboss_session_json" to "{}"))
         val archive = Entry.passwordArchive("browser.csv", chrome)
-        val note = EntryDraft.create(
-            Entry.OTPType.NOTE, "", "title", "some text", "6", "30", TokenCalculator.HashAlgorithm.SHA1)
+        val note = Entry(Entry.OTPType.NOTE, "some text", "", "title")
         try {
             assertTrue(PasswordCsvExport.support(session) is PasswordCsvExport.Support.Foreign)
             assertTrue(PasswordCsvExport.support(archive) is PasswordCsvExport.Support.NotPassword)
@@ -93,7 +92,7 @@ class PasswordCsvExportTest {
 
     @Test fun editingChangesOnlyTheRequestedFields() {
         val entry = imported(chrome)[0]
-        val edited = PasswordCsvExport.withEditedFields(entry, username = "carol", password = "new pw")
+        val edited = com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.fromEntry(entry).copy(username = "carol", password = "new pw").build(entry)
         try {
             val fields = edited.getPasswordFields()
             assertEquals("carol", fields.value("username"))
@@ -109,21 +108,9 @@ class PasswordCsvExportTest {
         } finally { entry.destroy(); edited.destroy() }
     }
 
-    @Test fun editingRejectsAnEmptyPasswordAndLeavesTheEntryUntouched() {
-        val entry = imported(chrome)[0]
-        try {
-            val before = entry.getPasswordFields()
-            try {
-                PasswordCsvExport.withEditedFields(entry, password = "")
-                throw AssertionError("accepted an empty password")
-            } catch (_: IllegalArgumentException) { }
-            assertEquals(before.value("password"), entry.getPasswordFields().value("password"))
-        } finally { entry.destroy() }
-    }
-
     @Test fun editedEntriesStillExportAsTheirDialect() {
         val entry = imported(safari)[0]
-        val edited = PasswordCsvExport.withEditedFields(entry, url = "https://moved.test")
+        val edited = com.fairuniversal.offlineotp.ui.vault.PasswordEntryInput.fromEntry(entry).copy(url = "https://moved.test").build(entry)
         try {
             val support = PasswordCsvExport.support(edited) as PasswordCsvExport.Support.Exportable
             assertEquals(PasswordCsvExport.Dialect.SAFARI, support.dialect)
