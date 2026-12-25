@@ -1265,6 +1265,21 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }
     }, removeHardwareUnlock = {
         hardwareNavigation.launch(HardwareLaunchRoute.REMOVE) { hardwareRemoval.open() }
+    }, quickUnlock = {
+        // The settings page quick-unlock row toggles the one enrollment this host has: with an
+        // envelope stored it offers removal, without one it enrolls. The facts are re-read at
+        // tap time; the confirmations and their guards are the enroll/remove routes' own.
+        val enrolled = runCatching {
+            com.fairuniversal.offlineotp.desktop.storage.DesktopHardwareUnlockStore(
+                java.io.File(location.dataDirectory)).readEnvelope()?.let { it.fill(0); true } ?: false
+        }.getOrDefault(false)
+        if (enrolled) {
+            hardwareNavigation.launch(HardwareLaunchRoute.REMOVE) { hardwareRemoval.open() }
+        } else {
+            hardwareNavigation.launch(HardwareLaunchRoute.ENROLL) {
+                onEnrollHardware(lifetime::checkActive, presenter::lock, exportWorker)
+            }
+        }
     }, hardwareCopy = {
         hardwareNavigation.launch(HardwareLaunchRoute.COPY) {
             if (hardwareCopy.open() == DesktopHardwareCopy.OpenResult.NOTHING_TO_COPY)
@@ -1353,15 +1368,17 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     // The one settings snapshot this window assembles (DV-15/C4): the tools menu derives from
     // it through the shared projection, and the settings page below reads its shared facts from
     // it too. Quick unlock here is the hardware envelope (there is no biometric enrolment on
-    // this host), so the enrollment fact travels as
-    // [biometricEnabled]/[hardwareUnlockAvailable], as the page has always read it. The page
-    // passes no unavailable rows — it acts on every row it draws, through the shared flows;
-    // the tools-menu wrapper states the unwired callbacks (and the JVM-unavailable QR and
-    // quick-unlock shortcuts) into the menu's copy of this snapshot instead.
+    // this host): enrollment is always attemptable from the enroll row (and the dialog reports
+    // a missing key), so the quick-unlock row is available with the security key as its title,
+    // and the envelope fact travels as [biometricEnabled]/[hardwareUnlockAvailable], as the
+    // page has always read it. The page passes no unavailable rows — it acts on every row it
+    // draws, through the shared flows; the tools-menu wrapper states the unwired callbacks (and
+    // the JVM-unavailable QR and quick-unlock shortcuts) into the menu's copy of this snapshot
+    // instead.
     val settingsSnapshot = com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot(
-        biometricAvailable = false,
+        biometricAvailable = true,
         biometricEnabled = quickUnlockEnrollment.value,
-        biometricTitle = "",
+        biometricTitle = "security key",
         inactivitySeconds = controller.savedInactivityLockSeconds().toLong(),
         cardLayout = controller.savedCardLayout().name,
         searchFields = controller.savedSearchIncludes().map { it.name },
@@ -2221,6 +2238,9 @@ private fun desktopSettingsAction(key: String, actions: com.fairuniversal.offlin
         "hardwareSeedCopy" -> actions.onHardwareCopy?.invoke()
         "hardwareEnroll" -> actions.onEnrollHardwareUnlock?.invoke()
         "hardwareRemove" -> actions.onRemoveHardwareUnlock?.invoke()
+        // The quick-unlock row toggles the security-key enrollment (enroll when out, remove
+        // when in); the callback states which, reading the envelope at tap time.
+        "biometricUnlock" -> actions.onQuickUnlock?.invoke()
         "prefsExport" -> actions.onExportPreferences?.invoke()
         "prefsImport" -> actions.onImportPreferences?.invoke()
         "appearance" -> com.fairuniversal.offlineotp.ui.vault.VaultTool.APPEARANCE.invoke(actions)
