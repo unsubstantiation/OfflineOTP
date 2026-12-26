@@ -94,6 +94,9 @@ tasks.register('packageDesktop', Exec) {
     ]
     // Use Android's artwork for every native format; local Mac builds generate it too.
     def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+    def isLinux = osName.contains('linux')
+    def linuxInstaller = rootProject.file('scripts/packaging/install-desktop-entry.sh')
+    def linuxReadme = rootProject.file('scripts/packaging/README-LINUX.txt')
     def macIcon = project.hasProperty('macIconFile') ?
         file(project.property('macIconFile')) : generatedMacIcon.get().asFile
     def icon = isWindows ? rootProject.file('desktop/packaging/offlineotp.ico') :
@@ -103,9 +106,34 @@ tasks.register('packageDesktop', Exec) {
         inputs.file(icon)
         args '--icon', icon.absolutePath
     }
+    if (isLinux) {
+        inputs.file(linuxInstaller)
+        inputs.file(linuxReadme)
+    }
     doFirst {
         if (icon != null && !icon.isFile()) throw new GradleException('Application icon is missing: ' + icon)
         if (!jpackage.canExecute()) throw new GradleException('A full JDK with jpackage is required')
     }
     doFirst { layout.buildDirectory.dir('release').get().asFile.mkdirs() }
+    doLast {
+        if (isLinux) {
+            def appImage = layout.buildDirectory.dir('release/OfflineOTP').get().asFile
+            if (!appImage.isDirectory()) throw new GradleException('Linux app image is missing: ' + appImage)
+            // jpackage only copies --icon into lib/. Put the same artwork at the app-image root,
+            // where a file manager can show it, and ship the no-root desktop-entry installer.
+            project.copy {
+                from(icon)
+                into(appImage)
+            }
+            project.copy {
+                from(linuxInstaller, linuxReadme)
+                into(appImage)
+            }
+            def stagedInstaller = new File(appImage, linuxInstaller.name)
+            stagedInstaller.setExecutable(true, false)
+            if (!stagedInstaller.canExecute()) {
+                throw new GradleException('Could not make the Linux desktop-entry installer executable')
+            }
+        }
+    }
 }

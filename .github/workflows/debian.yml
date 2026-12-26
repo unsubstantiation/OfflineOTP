@@ -21,6 +21,7 @@ on:
       - 'gradlew'
       - 'gradlew.bat'
       - 'scripts/check_build_inputs.py'
+      - 'scripts/packaging/**'
       - 'scripts/versioning/**'
       - '.github/workflows/debian.yml'
 
@@ -86,6 +87,10 @@ jobs:
           ./gradlew --no-daemon --console=plain --stacktrace --init-script gradle/ci-maven-mirror.init.gradle :desktop-compose:packageDesktop 2>&1 | tee reports/debian/build.log
           test -x desktop-compose/build/release/OfflineOTP/bin/OfflineOTP
           cmp desktop/src/main/resources/offlineotp.png desktop-compose/build/release/OfflineOTP/lib/OfflineOTP.png
+          # jpackage buries --icon in lib/; the app-image root must also expose it and the installer.
+          cmp desktop/src/main/resources/offlineotp.png desktop-compose/build/release/OfflineOTP/offlineotp.png
+          test -x desktop-compose/build/release/OfflineOTP/install-desktop-entry.sh
+          test -f desktop-compose/build/release/OfflineOTP/README-LINUX.txt
 
       - name: Report desktop build errors
         if: failure()
@@ -111,7 +116,21 @@ jobs:
           (cd artifacts && sha256sum offlineotp-debian12-x64-${BUILD_VERSION}.zip > SHA256SUMS.txt)
           mkdir -p build/unpacked
           unzip -q "artifacts/offlineotp-debian12-x64-${BUILD_VERSION}.zip" -d build/unpacked
+          app_dir=$(cd build/unpacked/OfflineOTP && pwd -P)
           test -x build/unpacked/OfflineOTP/bin/OfflineOTP
+          test -f build/unpacked/OfflineOTP/offlineotp.png
+          test -x build/unpacked/OfflineOTP/install-desktop-entry.sh
+          # Exercise the shipped installer without touching the runner's real desktop files.
+          XDG_DATA_HOME="$PWD/build/desktop-entry-smoke" \
+            build/unpacked/OfflineOTP/install-desktop-entry.sh
+          test -f build/unpacked/OfflineOTP/OfflineOTP.desktop
+          test -f build/desktop-entry-smoke/applications/OfflineOTP.desktop
+          cmp build/unpacked/OfflineOTP/offlineotp.png \
+            build/desktop-entry-smoke/icons/hicolor/256x256/apps/offlineotp.png
+          grep -F "$app_dir/bin/OfflineOTP" \
+            build/desktop-entry-smoke/applications/OfflineOTP.desktop
+          grep -F "Icon=$app_dir/offlineotp.png" \
+            build/desktop-entry-smoke/applications/OfflineOTP.desktop
 
       # archive: false publishes a single raw file, not an outer archive, and SHA256SUMS.txt beside the
       # zip proves its integrity, so each file is uploaded on its own; a multi-path upload would be rejected.

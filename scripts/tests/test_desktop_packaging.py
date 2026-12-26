@@ -62,6 +62,27 @@ class DesktopPackagingTest(unittest.TestCase):
         self.assertIn("rootProject.file('desktop/src/main/resources/offlineotp.png')", self.build)
         self.assertIn("args '--icon', icon.absolutePath", self.build)
 
+    def test_linux_icon_and_desktop_installer_are_staged_and_checked(self):
+        installer = PACKAGING_DIR / "install-desktop-entry.sh"
+        instructions = PACKAGING_DIR / "README-LINUX.txt"
+        self.assertTrue(installer.is_file())
+        self.assertTrue(instructions.is_file())
+        self.assertTrue(os.access(installer, os.X_OK))
+        self.assertIn("scripts/packaging/install-desktop-entry.sh", self.build)
+        self.assertIn("README-LINUX.txt", self.build)
+        self.assertIn("project.copy", self.build)
+        self.assertIn("./install-desktop-entry.sh", instructions.read_text(encoding="utf-8"))
+
+        workflow = (ROOT / ".github/workflows/debian.yml").read_text(encoding="utf-8")
+        for expected in (
+            "OfflineOTP/offlineotp.png",
+            "OfflineOTP/install-desktop-entry.sh",
+            "OfflineOTP/OfflineOTP.desktop",
+            "applications/OfflineOTP.desktop",
+            "icons/hicolor/256x256/apps/offlineotp.png",
+        ):
+            self.assertIn(expected, workflow)
+
     def test_reproducibility_script_builds_twice_independently_and_compares(self):
         self.assertIn(":desktop-compose:distZip", self.script)
         self.assertIn("writeDependencyInventory", self.script)
