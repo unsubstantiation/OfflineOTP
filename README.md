@@ -144,7 +144,10 @@ Artifacts use the displayed build version in their lowercase filenames:
 Each desktop ZIP is published with a `SHA256SUMS.txt` containing its versioned
 filename. Debian ZIPs preserve Unix executable permissions and symlinks; extract
 with a tool that preserves these attributes. Each file is a direct download,
-without an additional outer archive.
+without an additional outer archive. The Debian app image also includes a
+top-level `offlineotp.png` and `install-desktop-entry.sh`; run that script from the
+extracted `OfflineOTP` folder to register the icon and a desktop launcher for the
+current user. Re-run it after moving the folder.
 
 ## Versioning
 

@@ -87,6 +87,14 @@ when packaging; `-PmacIconFile=/path/to/icon.icns` overrides it. A missing overr
 fails rather than silently using a Java icon. Archive macOS bundles with `ditto`
 to preserve required links/metadata.
 
+On Linux, jpackage copies `--icon` to `lib/OfflineOTP.png` but does not create a
+`.desktop` entry or register an icon-theme icon. `packageDesktop` therefore also
+stages `offlineotp.png`, `README-LINUX.txt` and `install-desktop-entry.sh` at the
+app-image root. Run `./install-desktop-entry.sh` from the extracted `OfflineOTP`
+folder to show the icon on a folder-local launcher and install the applications-menu
+entry for the current user. The installer needs no root access and writes below
+`XDG_DATA_HOME` (normally `~/.local/share`); re-run it after moving the folder.
+
 The distribution includes shared domain/UI jars and host-specific Compose/Skiko
 artifacts. ZXing and YubiKit retain their respective platform integrations. Unused
 OpenPGP libraries, generated bindings and native staging are removed.

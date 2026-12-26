@@ -74,4 +74,14 @@ for jar in desktop-compose.jar desktop.jar jvm-adapters.jar \
     shared-domain ui-contract ui-foundation ui-desktop; do
     ls "$app_lib" | grep -q "$jar" || { echo "missing runtime jar: $jar" >&2; exit 1; }
 done
+if [[ "$(uname -s)" == "Linux" ]]; then
+    image="$work/source-1/desktop-compose/build/release/OfflineOTP"
+    cmp "$work/source-1/desktop/src/main/resources/offlineotp.png" "$image/offlineotp.png"
+    test -x "$image/install-desktop-entry.sh"
+    desktop_smoke="$work/linux-desktop-smoke"
+    XDG_DATA_HOME="$desktop_smoke" "$image/install-desktop-entry.sh"
+    test -f "$image/OfflineOTP.desktop"
+    test -f "$desktop_smoke/applications/OfflineOTP.desktop"
+    cmp "$image/offlineotp.png" "$desktop_smoke/icons/hicolor/256x256/apps/offlineotp.png"
+fi
 printf 'jpackage app-image smoke test passed.\n' | tee -a "$report/result.txt"
