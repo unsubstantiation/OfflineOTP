@@ -1522,10 +1522,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     // stored, the security key otherwise — and its enabled fact follows that method's record;
     // the security-key facts still travel separately as [hardwareUnlockAvailable] for the
     // hardware rows. Either way enrollment is always attemptable (the dialog reports a missing
-    // method), so the row is available. The page passes no unavailable rows — it acts on every
-    // row it draws, through the shared flows; the tools-menu wrapper states the unwired
-    // callbacks (and the JVM-unavailable QR and quick-unlock shortcuts) into the menu's copy
-    // of this snapshot instead.
+    // method), so the row is available. The three rows whose protections this window does not
+    // enforce are stated here, once, from [desktopUnavailableSettingsRows] (chunk C20); every
+    // other row is acted on through the shared flows. The tools-menu wrapper adds the unwired
+    // callbacks (and the JVM-unavailable QR and quick-unlock shortcuts) to the menu's copy of
+    // this snapshot as well.
     val (platformEnrolled, platformAvailable, platformTitle) = platformQuickUnlock.value
     val settingsSnapshot = com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot(
         biometricAvailable = true,
@@ -1539,6 +1540,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         folderPath = location.dataDirectory,
         hardwareUnlockAvailable = quickUnlockEnrollment.value,
         message = "",
+        unavailable = desktopUnavailableSettingsRows,
         themeMode = controller.savedTheme(),
         revealTimeoutSeconds = controller.savedTapToRevealTimeoutSeconds()
     )

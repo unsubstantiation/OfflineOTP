@@ -25,7 +25,7 @@ Preserve on-disk and interchange formats, recovery paths, localization fallback,
 
 ## Work chunks
 
-Initial work is recorded in [the baseline inventory](appendix/shared-restoration-baseline.md). Chunk 1 remains open: it traces one backup flow but does not yet inventory every candidate or establish remote CI results. The first chunk 2/4 coverage slice adds `ComposeLocalesTest` to `ui-contract` common tests; the four tests passed on a stubbed sandbox JVM. The boundary check and Python suite also passed (2,267 tests, one skipped, with PyYAML installed separately). Gradle, native targets and actual host rendering have not been verified for this slice.
+Initial work is recorded in [the baseline inventory](appendix/shared-restoration-baseline.md). **Chunk 1's inventory now lives in [the chunk 1 inventory](appendix/chunk1-inventory.md)** (recorded 2026-12-25 against `d3836db`): module graph, one end-to-end flow per host, the Swift production surface measured for remaining native reach, locale sources with measured catalogue coverage, corpus consumers, guard coverage, the workflow/trigger baseline, and — the part this section was waiting on — a prioritized candidate list naming each slice's code, owner, destination and executable tests. What it does not close is remote CI results for a branch (no Actions access from the recording environment) and the macOS/device lanes; those remain recorded as not run. The first chunk 2/4 coverage slice adds `ComposeLocalesTest` to `ui-contract` common tests; the four tests passed on a stubbed sandbox JVM. The boundary check and Python suite also passed (2,267 tests, one skipped, with PyYAML installed separately). Gradle, native targets and actual host rendering have not been verified for this slice.
 
 A second chunk 4 slice fixes desktop copy feedback and button wording remaining in the initial language after a settings change. A follow-up removes the desktop's duplicate locale normalization and controller wording mapping in favor of `PortableLocale` and `VaultWordingResolver`. `DesktopStringsTest` covers every supported language choice, legacy/region forms, language switches, English fallback and system locale. The latest UI sandbox run passed 23 foundation common tests, 411 presentation-adapter tests and 10 desktop host tests; real Compose rendering remains unverified.
 
@@ -49,9 +49,9 @@ Each chunk is one reviewable change or a sequence of independently reviewable sl
 
 ### 1. Inventory and CI baseline — S
 
-- [ ] Map the current module graph and one representative end-to-end flow per host, identifying duplicate policies versus necessary platform code. Inventory corpus consumers, locale sources, Swift production callers and existing guard coverage.
-- [ ] Record the actual workflows, triggers, test commands and recent results for the commit being changed; identify unavailable runners and existing failures separately from new regressions.
-- **Done when:** a prioritized list names the code, owner, proposed destination and executable tests for each migration slice; no obsolete module deletion is listed as outstanding.
+- [x] Map the current module graph and one representative end-to-end flow per host, identifying duplicate policies versus necessary platform code. Inventory corpus consumers, locale sources, Swift production callers and existing guard coverage. — [appendix/chunk1-inventory.md](appendix/chunk1-inventory.md) §1–§6.
+- [x] Record the actual workflows, triggers, test commands and recent results for the commit being changed; identify unavailable runners and existing failures separately from new regressions. — same appendix §8: five workflows and their triggers, the sandbox results actually executed for this tree, and the macOS/device/config lanes recorded as not run rather than passed. Remote Actions results for a branch are still unavailable from the recording environment.
+- **Done when:** a prioritized list names the code, owner, proposed destination and executable tests for each migration slice; no obsolete module deletion is listed as outstanding. — §7 lists eight slices (captures, the two dialog stacks, the one vault frame, the iOS service layer, the iOS settings exchange, the catalogue translations, the guard/CI audit) with owner, destination, tests and gate; no module deletion is outstanding.
 
 ### 2. Behavioral and compatibility coverage — M
 

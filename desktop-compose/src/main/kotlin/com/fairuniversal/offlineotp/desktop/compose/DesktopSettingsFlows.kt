@@ -69,6 +69,18 @@ internal class DesktopAutomaticBackupAccess(
     val save: (DesktopAutomaticBackupStore.Configuration) -> Boolean
 )
 
+/**
+ * The boolean forms this window can open, over the engine's own preferences.
+ *
+ * Three of the kinds — `PANIC`, `SCREEN_PRIVACY`, `INPUT_PROTECTION` — are stated unavailable in
+ * the settings snapshot ([desktopUnavailableSettingsRows]), so the page draws those rows disabled
+ * and the tools menu omits them: this window stores what they edit and enforces none of it. The
+ * port stays complete anyway, because the values are real data a moved vault or an import can carry,
+ * and a later build that applies a facet needs to read what is there. Of the six preferences those
+ * three forms edit, exactly one facet is honoured here today: `RELOCK_ON_SCREEN_OFF`, which is also
+ * reachable as the auto-lock row's relock option and read by the window-deactivation handler in
+ * `ComposeMain`. Do not re-enable a row in that snapshot before a reader of its value exists.
+ */
 internal fun desktopBooleanSettingsFlow(
     controller: VaultController,
     vault: DesktopVaultState,

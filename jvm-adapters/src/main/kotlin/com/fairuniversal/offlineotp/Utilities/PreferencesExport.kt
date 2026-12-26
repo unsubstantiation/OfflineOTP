@@ -79,8 +79,15 @@ object PreferencesExport {
     }
 
     /**
-     * Keys that exist on this platform but cannot leave it. Kept as data so the export manifest can
-     * state what was left behind and why, and so a guard can prove nothing slips back in.
+     * Keys that exist on this (Android/desktop) platform but cannot leave it. Kept as data so the
+     * export manifest can state what was left behind and why, and so a guard can prove nothing slips
+     * back in.
+     *
+     * The iPhone's device-bound keys are not here: an `ios` document is written and read by
+     * `IosPreferencesCodec` (shared-domain), which owns the iOS catalog and states its own
+     * `deviceBound` list (`biometric_unlock` among them). This object answers for the two clients its
+     * catalog covers and refuses every other platform, so a key from another client's vocabulary has
+     * no effect here and its reason must not be stated twice.
      */
     val neverExported: List<Pair<String, String>> = listOf(
         "pref_backup_password_enc" to "the backup password is wrapped by this device's Keystore",
@@ -88,12 +95,7 @@ object PreferencesExport {
         "pref_backup_location" to "a SAF tree URI is only meaningful on the device that granted it",
         UI_BACKUP_FOLDER to "a desktop folder path is only meaningful on the machine that chose it",
         UI_BACKUP_RETENTION to "only a pre-configuration default on this machine; a configured backup keeps its own retention",
-        "pref_dialog_hide_auto_time" to "a one-session dialog acknowledgement",
-
-        // The iOS client's key for the same device-bound concept. It is listed here even though the
-        // iOS exchange is not implemented yet, so the shared code states the reason rather than
-        // leaving the device-bound iOS key unexplained.
-        IOS_QUICK_UNLOCK to "the iOS quick-unlock flag is bound to this device's key store"
+        "pref_dialog_hide_auto_time" to "a one-session dialog acknowledgement"
     )
 
     /**
@@ -259,16 +261,14 @@ object PreferencesExport {
     /** Desktop key for the automatic-backup retention chosen before any configuration exists. */
     const val UI_BACKUP_RETENTION = "ui_backup_retention"
 
-    /** The iOS client's quick-unlock flag (`VaultStore.biometricSettingKey`); device-bound. */
-    const val IOS_QUICK_UNLOCK = "biometric_unlock"
-
     /**
-     * A platform name this build knows but has no shared catalog for — `ios` today. The Swift kit
-     * declares the same name and its preference keys, but the exchange itself is shared Kotlin, so an
-     * "ios" document can neither be written nor read here yet.
+     * A platform name this build is asked to exchange but has no catalog for — `ios` today, whose
+     * documents `IosPreferencesCodec` (shared-domain) writes and reads with the iOS catalog. The
+     * exchange exists; this object is simply not its owner, so it cannot carry an `ios` document and
+     * says so instead of exchanging nothing.
      */
     class UnsupportedPlatformException(val platform: String) :
-        IllegalArgumentException("Preferences are not exchanged for $platform yet")
+        IllegalArgumentException("Preferences are not exchanged for $platform here")
 
     /**
      * Refuse a named platform that has no catalog instead of exchanging nothing quietly: an empty
