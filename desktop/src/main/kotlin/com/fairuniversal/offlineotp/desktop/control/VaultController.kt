@@ -478,6 +478,17 @@ class VaultController(private val vault: PasswordVault) {
         } catch (_: Exception) { false }
     }
 
+    /**
+     * Panic, screen-privacy and input-protection preferences: storage only on this host.
+     *
+     * The phone applies every value below (its panic receiver, `FLAG_SECURE` and the accessibility
+     * and autofill integrations). This engine stores them so a moved vault or an import keeps its
+     * data and the preferences catalog keeps exporting the keys, but no desktop code acts on them,
+     * which is why the desktop states those settings rows unavailable
+     * (`desktopUnavailableSettingsRows`, docs/ui-convergence-plan.md chunk C20). Add a reader in the
+     * same change that makes a row available again.
+     */
+
     /** The configured panic actions (tokens `accounts`/`settings`); empty until chosen. */
     fun savedPanicActions(): Set<String> = try {
         vault.preferences.getString(

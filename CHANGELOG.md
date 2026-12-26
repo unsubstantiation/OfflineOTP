@@ -6,6 +6,19 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Desktop settings: three security rows stop pretending to protect (convergence chunk C20).**
+  "Panic trigger actions", "Screen privacy" and "Input protection" drew enabled on the desktop,
+  accepted a save and were applied by nothing: the values went to the preferences store and no
+  desktop code read them, so a switch that said "block screenshots" or "wipe accounts on panic"
+  changed no behaviour. The phone applies every one of them (the Guardian Project trigger
+  receiver, `FLAG_SECURE` window flags, accessibility/autofill exclusion). The three rows are now
+  stated unavailable on the desktop — drawn disabled and left out of the tools menu — with the
+  platform reason recorded in `docs/ui-convergence-plan.md`. Nothing is deleted: the stored values,
+  the export catalog and a desktop-to-desktop move still carry the keys, so an import written by
+  the phone or an earlier build survives. The facets the desktop does enforce keep their own
+  controls: lock-on-background stays in the auto-lock row, as do minimize-on-copy and
+  focus-search-on-start. A guard pins the row list to the plan so neither can change alone.
+
 - **Desktop backups page: the QR rows work.** "Scan an otpauth:// QR code…" and the QR-image row
   drew enabled on the desktop backups page but invoked callbacks no JVM host had wired, so
   tapping either did nothing. Both now open the one import dialog with the source already

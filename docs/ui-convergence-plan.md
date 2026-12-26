@@ -47,7 +47,8 @@ below; this table is the order for what came after them.
 | C16 Missing options | Shared arguments only one host passes: scan and image actions in link import, the restore preview, the re-lock label, the busy and warning lines (DV-22) | M | Desktop QR rows and re-lock label done; camera-preview parity recorded (see C16 note) |
 | C17 iPhone settings | The disabled rows: wire each or keep it disabled for a recorded reason; decide the language row (DV-10) | M | Decided: every remaining row is recorded unavailable (see C17 note) |
 | C18 One vault frame | The desktop presenter, the Android controller and the iPhone controller build the vault from one function; hosts supply facts only | L | Not started |
-| C19 Translations | The `compose_*` words that no locale translates. The builds already agree; they agree on English | M | Needs translators |
+| C19 Translations | The `compose_*` words that no locale translates. The builds already agree; they agree on English | M | Needs translators (measured 2026-12-25 — see the C19 note) |
+| C20 Desktop security rows | Three desktop settings rows stored a protection no desktop code applied: panic trigger, screen privacy, input protection (DV-23) | S | Done 2026-12-25: recorded unavailable, one constant, guarded (see the C20 note) |
 
 C9 comes first among the open ones because C13, C14 and C18 change what is on screen and nothing in
 the repository can yet show that they did not break it.
@@ -103,6 +104,7 @@ renamed here.
 | DV-20 | English wording | The shared English and the phone's English were different sentences in the first-run wizard, the Thunderbird import and the appearance dialog. | C11 — fixed and pinned for every mapped field |
 | DV-21 | iPhone insets | No host inset the shared page on iOS; Android's Activities do. | C12 — fixed in code |
 | DV-22 | Host-only arguments | Shared composables have parameters only one host passes, found by comparing call sites. | C16 — desktop QR rows wired, re-lock label converged, restore preview already converged, camera-preview difference recorded native (see C16 note) |
+| DV-23 | Desktop security rows | `panicActions`, `screenPrivacy` and `inputProtection` were drawn enabled on the desktop, their forms saved to the preferences store, and no desktop code read the values: the rows stored a protection nothing enforced. The phone applies all three. | C20 — recorded unavailable in the snapshot (`desktopUnavailableSettingsRows`), so the page and the tools menu agree and the guard pins the list to this plan's appendix |
 
 ## Chunks
 
@@ -589,6 +591,72 @@ minimize-on-copy cannot be performed; the password-source and backup-files facet
 configurations the iOS host already routes to). No toggle on the iPhone stores a protection
 the app does not apply.
 
+### C19 note — the translation gap, measured (2026-12-25)
+
+The row said "needs translators" without saying how much. Re-measured against the tree:
+
+- **334** `compose_*` base words exist in `app/src/main/res/values/strings_compose.xml`.
+- **7** of them are translated in **all 30** locale directories (`compose_auto_lock_save`,
+  `compose_backup_confirm_password_field`, `compose_backup_mode_title`, `compose_cancel`,
+  `compose_counter_label`, `compose_email_password_field`, `compose_sshboss_confirm_field`).
+  **0** are translated in some locales but not all — the translations arrive as one set.
+- **327** are English in every locale. They cannot be closed by reuse: 17 of them have an
+  English twin elsewhere in the base resources, and **no** locale translates any of those twins,
+  so there is no existing human translation for a locale to inherit. Every remaining word needs a
+  translator; nothing in the code can derive it.
+
+What *is* closed is the envelope around the gap, so a translator's work and a typo cannot be
+confused:
+
+- `test_compose_translations.TRANSLATED` pins the seven-word set, so the gap cannot quietly grow or
+  shrink without the census saying so.
+- New: `scripts/tests/test_compose_catalogue_keys.py` starts from the 175 literal lookups in the
+  shared and host sources and requires each key to exist in the base resources (a `<string>`, or an
+  indexed item of a `string-array`). Without it, a key spelled wrong resolved to null in every locale,
+  so every Compose screen silently showed the English default while the phone — which asks its own
+  `R.string` ids — showed nothing wrong at all. The array half is pinned too: the appearance words are
+  looked up as `settings_entries_theme_0..2` while the phone stores one `string-array`.
+- The generator drift check (`test_compose_locales_generation.py`) still fails any hand edit, so a
+  translation lands in `values-*` and is copied — never typed into `ComposeLocales.kt`.
+
+### C20 note — the desktop's three inert security rows (2026-12-25)
+
+The iPhone's rows were decided in C17. The desktop had the same failure in a different shape: three
+rows drew enabled and accepted a save, and nothing on the desktop acted on what they stored.
+
+Evidence, from the tree rather than from the row list:
+
+- `DesktopSettingsFlows.kt` built the three forms (`panicActions`, `screenPrivacy`,
+  `inputProtection`) from `VaultController`'s `saved*` getters and wrote them back through the
+  `trySave*` setters; those getters had **no reader anywhere else** in `desktop/src/main` or
+  `desktop-compose/src/main`. On Android the same six preferences are read by
+  `ScreenshotPolicy`, `PanicResponderActivity`, `AuthenticateActivity` and `Tools` — so the rows are
+  real on the phone, which is exactly why the desktop copy looked real too.
+- The save path asks for the native effect (`BooleanSettingsEffects.refreshScreenPrivacy`) and the
+  desktop's completion arm discards it: there is no `FLAG_SECURE` to re-apply on a JVM window.
+- The facets that *are* applied on the desktop are wired elsewhere, and stay: lock on background
+  (the auto-lock row → `trySaveRelockOnBackground`, read by the window-deactivation handler),
+  minimize on copy, focus search on start, hide global timeout, tap-to-reveal double.
+
+Decision: the three rows are marked unavailable rather than removed or silently left inert. The
+stored values stay readable and exportable — an import or an earlier build may have written them,
+and the preferences catalog still carries their keys — and the snapshot's `unavailable` set is the
+mechanism that already exists for "this host cannot act on it yet": the shared projection leaves the
+row out of the tools menu and the shared renderer draws it disabled, so a tap cannot reach the form.
+A facet that a later build implements leaves the set in the same change that applies it.
+
+Where the list lives: `desktopUnavailableSettingsRows` in
+`desktop-compose/.../DesktopSettingsAvailability.kt`, passed once into the settings snapshot in
+`ComposeMain`. `scripts/tests/test_desktop_settings_availability.py` pins it to the appendix below,
+requires each key to be a settings-page row in `VaultSurfaceCatalogue`, requires the snapshot to be
+built from the constant, and requires the reason block in the source to name every key — the same
+two-way shape the C17 guard gives the iPhone, so a row cannot become unavailable quietly, and a row
+that gets wired cannot stay in the list.
+
+What this does *not* prove: that the desktop "cannot" in perpetuity. It records today's platform
+facts (no Guardian Project trigger receiver, no window-flag screenshot blocking, no accessibility or
+autofill integration) and makes the page say so.
+
 ### C9 — Visual verification pass (S, after C1–C8)
 
 Capture the named screens (locked, empty vault, populated vault, settings, backups, editor)
@@ -615,6 +683,29 @@ required before code — both are called out above rather than buried in a diff.
 | Gradle (CI) | `:jvm-adapters:test`, `:desktop:test`, `:app:testFdroidDebugUnitTest` / `testPlayDebugUnitTest` | Real compilation and unit tests |
 | iOS (macOS CI) | iOS workflow device build + XCTest jobs | Swift/Kotlin-Native compilation; sandbox runs do not cover this |
 | Visual | `python3 scripts/compare_ui.py captures/android captures/desktop captures/ios` (procedure: `docs/visual-captures.md`) | Pixel parity of captures (C7/C9) |
+
+Last sandbox run recorded for this tree (2026-12-25, `d3836db` plus the C19 guard and chunk C20; no
+Gradle, no Android SDK, no macOS): Python guards 2,254 tests OK with 4 skipped (3 need Pillow, 1 needs
+a Kotlin toolchain — a bootstrapped JDK/Kotlin pair was used for the gates below);
+`compile-ui.sh` 422 presentation-adapter + 10 desktop host tests passed with every host seam
+type-checked; `compile-jvm-adapters.sh` 797 passed; `compile-desktop.sh` 466 (464 passed, 2 skipped
+artwork assumptions); `run.sh` passed its app/core checks and rasterised all 466 bundled marks;
+`compile-android-tests.sh` type-checked 23 instrumentation files without executing any. C20's own
+guard is 6 of those Python tests (`test_desktop_settings_availability.py`); the desktop snapshot it
+pins is type-checked by `compile-ui.sh` and drawn only in a real Compose run, which none of these
+lanes perform. These are the sandbox numbers only — the Gradle, iOS and visual lanes above are
+still unrun for this tree, and no captures exist, so C7's host-discipline migrations stay gated.
+
+## Appendix: desktop unavailable settings rows (C20)
+
+These keys are exactly `desktopUnavailableSettingsRows` today; the guard test
+(`scripts/tests/test_desktop_settings_availability.py`) keeps the two lists equal. As a later chunk
+implements a facet, remove its row from both places in the same change. The C20 note records the
+platform evidence behind these decisions; the phone applies every one of them.
+
+- `panicActions` — the trigger is Android's Guardian Project intent, answered by `PanicResponderActivity`; no desktop window sends it, so the wipe/reset choices would never run.
+- `screenPrivacy` — screenshot blocking and app-switcher hiding are `FLAG_SECURE` window flags on Android with no Compose Desktop equivalent; lock-on-background is applied here and keeps its own auto-lock control.
+- `inputProtection` — blocking accessibility services, blocking autofill and unlocking after autofill are Android platform integrations; a JVM window neither inspects accessibility services nor receives system autofill.
 
 ## Appendix: iOS unavailable settings rows (C5)
 
