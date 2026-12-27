@@ -3037,7 +3037,7 @@ fun main() {
             Build.VERSION.SDK_INT = Build.VERSION_CODES.R
             val third = ScannerActivity()
             val controller = WindowInsetsController()
-            third.getWindow().windowInsetsController = controller
+            third.getWindow().decorView.windowInsetsController = controller
             withPoisonedTransaction { third.initialize() }
             expect(controller.hiddenTypes == (WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()),
                     { "the system bars were not hidden: ${controller.hiddenTypes}" })
@@ -3045,6 +3045,19 @@ fun main() {
                     { "the wrong system bar behaviour was requested: ${controller.behavior}" })
             expect(!third.getWindow().flagCalls.map { it.first }.contains(WindowManager.LayoutParams.FLAG_FULLSCREEN),
                     { "the fullscreen flag was set although the insets controller was used" })
+
+            // The bars come back whenever another window takes the focus; regaining it is when the
+            // scanner hides them again. Asking the decor view is also what keeps the start safe: the
+            // window-level call dereferences the decor view, which `setContentView` installs.
+            val reopened = WindowInsetsController()
+            third.getWindow().decorView.windowInsetsController = reopened
+            third.onWindowFocusChanged(true)
+            expect(reopened.hiddenTypes == (WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()),
+                    { "the system bars stayed visible after the scanner regained focus: ${reopened.hiddenTypes}" })
+            expect(third.getWindow().decorInstalled,
+                    { "the scanner never set its content, so the decor view the insets controller needs was absent" })
+            val bare = android.view.Window()
+            expectThrows(NullPointerException::class.java) { bare.getInsetsController() }
         } finally {
             Build.VERSION.SDK_INT = sdk
             Locale.setDefault(defaultLocale)

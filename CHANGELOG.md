@@ -6,6 +6,20 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Scanning a QR code: the camera screen no longer crashes on launch (Android 15+).**
+  `SecureCaptureActivity` asked the *window* for its system-bar insets controller before it had
+  any content, and `Window.getInsetsController()` dereferences the decor view
+  (`PhoneWindow.getInsetsController()` -> `DecorView.getWindowInsetsController()`); the decor does
+  not exist until `setContentView` installs it, so the call threw `NullPointerException` inside
+  `onCreate` and the scanner died before the preview ever appeared. The activity now sets its
+  content first and asks the decor view's own controller, which the platform documents to return
+  null rather than throw when the view is not attached, and re-applies the hiding from
+  `onWindowFocusChanged` — the point at which the decor is attached, and where the bars come back
+  after a permission dialog or the notification shade. The Kotlin sandbox models the pre-content
+  window call the way the platform behaves (it throws) so a host cannot quietly go back to it; the
+  scanner contract check drives a focus regain, and `test_scanner_surface_ownership` pins the call,
+  the ordering and the single place that re-hides.
+
 - **Desktop settings: three security rows stop pretending to protect (convergence chunk C20).**
   "Panic trigger actions", "Screen privacy" and "Input protection" drew enabled on the desktop,
   accepted a save and were applied by nothing: the values went to the preferences store and no

@@ -5,12 +5,20 @@ package android.view
  * Stand-in for the platform window.
  *
  * It only records what the converted activities did with their window: the navigation bar color,
- * the window flags and the insets controller. There is no window, decor, insets or system bar
- * behaviour here.
+ * the window flags and the insets controller. There is no window, insets or system bar behaviour
+ * here, and the decor is a fixed view the checks hang the insets controller on; the one platform
+ * fact modelled is that the window-level controller is built from the decor, so it throws until
+ * `setContentView` has installed it.
  */
 open class Window {
     /** The window's root view: the decor the platform places the activity content in. */
     open val decorView: View = View()
+
+    /**
+     * Whether [setContentView][android.app.Activity.setContentView] installed the decor. The platform
+     * installs it with the content, and the window-level insets controller is built from it.
+     */
+    var decorInstalled: Boolean = false
     /** The navigation bar color that was set. */
     var navigationBarColor: Int = 0
         private set
@@ -20,9 +28,6 @@ open class Window {
 
     /** The layout parameters of the window; `flags` tracks the last state the calls produced. */
     val attributes = WindowManager.LayoutParams()
-
-    /** The insets controller of this window; the platform creates it with the window. */
-    var windowInsetsController: WindowInsetsController? = null
 
     /** The soft input mode that was requested. */
     var softInputMode: Int = 0
@@ -54,8 +59,24 @@ open class Window {
         attributes.flags = attributes.flags and flags.inv()
     }
 
-    /** The controller of the system bars; the platform returns null before the window exists. */
-    open fun getInsetsController(): WindowInsetsController? = windowInsetsController
+    /**
+     * The window-level controller of the system bars.
+     *
+     * The platform delegates to the decor view (`PhoneWindow.getInsetsController()` ->
+     * `DecorView.getWindowInsetsController()`), so asking a window that has no content yet threw
+     * `NullPointerException` on Android 15+ instead of returning null — the crash the converted
+     * scanner avoids by asking [View.windowInsetsController] after `setContentView`. The stand-in
+     * throws the same way, so a host that reaches for the window before its content exists fails here
+     * rather than on a device.
+     */
+    open fun getInsetsController(): WindowInsetsController? {
+        if (!decorInstalled) {
+            throw NullPointerException(
+                "Attempt to invoke virtual method 'android.view.WindowInsetsController " +
+                    "DecorView.getWindowInsetsController()' on a null object reference")
+        }
+        return decorView.windowInsetsController
+    }
 }
 
 /**

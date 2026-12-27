@@ -48,6 +48,15 @@ open class View(suppliedContext: Context? = null) {
     }
     var importantForAutofillMode: Int = 0
     val windowToken: IBinder? get() = null
+
+    /**
+     * The controller of this view's window's system bars. The platform attaches it when the view is
+     * added to a window and returns null before that (`View.getWindowInsetsController()`), which is
+     * the call the scanner uses instead of the window-level one; the stand-in lets checks place a
+     * recording controller on a decor view.
+     */
+    var windowInsetsController: WindowInsetsController? = null
+
     /** The background drawable; the converted code reads it back to copy it onto another view. */
     var background: android.graphics.drawable.Drawable? = null
     /** Android View exposes a foreground drawable, not the authentication host's lifecycle flag. */
