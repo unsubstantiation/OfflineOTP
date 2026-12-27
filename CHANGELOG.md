@@ -6,6 +6,25 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Build: the compatibility layers nothing needed are gone.** The app is unreleased and its floor
+  is `minSdk = 28`, so the machinery that exists to serve older platforms was dead weight in every
+  build. Removed: `androidx.lifecycle:lifecycle-common-java8` (an empty artifact since lifecycle
+  2.6.0 — the `DefaultLifecycleObserver` defaults live in `lifecycle-common`, which
+  `lifecycle-process` brings in); core library desugaring (`desugar_jdk_libs` plus
+  `coreLibraryDesugaringEnabled`) — `java.time`, `java.util.function`/`Optional`/`stream` and
+  `java.util.Base64` are all platform classes at API 28 and the app imports nothing newer, so it was
+  packaging a second copy; `buildFeatures { dataBinding = true }` (the app has no layout XML and no
+  binding class); `vectorDrawables.useSupportLibrary` (the sub-API-21 vector loader; no `srcCompat`
+  either); and `android.nonTransitiveRClass=false` (the pre-AGP-8 default where every module's `R`
+  carries its dependencies' resources — nothing here reads another module's `R`). Two artifacts the
+  app declared but never imported went too: `com.yubico.yubikit:oath` and `:fido` are consumed in
+  `:jvm-adapters`, which exports them as `api`, so `:app` now declares only the android transport it
+  calls. `:ui-foundation`'s `jvmHostMain` stopped restating three Compose artifacts its `commonMain`
+  already declares (a source set inherits its parents' dependencies), and the
+  `kotlinx-coroutines-core` declaration moved to `commonMain`, where the `delay` it serves is
+  actually called. `scripts/tests/test_dependency_hygiene.py` now pins the removals and the reason
+  each was safe, and checks that every artifact the app declares is reached by an import.
+
 - **Scanning a QR code: the camera screen no longer crashes on launch (Android 15+).**
   `SecureCaptureActivity` asked the *window* for its system-bar insets controller before it had
   any content, and `Window.getInsetsController()` dereferences the decor view

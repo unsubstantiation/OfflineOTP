@@ -61,18 +61,19 @@ kotlin {
             api 'org.jetbrains.compose.ui:ui:1.12.2'
             // Inter (SIL OFL 1.1) via compose resources; the only typeface in the app, all builds.
             implementation 'org.jetbrains.compose.components:components-resources:1.12.2'
+            // `delay` in the shared countdown (`SharedVaultRenderer`). Compose's runtime carries
+            // coroutines transitively, but the common source set calls it directly, so it is
+            // declared where it is used rather than relying on that edge.
+            implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
         }
         // JVM/Android host adapters: the thin Compose widgets that map engine values onto the
         // portable surfaces. commonMain and the iOS targets never compile these.
         jvmHostMain {
             dependencies {
                 // api so hosts can build frames and filters without depending on :jvm-adapters themselves.
+                // The Compose artifacts the adapters draw with are commonMain's, and a source set
+                // sees the dependencies of the source sets it depends on, so they are not restated.
                 api project(':jvm-adapters')
-
-                implementation 'org.jetbrains.compose.runtime:runtime:1.12.2'
-                implementation 'org.jetbrains.compose.foundation:foundation:1.12.2'
-                implementation 'org.jetbrains.compose.material3:material3:1.12.0-alpha03'
-                implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
             }
         }
         // Android mount faces live in src/androidMain (ComposeView hosts, Handler/Looper); they need

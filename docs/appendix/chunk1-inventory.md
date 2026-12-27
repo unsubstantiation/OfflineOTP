@@ -32,6 +32,43 @@ The graph is the reviewed one: the foundation's adapter edge stays in `jvmHostMa
 `commonMain` and the iOS framework cannot see `:jvm-adapters`. The guard is source-based and cannot
 prove Gradle variant resolution.
 
+### External artifacts, and what reaches each one
+
+The third-party artifacts were audited the same way the module edges are: an artifact belongs in a
+module only when an import there needs it (`scripts/tests/test_dependency_hygiene.py` pins the app's
+table). Everything declared in `:app`:
+
+| Artifact | Reached by |
+| --- | --- |
+| `androidx.appcompat:appcompat` | `AppCompatActivity`, `AppCompatDialog`, the settings widgets |
+| `androidx.documentfile:documentfile` | the backup and storage-access code (`DocumentFile`) |
+| `androidx.lifecycle:lifecycle-process` | `ProcessLifecycleOwner` in `MainActivity`/`BackgroundTaskActivity` |
+| `androidx.biometric:biometric` | `BiometricPrompt` in the unlock path |
+| `com.journeyapps:zxing-android-embedded` | `BarcodeView`, `CameraPreview` in `SecureCaptureActivity` |
+| `com.google.zxing:core` | `BarcodeFormat`, the decoders |
+| `com.yubico.yubikit:android` | `YubiKitManager`, the USB and NFC transports |
+
+The app is unreleased and its floor is `minSdk = 28`, which made these removable and removed:
+
+- `androidx.lifecycle:lifecycle-common-java8` — an empty artifact since lifecycle 2.6.0; the
+  `DefaultLifecycleObserver` default methods it existed for are in `lifecycle-common`, which
+  `lifecycle-process` brings in.
+- `com.android.tools:desugar_jdk_libs` with `coreLibraryDesugaringEnabled` — desugaring back-ports
+  `java.time` (API 26), `java.util.function`/`Optional`/`stream` (24) and `java.util.Base64` (26) to
+  older platforms; at API 28 every one of those is the platform's own class, and the app imports
+  nothing newer. It was adding a second copy of them to the APK.
+- `buildFeatures { dataBinding = true }` — the app has no `res/layout` and no generated binding class.
+- `vectorDrawables.useSupportLibrary` — the support-library vector loader serves platforms below API
+  21; no view here uses `app:srcCompat`.
+- `android.nonTransitiveRClass=false` — the pre-AGP-8 default where every module's `R` carries every
+  dependency's resources; nothing reads another module's `R`.
+- `com.yubico.yubikit:oath` and `:fido` in `:app` — no oath/fido type is imported there: the OATH and
+  FIDO2 clients live in `:jvm-adapters`, which exports both as `api`, and the android transport
+  arrives with `:android`. The pins stay in the module that consumes them.
+- `:ui-foundation`'s `jvmHostMain` restated three Compose artifacts its `commonMain` already declares
+  and a source set inherits; and it held the `kotlinx-coroutines-core` declaration for a call made in
+  `commonMain` (`delay` in `SharedVaultRenderer`), which now sits where the call is.
+
 ## 2. Representative end-to-end flows
 
 One core flow per host, traced through the code. Both flows choose the same feature — unlock the

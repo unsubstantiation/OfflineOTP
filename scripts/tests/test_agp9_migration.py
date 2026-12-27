@@ -23,8 +23,10 @@ class Agp9MigrationTest(unittest.TestCase):
     def test_app_uses_builtin_kotlin_without_legacy_dsl_optouts(self):
         app = (ROOT / 'app/build.gradle').read_text()
         self.assertNotIn("apply plugin: 'org.jetbrains.kotlin.android'", app)
+        # `buildFeatures { dataBinding = true }` used to be pinned here; the app has no layout XML
+        # and no generated binding class, so the feature went (test_dependency_hygiene).
         for required in ("apply plugin: 'com.android.application'", 'compilerOptions {',
-                         'JvmTarget.JVM_11', 'dataBinding = true', "fdroid {", "play {",
+                         'JvmTarget.JVM_11', "fdroid {", "play {",
                          'abortOnError = true', 'warningsAsErrors = true'):
             self.assertIn(required, app)
         props = (ROOT / 'gradle.properties').read_text()

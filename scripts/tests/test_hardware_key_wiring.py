@@ -38,10 +38,16 @@ class HardwareKeyWiringTest(unittest.TestCase):
 
     def test_pinned_sdk_and_main_unlock_only(self):
         gradle = (ROOT / "app/build.gradle").read_text(encoding="utf-8")
-        # Portable and Android SDK modules stay aligned on the SDK 37 release.
+        adapters = (ROOT / "jvm-adapters/build.gradle").read_text(encoding="utf-8")
+        # Portable and Android SDK modules stay aligned on the SDK 37 release. The app compiles
+        # against the android transport; the OATH and FIDO2 clients are consumed in :jvm-adapters,
+        # which exports core/oath/fido as api, so each pin is asserted where it is used — the app
+        # imports no oath or fido type of its own and does not restate those artifacts.
         self.assertIn("com.yubico.yubikit:android:3.3.0", gradle)
+        for module in ("core", "oath", "fido"):
+            self.assertIn(f"com.yubico.yubikit:{module}:3.3.0", adapters)
         for module in ("oath", "fido"):
-            self.assertIn(f"com.yubico.yubikit:{module}:3.3.0", gradle)
+            self.assertNotIn(f"com.yubico.yubikit:{module}:3.3.0", gradle)
         main = read_main_activity()
         settings = source("Activities/SettingsActivity.kt")
         auth = source("Activities/AuthenticateActivity.kt")
