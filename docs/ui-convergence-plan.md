@@ -599,7 +599,8 @@ the app does not apply.
 
 The row said "needs translators" without saying how much. Re-measured against the tree:
 
-- **370** `compose_*` base words exist in `app/src/main/res/values/strings_compose.xml`.
+- **370** `compose_*` base words exist in the base catalogue — 335 in `strings_compose.xml`, 27 in
+  `strings_settings.xml`, 8 in `strings_main.xml`.
 - **7** of them are translated in **all 28** locale directories (`compose_auto_lock_save`,
   `compose_backup_confirm_password_field`, `compose_backup_mode_title`, `compose_cancel`,
   `compose_counter_label`, `compose_email_password_field`, `compose_sshboss_confirm_field`).
@@ -783,17 +784,17 @@ required before code — both are called out above rather than buried in a diff.
 | iOS (macOS CI) | iOS workflow device build + XCTest jobs | Swift/Kotlin-Native compilation; sandbox runs do not cover this |
 | Visual | `python3 scripts/compare_ui.py captures/android captures/desktop captures/ios` (procedure: `docs/visual-captures.md`) | Pixel parity of captures (C7/C9) |
 
-Last sandbox run recorded for this tree (2026-12-25, `d3836db` plus the C19 guard and chunk C20; no
-Gradle, no Android SDK, no macOS): Python guards 2,254 tests OK with 4 skipped (3 need Pillow, 1 needs
-a Kotlin toolchain — a bootstrapped JDK/Kotlin pair was used for the gates below);
-`compile-ui.sh` 422 presentation-adapter + 10 desktop host tests passed with every host seam
-type-checked; `compile-jvm-adapters.sh` 797 passed; `compile-desktop.sh` 466 (464 passed, 2 skipped
-artwork assumptions); `run.sh` passed its app/core checks and rasterised all 466 bundled marks;
-`compile-android-tests.sh` type-checked 23 instrumentation files without executing any. C20's own
-guard is 6 of those Python tests (`test_desktop_settings_availability.py`); the desktop snapshot it
-pins is type-checked by `compile-ui.sh` and drawn only in a real Compose run, which none of these
-lanes perform. These are the sandbox numbers only — the Gradle, iOS and visual lanes above are
-still unrun for this tree, and no captures exist, so C7's host-discipline migrations stay gated.
+Last sandbox run recorded for this tree (2026-12-27, `57583f7`; no Gradle, no Android SDK, no macOS):
+Python guards 2,280 tests OK (PyYAML required; Pillow and a Kotlin toolchain, both installed here,
+turn skips into passes); `compile-ui.sh` 40 foundation common + 422 presentation-adapter + 10 desktop
+host tests passed with every host seam type-checked; `compile-jvm-adapters.sh` 797 passed;
+`compile-desktop.sh` 476 (473 passed, 3 skipped artwork assumptions); `run.sh` passed 437 contract
+tests, the core/app source list, and rasterised all 466 bundled marks; `compile-android-tests.sh`
+type-checked 23 instrumentation files without executing any. C20's own guard is 6 of those Python
+tests (`test_desktop_settings_availability.py`); the desktop snapshot it pins is type-checked by
+`compile-ui.sh` and drawn only in a real Compose run, which none of these lanes perform.
+These are the sandbox numbers only — the Gradle, iOS and visual lanes above are still
+unrun for this tree, and no captures exist, so C7's host-discipline migrations stay gated.
 
 ## Appendix: desktop unavailable settings rows (C20)
 

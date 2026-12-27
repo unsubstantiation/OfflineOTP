@@ -124,10 +124,11 @@ python3 scripts/check_shared_boundaries.py
 Python tests require PyYAML. [Sandbox checks](scripts/kotlin-sandbox/README.md) use
 substitute dependencies; they do not prove Compose rendering or native integration.
 
-GitHub Actions builds platform artifacts, not releases. Android, Windows and Debian
-build on pushes to `master` and can be dispatched manually; macOS and iOS builds are
-manually dispatched. Android signed release APKs require configured signing and the
-permitted branch; missing credentials do not produce a replacement debug release.
+GitHub Actions builds platform artifacts, not releases. Android, Windows and Debian build
+on pushes to `master` and on manual dispatch; macOS and iOS have no push trigger — they
+build on path-filtered pull requests and on manual dispatch. Android signed release APKs
+require configured signing and the permitted branch; missing credentials do not produce a
+replacement debug release.
 A manual Android dispatch can run the Compose/instrumentation matrix across F-Droid
 (API 28) and Play (API 36), or select the backup-only emulator suite with `backup-only`.
 The iOS build produces an unsigned device IPA and does not run simulator tests.

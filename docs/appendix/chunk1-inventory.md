@@ -1,6 +1,7 @@
 # Chunk 1 inventory: module graph, host flows, migration candidates and CI baseline
 
-**Recorded 2026-12-25 against commit `d3836db` (branch `arena/2cd0576b-offlineotp`).** This closes
+**Recorded 2026-12-25 against commit `d3836db` (branch `arena/2cd0576b-offlineotp`); the counts,
+dependency tables and sandbox evidence were re-measured on 2026-12-27 at `57583f7`.** This closes
 chunk 1 of [the restoration plan](../shared-codebase-restoration.md): it names the module graph, one
 representative end-to-end flow per host, the inventory of corpus consumers, locale sources, Swift
 production callers and guard coverage, the workflow/trigger baseline, and — the part the earlier
@@ -32,15 +33,11 @@ The graph is the reviewed one: the foundation's adapter edge stays in `jvmHostMa
 `commonMain` and the iOS framework cannot see `:jvm-adapters`. The guard is source-based and cannot
 prove Gradle variant resolution.
 
-Two facts about the Android build's dependency surface are worth recording next to it. `org.json`
+Three facts about the Android build's dependency surface are worth recording next to it. `org.json`
 is declared once, as `api` in `:jvm-adapters`, because `Entry` and the email material expose
 `JSONObject`; that single declaration is what supplies the real (non-stubbed) implementation to the
-app's unit tests. And release signing enables v2/v3/v4 only: v1 is the JAR scheme API ≤ 23 verifies,
-the floor is 28, and AGP derives it from `minSdk` anyway.
-
-Dependency-shape notes: `org.json` is declared once, in `:jvm-adapters`, and reaches `:app`'s test
-classpath through that module's `api` edge; the app's release signing asks for v2/v3/v4 and no v1
-(`minSdk = 28`, and the JAR scheme is what API <= 23 verifies); nothing excludes the Support Library,
+app's unit tests. Release signing enables v2/v3/v4 only: v1 is the JAR scheme API ≤ 23 verifies, the
+floor is 28, and AGP derives it from `minSdk` anyway. And nothing excludes the Support Library,
 because nothing asks for it.
 
 `gradle.properties` carries no AGP 8 default-pinning flags. `android.useAndroidX` is the instructive
@@ -131,9 +128,9 @@ still the production path for storage, crypto framing, restore and interchange.
 - **One source of translated words:** `app/src/main/res/values-*/` — 28 locale directories beside the
   base `values/`. Nothing else in the tree carries a translation. Each directory defines the same
   **133** keys (`scripts/tests/test_locale_key_parity.py`), so no locale falls back to English in the
-  middle of a screen its siblings translate; the seven translated faces hold 690 English keys (the
-  additional `strings_hardware.xml` is English-only), and the rest of that gap is the translator
-  work C19 measures below.
+  middle of a screen its siblings translate. Those 133 are drawn from the 690 English keys in
+  `values/` (655 once the English-only `strings_hardware.xml` is set aside); closing the rest is the
+  translator work C19 measures below.
 - **One copy path:** `scripts/generate-shared-compose-locales.py` copies the `compose_*` face plus
   `EXTRA_KEYS` and the indexed items of the `settings_entries_*`/`settings_*` string arrays into
   `ui-contract/.../portable/ComposeLocales.kt`. `scripts/tests/test_compose_locales_generation.py`
@@ -163,7 +160,7 @@ any host, and several Swift corpus suites are excluded from the SwiftPM target.
 
 ## 6. Guard coverage
 
-- **Python source guards:** 334 `scripts/tests/test_*.py` modules (2,248 test cases today), run with
+- **Python source guards:** 339 `scripts/tests/test_*.py` modules (2,280 test cases today), run with
   `python3 -m unittest discover -s scripts/tests -p 'test_*.py'`. They police module boundaries,
   resource/wording pipelines, row inventories, ownership rules, workflow wiring and prose censuses.
   They read text; they cannot prove rendering, packaging or device behaviour.
@@ -185,7 +182,7 @@ that must be written first). Order follows dependency, not size.
 | --- | --- | --- | --- | --- | --- |
 | 1 | Visual verification harness (C9) | none exists | desktop render test + Android Paparazzi/instrumented capture + iOS snapshot target | `scripts/compare_ui.py` with `test_compare_ui.py` (semantics pinned) | needs Android SDK / macOS runner; blocks #2 and #3 |
 | 2 | Desktop dialog stack adoption (C13 half) | `ComposeMain` per-dialog state (`:desktop-compose`) | `PortableSurfaceStack` (`:ui-contract`, already tested) | `PortableSurfaceStackTest`; host lifecycle needs captures | #1 |
-| 3 | Android dialog stack adoption (C14) | 43 `*ComposeView` classes in `ComposeDialogViews.kt` (44 across `:ui-foundation/androidMain`) + their Activity call sites (`:app`) | same stack | stack tests + instrumentation | #1 |
+| 3 | Android dialog stack adoption (C14) | 44 `*ComposeView` classes in `ComposeDialogViews.kt` (45 across `:ui-foundation/androidMain`) + their Activity call sites (`:app`) | same stack | stack tests + instrumentation | #1 |
 | 4 | One vault frame builder (C18) | `VaultPresenter` (`:jvm-adapters`), `AndroidVaultController` (`:app`), `PortableVaultController` (`:ui-contract`) | one frame builder in `:ui-contract`; hosts supply facts | `VaultRenderParityTest`, `VaultRenderContractTest`, contract flow tests | #2/#3 for the render half |
 | 5 | iOS service layer: remaining native crypto/storage/restore/interchange (§3) | `ios/Sources/OfflineOTPKit` | `:shared-domain` behind the existing `Shared*` adapters | `OfflineOTPKitTests`, `ios/App/Tests`, Kotlin common tests | macOS runner for every step |
 | 6 | iOS settings exchange: one document, two owners | `shared-domain` `IosPreferencesCodec` (interchange) + `ios/Sources/OfflineOTPKit/PreferencesSettings.swift` (a second `PreferencesExport` type) + `ios/App/Sources/SharedPreferences.swift` (document plumbing) | the Swift types become a port over the Kotlin codec, as `Shared*` already do elsewhere; the JVM object keeps its own two catalogs | `test_preferences_catalogs`, `IosPreferencesCodecTest`, `PreferencesExportTest`, XCTest | macOS runner; must not change the on-disk document (`offlineotp.preferences` v1, platform `ios`) |
@@ -219,22 +216,22 @@ this inventory changed as a result.
 
 | Workflow | Triggers | Establishes |
 | --- | --- | --- |
-| `android.yml` | `workflow_dispatch` (with a backup-only input), push/PR to `master` on `app/`, `shared-domain/`, `ui-contract/`, `jvm-adapters/`, `ui-foundation/`, Gradle files; PRs are path-filtered | debug variants build; the emulator lane (`compose-validation`, `backup-validation`) is manual/dispatch-only |
+| `android.yml` | `workflow_dispatch` (with a backup-only input), push to `master` for any non-Markdown change, and path-filtered PRs on `app/`, `shared-domain/`, `ui-contract/`, `jvm-adapters/`, `ui-foundation/` and the Gradle files | debug variants build; the emulator lane (`compose-validation`, `backup-validation`) is manual/dispatch-only |
 | `debian.yml` | dispatch, push to `master`, path-filtered PRs | Debian package build |
 | `windows.yml` | dispatch, push to `master`, path-filtered PRs | Windows package build |
 | `macos.yml` | dispatch, path-filtered PRs | ARM64 desktop package |
 | `ios.yml` | dispatch (`runner`, `run-tests` inputs), path-filtered PRs on `ios/` and the shared modules | unsigned device build; the SwiftPM and simulator XCTest jobs are opt-in and still await a first validated run |
 
-**Sandbox evidence executed while recording this document** (non-authoritative; no Gradle, no
+**Sandbox evidence re-run for this document on 2026-12-27** (non-authoritative; no Gradle, no
 Android SDK, no display, no macOS):
 
 | Check | Result |
 | --- | --- |
-| `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` | 2,248 tests, OK (4 skipped: 3 need Pillow, 1 needs a Kotlin toolchain on `PATH`) |
-| `scripts/kotlin-sandbox/compile-ui.sh` | 422 presentation-adapter tests + 10 desktop host tests passed; all host seams type-check |
+| `python3 -m unittest discover -s scripts/tests -p 'test_*.py'` | 2,280 tests, OK (PyYAML required; without Pillow or a Kotlin toolchain the affected tests skip rather than fail) |
+| `scripts/kotlin-sandbox/compile-ui.sh` | 40 foundation common tests, 422 presentation-adapter tests and 10 desktop host tests passed; all host seams type-check |
 | `scripts/kotlin-sandbox/compile-jvm-adapters.sh` | 797 tests passed |
-| `scripts/kotlin-sandbox/compile-desktop.sh` | 466 tests: 464 passed, 2 skipped (artwork assumptions), 0 failed |
-| `scripts/kotlin-sandbox/run.sh` | passed: the core/app source list and `Checks.kt` behaviour checks ran, and the artwork phase rasterised all 466 bundled marks (0 unparsed, 0 blank) |
+| `scripts/kotlin-sandbox/compile-desktop.sh` | 476 tests: 473 passed, 3 skipped (artwork assumptions), 0 failed |
+| `scripts/kotlin-sandbox/run.sh` | passed: 437 contract tests, the core/app source list and `Checks.kt`'s behaviour checks, and an artwork phase that rasterised all 466 bundled marks (0 unparsed, 0 blank) |
 | `scripts/kotlin-sandbox/compile-android-tests.sh` | passed as a type-check: 23 instrumentation files compile; nothing is executed |
 
 **What chunk 1 still cannot close here:** remote CI results *for this branch* (the environment has no
