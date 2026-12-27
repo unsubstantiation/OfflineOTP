@@ -32,7 +32,7 @@ Settings have the same shape: one row set (`SettingsOverviewProjection` +
 
 ## Work list
 
-Updated 2026-12-23. One row is one reviewable change. C1–C8 are described under their own headings
+Updated 2026-12-27. One row is one reviewable change. C1–C8 are described under their own headings
 below; this table is the order for what came after them.
 
 | Chunk | What the user sees converge | Size | State |
@@ -49,6 +49,7 @@ below; this table is the order for what came after them.
 | C18 One vault frame | The desktop presenter, the Android controller and the iPhone controller build the vault from one function; hosts supply facts only | L | Not started |
 | C19 Translations | The `compose_*` words that no locale translates. The builds already agree; they agree on English | M | Needs translators (measured 2026-12-25 — see the C19 note) |
 | C20 Desktop security rows | Three desktop settings rows stored a protection no desktop code applied: panic trigger, screen privacy, input protection (DV-23) | S | Done 2026-12-25: recorded unavailable, one constant, guarded (see the C20 note) |
+| C21 First-run language | First run offers no language, so a user who cannot read the system language meets the wizard and the settings page that carries the choice in a language they may not read (DV-24) | S | Done 2026-12-27 on Android and the desktop; the iPhone's wizard is still Swift (see the C21 note) |
 
 C9 comes first among the open ones because C13, C14 and C18 change what is on screen and nothing in
 the repository can yet show that they did not break it.
@@ -105,6 +106,7 @@ renamed here.
 | DV-21 | iPhone insets | No host inset the shared page on iOS; Android's Activities do. | C12 — fixed in code |
 | DV-22 | Host-only arguments | Shared composables have parameters only one host passes, found by comparing call sites. | C16 — desktop QR rows wired, re-lock label converged, restore preview already converged, camera-preview difference recorded native (see C16 note) |
 | DV-23 | Desktop security rows | `panicActions`, `screenPrivacy` and `inputProtection` were drawn enabled on the desktop, their forms saved to the preferences store, and no desktop code read the values: the rows stored a protection nothing enforced. The phone applies all three. | C20 — recorded unavailable in the snapshot (`desktopUnavailableSettingsRows`), so the page and the tools menu agree and the guard pins the list to this plan's appendix |
+| DV-24 | First-run language | The language choice existed only inside the vault (the settings page and the tools menu, both behind it), so the first-run wizard — and the restore it offers — was reachable only in the OS language. A user whose OS language is not one of the 31 could not read the screen that asks them to create a recovery password. | C21 — fixed: the shared wizard's welcome step carries the row (`SharedLanguageRow`), wired on Android (`pref_lang`, then the activity recreates) and the desktop (`ui_language`, rewords the open window); the iPhone's Swift wizard is recorded as still absent |
 
 ## Chunks
 
@@ -656,6 +658,44 @@ that gets wired cannot stay in the list.
 What this does *not* prove: that the desktop "cannot" in perpetuity. It records today's platform
 facts (no Guardian Project trigger receiver, no window-flag screenshot blocking, no accessibility or
 autofill integration) and makes the page say so.
+
+### C21 note — the first-run language row (2026-12-27)
+
+The choice already existed twice — the settings page's `language` row (Android `SettingsActivity`,
+desktop `ComposeMain`) and the tools menu's `LANGUAGE` entry — and both are behind the vault. First
+run is therefore the one screen where the app cannot be reworded by the person reading it, and it is
+the screen that asks for the recovery password. On a device whose OS language is not one of the 31
+the picker offers, that page is unreadable and the way out of it is a settings page that is equally
+unreadable, one vault too late.
+
+What landed:
+
+- **One row, one list.** `ui-foundation/.../unlock/SharedLanguageChoice.kt` owns the row
+  (`SharedLanguageRow`), its words (`settings_title_lang`, `settings_lang_sys_default` through the
+  catalogue, so it speaks the current language) and the rows themselves: `PortableLocale.CHOICES`,
+  the same list and order the settings dialog offers. Language names stay native and untranslated —
+  the one label a person must recognise in a language they do not read. `SharedLanguageChoice`
+  compares by normalized tag, so a stored `pt_BR`, a BCP-47 `pt-BR` and a legacy `iw`/`he` pair all
+  land on the same row; anything unknown shows the system row, which is where the wording falls
+  back anyway.
+- **A host supplies storage, not a list.** `SharedLanguageSelection` is the stored value plus the
+  sink. Android writes `pref_lang` (`Settings.setLocale`) and recreates the activity, exactly as
+  saving the same choice in settings does; the desktop writes `ui_language` through
+  `VaultController.trySaveLanguage` and rewords the open window through
+  `DesktopStrings.applyLanguageChoice`, so the wizard switches in place and the vault it creates
+  keeps the choice. The row disables itself while the step is provisioning, so a language switch
+  cannot race the task that owns the store it writes to.
+- **Optional everywhere else.** `SharedSetupWizardScreen(..., language = null)` and
+  `StartupSurface.Setup(..., language = null)` keep the wizard unchanged for a host that cannot save
+  a language. The iPhone's first-run wizard is still a Swift screen (it does not mount
+  `SetupWizardState`), so iOS is unchanged by this chunk and its language row stays recorded
+  unavailable in C17.
+
+What this does *not* prove: that a translated row reads well in all 30 locales — the two keys it
+uses are already translated, but 327 other `compose_*` words are still English (C19) — nor anything
+about actual rendering, which the sandbox gate cannot execute. The foundation tests
+(`SharedLanguageChoiceTest`) and the whole Kotlin sandbox gate passed; no device, Gradle or iOS
+build was run here.
 
 ### C9 — Visual verification pass (S, after C1–C8)
 

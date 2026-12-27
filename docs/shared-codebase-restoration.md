@@ -25,6 +25,17 @@ Preserve on-disk and interchange formats, recovery paths, localization fallback,
 
 ## Work chunks
 
+First run now offers the language the settings page already offers. `SharedLanguageChoice.kt` in
+`ui-foundation` owns the row (label, current language, one menu of `PortableLocale.CHOICES`, native
+names never translated) and the mapping from a stored `pref_lang` value to its row, so the Android
+wizard and the desktop wizard mount one implementation: Android saves through `Settings.setLocale`
+and recreates its activity as it does for the settings row, the desktop saves `ui_language` through
+`VaultController` and rewords the open window. The row is optional (`language = null` keeps the old
+wizard), which is what the iPhone's still-Swift first run gets. `SharedLanguageChoiceTest` covers the
+list and order, legacy/BCP-47 tag folding, the unknown value and the catalogue wording; the Kotlin
+sandbox gate and the Python suite passed (2,256 tests, one skipped). Gradle, native targets and
+actual rendering remain unverified here, and the iPhone has no first-run row yet.
+
 Initial work is recorded in [the baseline inventory](appendix/shared-restoration-baseline.md). **Chunk 1's inventory now lives in [the chunk 1 inventory](appendix/chunk1-inventory.md)** (recorded 2026-12-25 against `d3836db`): module graph, one end-to-end flow per host, the Swift production surface measured for remaining native reach, locale sources with measured catalogue coverage, corpus consumers, guard coverage, the workflow/trigger baseline, and — the part this section was waiting on — a prioritized candidate list naming each slice's code, owner, destination and executable tests. What it does not close is remote CI results for a branch (no Actions access from the recording environment) and the macOS/device lanes; those remain recorded as not run. The first chunk 2/4 coverage slice adds `ComposeLocalesTest` to `ui-contract` common tests; the four tests passed on a stubbed sandbox JVM. The boundary check and Python suite also passed (2,267 tests, one skipped, with PyYAML installed separately). Gradle, native targets and actual host rendering have not been verified for this slice.
 
 A second chunk 4 slice fixes desktop copy feedback and button wording remaining in the initial language after a settings change. A follow-up removes the desktop's duplicate locale normalization and controller wording mapping in favor of `PortableLocale` and `VaultWordingResolver`. `DesktopStringsTest` covers every supported language choice, legacy/region forms, language switches, English fallback and system locale. The latest UI sandbox run passed 23 foundation common tests, 411 presentation-adapter tests and 10 desktop host tests; real Compose rendering remains unverified.

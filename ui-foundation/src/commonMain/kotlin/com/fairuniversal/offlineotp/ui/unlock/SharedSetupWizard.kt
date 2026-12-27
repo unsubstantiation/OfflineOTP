@@ -205,10 +205,25 @@ fun SharedSetupWizardScreen(
     onCreate: (password: String, confirmation: String) -> Unit,
     onRestore: () -> Unit,
     onFinish: () -> Unit,
-    credentialOptions: (@Composable () -> Unit)? = null
+    credentialOptions: (@Composable () -> Unit)? = null,
+    /**
+     * The language choice this wizard's welcome step offers, or null when the host has no storage
+     * for it. A host that can save a language supplies one here; the rows and their words are
+     * shared, so what it supplies is the stored value and the sink, never a list.
+     */
+    language: SharedLanguageSelection? = null
 ) {
     // Closing is terminal: no field or action of a torn-down wizard stays on screen.
     if (state.closed) return
+    // The welcome step's language row, disabled while the step is provisioning: a language switch
+    // must not race the task that owns the settings the switch would be written to.
+    val languageRow: (@Composable () -> Unit)? = language?.let { selection ->
+        val row: @Composable () -> Unit = {
+            SharedLanguageRow(SharedLanguageSelection(selection.selected, selection.onChoose,
+                selection.enabled && !state.busy && !state.completed))
+        }
+        row
+    }
     ForestTheme {
         SharedSetupShell(state.step, SharedSetupSteps.COUNT, strings.backLabel, strings.nextLabel,
             state.busy, state.completed, state::goBack, {
@@ -233,7 +248,7 @@ fun SharedSetupWizardScreen(
                     },
                     sectionTitle = strings.passwordTitle, sectionDescription = strings.passwordDescription,
                     passwordHint = strings.passwordHint, rootWarning = strings.rootWarning,
-                    credentialOptions = credentialOptions)
+                    credentialOptions = credentialOptions, topSlot = languageRow)
             }
         }
     }

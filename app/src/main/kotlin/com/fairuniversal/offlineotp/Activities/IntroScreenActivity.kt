@@ -84,12 +84,40 @@ open class IntroScreenActivity : ThemedActivity() {
             onCreateVault = { password -> createVault(password) },
             onRestore = { chooseFirstRunBackup() },
             enrollmentLabel = getString(R.string.biometric_enable_checkbox),
-            canEnroll = com.fairuniversal.offlineotp.Utilities.BiometricKeyStore.availability(this).isAvailable
+            canEnroll = com.fairuniversal.offlineotp.Utilities.BiometricKeyStore.availability(this).isAvailable,
+            language = com.fairuniversal.offlineotp.ui.unlock.SharedLanguageSelection(
+                selected = storedLanguage(), onChoose = { value -> chooseFirstRunLanguage(value) })
         )
         wizardView = wizard
         if (setupFinished) wizard.render(navigationBusy(), true)
         setContentView(wizard)
         publishSetupNavigation()
+    }
+
+    /**
+     * The language the first-run row starts from: the stored `pref_lang`, never a list of its own.
+     *
+     * `system` when nothing was ever chosen, which is also what an unknown hand-edited value
+     * degrades to — the row then shows the system default, the same row the settings dialog marks.
+     */
+    private fun storedLanguage(): String =
+        com.fairuniversal.offlineotp.ui.AndroidSettingsFlows
+            .readText(this, settings ?: Settings(this), com.fairuniversal.offlineotp.ui.portable.StoredSetting.LANGUAGE)
+            ?: com.fairuniversal.offlineotp.ui.portable.PortableLocale.SYSTEM
+
+    /**
+     * The first-run language choice, saved exactly where the settings page saves it.
+     *
+     * The wizard's wording is resolved from `R.string` through the activity's localized context, so
+     * a new language means a new context: the activity recreates itself, as it does when the same
+     * choice is saved while the vault is open. Nothing is provisioned yet at this point, so the
+     * restart costs the typed password and nothing else.
+     */
+    private fun chooseFirstRunLanguage(value: String) {
+        val store = settings ?: Settings(this)
+        if (navigationBusy() || isFinishing() || value == storedLanguage()) return
+        store.setLocale(value)
+        recreate()
     }
 
     public override fun onResume() {
