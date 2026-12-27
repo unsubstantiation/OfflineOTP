@@ -594,6 +594,8 @@ object UriImportWording {
             discardImage = words("compose_uri_import_discard_image") ?: d.discardImage,
             cameraFailed = words("compose_uri_import_camera_failed") ?: d.cameraFailed,
             imageFailed = words("compose_uri_import_image_failed") ?: d.imageFailed,
+            regionCaptureFailed = words("compose_uri_import_region_capture_failed") ?: d.regionCaptureFailed,
+            regionScanFailed = words("compose_uri_import_region_scan_failed") ?: d.regionScanFailed,
             uriField = words("compose_uri_import_field") ?: d.uriField,
             allowAdditional = words("compose_uri_import_allow_additional") ?: d.allowAdditional,
             excludeAdditional = words("compose_uri_import_exclude_additional") ?: d.excludeAdditional,

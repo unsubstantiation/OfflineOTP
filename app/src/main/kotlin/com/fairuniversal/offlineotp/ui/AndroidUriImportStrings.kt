@@ -7,11 +7,11 @@ import com.fairuniversal.offlineotp.ui.vault.UriImportStrings
 /**
  * The Android face of the shared OTP-URI import prompt.
  *
- * `UriImportComposeView` opens `UriImportDialog` from the vault's add menu, so all seventeen messages are
+ * `UriImportComposeView` opens `UriImportDialog` from the vault's add menu, so all nineteen messages are
  * translated: `compose_uri_import_*` in `values/strings_compose.xml`. The desktop-only region action
  * uses the same resource fallback without enabling a mobile callback. Two pairs are deliberately separate
  * fields rather than one templated sentence — the allowed/excluded states of the issuer toggle, and the
- * camera and image failure messages — because each has its own grammar and its own remedy.
+ * camera, image and screen-region failure messages — because each has its own grammar and its own remedy.
  *
  * Parity is checked by `scripts/tests/test_uri_import_strings.py`.
  */
@@ -30,6 +30,8 @@ object AndroidUriImportStrings {
             discardImage = res.getString(R.string.compose_uri_import_discard_image),
             cameraFailed = res.getString(R.string.compose_uri_import_camera_failed),
             imageFailed = res.getString(R.string.compose_uri_import_image_failed),
+            regionCaptureFailed = res.getString(R.string.compose_uri_import_region_capture_failed),
+            regionScanFailed = res.getString(R.string.compose_uri_import_region_scan_failed),
             uriField = res.getString(R.string.compose_uri_import_field),
             allowAdditional = res.getString(R.string.compose_uri_import_allow_additional),
             excludeAdditional = res.getString(R.string.compose_uri_import_exclude_additional),

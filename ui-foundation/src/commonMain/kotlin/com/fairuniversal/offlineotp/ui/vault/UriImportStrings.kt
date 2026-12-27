@@ -10,8 +10,10 @@ package com.fairuniversal.offlineotp.ui.vault
  * Two pairs are separate fields rather than one template. [cameraBusy] and [readingImage] say what the
  * dialog is waiting for, and collapsing them would lose that distinction. [allowAdditional] and
  * [excludeAdditional] are the two states of one toggle, and a translator may need different grammar for
- * the allowed and the excluded branch; [cameraFailed] and [imageFailed] are different failures (a camera
- * with its own setup, an image file) and stay apart for the same reason.
+ * the allowed and the excluded branch; [cameraFailed], [imageFailed], [regionCaptureFailed] and
+ * [regionScanFailed] are different failures (a camera with its own setup, an image file, a desktop
+ * session that refuses screen capture, and a selection that held no code) and stay apart for the
+ * same reason.
  */
 data class UriImportStrings(
     val title: String = "Add OTP entry",
@@ -28,6 +30,9 @@ data class UriImportStrings(
 
     val cameraFailed: String = "Could not capture a QR code. Check the camera device, FFmpeg installation and camera permissions, position the QR code, then retry. Image/URI import remains available.",
     val imageFailed: String = "Could not read a supported QR image. Check the image and its size.",
+
+    val regionCaptureFailed: String = "Could not capture the screen region. Screen capture may be unavailable in this desktop session. Use the image or the pasted link instead.",
+    val regionScanFailed: String = "No QR code was found in the selected screen region. Retry with a tighter rectangle drawn around the QR code.",
 
     val uriField: String = "Or paste an otpauth:// link",
     val allowAdditional: String = "Additional accounts from repeated issuers: allowed",

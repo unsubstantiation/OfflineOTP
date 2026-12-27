@@ -768,6 +768,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     var cameraInput by remember(vault) { mutableStateOf(false) }
     // Non-null only while the desktop one-shot screen-region selector owns a snapshot.
     var screenCaptureOwner by remember(vault) { mutableStateOf<Any?>(null) }
+    // Screen-region failure kind, so the import form words it apart from file-image and camera failures.
+    var screenRegionFailure by remember(vault) { mutableStateOf<ImportSurface.RegionFailureKind?>(null) }
     var showSearchFields by remember(vault) { mutableStateOf(false) }
     var showPreferencesExport by remember(vault) { mutableStateOf(false) }
     var preferencesDisclosure by remember(vault) {
@@ -820,6 +822,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     fun cancelScreenRegionCapture() {
         val hadCapture = screenCaptureOwner != null
         screenCaptureOwner = null
+        screenRegionFailure = null
         screenRegionCapture.cancel()
         windowVisibilityGuard.restore()
         if (hadCapture) revision++
@@ -1249,6 +1252,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             request.confirmation != null || imageReader.busy || screenCaptureOwner != null) return
         cameraInput = false
         imageReader.clear()
+        screenRegionFailure = null
         val owner = Any()
         screenCaptureOwner = owner
         val authorized: () -> Boolean = {
@@ -1262,6 +1266,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         } catch (_: Exception) { null }
         if (bounds == null) {
             if (screenCaptureOwner === owner) screenCaptureOwner = null
+            screenRegionFailure = ImportSurface.RegionFailureKind.CAPTURE
             imageReader.submitCapture(active = authorized) { null }
             revision++
             return
@@ -1275,10 +1280,13 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             screenCaptureOwner = null
             when (result) {
                 is ScreenRegionCaptureResult.Captured -> {
+                    // Worded only if the decode fails: the crop contained no scannable QR code.
+                    screenRegionFailure = ImportSurface.RegionFailureKind.SCAN
                     if (!authorized()) result.image.flush()
                     else imageReader.submitImage(result.image, authorized)
                 }
                 ScreenRegionCaptureResult.Failed -> if (authorized()) {
+                    screenRegionFailure = ImportSurface.RegionFailureKind.CAPTURE
                     imageReader.submitCapture(active = authorized) { null }
                 }
                 ScreenRegionCaptureResult.Cancelled -> Unit
@@ -1972,6 +1980,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }, onDismiss = { cancelScreenRegionCapture(); imageReader.clear(); uriImporter.dismiss(importRequest); revision++ },
         imageBusy = imageReader.busy || screenCaptureOwner != null, imageReady = imageReader.ready,
         imageFailed = imageReader.failed, cameraInput = cameraInput,
+        regionFailure = screenRegionFailure,
         onScanRegion = { _ -> beginScreenRegionCapture(importRequest) },
         strings = com.fairuniversal.offlineotp.ui.vault.UriImportWording.of(DesktopStrings.locale).copy(
             scanRegion = DesktopStrings.t("compose_uri_import_scan_region") ?: "Capture QR screen region…"

@@ -21,6 +21,7 @@ fun UriImportDialog(inputKey: Any, message: String?, collecting: Boolean,
                     onScanCamera: ((Boolean) -> Unit)? = null,
                     onScanRegion: ((Boolean) -> Unit)? = null,
                     cameraInput: Boolean = false,
+                    regionFailure: ImportSurface.RegionFailureKind? = null,
                     strings: UriImportStrings = UriImportWording.of()) {
     var uri by remember(inputKey) { mutableStateOf("") }
     var allowAdditional by remember(inputKey) { mutableStateOf(allowAdditionalInitially) }
@@ -35,7 +36,11 @@ fun UriImportDialog(inputKey: Any, message: String?, collecting: Boolean,
         },
         confirmEnabled = !imageBusy && (imageReady || uri.isNotBlank()),
         dismissLabel = strings.closeCancelBatch,
-        message = if (imageFailed) (if (cameraInput) strings.cameraFailed else strings.imageFailed) else null,
+        message = if (imageFailed) (when (regionFailure) {
+            ImportSurface.RegionFailureKind.CAPTURE -> strings.regionCaptureFailed
+            ImportSurface.RegionFailureKind.SCAN -> strings.regionScanFailed
+            null -> if (cameraInput) strings.cameraFailed else strings.imageFailed
+        }) else null,
         content = {
             Text(text = strings.note)
             onScanRegion?.let { scan -> ForestTextAction(text = strings.scanRegion, enabled = !imageBusy,
