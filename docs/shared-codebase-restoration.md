@@ -27,15 +27,23 @@ Preserve on-disk and interchange formats, recovery paths, localization fallback,
 
 The language roster changed on 2026-12-27: Asturian, Catalan, Basque, Galician and Slovak were
 retired with their `values-*` directories, and Thai, Korean and Afrikaans were added with the same
-132-key set the remaining locales carry (first-run wizard, settings, backups, authentication, the
+133-key set the remaining locales carry (first-run wizard, settings, backups, authentication, the
 about tab and the seven catalogue words; everything else falls back to English). The picker, the
 stored vocabulary, the settings label map, the two Android arrays, the sandbox stub and the
 regenerated `ComposeLocales` moved together, and `scripts/tests/test_language_roster.py` now fails if
 they stop meaning the same set. The Thai, Korean and Afrikaans text is machine-authored against the
 English source and needs native review; convergence plan C22 records that, and C19's measurements
-were re-taken (7 of 370 `compose_*` words translated in all 28 locales). The Python suite passed
-(2,261 tests, one skipped) and the Kotlin sandbox gates were re-run; no Gradle, aapt, device or iOS
-build was run here.
+were re-taken (7 of 370 `compose_*` words translated in all 28 locales).
+
+Measuring the roster also showed that "translated" did not mean "complete": every one of the 25
+surviving locales was a key short. `intro_slide2_desc_password` — the first-run line that says the
+recovery password cannot be recovered — existed in `bg`, `fa`, `hi` and `sr` only, and `hu` also
+lacked the three `settings_title_tap_*` titles. Those keys are now in all 28 locales (133 each, one
+identical key set), the generated `ComposeLocales` was rebuilt from them, and
+`scripts/tests/test_locale_key_parity.py` pins the property: equal key sets, no key the base
+catalogue does not define, English's format handles preserved, apostrophes escaped as `\'`, and
+every file parses. The Python suite passed (2,266 tests, one skipped) and the Kotlin sandbox gates
+were re-run; no Gradle, aapt, device or iOS build was run here.
 
 First run now offers the language the settings page already offers. `SharedLanguageChoice.kt` in
 `ui-foundation` owns the row (label, current language, one menu of `PortableLocale.CHOICES`, native

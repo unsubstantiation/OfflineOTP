@@ -4,6 +4,7 @@
     <string name="intro_slide1_desc">Vítejte v <b>OfflineOTP</b>! Tento průvodce Vám pomůže s úvodním nastavením.
         Prosím dávejte pozor a čtěte pečlivě, jinak můžete přijít o data!
         \n\nŽádné obavy, kteroukoli volbu můžete následně změnit v <b>Nastavení</b>.</string>
+    <string name="intro_slide2_desc_password"><b>Šifrování heslem</b> odvozuje klíč z vašeho hesla, které zadáváte při každém spuštění OfflineOTP. Pokud ho zapomenete, nelze ho obnovit, proto si uchovávejte přenosnou zálohu.</string>
     <string name="intro_slide3_warn_no_password">Prosím, nastavte heslo pro pokračování!</string>
     <string name="intro_slide3_warn_confirm_password">Před pokračováním, prosím, potvrďte své heslo!</string>
     <string name="intro_slide3_warn_password_mismatch">Passwords must match!</string>

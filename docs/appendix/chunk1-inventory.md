@@ -69,7 +69,11 @@ still the production path for storage, crypto framing, restore and interchange.
 ## 4. Locale sources
 
 - **One source of translated words:** `app/src/main/res/values-*/` — 28 locale directories beside the
-  base `values/`. Nothing else in the tree carries a translation.
+  base `values/`. Nothing else in the tree carries a translation. Each directory defines the same
+  **133** keys (`scripts/tests/test_locale_key_parity.py`), so no locale falls back to English in the
+  middle of a screen its siblings translate; the seven translated faces hold 690 English keys (the
+  additional `strings_hardware.xml` is English-only), and the rest of that gap is the translator
+  work C19 measures below.
 - **One copy path:** `scripts/generate-shared-compose-locales.py` copies the `compose_*` face plus
   `EXTRA_KEYS` and the indexed items of the `settings_entries_*`/`settings_*` string arrays into
   `ui-contract/.../portable/ComposeLocales.kt`. `scripts/tests/test_compose_locales_generation.py`

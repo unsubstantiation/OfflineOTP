@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="intro_slide1_title">시작하겠습니다</string>
     <string name="intro_slide1_desc"><b>OfflineOTP</b>에 오신 것을 환영합니다! 이 마법사는 초기 설정을 안내합니다.\n        데이터를 잃지 않도록 각 단계를 읽어 보십시오.\n\n이 옵션은 나중에 <b>설정</b>에서 변경할 수 있습니다.</string>
+    <string name="intro_slide2_desc_password"><b>비밀번호</b> 암호화는 비밀번호에서 키를 유도하며, OfflineOTP를 시작할 때마다 입력합니다. 잊으면 복구할 수 없으므로 휴대 가능한 백업을 보관하십시오.</string>
     <string name="intro_slide3_warn_no_password">계속하려면 비밀번호를 설정하십시오.</string>
     <string name="intro_slide3_warn_confirm_password">계속하려면 비밀번호를 확인하십시오.</string>
     <string name="intro_slide3_warn_password_mismatch">비밀번호가 일치해야 합니다.</string>

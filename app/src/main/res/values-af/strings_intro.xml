@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="intro_slide1_title">Kom ons begin</string>
     <string name="intro_slide1_desc">Welkom by <b>OfflineOTP</b>! Hierdie gids dek die aanvanklike opstelling.\n        Lees elke stap om dataverlies te voorkom.\n\nJy kan hierdie opsies later in <b>Instellings</b> verander.</string>
+    <string name="intro_slide2_desc_password"><b>Wagwoord</b>-enkpipsie lei die sleutel van jou wagwoord af, en jy voer dit in elke keer wanneer OfflineOTP begin. Dit kan nie herstel word as jy dit vergeet nie, so hou \'n draagbare rugsteun.</string>
     <string name="intro_slide3_warn_no_password">Stel \'n wagwoord om voort te gaan.</string>
     <string name="intro_slide3_warn_confirm_password">Bevestig jou wagwoord om voort te gaan.</string>
     <string name="intro_slide3_warn_password_mismatch">Wagwoorde moet ooreenstem.</string>
