@@ -73,10 +73,16 @@ class ComposeDeviceValidationTest(unittest.TestCase):
             self.assertEqual(methods, {method for name, method in results.EXPECTED if name == classname})
         self.assertNotIn("settleTheApp", {method for _, method in results.EXPECTED})
 
-    def test_gate_is_manual_unsigned_and_runs_both_flavors(self):
+    def test_gate_is_unsigned_pr_and_manual_and_runs_both_flavors(self):
         workflow = (ROOT / ".github/workflows/android.yml").read_text()
-        job = workflow.split("  compose-validation:", 1)[1].split("  signing-preflight:", 1)[0]
-        self.assertIn("if: github.event_name == 'workflow_dispatch'", job)
+        # Stop at the next job, not signing-preflight: backup-validation sits between them and its
+        # manual-only condition must not make this compose-job assertion pass by accident.
+        job = workflow.split("  compose-validation:", 1)[1].split("  backup-validation:", 1)[0]
+        self.assertIn(
+            "if: github.event_name == 'pull_request' || "
+            "(github.event_name == 'workflow_dispatch' && !inputs.backup-only)",
+            job,
+        )
         self.assertNotIn("secrets.", job)
         self.assertNotIn("environment:", job)
         self.assertNotIn("continue-on-error", job)

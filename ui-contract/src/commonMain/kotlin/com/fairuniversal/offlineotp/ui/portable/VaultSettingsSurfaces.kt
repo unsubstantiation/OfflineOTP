@@ -35,6 +35,9 @@ class VaultSettingsSurfaces {
     /** The locale the section headings resolve in; assigned together with [strings]. */
     var locale: String? = null
 
+    /** Desktop opts into its one-shot screen-region QR route; other hosts retain native scanning. */
+    var qrRegionCapture: Boolean = false
+
     /** The settings page as a surface: [SettingsOverviewProjection]'s rows and nothing else. */
     fun settings(state: VaultSettingsSnapshot): PortableSurfaceState =
         page("settings", strings.title, SettingsOverviewProjection.groups(state, locale, strings), state.message)

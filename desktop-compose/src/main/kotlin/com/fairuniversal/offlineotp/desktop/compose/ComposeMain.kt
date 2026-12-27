@@ -88,6 +88,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import com.fairuniversal.offlineotp.desktop.control.DesktopQrImageRead
+import com.fairuniversal.offlineotp.desktop.qr.ScreenRegionCaptureResult
+import com.fairuniversal.offlineotp.desktop.qr.ScreenRegionCaptureSession
+import com.fairuniversal.offlineotp.desktop.qr.ScreenRegionQrCapture
 import com.fairuniversal.offlineotp.desktop.control.DesktopEmailDetails
 import com.fairuniversal.offlineotp.ui.vault.EmailDetailsDialog
 import com.fairuniversal.offlineotp.desktop.control.DesktopPreferencesImport
@@ -713,6 +716,20 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val uriImporter = remember(vault) { DesktopUriImport(vault, BackupCoordinator(controller, vault)) }
     val imageReader = remember(vault) { DesktopQrImageRead(exportWorker,
         { task -> completionDelivery.dispatch(task) }, { revision++ }) }
+    val windowVisibilityGuard = remember(vault) { WindowVisibilityGuard(window) }
+    val screenRegionCapture = remember(vault) {
+        ScreenRegionCaptureSession(
+            capture = { bounds -> ScreenRegionQrCapture.capture(bounds) },
+            selectorFactory = { bounds, snapshot, callback ->
+                AwtScreenRegionSelector(bounds, snapshot, callback)
+            },
+            beforeCapture = windowVisibilityGuard::hide,
+            afterCapture = windowVisibilityGuard::restore
+        )
+    }
+    DisposableEffect(screenRegionCapture) {
+        onDispose { screenRegionCapture.close(); windowVisibilityGuard.restore() }
+    }
     val scheduler = remember(vault) { AwtScheduler() }
     val automaticBackup = remember(vault) { com.fairuniversal.offlineotp.desktop.control.DesktopAutomaticBackup(
         vault, scheduler, exportWorker, { task -> completionDelivery.dispatch(task) }, { revision++ },
@@ -740,8 +757,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val mover = remember(vault) { DesktopEntryMove(vault, EntryEditor(controller, vault)::move) }
     var showStorageLocation by remember(vault) { mutableStateOf(false) }
     var cameraInput by remember(vault) { mutableStateOf(false) }
-    // The backups page's direct scan row opens the import dialog with its camera form already up.
-    var uriCameraRequested by remember(vault) { mutableStateOf(false) }
+    // Non-null only while the desktop one-shot screen-region selector owns a snapshot.
+    var screenCaptureOwner by remember(vault) { mutableStateOf<Any?>(null) }
     var showSearchFields by remember(vault) { mutableStateOf(false) }
     var showPreferencesExport by remember(vault) { mutableStateOf(false) }
     var preferencesDisclosure by remember(vault) {
@@ -788,6 +805,17 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     val transactionHolder = remember(vault) { arrayOfNulls<DesktopEntryTransaction>(1) }
     val lifetimeHolder = remember(vault) { arrayOfNulls<DesktopSessionLifetime>(1) }
     val presenterHolder = remember(vault) { arrayOfNulls<VaultPresenter>(1) }
+    val screenRegionCaptureStarter = remember(vault) { arrayOfNulls<(DesktopUriImport.Request) -> Unit>(1) }
+
+    /** Revoke a pending selector before closing its import or ending the vault session. */
+    fun cancelScreenRegionCapture() {
+        val hadCapture = screenCaptureOwner != null
+        screenCaptureOwner = null
+        screenRegionCapture.cancel()
+        windowVisibilityGuard.restore()
+        if (hadCapture) revision++
+    }
+
     var transactionMode by remember(vault) { mutableStateOf(false) }
     var transactionResult by remember(vault) { mutableStateOf<DesktopEntryTransaction.Result?>(null) }
     val dialogs = remember(vault) { VaultDialogs { revision++ } }
@@ -871,7 +899,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             addEntry = {
                 val category = presenterHolder[0]?.filter?.category
                 if (EntryEditorRouting.qrImportForAdd(category?.name.orEmpty())) {
-                    transferNavigation.launch(VaultTransferRoute.URI_IMPORT) { uriImporter.open() }
+                    transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
+                        cancelScreenRegionCapture()
+                        uriImporter.open()
+                        uriImporter.pending?.let { request -> screenRegionCaptureStarter[0]?.invoke(request) }
+                    }
                 } else {
                     modalNavigation.open(VaultModalKind.CREATE) { creation.open(category) }
                 }
@@ -902,6 +934,9 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 emailImporter.close()
                 thunderbirdImporter.close()
                 passwordImporter.close()
+                screenCaptureOwner = null
+                screenRegionCapture.cancel()
+                windowVisibilityGuard.restore()
                 imageReader.close()
                 uriImporter.close()
                 restorer.close()
@@ -1126,6 +1161,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         layoutSettings.close(); autoLock.close(); copier.close(); mover.close(); entryActions.close()
         creation.close(); editing.close(); emailDetails.close(); dialogs.close()
         sshBossImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close()
+        cancelScreenRegionCapture()
         imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close()
         hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); platformRemoval.close()
         archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close()
@@ -1168,7 +1204,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             window.removeWindowListener(windowListener)
             automaticBackup.close()
             transaction.close()
-            entryActions.close(); layoutSettings.close(); emailDetails.close(); sshBossImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close(); imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close(); hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); platformRemoval.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close(); sshBossExporter.close(); exporter.close()
+            entryActions.close(); layoutSettings.close(); emailDetails.close(); sshBossImporter.close(); emailImporter.close(); thunderbirdImporter.close(); passwordImporter.close(); screenRegionCaptureStarter[0] = null; cancelScreenRegionCapture(); imageReader.close(); uriImporter.close(); restorer.close(); preferencesImporter.close(); hardwareRemoval.close(); hardwareCopy.close(); hardwareOath.close(); platformRemoval.close(); archiveExporter.close(); passwordExporter.close(); emailExporter.close(); thunderbirdExporter.close(); preferencesExporter.close(); sshBossExporter.close(); exporter.close()
             toolkit.removeAWTEventListener(listener)
             try { lifetime.close() } finally { scheduler.close(); exportWorker.shutdown() }
         }
@@ -1198,6 +1234,56 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                              selected: (T) -> Unit) {
         pickerFlow.select(purpose, choose, selected, { copyNotice = it }, eligible = current)
     }
+    /** Start the desktop's primary QR route: one snapshot, one local crop, then explicit review. */
+    fun beginScreenRegionCapture(request: DesktopUriImport.Request) {
+        if (!lifetime.checkActive() || vault.isLocked || uriImporter.pending !== request ||
+            request.confirmation != null || imageReader.busy || screenCaptureOwner != null) return
+        cameraInput = false
+        imageReader.clear()
+        val owner = Any()
+        screenCaptureOwner = owner
+        val authorized: () -> Boolean = {
+            try { lifetime.checkActive() && !vault.isLocked && uriImporter.pending === request }
+            catch (_: Exception) { false }
+        }
+        val bounds = try {
+            window.graphicsConfiguration?.bounds
+                ?: java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment()
+                    .defaultScreenDevice.defaultConfiguration.bounds
+        } catch (_: Exception) { null }
+        if (bounds == null) {
+            if (screenCaptureOwner === owner) screenCaptureOwner = null
+            imageReader.submitCapture(active = authorized) { null }
+            revision++
+            return
+        }
+        revision++
+        val started = screenRegionCapture.start(bounds, authorized) { result ->
+            if (screenCaptureOwner !== owner) {
+                (result as? ScreenRegionCaptureResult.Captured)?.image?.flush()
+                return@start
+            }
+            screenCaptureOwner = null
+            when (result) {
+                is ScreenRegionCaptureResult.Captured -> {
+                    if (!authorized()) result.image.flush()
+                    else imageReader.submitImage(result.image, authorized)
+                }
+                ScreenRegionCaptureResult.Failed -> if (authorized()) {
+                    imageReader.submitCapture(active = authorized) { null }
+                }
+                ScreenRegionCaptureResult.Cancelled -> Unit
+            }
+            revision++
+        }
+        if (!started && screenCaptureOwner === owner) {
+            screenCaptureOwner = null
+            revision++
+        }
+    }
+
+    screenRegionCaptureStarter[0] = { request -> beginScreenRegionCapture(request) }
+
     fun reportCopyOutcome(result: com.fairuniversal.offlineotp.ui.portable.EntryCopyOutcome) {
         if (!lifetime.checkActive() || vault.isLocked) return
         val completion = com.fairuniversal.offlineotp.ui.portable.EntryCopyPresentation.complete(result,
@@ -1221,7 +1307,11 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     // the settings page and the backups page all read (DV-08/C4).
     val settingsSurfaces = remember(DesktopStrings.locale) {
         com.fairuniversal.offlineotp.ui.portable.VaultWordingResolver.of(DesktopStrings.locale)
-            .assignSettings(com.fairuniversal.offlineotp.ui.portable.VaultSettingsSurfaces())
+            .assignSettings(com.fairuniversal.offlineotp.ui.portable.VaultSettingsSurfaces()).also {
+                it.qrRegionCapture = true
+                it.strings = it.strings.copy(qrCamera = DesktopStrings.t("compose_uri_import_scan_region")
+                    ?: "Capture QR screen region…")
+            }
     }
 
     val vaultActions = presenter.actions(copyEntry = { card ->
@@ -1299,6 +1389,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         }
     }, importUri = {
         transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
+            cancelScreenRegionCapture()
             uriImporter.open(); revision++
         }
     // The backups page's QR rows (chunk C16): the same import dialog, with the source already
@@ -1306,10 +1397,14 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
     // enabled and did nothing, because no JVM host wired these tools.
     }, scanQr = {
         transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
-            uriImporter.open(); uriCameraRequested = true; revision++
+            cancelScreenRegionCapture()
+            uriImporter.open()
+            uriImporter.pending?.let { beginScreenRegionCapture(it) }
+            revision++
         }
     }, importQrImage = {
         transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
+            cancelScreenRegionCapture()
             uriImporter.open()
             val request = uriImporter.pending
             if (request != null && lifetime.checkActive()) {
@@ -1859,16 +1954,22 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         message = importRequest.confirmation.orEmpty(),
         confirmLabel = com.fairuniversal.offlineotp.ui.vault.UriImportWording.of(DesktopStrings.locale).importAction,
         dismissLabel = com.fairuniversal.offlineotp.ui.vault.UriImportWording.of(DesktopStrings.locale).closeCancelBatch,
-        onConfirm = { uriImporter.confirm(importRequest, lifetime::checkActive); imageReader.clear(); uriCameraRequested = false; revision++ },
-        onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); uriCameraRequested = false; revision++ }))
+        onConfirm = { cancelScreenRegionCapture(); uriImporter.confirm(importRequest, lifetime::checkActive); imageReader.clear(); revision++ },
+        onDismiss = { cancelScreenRegionCapture(); imageReader.clear(); uriImporter.dismiss(importRequest); revision++ }))
     else if (importRequest != null) UriImportFlowContent(ImportSurface.Uri(inputKey = importRequest, message = importRequest.message,
         collecting = importRequest.collecting,
         onSubmit = { uri, allow ->
             uriImporter.submit(importRequest, uri, allow, lifetime::checkActive); revision++
-        }, onDismiss = { imageReader.clear(); uriImporter.dismiss(importRequest); uriCameraRequested = false; revision++ },
-        imageBusy = imageReader.busy, imageReady = imageReader.ready, imageFailed = imageReader.failed, cameraInput = cameraInput,
+        }, onDismiss = { cancelScreenRegionCapture(); imageReader.clear(); uriImporter.dismiss(importRequest); revision++ },
+        imageBusy = imageReader.busy || screenCaptureOwner != null, imageReady = imageReader.ready,
+        imageFailed = imageReader.failed, cameraInput = cameraInput,
+        onScanRegion = { _ -> beginScreenRegionCapture(importRequest) },
+        strings = com.fairuniversal.offlineotp.ui.vault.UriImportWording.of(DesktopStrings.locale).copy(
+            scanRegion = DesktopStrings.t("compose_uri_import_scan_region") ?: "Capture QR screen region…"
+        ),
         onChooseImage = { _ ->
             if (lifetime.checkActive() && uriImporter.pending === importRequest) {
+                cancelScreenRegionCapture()
                 cameraInput = false
                 imageReader.clear()
                 selectFile(FilePickerPurpose.OPEN_QR_IMAGE, { DesktopSavePicker.openQrImage(window) },
@@ -1889,12 +1990,13 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             defaultDevice = com.fairuniversal.offlineotp.desktop.qr.DesktopQrCamera.defaultDevice(),
             active = { lifetime.checkActive() && !vault.isLocked && uriImporter.pending === importRequest },
             onCapture = { device ->
+                cancelScreenRegionCapture()
                 cameraInput = true
                 imageReader.submitCapture(
                     active = { lifetime.checkActive() && !vault.isLocked && uriImporter.pending === importRequest },
                     capture = { permitted -> com.fairuniversal.offlineotp.desktop.qr.DesktopQrCamera.capture(device, permitted) })
             }
-        ), initialCamera = uriCameraRequested)
+        ))
     val restoreRequest = restorer.pending
     if (restoreRequest != null) TransferSurfaceContent(TransferSurface.Restore(inputKey = restoreRequest,
         busy = restoreRequest.busy, count = restoreRequest.count, failed = restoreRequest.failed,

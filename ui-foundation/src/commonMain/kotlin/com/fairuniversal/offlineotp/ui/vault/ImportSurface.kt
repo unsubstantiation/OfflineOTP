@@ -47,6 +47,7 @@ sealed interface ImportSurface {
         val onDiscardImage: () -> Unit = {},
         val onImportImage: (Boolean) -> Unit = {},
         val onScanCamera: ((Boolean) -> Unit)? = null,
+        val onScanRegion: ((Boolean) -> Unit)? = null,
         val cameraInput: Boolean = false,
         val strings: UriImportStrings = UriImportWording.of()
     ) : ImportSurface {
@@ -57,7 +58,7 @@ sealed interface ImportSurface {
             onDismiss = onDismiss, imageBusy = imageBusy,
             imageReady = imageReady, imageFailed = imageFailed, onChooseImage = onChooseImage,
             onDiscardImage = onDiscardImage, onImportImage = onImportImage,
-            onScanCamera = action, cameraInput = cameraInput, strings = strings
+            onScanCamera = action, onScanRegion = onScanRegion, cameraInput = cameraInput, strings = strings
         )
     }
 
@@ -164,6 +165,7 @@ fun ImportSurfaceContent(surface: ImportSurface) {
             onDiscardImage = surface.onDiscardImage,
             onImportImage = surface.onImportImage,
             onScanCamera = surface.onScanCamera,
+            onScanRegion = surface.onScanRegion,
             cameraInput = surface.cameraInput,
             strings = surface.strings
         )

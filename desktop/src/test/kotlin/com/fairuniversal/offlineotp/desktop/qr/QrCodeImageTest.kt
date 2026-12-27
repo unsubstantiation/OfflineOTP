@@ -13,8 +13,8 @@ import com.fairuniversal.offlineotp.Utilities.TokenCalculator
  * Which entries can be shown as a QR code, and what the payload is. Android hides
  * `menu_popup_show_qr_code` for notes, SSH keys, password entries and email accounts because those
  * have no `otpauth://` form; the desktop action is bound to the same rule, so a menu item can never
- * appear for an entry whose code would not scan. The pixel work is compile-verified only (the
- * sandbox zxing stubs never encode), so this covers the payload and labelling rules.
+ * appear for an entry whose code would not scan. This class covers payload and labelling rules;
+ * the real-pixel round trip is covered separately by ZxingQrPixelRoundTripTest under Gradle.
  */
 class QrCodeImageTest {
 

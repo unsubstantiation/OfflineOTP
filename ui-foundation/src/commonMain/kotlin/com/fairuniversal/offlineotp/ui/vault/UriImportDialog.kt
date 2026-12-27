@@ -19,6 +19,7 @@ fun UriImportDialog(inputKey: Any, message: String?, collecting: Boolean,
                     onChooseImage: ((Boolean) -> Unit)? = null, onDiscardImage: () -> Unit = {},
                     onImportImage: (Boolean) -> Unit = {},
                     onScanCamera: ((Boolean) -> Unit)? = null,
+                    onScanRegion: ((Boolean) -> Unit)? = null,
                     cameraInput: Boolean = false,
                     strings: UriImportStrings = UriImportWording.of()) {
     var uri by remember(inputKey) { mutableStateOf("") }
@@ -37,6 +38,8 @@ fun UriImportDialog(inputKey: Any, message: String?, collecting: Boolean,
         message = if (imageFailed) (if (cameraInput) strings.cameraFailed else strings.imageFailed) else null,
         content = {
             Text(text = strings.note)
+            onScanRegion?.let { scan -> ForestTextAction(text = strings.scanRegion, enabled = !imageBusy,
+                onClick = { uri = ""; scan(allowAdditional) }) }
             onScanCamera?.let { scan -> ForestTextAction(text = strings.scanCamera, enabled = !imageBusy,
                 onClick = { uri = ""; scan(allowAdditional) }) }
             onChooseImage?.let { choose -> ForestTextAction(text = strings.chooseImage, enabled = !imageBusy,

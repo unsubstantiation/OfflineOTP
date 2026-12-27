@@ -586,6 +586,7 @@ object UriImportWording {
             title = words("compose_uri_import_title") ?: d.title,
             note = words("compose_uri_import_note") ?: d.note,
             scanCamera = words("compose_uri_import_scan_camera") ?: d.scanCamera,
+            scanRegion = words("compose_uri_import_scan_region") ?: d.scanRegion,
             chooseImage = words("compose_uri_import_choose_image") ?: d.chooseImage,
             cameraBusy = words("compose_uri_import_camera_busy") ?: d.cameraBusy,
             readingImage = words("compose_uri_import_reading_image") ?: d.readingImage,

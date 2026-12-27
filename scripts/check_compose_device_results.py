@@ -65,6 +65,9 @@ EXPECTED = {
     (PACKAGE + "InterchangeCodecDeviceTest", "migrationAndOtpUseSharedValidationAndConsumeNativePendingOwnershipOnce"),
     (PACKAGE + "GoogleMigrationDeviceTest", "multipartAccountsAreSavedTogetherAndDuplicatesAreSkipped"),
     (PACKAGE + "GoogleMigrationDeviceTest", "activityRequiresConfirmationAndRelockDismissesStaleBatches"),
+    (PACKAGE + "QrCodeImportDeviceTest", "reportedCcpQrImageScansAndParses"),
+    (PACKAGE + "QrCodeImportDeviceTest", "googleAuthenticatorExportQrImageScansAndParses"),
+    (PACKAGE + "QrCodeImportDeviceTest", "malformedImageIsRejectedWithoutCrashing"),
 }
 
 

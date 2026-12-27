@@ -104,6 +104,12 @@ class DesktopPackagingTest(unittest.TestCase):
         for gate in ("scripts/kotlin-sandbox/compile-ui.sh", "scripts/check_shared_boundaries.py"):
             self.assertIn(gate, self.ci)
 
+    def test_platform_ci_executes_desktop_tests_with_real_dependencies(self):
+        for name in ("debian.yml", "windows.yml", "macos.yml"):
+            workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+            self.assertIn(":desktop:test :desktop-compose:test", workflow, name)
+            self.assertIn("Run desktop tests with declared dependencies", workflow, name)
+
     def test_packaging_readme_documents_the_jdk_requirement(self):
         readme = (PACKAGING_DIR / "README.md").read_text(encoding="utf-8")
         self.assertIn("JDK 25", readme)

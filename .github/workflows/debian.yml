@@ -79,6 +79,13 @@ jobs:
           cmdline-tools-version: '15859902'
           packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
 
+      - name: Run desktop tests with declared dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/debian
+          ./gradlew --no-daemon --console=plain --stacktrace --init-script gradle/ci-maven-mirror.init.gradle :desktop:test :desktop-compose:test 2>&1 | tee reports/debian/tests.log
+
       - name: Build Debian app image
         shell: bash
         run: |

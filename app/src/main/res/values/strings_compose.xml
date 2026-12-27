@@ -236,6 +236,7 @@
     <string name="compose_uri_import_title">Add OTP entry</string>
     <string name="compose_uri_import_note">Scan a QR code with your camera, or choose a screenshot or saved image. The QR code determines the entry type. You can also paste an otpauth:// link.</string>
     <string name="compose_uri_import_scan_camera">Scan QR code…</string>
+    <string name="compose_uri_import_scan_region">Capture QR screen region…</string>
     <string name="compose_uri_import_choose_image">Choose QR image…</string>
     <string name="compose_uri_import_camera_busy">Capturing one camera frame… Close to cancel.</string>
     <string name="compose_uri_import_reading_image">Reading QR image…</string>
