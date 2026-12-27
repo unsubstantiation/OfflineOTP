@@ -848,6 +848,10 @@ class IosAppTest(unittest.TestCase):
         reader = (ROOT / "ui-foundation/src/iosMain/kotlin/com/fairuniversal/offlineotp/ui/platform/IosQrImageReader.kt").read_text(encoding="utf-8")
         self.assertIn("import platform.Vision", reader)
         self.assertIn("VNDetectBarcodesRequest", reader)
+        device_test = (APP / "Tests/QrImageReaderTests.swift").read_text(encoding="utf-8")
+        self.assertIn("CIQRCodeGenerator", device_test)
+        self.assertIn("IosQrImageReader.shared.payload(image:", device_test)
+        self.assertIn("otpauth-migration://offline?data=", device_test)
         # Image import remains permission-free; live scan is a separate QR-only VisionKit adapter.
         self.assertNotIn("AVCaptureDevice", reader)
         scanner = (SOURCES / "QrCameraScanner.swift").read_text(encoding="utf-8")

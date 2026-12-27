@@ -109,6 +109,8 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         self.assertIn("QRCodeWriter()", device_test)
         self.assertIn("ScanQRCodeFromFile.scanQRImage", device_test)
         self.assertIn("malformedImageIsRejectedWithoutCrashing", device_test)
+        workflow = read(ROOT / ".github/workflows/android.yml")
+        self.assertIn("com.fairuniversal.offlineotp.QrCodeImportDeviceTest", workflow)
 
     def test_intro_orientation_and_settings_tap_have_device_regressions(self):
         intro_test = read(ANDROID_TEST / "IntroScreenLaunchTest.kt")

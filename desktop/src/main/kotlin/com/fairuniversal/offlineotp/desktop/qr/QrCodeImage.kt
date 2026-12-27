@@ -10,8 +10,8 @@ import com.fairuniversal.offlineotp.Database.Entry
  * Android hides that action for notes, SSH keys, password entries (single and archive) and email
  * accounts because those have no `otpauth://` form; [payloadFor] applies the same rule here so the
  * desktop menu can hide the item for exactly the same entries. The image work itself is
- * compile-verified in the sandbox (the zxing stubs never encode pixels) and runs against zxing-core
- * in the packaged build, like [ZxingQrDecoder].
+ * compile-checked in the sandbox (the zxing stubs never encode pixels); the real-pixel round trip
+ * runs against zxing-core under Gradle, like [ZxingQrDecoder].
  *
  * The shared QR contract — error correction level L (zxing's default; the phone passes it
  * explicitly to CoreImage) and zxing's 4-module quiet zone. The matrix zxing emits therefore

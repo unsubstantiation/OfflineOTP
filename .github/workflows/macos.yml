@@ -68,6 +68,13 @@ jobs:
           python3 scripts/branding/generate-macos-icon.py --output build/offlineotp.icns
           test -s build/offlineotp.icns
 
+      - name: Run desktop tests with declared dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/macos
+          ./gradlew --no-daemon --console=plain --stacktrace --init-script gradle/ci-maven-mirror.init.gradle :desktop:test :desktop-compose:test 2>&1 | tee reports/macos/tests.log
+
       - name: Build macOS app image
         shell: bash
         run: |

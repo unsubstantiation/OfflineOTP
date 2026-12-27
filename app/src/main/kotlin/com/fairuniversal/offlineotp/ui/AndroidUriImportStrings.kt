@@ -7,8 +7,9 @@ import com.fairuniversal.offlineotp.ui.vault.UriImportStrings
 /**
  * The Android face of the shared OTP-URI import prompt.
  *
- * `UriImportComposeView` opens `UriImportDialog` from the vault's add menu, so all sixteen messages are
- * translated: `compose_uri_import_*` in `values/strings_compose.xml`. Two pairs are deliberately separate
+ * `UriImportComposeView` opens `UriImportDialog` from the vault's add menu, so all seventeen messages are
+ * translated: `compose_uri_import_*` in `values/strings_compose.xml`. The desktop-only region action
+ * uses the same resource fallback without enabling a mobile callback. Two pairs are deliberately separate
  * fields rather than one templated sentence — the allowed/excluded states of the issuer toggle, and the
  * camera and image failure messages — because each has its own grammar and its own remedy.
  *
@@ -21,6 +22,7 @@ object AndroidUriImportStrings {
             title = res.getString(R.string.compose_uri_import_title),
             note = res.getString(R.string.compose_uri_import_note),
             scanCamera = res.getString(R.string.compose_uri_import_scan_camera),
+            scanRegion = res.getString(R.string.compose_uri_import_scan_region),
             chooseImage = res.getString(R.string.compose_uri_import_choose_image),
             cameraBusy = res.getString(R.string.compose_uri_import_camera_busy),
             readingImage = res.getString(R.string.compose_uri_import_reading_image),

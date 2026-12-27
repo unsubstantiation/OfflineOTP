@@ -144,16 +144,19 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         # what the settings page's quick-unlock row dispatches to. Pinned, so a new
         # silently-unsupplied parameter is noticed
 
-    def test_desktop_qr_tools_open_the_import_dialog_with_the_source_chosen(self):
-        """Chunk C16: the backups page's scan/image rows drew enabled on the desktop but
-        invoked a null callback. They now open the one import dialog the way the phone's
-        rows do — camera form up, or image picker open — and the dialog hands the camera
-        form over on the same identity the tool opened."""
+    def test_desktop_qr_tools_open_region_capture_and_keep_other_sources(self):
+        """Desktop QR-first actions use one-shot region capture; image and FFmpeg routes remain."""
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
         self.assertIn("scanQr = {", desktop)
         self.assertIn("importQrImage = {", desktop)
-        self.assertIn("uriCameraRequested = true", desktop)
-        self.assertIn("initialCamera = uriCameraRequested", desktop)
+        self.assertIn("beginScreenRegionCapture", desktop)
+        self.assertIn("screenRegionCaptureStarter[0]?.invoke", desktop)
+        self.assertIn("onScanRegion =", desktop)
+        self.assertIn("imageReader.submitImage", desktop)
+        self.assertIn("it.qrRegionCapture = true", desktop)
+        self.assertIn("onImportImage =", desktop)
+        self.assertIn("CameraCaptureRequest(", desktop)
+        self.assertNotIn("uriCameraRequested = true", desktop)
         flow = (ROOT / 'ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/UriImportFlow.kt').read_text()
         self.assertIn("initialCamera: Boolean = false", flow)
         self.assertIn("navigation.openCamera(navigation.epoch, camera.available())", flow)

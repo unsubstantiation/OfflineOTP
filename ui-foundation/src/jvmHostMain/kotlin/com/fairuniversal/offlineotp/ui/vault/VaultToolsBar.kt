@@ -5,10 +5,10 @@ import com.fairuniversal.offlineotp.ui.portable.VaultSettingsSnapshot
 import com.fairuniversal.offlineotp.ui.portable.VaultSettingsSurfaces
 
 /**
- * Page rows the portable model knows that no JVM host acts on as a separate tool: the QR camera
- * and QR image imports fold into the one JVM import dialog (`IMPORT_URI`), and quick unlock is
- * not a tools-bar row on the JVM. They stay on the shared pages, drawn disabled here, and never
- * enter the JVM shortcut menu (DV-09/C4).
+ * Page rows the portable model knows that no default JVM host acts on as a separate tool: QR image
+ * import folds into the one JVM import dialog (`IMPORT_URI`), and quick unlock is not a tools-bar
+ * row on the JVM. Desktop opts into its screen-region QR route explicitly; mobile keeps the native
+ * scanner behavior. Unavailable rows stay on shared pages and out of the shortcut menu (DV-09/C4).
  */
 private val JVM_UNAVAILABLE_TOOL_KEYS = setOf("qrCamera", "qrImageFromTools", "biometricUnlock")
 
@@ -56,7 +56,8 @@ fun vaultToolGroups(
     backupAppendDateTime: Boolean = false
 ): List<PortableToolGroup> {
     val resolvedSurfaces = surfaces ?: VaultSettingsSurfaces()
-    val unwired = VaultTool.unavailablePageKeys(actions) + JVM_UNAVAILABLE_TOOL_KEYS
+    val desktopQrKeys = if (resolvedSurfaces.qrRegionCapture) setOf("qrCamera") else emptySet()
+    val unwired = VaultTool.unavailablePageKeys(actions) + JVM_UNAVAILABLE_TOOL_KEYS - desktopQrKeys
     val resolvedSnapshot = snapshot?.withUnavailable(unwired) ?: VaultSettingsSnapshot(
         biometricAvailable = false,
         biometricEnabled = false,

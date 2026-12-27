@@ -18,6 +18,7 @@ data class UriImportStrings(
     val note: String = "Scan a QR code with your camera, or choose a screenshot or saved image. The QR code determines the entry type. You can also paste an otpauth:// link.",
 
     val scanCamera: String = "Scan QR code…",
+    val scanRegion: String = "Capture QR screen region…",
     val chooseImage: String = "Choose QR image…",
     val cameraBusy: String = "Capturing one camera frame… Close to cancel.",
     val readingImage: String = "Reading QR image…",

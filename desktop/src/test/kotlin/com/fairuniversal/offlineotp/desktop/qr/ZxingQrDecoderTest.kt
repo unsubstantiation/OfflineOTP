@@ -1,10 +1,10 @@
 /*
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
- * Headless vectors for the rejection branches of the zxing QR decoder. Actual QR decoding needs
- * the real zxing-core library (compile-verified here through stubs), but every guard that runs
- * before the reader is fully exercisable: empty input, oversized documents and unreadable image
- * bytes all return null rather than throwing.
+ * Headless vectors for the rejection branches of the zxing QR decoder. The real-pixel round trip
+ * is in ZxingQrPixelRoundTripTest and runs under Gradle; this sandbox compiles the adapter through
+ * stubs, but every guard that runs before the reader is exercisable here: empty input, oversized
+ * documents and unreadable image bytes all return null rather than throwing.
  */
 package com.fairuniversal.offlineotp.desktop.qr
 

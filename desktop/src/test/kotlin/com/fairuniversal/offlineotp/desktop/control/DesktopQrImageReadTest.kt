@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.desktop.control
 
 import com.fairuniversal.offlineotp.Utilities.InputPolicy
+import java.awt.image.BufferedImage
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.Executor
@@ -12,6 +13,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopQrImageReadTest {
+    private class TrackingImage : BufferedImage(4, 4, TYPE_INT_RGB) {
+        var flushed = false
+        override fun flush() {
+            flushed = true
+            super.flush()
+        }
+    }
+
     @Test fun cameraCaptureUsesExplicitReviewAndDropsCancelledResults() {
         val worker = ManualExecutor(); val ui = ManualExecutor()
         val reader = DesktopQrImageRead(worker, ui::execute, {})
@@ -137,6 +146,44 @@ class DesktopQrImageReadTest {
         worker.run(); ui.run()
         assertEquals("new", reader.take())
         reader.close()
+    }
+
+    @Test fun capturedBitmapUsesExplicitReviewAndReleasesAfterDecode() {
+        val worker = ManualExecutor(); val ui = ManualExecutor(); val image = TrackingImage()
+        var decodes = 0
+        val reader = DesktopQrImageRead(worker, ui::execute, {}, decodeImage = {
+            decodes++
+            "screen-region-uri"
+        })
+        assertTrue(reader.submitImage(image) { true })
+        worker.run()
+        assertFalse(reader.ready)
+        assertTrue(image.flushed)
+        ui.run()
+        assertTrue(reader.ready)
+        assertEquals("screen-region-uri", reader.take())
+        assertEquals(1, decodes)
+        reader.close()
+    }
+
+    @Test fun cancelledCapturedBitmapIsReleasedWithoutPublishingPayload() {
+        for (cancelBeforeWork in listOf(false, true)) {
+            val worker = ManualExecutor(); val ui = ManualExecutor(); val image = TrackingImage()
+            var decodes = 0
+            val reader = DesktopQrImageRead(worker, ui::execute, {}, decodeImage = {
+                decodes++
+                "late-secret"
+            })
+            assertTrue(reader.submitImage(image) { true })
+            if (cancelBeforeWork) reader.clear()
+            worker.run()
+            if (!cancelBeforeWork) { reader.clear(); ui.run() }
+            assertEquals(if (cancelBeforeWork) 0 else 1, decodes)
+            assertTrue(image.flushed)
+            assertFalse(reader.ready)
+            assertNull(reader.take())
+            reader.close()
+        }
     }
 
     @Test fun realReaderRejectsNonImageWithoutDependingOnZxing() {
