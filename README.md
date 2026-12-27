@@ -21,7 +21,7 @@ Do not run two clients against one active vault. Keep a tested backup before upg
 - Google Authenticator multipart export import with review before installation.
 - Separate OTP, Notes, SSH Keys, Passwords and Email tabs; search and ordering.
 - Password-recoverable encrypted vaults, exact saved-vault copies, password-encrypted
-  exports. Unused OpenPGP engines are removed; SSHBoss interchange does not depend on them.
+  exports.
 - Optional local biometric/security-key unlock and automatic backups while unlocked.
   On Android, select **Enable Biometric Unlock** beneath the vault password (or in
   the setup wizard), then confirm with a supported strong biometric. The iPhone shows

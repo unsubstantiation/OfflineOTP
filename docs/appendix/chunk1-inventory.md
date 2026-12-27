@@ -1,17 +1,15 @@
 # Chunk 1 inventory: module graph, host flows, migration candidates and CI baseline
 
-**Recorded 2026-12-25 against commit `d3836db` (branch `arena/2cd0576b-offlineotp`); the counts,
-dependency tables and sandbox evidence were re-measured on 2026-12-27 at `57583f7`.** This closes
-chunk 1 of [the restoration plan](../shared-codebase-restoration.md): it names the module graph, one
-representative end-to-end flow per host, the inventory of corpus consumers, locale sources, Swift
-production callers and guard coverage, the workflow/trigger baseline, and — the part the earlier
-[baseline appendix](shared-restoration-baseline.md) did not carry — a prioritized list of migration
-candidates with their owner, proposed destination and executable tests.
+**Recorded 2026-12-25 against `d3836db`; counts, dependency tables and sandbox evidence re-measured
+2026-12-27 at `57583f7`.** This is chunk 1 of [the restoration plan](../shared-codebase-restoration.md):
+module graph, one end-to-end flow per host, corpus consumers, locale sources, Swift production
+callers, guard coverage, the workflow baseline, and — what the [baseline
+appendix](shared-restoration-baseline.md) lacked — a prioritized migration list with owner,
+destination and executable tests.
 
-Everything here was read from the tree; nothing here is a platform build or device result. The
-sandbox gates that were actually executed while recording it are listed in §8, with their counts.
-Where the answer needs a runner this environment does not have (macOS, an Android emulator, a
-device), the entry says so instead of implying a pass.
+Everything was read from the tree; no build or device result is claimed. §8 lists the sandbox gates
+actually run, with counts, and any answer that needs a runner this environment lacks (macOS, an
+emulator, a device) says so rather than implying a pass.
 
 ## 1. Module graph
 
@@ -29,34 +27,30 @@ Verified against `settings.gradle`, the `build.gradle` files and `scripts/check_
 | iOS `OfflineOTPKit` (SwiftPM) | — | the remaining pure-Swift service/persistence layer |
 | iOS app (`ios/App`) | `OfflineOTPPresentation.xcframework`, `OfflineOTPKit` | 41 Swift sources: host lifecycle plus the Kotlin bridge |
 
-The graph is the reviewed one: the foundation's adapter edge stays in `jvmHostMain`, so
-`commonMain` and the iOS framework cannot see `:jvm-adapters`. The guard is source-based and cannot
-prove Gradle variant resolution.
+The foundation's adapter edge stays in `jvmHostMain`, so `commonMain` and the iOS framework cannot
+see `:jvm-adapters`. The guard is source-based and cannot prove Gradle variant resolution.
 
-Three facts about the Android build's dependency surface are worth recording next to it. `org.json`
-is declared once, as `api` in `:jvm-adapters`, because `Entry` and the email material expose
-`JSONObject`; that single declaration is what supplies the real (non-stubbed) implementation to the
-app's unit tests. Release signing enables v2/v3/v4 only: v1 is the JAR scheme API ≤ 23 verifies, the
-floor is 28, and AGP derives it from `minSdk` anyway. And nothing excludes the Support Library,
-because nothing asks for it.
+Three facts about the Android dependency surface sit next to it. `org.json` is declared once, as
+`api` in `:jvm-adapters` (`Entry` and the email material expose `JSONObject`), which is what supplies
+the real, non-stubbed implementation to the app's unit tests. Release signing enables v2/v3/v4 only:
+v1 is the JAR scheme API ≤ 23 verifies, the floor is 28, and AGP derives it from `minSdk` anyway.
+Nothing excludes the Support Library, because nothing asks for it.
 
 `gradle.properties` carries no AGP 8 default-pinning flags. `android.useAndroidX` is the instructive
-one: AGP 9.0 made AndroidX the default, so writing it down restated an AGP 8 fact, and the property's
-remaining function is the opt-out that AGP 10 deletes. The instrumented-test runner stays spelled out
-— it is what the emulator lane executes — even though AGP 9 can default it.
+one: AGP 9.0 made AndroidX the default, so writing it down restated an AGP 8 fact, and all that is
+left of the property is the opt-out AGP 10 deletes. The instrumented-test runner stays spelled out —
+it is what the emulator lane executes — even though AGP 9 can default it.
 
-Plugin shape follows the same rule — a project applies only what its own declarations use. Only
-`:jvm-adapters` applies `java-library`, because it is the one module that publishes an `api` surface
-(`:shared-domain`, `:ui-contract`, `org.json`, the YubiKit modules); `:desktop` is a library by shape
-(no launcher, linked by `:desktop-compose`) and needs no more than the Kotlin JVM plugin for that, and
-`:desktop-compose` is the `application` module. `test_agp9_migration` checks every module's plugin
-list against the dependencies it declares.
+Plugins follow the same rule. Only `:jvm-adapters` applies `java-library`, because it is the one
+module publishing an `api` surface (`:shared-domain`, `:ui-contract`, `org.json`, the YubiKit
+modules); `:desktop` is a library by shape (no launcher, linked by `:desktop-compose`) and needs only
+the Kotlin JVM plugin; `:desktop-compose` is the `application` module. `test_agp9_migration` checks
+each module's plugin list against the dependencies it declares.
 
 ### External artifacts, and what reaches each one
 
-The third-party artifacts were audited the same way the module edges are: an artifact belongs in a
-module only when an import there needs it (`scripts/tests/test_dependency_hygiene.py` pins the app's
-table). Everything declared in `:app`:
+Third-party artifacts were audited the same way: an artifact belongs in a module only when an import
+there needs it (`test_dependency_hygiene.py` pins the app's table). Everything `:app` declares:
 
 | Artifact | Reached by |
 | --- | --- |
@@ -100,9 +94,9 @@ vault, then copy one entry's code — because it is the flow every build perform
 | Desktop | `VaultController.unlockWithKey` → `VaultPresenter` frame → `VaultActions` callbacks in `ComposeMain` → `DesktopEntryCopy.Request` → `performCopy` → `AwtClipboard` + `ExpiringClipboard` | AWT/Swing file dialogs, `java.awt.Desktop`, PC/SC, Windows Hello / fprintd, window lifetime | `:desktop` tests (the sandbox desktop gate runs them), `:jvm-adapters` presentation tests, `desktop-compose` headless platform tests |
 | iOS | `VaultStore.unlock` (`OfflineOTPKit` `PasswordVault` over `SharedVaultCrypto`) → `PortableVaultController` (ui-contract) driven by `ComposeVaultHost` → `copyCode(at:)` → `IosClipboard` | Keychain, LocalAuthentication, `UIDocumentPicker`, AVFoundation camera, YubiKit | `ios/App/Tests` XCTest, `OfflineOTPKitTests` (SwiftPM; several suites excluded), the opt-in workflow jobs — **none has run on a macOS runner for this tree** |
 
-Both flows show the same shape: portable policy and the *frame* are shared, while authentication,
-clipboard custody, file/transport access and lifecycle are the host's. That shape is why the
-migration candidates in §7 are policy extractions and not host rewrites.
+The same shape holds on both: portable policy and the *frame* are shared; authentication, clipboard
+custody, file/transport access and lifecycle belong to the host. That is why the §7 candidates are
+policy extractions, not host rewrites.
 
 ## 3. Swift production surface
 
@@ -113,15 +107,14 @@ and support (composers, biometrics, camera, file picker, hardware readers/writer
 `AppDelegate`, `AppRootViewController`, `KitTypeNames`, `BackupTimestamp`). 37 of the 41 import
 `OfflineOTPPresentation`; 30 still import `OfflineOTPKit`.
 
-`ios/Sources/OfflineOTPKit` has 21 files. Measured production reachability from `ios/App/Sources`:
-19 of its 21 files still expose types the app calls (`PasswordVault`, `VaultCrypto`, `EncryptedBackup`,
-`BackupRestore`, `VaultProtocolAdapter`, `InterchangeAdapter`, `PasswordCsvExport`,
-`EmailCredentials`, `PasswordCredentials`, `Entry`/`EntryDraft`, `EntryListVocabulary`,
-`EntryUsage`, `EntryCredentialProjection`, `JSONValue`, `PersistenceAdapter`,
-`PreferencesSettings`, `TokenCalculator`, `VaultDocument`). `InputPolicy` and `VaultContainer` are
-referenced only inside the kit and its tests. So the iOS engine conversion is *partially* done: the
-Kotlin bridge exists for every capability that has been migrated, but the Swift service layer is
-still the production path for storage, crypto framing, restore and interchange.
+`ios/Sources/OfflineOTPKit` has 21 files; 19 still expose types `ios/App/Sources` calls:
+`PasswordVault`, `VaultCrypto`, `EncryptedBackup`, `BackupRestore`, `VaultProtocolAdapter`,
+`InterchangeAdapter`, `PasswordCsvExport`, `EmailCredentials`, `PasswordCredentials`,
+`Entry`/`EntryDraft`, `EntryListVocabulary`, `EntryUsage`, `EntryCredentialProjection`, `JSONValue`,
+`PersistenceAdapter`, `PreferencesSettings`, `TokenCalculator`, `VaultDocument`. `InputPolicy` and
+`VaultContainer` are referenced only inside the kit and its tests. The conversion is therefore
+*partial*: the Kotlin bridge exists for every migrated capability, but storage, crypto framing,
+restore and interchange are still Swift production paths.
 
 ## 4. Locale sources
 
@@ -155,8 +148,8 @@ blobs), the Android instrumentation `BackupRestoreDeviceTest` (consumes the desk
 `ios/Tests/OfflineOTPKitTests/GoldenCorpus.swift` and the app-test corpus XCTest, and the Python
 fixture witnesses (`test_shared_domain_fixture_paths.py`, `test_shared_vault_protocol.py`,
 `test_shared_entry_metadata.py`, `test_cross_app_feature_parity.py`, `test_retired_offlineotp_backup.py`).
-The witness guard requires at least one *named* consumer per file; it is not proof that a test ran on
-any host, and several Swift corpus suites are excluded from the SwiftPM target.
+The witness guard needs one *named* consumer per file; that is not proof a test ran on any host, and
+several Swift corpus suites are excluded from the SwiftPM target.
 
 ## 6. Guard coverage
 
@@ -189,26 +182,22 @@ that must be written first). Order follows dependency, not size.
 | 7 | Catalogue translations (C19) | `values-*/strings_compose.xml` | the same files (the catalogue copies them) | `test_compose_translations`, generator drift check | human translators; 363 words × 28 locales |
 | 8 | Guard and CI audit (chunk 7) | `scripts/tests`, `.github/workflows` | stay, with a keep/replace/retire classification | the suite itself | — |
 
-Candidates 1–4 are the convergence plan's own open chunks and are not restated in detail here; this
-table only fixes their owner, destination and gate. Candidate 6 is the one place where a *shared*
-capability is stated twice: the iOS exchange is implemented in Kotlin (`IosPreferencesCodec` over
-`PreferencesInterchangeCodec`, with its own catalog and `deviceBound` list) and mirrored by a Swift
-`PreferencesExport` type in the kit, so a format or key change has two owners. The JVM object
-`PreferencesExport` is not a third one — it carries the Android and desktop catalogs and refuses any
-other platform name, and its comment and `neverExported` list no longer claim the iOS exchange is
-missing (corrected 2026-12-25: the stale claim, and a device-bound key that only the iOS codec owns,
-are gone).
+Candidates 1–4 are the convergence plan's own open chunks; this table only fixes owner, destination
+and gate. Candidate 6 is the one *shared* capability stated twice: the iOS exchange lives in Kotlin
+(`IosPreferencesCodec` over `PreferencesInterchangeCodec`, with its own catalog and `deviceBound`
+list) and is mirrored by a Swift `PreferencesExport`, so a format or key change has two owners. The
+JVM `PreferencesExport` is not a third — it carries the Android and desktop catalogs and refuses any
+other platform name (corrected 2026-12-25, when its stale "iOS exchange missing" claim and a
+device-bound key only the iOS codec owned were removed).
 
 ### 7a. Found by the second pass, and closed (2026-12-25)
 
-The audit above walked the tree for unfinished work; a second pass asked the harder question of
-whether a finished-looking surface *does* what it says. One answer was no: three desktop settings
-rows (`panicActions`, `screenPrivacy`, `inputProtection`) drew enabled and stored their values, and
-no desktop code ever read them, while the phone applies all six preferences those forms edit. They
-are now recorded unavailable in the settings snapshot (`desktopUnavailableSettingsRows`,
-`scripts/tests/test_desktop_settings_availability.py`), with the platform reason in the plan's
-appendix — convergence chunk C20 / DV-23, which is where the change is described. Nothing else in
-this inventory changed as a result.
+The audit above looked for unfinished work; a second pass asked whether a finished-looking surface
+*does* what it says. One did not: three desktop settings rows (`panicActions`, `screenPrivacy`,
+`inputProtection`) drew enabled and stored their values, and no desktop code read them, while the
+phone applies all six preferences those forms edit. They are now recorded unavailable
+(`desktopUnavailableSettingsRows`, `test_desktop_settings_availability.py`), with the platform reason
+in the plan's appendix under C20/DV-23. Nothing else here changed.
 
 ## 8. CI baseline and today's sandbox evidence
 

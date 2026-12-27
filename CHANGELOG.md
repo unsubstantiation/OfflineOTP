@@ -7,58 +7,34 @@ feature status are maintained in the project documentation.
 #### Unreleased
 
 - **Build: the compatibility layers nothing needed are gone.** The app is unreleased and its floor
-  is `minSdk = 28`, so the machinery that exists to serve older platforms was dead weight in every
-  build. Removed: `androidx.lifecycle:lifecycle-common-java8` (an empty artifact since lifecycle
-  2.6.0 — the `DefaultLifecycleObserver` defaults live in `lifecycle-common`, which
-  `lifecycle-process` brings in); core library desugaring (`desugar_jdk_libs` plus
+  is `minSdk = 28`, so the machinery that serves older platforms was dead weight. Removed:
+  `androidx.lifecycle:lifecycle-common-java8` (empty since lifecycle 2.6.0, and the defaults it
+  existed for live in `lifecycle-common`); core library desugaring (`desugar_jdk_libs` with
   `coreLibraryDesugaringEnabled`) — `java.time`, `java.util.function`/`Optional`/`stream` and
-  `java.util.Base64` are all platform classes at API 28 and the app imports nothing newer, so it was
-  packaging a second copy; `buildFeatures { dataBinding = true }` (the app has no layout XML and no
-  binding class); `vectorDrawables.useSupportLibrary` (the sub-API-21 vector loader; no `srcCompat`
-  either); and `android.nonTransitiveRClass=false` (the pre-AGP-8 default where every module's `R`
-  carries its dependencies' resources — nothing here reads another module's `R`). Two artifacts the
-  app declared but never imported went too: `com.yubico.yubikit:oath` and `:fido` are consumed in
-  `:jvm-adapters`, which exports them as `api`, so `:app` now declares only the android transport it
-  calls. `:ui-foundation`'s `jvmHostMain` stopped restating three Compose artifacts its `commonMain`
-  already declares (a source set inherits its parents' dependencies), and the
-  `kotlinx-coroutines-core` declaration moved to `commonMain`, where the `delay` it serves is
-  actually called. `scripts/tests/test_dependency_hygiene.py` now pins the removals and the reason
-  each was safe, and checks that every artifact the app declares is reached by an import.
+  `java.util.Base64` are platform classes at API 28 and the app imports nothing newer, so it was
+  packaging a second copy; `buildFeatures { dataBinding = true }`; the sub-API-21
+  `vectorDrawables.useSupportLibrary` loader; and `android.nonTransitiveRClass=false`. Two artifacts
+  the app declared but never imported went with them (`com.yubico.yubikit:oath`, `:fido` —
+  `:jvm-adapters` exports both as `api`), and `:ui-foundation`'s `jvmHostMain` stopped restating three
+  Compose artifacts its `commonMain` declares along with `kotlinx-coroutines-core`, whose `delay` is
+  called in `commonMain`.
 
-  The plugins got the same audit. `java-library` publishes an `api`/`compileOnlyApi` surface, so it
-  now appears only where such a surface exists — `:jvm-adapters`, which exports `:shared-domain`,
-  `:ui-contract`, org.json and the YubiKit modules. `:desktop` declares every dependency as
-  `implementation` and had an `api` configuration nothing used, and `:desktop-compose`, the
-  `application` module, applied the library plugin as well: a library variant and an `api` surface
-  nobody consumes. Both are gone, `test_agp9_migration` now checks each module's plugin list against
-  the dependencies it declares, and the two desktop guards assert the shape directly (the engine has
-  no launcher; the host is the only application) instead of through a redundant plugin.
+  `java-library` now appears only where an `api` surface exists (`:jvm-adapters`); `:desktop`
+  declares every dependency as `implementation`, and `:desktop-compose` is the `application` module,
+  so neither publishes an `api` anything consumes. `org.json` is declared once, in `:jvm-adapters`,
+  whose `api` edge is how `:app`'s tests reach it. The root `com.android.support` exclusion is gone
+  (nothing asks for those artifacts), the manifest's `tools:ignore="GoogleAppIndexingWarning"` with
+  it (nothing declares an App Indexing integration), release signing asks for v2/v3/v4 and no v1
+  (the JAR scheme is what API <= 23 verifies, and AGP derives it from `minSdk` anyway), and
+  `:desktop`'s `run`/`packageDesktop` aliases are gone — the launch tasks live on `:desktop-compose`.
 
-  The same standard removed the rest of the legacy plumbing. `org.json` was on two test classpaths by
-  hand (`:app` and `:jvm-adapters` both declared `testImplementation 'org.json:json'`) even though
-  `:jvm-adapters` already exports it as `api`, so `:app` now reaches it the one way it can be
-  imported; `test_dependency_hygiene` pins that single declaration. The root `configurations`
-  `exclude group: 'com.android.support'` promised that no Support Library artifact would enter the
-  graph — a promise about artifacts no module asks for, and the mirror of `android.useAndroidX`; the
-  `android.enableJetifier` mechanism it existed for is itself scheduled for removal in AGP 10. The
-  manifest's `tools:ignore="GoogleAppIndexingWarning"` suppressed a lint warning about an integration
-  nothing here declares (App Indexing was shut down in 2019), so it and the `xmlns:tools` declaration
-  it needed are gone. Release signing asks for v2/v3/v4 only: `enableV1Signing = true` signed APKs
-  with a JAR signature that matters only to API <= 23, and this app's floor is 28, so the build now
-  states the absence in a comment rather than the presence in a flag (`test_app_security_invariants`
-  asserts no v1 and the other three). `:desktop`'s `run` and `packageDesktop` forwarding aliases went
-  too — the launch tasks live on `:desktop-compose`, the only `application` module, and the aliases
-  existed so an older instruction could keep naming the wrong module; `test_desktop_packaging` and
-  `test_swing_retirement` now assert the split shape directly instead of through the aliases.
-
-  `gradle.properties` no longer sets `android.useAndroidX`. AGP 9.0 flipped that property's default
-  to true, so the line was an AGP 8 default restated in an AGP 9 build, and its only remaining
-  function is the *opt-out* — `android.useAndroidX=false`, deprecated and scheduled for removal in
-  AGP 10. AndroidX support is unchanged; the absence is recorded in the file so it is not re-added,
-  and `test_agp9_migration` now rejects the whole family of AGP 8 default-pinning flags by name,
-  asserting the AGP major version its premise rests on. The instrumented-test runner stays explicit:
-  `testInstrumentationRunner` is the contract CI's emulator lane executes, not an AGP 9 default worth
-  inheriting silently.
+  `gradle.properties` no longer sets `android.useAndroidX`: AGP 9.0 flipped that default to true, so
+  the line restated an AGP 8 fact, and the property's only remaining function is the opt-out AGP 10
+  deletes. The instrumented runner stays explicit — it is what CI's emulator lane executes.
+  `test_agp9_migration` rejects the AGP 8 default-pinning flags by name behind an AGP-version
+  assertion, `test_dependency_hygiene` pins the removals and checks every declared artifact is
+  imported, `test_app_security_invariants` pins the signing schemes, and the desktop guards assert
+  the split shape (the engine has no launcher; the host is the only application).
 
 - **Scanning a QR code: the camera screen no longer crashes on launch (Android 15+).**
   `SecureCaptureActivity` asked the *window* for its system-bar insets controller before it had

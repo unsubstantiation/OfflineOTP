@@ -39,9 +39,9 @@ not publish Intel iOS simulator variants. No Rust framework or SwiftUI fallback 
 
 ## CI build
 
-The manually dispatched `iOS build` workflow builds a Release ARM64 device app,
-packages an unsigned IPA, checks its bundle and uploads it. Its device build job does
-not run tests, sign, notarize or publish a release. The optional `run-tests` input also
+The `iOS build` workflow (manual dispatch and path-filtered pull requests) builds a
+Release ARM64 device app, packages an unsigned IPA, checks its bundle and uploads it. The
+device build job does not run tests, sign, notarize or publish a release. The optional `run-tests` input also
 starts independent Swift package and iPhone simulator XCTest jobs; these new jobs are
 experimental and have not yet been validated on a macOS runner. Local
 `scripts/ios/build-compose-framework.sh` builds the device and simulator Release
