@@ -73,10 +73,16 @@ open class AppCompatActivity : FragmentActivity() {
 
     var contentView: android.view.View? = null
         private set
-    open fun setContentView(view: android.view.View) { contentView = view }
+    open fun setContentView(view: android.view.View) {
+        contentView = view
+        // The platform installs the window's decor view with the content; the window-level insets
+        // controller dereferences it, so the stand-in marks the decor installed here (see Window).
+        activityWindow.decorInstalled = true
+    }
 
     open fun setContentView(resId: Int) {
         contentResource = resId
+        activityWindow.decorInstalled = true
     }
 
     open fun setSupportActionBar(toolbar: Toolbar?) {

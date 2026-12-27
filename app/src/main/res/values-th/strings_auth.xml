@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="auth_activity_title">ยืนยันตัวตน</string>
+    <string name="auth_hint_password">รหัสผ่าน</string>
+    <string name="auth_msg_authenticate">ยืนยันตัวตนเพื่อเริ่ม OfflineOTP</string>
+    <string name="auth_button_unlock">ปลดล็อก</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="auth_activity_title">Verifieer</string>
+    <string name="auth_hint_password">Wagwoord</string>
+    <string name="auth_msg_authenticate">Verifieer om OfflineOTP te begin.</string>
+    <string name="auth_button_unlock">Ontsluit</string>
+</resources>

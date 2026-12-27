@@ -1447,7 +1447,9 @@ class SetupWizardComposeView(
     private val onFinish: () -> Unit,
     private val onCreateVault: (password: String) -> Unit,
     private val onRestore: () -> Unit,
-    private val enrollmentLabel: String = "", private val canEnroll: Boolean = false
+    private val enrollmentLabel: String = "", private val canEnroll: Boolean = false,
+    /** The welcome step's language choice; the activity decides where the value is stored. */
+    private val language: com.fairuniversal.offlineotp.ui.unlock.SharedLanguageSelection? = null
 ) : AbstractComposeView(context) {
     var enableBiometrics by mutableStateOf(false)
         private set
@@ -1486,7 +1488,8 @@ class SetupWizardComposeView(
         com.fairuniversal.offlineotp.ui.unlock.StartupSurfaceContent(com.fairuniversal.offlineotp.ui.unlock.StartupSurface.Setup(state, strings, chrome,
             onCreate = { password, _ -> onCreateVault(password) }, onRestore = onRestore, onFinish = onFinish,
             credentialOptions = { if (canEnroll) com.fairuniversal.offlineotp.ui.unlock.BiometricEnrollmentOption(
-                enrollmentLabel, enableBiometrics, !provisioningBusy) { enableBiometrics = it } }))
+                enrollmentLabel, enableBiometrics, !provisioningBusy) { enableBiometrics = it } },
+            language = language))
     }
 }
 

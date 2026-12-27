@@ -79,7 +79,6 @@ open class SecureCaptureActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setResult(RESULT_CANCELED)
         captureLifecycle.begin()
-        hideSystemBars()
         val preview = BarcodeView(this)
         preview.setDecoderFactory(DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE)))
         preview.addStateListener(object : CameraPreview.StateListener {
@@ -98,11 +97,24 @@ open class SecureCaptureActivity : AppCompatActivity() {
             onCancel = ::cancelCapture)
         content = host
         setContentView(host)
+        hideSystemBars()
     }
 
+    /**
+     * Hides both system bars over the camera surface.
+     *
+     * Asks the *decor view* for the insets controller, not the window. `Window.getInsetsController()`
+     * dereferences the decor view (`PhoneWindow.getInsetsController()` ->
+     * `DecorView.getWindowInsetsController()`), and on Android 15+ that call threw
+     * `NullPointerException` until `setContentView` had installed the decor — which crashed this
+     * activity on launch when the hiding ran before the content existed. The view-level call is
+     * documented to return null instead, and it stays null until the decor is attached to the window,
+     * so [onWindowFocusChanged] re-applies it; the bars also come back after a permission dialog or
+     * the notification shade, and regaining focus is exactly when that has happened.
+     */
     private fun hideSystemBars() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            getWindow().getInsetsController()?.let {
+            getWindow().decorView.windowInsetsController?.let {
                 it.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
                 it.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE)
             }
@@ -110,6 +122,11 @@ open class SecureCaptureActivity : AppCompatActivity() {
             getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN)
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
     }
 
     public override fun onResume() {

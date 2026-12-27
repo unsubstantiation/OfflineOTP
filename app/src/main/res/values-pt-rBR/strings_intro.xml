@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="intro_slide1_title">Vamos começar!</string>
     <string name="intro_slide1_desc">Bem vindo ao <b>OfflineOTP</b>, este assistente irá guiá-lo pela        configuração inicial. Por favor, leia atentamente ou correrá o risco de perder dados!        \n\nNão se preocupe, você ainda pode modificar qualquer uma das opções mais tarde nas <b>configurações</b>.</string>
+    <string name="intro_slide2_desc_password">A criptografia por <b>senha</b> deriva a chave da sua senha, que você digita sempre que o OfflineOTP inicia. Ela não pode ser recuperada se você esquecê-la, então mantenha um backup portátil.</string>
     <string name="intro_slide3_warn_no_password">Por favor, defina uma senha antes de prosseguir!</string>
     <string name="intro_slide3_warn_confirm_password">Por favor, confirme sua senha para continuar!</string>
     <string name="intro_slide3_warn_password_mismatch">As senhas devem ser iguais!</string>

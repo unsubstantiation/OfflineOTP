@@ -17,7 +17,9 @@ sealed class StartupSurface {
         val onCreate: (String, String) -> Unit,
         val onRestore: () -> Unit,
         val onFinish: () -> Unit,
-        val credentialOptions: (@Composable () -> Unit)? = null
+        val credentialOptions: (@Composable () -> Unit)? = null,
+        /** The welcome step's language choice; null on a host that cannot save one. */
+        val language: SharedLanguageSelection? = null
     ) : StartupSurface()
 
     class Unlock(
@@ -69,7 +71,7 @@ internal fun StartupBody(surface: StartupSurface) {
         is StartupSurface.Setup -> SharedSetupWizardScreen(
             state = surface.state, strings = surface.strings, chrome = surface.chrome,
             onCreate = surface.onCreate, onRestore = surface.onRestore, onFinish = surface.onFinish,
-            credentialOptions = surface.credentialOptions)
+            credentialOptions = surface.credentialOptions, language = surface.language)
         is StartupSurface.Unlock -> SharedUnlockScreen(
             strings = surface.strings, onSubmit = surface.onSubmit, modifier = surface.modifier,
             error = surface.error, busy = surface.busy, hint = surface.hint,

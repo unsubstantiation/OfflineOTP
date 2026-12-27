@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="intro_slide1_title">มาเริ่มกันเลย</string>
+    <string name="intro_slide1_desc">ยินดีต้อนรับสู่ <b>OfflineOTP</b>! ตัวช่วยนี้จะแนะนำการตั้งค่าเบื้องต้น\n        อ่านแต่ละขั้นตอนเพื่อไม่ให้ข้อมูลสูญหาย\n\nคุณเปลี่ยนตัวเลือกเหล่านี้ได้ภายหลังใน <b>การตั้งค่า</b></string>
+    <string name="intro_slide2_desc_password">การเข้ารหัสด้วย<b>รหัสผ่าน</b>จะสร้างคีย์จากรหัสผ่านของคุณ และคุณต้องกรอกทุกครั้งที่ OfflineOTP เริ่มทำงาน หากลืมจะกู้คืนไม่ได้ จึงควรเก็บสำรองข้อมูลแบบพกพาไว้</string>
+    <string name="intro_slide3_warn_no_password">ตั้งรหัสผ่านเพื่อดำเนินการต่อ</string>
+    <string name="intro_slide3_warn_confirm_password">ยืนยันรหัสผ่านเพื่อดำเนินการต่อ</string>
+    <string name="intro_slide3_warn_password_mismatch">รหัสผ่านต้องตรงกัน</string>
+    <string name="intro_slide4_title">เสร็จสิ้น</string>
+    <string name="intro_slide4_title_failed">การตั้งค่าล้มเหลว</string>
+    <string name="intro_slide4_title_progress">โปรดรอ</string>
+    <string name="intro_slide4_desc_failed">การตั้งค่าล้มเหลว ตัวช่วยจะเปิดอีกครั้งในครั้งถัดไป</string>
+    <string name="intro_slide4_desc">บันทึกการตั้งค่าแล้ว <b>OfflineOTP</b> พร้อมใช้งาน</string>
+    <string name="intro_slide4_desc_progress">กำลังบันทึกการตั้งค่าและสร้างคีย์การเข้ารหัส…</string>
+</resources>

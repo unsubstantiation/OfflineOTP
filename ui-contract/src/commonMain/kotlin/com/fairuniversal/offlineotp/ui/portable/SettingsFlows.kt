@@ -128,13 +128,12 @@ object SettingsFlowWording {
 
     /** Each language in its own words, so it can be found by someone who cannot read the current one. */
     private val LANGUAGES: Map<String, String> = mapOf(
-        "ast" to "Asturianu", "in" to "Bahasa Indonesia", "ca" to "Català", "de" to "Deutsch",
-        "en" to "English", "es" to "Español", "eu" to "Euskara", "fr" to "Français",
-        "gl" to "Galego", "it" to "Italiano", "hu" to "Magyar", "nl" to "Nederlands",
-        "pl" to "Polski", "pt_BR" to "Português (Brasil)", "sk" to "Slovenčina",
+        "af" to "Afrikaans", "in" to "Bahasa Indonesia", "de" to "Deutsch", "en" to "English",
+        "es" to "Español", "fr" to "Français", "it" to "Italiano", "hu" to "Magyar",
+        "nl" to "Nederlands", "pl" to "Polski", "pt_BR" to "Português (Brasil)",
         "sl" to "Slovenščina", "sv" to "Svenska", "tr" to "Türkçe", "cs" to "Čeština",
         "el" to "Ελληνικά", "ru" to "Русский", "uk" to "Українська", "bg" to "български",
-        "sr" to "српски", "iw" to "עִברִית", "ar" to "العربية", "fa" to "فارسی",
-        "hi" to "हिन्दी", "ja" to "日本語", "zh_CN" to "简体中文", "zh_TW" to "繁體中文"
+        "sr" to "српски", "iw" to "עִברִית", "ar" to "العربية", "fa" to "فارسی", "hi" to "हिन्दी",
+        "th" to "ไทย", "ja" to "日本語", "zh_CN" to "简体中文", "zh_TW" to "繁體中文", "ko" to "한국어"
     )
 }

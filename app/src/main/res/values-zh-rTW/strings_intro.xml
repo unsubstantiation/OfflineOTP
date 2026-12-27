@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="intro_slide1_title">我們開始吧！</string>
     <string name="intro_slide1_desc">歡迎使用 <b>OfflineOTP</b>，OfflineOTP 精靈將指引您完成起始配置。請仔細認真的閱讀提示說明，不然您可能會因一時大意而遺失重要資料喔！\n\n毋須擔心，稍後您仍可在<b>設定</b>中進行更改。</string>
+    <string name="intro_slide2_desc_password"><b>密碼</b>加密會從密碼衍生金鑰，每次啟動 OfflineOTP 時都要輸入密碼。忘記後將無法復原，因此請保留可攜式備份。</string>
     <string name="intro_slide3_warn_no_password">請設定密碼以繼續！</string>
     <string name="intro_slide3_warn_confirm_password">請確認您的密碼！</string>
     <string name="intro_slide3_warn_password_mismatch">兩次輸入的密碼必須一致！</string>

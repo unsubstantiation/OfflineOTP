@@ -12,7 +12,8 @@ android {
         targetSdk = 35
         versionCode = rootProject.ext.buildDateVersionCode
         versionName = rootProject.ext.buildDateVersion
-        vectorDrawables.useSupportLibrary = true
+        // Explicit, not inherited from AGP 9's `android.default.androidx.test.runner`: this is
+        // the runner CI's emulator lane executes, so it is stated as the build's contract.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Release signing is opt-in: CI provides the keystore and passwords as Gradle properties
@@ -38,7 +39,8 @@ android {
                 storePassword = project.properties['RELEASE_STORE_PASSWORD'] ?: ''
                 keyAlias = project.property('RELEASE_KEY_ALIAS')
                 keyPassword = project.properties['RELEASE_KEY_PASSWORD'] ?: ''
-                enableV1Signing = true
+                // No v1: JAR signing is what API <= 23 verifies, this app installs on 28+, and
+                // AGP already derives v1 from minSdk.
                 enableV2Signing = true
                 enableV3Signing = true
                 enableV4Signing = true
@@ -67,9 +69,6 @@ android {
                 'BadHostnameVerifier'
         warningsAsErrors = true
     }
-    buildFeatures {
-        dataBinding = true
-    }
     // Instrumentation and desktop tests consume the very same pinned interop vectors.
     sourceSets {
         androidTest.resources.srcDir '../corpus'
@@ -84,9 +83,6 @@ android {
         }
     }
     compileOptions {
-        // Flag to enable support for the new language APIs
-        coreLibraryDesugaringEnabled = true
-
         // Match the Java 11 bytecode required by the current Compose/AndroidX libraries.
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -118,26 +114,20 @@ dependencies {
     // dependency graph no longer pulls it in, so it is declared directly now.
     implementation 'androidx.documentfile:documentfile:1.1.0'
     implementation "androidx.lifecycle:lifecycle-process:${lifecycle_version}"
-    implementation "androidx.lifecycle:lifecycle-common-java8:${lifecycle_version}"
     implementation 'androidx.biometric:biometric:1.4.0-rc01'
 
     //noinspection GradleDependency - because they messed up their version numbering
     implementation("com.journeyapps:zxing-android-embedded:4.3.0") { transitive = false }
     implementation('com.google.zxing:core:3.5.4')
-    // USB/NFC security-key transports, OATH accounts, and FIDO2 PRF-based unlock.
-    // Keep portable and Android modules aligned; 3.3.0's transport targets SDK 37.
+    // USB/NFC security-key transport (YubiKitManager, the USB and NFC transports). The OATH and
+    // FIDO2 clients live in :jvm-adapters, which exports yubikit core/oath/fido as api; this app
+    // imports no oath/fido type of its own, so it does not restate them. 3.3.0 targets SDK 37.
     implementation 'com.yubico.yubikit:android:3.3.0'
-    implementation 'com.yubico.yubikit:oath:3.3.0'
-    implementation 'com.yubico.yubikit:fido:3.3.0'
-    // AboutActivity renders generated license JSON in shared Compose; no legacy View library.
 
-    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
-
-    // Local JVM unit tests (app/src/test). The tests stay off the android.jar stubs: only
-    // org.json needs a real implementation on the host classpath because the platform's
-    // org.json is "not mocked" in unit tests.
+    // Local JVM unit tests (app/src/test). They stay off the android.jar stubs, where the
+    // platform's org.json is "not mocked": the real implementation arrives through
+    // :jvm-adapters, which exports it as api for exactly this reason.
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.json:json:20260814'
 
     // Instrumentation tests (app/src/androidTest), for the on-device crypto/database vectors.
     androidTestImplementation testFixtures(project(':jvm-adapters'))

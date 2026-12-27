@@ -6,6 +6,9 @@
     <string name="settings_category_title_ui">Felhasználói felület</string>
     <string name="settings_category_title_backup">Biztonsági mentés</string>
     <!-- Titles -->
+    <string name="settings_title_tap_to_reveal_timeout">Koppintásra megjelenítés időtúllépése</string>
+    <string name="settings_title_tap_single">Egyszeri koppintás</string>
+    <string name="settings_title_tap_double">Dupla koppintás</string>
     <string name="settings_title_relock_screen_off">Lezárás a kijelző kikapcsolásakor</string>
     <string name="settings_title_block_accessibility">Akadálymentesítési szolgáltatások blokkolása</string>
     <string name="settings_title_block_autofill">Automatikus kitöltés blokkolása</string>

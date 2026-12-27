@@ -6,6 +6,50 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Build: the compatibility layers nothing needed are gone.** The app is unreleased and its floor
+  is `minSdk = 28`, so the machinery that serves older platforms was dead weight. Removed:
+  `androidx.lifecycle:lifecycle-common-java8` (empty since lifecycle 2.6.0, and the defaults it
+  existed for live in `lifecycle-common`); core library desugaring (`desugar_jdk_libs` with
+  `coreLibraryDesugaringEnabled`) — `java.time`, `java.util.function`/`Optional`/`stream` and
+  `java.util.Base64` are platform classes at API 28 and the app imports nothing newer, so it was
+  packaging a second copy; `buildFeatures { dataBinding = true }`; the sub-API-21
+  `vectorDrawables.useSupportLibrary` loader; and `android.nonTransitiveRClass=false`. Two artifacts
+  the app declared but never imported went with them (`com.yubico.yubikit:oath`, `:fido` —
+  `:jvm-adapters` exports both as `api`), and `:ui-foundation`'s `jvmHostMain` stopped restating three
+  Compose artifacts its `commonMain` declares along with `kotlinx-coroutines-core`, whose `delay` is
+  called in `commonMain`.
+
+  `java-library` now appears only where an `api` surface exists (`:jvm-adapters`); `:desktop`
+  declares every dependency as `implementation`, and `:desktop-compose` is the `application` module,
+  so neither publishes an `api` anything consumes. `org.json` is declared once, in `:jvm-adapters`,
+  whose `api` edge is how `:app`'s tests reach it. The root `com.android.support` exclusion is gone
+  (nothing asks for those artifacts), the manifest's `tools:ignore="GoogleAppIndexingWarning"` with
+  it (nothing declares an App Indexing integration), release signing asks for v2/v3/v4 and no v1
+  (the JAR scheme is what API <= 23 verifies, and AGP derives it from `minSdk` anyway), and
+  `:desktop`'s `run`/`packageDesktop` aliases are gone — the launch tasks live on `:desktop-compose`.
+
+  `gradle.properties` no longer sets `android.useAndroidX`: AGP 9.0 flipped that default to true, so
+  the line restated an AGP 8 fact, and the property's only remaining function is the opt-out AGP 10
+  deletes. The instrumented runner stays explicit — it is what CI's emulator lane executes.
+  `test_agp9_migration` rejects the AGP 8 default-pinning flags by name behind an AGP-version
+  assertion, `test_dependency_hygiene` pins the removals and checks every declared artifact is
+  imported, `test_app_security_invariants` pins the signing schemes, and the desktop guards assert
+  the split shape (the engine has no launcher; the host is the only application).
+
+- **Scanning a QR code: the camera screen no longer crashes on launch (Android 15+).**
+  `SecureCaptureActivity` asked the *window* for its system-bar insets controller before it had
+  any content, and `Window.getInsetsController()` dereferences the decor view
+  (`PhoneWindow.getInsetsController()` -> `DecorView.getWindowInsetsController()`); the decor does
+  not exist until `setContentView` installs it, so the call threw `NullPointerException` inside
+  `onCreate` and the scanner died before the preview ever appeared. The activity now sets its
+  content first and asks the decor view's own controller, which the platform documents to return
+  null rather than throw when the view is not attached, and re-applies the hiding from
+  `onWindowFocusChanged` — the point at which the decor is attached, and where the bars come back
+  after a permission dialog or the notification shade. The Kotlin sandbox models the pre-content
+  window call the way the platform behaves (it throws) so a host cannot quietly go back to it; the
+  scanner contract check drives a focus regain, and `test_scanner_surface_ownership` pins the call,
+  the ordering and the single place that re-hides.
+
 - **Desktop settings: three security rows stop pretending to protect (convergence chunk C20).**
   "Panic trigger actions", "Screen privacy" and "Input protection" drew enabled on the desktop,
   accepted a save and were applied by nothing: the values went to the preferences store and no

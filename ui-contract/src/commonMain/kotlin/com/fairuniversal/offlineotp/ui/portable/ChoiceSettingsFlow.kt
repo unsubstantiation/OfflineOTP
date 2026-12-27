@@ -4,8 +4,7 @@ import com.fairuniversal.offlineotp.domain.AutomaticBackupRetention
 
 /** Semantic identities and order, independent of native enum ordinals and resource arrays. */
 enum class ChoiceSettingsKind(val title: String, val values: List<String>, val introduction: String = "") {
-    LANGUAGE("Language", listOf("system", "ast", "in", "ca", "de", "en", "es", "eu", "fr", "gl", "it", "hu",
-        "nl", "pl", "pt_BR", "sk", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "ja", "zh_CN", "zh_TW")),
+    LANGUAGE("Language", listOf("system", "af", "in", "de", "en", "es", "fr", "it", "hu", "nl", "pl", "pt_BR", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "th", "ja", "zh_CN", "zh_TW", "ko")),
     SINGLE_TAP("Single tap", PortableTapMode.entries.map { it.name }),
     DOUBLE_TAP("Double tap", SINGLE_TAP.values),
     AUTO_BACKUP_MODE("Automatic backup", AutomaticBackupMode.entries.map { it.word },

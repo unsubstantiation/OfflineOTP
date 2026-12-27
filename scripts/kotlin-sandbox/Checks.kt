@@ -878,8 +878,8 @@ private class SettingsResources(
 
     override fun getStringArray(id: Int): Array<String> =
         when (id) {
-            R.array.settings_entries_lang -> arrayOf("System", "Asturianu", "Bahasa Indonesia", "Català", "Deutsch", "English", "Español", "Euskara", "Français", "Galego", "Italiano", "Magyar", "Nederlands", "Polski", "Português (Brasil)", "Slovenčina", "Slovenščina", "Svenska", "Türkçe", "Čeština", "Ελληνικά", "Русский", "Українська", "български", "српски", "עִברִית", "العربية", "فارسی", "हिन्दी", "日本語", "简体中文", "繁體中文")
-            R.array.settings_values_lang -> arrayOf("system", "ast", "in", "ca", "de", "en", "es", "eu", "fr", "gl", "it", "hu", "nl", "pl", "pt_BR", "sk", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "ja", "zh_CN", "zh_TW")
+            R.array.settings_entries_lang -> arrayOf("System", "Afrikaans", "Bahasa Indonesia", "Deutsch", "English", "Español", "Français", "Italiano", "Magyar", "Nederlands", "Polski", "Português (Brasil)", "Slovenščina", "Svenska", "Türkçe", "Čeština", "Ελληνικά", "Русский", "Українська", "български", "српски", "עִברִית", "العربية", "فارسی", "हिन्दी", "ไทย", "日本語", "简体中文", "繁體中文", "한국어")
+            R.array.settings_values_lang -> arrayOf("system", "af", "in", "de", "en", "es", "fr", "it", "hu", "nl", "pl", "pt_BR", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "th", "ja", "zh_CN", "zh_TW", "ko")
             R.array.settings_entries_panic -> arrayOf("Wipe accounts", "Reset settings")
             R.array.settings_values_panic -> arrayOf("accounts", "settings")
             R.array.settings_entries_auto_backup_password_enc -> arrayOf("Off", "New entries", "Any edits")
@@ -3037,7 +3037,7 @@ fun main() {
             Build.VERSION.SDK_INT = Build.VERSION_CODES.R
             val third = ScannerActivity()
             val controller = WindowInsetsController()
-            third.getWindow().windowInsetsController = controller
+            third.getWindow().decorView.windowInsetsController = controller
             withPoisonedTransaction { third.initialize() }
             expect(controller.hiddenTypes == (WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()),
                     { "the system bars were not hidden: ${controller.hiddenTypes}" })
@@ -3045,6 +3045,19 @@ fun main() {
                     { "the wrong system bar behaviour was requested: ${controller.behavior}" })
             expect(!third.getWindow().flagCalls.map { it.first }.contains(WindowManager.LayoutParams.FLAG_FULLSCREEN),
                     { "the fullscreen flag was set although the insets controller was used" })
+
+            // The bars come back whenever another window takes the focus; regaining it is when the
+            // scanner hides them again. Asking the decor view is also what keeps the start safe: the
+            // window-level call dereferences the decor view, which `setContentView` installs.
+            val reopened = WindowInsetsController()
+            third.getWindow().decorView.windowInsetsController = reopened
+            third.onWindowFocusChanged(true)
+            expect(reopened.hiddenTypes == (WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars()),
+                    { "the system bars stayed visible after the scanner regained focus: ${reopened.hiddenTypes}" })
+            expect(third.getWindow().decorInstalled,
+                    { "the scanner never set its content, so the decor view the insets controller needs was absent" })
+            val bare = android.view.Window()
+            expectThrows(NullPointerException::class.java) { bare.getInsetsController() }
         } finally {
             Build.VERSION.SDK_INT = sdk
             Locale.setDefault(defaultLocale)

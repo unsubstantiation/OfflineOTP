@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="intro_slide1_title">Zaczynajmy</string>
     <string name="intro_slide1_desc">Witaj w <b>OfflineOTP</b>. Ten kreator przeprowadzi Cię przez wstępną konfigurację. Zapoznaj się dokładnie z informacjami zawartymi na następnych stronach, w przeciwnym razie istnieje ryzyko utraty danych!\n\nNie martw się, wszystkie opcje będzie można później zmienić w <b>Ustawieniach</b>.</string>
+    <string name="intro_slide2_desc_password">Szyfrowanie <b>hasłem</b> wyprowadza klucz z hasła, które wprowadzasz przy każdym uruchomieniu OfflineOTP. Nie da się go odzyskać, jeśli je zapomnisz, więc trzymaj przenośną kopię zapasową.</string>
     <string name="intro_slide3_warn_no_password">Ustaw hasło, aby kontynuować!</string>
     <string name="intro_slide3_warn_confirm_password">Potwierdź hasło, aby kontynuować!</string>
     <string name="intro_slide3_warn_password_mismatch">Hasła muszą się zgadzać!</string>

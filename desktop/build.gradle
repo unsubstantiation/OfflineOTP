@@ -1,6 +1,7 @@
 // Shared desktop engine and AWT artwork utilities. Compose owns all desktop UI and packaging.
+// A library by shape (no launcher, consumed by :desktop-compose), not by `java-library`: that plugin
+// exists to publish an `api` surface, and this module declares every dependency as `implementation`.
 apply plugin: 'org.jetbrains.kotlin.jvm'
-apply plugin: 'java-library'
 
 // JVM 11 matches Android/shared modules.
 // Gradle and packaging run on JDK 25: WindowsHelloUnlock uses java.lang.foreign (the Foreign
@@ -61,10 +62,6 @@ dependencies {
     // The FairEmail backup writer the :jvm-adapters and :desktop suites share.
     testImplementation testFixtures(project(':jvm-adapters'))
 }
-
-// Retain old command aliases without a second application or fallback distribution.
-tasks.register('run') { dependsOn ':desktop-compose:run' }
-tasks.register('packageDesktop') { dependsOn ':desktop-compose:packageDesktop' }
 
 // Source-backed artwork tests use repository-relative paths, just like the sandbox gate.
 // Gradle otherwise starts this JVM in :desktop, where app/src/... does not exist.

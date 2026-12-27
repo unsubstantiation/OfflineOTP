@@ -4,6 +4,7 @@
     <string name="intro_slide1_desc">مرحبا بكم في <b>OfflineOTP</b>. المساعد التالي سوف يساعدكم في الإعداد الأوّلي.
 يرجى الانتباه والقراءة جيدًا لتجنب خسارة البيانات!
 \n\nلا داعٍ للقلق، يمكنك تغيير أي من الخيارات لاحقًا في <b>الإعدادات</b>.</string>
+    <string name="intro_slide2_desc_password">يشتق تشفير <b>كلمة المرور</b> المفتاح من كلمة مرورك، وتُدخلها في كل مرة يبدأ فيها OfflineOTP. لا يمكن استعادتها إذا نسيتها، لذا احتفظ بنسخة احتياطية محمولة.</string>
     <string name="intro_slide3_warn_no_password">الرجاء تعيين كلمة مرور للاستمرار!</string>
     <string name="intro_slide3_warn_confirm_password">أكِّد كلمة المرور للمواصلة!</string>
     <string name="intro_slide3_warn_password_mismatch">Passwords must match!</string>

@@ -17,11 +17,11 @@ class SwingRetirementTest(unittest.TestCase):
     def test_engine_is_library_and_only_compose_is_application(self):
         engine = (ROOT / 'desktop/build.gradle').read_text()
         host = (ROOT / 'desktop-compose/build.gradle').read_text()
-        self.assertIn("apply plugin: 'java-library'", engine)
         self.assertNotIn("apply plugin: 'application'", engine)
+        self.assertNotIn('mainClass', engine)
         self.assertNotIn('runSwing', engine)
         self.assertNotIn('packageSwingDesktop', engine)
-        self.assertIn("dependsOn ':desktop-compose:run'", engine)
+        self.assertNotIn("tasks.register('run')", engine)
         self.assertIn("apply plugin: 'application'", host)
         self.assertIn('desktop.compose.ComposeMainKt', host)
         self.assertIn("implementation project(':desktop')", host)

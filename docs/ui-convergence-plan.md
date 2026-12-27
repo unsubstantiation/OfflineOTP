@@ -32,7 +32,7 @@ Settings have the same shape: one row set (`SettingsOverviewProjection` +
 
 ## Work list
 
-Updated 2026-12-23. One row is one reviewable change. C1–C8 are described under their own headings
+Updated 2026-12-27. One row is one reviewable change. C1–C8 are described under their own headings
 below; this table is the order for what came after them.
 
 | Chunk | What the user sees converge | Size | State |
@@ -49,6 +49,8 @@ below; this table is the order for what came after them.
 | C18 One vault frame | The desktop presenter, the Android controller and the iPhone controller build the vault from one function; hosts supply facts only | L | Not started |
 | C19 Translations | The `compose_*` words that no locale translates. The builds already agree; they agree on English | M | Needs translators (measured 2026-12-25 — see the C19 note) |
 | C20 Desktop security rows | Three desktop settings rows stored a protection no desktop code applied: panic trigger, screen privacy, input protection (DV-23) | S | Done 2026-12-25: recorded unavailable, one constant, guarded (see the C20 note) |
+| C21 First-run language | First run offers no language, so a user who cannot read the system language meets the wizard and the settings page that carries the choice in a language they may not read (DV-24) | S | Done 2026-12-27 on Android and the desktop; the iPhone's wizard is still Swift (see the C21 note) |
+| C22 Language roster | The picker offers languages nobody on the project can maintain, and none of Thai, Korean or Afrikaans (DV-25) | M | Done 2026-12-27: five locales retired, three added with the same 133-key set, and every locale's missing keys closed (see the C22 note) |
 
 C9 comes first among the open ones because C13, C14 and C18 change what is on screen and nothing in
 the repository can yet show that they did not break it.
@@ -105,6 +107,8 @@ renamed here.
 | DV-21 | iPhone insets | No host inset the shared page on iOS; Android's Activities do. | C12 — fixed in code |
 | DV-22 | Host-only arguments | Shared composables have parameters only one host passes, found by comparing call sites. | C16 — desktop QR rows wired, re-lock label converged, restore preview already converged, camera-preview difference recorded native (see C16 note) |
 | DV-23 | Desktop security rows | `panicActions`, `screenPrivacy` and `inputProtection` were drawn enabled on the desktop, their forms saved to the preferences store, and no desktop code read the values: the rows stored a protection nothing enforced. The phone applies all three. | C20 — recorded unavailable in the snapshot (`desktopUnavailableSettingsRows`), so the page and the tools menu agree and the guard pins the list to this plan's appendix |
+| DV-24 | First-run language | The language choice existed only inside the vault (the settings page and the tools menu, both behind it), so the first-run wizard — and the restore it offers — was reachable only in the OS language. A user whose OS language is not one of the 31 could not read the screen that asks them to create a recovery password. | C21 — fixed: the shared wizard's welcome step carries the row (`SharedLanguageRow`), wired on Android (`pref_lang`, then the activity recreates) and the desktop (`ui_language`, rewords the open window); the iPhone's Swift wizard is recorded as still absent |
+| DV-25 | Language roster | The picker's own list had grown by accretion: Asturian, Catalan, Basque, Galician and Slovak each carried a 132-key translation nobody had volunteered to maintain (upstream andOTP translations), while Thai, Korean and Afrikaans — with more speakers than several of the languages kept — had no locale directory at all, so the row would have offered a language the build could not speak. | C22 — fixed: `ast`, `ca`, `eu`, `gl`, `sk` retired with their resource directories; `th`, `ko`, `af` added with the same key set the other 25 locales carry, and the gaps that pass exposed — `intro_slide2_desc_password` in 24 locales, three `settings_title_tap_*` titles in `hu` — closed; `PortableLocale.CHOICES`, `ChoiceSettingsKind.LANGUAGE`, `SettingsFlowWording.LANGUAGES`, the two `settings_*_lang` arrays, the sandbox stub and the regenerated catalogue move together |
 
 ## Chunks
 
@@ -304,7 +308,7 @@ same caveat as C1–C5).
   the phone (`dialog_title_duplicate_issuer`, `dialog_msg_duplicate_issuer`,
   `button_add_anyway`); they joined the generator’s `EXTRA_KEYS` so their translations, when
   they land, flow into `ComposeLocales`. Regeneration is byte-identical today: every new or
-  reused key is untranslated in all 30 locales, so every host falls back to the same English
+  reused key is untranslated in all 28 locales, so every host falls back to the same English
   default — the phone’s fallback behaviour, now on the shared faces too. The sandbox R stub
   was regenerated (one new id; the sorted layout renumbers the rest).
 - Assigned in both resolvers: the portable `VaultWordingResolver` resolves all four card
@@ -595,12 +599,13 @@ the app does not apply.
 
 The row said "needs translators" without saying how much. Re-measured against the tree:
 
-- **334** `compose_*` base words exist in `app/src/main/res/values/strings_compose.xml`.
-- **7** of them are translated in **all 30** locale directories (`compose_auto_lock_save`,
+- **370** `compose_*` base words exist in the base catalogue — 335 in `strings_compose.xml`, 27 in
+  `strings_settings.xml`, 8 in `strings_main.xml`.
+- **7** of them are translated in **all 28** locale directories (`compose_auto_lock_save`,
   `compose_backup_confirm_password_field`, `compose_backup_mode_title`, `compose_cancel`,
   `compose_counter_label`, `compose_email_password_field`, `compose_sshboss_confirm_field`).
   **0** are translated in some locales but not all — the translations arrive as one set.
-- **327** are English in every locale. They cannot be closed by reuse: 17 of them have an
+- **363** are English in every locale. They cannot be closed by reuse: 17 of them have an
   English twin elsewhere in the base resources, and **no** locale translates any of those twins,
   so there is no existing human translation for a locale to inherit. Every remaining word needs a
   translator; nothing in the code can derive it.
@@ -657,6 +662,101 @@ What this does *not* prove: that the desktop "cannot" in perpetuity. It records 
 facts (no Guardian Project trigger receiver, no window-flag screenshot blocking, no accessibility or
 autofill integration) and makes the page say so.
 
+### C22 note — the language roster (2026-12-27)
+
+The picker's list was not a decision anyone had made; it was the set of translations the project had
+inherited and then kept. Five of them — Asturian (`ast`), Catalan (`ca`), Basque (`eu`), Galician
+(`gl`) and Slovak (`sk`) — are retired by this chunk, and Thai (`th`), Korean (`ko`) and Afrikaans
+(`af`) replace them. German was already there (`values-de`, 133 keys) and is unchanged.
+
+What one roster row costs, so the next edit is not a guess:
+
+- **A locale directory is a translation, not a registration.** `app/src/main/res/values-*/` beside
+  the base `values/` is the only place a translation lives (chunk 1 inventory §4). A tag in the
+  picker with no directory behind it would resolve to English and say so to nobody.
+- **The seven files per locale.** The 28 locales each carry the same 133 keys in the same
+  `strings_{about,auth,backup,compose,intro,main,settings}.xml` faces. `th`, `ko` and `af` were
+  authored to that set rather than to a smaller one, so the first-run wizard, settings, backups,
+  authentication, the about tab and the seven catalogue words are all present, and everything else
+  falls back to English exactly as it does for the other 25 translated locales (C19 measures that
+  gap: 7 of 370 `compose_*` words are translated in every locale).
+- **Six places state the list, and they must agree.** The two paired Android arrays
+  (`settings_values_lang` / `settings_entries_lang`), `PortableLocale.CHOICES` (the shared rows and
+  their native names), `ChoiceSettingsKind.LANGUAGE` (the stored vocabulary — pinned to the values
+  array by `test_shared_appearance_settings_flow.py`), `SettingsFlowWording.LANGUAGES` (the words the
+  settings dialog shows), the sandbox's `Checks.kt` stub of the same arrays, and the generated
+  `ComposeLocales` (rebuilt by `scripts/generate-shared-compose-locales.py`, never hand-edited).
+  Order is the display order and matches on all of them: codepoint order of each language's own name,
+  the system row first.
+- **Retiring one is the reverse, and it is not just a deletion.** The five directories went, and the
+  same six statements lost their rows; `ComposeLocales` was regenerated, which is what actually stops
+  a retired language from rendering (the catalogue, not the picker, is what the desktop and the
+  iPhone read). A stored `pref_lang`/`ui_language` value naming a retired language is not reset:
+  `PortableLocale` still normalizes it and the catalogue returns null, so the build shows English —
+  the same fallback a language that never had a directory gets.
+
+- **"Complete" means the same keys, and it is now checked, not remembered.** Adding `th`/`ko`/`af`
+  measured the existing 25: every one of them was a key short. `intro_slide2_desc_password` — the
+  first-run line that says the recovery password cannot be recovered — was present in `bg`, `fa`,
+  `hi` and `sr` and absent from the other 24, and `hu` was also missing the three
+  `settings_title_tap_*` titles. All 28 now carry one 133-key set, and
+  `scripts/tests/test_locale_key_parity.py` pins it: the locales must agree on their key set, may
+  only name keys `values/` names, must keep every format handle their English values have, must
+  escape apostrophes as `\'`, and must parse as XML. The guard is what makes the next locale edit
+  cheap — a missing key is a failing test rather than a screen that silently speaks English.
+
+**The translations are machine-authored, and that is recorded here rather than implied.** The Thai,
+Korean and Afrikaans text in this change was written by the agent that made it against the English
+source, not by a native-speaking translator; so were the `intro_slide2_desc_password` lines added to
+the 24 locales that lacked them and the three Hungarian tap titles. The 7 catalogue words and the
+126 other keys agree with each other by construction (`test_compose_translations` enforces the
+shared-English rule and the format handles), but idiom, tone and terminology need a native review
+before this is called finished.
+Nothing here verifies that a translation reads well — only that it exists, parses, keeps its
+placeholders and does not contradict itself.
+
+What this does *not* prove: that `th`/`ko`/`af` render correctly on a device (no aapt, Gradle or
+emulator was run), nor that any removed language is gone from an installed build's picker until it is
+rebuilt — a stored choice keeps working, degrading to English.
+
+### C21 note — the first-run language row (2026-12-27)
+
+The choice already existed twice — the settings page's `language` row (Android `SettingsActivity`,
+desktop `ComposeMain`) and the tools menu's `LANGUAGE` entry — and both are behind the vault. First
+run is therefore the one screen where the app cannot be reworded by the person reading it, and it is
+the screen that asks for the recovery password. On a device whose OS language is not one of the 31
+the picker offers, that page is unreadable and the way out of it is a settings page that is equally
+unreadable, one vault too late.
+
+What landed:
+
+- **One row, one list.** `ui-foundation/.../unlock/SharedLanguageChoice.kt` owns the row
+  (`SharedLanguageRow`), its words (`settings_title_lang`, `settings_lang_sys_default` through the
+  catalogue, so it speaks the current language) and the rows themselves: `PortableLocale.CHOICES`,
+  the same list and order the settings dialog offers. Language names stay native and untranslated —
+  the one label a person must recognise in a language they do not read. `SharedLanguageChoice`
+  compares by normalized tag, so a stored `pt_BR`, a BCP-47 `pt-BR` and a legacy `iw`/`he` pair all
+  land on the same row; anything unknown shows the system row, which is where the wording falls
+  back anyway.
+- **A host supplies storage, not a list.** `SharedLanguageSelection` is the stored value plus the
+  sink. Android writes `pref_lang` (`Settings.setLocale`) and recreates the activity, exactly as
+  saving the same choice in settings does; the desktop writes `ui_language` through
+  `VaultController.trySaveLanguage` and rewords the open window through
+  `DesktopStrings.applyLanguageChoice`, so the wizard switches in place and the vault it creates
+  keeps the choice. The row disables itself while the step is provisioning, so a language switch
+  cannot race the task that owns the store it writes to.
+- **Optional everywhere else.** `SharedSetupWizardScreen(..., language = null)` and
+  `StartupSurface.Setup(..., language = null)` keep the wizard unchanged for a host that cannot save
+  a language. The iPhone's first-run wizard is still a Swift screen (it does not mount
+  `SetupWizardState`), so iOS is unchanged by this chunk and its language row stays recorded
+  unavailable in C17.
+
+What this does *not* prove: that a translated row reads well in all 28 locales — the two keys it
+uses are already translated, but 327 other `compose_*` words are still English (C19) — nor anything
+about actual rendering, which the sandbox gate cannot execute. The foundation tests
+(`SharedLanguageChoiceTest`) and the whole Kotlin sandbox gate passed; no device, Gradle or iOS
+build was run here.
+
 ### C9 — Visual verification pass (S, after C1–C8)
 
 Capture the named screens (locked, empty vault, populated vault, settings, backups, editor)
@@ -684,17 +784,17 @@ required before code — both are called out above rather than buried in a diff.
 | iOS (macOS CI) | iOS workflow device build + XCTest jobs | Swift/Kotlin-Native compilation; sandbox runs do not cover this |
 | Visual | `python3 scripts/compare_ui.py captures/android captures/desktop captures/ios` (procedure: `docs/visual-captures.md`) | Pixel parity of captures (C7/C9) |
 
-Last sandbox run recorded for this tree (2026-12-25, `d3836db` plus the C19 guard and chunk C20; no
-Gradle, no Android SDK, no macOS): Python guards 2,254 tests OK with 4 skipped (3 need Pillow, 1 needs
-a Kotlin toolchain — a bootstrapped JDK/Kotlin pair was used for the gates below);
-`compile-ui.sh` 422 presentation-adapter + 10 desktop host tests passed with every host seam
-type-checked; `compile-jvm-adapters.sh` 797 passed; `compile-desktop.sh` 466 (464 passed, 2 skipped
-artwork assumptions); `run.sh` passed its app/core checks and rasterised all 466 bundled marks;
-`compile-android-tests.sh` type-checked 23 instrumentation files without executing any. C20's own
-guard is 6 of those Python tests (`test_desktop_settings_availability.py`); the desktop snapshot it
-pins is type-checked by `compile-ui.sh` and drawn only in a real Compose run, which none of these
-lanes perform. These are the sandbox numbers only — the Gradle, iOS and visual lanes above are
-still unrun for this tree, and no captures exist, so C7's host-discipline migrations stay gated.
+Last sandbox run recorded for this tree (2026-12-27, `57583f7`; no Gradle, no Android SDK, no macOS):
+Python guards 2,280 tests OK (PyYAML required; Pillow and a Kotlin toolchain, both installed here,
+turn skips into passes); `compile-ui.sh` 40 foundation common + 422 presentation-adapter + 10 desktop
+host tests passed with every host seam type-checked; `compile-jvm-adapters.sh` 797 passed;
+`compile-desktop.sh` 476 (473 passed, 3 skipped artwork assumptions); `run.sh` passed 437 contract
+tests, the core/app source list, and rasterised all 466 bundled marks; `compile-android-tests.sh`
+type-checked 23 instrumentation files without executing any. C20's own guard is 6 of those Python
+tests (`test_desktop_settings_availability.py`); the desktop snapshot it pins is type-checked by
+`compile-ui.sh` and drawn only in a real Compose run, which none of these lanes perform.
+These are the sandbox numbers only — the Gradle, iOS and visual lanes above are still
+unrun for this tree, and no captures exist, so C7's host-discipline migrations stay gated.
 
 ## Appendix: desktop unavailable settings rows (C20)
 

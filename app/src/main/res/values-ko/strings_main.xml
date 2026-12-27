@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="button_cancel">취소</string>
+    <string name="button_ok">확인</string>
+    <string name="button_scan_qr">QR 코드 스캔</string>
+    <string name="button_save">저장</string>
+    <string name="button_qr_from_image">이미지에서 QR 코드</string>
+    <string name="button_accept">수락</string>
+    <string name="format_custom_period">%d초</string>
+    <string name="label_issuer">발급자</string>
+    <string name="label_label">계정</string>
+    <string name="menu_main_settings">설정</string>
+    <string name="menu_popup_edit">편집</string>
+    <string name="menu_popup_establish_pin">PIN 입력</string>
+    <string name="button_card_copy">토큰 복사</string>
+    <string name="button_add">항목 추가</string>
+    <string name="toast_auth_failed_fatal">인증에 실패했습니다. OfflineOTP를 종료합니다.</string>
+    <string name="toast_copied_to_clipboard">클립보드에 복사했습니다</string>
+    <string name="toast_entry_exists">이미 있는 항목입니다</string>
+    <string name="toast_invalid_qr_code">잘못된 QR 코드입니다</string>
+    <string name="toast_intent_creation_failed">링크에 올바른 계정이 없습니다</string>
+    <string name="toast_file_load_error">파일을 열 수 없습니다</string>
+    <string name="toast_qr_error">이미지에서 QR 코드를 찾지 못했습니다</string>
+    <string name="toast_qr_checksum_exception">QR 코드 체크섬이 실패했습니다</string>
+    <string name="toast_qr_format_error">QR 코드 형식이 잘못되었습니다</string>
+    <string name="toast_qr_unsupported">지원하지 않는 QR 코드입니다</string>
+    <string name="toast_qr_failed_to_generate">QR 코드를 생성할 수 없습니다</string>
+    <string name="dialog_title_remove">삭제</string>
+    <string name="dialog_title_counter">카운터</string>
+    <string name="dialog_title_qr_code">QR 코드</string>
+    <string name="dialog_title_pin">PIN</string>
+    <string name="dialog_title_auto_time">자동 시간</string>
+    <string name="dialog_msg_confirm_delete">계정 \"%1$s\"을(를) 삭제하시겠습니까?</string>
+    <string name="dialog_msg_auto_time">시간 기반 코드가 정확하게 유지되도록 휴대전화의 <b>설정</b>에서\n<b>자동 날짜 및 시간</b>을 켜십시오.</string>
+    <string name="dialog_hint_dont_show_again">이 메시지를 다시 표시하지 않습니다</string>
+    <string name="yes">예</string>
+    <string name="no">아니요</string>
+    <string name="shortcut_name_scan_qr">QR 코드 스캔</string>
+    <string name="shortcut_name_import_qr">QR 코드 가져오기</string>
+    <string name="shortcut_name_enter_details">세부 정보 입력</string>
+</resources>

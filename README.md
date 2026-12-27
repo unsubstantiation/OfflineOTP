@@ -21,7 +21,7 @@ Do not run two clients against one active vault. Keep a tested backup before upg
 - Google Authenticator multipart export import with review before installation.
 - Separate OTP, Notes, SSH Keys, Passwords and Email tabs; search and ordering.
 - Password-recoverable encrypted vaults, exact saved-vault copies, password-encrypted
-  exports. Unused OpenPGP engines are removed; SSHBoss interchange does not depend on them.
+  exports.
 - Optional local biometric/security-key unlock and automatic backups while unlocked.
   On Android, select **Enable Biometric Unlock** beneath the vault password (or in
   the setup wizard), then confirm with a supported strong biometric. The iPhone shows
@@ -101,7 +101,7 @@ interchange uses the retained Argon2id/AES and SSH material codecs.
 
 Desktop `distZip` includes host-specific native dependencies, not a universal ZIP.
 `packageDesktop` produces an app image, not an installer; run it on the target OS.
-The old `:desktop:run` alias forwards to Compose; no Swing UI fallback remains.
+Both live in `:desktop-compose`, the only launcher; `:desktop` is the library it links.
 
 Desktop vault/settings live in `data` **inside the program folder** by default.
 Use `-Dofflineotp.home=<folder>` or `OFFLINEOTP_HOME` for a different writable location.
@@ -124,10 +124,11 @@ python3 scripts/check_shared_boundaries.py
 Python tests require PyYAML. [Sandbox checks](scripts/kotlin-sandbox/README.md) use
 substitute dependencies; they do not prove Compose rendering or native integration.
 
-GitHub Actions builds platform artifacts, not releases. Android, Windows and Debian
-build on pushes to `master` and can be dispatched manually; macOS and iOS builds are
-manually dispatched. Android signed release APKs require configured signing and the
-permitted branch; missing credentials do not produce a replacement debug release.
+GitHub Actions builds platform artifacts, not releases. Android, Windows and Debian build
+on pushes to `master` and on manual dispatch; macOS and iOS have no push trigger — they
+build on path-filtered pull requests and on manual dispatch. Android signed release APKs
+require configured signing and the permitted branch; missing credentials do not produce a
+replacement debug release.
 A manual Android dispatch can run the Compose/instrumentation matrix across F-Droid
 (API 28) and Play (API 36), or select the backup-only emulator suite with `backup-only`.
 The iOS build produces an unsigned device IPA and does not run simulator tests.

@@ -283,6 +283,13 @@ open class Activity : Context() {
     open fun onResume() {}
 
     /**
+     * The focus callback: the platform sends it once the activity's window is attached and again when
+     * another window takes the focus away. The scanner hides the system bars here, because the decor
+     * view it asks for the insets controller does not exist until it is attached.
+     */
+    open fun onWindowFocusChanged(hasFocus: Boolean) {}
+
+    /**
      * The pause callback supplied by Android as the activity leaves the foreground; this is when
      * the system records the app switcher preview.
      */

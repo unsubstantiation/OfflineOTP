@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The words the shared Compose vault screen shows, in this locale.
+
+  The same English words this locale already says in its own settings, auth and main files: the
+  seven catalogue words here are that locale's wording, never a second translation beside it.
+  `scripts/tests/test_compose_translations.py` refuses a value this locale words another way.
+
+  The rest of `values/strings_compose.xml` has no translation in this locale yet: translating it is
+  a translator's work, not a copy.
+-->
+<resources>
+    <!-- compose_counter_label <- dialog_title_counter -->
+    <string name="compose_counter_label">Telling</string>
+    <!-- compose_email_password_field <- auth_hint_password -->
+    <string name="compose_email_password_field">Wagwoord</string>
+    <!-- compose_backup_mode_title: no twin in this locale; translated here -->
+    <string name="compose_backup_mode_title">Herstel rugsteun</string>
+    <!-- compose_backup_confirm_password_field <- settings_hint_password_confirm -->
+    <string name="compose_backup_confirm_password_field">Bevestig wagwoord</string>
+    <!-- compose_sshboss_confirm_field <- settings_hint_password_confirm -->
+    <string name="compose_sshboss_confirm_field">Bevestig wagwoord</string>
+    <!-- compose_cancel <- button_cancel -->
+    <string name="compose_cancel">Kanselleer</string>
+    <!-- compose_auto_lock_save <- button_save -->
+    <string name="compose_auto_lock_save">Stoor</string>
+</resources>

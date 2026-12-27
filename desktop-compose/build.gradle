@@ -1,6 +1,7 @@
 // Default desktop Compose client; :desktop remains the shared engine and artwork library.
+// This is the application module: `application` (not `java-library`) owns the launcher and the
+// distribution, and nothing consumes a library variant of it. :desktop is the library it links.
 apply plugin: 'org.jetbrains.kotlin.jvm'
-apply plugin: 'java-library'
 apply plugin: 'application'
 apply plugin: 'org.jetbrains.compose'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'

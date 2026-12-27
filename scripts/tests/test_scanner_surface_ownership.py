@@ -61,6 +61,29 @@ class ScannerSurfaceOwnershipTest(unittest.TestCase):
         self.assertNotIn('error.message', activity)
         self.assertEqual(3, activity.count('Tools.setSecure(getWindow(), true)'))
 
+    def test_system_bars_are_hidden_through_the_decor_after_the_content(self):
+        # `Window.getInsetsController()` dereferences the decor view
+        # (`PhoneWindow.getInsetsController()` -> `DecorView.getWindowInsetsController()`), and on
+        # Android 15+ that threw a NullPointerException until `setContentView` had installed the
+        # decor — the crash on launching the scanner. The view-level call returns null instead, and
+        # the window gets its bars back when something else takes the focus, so focus re-applies it.
+        activity = ACTIVITY.read_text()
+        self.assertNotIn("getWindow().getInsetsController()", activity)
+        self.assertIn("getWindow().decorView.windowInsetsController?.let", activity)
+        self.assertIn("if (hasFocus) hideSystemBars()", activity)
+        lines = activity.splitlines()
+        content = [i for i, line in enumerate(lines) if line.strip() == "setContentView(host)"]
+        calls = [i for i, line in enumerate(lines)
+                 if "hideSystemBars()" in line and not line.strip().startswith("private fun")]
+        self.assertEqual(1, len(content), "the scanner content must be set exactly once")
+        self.assertEqual(2, len(calls),
+                         "the system bars are hidden once at creation and once per focus gain")
+        self.assertLess(content[0], calls[0], "hideSystemBars() still runs before setContentView")
+        focus = [i for i, line in enumerate(lines)
+                 if line.strip() == "override fun onWindowFocusChanged(hasFocus: Boolean) {"]
+        self.assertEqual(1, len(focus), "the scanner must re-hide the bars when it regains focus")
+        self.assertLess(focus[0], calls[1], "the second hide is not in the focus hook")
+
     def test_activity_members_do_not_hide_the_platform_lifecycle(self):
         # `ComponentActivity` (through FragmentActivity) owns `getLifecycle()`, so a member named
         # `lifecycle` in an activity hides it: a hard compile error that only the real AndroidX

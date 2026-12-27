@@ -524,7 +524,16 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
                         restoreError = null; restoreFile = null; restoreOpen = true
                     }
                 },
-                onFinish = {})
+                onFinish = {},
+                // First run carries the language choice too: the settings page that holds the same
+                // row is behind the vault this wizard has not created yet. Saving rewords the open
+                // window (DesktopStrings is Compose state), so the wizard switches language in
+                // place and the choice is already stored when the vault is created.
+                language = com.fairuniversal.offlineotp.ui.unlock.SharedLanguageSelection(
+                    selected = controller.savedLanguage(),
+                    onChoose = { value ->
+                        if (controller.trySaveLanguage(value)) DesktopStrings.applyLanguageChoice(value)
+                    }))
         },
         unlock = {
             unlockPresentation(strings = DesktopStrings.vault, locale = DesktopStrings.locale,

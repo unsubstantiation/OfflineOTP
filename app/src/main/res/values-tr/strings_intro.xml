@@ -4,6 +4,7 @@
     <string name="intro_slide1_desc"><b>OfflineOTP</b>\'ye hoş geldiniz, bu araç size ilk kurulum aşamasında yardımcı olacak.
 Lütfen mesajları dikkatlice inceleyin, aksi taktirde veriniz kaybolabilir!
 \n\nMerak etmeyin, şimdi seçeceğiniz ayarların tümü ilerde <b>Ayarlar</b> kısmından değiştirilebilir.</string>
+    <string name="intro_slide2_desc_password"><b>Parola</b> şifrelemesi anahtarı parolanızdan türetir ve bunu OfflineOTP her başladığında girmeniz gerekir. Unutursanız kurtarılamaz, bu nedenle taşınabilir bir yedek bulundurun.</string>
     <string name="intro_slide3_warn_no_password">Lütfen devam etmek için bir şifre belirleyiniz!</string>
     <string name="intro_slide3_warn_confirm_password">Lütfen devam etmek için parolanızı doğrulayın!</string>
     <string name="intro_slide3_warn_password_mismatch">Parolalar eşleşmelidir!</string>
