@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="intro_slide1_title">Kom ons begin</string>
+    <string name="intro_slide1_desc">Welkom by <b>OfflineOTP</b>! Hierdie gids dek die aanvanklike opstelling.\n        Lees elke stap om dataverlies te voorkom.\n\nJy kan hierdie opsies later in <b>Instellings</b> verander.</string>
+    <string name="intro_slide3_warn_no_password">Stel \'n wagwoord om voort te gaan.</string>
+    <string name="intro_slide3_warn_confirm_password">Bevestig jou wagwoord om voort te gaan.</string>
+    <string name="intro_slide3_warn_password_mismatch">Wagwoorde moet ooreenstem.</string>
+    <string name="intro_slide4_title">Klaar</string>
+    <string name="intro_slide4_title_failed">Opstelling het misluk</string>
+    <string name="intro_slide4_title_progress">Wag asseblief</string>
+    <string name="intro_slide4_desc_failed">Opstelling het misluk. Die gids open weer volgende keer.</string>
+    <string name="intro_slide4_desc">Instellings gestoor. <b>OfflineOTP</b> is gereed vir gebruik.</string>
+    <string name="intro_slide4_desc_progress">Instellings word gestoor en die enkripsiesleutel word geskep…</string>
+</resources>

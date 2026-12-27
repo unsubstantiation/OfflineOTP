@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="about_tab_about">เกี่ยวกับ</string>
+    <string name="about_tab_libraries">ไลบรารี</string>
+    <string name="about_title_thumbnail_disclaimer">ข้อความเกี่ยวกับรูปขนาดย่อ</string>
+    <string name="about_thumbnails_disclaimer_no1">รูปขนาดย่อทั้งหมดเป็นเครื่องหมายการค้าของเจ้าของแต่ละราย</string>
+    <string name="about_thumbnails_disclaimer_no2">การใช้เครื่องหมายการค้าเหล่านี้ไม่ได้หมายความว่า OfflineOTP ได้รับการรับรองจากเจ้าของเครื่องหมายการค้า หรือในทางกลับกัน</string>
+    <string name="about_thumbnails_disclaimer_no3">ควรใช้รูปขนาดย่อเพื่อแสดงถึงบริษัทหรือผลิตภัณฑ์ที่รูปนั้นอ้างถึงเท่านั้น</string>
+    <string name="about_thumbnails_disclaimer_no4">โปรดอย่าใช้รูปขนาดย่อในวัตถุประสงค์อื่นนอกจากการแสดงถึงแบรนด์หรือบริการนั้น</string>
+    <string name="about_toast_copied_to_clipboard">คัดลอกลิงก์ไปยังคลิปบอร์ดแล้ว</string>
+</resources>

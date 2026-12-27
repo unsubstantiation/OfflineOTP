@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="auth_activity_title">인증</string>
+    <string name="auth_hint_password">비밀번호</string>
+    <string name="auth_msg_authenticate">OfflineOTP를 시작하려면 인증하십시오.</string>
+    <string name="auth_button_unlock">잠금 해제</string>
+</resources>

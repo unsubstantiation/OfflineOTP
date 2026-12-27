@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="backup_activity_title">Rugsteune</string>
+    <string name="backup_receiver_title_backup_failed">Rugsteun het misluk</string>
+    <string name="backup_receiver_title_backup_success">Rugsteun geslaag</string>
+    <string name="notification_channel_name_backup_failed">Outomatiese rugsteun het misluk</string>
+    <string name="notification_channel_name_backup_success">Outomatiese rugsteun geslaag</string>
+    <string name="notification_channel_desc_backup_failed">Wys wanneer outomatiese rugsteun misluk.</string>
+    <string name="notification_channel_desc_backup_success">Wys wanneer outomatiese rugsteun slaag.</string>
+    <string name="backup_toast_no_location">Stel die verstek-rugsteunligging in Instellings.</string>
+    <string name="backup_toast_location_access_failed">Kon nie die rugsteunligging bereik nie.</string>
+    <string name="backup_toast_file_creation_failed">Kon nie die rugsteunlêer skep nie.</string>
+    <string name="backup_toast_export_success">Rugsteun geskep.</string>
+    <string name="backup_toast_export_failed">Rugsteun het misluk.</string>
+    <string name="backup_toast_import_success">Rugsteun herstel.</string>
+    <string name="backup_toast_import_save_failed">Kon nie die herstelde inskrywings stoor nie.</string>
+    <string name="backup_toast_import_decryption_failed">Kon nie die rugsteun ontsleutel nie.</string>
+    <string name="backup_toast_import_no_entries">Geen inskrywings in die rugsteun gevind nie.</string>
+    <string name="backup_toast_import_failed">Herstel het misluk.</string>
+    <string name="backup_toast_file_selection_failed">Kon nie die lêerkieser oopmaak nie.</string>
+    <string name="backup_label_crypt">Die volledige geënkripteerde rugsteun word met AES-256 en \'n eie wagwoord geënkripteer. Stel \'n verstekwagwoord in Instellings sodat dit nie elke keer ingevoer hoef te word nie.</string>
+</resources>

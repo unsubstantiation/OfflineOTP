@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="backup_activity_title">백업</string>
+    <string name="backup_receiver_title_backup_failed">백업 실패</string>
+    <string name="backup_receiver_title_backup_success">백업 완료</string>
+    <string name="notification_channel_name_backup_failed">자동 백업 실패</string>
+    <string name="notification_channel_name_backup_success">자동 백업 완료</string>
+    <string name="notification_channel_desc_backup_failed">자동 백업이 실패하면 표시됩니다.</string>
+    <string name="notification_channel_desc_backup_success">자동 백업이 성공하면 표시됩니다.</string>
+    <string name="backup_toast_no_location">설정에서 기본 백업 위치를 지정하십시오.</string>
+    <string name="backup_toast_location_access_failed">백업 위치에 접근할 수 없습니다.</string>
+    <string name="backup_toast_file_creation_failed">백업 파일을 만들 수 없습니다.</string>
+    <string name="backup_toast_export_success">백업을 만들었습니다.</string>
+    <string name="backup_toast_export_failed">백업에 실패했습니다.</string>
+    <string name="backup_toast_import_success">백업을 복원했습니다.</string>
+    <string name="backup_toast_import_save_failed">복원한 항목을 저장할 수 없습니다.</string>
+    <string name="backup_toast_import_decryption_failed">백업을 복호화할 수 없습니다.</string>
+    <string name="backup_toast_import_no_entries">백업에 항목이 없습니다.</string>
+    <string name="backup_toast_import_failed">복원에 실패했습니다.</string>
+    <string name="backup_toast_file_selection_failed">파일 선택기를 열 수 없습니다.</string>
+    <string name="backup_label_crypt">전체 암호화 백업은 AES-256으로 사용자 지정 비밀번호를 사용해 암호화됩니다. 매번 입력하지 않으려면 설정에서 기본 비밀번호를 지정하십시오.</string>
+</resources>

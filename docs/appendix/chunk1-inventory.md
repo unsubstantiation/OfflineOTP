@@ -68,7 +68,7 @@ still the production path for storage, crypto framing, restore and interchange.
 
 ## 4. Locale sources
 
-- **One source of translated words:** `app/src/main/res/values-*/` — 30 locale directories beside the
+- **One source of translated words:** `app/src/main/res/values-*/` — 28 locale directories beside the
   base `values/`. Nothing else in the tree carries a translation.
 - **One copy path:** `scripts/generate-shared-compose-locales.py` copies the `compose_*` face plus
   `EXTRA_KEYS` and the indexed items of the `settings_entries_*`/`settings_*` string arrays into
@@ -76,10 +76,10 @@ still the production path for storage, crypto framing, restore and interchange.
   fails if the committed file drifts from the resources.
 - **One resolution path:** hosts resolve through `ComposeLocales.of/format`; `scripts/generate-shared-wording.py`
   produces the `*Wording.of(locale)` faces; the phone resolves the same keys from `R.string`.
-- **Measured coverage today:** 334 `compose_*` base words; **7** are translated in all 30 locales
+- **Measured coverage today:** 370 `compose_*` base words; **7** are translated in all 28 locales
   (`test_compose_translations.TRANSLATED`), 0 are translated in some but not all, and **0** could
   inherit a translation that already exists elsewhere: no `compose_*` English sentence (17 have a
-  twin elsewhere in the base resources) has a translated twin in any locale. The remaining 327 words
+  twin elsewhere in the base resources) has a translated twin in any locale. The remaining 363 words
   are shared English by construction, not by oversight — closing them needs translators, which is
   convergence chunk C19.
 - **iOS has no localizations of its own:** the bundle declares no `.lproj` resources;
@@ -125,7 +125,7 @@ that must be written first). Order follows dependency, not size.
 | 4 | One vault frame builder (C18) | `VaultPresenter` (`:jvm-adapters`), `AndroidVaultController` (`:app`), `PortableVaultController` (`:ui-contract`) | one frame builder in `:ui-contract`; hosts supply facts | `VaultRenderParityTest`, `VaultRenderContractTest`, contract flow tests | #2/#3 for the render half |
 | 5 | iOS service layer: remaining native crypto/storage/restore/interchange (§3) | `ios/Sources/OfflineOTPKit` | `:shared-domain` behind the existing `Shared*` adapters | `OfflineOTPKitTests`, `ios/App/Tests`, Kotlin common tests | macOS runner for every step |
 | 6 | iOS settings exchange: one document, two owners | `shared-domain` `IosPreferencesCodec` (interchange) + `ios/Sources/OfflineOTPKit/PreferencesSettings.swift` (a second `PreferencesExport` type) + `ios/App/Sources/SharedPreferences.swift` (document plumbing) | the Swift types become a port over the Kotlin codec, as `Shared*` already do elsewhere; the JVM object keeps its own two catalogs | `test_preferences_catalogs`, `IosPreferencesCodecTest`, `PreferencesExportTest`, XCTest | macOS runner; must not change the on-disk document (`offlineotp.preferences` v1, platform `ios`) |
-| 7 | Catalogue translations (C19) | `values-*/strings_compose.xml` | the same files (the catalogue copies them) | `test_compose_translations`, generator drift check | human translators; 327 words × 30 locales |
+| 7 | Catalogue translations (C19) | `values-*/strings_compose.xml` | the same files (the catalogue copies them) | `test_compose_translations`, generator drift check | human translators; 363 words × 28 locales |
 | 8 | Guard and CI audit (chunk 7) | `scripts/tests`, `.github/workflows` | stay, with a keep/replace/retire classification | the suite itself | — |
 
 Candidates 1–4 are the convergence plan's own open chunks and are not restated in detail here; this

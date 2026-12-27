@@ -30,21 +30,17 @@ object PortableLocale {
      */
     val CHOICES: List<Choice> = listOf(
         Choice(SYSTEM, ""),
-        Choice("ast", "Asturianu"),
+        Choice("af", "Afrikaans"),
         Choice("in", "Bahasa Indonesia"),
-        Choice("ca", "Català"),
         Choice("de", "Deutsch"),
         Choice("en", "English"),
         Choice("es", "Español"),
-        Choice("eu", "Euskara"),
         Choice("fr", "Français"),
-        Choice("gl", "Galego"),
         Choice("it", "Italiano"),
         Choice("hu", "Magyar"),
         Choice("nl", "Nederlands"),
         Choice("pl", "Polski"),
         Choice("pt_BR", "Português (Brasil)"),
-        Choice("sk", "Slovenčina"),
         Choice("sl", "Slovenščina"),
         Choice("sv", "Svenska"),
         Choice("tr", "Türkçe"),
@@ -58,9 +54,11 @@ object PortableLocale {
         Choice("ar", "العربية"),
         Choice("fa", "فارسی"),
         Choice("hi", "हिन्दी"),
+        Choice("th", "ไทย"),
         Choice("ja", "日本語"),
         Choice("zh_CN", "简体中文"),
-        Choice("zh_TW", "繁體中文")
+        Choice("zh_TW", "繁體中文"),
+        Choice("ko", "한국어"),
     )
 
     private val KNOWN = CHOICES.map { it.tag }.toSet()

@@ -20,7 +20,10 @@ class SharedLanguageChoiceTest {
         // Every language keeps its own name: a row must be recognisable in a language it is not in.
         assertEquals("Deutsch", labeled.first { it.tag == "de" }.label)
         assertEquals("日本語", labeled.first { it.tag == "ja" }.label)
-        assertTrue(labeled.count { it.tag != PortableLocale.SYSTEM } >= 30, "${labeled.size} rows")
+        // One row per language plus the system row: the roster lives in `PortableLocale`.
+        assertEquals(PortableLocale.CHOICES.size - 1, labeled.count { it.tag != PortableLocale.SYSTEM })
+        // The roster this change added (convergence plan C22) is offered here too.
+        for (tag in listOf("th", "ko", "af")) assertTrue(labeled.any { it.tag == tag }, "missing $tag")
     }
 
     @Test fun theStoredValueSelectsItsOwnRow() {

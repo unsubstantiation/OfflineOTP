@@ -878,8 +878,8 @@ private class SettingsResources(
 
     override fun getStringArray(id: Int): Array<String> =
         when (id) {
-            R.array.settings_entries_lang -> arrayOf("System", "Asturianu", "Bahasa Indonesia", "Català", "Deutsch", "English", "Español", "Euskara", "Français", "Galego", "Italiano", "Magyar", "Nederlands", "Polski", "Português (Brasil)", "Slovenčina", "Slovenščina", "Svenska", "Türkçe", "Čeština", "Ελληνικά", "Русский", "Українська", "български", "српски", "עִברִית", "العربية", "فارسی", "हिन्दी", "日本語", "简体中文", "繁體中文")
-            R.array.settings_values_lang -> arrayOf("system", "ast", "in", "ca", "de", "en", "es", "eu", "fr", "gl", "it", "hu", "nl", "pl", "pt_BR", "sk", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "ja", "zh_CN", "zh_TW")
+            R.array.settings_entries_lang -> arrayOf("System", "Afrikaans", "Bahasa Indonesia", "Deutsch", "English", "Español", "Français", "Italiano", "Magyar", "Nederlands", "Polski", "Português (Brasil)", "Slovenščina", "Svenska", "Türkçe", "Čeština", "Ελληνικά", "Русский", "Українська", "български", "српски", "עִברִית", "العربية", "فارسی", "हिन्दी", "ไทย", "日本語", "简体中文", "繁體中文", "한국어")
+            R.array.settings_values_lang -> arrayOf("system", "af", "in", "de", "en", "es", "fr", "it", "hu", "nl", "pl", "pt_BR", "sl", "sv", "tr", "cs", "el", "ru", "uk", "bg", "sr", "iw", "ar", "fa", "hi", "th", "ja", "zh_CN", "zh_TW", "ko")
             R.array.settings_entries_panic -> arrayOf("Wipe accounts", "Reset settings")
             R.array.settings_values_panic -> arrayOf("accounts", "settings")
             R.array.settings_entries_auto_backup_password_enc -> arrayOf("Off", "New entries", "Any edits")

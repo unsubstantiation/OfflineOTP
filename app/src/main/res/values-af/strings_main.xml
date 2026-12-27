@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="button_cancel">Kanselleer</string>
+    <string name="button_ok">OK</string>
+    <string name="button_scan_qr">Skandeer QR-kode</string>
+    <string name="button_save">Stoor</string>
+    <string name="button_qr_from_image">QR-kode uit beeld</string>
+    <string name="button_accept">Aanvaar</string>
+    <string name="format_custom_period">%d s</string>
+    <string name="label_issuer">Uitgewer</string>
+    <string name="label_label">Rekening</string>
+    <string name="menu_main_settings">Instellings</string>
+    <string name="menu_popup_edit">Wysig</string>
+    <string name="menu_popup_establish_pin">Voer PIN in</string>
+    <string name="button_card_copy">Kopieer token</string>
+    <string name="button_add">Voeg inskrywing by</string>
+    <string name="toast_auth_failed_fatal">Verifikasie het misluk. OfflineOTP sluit.</string>
+    <string name="toast_copied_to_clipboard">Na die knipbord gekopieer</string>
+    <string name="toast_entry_exists">Hierdie inskrywing bestaan reeds</string>
+    <string name="toast_invalid_qr_code">Ongeldige QR-kode</string>
+    <string name="toast_intent_creation_failed">Die skakel bevat geen geldige rekening nie</string>
+    <string name="toast_file_load_error">Kon nie die lêer oopmaak nie</string>
+    <string name="toast_qr_error">Geen QR-kode in die beeld gevind nie</string>
+    <string name="toast_qr_checksum_exception">QR-kode-kontrolesom het misluk</string>
+    <string name="toast_qr_format_error">Ongeldige QR-kode-formaat</string>
+    <string name="toast_qr_unsupported">QR-kode word nie ondersteun nie</string>
+    <string name="toast_qr_failed_to_generate">Kon nie QR-kode skep nie</string>
+    <string name="dialog_title_remove">Verwyder</string>
+    <string name="dialog_title_counter">Telling</string>
+    <string name="dialog_title_qr_code">QR-kode</string>
+    <string name="dialog_title_pin">PIN</string>
+    <string name="dialog_title_auto_time">Outomatiese tyd</string>
+    <string name="dialog_msg_confirm_delete">Is jy seker jy wil die rekening \"%1$s\" verwyder?</string>
+    <string name="dialog_msg_auto_time">Skakel <b>Outomatiese datum en tyd</b> in jou foon se <b>Instellings</b> aan\nsodat tydgebaseerde kodes korrek bly.</string>
+    <string name="dialog_hint_dont_show_again">Moenie hierdie boodskap weer wys nie</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nee</string>
+    <string name="shortcut_name_scan_qr">Skandeer QR-kode</string>
+    <string name="shortcut_name_import_qr">Voer QR-kode in</string>
+    <string name="shortcut_name_enter_details">Voer besonderhede in</string>
+</resources>

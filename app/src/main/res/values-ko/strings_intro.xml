@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="intro_slide1_title">시작하겠습니다</string>
+    <string name="intro_slide1_desc"><b>OfflineOTP</b>에 오신 것을 환영합니다! 이 마법사는 초기 설정을 안내합니다.\n        데이터를 잃지 않도록 각 단계를 읽어 보십시오.\n\n이 옵션은 나중에 <b>설정</b>에서 변경할 수 있습니다.</string>
+    <string name="intro_slide3_warn_no_password">계속하려면 비밀번호를 설정하십시오.</string>
+    <string name="intro_slide3_warn_confirm_password">계속하려면 비밀번호를 확인하십시오.</string>
+    <string name="intro_slide3_warn_password_mismatch">비밀번호가 일치해야 합니다.</string>
+    <string name="intro_slide4_title">완료</string>
+    <string name="intro_slide4_title_failed">설정 실패</string>
+    <string name="intro_slide4_title_progress">기다려 주십시오</string>
+    <string name="intro_slide4_desc_failed">설정에 실패했습니다. 다음 실행 시 마법사가 다시 열립니다.</string>
+    <string name="intro_slide4_desc">설정을 저장했습니다. <b>OfflineOTP</b>를 사용할 준비가 되었습니다.</string>
+    <string name="intro_slide4_desc_progress">설정을 저장하고 암호화 키를 생성하는 중…</string>
+</resources>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="button_cancel">ยกเลิก</string>
+    <string name="button_ok">ตกลง</string>
+    <string name="button_scan_qr">สแกนคิวอาร์โค้ด</string>
+    <string name="button_save">บันทึก</string>
+    <string name="button_qr_from_image">คิวอาร์โค้ดจากรูปภาพ</string>
+    <string name="button_accept">ยอมรับ</string>
+    <string name="format_custom_period">%d วินาที</string>
+    <string name="label_issuer">ผู้ออก</string>
+    <string name="label_label">บัญชี</string>
+    <string name="menu_main_settings">การตั้งค่า</string>
+    <string name="menu_popup_edit">แก้ไข</string>
+    <string name="menu_popup_establish_pin">ป้อน PIN</string>
+    <string name="button_card_copy">คัดลอกโทเค็น</string>
+    <string name="button_add">เพิ่มรายการ</string>
+    <string name="toast_auth_failed_fatal">การยืนยันตัวตนล้มเหลว กำลังปิด OfflineOTP</string>
+    <string name="toast_copied_to_clipboard">คัดลอกไปยังคลิปบอร์ดแล้ว</string>
+    <string name="toast_entry_exists">มีรายการนี้อยู่แล้ว</string>
+    <string name="toast_invalid_qr_code">คิวอาร์โค้ดไม่ถูกต้อง</string>
+    <string name="toast_intent_creation_failed">ลิงก์ไม่มีบัญชีที่ถูกต้อง</string>
+    <string name="toast_file_load_error">ไม่สามารถเปิดไฟล์ได้</string>
+    <string name="toast_qr_error">ไม่พบคิวอาร์โค้ดในรูปภาพ</string>
+    <string name="toast_qr_checksum_exception">การตรวจสอบคิวอาร์โค้ดล้มเหลว</string>
+    <string name="toast_qr_format_error">รูปแบบคิวอาร์โค้ดไม่ถูกต้อง</string>
+    <string name="toast_qr_unsupported">ไม่รองรับคิวอาร์โค้ดนี้</string>
+    <string name="toast_qr_failed_to_generate">ไม่สามารถสร้างคิวอาร์โค้ดได้</string>
+    <string name="dialog_title_remove">ลบ</string>
+    <string name="dialog_title_counter">ตัวนับ</string>
+    <string name="dialog_title_qr_code">คิวอาร์โค้ด</string>
+    <string name="dialog_title_pin">PIN</string>
+    <string name="dialog_title_auto_time">เวลาอัตโนมัติ</string>
+    <string name="dialog_msg_confirm_delete">คุณแน่ใจหรือไม่ว่าต้องการลบบัญชี \"%1$s\"?</string>
+    <string name="dialog_msg_auto_time">เปิด <b>วันที่และเวลาอัตโนมัติ</b> ใน <b>การตั้งค่า</b> ของโทรศัพท์\nเพื่อให้รหัสตามเวลาถูกต้อง</string>
+    <string name="dialog_hint_dont_show_again">ไม่ต้องแสดงข้อความนี้อีก</string>
+    <string name="yes">ใช่</string>
+    <string name="no">ไม่</string>
+    <string name="shortcut_name_scan_qr">สแกนคิวอาร์โค้ด</string>
+    <string name="shortcut_name_import_qr">นำเข้าคิวอาร์โค้ด</string>
+    <string name="shortcut_name_enter_details">กรอกรายละเอียด</string>
+</resources>

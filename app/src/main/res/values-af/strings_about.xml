@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="about_tab_about">Oor</string>
+    <string name="about_tab_libraries">Biblioteke</string>
+    <string name="about_title_thumbnail_disclaimer">Duimnael-vrywaring</string>
+    <string name="about_thumbnails_disclaimer_no1">Alle duimnaels is handelsmerke van hul onderskeie eienaars.</string>
+    <string name="about_thumbnails_disclaimer_no2">Die gebruik van hierdie handelsmerke dui nie op goedkeuring van die handelsmerkhouer deur OfflineOTP nie, en ook nie omgekeerd nie.</string>
+    <string name="about_thumbnails_disclaimer_no3">Duimnaels moet slegs gebruik word om die maatskappy of produk te verteenwoordig waarna hulle verwys.</string>
+    <string name="about_thumbnails_disclaimer_no4">Moet asseblief nie duimnaels vir enige ander doel gebruik as om daardie spesifieke handelsmerk of diens te verteenwoordig nie.</string>
+    <string name="about_toast_copied_to_clipboard">Skakel na die knipbord gekopieer</string>
+</resources>
