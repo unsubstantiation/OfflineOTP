@@ -81,7 +81,9 @@ class JvmTestSuiteStructureTest(unittest.TestCase):
         text = BUILD_GRADLE.read_text(encoding="utf-8")
         for needle in (
             "testImplementation 'junit:junit:4.13.2'",
-            "testImplementation 'org.json:json:",
+            # org.json is not restated here: :jvm-adapters exports it as api, which is what puts a
+            # real implementation on the host classpath (test_dependency_hygiene pins that).
+            "implementation project(':jvm-adapters')",
             "androidTestImplementation 'androidx.test.ext:junit:1.3.0'",
             "androidTestImplementation 'androidx.test:runner:1.7.0'",
             "androidTestImplementation 'androidx.test:core:1.7.0'",

@@ -101,7 +101,7 @@ interchange uses the retained Argon2id/AES and SSH material codecs.
 
 Desktop `distZip` includes host-specific native dependencies, not a universal ZIP.
 `packageDesktop` produces an app image, not an installer; run it on the target OS.
-The old `:desktop:run` alias forwards to Compose; no Swing UI fallback remains.
+Both live in `:desktop-compose`, the only launcher; `:desktop` is the library it links.
 
 Desktop vault/settings live in `data` **inside the program folder** by default.
 Use `-Dofflineotp.home=<folder>` or `OFFLINEOTP_HOME` for a different writable location.

@@ -85,6 +85,31 @@ class DependencyHygieneTest(unittest.TestCase):
                                 path.read_text(encoding="utf-8"))]
         self.assertEqual([], foreign)
 
+    def test_org_json_is_declared_once_where_it_is_exported(self):
+        # :jvm-adapters exports org.json as api because Entry and the email material carry
+        # JSONObject in their public surface; that puts the real implementation on every consumer's
+        # compile, runtime and test classpath. Restating it in a test configuration states a
+        # dependency the build already has.
+        adapters = (ROOT / "jvm-adapters/build.gradle").read_text(encoding="utf-8")
+        self.assertEqual(1, adapters.count("org.json:json:"), "org.json is declared twice")
+        self.assertIn("api 'org.json:json:", adapters)
+        for build in sorted(ROOT.glob("*/build.gradle")):
+            text = build.read_text(encoding="utf-8")
+            self.assertNotIn("testImplementation 'org.json", text,
+                             str(build.relative_to(ROOT)) + " restates the exported org.json")
+        # The app's unit tests read the platform org.json as "not mocked"; the api edge supplies it.
+        self.assertIn("implementation project(':jvm-adapters')", APP_GRADLE)
+
+    def test_no_legacy_support_library_machinery(self):
+        # AGP 9 dropped Jetifier and the tree is AndroidX-only, so there is nothing left to keep
+        # out: the exclusion only made a reappearing `com.android.support` artifact silent.
+        for build in sorted(ROOT.glob("*/build.gradle")) + [ROOT / "build.gradle"]:
+            self.assertNotIn("com.android.support", build.read_text(encoding="utf-8"),
+                             str(build.relative_to(ROOT)))
+        # App Indexing was removed from Android; its lint check does not exist to be silenced.
+        manifest = (APP / "src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertNotIn("GoogleAppIndexingWarning", manifest)
+
     def test_lifecycle_java8_artifact_is_gone(self):
         # androidx.lifecycle:lifecycle-common-java8 became an empty artifact in 2.6.0: the default
         # methods it existed for live in lifecycle-common, which lifecycle-process brings in.

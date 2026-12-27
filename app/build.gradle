@@ -37,7 +37,8 @@ android {
                 storePassword = project.properties['RELEASE_STORE_PASSWORD'] ?: ''
                 keyAlias = project.property('RELEASE_KEY_ALIAS')
                 keyPassword = project.properties['RELEASE_KEY_PASSWORD'] ?: ''
-                enableV1Signing = true
+                // No v1: JAR signing is what API <= 23 verifies, this app installs on 28+, and
+                // AGP already derives v1 from minSdk.
                 enableV2Signing = true
                 enableV3Signing = true
                 enableV4Signing = true
@@ -121,11 +122,10 @@ dependencies {
     // imports no oath/fido type of its own, so it does not restate them. 3.3.0 targets SDK 37.
     implementation 'com.yubico.yubikit:android:3.3.0'
 
-    // Local JVM unit tests (app/src/test). The tests stay off the android.jar stubs: only
-    // org.json needs a real implementation on the host classpath because the platform's
-    // org.json is "not mocked" in unit tests.
+    // Local JVM unit tests (app/src/test). They stay off the android.jar stubs, where the
+    // platform's org.json is "not mocked": the real implementation arrives through
+    // :jvm-adapters, which exports it as api for exactly this reason.
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.json:json:20260814'
 
     // Instrumentation tests (app/src/androidTest), for the on-device crypto/database vectors.
     androidTestImplementation testFixtures(project(':jvm-adapters'))

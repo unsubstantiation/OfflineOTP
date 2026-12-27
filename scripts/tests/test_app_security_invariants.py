@@ -61,10 +61,13 @@ class AppSecurityInvariantsTest(unittest.TestCase):
             self.assertNotRegex(path.read_text(encoding="utf-8"), r"debuggable\s*(=|true)",
                                 "%s enables a debuggable build" % path)
 
-    def test_release_signing_stays_on(self):
+    def test_release_signing_stays_on_without_the_jar_scheme(self):
         app_build = (ROOT / "app/build.gradle").read_text(encoding="utf-8")
-        self.assertIn("enableV1Signing = true", app_build)
-        self.assertIn("enableV4Signing = true", app_build)
+        # v1 (JAR) signing is what API <= 23 verifies. The floor here is 28, so AGP derives v1 off
+        # from minSdk and the scheme is not asked for; v2/v3/v4 are what install and verify.
+        self.assertNotIn("enableV1Signing = true", app_build)
+        for scheme in ("enableV2Signing", "enableV3Signing", "enableV4Signing"):
+            self.assertIn(f"{scheme} = true", app_build)
 
 
 if __name__ == "__main__":

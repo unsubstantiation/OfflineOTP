@@ -63,10 +63,6 @@ dependencies {
     testImplementation testFixtures(project(':jvm-adapters'))
 }
 
-// Retain old command aliases without a second application or fallback distribution.
-tasks.register('run') { dependsOn ':desktop-compose:run' }
-tasks.register('packageDesktop') { dependsOn ':desktop-compose:packageDesktop' }
-
 // Source-backed artwork tests use repository-relative paths, just like the sandbox gate.
 // Gradle otherwise starts this JVM in :desktop, where app/src/... does not exist.
 tasks.withType(Test).configureEach {

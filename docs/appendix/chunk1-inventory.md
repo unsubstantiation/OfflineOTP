@@ -32,6 +32,12 @@ The graph is the reviewed one: the foundation's adapter edge stays in `jvmHostMa
 `commonMain` and the iOS framework cannot see `:jvm-adapters`. The guard is source-based and cannot
 prove Gradle variant resolution.
 
+Two facts about the Android build's dependency surface are worth recording next to it. `org.json`
+is declared once, as `api` in `:jvm-adapters`, because `Entry` and the email material expose
+`JSONObject`; that single declaration is what supplies the real (non-stubbed) implementation to the
+app's unit tests. And release signing enables v2/v3/v4 only: v1 is the JAR scheme API ≤ 23 verifies,
+the floor is 28, and AGP derives it from `minSdk` anyway.
+
 Plugin shape follows the same rule — a project applies only what its own declarations use. Only
 `:jvm-adapters` applies `java-library`, because it is the one module that publishes an `api` surface
 (`:shared-domain`, `:ui-contract`, `org.json`, the YubiKit modules); `:desktop` is a library by shape

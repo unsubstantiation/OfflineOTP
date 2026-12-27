@@ -21,7 +21,7 @@ class SwingRetirementTest(unittest.TestCase):
         self.assertNotIn('mainClass', engine)
         self.assertNotIn('runSwing', engine)
         self.assertNotIn('packageSwingDesktop', engine)
-        self.assertIn("dependsOn ':desktop-compose:run'", engine)
+        self.assertNotIn("tasks.register('run')", engine)
         self.assertIn("apply plugin: 'application'", host)
         self.assertIn('desktop.compose.ComposeMainKt', host)
         self.assertIn("implementation project(':desktop')", host)

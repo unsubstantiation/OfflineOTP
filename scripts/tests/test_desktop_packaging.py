@@ -19,10 +19,17 @@ class DesktopPackagingTest(unittest.TestCase):
 
     def test_compose_is_the_only_launcher_without_retired_engine_staging(self):
         engine = (ROOT / "desktop/build.gradle").read_text()
-        self.assertIn("dependsOn ':desktop-compose:run'", engine)
+        # The engine carries no launcher and no forwarding aliases: `run` and `packageDesktop` exist
+        # only in :desktop-compose, the application, so a stale `:desktop:run` cannot be reached.
         self.assertNotIn("runSwing", engine)
         self.assertNotIn("packageSwingDesktop", engine)
-        self.assertIn("dependsOn ':desktop-compose:packageDesktop'", engine)
+        self.assertNotIn("tasks.register('run')", engine)
+        self.assertNotIn("tasks.register('packageDesktop')", engine)
+        self.assertNotIn("dependsOn ':desktop-compose:", engine)
+        # `run` is the application plugin's own task in the launcher module; `packageDesktop` is
+        # that module's too. The engine forwards to neither.
+        self.assertIn("apply plugin: 'application'", self.build)
+        self.assertIn("tasks.register('packageDesktop', Exec)", self.build)
         self.assertNotIn("stageOpenPgpNative", self.build)
         self.assertNotIn("jna.library.path", self.build)
         self.assertIn("implementation(compose.desktop.currentOs) { version { strictly '1.12.2' } }", self.build)
