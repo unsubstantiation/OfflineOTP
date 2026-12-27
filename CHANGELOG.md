@@ -34,6 +34,32 @@ feature status are maintained in the project documentation.
   the dependencies it declares, and the two desktop guards assert the shape directly (the engine has
   no launcher; the host is the only application) instead of through a redundant plugin.
 
+  The same standard removed the rest of the legacy plumbing. `org.json` was on two test classpaths by
+  hand (`:app` and `:jvm-adapters` both declared `testImplementation 'org.json:json'`) even though
+  `:jvm-adapters` already exports it as `api`, so `:app` now reaches it the one way it can be
+  imported; `test_dependency_hygiene` pins that single declaration. The root `configurations`
+  `exclude group: 'com.android.support'` promised that no Support Library artifact would enter the
+  graph — a promise about artifacts no module asks for, and the mirror of `android.useAndroidX`; the
+  `android.enableJetifier` mechanism it existed for is itself scheduled for removal in AGP 10. The
+  manifest's `tools:ignore="GoogleAppIndexingWarning"` suppressed a lint warning about an integration
+  nothing here declares (App Indexing was shut down in 2019), so it and the `xmlns:tools` declaration
+  it needed are gone. Release signing asks for v2/v3/v4 only: `enableV1Signing = true` signed APKs
+  with a JAR signature that matters only to API <= 23, and this app's floor is 28, so the build now
+  states the absence in a comment rather than the presence in a flag (`test_app_security_invariants`
+  asserts no v1 and the other three). `:desktop`'s `run` and `packageDesktop` forwarding aliases went
+  too — the launch tasks live on `:desktop-compose`, the only `application` module, and the aliases
+  existed so an older instruction could keep naming the wrong module; `test_desktop_packaging` and
+  `test_swing_retirement` now assert the split shape directly instead of through the aliases.
+
+  `gradle.properties` no longer sets `android.useAndroidX`. AGP 9.0 flipped that property's default
+  to true, so the line was an AGP 8 default restated in an AGP 9 build, and its only remaining
+  function is the *opt-out* — `android.useAndroidX=false`, deprecated and scheduled for removal in
+  AGP 10. AndroidX support is unchanged; the absence is recorded in the file so it is not re-added,
+  and `test_agp9_migration` now rejects the whole family of AGP 8 default-pinning flags by name,
+  asserting the AGP major version its premise rests on. The instrumented-test runner stays explicit:
+  `testInstrumentationRunner` is the contract CI's emulator lane executes, not an AGP 9 default worth
+  inheriting silently.
+
 - **Scanning a QR code: the camera screen no longer crashes on launch (Android 15+).**
   `SecureCaptureActivity` asked the *window* for its system-bar insets controller before it had
   any content, and `Window.getInsetsController()` dereferences the decor view

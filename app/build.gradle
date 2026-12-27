@@ -12,6 +12,8 @@ android {
         targetSdk = 35
         versionCode = rootProject.ext.buildDateVersionCode
         versionName = rootProject.ext.buildDateVersion
+        // Explicit, not inherited from AGP 9's `android.default.androidx.test.runner`: this is
+        // the runner CI's emulator lane executes, so it is stated as the build's contract.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Release signing is opt-in: CI provides the keystore and passwords as Gradle properties

@@ -35,6 +35,31 @@ class Agp9MigrationTest(unittest.TestCase):
                         'android.sync.suppressAgpWarnings=', 'kotlin.mpp.applyDefaultHierarchyTemplate=false'):
             self.assertNotIn(removed, props)
 
+    def test_no_property_pins_an_agp_8_default(self):
+        # AGP 9.0 did not only add built-in Kotlin and the new DSL; it flipped a list of option
+        # defaults. Writing the old value down carries an AGP 8 statement into an AGP 9 build.
+        # `android.useAndroidX` is the one this build used to set: since 9.0.0 it is true by
+        # default, and all that is left of the property is the *opt-out* (false), which AGP 10
+        # removes. The rest below are the same kind of line — a flipped default restated, or an
+        # opt-out flag whose removal is scheduled.
+        root = (ROOT / "build.gradle").read_text(encoding="utf-8")
+        agp = re.search(r"com\.android\.tools\.build:gradle:(\d+)\.(\d+)\.(\d+)", root)
+        self.assertIsNotNone(agp, "the AGP version is not pinned in the root build file")
+        self.assertGreaterEqual(int(agp.group(1)), 9,
+                                "the premise of this test is AGP 9's flipped defaults")
+        settings = {}
+        for line in (ROOT / "gradle.properties").read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if stripped and not stripped.startswith("#") and "=" in stripped:
+                key, value = stripped.split("=", 1)
+                settings[key.strip()] = value.strip()
+        for key in ("android.useAndroidX", "android.nonTransitiveRClass",
+                    "android.uniquePackageNames", "android.enableJetifier",
+                    "android.builtInKotlin", "android.newDsl", "android.enableLegacyVariantApi",
+                    "android.defaults.buildfeatures.aidl",
+                    "android.defaults.buildfeatures.renderscript"):
+            self.assertNotIn(key, settings, "gradle.properties pins " + key)
+
     def test_plugins_are_applied_once_and_libraries_publish_an_api(self):
         # `java-library` exists to publish an `api`/`compileOnlyApi` surface. A module whose
         # dependencies are all `implementation` gets an unused configuration from it, and on the

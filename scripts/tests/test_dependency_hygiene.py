@@ -19,6 +19,18 @@ APP = ROOT / "app"
 APP_GRADLE = (APP / "build.gradle").read_text(encoding="utf-8")
 PROPERTIES = (ROOT / "gradle.properties").read_text(encoding="utf-8")
 
+
+def gradle_settings() -> dict:
+    """The active `key=value` settings; comments and blank lines are not settings."""
+    settings = {}
+    for line in PROPERTIES.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        key, value = stripped.split("=", 1)
+        settings[key.strip()] = value.strip()
+    return settings
+
 # Artifact -> the package it provides to this app, in `app/build.gradle`. Every one must be reached
 # by an import under app/src/main, or it is not a dependency: it is an extra artifact in the APK.
 APP_ARTIFACTS = {
@@ -79,7 +91,7 @@ class DependencyHygieneTest(unittest.TestCase):
     def test_no_legacy_r_class_optout(self):
         # `android.nonTransitiveRClass=false` was the pre-AGP-8 default: every module's R carries
         # every dependency's resources. Nothing here reads another module's R.
-        self.assertNotIn("nonTransitiveRClass", PROPERTIES)
+        self.assertNotIn("android.nonTransitiveRClass", gradle_settings())
         foreign = [path for path in (APP / "src/main/kotlin").rglob("*.kt")
                    if re.search(r"(?m)^import com\.fairuniversal\.offlineotp\.(ui|domain)\.[\w.]*\.R$",
                                 path.read_text(encoding="utf-8"))]

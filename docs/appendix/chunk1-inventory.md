@@ -38,6 +38,16 @@ is declared once, as `api` in `:jvm-adapters`, because `Entry` and the email mat
 app's unit tests. And release signing enables v2/v3/v4 only: v1 is the JAR scheme API ≤ 23 verifies,
 the floor is 28, and AGP derives it from `minSdk` anyway.
 
+Dependency-shape notes: `org.json` is declared once, in `:jvm-adapters`, and reaches `:app`'s test
+classpath through that module's `api` edge; the app's release signing asks for v2/v3/v4 and no v1
+(`minSdk = 28`, and the JAR scheme is what API <= 23 verifies); nothing excludes the Support Library,
+because nothing asks for it.
+
+`gradle.properties` carries no AGP 8 default-pinning flags. `android.useAndroidX` is the instructive
+one: AGP 9.0 made AndroidX the default, so writing it down restated an AGP 8 fact, and the property's
+remaining function is the opt-out that AGP 10 deletes. The instrumented-test runner stays spelled out
+— it is what the emulator lane executes — even though AGP 9 can default it.
+
 Plugin shape follows the same rule — a project applies only what its own declarations use. Only
 `:jvm-adapters` applies `java-library`, because it is the one module that publishes an `api` surface
 (`:shared-domain`, `:ui-contract`, `org.json`, the YubiKit modules); `:desktop` is a library by shape
