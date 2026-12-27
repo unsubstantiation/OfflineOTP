@@ -32,6 +32,13 @@ The graph is the reviewed one: the foundation's adapter edge stays in `jvmHostMa
 `commonMain` and the iOS framework cannot see `:jvm-adapters`. The guard is source-based and cannot
 prove Gradle variant resolution.
 
+Plugin shape follows the same rule — a project applies only what its own declarations use. Only
+`:jvm-adapters` applies `java-library`, because it is the one module that publishes an `api` surface
+(`:shared-domain`, `:ui-contract`, `org.json`, the YubiKit modules); `:desktop` is a library by shape
+(no launcher, linked by `:desktop-compose`) and needs no more than the Kotlin JVM plugin for that, and
+`:desktop-compose` is the `application` module. `test_agp9_migration` checks every module's plugin
+list against the dependencies it declares.
+
 ### External artifacts, and what reaches each one
 
 The third-party artifacts were audited the same way the module edges are: an artifact belongs in a

@@ -155,7 +155,9 @@ class DesktopModuleBoundaryTest(unittest.TestCase):
         self.assertIn('include ":desktop"', settings)
         self.assertIn("org.jetbrains.kotlin.jvm", build)
         self.assertNotIn("apply plugin: 'application'", build)
-        self.assertIn("apply plugin: 'java-library'", build)
+        # The engine publishes no `api` surface, so it is not a `java-library` module either; the
+        # Kotlin JVM plugin already produces the library variant :desktop-compose links.
+        self.assertNotIn("apply plugin: 'java-library'", build)
         self.assertIn("project(':jvm-adapters')", build)
         # No dynamic versions: the stdlib is pinned with strictly, matching app/core.
         self.assertIn("strictly '2.4.21'", build)

@@ -1,4 +1,5 @@
 """Build wiring guards; real Gradle/AGP configuration is still required in CI."""
+import re
 from pathlib import Path
 import unittest
 
@@ -33,6 +34,30 @@ class Agp9MigrationTest(unittest.TestCase):
         for removed in ('android.builtInKotlin=', 'android.newDsl=',
                         'android.sync.suppressAgpWarnings=', 'kotlin.mpp.applyDefaultHierarchyTemplate=false'):
             self.assertNotIn(removed, props)
+
+    def test_plugins_are_applied_once_and_libraries_publish_an_api(self):
+        # `java-library` exists to publish an `api`/`compileOnlyApi` surface. A module whose
+        # dependencies are all `implementation` gets an unused configuration from it, and on the
+        # module that applies `application` it states the opposite of what the module is: a library
+        # variant plus an `api` surface nobody consumes. The plugin list is a statement about shape,
+        # so each module's list is checked against the dependencies it actually declares.
+        library_modules = []
+        for build in sorted(ROOT.glob("*/build.gradle")):
+            text = build.read_text(encoding="utf-8")
+            name = str(build.relative_to(ROOT))
+            plugins = re.findall(r"(?m)^apply plugin: '([\w.\-]+)'", text)
+            self.assertEqual(len(plugins), len(set(plugins)), name + " applies a plugin twice")
+            if "application" in plugins:
+                self.assertNotIn("java-library", plugins, name + " is an application and a library")
+                self.assertNotRegex(text, r"(?m)^\s+api\s", name + " publishes an api")
+                self.assertRegex(text, r"(?m)^application \{",
+                                 name + " applies `application` without configuring it")
+            if "java-library" in plugins:
+                library_modules.append(build.parent.name)
+                self.assertRegex(text, r"(?m)^\s+api\s+['\"]?(?:project\()?",
+                                 name + " applies java-library without an api dependency")
+        self.assertEqual(["jvm-adapters"], library_modules,
+                         "the only module that publishes an api surface is :jvm-adapters")
 
     def test_engine_adapters_use_explicit_hierarchy_extension_not_fallback_edges(self):
         for module in ('ui-foundation',):

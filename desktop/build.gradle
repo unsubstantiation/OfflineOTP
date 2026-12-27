@@ -1,6 +1,7 @@
 // Shared desktop engine and AWT artwork utilities. Compose owns all desktop UI and packaging.
+// A library by shape (no launcher, consumed by :desktop-compose), not by `java-library`: that plugin
+// exists to publish an `api` surface, and this module declares every dependency as `implementation`.
 apply plugin: 'org.jetbrains.kotlin.jvm'
-apply plugin: 'java-library'
 
 // JVM 11 matches Android/shared modules.
 // Gradle and packaging run on JDK 25: WindowsHelloUnlock uses java.lang.foreign (the Foreign

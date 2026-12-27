@@ -25,6 +25,15 @@ feature status are maintained in the project documentation.
   actually called. `scripts/tests/test_dependency_hygiene.py` now pins the removals and the reason
   each was safe, and checks that every artifact the app declares is reached by an import.
 
+  The plugins got the same audit. `java-library` publishes an `api`/`compileOnlyApi` surface, so it
+  now appears only where such a surface exists — `:jvm-adapters`, which exports `:shared-domain`,
+  `:ui-contract`, org.json and the YubiKit modules. `:desktop` declares every dependency as
+  `implementation` and had an `api` configuration nothing used, and `:desktop-compose`, the
+  `application` module, applied the library plugin as well: a library variant and an `api` surface
+  nobody consumes. Both are gone, `test_agp9_migration` now checks each module's plugin list against
+  the dependencies it declares, and the two desktop guards assert the shape directly (the engine has
+  no launcher; the host is the only application) instead of through a redundant plugin.
+
 - **Scanning a QR code: the camera screen no longer crashes on launch (Android 15+).**
   `SecureCaptureActivity` asked the *window* for its system-bar insets controller before it had
   any content, and `Window.getInsetsController()` dereferences the decor view
