@@ -118,6 +118,30 @@ internal object DeviceTestSupport {
         return null
     }
 
+    /**
+     * Waits for a resumed instance of [T] that is still going to be there, ignoring any instance
+     * of [T] that is on its way out. `finish()` only marks an activity finished; the system moves
+     * it out of the RESUMED stage some frames later, so a teardown that has already begun still
+     * reads as resumed. Asking for a live frame is the question these tests actually have.
+     */
+    inline fun <reified T : Activity> awaitLiveResumed(timeoutMillis: Long = 10_000): T? {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val deadline = SystemClock.uptimeMillis() + timeoutMillis
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.waitForIdleSync()
+            var found: Activity? = null
+            instrumentation.runOnMainSync {
+                found = ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(Stage.RESUMED)
+                    .firstOrNull { it is T && !it.isFinishing && !it.isDestroyed }
+            }
+            val match = found as? T
+            if (match != null) return match
+            SystemClock.sleep(50)
+        }
+        return null
+    }
+
     /** The simple names of the activities currently on screen, for assertion messages. */
     fun resumedActivityNames(): List<String> {
         var names: List<String> = emptyList()

@@ -187,8 +187,12 @@ class AuthenticationFlowDeviceTest {
             instrumentation.runOnMainSync { (main as MainActivity).onBackPressed() }
             assertTrue("MainActivity stayed reachable after leaving the failure page",
                 DeviceTestSupport.awaitFinishing(main))
+            // The frame is gone for good, not merely hidden: no MainActivity that is still alive
+            // resumes, and nothing reopened the session. The instance above is already finishing,
+            // so it is allowed to linger in the RESUMED stage while the system tears it down.
             assertNull("the entry list came back after a cancelled unlock",
-                DeviceTestSupport.awaitResumed<MainActivity>(timeoutMillis = 2_000))
+                DeviceTestSupport.awaitLiveResumed<MainActivity>(timeoutMillis = 2_000))
+            assertNull("the cancelled unlock left a vault key behind", VaultSession.getKey())
         } finally {
             DeviceTestSupport.finishActivities()
             cleanUp(context)
