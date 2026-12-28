@@ -44,6 +44,20 @@ sealed interface EntryMoveDecision {
 }
 
 /**
+ * The same answer as [EntryMoveDecision], flattened for a host written in Swift or Java.
+ *
+ * A Kotlin sealed interface reaches those languages only as a protocol, so a host there cannot act
+ * on the decision without a type test. [moved] says whether the rule accepted the press, and
+ * [fromSource]/[toSource] are the vault positions to swap — a refusal carries -1 in both.
+ *
+ * This is a shape, not a second rule: [EntryMovePolicy.answer] calls [EntryMovePolicy.plan], and
+ * `EntryMovePolicyTest` asserts the two answers agree for every request.
+ */
+class EntryMoveAnswer(val moved: Boolean, val fromSource: Int, val toSource: Int) {
+    override fun toString() = "EntryMoveAnswer(moved=$moved, $fromSource->$toSource)"
+}
+
+/**
  * The one manual-move rule, for every client.
  *
  * Before this existed each host decided a move for itself: the JVM vault asked
@@ -112,6 +126,17 @@ object EntryMovePolicy {
         if (from < 0 || to < 0) return EntryMoveDecision.Refused(EntryMoveDecision.Reason.MISSING)
         return EntryMoveDecision.Swap(index, target, from, to)
     }
+
+    /**
+     * [plan] in the shape a host without sealed-interface casts can use. The iPhone's `VaultStore`
+     * applies the swap this returns; it does not decide anything itself.
+     */
+    fun answer(stored: List<EntryMoveRow>, displayed: List<Long>, selection: EntryListSelection,
+               request: EntryMoveRequest): EntryMoveAnswer =
+        when (val decision = plan(stored, displayed, selection, request)) {
+            is EntryMoveDecision.Swap -> EntryMoveAnswer(true, decision.fromSource, decision.toSource)
+            is EntryMoveDecision.Refused -> EntryMoveAnswer(false, -1, -1)
+        }
 
     private fun sourceOf(stored: List<EntryMoveRow>, id: Long): Int =
         stored.indexOfFirst { row -> row.id == id }

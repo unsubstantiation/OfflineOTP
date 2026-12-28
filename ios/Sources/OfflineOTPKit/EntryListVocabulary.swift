@@ -41,6 +41,11 @@ public enum SearchInclude: String, CaseIterable, Equatable {
 
 /// Everything that decides which entries a tab shows.
 ///
+/// It deliberately answers nothing about *moving* a row: that rule is Kotlin's
+/// (`EntryMovePolicy.canMove` / `EntryMovePolicy.answer` in `:shared-domain`, reached through
+/// `SharedEntryListAdapter`), so this library carries no second copy of the gate that could drift
+/// from the desktop's and the phone's.
+///
 /// One value instead of separate parameters threaded through the view, so the store can hand the same
 /// query to the projection on every render and a test can build one directly.
 public struct EntryListQuery: Equatable {
@@ -54,11 +59,5 @@ public struct EntryListQuery: Equatable {
         self.category = category
         self.text = text
         self.includes = includes
-    }
-
-    /// Rows may be moved by hand unless a search is narrowing the list, whose neighbours on screen
-    /// would not be the row's neighbours in the vault (`EntryListPresentation.canDrag`).
-    public var canReorder: Bool {
-        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }

@@ -73,20 +73,43 @@ class ManualMoveIsSharedTest(unittest.TestCase):
         self.assertIn("presentation.showReorderedEntries()", move)
         self.assertIn("saveEntries(false)", move)
 
-    def test_the_iphone_reaches_the_same_policy(self):
+    def test_the_iphone_runs_the_same_kotlin_rule_and_no_swift_copy_of_it(self):
         adapter = read(IOS / "SharedEntryListAdapter.swift")
         store = read(IOS / "VaultStore.swift")
-        self.assertIn("EntryListPolicy", adapter)
-        self.assertIn("policy.reorderedIndices(", adapter)
-        self.assertIn("policy.canReorder(", adapter)
-        self.assertIn("SharedEntryListAdapter.reorderedIndices(", store)
-        self.assertIn("SharedEntryListAdapter.canReorder(", store)
+        # Kotlin decides; the Swift side marshals ids and kinds and applies the answer.
+        self.assertIn("EntryMovePolicy.shared.answer(", adapter)
+        self.assertIn("EntryMovePolicy.shared.canMove(", adapter)
+        self.assertIn("SharedEntryListAdapter.moveAnswer(", store)
+        self.assertIn("SharedEntryListAdapter.canMove(", store)
+        self.assertIn("proposed.swapAt(Int(answer.fromSource), Int(answer.toSource))", store)
+        # The Swift projection that used to reorder the vault is gone: a destination permutation
+        # computed in Swift is a second implementation of the rule in the one client that cannot be
+        # tested on the shared lane.
+        self.assertNotIn("reorderedIndices", adapter)
+        self.assertNotIn("reorderedIndices", store)
+        for path in sorted((IOS).glob("*.swift")):
+            self.assertNotIn("reorderedIndices", read(path),
+                             "%s reorders the vault in Swift" % path.name)
         # The two shapes hosts use it in are one rule: the shared lane executes both and compares
         # them (`EntryMovePolicyTest.thePermutationAndTheSwapAreTheSameRule`).
         shared_test = read(ROOT / "jvm-adapters/src/test/kotlin/com/fairuniversal/offlineotp/Utilities"
                                   "/EntryMovePolicyTest.kt")
         self.assertIn("fun thePermutationAndTheSwapAreTheSameRule(", shared_test)
         self.assertIn("reorderedIndices(rows, selection(category), index, target)", shared_test)
+
+    def test_the_shipped_ios_library_carries_no_reorder_gate(self):
+        """`OfflineOTPKit` is linked into the app: a gate in it is a second answer waiting for a caller.
+
+        The gate used to live there as `EntryListQuery.canReorder`. It is now `EntryMovePolicy`'s,
+        and the Swift comparison the tests need is an oracle in the test target, where nothing
+        shipped can reach it.
+        """
+        for path in sorted((ROOT / "ios/Sources").rglob("*.swift")):
+            self.assertNotIn("canReorder", read(path), "%s carries its own reorder gate" % path.name)
+        oracle = read(ROOT / "ios/Tests/OfflineOTPKitTests/EntryListProjectionOracle.swift")
+        self.assertIn("var canReorderOracle: Bool", oracle)
+        for path in sorted((ROOT / "ios/App/Sources").rglob("*.swift")):
+            self.assertNotIn("canReorderOracle", read(path), "%s reads the test oracle" % path.name)
 
     def test_the_shared_rule_has_exactly_one_gate_definition(self):
         """`canReorder` must not be restated: one predicate, read by the policy and by every host."""

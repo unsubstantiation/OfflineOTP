@@ -102,6 +102,43 @@ class EntryMovePolicyTest {
      * desktop and Android swap two source positions. If those two ever disagreed, one device would
      * move a row the others would not — so the suite executes both and compares them row by row.
      */
+    @Test fun theFlatAnswerTheIPhoneReadsIsTheSameRule() {
+        // `EntryMovePolicy.answer` is `plan` flattened for a host that cannot cast a sealed
+        // interface (the Swift store); it may never become a second opinion.
+        for (row in displayed()) {
+            for (direction in listOf(-1, 1)) {
+                val request = EntryMoveRequest(row, direction)
+                val decision = EntryMovePolicy.plan(stored, displayed(), selection(), request)
+                val answer = EntryMovePolicy.answer(stored, displayed(), selection(), request)
+                when (decision) {
+                    is EntryMoveDecision.Swap -> {
+                        assertTrue("row $row/$direction", answer.moved)
+                        assertEquals(decision.fromSource, answer.fromSource)
+                        assertEquals(decision.toSource, answer.toSource)
+                    }
+                    is EntryMoveDecision.Refused -> {
+                        assertFalse("row $row/$direction", answer.moved)
+                        assertEquals(-1, answer.fromSource)
+                        assertEquals(-1, answer.toSource)
+                    }
+                }
+            }
+        }
+        // Every refusal reason flattens to "not moved", never to a swap.
+        val refusals = listOf(
+            EntryMoveRequest(1, 1) to selection("OTP", text = "git"),
+            EntryMoveRequest(1, -1) to selection(),
+            EntryMoveRequest(99, 1) to selection(),
+            EntryMoveRequest(6, 1) to selection()
+        )
+        for ((request, current) in refusals) {
+            val answer = EntryMovePolicy.answer(stored, displayed(current.category), current, request)
+            assertFalse(request.toString(), answer.moved)
+        }
+        assertEquals(false, EntryMovePolicy.answer(stored, displayed().reversed(), selection(),
+            EntryMoveRequest(1, 1)).moved)
+    }
+
     @Test fun thePermutationAndTheSwapAreTheSameRule() {
         val rows = stored.map { EntryListRow(it.kind, EntryMetadata("issuer", "label", "", 0, 0, false)) }
         for (category in listOf("OTP", "NOTES", "SSH_KEYS", null)) {

@@ -93,14 +93,14 @@ final class EntryListProjectionTests: XCTestCase {
                        try entry("NOTE", secret: "NZXXIZI=")]
         for text in ["", " ", " \t\n"] {
             let query = EntryListQuery(category: .otp, text: text)
-            XCTAssertTrue(query.canReorder)
+            XCTAssertTrue(query.canReorderOracle)
             XCTAssertEqual(labels(entries, query), ["alice", "bob"])
             XCTAssertEqual(EntryListProjection.visibleIndices(entries, query: query),
                            SharedEntryListAdapter.visibleIndices(entries, query: query))
         }
         // Whitespace in a nonblank search is literal; the projection must not trim it.
         let literal = EntryListQuery(category: .otp, text: " alice ")
-        XCTAssertFalse(literal.canReorder)
+        XCTAssertFalse(literal.canReorderOracle)
         XCTAssertEqual(labels(entries, literal), [])
         XCTAssertEqual(EntryListProjection.visibleIndices(entries, query: literal),
                        SharedEntryListAdapter.visibleIndices(entries, query: literal))

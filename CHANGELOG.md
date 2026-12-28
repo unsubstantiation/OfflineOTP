@@ -58,6 +58,22 @@ feature status are maintained in the project documentation.
   moves TOTP, note, email, SSH-key, password, mOTP and HOTP rows through a real vault file and
   reopens it to check the order persisted.
 
+- **The iPhone's move path is Kotlin, not Swift.** The iPhone was the last client deciding a move
+  for itself: `VaultStore.moveDisplayed` asked `SharedEntryListAdapter.reorderedIndices` for a
+  destination permutation computed in Swift, and `VaultStore.canReorder` asked a Swift gate in
+  `OfflineOTPKit` (`EntryListQuery.canReorder`). Both are gone. `EntryMovePolicy` gains `answer(...)`
+  — `plan` flattened to `moved` plus the two vault positions, because a Kotlin sealed interface
+  reaches Swift only as a protocol — and `SharedEntryListAdapter` now just marshals the ids and
+  kinds the vault already has into `EntryMovePolicy.shared.answer(...)`/`canMove(...)`. The store
+  applies the swap it is given (`proposed.swapAt(fromSource, toSource)`) and saves; the arrows it
+  offers come from `canMove`, the same predicate a press is decided by. No reorder rule is left in
+  the shipped Swift library, and the Swift comparison the tests still need lives in the test
+  target as `EntryListQuery.canReorderOracle`, where nothing shipped can call it.
+  `EntryMovePolicyTest` asserts the flat answer and the sealed decision agree for every request,
+  `SharedEntryListAdapterTests` reads the answers Kotlin gives on an interleaved vault, and
+  `scripts/tests/test_entry_move_is_shared.py` fails if a reorder rule reappears in
+  `ios/App/Sources` or `ios/Sources`.
+
 - **Fix: the desktop screen-region selector draws its rectangle again.** "Capture QR screen
   region…" opened a selector that re-fitted *and* re-dimmed the whole snapshot inside every
   `paint`, so a single frame cost seconds on a large or remote desktop: the window arrived as a

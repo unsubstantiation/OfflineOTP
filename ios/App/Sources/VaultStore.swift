@@ -907,9 +907,10 @@ public final class VaultStore: ObservableObject {
         SharedEntryListAdapter.visibleIndices(entries, query: listQuery)
     }
 
-    /// True when manual reordering is allowed — which, now that nothing sorts, means no active search.
+    /// True when the arrows may be offered. The predicate is Kotlin's `EntryMovePolicy.canMove`, the
+    /// same one a press is decided by, so the iPhone cannot show a move it would then refuse.
     public var canReorder: Bool {
-        SharedEntryListAdapter.canReorder(listQuery)
+        SharedEntryListAdapter.canMove(entries, ids: entryIDs, displayed: visibleIndices, query: listQuery)
     }
 
     /// How many entries the current tab holds in total, before search filtering.
@@ -1076,12 +1077,26 @@ public final class VaultStore: ObservableObject {
         return commit(proposed)
     }
 
-    /// Swaps or moves an entry within the displayed category slice when `canReorder` is true.
+    /// Swaps an entry with its neighbour in the displayed category slice.
+    ///
+    /// The decision is Kotlin's `EntryMovePolicy` — the same rule the desktop's `DesktopEntryMove`
+    /// and the Android controller run — so this client no longer decides for itself whether a move
+    /// is allowed or which vault positions it swaps. What is left here is what only the store can
+    /// do: apply the swap to its own entries, take a new id list from the commit, and save.
     @discardableResult
     public func moveDisplayed(from displayedOrigin: Int, to displayedDestination: Int) -> Bool {
-        guard let permutation = SharedEntryListAdapter.reorderedIndices(entries, query: listQuery,
-                origin: displayedOrigin, destination: displayedDestination) else { return false }
-        return commit(permutation.map { entries[$0] })
+        let visible = visibleIndices
+        guard visible.indices.contains(displayedOrigin),
+              let direction = Int32(exactly: displayedDestination - displayedOrigin) else { return false }
+        let answer = SharedEntryListAdapter.moveAnswer(
+            entries, ids: entryIDs, displayed: visible, query: listQuery,
+            pressed: entryIDs[visible[displayedOrigin]], direction: direction)
+        guard answer.moved,
+              entries.indices.contains(Int(answer.fromSource)),
+              entries.indices.contains(Int(answer.toSource)) else { return false }
+        var proposed = entries
+        proposed.swapAt(Int(answer.fromSource), Int(answer.toSource))
+        return commit(proposed)
     }
 
     /// Reveals or conceals one entry and persists the choice, which is vault data
