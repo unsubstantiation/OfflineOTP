@@ -14,7 +14,7 @@ class ScannerSurfaceOwnershipTest(unittest.TestCase):
     def test_android_uses_raw_capture_without_dependency_application_chrome(self):
         activity = ACTIVITY.read_text()
         self.assertIn('BarcodeView(this)', activity)
-        self.assertIn('DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE))', activity)
+        self.assertIn('DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE), decodeHints, null, 2)', activity)
         self.assertIn('ScannerComposeView(this, preview,', activity)
         for retired in ('CaptureActivity()', 'DecoratedBarcodeView', 'initializeContent', 'AlertDialog', 'Toast'):
             self.assertNotIn(retired, activity)
