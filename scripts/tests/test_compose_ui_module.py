@@ -429,7 +429,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         for guard in ("SharedVaultList(", "detectDragGesturesAfterLongPress", "rememberUpdatedState(cards)",
                       "rememberUpdatedState(onMove)", "onDragCancel = { endDrag() }", "current == awaiting",
                       "current != expected", "current != order", "LaunchedEffect(filterKey)",
-                      "listState.scrollBy(scroll)", "latestOnMove(item, direction)"):
+                      "listState.scrollBy(step)", "latestOnMove(item, direction)"):
             self.assertIn(guard, screen)
         portable = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt").read_text()
         self.assertIn("val canReorder: Boolean = false", portable)
@@ -1553,6 +1553,23 @@ class ComposeUiWiringTest(unittest.TestCase):
         password_edit = (UI_FOUNDATION / "vault/SharedPasswordEntryDialog.kt").read_text(encoding="utf-8")
         self.assertIn("onExportArchive: (() -> Unit)? = null", password_edit)
         self.assertIn("text = strings.exportArchive,", password_edit)
+
+    def test_the_drag_carry_walks_one_card_and_a_swap_starts_the_rest_over(self):
+        """Two reports of a dragged row running away; the second on the merged first fix.
+
+        The rule is a pure function, so the numbers that decide the pace are asserted here as
+        source and behaviourally in `SharedFrameRulesTest`: a walking pace of 1.2 card heights a
+        second, and a clock whose swap clears the rest so the next row has to earn it again.
+        """
+        shared_screen = (UI_FOUNDATION / "vault/SharedVaultScreen.kt").read_text(encoding="utf-8")
+        self.assertIn("rowsPerSecond: Float = 1.2f,", shared_screen)
+        renderer = (UI_FOUNDATION / "vault/SharedVaultRenderer.kt").read_text(encoding="utf-8")
+        self.assertIn("fun swapped() { zoneMs = 0L; settleMs = 1L }", renderer)
+        self.assertIn("dragScroll.swapped()", renderer)
+        # A crawl is a fraction of a pixel a frame, and the list moves in whole pixels: the
+        # remainder has to be carried to the next frame rather than rounded away every frame.
+        self.assertIn("pendingPx.toInt().toFloat()", renderer)
+        self.assertIn("listState.scrollBy(step)", renderer)
 
     def test_cross_platform_manage_tags_password_details_and_portable_sort_bar_parity(self):
         shared_screen = (UI_FOUNDATION / "vault/SharedVaultScreen.kt").read_text(encoding="utf-8")

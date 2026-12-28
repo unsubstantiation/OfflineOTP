@@ -59,16 +59,20 @@ feature status are maintained in the project documentation.
   says how hard the pointer asks (still a ramp, ±1 at the very edge), and
   `sharedVaultViewportScroll` turns that ask into pixels using the time that really passed since the
   previous step, so 60 Hz, 120 Hz and a desktop window drawing at its own rate travel the same
-  distance per second and a stalled frame cannot spend more than `maxStepMs`. The ceiling is two and
-  a half card heights a second, measured against the lifted card's own height, so a tall card and a
-  short one read the same. Three pauses finish the job: nothing moves before the pointer has both
-  moved *and* then rested in the zone for 200 ms, the speed eases in over the next 300 ms, and
-  nothing moves for 140 ms after a swap lands — so a row that was moved one place stays there.
-  `VaultDragScrollClock` keeps that dwell and that settle (a drag that has not swapped anything has
-  nothing to settle), and the loop stops scrolling as soon as the held row has nowhere further to
-  go. `SharedFrameRulesTest` pins the ramp, the time budget, the row-height ceiling, the dwell, the
-  ease, the settle window and the clock, and the same expectations are mirrored in the Kotlin
-  sandbox's `Checks.kt`.
+  distance per second and a stalled frame cannot spend more than `maxStepMs`. The ceiling is a
+  walking pace — 1.2 card heights a second, measured against the lifted card's own height, so a
+  tall card and a short one read the same — and that number is the second report: the first cut's
+  2.5 was reached half a second into a gesture and was still a scroll rather than a carry, so a
+  drag that had moved a row one place kept going with it. Four pauses finish the job: nothing moves
+  before the pointer has both moved *and* then rested in the zone for 200 ms, the speed eases in
+  over the next 300 ms, nothing moves for 140 ms after a swap lands, and a swap clears the rest as
+  well (`VaultDragScrollClock.swapped`), so the next row has to earn the dwell and the ease again
+  instead of being carried on at the speed the gesture had already reached. That last pause is what
+  turns a stream of travel into one card at a time. `VaultDragScrollClock` keeps that dwell and
+  that settle (a drag that has not swapped anything has nothing to settle), and the loop stops
+  scrolling as soon as the held row has nowhere further to go. `SharedFrameRulesTest` pins the
+  ramp, the time budget, the walking pace, the dwell, the ease, the settle window and the rest a
+  swap clears, and the same expectations are mirrored in the Kotlin sandbox's `Checks.kt`.
 
 - **Shared: one manual-move rule for every client.** The desktop-only "could not move the entry"
   was not in the engine, the list or the commit path: all three were shared and correct. It lived in
