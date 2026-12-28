@@ -12,5 +12,5 @@ object ForestTypeScale {
     const val previousCode = 14
     const val subtitle = 13
     const val mono = 13
-    const val label = 12
+    const val label = 13
 }
