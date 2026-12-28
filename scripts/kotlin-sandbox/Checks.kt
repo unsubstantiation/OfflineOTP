@@ -5967,8 +5967,8 @@ fun main() {
             // Verify PortableTapMode, reveal-timeout normalization, and the desktop preferences catalog parity
             // `scripts/tests/test_preferences_catalogs.py` ties these keys to the iPhone's catalog; the
             // size catches a key added to one list and not the other.
-            expect(PreferencesExport.desktopCatalog.size == 30,
-                { "expected 30 desktop preferences keys, got ${PreferencesExport.desktopCatalog.size}" })
+            expect(PreferencesExport.desktopCatalog.size == 29,
+                { "expected 29 desktop preferences keys, got ${PreferencesExport.desktopCatalog.size}" })
             expect(PreferencesExport.setting(PreferencesExport.UI_LANGUAGE, PreferencesExport.PLATFORM_DESKTOP) != null,
                 { "expected ui_language in desktopCatalog" })
             expect(PreferencesExport.setting(PreferencesExport.UI_THEME_BLACK_AUTO, PreferencesExport.PLATFORM_DESKTOP) != null,

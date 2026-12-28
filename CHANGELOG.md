@@ -45,8 +45,10 @@ feature status are maintained in the project documentation.
   wrote is simply inert. Guards: `scripts/tests/test_app_switcher_setting.py` was rewritten around the
   removal, `test_vault_header_actions.py` is new (header order, drawn glyphs, add-is-a-form on the three
   hosts, imports only in the catalogue, no tools band anywhere), and the entries that asserted the old
-  band, the editor switch and the retired route were rewritten. Kotlin was not compiled locally — no
-  Gradle or toolchain in this environment — so CI's compile and device jobs are the check.
+  band, the editor switch and the retired route were rewritten. Kotlin was type-checked here with the
+  sandbox's pinned toolchain — `run.sh`, `compile-ui.sh` and a Compose-compiler front-end pass over
+  `ui-foundation`'s commonMain, which is what caught a palette read inside the glyph's draw lambda that
+  the stub type-check cannot see; Gradle's Android build, lint and the device tests remain CI's.
 
 - **Fix: a failed biometric unlock keeps the app open, and the desktop offers the option at all.** Two
   reports, one missing decision. On the phone a refused, cancelled or locked-out fingerprint could

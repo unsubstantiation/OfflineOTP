@@ -85,6 +85,9 @@ fun SharedVaultHeaderIconAction(
     glyph: SharedVaultHeaderGlyph
 ) {
     val hover = rememberForestHover()
+    // The palette getters are composable, so the colour is read here and captured by the draw block
+    // rather than read inside it.
+    val color = ForestPalette.textSecondary
     Canvas(
         modifier = Modifier
             .clip(ForestShape.chip)
@@ -92,10 +95,11 @@ fun SharedVaultHeaderIconAction(
             .clickable { onClick() }
             .semantics { contentDescription = description }
             .padding(horizontal = 10.dp, vertical = 8.dp)
-            .size(18.dp)
+            .size(GLYPH_SIZE_DP.dp)
     ) {
-        val stroke = 2.dp.toPx()
-        val color = ForestPalette.textSecondary
+        // Both measurements are fractions of the box, so the glyph keeps its weight at any density
+        // without asking the draw scope for a density it would have to convert.
+        val stroke = size.minDimension * (GLYPH_STROKE_DP / GLYPH_SIZE_DP)
         when (glyph) {
             // A plus and two shorter crossing lines: the add-entry action, left of the menu.
             SharedVaultHeaderGlyph.ADD -> {
@@ -106,7 +110,7 @@ fun SharedVaultHeaderIconAction(
             }
             // Three dots down the middle: the standard overflow, on the right edge of the bar.
             SharedVaultHeaderGlyph.OVERFLOW -> {
-                val radius = 1.6.dp.toPx()
+                val radius = size.minDimension * (GLYPH_DOT_RADIUS_DP / GLYPH_SIZE_DP)
                 val step = size.height / 4f
                 listOf(1f, 2f, 3f).forEach { row ->
                     drawCircle(color, radius, Offset(size.width / 2f, step * row))
@@ -118,6 +122,11 @@ fun SharedVaultHeaderIconAction(
 
 /** The two glyphs [SharedVaultHeaderIconAction] can draw. */
 enum class SharedVaultHeaderGlyph { ADD, OVERFLOW }
+
+/** The glyph box's side, in dp, and the stroke and dot sizes drawn inside it. */
+private const val GLYPH_SIZE_DP = 18f
+private const val GLYPH_STROKE_DP = 2f
+private const val GLYPH_DOT_RADIUS_DP = 1.6f
 
 /** Shared search input used by Android, Desktop and iOS vault screens. */
 @Composable
