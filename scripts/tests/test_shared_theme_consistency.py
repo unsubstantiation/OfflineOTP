@@ -118,33 +118,26 @@ class SharedThemeConsistencyTest(unittest.TestCase):
         allowed = ("ui/vault/SharedVaultComponents.kt", "ui/vault/SharedVectorArtwork.kt")
         self.assertEqual([], [entry for entry in sizes if not any(name in entry for name in allowed)], sizes)
 
-    def test_material_roles_are_filled_so_no_baseline_colour_survives(self):
+    def test_standalone_forest_theme_has_no_material_theme_bridge(self):
         theme = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt")
-        roles = re.findall(r"^\s{4}([A-Za-z]+) = ForestDarkColors\.", theme, re.M)
-        required = {
-            "primary", "onPrimary", "primaryContainer", "onPrimaryContainer", "inversePrimary",
-            "secondary", "onSecondary", "secondaryContainer", "onSecondaryContainer",
-            "tertiary", "onTertiary", "tertiaryContainer", "onTertiaryContainer",
-            "background", "onBackground", "surface", "onSurface", "surfaceVariant",
-            "onSurfaceVariant", "surfaceTint", "inverseSurface", "inverseOnSurface",
-            "error", "onError", "outline", "outlineVariant", "scrim", "surfaceBright",
-            "surfaceDim", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest",
-            "surfaceContainerLow", "surfaceContainerLowest",
-        }
-        self.assertEqual(set(), required - set(roles), "a Material colour role keeps its baseline value")
+        for removed in ("MaterialTheme(", "darkColorScheme(", "lightColorScheme(",
+                        "forestColorScheme", "forestTypography", "forestShapes"):
+            self.assertNotIn(removed, theme, f"{removed} should not be in standalone ForestTheme")
 
-    def test_theme_provides_the_text_defaults_material_and_bare_text_read(self):
+    def test_theme_provides_standalone_locals_and_responsive_layout(self):
         theme = source("ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/ForestTheme.kt")
-        for marker in ("MaterialTheme(colorScheme = scheme", "typography = forestTypography",
-                       "shapes = forestShapes", "LocalTextStyle provides ForestType.body",
-                       "LocalContentColor provides scheme.onBackground",
-                       "LocalTextSelectionColors provides forestSelectionColorsFor("):
+        for marker in ("LocalDensity provides scaledDensity",
+                       "fontScale = 1f",
+                       "LocalForestColors provides colors",
+                       "LocalForestLayout provides layout",
+                       "LocalForestUiScale provides layout.uiScale",
+                       "LocalForestShapes provides shapes",
+                       "LocalForestType provides ForestType",
+                       "LocalTextStyle provides ForestType.body",
+                       "LocalContentColor provides colors.textPrimary",
+                       "LocalTextSelectionColors provides forestSelectionColorsFor(",
+                       "LocalForestAppearance provides effective"):
             self.assertIn(marker, theme)
-        # Material's roles map onto the app's named styles rather than repeating their numbers.
-        for role, style in (("bodyLarge", "ForestType.body"), ("headlineSmall", "ForestType.title"),
-                            ("labelLarge", "ForestType.navAction"), ("labelMedium", "ForestType.label"),
-                            ("bodySmall", "ForestType.subtitle")):
-            self.assertIn(f"{role} = {style}", theme)
         # And no component re-derives a Material default behind the theme's back.
         for path in kotlin_ui_files():
             if path.parent == THEME:

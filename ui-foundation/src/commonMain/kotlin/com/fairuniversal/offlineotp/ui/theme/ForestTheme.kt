@@ -5,20 +5,17 @@ import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import com.fairuniversal.offlineotp.ui.theme.generated.Res
 // The generated font accessors are extension properties on `Res.font` in the generated package;
@@ -126,112 +123,6 @@ object ForestType {
 }
 
 /**
- * Every Material 3 colour role, filled from the palette.
- *
- * A role left out of [darkColorScheme] keeps Material's own baseline value, which is a purple-grey
- * that belongs to no part of this app: a dialog, a dropdown, a text field's outline and a checkbox
- * would each paint themselves in it while the screen around them stayed green. Naming all of them
- * is what makes a Material component look like it was made here. The same is true of the light and
- * black schemes, so all three fill every role.
- */
-internal val forestColorScheme = darkColorScheme(
-    primary = ForestDarkColors.primary,
-    onPrimary = ForestDarkColors.onPrimary,
-    primaryContainer = ForestDarkColors.colorPrimaryVariant,
-    onPrimaryContainer = ForestDarkColors.textPrimary,
-    inversePrimary = ForestDarkColors.accent,
-    secondary = ForestDarkColors.accent,
-    onSecondary = ForestDarkColors.onPrimary,
-    secondaryContainer = ForestDarkColors.surfaceVariant,
-    onSecondaryContainer = ForestDarkColors.accent,
-    tertiary = ForestDarkColors.accent,
-    onTertiary = ForestDarkColors.onPrimary,
-    tertiaryContainer = ForestDarkColors.surfaceElevated,
-    onTertiaryContainer = ForestDarkColors.textPrimary,
-    background = ForestDarkColors.background,
-    onBackground = ForestDarkColors.textPrimary,
-    surface = ForestDarkColors.surface,
-    onSurface = ForestDarkColors.textPrimary,
-    surfaceVariant = ForestDarkColors.surfaceVariant,
-    onSurfaceVariant = ForestDarkColors.textSecondary,
-    surfaceTint = ForestDarkColors.primary,
-    inverseSurface = ForestDarkColors.thumbnailBackground,
-    inverseOnSurface = ForestDarkColors.backgroundDeep,
-    error = ForestDarkColors.warning,
-    onError = ForestDarkColors.onPrimary,
-    errorContainer = ForestDarkColors.warning,
-    onErrorContainer = ForestDarkColors.onPrimary,
-    outline = ForestDarkColors.divider,
-    outlineVariant = ForestDarkColors.divider,
-    scrim = ForestDarkColors.scrim,
-    surfaceBright = ForestDarkColors.surfaceVariant,
-    surfaceDim = ForestDarkColors.backgroundDeep,
-    surfaceContainer = ForestDarkColors.surface,
-    surfaceContainerHigh = ForestDarkColors.surfaceElevated,
-    surfaceContainerHighest = ForestDarkColors.surfaceVariant,
-    surfaceContainerLow = ForestDarkColors.background,
-    surfaceContainerLowest = ForestDarkColors.backgroundDeep
-)
-
-/** The black scheme: the dark palette with every surface role taken to true black. */
-internal val forestBlackColorScheme = forestColorScheme.copy(
-    background = ForestBlackColors.background,
-    surface = ForestBlackColors.surface,
-    surfaceVariant = ForestBlackColors.surfaceVariant,
-    surfaceContainer = ForestBlackColors.surface,
-    surfaceContainerHigh = ForestBlackColors.surfaceElevated,
-    surfaceContainerHighest = ForestBlackColors.surfaceVariant,
-    surfaceContainerLow = ForestBlackColors.background,
-    surfaceContainerLowest = ForestBlackColors.background,
-    surfaceBright = ForestBlackColors.surfaceVariant,
-    surfaceDim = ForestBlackColors.background,
-    scrim = ForestBlackColors.scrim
-)
-
-/**
- * The light scheme, mirroring every role the dark scheme fills so no Material baseline leaks
- * through in light mode either. The scrim keeps the dark treatment scaled for a light background.
- */
-internal val forestLightColorScheme = lightColorScheme(
-    primary = ForestLightColors.primary,
-    onPrimary = ForestLightColors.onPrimary,
-    primaryContainer = ForestLightColors.surfaceVariant,
-    onPrimaryContainer = ForestLightColors.textPrimary,
-    inversePrimary = ForestLightColors.accent,
-    secondary = ForestLightColors.accent,
-    onSecondary = ForestLightColors.onPrimary,
-    secondaryContainer = ForestLightColors.surfaceElevated,
-    onSecondaryContainer = ForestLightColors.textPrimary,
-    tertiary = ForestLightColors.forest_earth_muted,
-    onTertiary = ForestLightColors.onPrimary,
-    tertiaryContainer = ForestLightColors.surfaceVariant,
-    onTertiaryContainer = ForestLightColors.textPrimary,
-    background = ForestLightColors.background,
-    onBackground = ForestLightColors.textPrimary,
-    surface = ForestLightColors.surface,
-    onSurface = ForestLightColors.textPrimary,
-    surfaceVariant = ForestLightColors.surfaceVariant,
-    onSurfaceVariant = ForestLightColors.textSecondary,
-    surfaceTint = ForestLightColors.primary,
-    inverseSurface = ForestLightColors.textPrimary,
-    inverseOnSurface = ForestLightColors.surface,
-    error = ForestLightColors.warning,
-    onError = ForestLightColors.onPrimary,
-    errorContainer = ForestLightColors.thumbnailBackground,
-    onErrorContainer = ForestLightColors.textPrimary,
-    outline = ForestLightColors.divider,
-    outlineVariant = ForestLightColors.thumbnailBackground,
-    scrim = ForestLightColors.scrim,
-    surfaceBright = ForestLightColors.surface,
-    surfaceDim = ForestLightColors.backgroundDeep,
-    surfaceContainer = ForestLightColors.surface,
-    surfaceContainerHigh = ForestLightColors.surfaceElevated,
-    surfaceContainerHighest = ForestLightColors.surfaceVariant,
-    surfaceContainerLow = ForestLightColors.background,
-    surfaceContainerLowest = ForestLightColors.backgroundDeep
-)
-
-/**
  * How the shared surfaces should paint themselves. Hosts that know the user's setting set this
  * before mounting content; entries left at [System] follow the system, matching the stored
  * `pref_theme_mode = auto` default.
@@ -316,48 +207,6 @@ fun forestAppearanceFrom(mode: String?): ForestAppearance =
  */
 val LocalForestAppearance = androidx.compose.runtime.compositionLocalOf { ForestAppearance.System }
 
-/** The Material scheme an appearance selects. */
-fun forestColorSchemeFor(appearance: ForestAppearance, systemDark: Boolean): androidx.compose.material3.ColorScheme =
-    when (resolveForestAppearance(appearance, blackInAuto = false, systemDark = systemDark)) {
-        ForestAppearance.Light -> forestLightColorScheme
-        ForestAppearance.Black -> forestBlackColorScheme
-        else -> forestColorScheme
-    }
-
-/**
- * Material's type roles, each mapped onto a style in [ForestType].
- *
- * A Material component — a dialog's title, a confirm button, a text field's label, a checkbox's
- * text — resolves its own type from these roles. Leaving them at the defaults is what made a
- * dialog's title 24sp over 14sp copy while the same app wrote a screen title at 20sp.
- */
-internal val forestTypography by lazy { Typography(
-    displayLarge = ForestType.title,
-    displayMedium = ForestType.title,
-    displaySmall = ForestType.title,
-    headlineLarge = ForestType.title,
-    headlineMedium = ForestType.title,
-    headlineSmall = ForestType.title,
-    titleLarge = ForestType.title,
-    titleMedium = ForestType.navAction,
-    titleSmall = ForestType.section,
-    bodyLarge = ForestType.body,
-    bodyMedium = ForestType.body,
-    bodySmall = ForestType.subtitle,
-    labelLarge = ForestType.navAction,
-    labelMedium = ForestType.label,
-    labelSmall = ForestType.label
-) }
-
-/** Material's corner roles, each mapped onto a radius in [ForestShape]. */
-internal val forestShapes = Shapes(
-    extraSmall = ForestShape.chip,
-    small = ForestShape.chip,
-    medium = ForestShape.card,
-    large = ForestShape.card,
-    extraLarge = ForestShape.dialog
-)
-
 /** The selection colour a text field paints a dragged-over range with. */
 private fun forestSelectionColorsFor(colors: ForestColors) = TextSelectionColors(
     handleColor = colors.accent,
@@ -365,40 +214,44 @@ private fun forestSelectionColorsFor(colors: ForestColors) = TextSelectionColors
 )
 
 /**
- * Wraps [content] in the shared theme. Call once per window or screen root.
+ * Wraps [content] in the standalone, multi-OS [ForestTheme]. Call once per window or screen root.
  *
- * Three defaults are provided here, not just the colour scheme:
- * - `LocalTextStyle` is [ForestType.body], so a `Text` that names no style is the app's body copy
- *   (14sp) rather than Material's 16sp `bodyLarge`.
- * - `LocalContentColor` is the scheme's `onBackground`, so a screen that paints no surface of its
- *   own — the first-run wizard draws straight on the window's background — is not black on dark
- *   green.
- * - `LocalTextSelectionColors` uses the palette, so a selected range matches the accent.
- *
- * [appearance] picks the scheme; [ForestAppearance.System] follows the OS setting via
- * `isSystemInDarkTheme`. Callers that can read the stored `pref_theme_mode` should pass
- * `forestAppearanceFrom(mode)`.
+ * Provides reactive layout metrics ([LocalForestLayout]), UI scaling ([LocalForestUiScale]),
+ * amber-and-green palette ([LocalForestColors]), typography ([LocalForestType], [LocalTextStyle]),
+ * shapes ([LocalForestShapes]), content color ([LocalContentColor]), and selection colors
+ * ([LocalTextSelectionColors]) with `fontScale = 1f` so sizes stay identical across every OS and
+ * form factor (desktop, laptop, tablet, foldable, phone).
  */
 @Composable
-fun ForestTheme(appearance: ForestAppearance = ForestThemeState.appearance, content: @Composable () -> Unit) {
+fun ForestTheme(
+    appearance: ForestAppearance = ForestThemeState.appearance,
+    windowWidthDp: Float = 412f,
+    uiScale: Float = 1f,
+    content: @Composable () -> Unit
+) {
     // Registers the bundled Inter family for the shared styles before any child reads them;
     // the styles resolve lazily, inside this composition, so they see the resource-backed family.
     rememberInterTypeface()
     val systemDark = isSystemInDarkTheme() || !ForestThemeState.osReportsAppearance
-    // Resolved once, then read by both halves of the look: the app's own roles ([ForestPalette])
-    // and Material's. They were resolved separately, and a light OS drew light-scheme text and
-    // fields on pages that were always dark.
     val effective = resolveForestAppearance(appearance, ForestThemeState.blackInAuto, systemDark)
     val colors = forestColorsFor(effective)
-    val scheme = forestColorSchemeFor(effective, systemDark)
-    MaterialTheme(colorScheme = scheme, typography = forestTypography, shapes = forestShapes) {
-        CompositionLocalProvider(
-            LocalForestColors provides colors,
-            LocalContentColor provides scheme.onBackground,
-            LocalTextStyle provides ForestType.body,
-            LocalTextSelectionColors provides forestSelectionColorsFor(colors),
-            LocalForestAppearance provides effective,
-            content = content
-        )
+    val layout = remember(windowWidthDp, uiScale) { forestLayoutMetricsFor(windowWidthDp, uiScale) }
+    val shapes = remember { ForestShapes() }
+    val currentDensity = LocalDensity.current
+    val scaledDensity = remember(currentDensity.density, layout.uiScale) {
+        Density(density = currentDensity.density * layout.uiScale, fontScale = 1f)
     }
+    CompositionLocalProvider(
+        LocalDensity provides scaledDensity,
+        LocalForestColors provides colors,
+        LocalForestLayout provides layout,
+        LocalForestUiScale provides layout.uiScale,
+        LocalForestShapes provides shapes,
+        LocalForestType provides ForestType,
+        LocalContentColor provides colors.textPrimary,
+        LocalTextStyle provides ForestType.body,
+        LocalTextSelectionColors provides forestSelectionColorsFor(colors),
+        LocalForestAppearance provides effective,
+        content = content
+    )
 }

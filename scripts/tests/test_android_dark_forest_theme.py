@@ -185,7 +185,7 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         self.assertNotIn("wizardTitle", theme)
         self.assertNotIn("wizardBody", theme)
         # The theme now provides three locals, so they are written one per line.
-        self.assertIn("LocalContentColor provides scheme.onBackground,", theme)
+        self.assertIn("LocalContentColor provides colors.textPrimary,", theme)
         self.assertIn("LocalTextStyle provides ForestType.body,", theme)
         self.assertIn("import androidx.compose.material3.LocalContentColor", theme)
         unlock = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock")
