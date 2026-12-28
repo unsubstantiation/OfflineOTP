@@ -86,10 +86,10 @@ class VaultSentencesTest(unittest.TestCase):
 
     def test_every_catalogue_a_host_needs_is_here(self):
         properties, functions = pointer()
-        self.assertEqual({"controller", "operations", "preferences", "export", "hardware"},
+        self.assertEqual({"controller", "operations", "preferences", "export", "hardware", "failure"},
                          set(properties))
         self.assertEqual({"controllerStrings", "preferenceStrings",
-                          "exportStrings", "hardwareStrings"}, set(functions))
+                          "exportStrings", "hardwareStrings", "failureStrings"}, set(functions))
         catalogues()  # parses, and fails loudly if a catalogue lost its shape
 
     def test_every_kotlin_read_names_a_real_member(self):

@@ -126,10 +126,34 @@ class AndroidKeepsTheUnlockPageTest(unittest.TestCase):
         frame = source(ANDROID / 'Activities/MainActivity.kt')
         branch = frame.split('} else if (requestCode == Constants.INTENT_MAIN_AUTHENTICATE) {', 1)[1] \
             .split('} else if (requestCode ==', 1)[0]
-        # A cancellation now means the person left the page deliberately (back) or the page showed a
-        # terminal failure; a wrong password never returns here any more.
+        # The frame asks the shared rule too. A page that ended without a verdict — a platform
+        # prompt that outlived it, a system finish, a result for no outstanding challenge — brings
+        # the password page back instead of the terminal screen, which is the report this closes.
         self.assertIn('if (!accepted)', branch)
-        self.assertIn('showTerminalAuthenticationFailure()', branch)
+        self.assertIn('val exit = when {', branch)
+        self.assertIn('else -> UnlockPageExit.UNFINISHED', branch)
+        self.assertIn('when (UnlockRetryPolicy.shared.frameFate(exit)) {', branch)
+        self.assertIn('UnlockFrameFate.REOPEN_PAGE -> requireAuthentication = true', branch)
+        reopened, ended = branch.split('when (UnlockRetryPolicy.shared.frameFate(exit)) {', 1)[1] \
+            .split('UnlockFrameFate.SHOW_DEAD_END', 1)
+        self.assertNotIn('showTerminalAuthenticationFailure()', reopened,
+                         'a page that merely went away still closed the app')
+        self.assertIn('showTerminalAuthenticationFailure()', ended)
+
+    def test_a_cancelled_optional_enrollment_keeps_the_verified_unlock(self):
+        activity = source(ANDROID / 'Activities/AuthenticateActivity.kt')
+        self.assertIn('PasswordBiometricEnrollment(\n        this, keepVerifiedKey = true)', activity)
+        owner = source(ANDROID / 'Utilities/PasswordBiometricEnrollment.kt')
+        cancel = owner.split('fun cancel() {', 1)[1].split('fun appendNotice', 1)[0]
+        # A cancel that belongs to a live session hands the key back; a stale one wipes it.
+        self.assertIn('complete(keepVerifiedKey && key !== null && generation >= 0 && VaultSession.isCurrent(generation) &&',
+                      cancel)
+        self.assertIn('!activity.isFinishing() && !activity.isDestroyed()', cancel)
+        self.assertNotIn('complete(false)', cancel)
+        # Back while the optional prompt is up is not "forget the password": it cancels the
+        # enrollment, whose completion delivers the key, and does not finish a second time.
+        back = activity.split('override fun onBackPressed()', 1)[1].split('override fun onStart()', 1)[0]
+        self.assertIn('if (passwordEnrollment.pending) {\n            passwordEnrollment.cancel()\n            return', back)
 
 
 class DesktopKeepsTheUnlockPageTest(unittest.TestCase):

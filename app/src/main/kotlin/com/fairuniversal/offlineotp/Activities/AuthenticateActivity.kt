@@ -13,7 +13,11 @@ import com.fairuniversal.offlineotp.Tasks.AuthenticationError
 import com.fairuniversal.offlineotp.Tasks.AuthenticationOutcome
 import com.fairuniversal.offlineotp.Tasks.AuthenticationTask
 import com.fairuniversal.offlineotp.Tasks.TaskFailure
+import com.fairuniversal.offlineotp.ui.portable.QuickUnlockFailure
+import com.fairuniversal.offlineotp.ui.portable.QuickUnlockOffer
+import com.fairuniversal.offlineotp.ui.portable.QuickUnlockPolicy
 import com.fairuniversal.offlineotp.ui.portable.UnlockFailureKind
+import com.fairuniversal.offlineotp.ui.portable.UnlockPageExit
 import com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy
 import com.fairuniversal.offlineotp.Utilities.BiometricKeyStore
 import com.fairuniversal.offlineotp.Utilities.Constants
@@ -30,8 +34,14 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
     private var sharedAuthentication: AuthenticationComposeView? = null
     private var terminalFailureMessage = 0
     private var authForeground = false
-    private val passwordEnrollment = com.fairuniversal.offlineotp.Utilities.PasswordBiometricEnrollment(this)
+    // A cancelled enrollment hands the verified key back: the password opened the vault, so an
+    // interrupted optional shortcut must not turn that into a cancelled unlock.
+    private val passwordEnrollment = com.fairuniversal.offlineotp.Utilities.PasswordBiometricEnrollment(
+        this, keepVerifiedKey = true)
     private var authTaskRunning = false
+    // Why this page ended without a key, for the frame. The shared rule decides what it does with
+    // each reason; the host only records the one it knows.
+    private var exitReason = UnlockPageExit.UNFINISHED
 
     private fun publishAuthentication() {
         sharedAuthentication?.render(authTaskRunning || hardwarePending || biometricPending || passwordEnrollment.pending,
@@ -175,18 +185,17 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
             biometricPending = false
             val error = BiometricKeyStore.errorFromResult(result)
                     ?: BiometricKeyStore.BiometricError.FAILED
-            // A shortcut that can no longer be used is removed rather than offered again; a
-            // cancel or a lockout keeps the button so the person can simply retry.
-            when (error) {
-                BiometricKeyStore.BiometricError.MISSING -> {
-                    BiometricKeyStore.clear(this)
-                    biometricAllowed = false
-                }
-                BiometricKeyStore.BiometricError.NOT_ENROLLED,
-                BiometricKeyStore.BiometricError.UNAVAILABLE -> biometricAllowed = false
-                else -> Unit
+            val outcome = error.quickUnlock
+            val policy = QuickUnlockPolicy.shared
+            // A shortcut that can no longer be used is removed rather than offered again; a cancel
+            // or a lockout keeps the button so the person can simply retry. Which of the two this
+            // is belongs to the shared rule, not to this host's `when`.
+            if (policy.offer(outcome) == QuickUnlockOffer.WITHDRAW) {
+                if (outcome == QuickUnlockFailure.MISSING) BiometricKeyStore.clear(this)
+                biometricAllowed = false
             }
-            // Recoverable biometric status belongs to the shared page, not a native Toast.
+            // The page always stays: a failed prompt is an attempt, never a verdict
+            // (`QuickUnlockPolicy.retryable`); only the sentence is this build's translated face.
             sharedAuthentication?.showFeedback(error.message(this))
             publishAuthentication()
         }
@@ -281,6 +290,8 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
      */
     private fun stayForFailure(failure: UnlockFailureKind, messageId: Int) {
         if (!unlockRetry.retryable(failure)) {
+            // Nothing on this page can succeed: the frame may say so rather than come back here.
+            exitReason = UnlockPageExit.DEAD_END
             finishWithResult(false, null)
             return
         }
@@ -301,6 +312,8 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         biometricPending = false; hardwarePending = false
         setContentView(com.fairuniversal.offlineotp.ui.host.TerminalFailureComposeView(this,
             getString(R.string.auth_activity_title), getString(message), getString(R.string.button_ok)) {
+                // Acknowledged: nothing here can open this vault, so the frame may say so too.
+                exitReason = UnlockPageExit.DEAD_END
                 finishWithResult(false, null)
             })
     }
@@ -355,13 +368,26 @@ open class AuthenticateActivity : BackgroundTaskActivity<AuthenticationOutcome>(
         }
         if (ok)
             setResult(RESULT_OK, data)
+        else {
+            // No key: say why, so the frame can tell a deliberate leave and an acknowledged dead end
+            // from a page that was simply taken away. The shared `frameFate` reads these.
+            data.putExtra(Constants.EXTRA_AUTH_DELIBERATE_EXIT, exitReason == UnlockPageExit.DELIBERATE)
+            data.putExtra(Constants.EXTRA_AUTH_DEAD_END, exitReason == UnlockPageExit.DEAD_END)
+            setResult(RESULT_CANCELED, data)
+        }
         finish()
     }
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
         if (dismissComposeDialogOnBack()) return
-        passwordEnrollment.cancel()
+        // An optional enrollment still running: cancelling it delivers the key that already opened
+        // the vault, and that call finishes this page. Back does not mean "forget the password".
+        if (passwordEnrollment.pending) {
+            passwordEnrollment.cancel()
+            return
+        }
+        exitReason = UnlockPageExit.DELIBERATE
         finishWithResult(false, null)
         super.onBackPressed()
     }

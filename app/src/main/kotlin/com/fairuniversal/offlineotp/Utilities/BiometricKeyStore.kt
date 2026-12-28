@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 
 import com.fairuniversal.offlineotp.R
+import com.fairuniversal.offlineotp.ui.portable.QuickUnlockFailure
 import com.fairuniversal.offlineotp.ui.portable.VaultSentences
 
 import java.security.KeyStore
@@ -104,6 +105,24 @@ object BiometricKeyStore {
 
         /** The same sentence, localized for [context]; [message] stays the English original. */
         fun message(context: Context): String = BiometricWording.localized(context, message)
+
+        /**
+         * The shared outcome this error is.
+         *
+         * The rule that acts on it — the page stays, and whether the button is offered again — is
+         * `QuickUnlockPolicy` in `:ui-contract`, not a `when` here; the sentence above stays this
+         * build's translated face of the same catalogue value. `test_quick_unlock_policy.py` holds
+         * the two in step.
+         */
+        val quickUnlock: QuickUnlockFailure
+            get() = when (this) {
+                UNAVAILABLE -> QuickUnlockFailure.UNAVAILABLE
+                NOT_ENROLLED -> QuickUnlockFailure.NOT_ENROLLED
+                CANCELLED -> QuickUnlockFailure.CANCELLED
+                LOCKED_OUT -> QuickUnlockFailure.LOCKED_OUT
+                FAILED -> QuickUnlockFailure.FAILED
+                MISSING -> QuickUnlockFailure.MISSING
+            }
     }
 
     /**
@@ -128,12 +147,15 @@ object BiometricKeyStore {
         // the translated face, and a guard asserts the three still agree.
         val wrongPassword: String = VaultSentences.controller.authenticationFailed
         const val saveFailed = "This device could not keep the unlock key. Try again."
-        const val unavailable = "This device cannot use biometric unlock."
+        // The four quick-unlock refusals are the shared catalogue's (one sentence, three hosts); the
+        // `R.string` faces below stay this build's translations of them, and a guard asserts the
+        // translated face still says the same thing. `notEnrolled` deliberately names the sensors
+        // instead: on the phone the person is told which sensors to set up.
+        val unavailable: String = VaultSentences.failure.quickUnlockUnavailable
         const val notEnrolled = "Set up fingerprint or face unlock on this device first."
-        const val cancelled = "Biometric unlock was cancelled. Enter your password."
-        const val lockedOut = "Too many attempts. Enter your password to unlock."
-        const val stale =
-            "Biometric unlock is no longer set up for this vault. Enter your password, then turn it on again."
+        val cancelled: String = VaultSentences.failure.quickUnlockCancelled
+        val lockedOut: String = VaultSentences.failure.quickUnlockLockedOut
+        val stale: String = VaultSentences.failure.quickUnlockStale
         const val turnedOn = "Biometric unlock is on for this vault."
         // The turn-off confirmation is the shared disable flow's sentence; the resource below stays
         // the translated face, and a guard asserts the two still agree.

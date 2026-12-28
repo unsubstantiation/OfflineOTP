@@ -983,13 +983,15 @@ class IosAppTest(unittest.TestCase):
         self.assertIn("store.enableBiometricUnlock(password: password)", host)
         self.assertIn("store.disableBiometricUnlock()", host)
 
-        # Android carries the same sentences; scripts/tests/test_biometric_wording_parity.py keeps the
-        # two builds equal. The sentences below are additionally pinned here because this host reads
-        # them at the call sites verified below.
+        # The refusals are the shared catalogue's, read rather than typed: the desktop had no words
+        # for them at all and said a hardware key failed. Android's translated faces are pinned by
+        # scripts/tests/test_biometric_wording_parity.py, which reads the same catalogue values.
         wording = (SOURCES / "BiometricUnlock.swift").read_text(encoding="utf-8")
+        for member in ("quickUnlockLockedOut", "quickUnlockNotEnrolled"):
+            self.assertIn(f"VaultSentences.shared.failureStrings().{member}", wording)
         for sentence in ("Too many attempts. Enter your password to unlock.",
                          "Set up biometric unlock on this device first."):
-            self.assertIn(sentence, wording)
+            self.assertNotIn(sentence, wording, "the host retyped a sentence the catalogue states")
         # The shared sentences are read from the catalogue, not typed again: the unlock-failure
         # sentence (finding 2) and the enable-detail sentence (finding 1).
         self.assertNotIn("Enter the vault password to turn this on.", wording)

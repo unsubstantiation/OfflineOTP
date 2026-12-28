@@ -81,6 +81,20 @@ public enum BiometricKeyError: Error, Equatable {
     /// enrolled face or finger changed.
     case missing
 
+    /// The shared outcome this error is. What happens next — the page stays, and whether the button
+    /// is offered again — is `QuickUnlockPolicy` in the shared contract, never a `switch` per host;
+    /// the sentence below stays this build's face of the same catalogue value.
+    public var quickUnlock: QuickUnlockFailure {
+        switch self {
+        case .unavailable: return .unavailable
+        case .notEnrolled: return .notEnrolled
+        case .cancelled: return .cancelled
+        case .lockedOut: return .lockedOut
+        case .failed: return .failed
+        case .missing: return .missing
+        }
+    }
+
     public var message: String {
         switch self {
         case .unavailable:
@@ -112,13 +126,13 @@ public enum BiometricWording {
     /// what says a wrong password keeps the page — one value, one sentence, one decision.
     public static let wrongPassword = UnlockRetryPolicy.companion.shared.wrongPasswordMessage()
     public static let saveFailed = "This device could not keep the unlock key. Try again."
-    public static let unavailable = "This device cannot use biometric unlock."
-    public static let notEnrolled = "Set up biometric unlock on this device first."
-    public static let cancelled = "Biometric unlock was cancelled. Enter your password."
-    public static let lockedOut = "Too many attempts. Enter your password to unlock."
-    public static let stale =
-        "Biometric unlock is no longer set up for this vault. Enter your password, then turn it on "
-        + "again."
+    /// The four quick-unlock refusals are the shared catalogue's, read rather than retyped; the
+    /// phone's translated faces live in `strings_settings.xml`, and a guard asserts the two agree.
+    public static let unavailable = VaultSentences.shared.failureStrings().quickUnlockUnavailable
+    public static let notEnrolled = VaultSentences.shared.failureStrings().quickUnlockNotEnrolled
+    public static let cancelled = VaultSentences.shared.failureStrings().quickUnlockCancelled
+    public static let lockedOut = VaultSentences.shared.failureStrings().quickUnlockLockedOut
+    public static let stale = VaultSentences.shared.failureStrings().quickUnlockStale
     public static let turnedOn = "Biometric unlock is on for this vault."
     /** The turn-off confirmation is the shared disable flow's sentence (finding 2, this pass). */
     public static let turnedOff = BiometricDisableText.complete.fallback

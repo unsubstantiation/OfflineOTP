@@ -9,12 +9,25 @@ import com.fairuniversal.offlineotp.R
  */
 internal class PasswordBiometricEnrollment(
     private val activity: FragmentActivity,
+    /**
+     * Whether a cancelled enrollment hands the verified key back instead of withholding it.
+     *
+     * Turning the shortcut on is optional, and this owner already says so for a refused prompt
+     * ("cancellation/failure must not discard a valid password unlock"). The *lifecycle* cancels
+     * were not covered: a prompt that outlives the page, or a Back press while it is up, called
+     * [cancel] and threw away a password that had already opened the vault, so the frame behind the
+     * page saw a cancellation and closed the app. The unlock page sets this; first run, where the
+     * key belongs to a vault being created and there is no frame waiting for it, keeps the old
+     * meaning.
+     */
+    private val keepVerifiedKey: Boolean = false,
     private val persist: (FragmentActivity, ByteArray, () -> Boolean, (Boolean, BiometricKeyStore.BiometricError?) -> Unit) -> Unit =
         { host, bytes, permitted, result -> BiometricKeyStore.save(host, bytes, permitted, result) }
 ) {
     private var notice: Int? = null
     private var key: ByteArray? = null
     private var completion: ((ByteArray?) -> Unit)? = null
+    private var generation = -1L
     val pending: Boolean get() = key != null
 
     /** Takes ownership of [verifiedKey]; the callback may use it synchronously, then it is wiped. */
@@ -22,6 +35,7 @@ internal class PasswordBiometricEnrollment(
         check(!pending)
         notice = null
         key = verifiedKey
+        this.generation = generation
         completion = onComplete
         fun current() = key === verifiedKey && !activity.isFinishing() && !activity.isDestroyed() &&
             VaultSession.isCurrent(generation)
@@ -52,12 +66,20 @@ internal class PasswordBiometricEnrollment(
         val callback = completion
         key = null
         completion = null
+        generation = -1L
         try { callback?.invoke(if (accepted) owned else null) } finally { owned.fill(0) }
     }
 
+    /**
+     * Ends the enrollment. With [keepVerifiedKey] a key whose session is still current is handed
+     * back — the password opened the vault, and only the optional shortcut was interrupted — while a
+     * key belonging to a session that went away (a lock, a generation bump) or a page that is already
+     * finishing is withheld and wiped, so a stale unlock can never open a vault.
+     */
     fun cancel() {
         notice = null
-        complete(false)
+        complete(keepVerifiedKey && key !== null && generation >= 0 && VaultSession.isCurrent(generation) &&
+            !activity.isFinishing() && !activity.isDestroyed())
     }
 
     fun appendNotice(result: Intent) {

@@ -276,7 +276,67 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
     val rekeyWorker = remember(controller) { Executors.newSingleThreadExecutor { task -> Thread(task, "OfflineOTP rekey") } }
     val rekey = remember(controller) { DesktopPasswordChangeFlow(rekeyWorker,
         { task -> completionDelivery.dispatch(task) }, controller::changePassword, { rekeyRevision++ }) }
-    DisposableEffect(rekey) { onDispose { enrollment?.close(); platformEnrollment?.close(); rekey.close(); rekeyWorker.shutdown() } }
+    // The lock page's quick-unlock opt-in, and the worker that runs the enrollment it asks for.
+    //
+    // Both phones ask beside the password field and enroll only after that password has opened the
+    // vault; this build could only enroll from a settings page behind the vault, so someone standing
+    // at the door saw no biometric unlock option and no way to create one. The request travels from
+    // the unlock page to the enrollment surface here, one composition after the vault opens — the
+    // same "after the password, never on a checkbox tap" rule the phones follow.
+    var quickUnlockEnrollmentRequested by remember { mutableStateOf(false) }
+    val quickUnlockEnrollmentWorker = remember(controller) {
+        Executors.newSingleThreadExecutor { task -> Thread(task, "OfflineOTP quick unlock").apply { isDaemon = true } }
+    }
+    DisposableEffect(rekey) {
+        onDispose {
+            enrollment?.close(); platformEnrollment?.close(); rekey.close(); rekeyWorker.shutdown()
+            quickUnlockEnrollmentWorker.shutdown()
+        }
+    }
+
+    /**
+     * The window's lock: the session and every holder of its key let go of it.
+     *
+     * Hoisted out of the vault branch so the enrollment the lock page asked for can lock the same
+     * way the settings row does — one lock, whichever surface started the enrollment.
+     */
+    fun lockSession() {
+        val vault = session ?: return
+        vault.lock()
+        session = null
+        rekey.sessionLocked()
+        if (enrollment?.status == HardwareEnrollmentPhase.INPUT) {
+            enrollment?.close(); enrollment = null; enrollmentActive = null
+        }
+        if (platformEnrollment?.status == HardwareEnrollmentPhase.INPUT) {
+            platformEnrollment?.close(); platformEnrollment = null; platformEnrollmentActive = null
+        }
+    }
+
+    /**
+     * Opens the platform quick-unlock enrollment for [vault]; [active] is the caller's authority
+     * (the vault's own lifetime from the settings page, this window's from the lock page).
+     */
+    fun openPlatformEnrollment(vault: DesktopVaultState, active: () -> Boolean, lock: () -> Unit,
+                               worker: java.util.concurrent.Executor) {
+        if (storageAvailable() && enrollment == null && platformEnrollment == null &&
+            rekey.operation == null && active()) {
+            platformEnrollmentActive = active
+            platformEnrollment = DesktopHardwareEnrollment(vault, worker,
+                { task -> completionDelivery.dispatch(task) }, lock,
+                enroll = { _, key, token ->
+                    platformProvider?.enroll(key, token) ?: HardwareKeyManager.Result.Failed
+                }, changed = { rekeyRevision++ })
+        }
+    }
+    LaunchedEffect(session, quickUnlockEnrollmentRequested) {
+        val vault = session
+        if (quickUnlockEnrollmentRequested && vault != null) {
+            quickUnlockEnrollmentRequested = false
+            openPlatformEnrollment(vault, { !closing && !vault.isLocked && storageAvailable() },
+                { lockSession() }, quickUnlockEnrollmentWorker)
+        }
+    }
 
 
     Window(
@@ -306,9 +366,13 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
                 @Suppress("UNUSED_VARIABLE") val observedRekeyRevision = rekeyRevision
                 val vault = session
                 if (vault == null && rekey.canUnlock && enrollment == null && platformEnrollment == null) {
-                    DesktopUnlockContent(controller, location, window, ::storageAvailable) { loaded ->
+                    DesktopUnlockContent(controller, location, window, ::storageAvailable) { loaded, enrollQuickUnlock ->
                         if (closing || !storageAvailable()) DesktopUnlockOperation.discard(loaded)
-                        else session = DesktopVaultState(loaded.key).apply { load(loaded.entries) }
+                        else {
+                            session = DesktopVaultState(loaded.key).apply { load(loaded.entries) }
+                            // The ticked opt-in enrolls now that the password has opened the vault.
+                            if (enrollQuickUnlock) quickUnlockEnrollmentRequested = true
+                        }
                     }
                 } else if (vault != null) {
                     VaultContent(
@@ -327,25 +391,11 @@ private fun ApplicationScope.ComposeVaultApp(controller: VaultController, locati
                             }
                         },
                         onEnrollPlatform = { active, lock, hardwareWorker ->
-                            if (storageAvailable() && enrollment == null && platformEnrollment == null && rekey.operation == null && active()) {
-                                platformEnrollmentActive = active
-                                platformEnrollment = DesktopHardwareEnrollment(vault, hardwareWorker, { task -> completionDelivery.dispatch(task) }, lock,
-                                    enroll = { _, key, token ->
-                                        platformProvider?.enroll(key, token) ?: HardwareKeyManager.Result.Failed
-                                    }, changed = { rekeyRevision++ })
-                            }
+                            // The settings row keeps its own worker; only the lock page's request
+                            // uses the one created above.
+                            openPlatformEnrollment(vault, active, lock, hardwareWorker)
                         },
-                        onLock = {
-                            vault.lock()
-                            session = null
-                            rekey.sessionLocked()
-                            if (enrollment?.status == HardwareEnrollmentPhase.INPUT) {
-                                enrollment?.close(); enrollment = null; enrollmentActive = null
-                            }
-                            if (platformEnrollment?.status == HardwareEnrollmentPhase.INPUT) {
-                                platformEnrollment?.close(); platformEnrollment = null; platformEnrollmentActive = null
-                            }
-                        }
+                        onLock = { lockSession() }
                     )
                 }
                 enrollment?.let { owner ->
@@ -405,8 +455,25 @@ private fun platformTitleFor(providerKind: PlatformUnlockKind?, recordTag: Strin
     return if (kind == PlatformUnlockKind.WINDOWS_HELLO) words.windowsHelloTitle else words.fingerprintTitle
 }
 
+/**
+ * A refused platform prompt as the shared quick-unlock outcome.
+ *
+ * The provider answers three things: `Ok`, `Failed` and `Canceled`. A record that is no longer filed
+ * for this method is the phone's "no key for this vault" — the shortcut is gone, not refused — and a
+ * cancelled prompt is the person choosing the password. Everything else is a refusal, which the
+ * shared rule treats exactly as it treats a fingerprint that did not match.
+ */
+private fun platformQuickUnlockFailure(
+    refusal: HardwareKeyManager.Result<*>?, recordFiled: Boolean
+): com.fairuniversal.offlineotp.ui.portable.QuickUnlockFailure = when {
+    !recordFiled -> com.fairuniversal.offlineotp.ui.portable.QuickUnlockFailure.MISSING
+    refusal is HardwareKeyManager.Result.Canceled -> com.fairuniversal.offlineotp.ui.portable.QuickUnlockFailure.CANCELLED
+    else -> com.fairuniversal.offlineotp.ui.portable.QuickUnlockFailure.FAILED
+}
+
 @Composable
-private fun DesktopUnlockContent(controller: VaultController, location: DesktopStorageLocation, window: java.awt.Window, storageAvailable: () -> Boolean, onLoaded: (VaultController.Session.Loaded) -> Unit) {
+private fun DesktopUnlockContent(controller: VaultController, location: DesktopStorageLocation, window: java.awt.Window, storageAvailable: () -> Boolean,
+                                 onLoaded: (VaultController.Session.Loaded, Boolean) -> Unit) {
     val completionDelivery = rememberCompletionDelivery(controller)
     val hardwareEnrolled = remember(controller, location.dataDirectory) {
         try {
@@ -425,6 +492,16 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
     }
     val platformEnrolled = platformRecord != null && platformProvider?.kind?.tag == platformRecord.kindTag
     val platformTitle = platformTitleFor(platformProvider?.kind, platformRecord?.kindTag, DesktopStrings.locale)
+    // Whether this OS can answer at all — the same probe the settings row makes, once per page.
+    val platformAvailable = remember(platformProvider) {
+        platformProvider?.let { runCatching { it.isAvailable() }.getOrDefault(false) } ?: false
+    }
+    // What the lock page offers, by the shared quick-unlock rule rather than by this host: the
+    // button when a key is filed and the device can answer, the opt-in when it could enroll.
+    val quickUnlockPolicy = com.fairuniversal.offlineotp.ui.portable.QuickUnlockPolicy.shared
+    // A shortcut the rule withdrew (its key is gone) is not drawn again this page.
+    var platformOffered by remember(controller) { mutableStateOf(true) }
+    var enrollQuickUnlock by remember(controller) { mutableStateOf(false) }
     var hardwareDialog by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     // Set only by a failure the shared retry policy calls terminal (no verifier, unreadable vault).
@@ -446,7 +523,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             },
             onBusy = { busy = it },
             onResult = { result -> when (result) {
-                is VaultController.Session.Loaded -> onLoaded(result)
+                is VaultController.Session.Loaded -> onLoaded(result, enrollQuickUnlock)
                 is VaultController.Session.Error -> {
                     failure = failureText(result.failure)
                     terminalFailure = !com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy.shared
@@ -460,7 +537,7 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             try { manager.unlockWithKey(pin, token) } finally { manager.close() }
         }, open = controller::unlockWithKey, onBusy = { busy = it }, onResult = { result ->
             when (result) {
-                is VaultController.Session.Loaded -> onLoaded(result)
+                is VaultController.Session.Loaded -> onLoaded(result, enrollQuickUnlock)
                 // A hardware key that did not answer is retryable: same rule, same sentence, page stays.
                 is VaultController.Session.Error -> {
                     val kind = com.fairuniversal.offlineotp.ui.portable.UnlockFailureKind.HARDWARE_FAILED
@@ -472,17 +549,33 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
     // The platform attempt needs no dialog of ours: the OS prompt (Hello, the fingerprint
     // reader) is the confirmation, so the button submits an empty PIN the recover ignores and
     // the provider's own prompt decides. Same worker, same busy state, same retryable failure.
+    // Why the platform prompt refused, when it did: `Failed` and `Canceled` both arrive as one
+    // `Session.Error`, and the two read as different sentences to the person who saw the prompt.
+    val platformRefusal = remember(controller, platformProvider) {
+        java.util.concurrent.atomic.AtomicReference<HardwareKeyManager.Result<*>?>(null)
+    }
     val platformUnlock = remember(controller, platformProvider) {
         platformProvider?.let { provider ->
             DesktopHardwareUnlock(worker, { task -> completionDelivery.dispatch(task) },
-                recover = { _, token -> provider.unlock(token) },
+                recover = { _, token -> provider.unlock(token).also { platformRefusal.set(it) } },
                 open = controller::unlockWithKey, onBusy = { busy = it }, onResult = { result ->
                     when (result) {
-                        is VaultController.Session.Loaded -> onLoaded(result)
+                        is VaultController.Session.Loaded -> onLoaded(result, enrollQuickUnlock)
                         is VaultController.Session.Error -> {
-                            val kind = com.fairuniversal.offlineotp.ui.portable.UnlockFailureKind.HARDWARE_FAILED
-                            failure = com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy.shared.message(kind)
-                            terminalFailure = !com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy.shared.retryable(kind)
+                            // A refused Hello prompt, a cancelled fingerprint, a record that went
+                            // away: the shared quick-unlock rule says the page stays and what the
+                            // person reads, so this host no longer calls all of it a hardware key
+                            // failure (which named a FIDO PIN the platform method does not have).
+                            val outcome = platformQuickUnlockFailure(platformRefusal.get(),
+                                recordFiled = runCatching {
+                                    platformStore.read()?.kindTag == platformProvider?.kind?.tag
+                                }.getOrDefault(false))
+                            failure = quickUnlockPolicy.message(outcome)
+                            terminalFailure = !quickUnlockPolicy.retryable(outcome)
+                            if (quickUnlockPolicy.offer(outcome) == com.fairuniversal.offlineotp.ui.portable.QuickUnlockOffer.WITHDRAW) {
+                                platformOffered = false
+                                enrollQuickUnlock = false
+                            }
                         }
                     }
                 })
@@ -542,8 +635,11 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
                 hint = location.dataDirectory,
                 hostCanSubmit = !terminalFailure,
                 onSecurityKeyUnlock = if (hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
-                onBiometric = if (platformEnrolled && platformUnlock != null) ({ if (!busy && !hardwareDialog && storageAvailable()) { failure = null; platformUnlock.submit(CharArray(0)) } }) else null,
-                biometricLabel = if (platformEnrolled) platformTitle?.let { com.fairuniversal.offlineotp.ui.unlock.UnlockWordingResolver.biometricUnlockLabel(it, DesktopStrings.locale) } else null,
+                onBiometric = if (quickUnlockPolicy.offered(platformAvailable, platformEnrolled) &&
+                    platformOffered && platformUnlock != null) ({
+                        if (!busy && !hardwareDialog && storageAvailable()) { failure = null; platformUnlock.submit(CharArray(0)) }
+                    }) else null,
+                biometricLabel = if (quickUnlockPolicy.offered(platformAvailable, platformEnrolled) && platformOffered) platformTitle?.let { com.fairuniversal.offlineotp.ui.unlock.UnlockWordingResolver.biometricUnlockLabel(it, DesktopStrings.locale) } else null,
                 onSubmit = { password ->
                     if (!busy && !hardwareDialog && !terminalFailure && storageAvailable()) {
                         failure = null
@@ -551,6 +647,16 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
                     }
                     Unit
                 })
+                // The phones' opt-in, beside the field: an intent only — the enrollment runs after
+                // the password opens the vault, never on the tap. The projection states the page;
+                // this host, which can compose, puts the choice on it.
+                .withCredentialOptions(
+                    if (quickUnlockPolicy.canEnroll(platformAvailable, platformEnrolled) && platformTitle != null) ({
+                        com.fairuniversal.offlineotp.ui.unlock.BiometricEnrollmentOption(
+                            label = com.fairuniversal.offlineotp.ui.unlock.UnlockWordingResolver.of(DesktopStrings.locale).biometricEnrollLabel,
+                            checked = enrollQuickUnlock,
+                            enabled = !busy && !hardwareDialog) { enrollQuickUnlock = it }
+                    }) else null)
         }
     ))
     if (restoreOpen) TransferSurfaceContent(TransferSurface.NewVault(
@@ -611,7 +717,9 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
                                 when (delivered) {
                                     is VaultController.Session.Loaded -> {
                                         restoreOpen = false; restoreFile = null
-                                        onLoaded(delivered)
+                                        // A restored first-run vault carries the opt-in the person
+                                        // ticked before it existed, exactly as a created one does.
+                                        onLoaded(delivered, enrollQuickUnlock)
                                     }
                                     else -> restoreError = VaultSentences.controller.newVaultRestoreFailed
                                 }

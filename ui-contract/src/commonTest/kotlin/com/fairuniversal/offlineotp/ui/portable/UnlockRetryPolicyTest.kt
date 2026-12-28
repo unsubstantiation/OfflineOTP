@@ -68,4 +68,14 @@ class UnlockRetryPolicyTest {
         assertFalse(policy.toString().contains("password", ignoreCase = true))
         assertEquals("UnlockRetryPolicy(redacted)", policy.toString())
     }
+
+    @Test fun aPageThatEndedWithoutAKeyBringsThePasswordBack() {
+        // The frame's half of the same rule: an interrupted page is not a verdict.
+        assertEquals(UnlockFrameFate.REOPEN_PAGE, policy.frameFate(UnlockPageExit.UNFINISHED))
+        assertEquals(UnlockFrameFate.LEAVE_APP, policy.frameFate(UnlockPageExit.DELIBERATE))
+        assertEquals(UnlockFrameFate.SHOW_DEAD_END, policy.frameFate(UnlockPageExit.DEAD_END))
+        // Only the deliberate leave and the acknowledged dead end end the app.
+        assertEquals(UnlockPageExit.entries.toSet(),
+            setOf(UnlockPageExit.DELIBERATE, UnlockPageExit.DEAD_END, UnlockPageExit.UNFINISHED))
+    }
 }

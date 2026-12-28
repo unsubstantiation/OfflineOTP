@@ -36,6 +36,30 @@ enum class UnlockPageFate {
     END
 }
 
+/** Why an unlock page went away without opening the vault. */
+enum class UnlockPageExit {
+    /** The person asked to leave the page (the phone's Back, the window's close). */
+    DELIBERATE,
+
+    /** The page acknowledged a failure the rule calls terminal: nothing here can open the vault. */
+    DEAD_END,
+
+    /** The page went away for any other reason: the system finished it, a prompt outlived it. */
+    UNFINISHED
+}
+
+/** What the frame behind the unlock page does when that page ends without a key. */
+enum class UnlockFrameFate {
+    /** The person meant to leave; the host may close the app. */
+    LEAVE_APP,
+
+    /** Show the dead end the page reported; there is nothing left to type a password against. */
+    SHOW_DEAD_END,
+
+    /** Stay open and bring the password page back: the vault is still locked, and it is the way in. */
+    REOPEN_PAGE
+}
+
 /**
  * One rule for a failed unlock attempt, on every build.
  *
@@ -73,6 +97,23 @@ class UnlockRetryPolicy(
 
     /** True when the person may simply try again on the same page. */
     fun retryable(failure: UnlockFailureKind): Boolean = fate(failure) == UnlockPageFate.STAY
+
+    /**
+     * What the frame behind the unlock page does when that page ends without a key.
+     *
+     * This is the other half of [fate]: the page keeps itself up after a failed attempt, but the page
+     * can still go away — the system finishes the activity under it, a platform prompt outlives it, a
+     * second process takes the task. The phone's frame read every one of those as a verdict and
+     * replaced the whole window with "Authentication failed. Closing OfflineOTP.", whose only button
+     * removed the task: an interrupted attempt cost the person the app, when all it should cost is
+     * another look at the password page. Only the two exits that mean something end the app now — a
+     * deliberate leave, and the acknowledged dead end [fate] names.
+     */
+    fun frameFate(exit: UnlockPageExit): UnlockFrameFate = when (exit) {
+        UnlockPageExit.DELIBERATE -> UnlockFrameFate.LEAVE_APP
+        UnlockPageExit.DEAD_END -> UnlockFrameFate.SHOW_DEAD_END
+        UnlockPageExit.UNFINISHED -> UnlockFrameFate.REOPEN_PAGE
+    }
 
     /** The sentence the page shows for [failure], in the shared English. */
     fun message(failure: UnlockFailureKind): String = when (failure) {

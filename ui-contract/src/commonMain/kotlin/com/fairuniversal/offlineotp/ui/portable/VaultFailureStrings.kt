@@ -22,6 +22,18 @@ class VaultFailureStrings(
     val vaultIoFailure: String = "The vault file could not be read or written.",
     val vaultInvalidInput: String = "The password was rejected.",
     val hardwareUnlock: String = "Hardware unlock failed. Check the enrolled key, FIDO PIN, connection and touch. A missing, invalid or outdated enrollment also requires password unlock.",
+    /**
+     * The quick unlock's five sentences, one per [QuickUnlockFailure] a person can read.
+     *
+     * Android and the iPhone kept these as their own constants (with the phone's translated faces in
+     * `strings_settings.xml`); the desktop had no words for them at all and said a hardware key failed,
+     * so a refused Hello prompt told a desktop user to check a FIDO PIN. One catalogue, three hosts.
+     */
+    val quickUnlockUnavailable: String = "This device cannot use biometric unlock.",
+    val quickUnlockNotEnrolled: String = "Set up biometric unlock on this device first.",
+    val quickUnlockCancelled: String = "Biometric unlock was cancelled. Enter your password.",
+    val quickUnlockLockedOut: String = "Too many attempts. Enter your password to unlock.",
+    val quickUnlockStale: String = "Biometric unlock is no longer set up for this vault. Enter your password, then turn it on again.",
     val controller: VaultControllerStrings = VaultSentences.controller
 ) {
     fun entry(kind: EntryFailureKind?, editing: Boolean): String? = when (kind) {
@@ -45,5 +57,14 @@ class VaultFailureStrings(
         VaultOpenFailureKind.ALREADY_EXISTS -> controller.vaultAlreadyExists
         VaultOpenFailureKind.INVALID_INPUT -> vaultInvalidInput
         VaultOpenFailureKind.HARDWARE -> hardwareUnlock
+    }
+
+    /** The one sentence a failed quick unlock shows; the decision it belongs to is [QuickUnlockPolicy]. */
+    fun quickUnlock(failure: QuickUnlockFailure): String = when (failure) {
+        QuickUnlockFailure.UNAVAILABLE -> quickUnlockUnavailable
+        QuickUnlockFailure.NOT_ENROLLED -> quickUnlockNotEnrolled
+        QuickUnlockFailure.CANCELLED -> quickUnlockCancelled
+        QuickUnlockFailure.LOCKED_OUT -> quickUnlockLockedOut
+        QuickUnlockFailure.FAILED, QuickUnlockFailure.MISSING -> quickUnlockStale
     }
 }

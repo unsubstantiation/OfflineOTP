@@ -6,6 +6,70 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Fix: a failed biometric unlock keeps the app open, and the desktop offers the option at all.** Two
+  reports, one missing decision. On the phone a refused, cancelled or locked-out fingerprint could
+  still cost the app: the unlock page itself stayed, but the optional *enrollment* prompt beside it
+  did not — `PasswordBiometricEnrollment.cancel()`, called from `onStop`, Back and lock, wiped a key
+  whose password had already opened the vault, so the page finished without a result and the frame
+  replaced the window with "Authentication failed. Closing OfflineOTP." On the desktop nothing closed,
+  but the platform method was reported as a *hardware key* failure — a refused Windows Hello prompt
+  told the person to check a FIDO PIN — and the lock page drew no quick-unlock button and no way to
+  turn one on: the only enrollment lived in a settings page behind the vault, so someone standing at
+  the door found no biometric option at all. Both are the same mistake in different places: each host
+  decided a shared question for itself. `QuickUnlockPolicy` (`:ui-contract`) now answers it. Its six
+  outcomes (`UNAVAILABLE`, `NOT_ENROLLED`, `CANCELLED`, `LOCKED_OUT`, `FAILED`, `MISSING`) are what
+  each host maps its own type onto — Android's `BiometricError.quickUnlock`, the iPhone's
+  `BiometricKeyError.quickUnlock`, the desktop's `platformQuickUnlockFailure` — and its two answers are
+  values: `fate` asks `UnlockRetryPolicy` and is `STAY` for every one of them (a prompt that failed is
+  an attempt, never a verdict), and `offer` keeps the button after a cancel, a lockout or a refusal
+  while withdrawing it when the device cannot answer or the key is gone (the two cases where the phone
+  also deletes the stale key). The five sentences moved into `VaultFailureStrings`, so the desktop says
+  what the phones say instead of naming a FIDO PIN, and the phones read the value while their translated
+  `R.string` faces stay faces of it. The frame has its half too: `UnlockPageExit`/`UnlockFrameFate` and
+  `UnlockRetryPolicy.frameFate` decide what happens when the unlock page ends without a key, and
+  `MainActivity` obeys — a page that merely went away (`UNFINISHED`), which is every system finish and
+  every prompt that outlived its page, brings the password page back through `requireAuthentication`
+  instead of the terminal screen, while only a deliberate leave (`EXTRA_AUTH_DELIBERATE_EXIT`) and an
+  acknowledged dead end (`EXTRA_AUTH_DEAD_END`) end the app. `PasswordBiometricEnrollment` gained
+  `keepVerifiedKey`, which the unlock page sets: a cancelled enrollment now hands the verified key back
+  — and withholds it only when the session it belongs to is gone — so Back on the optional prompt
+  cancels the enrollment rather than the unlock. The desktop also gained the phones' opt-in: when the OS
+  offers a method and nothing is filed yet, the lock page shows the same `BiometricEnrollmentOption`
+  beside the password field (through `StartupSurface.Unlock.withCredentialOptions`, so the JVM
+  projection stays a value), and the ticked request runs the platform enrollment one composition after
+  the password opens the vault — never on the tap, the rule both phones already follow. `QuickUnlockPolicyTest`
+  and new cases in `UnlockRetryPolicyTest` (`:ui-contract` commonTest, run by the Kotlin sandbox) hold
+  the table for every target; `scripts/tests/test_quick_unlock_policy.py` holds the three hosts' use of
+  it, `test_unlock_retry.py` holds the frame's new branch and the enrollment that can no longer throw a
+  password away, and `test_biometric_wording_parity.py` was rewritten around the sentences the catalogue
+  now owns. Not run: Gradle, a device, an emulator or a sensor — the unlock changes are source- and guard-
+  verified only, and a device run of a cancelled prompt on each build is the remaining check.
+
+- **Fix: a dragged entry no longer takes the list with it at speed.** Dragging a row one place and
+  letting go could leave the vault scrolling through the whole list by itself, faster and faster.
+  The auto-scroll was a *hop*, not a *speed*: `sharedVaultViewportScroll` returned a fixed step of
+  up to ten pixels that the drag loop applied every sixteen milliseconds — 625 px/s, seven or eight
+  rows a second on a desktop — and it decided from the pointer's position alone, so the moment a
+  drag ended inside one of the two 56 px edge zones the list bolted. Most one-row drags end exactly
+  there: an edge zone is shorter than a card, so moving a row up or down one place parks the pointer
+  in one. A long press on the first card lands there to begin with, so the list could already be
+  moving before the drag had started at all. Nothing stopped it at the ends of the list either,
+  where the held row could no longer swap and the viewport scrolled away under a card that stayed
+  put. The scroll is now a speed, and the geometry is one function shorter: `sharedVaultViewportPull`
+  says how hard the pointer asks (still a ramp, ±1 at the very edge), and
+  `sharedVaultViewportScroll` turns that ask into pixels using the time that really passed since the
+  previous step, so 60 Hz, 120 Hz and a desktop window drawing at its own rate travel the same
+  distance per second and a stalled frame cannot spend more than `maxStepMs`. The ceiling is two and
+  a half card heights a second, measured against the lifted card's own height, so a tall card and a
+  short one read the same. Three pauses finish the job: nothing moves before the pointer has both
+  moved *and* then rested in the zone for 200 ms, the speed eases in over the next 300 ms, and
+  nothing moves for 140 ms after a swap lands — so a row that was moved one place stays there.
+  `VaultDragScrollClock` keeps that dwell and that settle (a drag that has not swapped anything has
+  nothing to settle), and the loop stops scrolling as soon as the held row has nowhere further to
+  go. `SharedFrameRulesTest` pins the ramp, the time budget, the row-height ceiling, the dwell, the
+  ease, the settle window and the clock, and the same expectations are mirrored in the Kotlin
+  sandbox's `Checks.kt`.
+
 - **Shared: one manual-move rule for every client.** The desktop-only "could not move the entry"
   was not in the engine, the list or the commit path: all three were shared and correct. It lived in
   `DesktopEntryMove`, the one adapter that decided a move for itself. The iPhone decided the same
