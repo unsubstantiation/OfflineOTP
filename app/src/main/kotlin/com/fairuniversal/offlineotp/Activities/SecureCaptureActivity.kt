@@ -33,6 +33,7 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.DecodeHintType
 import com.google.zxing.ResultPoint
 import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
@@ -80,7 +81,13 @@ open class SecureCaptureActivity : AppCompatActivity() {
         setResult(RESULT_CANCELED)
         captureLifecycle.begin()
         val preview = BarcodeView(this)
-        preview.setDecoderFactory(DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE)))
+        val decodeHints = mapOf(
+            DecodeHintType.TRY_HARDER to java.lang.Boolean.TRUE,
+            DecodeHintType.CHARACTER_SET to "UTF-8"
+        )
+        // scanType = 2 (mixed mode) alternates normal and inverted luminance frames so both
+        // dark-on-light and light-on-dark QR codes decode reliably.
+        preview.setDecoderFactory(DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE), decodeHints, null, 2))
         preview.addStateListener(object : CameraPreview.StateListener {
             override fun previewSized() {}
             override fun previewStarted() {}
@@ -159,7 +166,9 @@ open class SecureCaptureActivity : AppCompatActivity() {
         val preview = scanner ?: return
         if (!captureLifecycle.beginScanning()) return
         val ticket = ++epoch
-        preview.decodeSingle(object : BarcodeCallback {
+        // Use decodeContinuous so a transient null/empty result cannot permanently stop decoding;
+        // the callback stops decoding and pauses the camera once a valid payload is accepted.
+        preview.decodeContinuous(object : BarcodeCallback {
             override fun barcodeResult(result: BarcodeResult) {
                 if (!foreground || captureLifecycle.closed || ticket != epoch || isFinishing()) return
                 val payload = result.text ?: return

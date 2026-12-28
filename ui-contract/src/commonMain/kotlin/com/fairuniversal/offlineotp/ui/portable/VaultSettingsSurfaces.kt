@@ -83,7 +83,7 @@ object VaultToolMenu {
     private val aliases = VaultSurfaceCatalogue.FEATURES + mapOf(
         "ABOUT" to "about", "BACKUPS" to "backups", "SETTINGS" to "settings"
     )
-    private val imports = listOf("uriImport", "qrCamera", "qrImageFromTools", "importPasswordsCsv",
+    private val imports = listOf("uriImport", "importPasswordsCsv",
         "fairEmailImport", "thunderbirdImport", "sshBossImport")
     private val backups = listOf("backups") + VaultSurfaceCatalogue.rows(SurfacePage.BACKUPS)
         .map { it.key }.filterNot { it in imports || it == "backupTimestamp" }
