@@ -58,15 +58,15 @@ class IosSimulatorSelectionTest(unittest.TestCase):
 
 
 class IosSimulatorWorkflowTest(unittest.TestCase):
-    def test_tests_run_for_prs_and_remain_opt_in_for_dispatch(self):
+    def test_tests_stay_opt_in_for_dispatch_and_no_pull_request_spends_an_apple_runner(self):
         workflow = yaml.safe_load((ROOT / ".github/workflows/ios.yml").read_text())
         trigger = workflow[True] if True in workflow else workflow['on']
         option = trigger['workflow_dispatch']['inputs']['run-tests']
         self.assertEqual('boolean', option['type'])
         self.assertIs(option['default'], False)
-        self.assertIn('pull_request', trigger)
+        self.assertNotIn('pull_request', trigger)
         jobs = workflow['jobs']
-        expected = "${{ github.event_name == 'pull_request' || inputs['run-tests'] == true }}"
+        expected = "${{ inputs['run-tests'] == true }}"
         for name in ('simulator-tests', 'swift-package-tests'):
             self.assertEqual(expected, jobs[name]['if'])
             self.assertNotIn('needs', jobs[name])

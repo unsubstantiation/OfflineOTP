@@ -6,6 +6,19 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Build: pull requests no longer run the macOS lanes.** `macos.yml` and `ios.yml` lost their
+  path-filtered `pull_request` triggers and are dispatch-only now. Every PR already validates the
+  shared desktop code on the Debian and Windows runners and the Android code on the emulator
+  matrix, while the Apple jobs each spent a macOS runner — the same allocation the earlier
+  iOS validation workflow was deleted for spending without buying merge-time signal. The iOS
+  `simulator-tests`/`swift-package-tests` jobs keep their opt-in path through the `run-tests`
+  dispatch input, so their `if` shrank to `inputs['run-tests'] == true`, and the `build` job is
+  unchanged. The policy guards were rewritten for the new shape (`test_no_github_automation`
+  now asserts the Apple lanes carry no `pull_request`/`push` trigger while the other three keep
+  theirs, `test_ios_simulator_selection` asserts the trigger and the opt-in `if`), and the
+  README CI paragraph, the `docs/appendix/chunk1-inventory.md` workflow rows and the
+  `docs/shared-codebase-restoration.md` iOS sentence say dispatch-only.
+
 - **Build: the compatibility layers nothing needed are gone.** The app is unreleased and its floor
   is `minSdk = 28`, so the machinery that serves older platforms was dead weight. Removed:
   `androidx.lifecycle:lifecycle-common-java8` (empty since lifecycle 2.6.0, and the defaults it

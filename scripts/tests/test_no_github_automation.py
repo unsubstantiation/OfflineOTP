@@ -1,4 +1,9 @@
-"""Restrict repository automation to the reviewed per-platform build workflows."""
+"""Restrict repository automation to the reviewed per-platform build workflows.
+
+The Apple lanes (`macos.yml`, `ios.yml`) are dispatch-only: no pull request spends a macOS
+runner, because the Debian and Windows lanes already validate the shared desktop code on every
+PR and the Apple runners are spent on demand instead.
+"""
 import os
 import unittest
 
@@ -37,17 +42,20 @@ class NoGithubAutomationTest(unittest.TestCase):
             self.assertIn("workflow_dispatch:", text)
             workflow = yaml.safe_load(text)
             events = workflow[True] if True in workflow else workflow['on']
-            self.assertIn("pull_request", events, f"{name} must validate relevant PR changes")
-            self.assertEqual(["master"], events["pull_request"]["branches"])
-            paths = events["pull_request"]["paths"]
-            for shared_root in ("shared-domain/**", "ui-contract/**", "ui-foundation/**"):
-                self.assertIn(shared_root, paths, f"{name} must build shared UI changes")
-            platform_root = "app/**" if name == "android.yml" else "ios/**" if name == "ios.yml" else "desktop-compose/**"
-            self.assertIn(platform_root, paths, f"{name} must build its host changes")
-            if name not in ("macos.yml", "ios.yml"):
-                self.assertIn("push:\n    branches: [master]", text)
-            else:
+            if name in ("macos.yml", "ios.yml"):
+                # The Apple lanes spend a macOS runner, which the repository does not spend on
+                # pull requests: dispatch-only, so no PR ever waits on one.
+                self.assertNotIn("pull_request", events, f"{name} must not run Apple runners on PRs")
                 self.assertNotIn("push", events)
+            else:
+                self.assertIn("pull_request", events, f"{name} must validate relevant PR changes")
+                self.assertEqual(["master"], events["pull_request"]["branches"])
+                paths = events["pull_request"]["paths"]
+                for shared_root in ("shared-domain/**", "ui-contract/**", "ui-foundation/**"):
+                    self.assertIn(shared_root, paths, f"{name} must build shared UI changes")
+                platform_root = "app/**" if name == "android.yml" else "desktop-compose/**"
+                self.assertIn(platform_root, paths, f"{name} must build its host changes")
+                self.assertIn("push:\n    branches: [master]", text)
             self.assertIn("contents: read", text)
             self.assertNotIn("pull-requests: write", text)
             # A workflow may contain several jobs; every upload must use the single reviewed pin.
@@ -77,22 +85,22 @@ class NoGithubAutomationTest(unittest.TestCase):
                     if ref not in reviewed_tags:
                         self.assertRegex(line, r"uses: [\w./-]+@[0-9a-f]{40}(?:\s|$)")
 
-    def test_shared_ui_pull_requests_trigger_every_native_build_lane(self):
+    def test_shared_ui_pull_requests_trigger_the_free_lanes_and_never_the_apple_ones(self):
         workflows = ROOT / ".github/workflows"
-        for name in ("android.yml", "debian.yml", "windows.yml", "macos.yml", "ios.yml"):
-            source = (workflows / name).read_text(encoding="utf-8")
-            parsed = yaml.safe_load(source)
+        for name in ("android.yml", "debian.yml", "windows.yml"):
+            parsed = yaml.safe_load((workflows / name).read_text())
             events = parsed[True] if True in parsed else parsed["on"]
             self.assertEqual(["master"], events["pull_request"]["branches"], name)
+        for name in ("macos.yml", "ios.yml"):
+            parsed = yaml.safe_load((workflows / name).read_text())
+            events = parsed[True] if True in parsed else parsed["on"]
+            self.assertNotIn("pull_request", events, f"{name} must not run Apple runners on PRs")
 
         android = yaml.safe_load((workflows / "android.yml").read_text())
         android_jobs = android["jobs"]
         for job in ("debug-build", "compose-validation"):
             self.assertIn("github.event_name == 'pull_request'", android_jobs[job]["if"], job)
 
-        ios = yaml.safe_load((workflows / "ios.yml").read_text())
-        for job in ("simulator-tests", "swift-package-tests"):
-            self.assertIn("github.event_name == 'pull_request'", ios["jobs"][job]["if"], job)
         # Release signing remains master-only even though unsigned PR validation is automatic.
         signing = (workflows / "android.yml").read_text(encoding="utf-8")
         self.assertIn("if: github.ref == 'refs/heads/master' && !inputs.backup-only", signing)

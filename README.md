@@ -125,8 +125,9 @@ Python tests require PyYAML. [Sandbox checks](scripts/kotlin-sandbox/README.md) 
 substitute dependencies; they do not prove Compose rendering or native integration.
 
 GitHub Actions builds platform artifacts, not releases. Android, Windows and Debian build
-on pushes to `master` and on manual dispatch; macOS and iOS have no push trigger — they
-build on path-filtered pull requests and on manual dispatch. Android signed release APKs
+on pushes to `master` and on manual dispatch; macOS and iOS are dispatch-only — no pull
+request spends an Apple runner, because the Debian and Windows lanes already validate the
+shared code on every PR. Android signed release APKs
 require configured signing and the permitted branch; missing credentials do not produce a
 replacement debug release.
 A manual Android dispatch can run the Compose/instrumentation matrix across F-Droid
