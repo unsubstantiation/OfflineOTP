@@ -1,25 +1,10 @@
 name: macOS build
 
+# Dispatch-only: pull requests already validate the desktop lane on the Debian and Windows
+# runners, and this job spends a macOS runner, which the repository does not spend on pull
+# requests. Dispatch it by hand when the Apple packaging itself changes.
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'desktop/**'
-      - 'desktop-compose/**'
-      - 'shared-domain/**'
-      - 'ui-contract/**'
-      - 'jvm-adapters/**'
-      - 'ui-foundation/**'
-      - 'gradle/**'
-      - '*.gradle.kts'
-      - 'gradle.properties'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - 'scripts/check_build_inputs.py'
-      - 'scripts/versioning/**'
-      - 'scripts/macos/**'
-      - '.github/workflows/macos.yml'
 
 permissions:
   contents: read

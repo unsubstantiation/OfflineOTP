@@ -11,15 +11,22 @@ import kotlin.test.*
  */
 class SharedFrameRulesTest {
     @Test fun theDragScrollsOnlyNearTheEdgesOfTheViewport() {
-        assertEquals(-12f, sharedVaultViewportScroll(10f, 0, 400))
+        // The step ramps from zero at the zone boundary to the full step at the viewport edge, so a
+        // finger resting just inside the zone scrolls gently instead of bolting at full speed.
+        assertEquals(0f, sharedVaultViewportScroll(56f, 0, 400))
+        assertEquals(-5f, sharedVaultViewportScroll(28f, 0, 400))
+        assertEquals(-10f, sharedVaultViewportScroll(-4f, 0, 400))
         assertEquals(0f, sharedVaultViewportScroll(200f, 0, 400))
-        assertEquals(12f, sharedVaultViewportScroll(390f, 0, 400))
+        assertEquals(5f, sharedVaultViewportScroll(372f, 0, 400))
+        assertEquals(10f, sharedVaultViewportScroll(404f, 0, 400))
     }
 
     @Test fun theScrollKeepsItsStepAndEdgeWhenAHostAsksForAnotherOne() {
-        assertEquals(-4f, sharedVaultViewportScroll(10f, 0, 400, edgePx = 56f, stepPx = 4f))
+        assertEquals(-4f, sharedVaultViewportScroll(-10f, 0, 400, edgePx = 56f, stepPx = 4f))
         assertEquals(0f, sharedVaultViewportScroll(60f, 0, 400, edgePx = 40f))
-        assertEquals(4f, sharedVaultViewportScroll(370f, 0, 400, edgePx = 40f, stepPx = 4f))
+        assertEquals(0f, sharedVaultViewportScroll(340f, 0, 400, edgePx = 40f, stepPx = 4f))
+        assertEquals(1f, sharedVaultViewportScroll(370f, 0, 400, edgePx = 40f, stepPx = 4f))
+        assertEquals(4f, sharedVaultViewportScroll(410f, 0, 400, edgePx = 40f, stepPx = 4f))
     }
 
     @Test fun theMailProtocolChoicesAreTheStoredValuesUnderTheirOwnWords() {

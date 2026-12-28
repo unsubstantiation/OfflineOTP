@@ -135,8 +135,8 @@ class AppleFrameworkCacheTest(unittest.TestCase):
             self.assertFalse(check.usable(root))
 
     def test_workflow_builds_the_device_release_framework_with_gradle(self):
-        # The unsigned-IPA job links only the device slice: building the
-        # simulator slice too was most of the iOS workflow's elapsed time.
+        # The unsigned-IPA job links only the device slice; no CI job links
+        # the simulator slice (local simulator work runs build-compose-framework.sh).
         builder = (ROOT / 'scripts/ios/build-ci-framework.sh').read_text()
         self.assertIn(':ui-foundation:linkReleaseFrameworkIosArm64', builder)
         self.assertIn('build/bin/iosArm64/releaseFramework/OfflineOTPPresentation.framework', builder)
@@ -147,11 +147,9 @@ class AppleFrameworkCacheTest(unittest.TestCase):
         workflow = (ROOT / '.github/workflows/ios.yml').read_text()
         self.assertIn('framework-cache-key.py >> "$GITHUB_OUTPUT"', workflow)
         self.assertIn('check-ci-framework.py >> "$GITHUB_OUTPUT"', workflow)
-        self.assertIn('check-ci-framework.py simulator >> "$GITHUB_OUTPUT"', workflow)
         self.assertIn('build-ci-framework.sh 2>&1', workflow)
-        self.assertIn('build-compose-framework.sh simulator 2>&1', workflow)
         self.assertIn('apple-framework-v3-device-release-', workflow)
-        self.assertIn('apple-framework-v3-simulator-release-', workflow)
+        self.assertNotIn('apple-framework-v3-simulator-release-', workflow)
         self.assertNotIn('apple-framework-v2-', workflow)
         self.assertIn('cache-read-only: false', workflow)
         self.assertNotIn('save-always: true', workflow)

@@ -98,6 +98,13 @@ fun <T> SharedVaultList(
         if (position < 0 || position + direction !in order.indices) return false
         return latestCanMove(item, direction)
     }
+    /** Swap timing follows the lifted card's centre, not the raw finger: a swap commits when the
+     *  card itself arrives at the neighbour — the same travel for a top-grab and a bottom-grab —
+     *  which is what makes the movement feel like a normal sorter instead of racing the finger. */
+    fun heldCenterY(): Float {
+        val held = listState.layoutInfo.visibleItemsInfo.firstOrNull { (it.key as? Long) == draggingId }
+        return if (held == null) pointerY else pointerY - grabOffset + held.size / 2f
+    }
     fun moveIfNeeded() {
         val id = draggingId ?: return
         val current = latestCards
@@ -107,7 +114,7 @@ fun <T> SharedVaultList(
         val visible = listState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
             (info.key as? Long)?.let { PortableEntryDragBounds(it, info.offset.toFloat(), info.size.toFloat()) }
         }
-        val direction = portableEntryDragDirection(id, pointerY, order, visible)
+        val direction = portableEntryDragDirection(id, heldCenterY(), order, visible)
         if (direction != 0 && movable(item, direction) && drag.request(direction, order)) latestOnMove(item, direction)
     }
     LaunchedEffect(filterKey) { endDrag() }

@@ -112,13 +112,15 @@ class WorkflowBuildDiagnosticsTest(unittest.TestCase):
         self.assertIn('generate-macos-icon.py --output build/offlineotp.icns', macos)
         self.assertIn('-PmacIconFile="$PWD/build/offlineotp.icns"', macos)
 
-    def test_apple_build_lanes_run_on_relevant_pull_requests(self):
-        # Shared UI changes must link on Apple runners too; dispatch still controls optional manual tests.
+    def test_apple_build_lanes_are_dispatch_only_and_never_gate_pull_requests(self):
+        # The Apple lanes spend a macOS runner, which no pull request waits on: the Debian and
+        # Windows lanes validate the shared code on every PR, and dispatch covers Apple on demand.
         for name in ('macos.yml', 'ios.yml'):
             workflow = yaml.safe_load(text(name))
             triggers = workflow[True] if True in workflow else workflow['on']
             self.assertIn('workflow_dispatch', triggers)
-            self.assertEqual(['master'], triggers['pull_request']['branches'])
+            self.assertNotIn('pull_request', triggers)
+            self.assertNotIn('push', triggers)
 
 
 if __name__ == '__main__':

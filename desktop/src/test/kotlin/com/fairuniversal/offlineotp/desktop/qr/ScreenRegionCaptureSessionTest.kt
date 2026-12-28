@@ -120,4 +120,36 @@ class ScreenRegionCaptureSessionTest {
         assertNull(result)
         session.close()
     }
+
+    @Test fun selectorCanvasRegionIsCroppedThroughTheCaptureBoundsNotPixelBounds() {
+        // The real selector reports rectangles in its canvas space — the capture bounds — while a
+        // HiDPI Robot snapshot holds scale-folded pixels. The session must map the canvas region
+        // through Rectangle(0, 0, bounds.width, bounds.height); mapping it through the bitmap's
+        // own pixel size would grab the wrong area and look like a selection that does nothing.
+        val bounds = Rectangle(0, 0, 400, 200)
+        val scale = 2
+        val source = TrackingImage(bounds.width * scale, bounds.height * scale)
+        for (y in 0 until source.height) for (x in 0 until source.width)
+            source.setRGB(x, y, 0xFF000000.toInt() or (x * 7 + y * 3))
+        val selector = FakeSelector()
+        var result: ScreenRegionCaptureResult? = null
+        val session = ScreenRegionCaptureSession(
+            capture = { source },
+            selectorFactory = { _, _, callback -> selector.callback = callback; selector }
+        )
+        assertTrue(session.start(bounds, { true }) { result = it })
+        // The drag the real AwtScreenRegionSelector reports: canvas space, normalized against the
+        // selector's canvas rectangle, exactly as its mouse handlers do.
+        selector.callback!!(ScreenRegionQrCapture.normalize(
+            java.awt.Point(100, 40), java.awt.Point(200, 120),
+            Rectangle(0, 0, bounds.width, bounds.height)))
+        val captured = (result as ScreenRegionCaptureResult.Captured).image
+        // A logical 100×80 rectangle at (100, 40) on a 2× bitmap: pixels (200, 80)–(400, 240).
+        assertEquals(200, captured.width)
+        assertEquals(160, captured.height)
+        assertEquals(source.getRGB(200, 80), captured.getRGB(0, 0))
+        assertEquals(source.getRGB(399, 239), captured.getRGB(199, 159))
+        captured.flush()
+        session.close()
+    }
 }

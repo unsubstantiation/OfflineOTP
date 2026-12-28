@@ -80,23 +80,29 @@ fun SharedManualEntryDialog(
                     Text(text = strings.editingNote)
                 }
                 if (!editing) {
-                    for (type in PORTABLE_OFFERABLE_KINDS) {
-                        ForestTextAction(
-                            text = if (type == "SSH_KEY") strings.keysKind else type,
-                            enabled = input.kind != type,
-                            onClick = {
-                                input = PortableEntryDraft(
-                                    kind = type,
-                                    issuer = input.issuer,
-                                    label = input.label,
-                                    thumbnail = input.thumbnail,
-                                    digits = if (type == "STEAM") "5" else "6",
-                                    period = "30",
-                                    counter = "0",
-                                    algorithm = "SHA1"
-                                )
-                            }
-                        )
+                    // The kind menu is the add-by-type feature of an OTP creation — opened for the
+                    // OTP filter or the manual-editor mode switch, whose defaults seed an OTP kind.
+                    // A category-specific add (notes, SSH keys) opens that category's own form; the
+                    // family-switch rows below stay available either way.
+                    if (initial.kind in PORTABLE_OTP_KINDS) {
+                        for (type in PORTABLE_OFFERABLE_KINDS) {
+                            ForestTextAction(
+                                text = if (type == "SSH_KEY") strings.keysKind else type,
+                                enabled = input.kind != type,
+                                onClick = {
+                                    input = PortableEntryDraft(
+                                        kind = type,
+                                        issuer = input.issuer,
+                                        label = input.label,
+                                        thumbnail = input.thumbnail,
+                                        digits = if (type == "STEAM") "5" else "6",
+                                        period = "30",
+                                        counter = "0",
+                                        algorithm = "SHA1"
+                                    )
+                                }
+                            )
+                        }
                     }
                     if (onSwitchToPassword != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
                         ForestTextAction(text = strings.switchToPassword, onClick = {

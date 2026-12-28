@@ -39,15 +39,15 @@ not publish Intel iOS simulator variants. No Rust framework or SwiftUI fallback 
 
 ## CI build
 
-The `iOS build` workflow (manual dispatch and path-filtered pull requests) builds a
+The `iOS build` workflow (manual dispatch only — no pull request spends a macOS
+runner) builds a
 Release ARM64 device app, packages an unsigned IPA, checks its bundle and uploads it. The
-device build job does not run tests, sign, notarize or publish a release. The optional `run-tests` input also
-starts independent Swift package and iPhone simulator XCTest jobs; these new jobs are
-experimental and have not yet been validated on a macOS runner. Local
+device build job does not run tests, sign, notarize or publish a release. CI runs no
+Swift package or iPhone simulator XCTest job; the test suites below are run by hand on
+a Mac. Local
 `scripts/ios/build-compose-framework.sh` builds the device and simulator Release
-slices for development use; CI passes it `simulator` to link only the slice the
-simulator destination needs, and the unsigned-IPA job likewise links only the
-device slice (`scripts/ios/build-ci-framework.sh`). Both jobs cache their
+slices for development use, and the unsigned-IPA job links only the
+device slice (`scripts/ios/build-ci-framework.sh`). The CI job caches its
 single-slice framework.
 
 ## What the IPA check establishes
@@ -95,11 +95,10 @@ xcodebuild -project OfflineOTP.xcodeproj -scheme OfflineOTP -configuration Debug
   -derivedDataPath build/DerivedData-Tests CODE_SIGNING_ALLOWED=NO test
 ```
 
-Set `IOS_SIMULATOR_UDID` to the chosen simulator's identifier first. The optional
-`run-tests` workflow input attempts this app test suite and standalone `swift test` in
-separate jobs, with an XCTest result bundle uploaded if produced. Neither the command
-nor the new jobs and fixture-bundle change have been validated on macOS; do not treat
-configuration or source guards as a passing test. The app test target declares the
+Set `IOS_SIMULATOR_UDID` to the chosen simulator's identifier first. CI runs no
+test job: these suites exist for a local Mac only — run the command above by hand and
+`swift test` in `ios/` for the Swift package. Neither has been validated on macOS; do
+not treat configuration or source guards as a passing test. The app test target declares the
 Kotlin XCFramework and Swift package modules its sources import directly; the generated
 project and their linkage also need that macOS validation. Camera, VoiceOver, biometric,
 hardware-key and physical-device behavior are not established by simulator tests.

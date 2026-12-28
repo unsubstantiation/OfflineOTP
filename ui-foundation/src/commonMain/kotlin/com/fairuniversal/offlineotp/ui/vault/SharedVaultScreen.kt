@@ -76,17 +76,26 @@ fun SharedVaultScaffold(
     }
 }
 
-/** Shared viewport auto-scroll step used while dragging a vault entry near the top or bottom edge. */
+/** Shared viewport auto-scroll step used while dragging a vault entry near the top or bottom edge.
+ *
+ * The step ramps linearly from zero at the edge boundary to [stepPx] at the viewport's very edge,
+ * so a finger resting just inside the zone scrolls gently instead of bolting at full speed — the
+ * way a normal sorter behaves. [stepPx] is therefore the maximum step, not a constant one.
+ */
 fun sharedVaultViewportScroll(
     pointerY: Float,
     viewportStartOffset: Int,
     viewportEndOffset: Int,
     edgePx: Float = 56f,
-    stepPx: Float = 12f
-): Float = when {
-    pointerY < viewportStartOffset + edgePx -> -stepPx
-    pointerY > viewportEndOffset - edgePx -> stepPx
-    else -> 0f
+    stepPx: Float = 10f
+): Float {
+    val overStart = (viewportStartOffset + edgePx) - pointerY
+    val overEnd = pointerY - (viewportEndOffset - edgePx)
+    return when {
+        overStart > 0f -> -stepPx * minOf(1f, overStart / edgePx)
+        overEnd > 0f -> stepPx * minOf(1f, overEnd / edgePx)
+        else -> 0f
+    }
 }
 
 /** Shared lifted-item container used by reorderable vault lists across Android, Desktop and iOS. */

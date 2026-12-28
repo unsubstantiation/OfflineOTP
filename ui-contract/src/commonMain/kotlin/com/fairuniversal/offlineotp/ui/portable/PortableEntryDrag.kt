@@ -3,7 +3,9 @@ package com.fairuniversal.offlineotp.ui.portable
 /** Geometry only: never retain a live entry or session authority in a drag gesture. */
 data class PortableEntryDragBounds(val id: Long, val top: Float, val height: Float)
 
-/** Move one neighbour at a time, only after the held pointer crosses its midpoint. */
+/** Move one neighbour at a time, only after the compared point crosses its midpoint. Hosts pass
+ * the dragged row's centre, so the swap lands when the card arrives at the neighbour — wherever
+ * the finger grabbed it. */
 fun portableEntryDragDirection(
     id: Long,
     pointerY: Float,

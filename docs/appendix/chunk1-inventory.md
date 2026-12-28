@@ -208,8 +208,8 @@ in the plan's appendix under C20/DV-23. Nothing else here changed.
 | `android.yml` | `workflow_dispatch` (with a backup-only input), push to `master` for any non-Markdown change, and path-filtered PRs on `app/`, `shared-domain/`, `ui-contract/`, `jvm-adapters/`, `ui-foundation/` and the Gradle files | debug variants build; the emulator lane (`compose-validation`, `backup-validation`) is manual/dispatch-only |
 | `debian.yml` | dispatch, push to `master`, path-filtered PRs | Debian package build |
 | `windows.yml` | dispatch, push to `master`, path-filtered PRs | Windows package build |
-| `macos.yml` | dispatch, path-filtered PRs | ARM64 desktop package |
-| `ios.yml` | dispatch (`runner`, `run-tests` inputs), path-filtered PRs on `ios/` and the shared modules | unsigned device build; the SwiftPM and simulator XCTest jobs are opt-in and still await a first validated run |
+| `macos.yml` | dispatch only | ARM64 desktop package |
+| `ios.yml` | dispatch only (`runner` input) | unsigned device build; CI runs no SwiftPM or simulator XCTest jobs — those suites run by hand on a Mac (see `ios/README.md`) |
 
 **Sandbox evidence re-run for this document on 2026-12-27** (non-authoritative; no Gradle, no
 Android SDK, no display, no macOS):

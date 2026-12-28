@@ -12,6 +12,7 @@ import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.Point
 import java.awt.Rectangle
+import java.awt.Toolkit
 import java.awt.Window
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
@@ -31,6 +32,13 @@ internal class WindowVisibilityGuard(private val root: Window) {
         collect(root, windows)
         hidden = windows.map { it to it.isVisible }
         windows.forEach { if (it.isVisible) it.isVisible = false }
+        // The Robot grab runs right after this on the same thread. Composited desktops (Windows
+        // DWM, macOS, GNOME/Mutter) retire the hidden windows on their own frame clock, so an
+        // immediate capture could still bake the app's own dialog into the snapshot — exactly the
+        // "screenshot isn't working" report. Flush pending paints and give the compositor one
+        // bounded beat to drop them before the caller grabs pixels.
+        runCatching { Toolkit.getDefaultToolkit().sync() }
+        try { Thread.sleep(SETTLE_MILLIS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
     }
 
     fun restore() {
@@ -44,6 +52,11 @@ internal class WindowVisibilityGuard(private val root: Window) {
     private fun collect(window: Window, output: MutableList<Window>) {
         output += window
         window.ownedWindows.forEach { collect(it, output) }
+    }
+
+    private companion object {
+        /** Bounded compositor settle; long enough to retire the hidden windows, short enough to feel instant. */
+        const val SETTLE_MILLIS = 200L
     }
 }
 
@@ -94,7 +107,15 @@ internal class AwtScreenRegionSelector(
                 val start = anchor ?: return
                 anchor = null
                 val region = ScreenRegionQrCapture.normalize(start, event.point, displayBounds())
-                // A release always ends this one-shot selector, including a click with no drag.
+                if (region == null) {
+                    // A click or a sub-pixel jitter never drew a visible rectangle; ending the
+                    // session here looked like a dead drag. Keep the selector open so the drag can
+                    // be retried — Esc (or the window close) remains the way to cancel.
+                    selection = null
+                    canvas.repaint()
+                    return
+                }
+                // A release that drew a rectangle ends this one-shot selector with that rectangle.
                 finish(region)
             }
         }
@@ -104,7 +125,9 @@ internal class AwtScreenRegionSelector(
             override fun keyPressed(event: KeyEvent) {
                 when (event.keyCode) {
                     KeyEvent.VK_ESCAPE -> finish(null)
-                    KeyEvent.VK_ENTER -> selection?.let(::finish) ?: finish(null)
+                    // Enter captures only a drawn rectangle; with none, the selector stays open
+                    // instead of silently cancelling the whole capture.
+                    KeyEvent.VK_ENTER -> selection?.let(::finish)
                 }
             }
         })

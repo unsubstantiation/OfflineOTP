@@ -9,6 +9,10 @@ import com.fairuniversal.offlineotp.ui.portable.PortablePasswordImportMode
  * Secret drafts remain only in the existing common leaf forms, which clear before callbacks.
  */
 sealed interface ImportSurface {
+
+    /** Which screen-region failure the import form words, when the failure is the region path's. */
+    enum class RegionFailureKind { CAPTURE, SCAN }
+
     class Email(
         val inputKey: Any,
         val busy: Boolean,
@@ -49,6 +53,8 @@ sealed interface ImportSurface {
         val onScanCamera: ((Boolean) -> Unit)? = null,
         val onScanRegion: ((Boolean) -> Unit)? = null,
         val cameraInput: Boolean = false,
+        /** Words the failure as a screen-region one while a failure is shown; null keeps the file/camera wording. */
+        val regionFailure: RegionFailureKind? = null,
         val strings: UriImportStrings = UriImportWording.of()
     ) : ImportSurface {
         /** Replace only the app-owned camera transition; preserve the current URI/image payload. */
@@ -58,7 +64,8 @@ sealed interface ImportSurface {
             onDismiss = onDismiss, imageBusy = imageBusy,
             imageReady = imageReady, imageFailed = imageFailed, onChooseImage = onChooseImage,
             onDiscardImage = onDiscardImage, onImportImage = onImportImage,
-            onScanCamera = action, onScanRegion = onScanRegion, cameraInput = cameraInput, strings = strings
+            onScanCamera = action, onScanRegion = onScanRegion, cameraInput = cameraInput,
+            regionFailure = regionFailure, strings = strings
         )
     }
 
@@ -167,6 +174,7 @@ fun ImportSurfaceContent(surface: ImportSurface) {
             onScanCamera = surface.onScanCamera,
             onScanRegion = surface.onScanRegion,
             cameraInput = surface.cameraInput,
+            regionFailure = surface.regionFailure,
             strings = surface.strings
         )
         is ImportSurface.Password -> SharedPasswordImportDialog(

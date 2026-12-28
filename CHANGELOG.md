@@ -6,6 +6,51 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Fix: a category-filtered add opens that category's own form.** The shared manual entry
+  dialog drew its full add-by-type menu (TOTP/HOTP/mOTP/Steam/Note/SSH key) on every creation,
+  so pressing add with, say, the Notes filter selected still landed on the legacy OTP-type
+  menu. The menu is now gated on the dialog being opened for an OTP kind — the OTP filter's
+  manual route and the manual-editor mode switch, whose defaults seed an OTP kind — while a
+  Notes or SSH-key add opens that category's own form directly (`initial.kind in
+  PORTABLE_OTP_KINDS` guards the creation menu, as the editing branch already did). The
+  switch-to-password/email/URI-import rows stay on every creation form, and the editing
+  behavior is unchanged. `test_compose_ui_module` pins the two-sided gate.
+
+- **Fix: drag-to-reorder no longer races.** Two shared changes calm the long-press reorder that
+  every build draws. The edge auto-scroll (`sharedVaultViewportScroll`) ramps linearly from zero
+  at the edge boundary to a full step (now 10px, down from a constant 12px every tick) at the
+  viewport's very edge, so a finger resting just inside the zone scrolls gently instead of
+  bolting at 750px/s. Swap timing follows the lifted card's centre
+  (`heldCenterY()` feeds `portableEntryDragDirection`) instead of the raw finger: a swap commits
+  when the card arrives at the neighbour — the same travel for a top-grab and a bottom-grab —
+  instead of swapping up to half a row early or late depending on where the card was grabbed.
+  `SharedFrameRulesTest` and the sandbox `Checks` block pin the ramp; the drag-geometry contract
+  tests are unchanged.
+
+- **Build: the Apple-runner test jobs are deleted; the iOS and macOS builds stay.** Following
+  the trigger removal below, `ios.yml` lost its `simulator-tests` and `swift-package-tests`
+  jobs and the `run-tests` dispatch input — the workflow is the unsigned device build alone —
+  and its helper scripts went with it (`scripts/ios/select-simulator.py`,
+  `scripts/ios/report-test-failures.py` and the two guard files that pinned them). The XCTest
+  and Swift package suites themselves remain in `ios/App/Tests` and `ios/Tests` for hand runs
+  on a Mac, which `ios/README.md` now states plainly; CI runs no test that uses a macOS/iOS
+  runner, and the device build job's steps, caches, diagnostics and artifact uploads are
+  unchanged. `test_android_sdk_packages` now counts one `ios.yml` job and
+  `test_ios_framework_cache` pins the workflow to the device slice only.
+
+- **Build: pull requests no longer run the macOS lanes.** `macos.yml` and `ios.yml` lost their
+  path-filtered `pull_request` triggers and are dispatch-only now. Every PR already validates the
+  shared desktop code on the Debian and Windows runners and the Android code on the emulator
+  matrix, while the Apple jobs each spent a macOS runner — the same allocation the earlier
+  iOS validation workflow was deleted for spending without buying merge-time signal. The iOS
+  `simulator-tests`/`swift-package-tests` jobs keep their opt-in path through the `run-tests`
+  dispatch input, so their `if` shrank to `inputs['run-tests'] == true`, and the `build` job is
+  unchanged. The policy guards were rewritten for the new shape (`test_no_github_automation`
+  now asserts the Apple lanes carry no `pull_request`/`push` trigger while the other three keep
+  theirs, `test_ios_simulator_selection` asserts the trigger and the opt-in `if`), and the
+  README CI paragraph, the `docs/appendix/chunk1-inventory.md` workflow rows and the
+  `docs/shared-codebase-restoration.md` iOS sentence say dispatch-only.
+
 - **Build: the compatibility layers nothing needed are gone.** The app is unreleased and its floor
   is `minSdk = 28`, so the machinery that serves older platforms was dead weight. Removed:
   `androidx.lifecycle:lifecycle-common-java8` (empty since lifecycle 2.6.0, and the defaults it
