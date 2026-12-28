@@ -126,10 +126,8 @@ open class IntroScreenActivity : ThemedActivity() {
     }
 
     public override fun onPause() {
-        // Same app switcher rule as BaseActivity: shown unless the user hid the preview.
-        val settings = Settings(this)
-        Tools.applyAppSwitcherPolicy(getWindow(),
-            settings.getScreenshotsEnabled(), settings.getHideInAppSwitcher())
+        // Same app switcher rule as BaseActivity: the preview is always shown.
+        Tools.applyAppSwitcherPolicy(getWindow())
         super.onPause()
     }
 

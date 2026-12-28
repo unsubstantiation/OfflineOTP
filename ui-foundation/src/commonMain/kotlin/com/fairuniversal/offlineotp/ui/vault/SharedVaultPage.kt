@@ -11,7 +11,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestPalette
  * The unlocked vault page, assembled once for Android, desktop and iOS.
  *
  * The page used to exist twice. `ui-foundation/src/jvmHostMain`'s `VaultScreen` and `ui-foundation`'s
- * `PortableVaultScreen` both drew the same regions — app bar, global progress, tools, filter header,
+ * `PortableVaultScreen` both drew the same regions — app bar, global progress, filter header,
  * empty state, card list — but with their own numbers and their own order of decisions: 16/10 where
  * the other used 12/8, a 16/10/10 filter header where the other used 12/6/8, the deep background
  * where the other used the lighter one, a centred empty state where the other left it at the top, and
@@ -35,7 +35,6 @@ fun SharedVaultPage(
     modifier: Modifier = Modifier,
     topBar: (@Composable () -> Unit)? = null,
     progress: (@Composable () -> Unit)? = null,
-    tools: (@Composable () -> Unit)? = null,
     search: (@Composable () -> Unit)? = null,
     categories: (@Composable () -> Unit)? = null,
     toast: String = "",
@@ -51,7 +50,6 @@ fun SharedVaultPage(
         headerContent = {
             topBar?.invoke()
             progress?.invoke()
-            tools?.invoke()
             if (search != null || categories != null) {
                 SharedVaultFilterHeader(
                     horizontalPaddingDp = VAULT_PAGE_FILTER_HORIZONTAL_PADDING_DP,

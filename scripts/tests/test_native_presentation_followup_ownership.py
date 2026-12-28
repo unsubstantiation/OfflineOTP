@@ -147,8 +147,10 @@ class NativePresentationFollowupOwnershipTest(unittest.TestCase):
 
     def test_mode_switches_reuse_creation_defaults_instead_of_native_form_decisions(self):
         swift = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        self.assertIn('EntryEditorRouting.shared.qrImportForAdd(category: store.category.rawValue)', swift)
-        self.assertIn('_ = surfaceAction("uriImport")', swift)
+        # Adding opens the creation form; the otpauth:// importer is a tools-menu row on the
+        # iPhone too, so neither the add branch nor a mode switch can reach it.
+        self.assertNotIn('qrImportForAdd', swift)
+        self.assertNotIn('surfaceAction("uriImport")', swift)
         self.assertIn('openCreator(EntryEditorRouting.shared.creation(category: store.category.rawValue))', swift)
         self.assertIn('if let creation = EntryEditorRouting.shared.creationAction(action: command)', swift)
         self.assertIn('openCreator(creation)', swift)

@@ -46,9 +46,15 @@ class SharedPointerAffordancesTest(unittest.TestCase):
         self.assertIn("combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick)", action)
 
         components = (FOUNDATION / "SharedVaultComponents.kt").read_text()
-        self.assertEqual(3, components.count("val hover = rememberForestHover()"),
-                         "tab, reorder arrow and entry card each remember their own hover")
-        self.assertEqual(3, components.count(".forestHover("))
+        # Tab, reorder arrow, entry card and the header's icon buttons each remember their own
+        # hover, so the two glyph buttons wash like every other click target.
+        self.assertEqual(4, components.count("val hover = rememberForestHover()"),
+                         "tab, reorder arrow, entry card and the header icon each remember their own hover")
+        self.assertEqual(4, components.count(".forestHover("))
+        header_icon = components.split("fun SharedVaultHeaderIconAction(", 1)[1].split("enum class SharedVaultHeaderGlyph", 1)[0]
+        self.assertIn(".forestHover(hover)", header_icon)
+        self.assertLess(header_icon.index(".clip(ForestShape.chip)"), header_icon.index(".forestHover("))
+        self.assertLess(header_icon.index(".forestHover("), header_icon.index(".clickable {"))
         card = components.split("val clickMod = when {", 1)[1]
         self.assertIn(".forestHover(hover, enabled = clickMod !== Modifier)", card)
         # The wash belongs on the surface, under the border, only when the card actually clicks.

@@ -37,7 +37,6 @@ fun SharedPasswordEntryDialog(
     artworkPicker: (@Composable (selected: String, onSelect: (String) -> Unit, onCancel: () -> Unit) -> Unit)? = null,
     onSwitchToManual: (() -> Unit)? = null,
     onSwitchToEmail: (() -> Unit)? = null,
-    onSwitchToUriImport: (() -> Unit)? = null,
 
     onViewDetails: (() -> Unit)? = null,
     onExportArchive: (() -> Unit)? = null,
@@ -102,12 +101,6 @@ fun SharedPasswordEntryDialog(
                             ForestTextAction(
                                 text = strings.switchToEmail,
                                 onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToEmail() } }
-                            )
-                        }
-                        if (onSwitchToUriImport != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
-                            ForestTextAction(
-                                text = strings.switchToUriImport,
-                                onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToUriImport() } }
                             )
                         }
                         OutlinedTextField(

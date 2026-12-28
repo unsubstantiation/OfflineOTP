@@ -10,9 +10,12 @@ class EntryEditorRoutingTest(unittest.TestCase):
         android = (ROOT / 'app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt').read_text()
         block = android.split('fun openCreationForCategory(', 1)[1].split('fun openPasswordCreation()', 1)[0]
         self.assertIn('EntryEditorRouting.creation(category?.name.orEmpty())', block)
+        # Adding is the form, never an import: the otpauth:// link lives in the tools menu only, so
+        # the add action cannot duplicate a tools row.
         add_block = android.split('fun openAddEntry(', 1)[1].split('fun openCreationForCategory(', 1)[0]
-        self.assertIn('EntryEditorRouting.qrImportForAdd(category?.name.orEmpty())', add_block)
-        self.assertIn('openQrImport()', add_block)
+        self.assertIn('): Boolean = openCreationForCategory(category)', add_block)
+        self.assertNotIn('openQrImport()', add_block)
+        self.assertNotIn('qrImportForAdd', android)
         self.assertIn('when (defaults.mode)', block)
         self.assertIn('Entry.OTPType.valueOf(defaults.kind)', block)
         self.assertNotIn('Category.PASSWORDS ->', block)
@@ -28,9 +31,10 @@ class EntryEditorRoutingTest(unittest.TestCase):
         # `case "add"` asks the shared routing for the defaults; `openCreator` projects them. With the
         # sort menu gone this is the tool switch's only branch besides lock and the toast dismissal.
         dispatch = host.split('case "add":', 1)[1].split('case "dismissToast":', 1)[0]
-        self.assertIn('EntryEditorRouting.shared.qrImportForAdd(category: store.category.rawValue)', dispatch)
-        self.assertIn('_ = surfaceAction("uriImport")', dispatch)
-        self.assertIn('EntryEditorRouting.shared.creation(category: store.category.rawValue)', dispatch)
+        self.assertIn('openCreator(EntryEditorRouting.shared.creation(category: store.category.rawValue))', dispatch)
+        self.assertNotIn('qrImportForAdd', dispatch)
+        self.assertNotIn('surfaceAction("uriImport")', dispatch)
+        self.assertNotIn('qrImportForAdd', host)
         block = host.split('private func openCreator(', 1)[1].split('private func openPasswordCreator(', 1)[0]
         self.assertIn('switch defaults.mode', block)
         self.assertIn('EntryKind(rawValue: defaults.kind) ?? .totp', block)

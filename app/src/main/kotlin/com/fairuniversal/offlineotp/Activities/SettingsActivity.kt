@@ -410,9 +410,8 @@ open class SettingsActivity : BaseActivity(), SharedPreferences.OnSharedPreferen
         if (isFinishing() || key == null) return
         if (appearanceWriteInProgress && com.fairuniversal.offlineotp.ui.AndroidSettingsFlows.recreatesWindow(this, key)) return
 
-        // Both switches decide one flag, so either change re-applies the policy for this window.
-        if (key == getString(R.string.settings_key_enable_screenshot) ||
-                key == getString(R.string.settings_key_hide_in_app_switcher)) {
+        // The screenshot switch decides the window's flag, so a change re-applies it.
+        if (key == getString(R.string.settings_key_enable_screenshot)) {
             applyScreenshotPolicyForForeground()
         }
 

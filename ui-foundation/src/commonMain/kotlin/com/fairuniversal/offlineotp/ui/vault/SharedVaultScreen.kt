@@ -104,19 +104,24 @@ fun sharedVaultViewportPull(
  * one and a desktop window drawing at whatever rate it likes. [maxStepMs] bounds what a stalled
  * frame may spend, so a hitch cannot turn into a jump.
  *
- * Three things keep the scroll from running away once a row has moved — the state a user reports as
- * the entry being carried off at speed:
+ * The scroll is a carry, not a throw: it must never be the thing that moves the row the person just
+ * put down, which is the state they report as the entry being carried off at speed. Three parts of
+ * the rule and one part of the caller's clock keep it there:
  *
  * * nothing moves until the pointer has rested inside the zone for [dwellMs], so a drag that merely
  *   *ends* near an edge — which is most one-row drags, since an edge zone is shorter than a card —
  *   never scrolls at all;
  * * the speed then eases in over [easeMs] instead of arriving at full strength on the first frame;
  * * nothing moves for [settleAfterSwapMs] after a swap has landed, so a row that was moved one
- *   place stays there and the next one needs a fresh rest.
+ *   place stays there;
+ * * and the caller restarts [zoneMs] on that same swap (see `VaultDragScrollClock.swapped`), so
+ *   every further row has to earn the dwell and the ease again. Clearing [zoneMs] is what turns a
+ *   stream of travel into one card at a time.
  *
- * The ceiling is [rowsPerSecond] card heights per second, [rowHeightPx] being the lifted card's own
- * height: a tall card and a short one then read the same, and one continuous gesture cannot travel
- * faster than a couple of rows a second however the host draws.
+ * The ceiling is [rowsPerSecond] card heights per second — a walking pace of just over one card, so
+ * a hold at the edge carries the row rather than flinging it — [rowHeightPx] being the lifted card's
+ * own height: a tall card and a short one then read the same, and one continuous gesture cannot
+ * travel faster than that however the host draws.
  *
  * [zoneMs] is how long the pointer has rested in the zone, and [settleMs] how long since the last
  * swap landed — 0 when this drag has not swapped anything yet. Both are the caller's bookkeeping;
@@ -128,7 +133,7 @@ fun sharedVaultViewportScroll(
     elapsedMs: Long,
     zoneMs: Long,
     settleMs: Long,
-    rowsPerSecond: Float = 2.5f,
+    rowsPerSecond: Float = 1.2f,
     dwellMs: Long = 200L,
     easeMs: Long = 300L,
     settleAfterSwapMs: Long = 140L,

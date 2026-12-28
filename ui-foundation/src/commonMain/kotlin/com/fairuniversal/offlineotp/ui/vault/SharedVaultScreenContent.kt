@@ -1,6 +1,12 @@
 package com.fairuniversal.offlineotp.ui.vault
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
@@ -31,50 +37,68 @@ fun <T> SharedVaultScreenContent(
     modifier: Modifier = Modifier, toast: String = "", onDismissToast: (() -> Unit)? = null,
     artwork: VaultArtwork? = null, codeStrings: SharedCodeAreaStrings = SharedCodeAreaWording.of()
 ) {
-    SharedVaultScreenRoot(
-        isEmpty = cards.isEmpty(),
-        policy = SharedVaultHeaderPolicy.of(
-            hasTools = toolGroups.isNotEmpty(),
-            hideGlobalTimeout = hideGlobalTimeout,
-            hasEntries = hasEntries, globalProgress = globalProgress
-        ),
-        modifier = modifier, toast = toast, onDismissToast = onDismissToast,
-        topBar = {
-            SharedVaultTopBar(title = title, trailingActions = {
-                if (toolGroups.isEmpty()) fallbackActions.forEach { action ->
-                    ForestTextAction(action.label, onClick = action.invoke, contentDescription = action.description)
+    // The tools are the header's overflow now, so the open state belongs to this screen and not to a
+    // band that used to sit under it.
+    var toolsOpen by remember { mutableStateOf(false) }
+    val menuGroups = remember(toolGroups) { toolGroups.filter { it.items.isNotEmpty() } }
+    // The dialog is the screen's own overlay, layered over the page inside one box: it needs the
+    // vault's bounds for its scrim, and it must sit above the page's feedback banner.
+    Box(modifier = modifier.fillMaxSize()) {
+        SharedVaultScreenRoot(
+            isEmpty = cards.isEmpty(),
+            policy = SharedVaultHeaderPolicy.of(
+                hideGlobalTimeout = hideGlobalTimeout,
+                hasEntries = hasEntries, globalProgress = globalProgress
+            ),
+            toast = toast, onDismissToast = onDismissToast,
+            topBar = {
+                SharedVaultTopBar(title = title, trailingActions = {
+                    if (menuGroups.isEmpty()) fallbackActions.forEach { action ->
+                        ForestTextAction(action.label, onClick = action.invoke, contentDescription = action.description)
+                    }
+                    ForestTextAction(lock.label, onClick = lock.invoke, contentDescription = lock.description)
+                    add?.let { action ->
+                        SharedVaultHeaderIconAction(description = action.description, onClick = action.invoke,
+                            glyph = SharedVaultHeaderGlyph.ADD)
+                    }
+                    if (menuGroups.isNotEmpty()) {
+                        SharedVaultHeaderIconAction(description = toolsDescription, onClick = { toolsOpen = true },
+                            glyph = SharedVaultHeaderGlyph.OVERFLOW)
+                    }
+                })
+            },
+            progress = { SharedVaultGlobalProgressBar(progress = globalProgress, expiring = globalExpiring) },
+            search = {
+                SharedVaultSearchField(value = query, hint = searchHint, onValueChange = onQuery,
+                    focusOnStart = focusSearchOnStart)
+                clearFilters?.let { action ->
+                    ForestTextAction(action.label, onClick = action.invoke, color = ForestPalette.warning,
+                        contentDescription = action.description)
                 }
-                ForestTextAction(lock.label, onClick = lock.invoke, contentDescription = lock.description)
-            })
-        },
-        progress = { SharedVaultGlobalProgressBar(progress = globalProgress, expiring = globalExpiring) },
-        tools = {
-            SharedVaultToolsBar(addLabel = add?.label.orEmpty(), onAdd = add?.invoke,
-                toolsLabel = toolsLabel, closeLabel = closeToolsLabel, groups = toolGroups,
-                onSelectTool = onTool, addContentDescription = add?.description.orEmpty(),
-                toolsContentDescription = toolsDescription)
-        },
-        search = {
-            SharedVaultSearchField(value = query, hint = searchHint, onValueChange = onQuery,
-                focusOnStart = focusSearchOnStart)
-            clearFilters?.let { action ->
-                ForestTextAction(action.label, onClick = action.invoke, color = ForestPalette.warning,
-                    contentDescription = action.description)
-            }
-        },
-        categories = { SharedVaultCategoryBar(tabs = tabs, onSelect = onTab, horizontalPaddingDp = 0) },
-        empty = {
-            SharedVaultEmptyState(title = emptyTitle, description = emptyMessage,
-                actionLabel = emptyAction?.label, actionDescription = emptyAction?.description.orEmpty(),
-                onAction = emptyAction?.invoke)
-        },
-        list = {
-            SharedVaultList(cards = cards, key = key, filterKey = filterKey, canMove = canMove, onMove = onMove,
-                reorder = reorder) { card ->
-                SharedVaultRenderedCard(cardContent(card), artwork, strings = codeStrings) { command ->
-                    onCardCommand(card, command)
+            },
+            categories = { SharedVaultCategoryBar(tabs = tabs, onSelect = onTab, horizontalPaddingDp = 0) },
+            empty = {
+                SharedVaultEmptyState(title = emptyTitle, description = emptyMessage,
+                    actionLabel = emptyAction?.label, actionDescription = emptyAction?.description.orEmpty(),
+                    onAction = emptyAction?.invoke)
+            },
+            list = {
+                SharedVaultList(cards = cards, key = key, filterKey = filterKey, canMove = canMove, onMove = onMove,
+                    reorder = reorder) { card ->
+                    SharedVaultRenderedCard(cardContent(card), artwork, strings = codeStrings) { command ->
+                        onCardCommand(card, command)
+                    }
                 }
             }
+        )
+        if (toolsOpen && menuGroups.isNotEmpty()) {
+            SharedVaultToolsDialog(
+                title = toolsLabel,
+                groups = menuGroups,
+                closeLabel = closeToolsLabel,
+                onSelectTool = { pageKey -> toolsOpen = false; onTool(pageKey) },
+                onDismiss = { toolsOpen = false }
+            )
         }
-    )
+    }
 }

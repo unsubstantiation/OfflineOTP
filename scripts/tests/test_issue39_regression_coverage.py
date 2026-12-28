@@ -45,10 +45,14 @@ class Issue39RegressionCoverageTest(unittest.TestCase):
         # bars own the labels, so they must describe add/tools/lock for screen readers.
         self.assertNotIn("SpeedDial", main)
         self.assertNotIn("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS", main)
-        bars = read(UI_FOUNDATION / "ui/vault/SharedVaultToolsDialog.kt")
-        self.assertIn("fun SharedVaultToolsBar(", bars)
-        for label in ("addContentDescription", "toolsContentDescription"):
-            self.assertIn(label + ": String? = null", bars, label)
+        # The header owns the labels now: the add glyph and the tools overflow are icon buttons, so
+        # each carries the description its catalogue row already had.
+        screen = read(UI_FOUNDATION / "ui/vault/SharedVaultScreenContent.kt")
+        self.assertIn("SharedVaultHeaderGlyph.ADD", screen)
+        self.assertIn("SharedVaultHeaderGlyph.OVERFLOW", screen)
+        self.assertIn("description = action.description", screen)
+        self.assertIn("description = toolsDescription", screen)
+        self.assertNotIn("SharedVaultToolsBar", screen)
         screen = read(UI_FOUNDATION / "ui/vault/PortableVaultScreen.kt")
         self.assertIn("addEntryDescription", screen)
         self.assertIn("toolsDescription", screen)

@@ -121,7 +121,8 @@ fun <T> SharedVaultList(
         }
         val direction = portableEntryDragDirection(id, heldCenterY(), order, visible)
         if (direction == 0 || !movable(item, direction) || !drag.request(direction, order)) return false
-        // A swap restarts the settle pause: the row the user just moved must not be carried on.
+        // A swap restarts the settle pause and the rest as well: the row the user just moved must not
+        // be carried on, and the next one is a fresh decision rather than a continuation.
         dragScroll.swapped()
         latestOnMove(item, direction)
         return true
@@ -130,10 +131,14 @@ fun <T> SharedVaultList(
     // The viewport auto-scroll used to be a fixed hop of up to ten pixels per iteration, decided
     // only by where the pointer was: the moment a drag ended inside an edge zone — which most
     // one-row drags do, since a zone is shorter than a card — the list bolted. It is now a speed
-    // with a dwell, an ease-in and a pause after every swap, budgeted by the time that actually
-    // passed, and it stops as soon as the held row has nowhere further to go.
+    // with a dwell, an ease-in, a pause after every swap and a rest that a swap starts over,
+    // budgeted by the time that actually passed, and it stops as soon as the held row has nowhere
+    // further to go.
     LaunchedEffect(draggingId) {
         var last = TimeSource.Monotonic.markNow()
+        // A crawl is a fraction of a pixel a frame, and the list moves in whole pixels: the
+        // remainder is carried to the next frame instead of being swallowed one frame at a time.
+        var pendingPx = 0f
         while (draggingId != null) {
             val info = listState.layoutInfo
             val elapsedMs = last.elapsedNow().inWholeMilliseconds.coerceAtLeast(0L)
@@ -148,8 +153,15 @@ fun <T> SharedVaultList(
                 zoneMs = dragScroll.zoneMs, settleMs = dragScroll.settleMs
             )
             val item = latestCards.firstOrNull { key(it) == draggingId }
-            if (scroll != 0f && !drag.waiting && item != null && movable(item, if (scroll < 0f) -1 else 1)) {
-                listState.scrollBy(scroll)
+            if (scroll == 0f) {
+                pendingPx = 0f
+            } else if (!drag.waiting && item != null && movable(item, if (scroll < 0f) -1 else 1)) {
+                pendingPx += scroll
+                val step = pendingPx.toInt().toFloat()
+                if (step != 0f) {
+                    pendingPx -= step
+                    listState.scrollBy(step)
+                }
             }
             moveIfNeeded(); delay(16)
         }
@@ -219,6 +231,10 @@ internal class VaultDragScrollClock {
         zoneMs = if (inZone) zoneMs + elapsedMs else 0L
         if (settleMs > 0L) settleMs += elapsedMs
     }
-    /** A swap just landed: the pointer must rest a moment before the next row is carried. */
-    fun swapped() { settleMs = 1L }
+    /**
+     * A swap just landed: the row the person moved stays where they put it. The short pause covers
+     * the settle, and the rest starts over, so the next row is not carried on by the speed the
+     * gesture had already reached — it has to earn the dwell and the ease again.
+     */
+    fun swapped() { zoneMs = 0L; settleMs = 1L }
 }

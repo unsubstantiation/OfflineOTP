@@ -663,7 +663,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 key == getString(R.string.settings_key_tap_double) ||
                 key == getString(R.string.settings_key_lang) ||
                 key == getString(R.string.settings_key_enable_screenshot) ||
-                key == getString(R.string.settings_key_hide_in_app_switcher) ||
                 key == getString(R.string.settings_key_label_highlight_token) ||
                 key == getString(R.string.settings_key_card_layout) ||
                 key == com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_THEME ||

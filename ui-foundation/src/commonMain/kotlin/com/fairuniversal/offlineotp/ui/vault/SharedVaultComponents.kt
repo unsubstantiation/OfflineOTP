@@ -70,6 +70,64 @@ fun SharedVaultTopBar(
     }
 }
 
+/**
+ * The header's two icon buttons: the plus that adds an entry and the three dots that open the tools.
+ *
+ * Both glyphs are drawn instead of typed. Inter carries neither a menu ellipsis nor a plus that reads
+ * the same at every weight, and a fallback font would make the same button look different on the three
+ * builds — the arrows in [SharedVaultReorderColumn] can be typed because Inter has them, these cannot.
+ * [description] is what a screen reader says; the shapes say nothing on their own.
+ */
+@Composable
+fun SharedVaultHeaderIconAction(
+    description: String,
+    onClick: () -> Unit,
+    glyph: SharedVaultHeaderGlyph
+) {
+    val hover = rememberForestHover()
+    // The palette getters are composable, so the colour is read here and captured by the draw block
+    // rather than read inside it.
+    val color = ForestPalette.textSecondary
+    Canvas(
+        modifier = Modifier
+            .clip(ForestShape.chip)
+            .forestHover(hover)
+            .clickable { onClick() }
+            .semantics { contentDescription = description }
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .size(GLYPH_SIZE_DP.dp)
+    ) {
+        // Both measurements are fractions of the box, so the glyph keeps its weight at any density
+        // without asking the draw scope for a density it would have to convert.
+        val stroke = size.minDimension * (GLYPH_STROKE_DP / GLYPH_SIZE_DP)
+        when (glyph) {
+            // A plus and two shorter crossing lines: the add-entry action, left of the menu.
+            SharedVaultHeaderGlyph.ADD -> {
+                drawLine(color, Offset(size.width / 2f, 0f), Offset(size.width / 2f, size.height),
+                    strokeWidth = stroke, cap = StrokeCap.Round)
+                drawLine(color, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f),
+                    strokeWidth = stroke, cap = StrokeCap.Round)
+            }
+            // Three dots down the middle: the standard overflow, on the right edge of the bar.
+            SharedVaultHeaderGlyph.OVERFLOW -> {
+                val radius = size.minDimension * (GLYPH_DOT_RADIUS_DP / GLYPH_SIZE_DP)
+                val step = size.height / 4f
+                listOf(1f, 2f, 3f).forEach { row ->
+                    drawCircle(color, radius, Offset(size.width / 2f, step * row))
+                }
+            }
+        }
+    }
+}
+
+/** The two glyphs [SharedVaultHeaderIconAction] can draw. */
+enum class SharedVaultHeaderGlyph { ADD, OVERFLOW }
+
+/** The glyph box's side, in dp, and the stroke and dot sizes drawn inside it. */
+private const val GLYPH_SIZE_DP = 18f
+private const val GLYPH_STROKE_DP = 2f
+private const val GLYPH_DOT_RADIUS_DP = 1.6f
+
 /** Shared search input used by Android, Desktop and iOS vault screens. */
 @Composable
 fun SharedVaultSearchField(

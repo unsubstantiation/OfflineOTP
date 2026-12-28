@@ -13,7 +13,6 @@ object AndroidSettingsFlows {
     private val keys: Map<StoredSetting, Int> = mapOf(
         StoredSetting.PANIC to R.string.settings_key_panic,
         StoredSetting.ALLOW_SCREENSHOTS to R.string.settings_key_enable_screenshot,
-        StoredSetting.HIDE_IN_APP_SWITCHER to R.string.settings_key_hide_in_app_switcher,
         StoredSetting.RELOCK_ON_SCREEN_OFF to R.string.settings_key_relock_screen_off,
         StoredSetting.BLOCK_ACCESSIBILITY to R.string.settings_key_block_accessibility,
         StoredSetting.BLOCK_AUTOFILL to R.string.settings_key_block_autofill,

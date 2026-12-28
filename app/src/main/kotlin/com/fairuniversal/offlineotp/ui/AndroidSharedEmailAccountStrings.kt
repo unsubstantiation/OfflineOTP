@@ -27,7 +27,6 @@ object AndroidSharedEmailAccountStrings {
             editTitle = res.getString(R.string.compose_email_account_title_edit),
             switchManual = res.getString(R.string.compose_email_account_switch_manual),
             switchPassword = res.getString(R.string.compose_email_account_switch_password),
-            switchUriImport = res.getString(R.string.compose_email_account_switch_uri),
             nameField = res.getString(R.string.compose_email_account_name),
             addressField = res.getString(R.string.compose_email_account_address),
             protocolField = res.getString(R.string.compose_email_account_protocol),

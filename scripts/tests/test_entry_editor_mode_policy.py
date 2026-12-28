@@ -12,10 +12,12 @@ class EntryEditorModePolicyTest(unittest.TestCase):
         manual = source.split('"editor" -> {', 1)[1].split('else -> when {', 1)[0]
         email = source.split('"emailEditor" ->', 1)[1].split('"passwordCreate" ->', 1)[0]
         for block in (manual, email):
-            self.assertNotIn('onSwitchToUriImport = if', block)
             self.assertNotIn('onManageTags = if', block)
             self.assertNotIn('onDelete = if', block)
-            self.assertIn('onSwitchToUriImport = { onAction("switchToUriImport") }', block)
+            # Importing an otpauth:// link is a tools-menu row, not an editor switch: the editor
+            # carries no path of its own to the URI importer.
+            self.assertNotIn('onSwitchToUriImport', block)
+            self.assertNotIn('switchToUriImport', block)
         self.assertIn('editing = editingEntry', manual)
         self.assertIn('editing = rowValue(VaultOperationSurfaces.editingKey) == "true"', email)
         # canShowQr is native payload capability, not another presentation-mode rule.
@@ -30,17 +32,23 @@ class EntryEditorModePolicyTest(unittest.TestCase):
             self.assertIn(action + ' = if (surface.editActionsEnabled) surface.' + action + ' else null', owner)
         for name in ('SharedManualEntryDialog.kt', 'SharedPasswordEntryDialog.kt', 'SharedEmailAccountDialog.kt'):
             leaf = (COMMON / name).read_text()
-            self.assertGreaterEqual(leaf.count('EntryEditorActionPolicy.creationNavigation(editing, busy)'), 6, name)
+            # Four gated actions left per leaf (submit, the two form switches and cancel/close);
+            # the URI-import switch was the fifth and is gone.
+            self.assertGreaterEqual(leaf.count('EntryEditorActionPolicy.creationNavigation(editing, busy)'), 4, name)
+            self.assertNotIn('switchUriImport', leaf)
         for name in ('SharedManualEntryDialog.kt', 'SharedPasswordEntryDialog.kt'):
             self.assertIn('EntryEditorActionPolicy.editActions(editing, busy)', (COMMON / name).read_text())
 
     def test_android_and_common_router_retain_identity_epoch_and_draft_clearing(self):
         android = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text()
         block = android.split('val request = editor', 1)[1]
-        self.assertIn('onSwitchToUriImport = onOpenUriImport?.let', block)
-        self.assertNotIn('onSwitchToUriImport = if (!request.editing)', block)
+        self.assertNotIn('onSwitchToUriImport', block)
+        self.assertNotIn('onOpenUriImport', android)
         self.assertIn('if (!ended && editor === request)', block)
-        self.assertIn('clearEntryEditor()\n                            open()', block)
+        # Nothing replaces the editor with an import any more: the callbacks that survive only
+        # clear the editor they own, and every submit re-checks the identity first.
+        self.assertIn('onDismiss = { if (editor === request) clearEntryEditor() }', block)
+        self.assertNotIn('open()', block)
         router = (COMMON / 'SharedEntryEditorDialog.kt').read_text()
         self.assertIn('expectedEpoch != epoch || !EntryEditorActionPolicy.creationNavigation(editing)', router)
         self.assertIn('epoch++', router)

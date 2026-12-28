@@ -52,7 +52,6 @@ fun SharedEntryEditorDialog(
     artwork: VaultArtwork? = null,
     onPasswordSubmit: ((PortablePasswordEditDraft) -> Unit)? = null,
     onEmailSubmit: ((PortableEmailAccountDraft) -> Unit)? = null,
-    onSwitchToUriImport: (() -> Unit)? = null,
     onModeChanged: (() -> Unit)? = null,
     submitNotice: String? = null,
     onShowQrCode: (() -> Unit)? = null,
@@ -82,7 +81,6 @@ fun SharedEntryEditorDialog(
             onSwitchToPassword = if (onPasswordSubmit != null) {
                 { switchMode(EntryCreationMode.PASSWORD) }
             } else null,
-            onSwitchToUriImport = onSwitchToUriImport,
             pickerStrings = pickerStrings
         ))
         return
@@ -101,7 +99,6 @@ fun SharedEntryEditorDialog(
             onSwitchToEmail = if (onEmailSubmit != null) {
                 { switchMode(EntryCreationMode.EMAIL) }
             } else null,
-            onSwitchToUriImport = onSwitchToUriImport,
             onSubmit = onPasswordSubmit,
             onDismiss = onDismiss,
             pickerStrings = pickerStrings
@@ -122,7 +119,6 @@ fun SharedEntryEditorDialog(
         onSwitchToEmail = if (onEmailSubmit != null) {
             { switchMode(EntryCreationMode.EMAIL) }
         } else null,
-        onSwitchToUriImport = onSwitchToUriImport,
         onShowQrCode = onShowQrCode,
         onShareKeystrokes = onShareKeystrokes,
 

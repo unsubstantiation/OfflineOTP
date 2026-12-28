@@ -20,7 +20,6 @@ fun PasswordEntryDialog(
     artwork: VaultArtwork? = null,
     onSwitchToManual: (() -> Unit)? = null,
     onSwitchToEmail: (() -> Unit)? = null,
-    onSwitchToUriImport: (() -> Unit)? = null,
 
     onViewDetails: (() -> Unit)? = null,
     onExportArchive: (() -> Unit)? = null,
@@ -39,7 +38,6 @@ fun PasswordEntryDialog(
         artwork = artwork,
         onSwitchToManual = onSwitchToManual,
         onSwitchToEmail = onSwitchToEmail,
-        onSwitchToUriImport = onSwitchToUriImport,
 
         onViewDetails = onViewDetails,
         onExportArchive = onExportArchive,
@@ -77,7 +75,6 @@ fun passwordEntryPresentation(
     artwork: VaultArtwork? = null,
     onSwitchToManual: (() -> Unit)? = null,
     onSwitchToEmail: (() -> Unit)? = null,
-    onSwitchToUriImport: (() -> Unit)? = null,
 
     onViewDetails: (() -> Unit)? = null,
     onExportArchive: (() -> Unit)? = null,
@@ -107,7 +104,6 @@ fun passwordEntryPresentation(
         artwork = artwork,
         onSwitchToManual = onSwitchToManual,
         onSwitchToEmail = onSwitchToEmail,
-        onSwitchToUriImport = onSwitchToUriImport,
 
         onViewDetails = onViewDetails,
         onExportArchive = onExportArchive,

@@ -429,7 +429,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         for guard in ("SharedVaultList(", "detectDragGesturesAfterLongPress", "rememberUpdatedState(cards)",
                       "rememberUpdatedState(onMove)", "onDragCancel = { endDrag() }", "current == awaiting",
                       "current != expected", "current != order", "LaunchedEffect(filterKey)",
-                      "listState.scrollBy(scroll)", "latestOnMove(item, direction)"):
+                      "listState.scrollBy(step)", "latestOnMove(item, direction)"):
             self.assertIn(guard, screen)
         portable = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt").read_text()
         self.assertIn("val canReorder: Boolean = false", portable)
@@ -981,11 +981,15 @@ class ComposeUiWiringTest(unittest.TestCase):
         shared_tools = (UI_FOUNDATION / "vault/SharedVaultToolsDialog.kt").read_text()
         self.assertIn("VaultTool.unavailablePageKeys(actions)", tools)
         self.assertIn("toolGroups(resolvedSnapshot, backupAppendDateTime", tools)
-        self.assertIn("SharedVaultToolsBar(", screen)
+        self.assertNotIn("SharedVaultToolsBar(", screen)
         self.assertIn("actions.onAddEntry", screen)
         self.assertIn("SharedDialogFrame(", shared_tools)
-        self.assertIn("horizontalScroll", shared_tools)
-        self.assertIn("expanded = false\n                onSelectTool(key)", shared_tools)
+        # The rows live in the dialog frame's scroll column: the band that scrolled sideways is gone.
+        dialog_frame = (UI_FOUNDATION / "vault/DialogComponents.kt").read_text()
+        self.assertIn("verticalScroll(rememberScrollState())", dialog_frame)
+        self.assertNotIn("horizontalScroll", shared_tools)
+        # The dialog is the header's overflow now, so the screen closes it before dispatching.
+        self.assertIn("onSelectTool = { pageKey -> toolsOpen = false; onTool(pageKey) }", screen)
         self.assertNotIn("rememberSaveable", tools)
         self.assertNotIn("rememberSaveable", shared_tools)
 
@@ -1554,6 +1558,23 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onExportArchive: (() -> Unit)? = null", password_edit)
         self.assertIn("text = strings.exportArchive,", password_edit)
 
+    def test_the_drag_carry_walks_one_card_and_a_swap_starts_the_rest_over(self):
+        """Two reports of a dragged row running away; the second on the merged first fix.
+
+        The rule is a pure function, so the numbers that decide the pace are asserted here as
+        source and behaviourally in `SharedFrameRulesTest`: a walking pace of 1.2 card heights a
+        second, and a clock whose swap clears the rest so the next row has to earn it again.
+        """
+        shared_screen = (UI_FOUNDATION / "vault/SharedVaultScreen.kt").read_text(encoding="utf-8")
+        self.assertIn("rowsPerSecond: Float = 1.2f,", shared_screen)
+        renderer = (UI_FOUNDATION / "vault/SharedVaultRenderer.kt").read_text(encoding="utf-8")
+        self.assertIn("fun swapped() { zoneMs = 0L; settleMs = 1L }", renderer)
+        self.assertIn("dragScroll.swapped()", renderer)
+        # A crawl is a fraction of a pixel a frame, and the list moves in whole pixels: the
+        # remainder has to be carried to the next frame rather than rounded away every frame.
+        self.assertIn("pendingPx.toInt().toFloat()", renderer)
+        self.assertIn("listState.scrollBy(step)", renderer)
+
     def test_cross_platform_manage_tags_password_details_and_portable_sort_bar_parity(self):
         shared_screen = (UI_FOUNDATION / "vault/SharedVaultScreen.kt").read_text(encoding="utf-8")
         self.assertIn("fun sharedVaultViewportScroll(", shared_screen)
@@ -1754,10 +1775,10 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         desktop_host = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
         self.assertIn("creation.preparePassword(addRequest, input, lifetime::checkActive, ::beginCreation)", desktop_host)
-        self.assertIn("val category = presenterHolder[0]?.filter?.category", desktop_host)
-        self.assertIn("EntryEditorRouting.qrImportForAdd(category?.name.orEmpty())", desktop_host)
-        self.assertIn("transferNavigation.launch(VaultTransferRoute.URI_IMPORT)", desktop_host)
-        self.assertIn("creation.open(category)", desktop_host)
+        # Adding opens the creation form; the otpauth:// route is a tools row, so the add action
+        # does not launch the URI importer any more.
+        self.assertIn("creation.open(presenterHolder[0]?.filter?.category)", desktop_host)
+        self.assertNotIn("EntryEditorRouting.qrImportForAdd", desktop_host)
 
         android_controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text(encoding="utf-8")
         self.assertIn("fun openPasswordCreation(): Boolean", android_controller)
@@ -1806,7 +1827,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onSwitchToEmail = creatingPassword.onSwitchToEmail?.let", android_vault)
 
         main_activity = read_main_activity()
-        self.assertIn("onAddEntry = { controller.openAddEntry { openUriImportDialog() } }", main_activity)
+        self.assertIn("onAddEntry = { controller.openAddEntry() }", main_activity)
+        self.assertNotIn("controller.openAddEntry {", main_activity)
         self.assertIn("fun MainActivity.openPasswordChangeDialog()", main_activity)
         self.assertIn("PasswordChangeComposeView(", main_activity)
         self.assertIn("passwordChangePrompt?.dismiss()", main_activity)

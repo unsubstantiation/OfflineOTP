@@ -33,15 +33,11 @@ object Tools {
 
     /**
      * Applies the policy for a window that is leaving the foreground, which is when the system
-     * records the app switcher preview. The preview is kept unless the user opted into hiding it
-     * (`ScreenshotPolicy.secureWhileBackgrounded`).
+     * records the app switcher preview. The flag is always released for the pause: the preview is
+     * how someone switching apps recognises this one, and hiding it was a setting that is gone.
      */
-    @JvmStatic fun applyAppSwitcherPolicy(
-        window: Window,
-        screenshotsEnabled: Boolean,
-        hideInAppSwitcher: Boolean
-    ) {
-        setSecure(window, ScreenshotPolicy.secureWhileBackgrounded(screenshotsEnabled, hideInAppSwitcher))
+    @JvmStatic fun applyAppSwitcherPolicy(window: Window) {
+        setSecure(window, false)
     }
 
     /** `FLAG_SECURE` is the only switch Android offers for both screenshots and the switcher. */

@@ -125,9 +125,6 @@ class VaultViewHost(
         if (!ended && noticeRevision == revision) notice = ""
     }
 
-    /** Optional host callback opening the shared OTP URI import dialog from the creation form. */
-    var onOpenUriImport: (() -> Unit)? = null
-
     // A Compose snapshot state owned by the host: platform code writes frames, the composition
     // reads them. The initial frame is empty, so nothing is disclosed before the host renders once.
     private val host = VaultFrameHost(actions)
@@ -413,14 +410,6 @@ class VaultViewHost(
                         }
                     }
                 },
-                onSwitchToUriImport = onOpenUriImport?.let { open ->
-                    {
-                        if (ownsEmailCreation(creatingEmail.key)) {
-                            clearEntryEditor()
-                            open()
-                        }
-                    }
-                },
                 onSubmit = { input ->
                     if (ownsEmailCreation(creatingEmail.key)) {
                         val failure = creatingEmail.submit(input)
@@ -456,14 +445,6 @@ class VaultViewHost(
                         if (ownsPasswordCreation(creatingPassword.key)) {
                             editError = null
                             switchToEmail()
-                        }
-                    }
-                },
-                onSwitchToUriImport = onOpenUriImport?.let { open ->
-                    {
-                        if (ownsPasswordCreation(creatingPassword.key)) {
-                            clearEntryEditor()
-                            open()
                         }
                     }
                 },
@@ -516,17 +497,8 @@ class VaultViewHost(
                 onModeChanged = { editError = null },
                 onShowQrCode = request.onShowQrCode,
                 onShareKeystrokes = request.onShareKeystrokes,
-
                 onViewDetails = request.onViewDetails,
                 onDelete = request.onDelete,
-                onSwitchToUriImport = onOpenUriImport?.let { open ->
-                    {
-                        if (!ended && editor === request) {
-                            clearEntryEditor()
-                            open()
-                        }
-                    }
-                },
                 onPasswordSubmit = request.onPasswordSubmit?.let { submitPassword ->
                     { input ->
                         if (!ended && editor === request) {

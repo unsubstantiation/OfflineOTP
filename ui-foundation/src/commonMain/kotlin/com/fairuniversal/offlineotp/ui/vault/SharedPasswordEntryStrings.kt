@@ -22,7 +22,6 @@ data class SharedPasswordEntryStrings(
     // The create-mode switch links to the other entry forms.
     val switchToManual: String = "OTP, note, or key",
     val switchToEmail: String = "Email account",
-    val switchToUriImport: String = "Import otpauth:// link",
 
     // Fields.
     val issuerField: String = "Title / Issuer (optional)",

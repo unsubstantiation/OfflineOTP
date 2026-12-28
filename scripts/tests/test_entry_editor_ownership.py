@@ -29,7 +29,9 @@ class EntryEditorOwnershipTest(unittest.TestCase):
         self.assertIn('SharedThumbnailPickerContent(', owner)
         self.assertIn('strings = surface.pickerStrings', owner)
         self.assertNotIn('onManageTags', owner)
-        self.assertIn('onSwitchToUriImport = if (surface.switchesEnabled) surface.onSwitchToUriImport else null', owner)
+        # The editor has no URI-import switch: the tools menu is the only import path.
+        self.assertNotIn('onSwitchToUriImport', owner)
+        self.assertIn('onSwitchToPassword = if (surface.switchesEnabled) surface.onSwitchToPassword else null', owner)
         for platform in ('import android.', 'import java.', 'import com.fairuniversal.offlineotp.Utilities.'):
             self.assertNotIn(platform, owner)
         self.assertNotIn('rememberSaveable', owner)

@@ -35,7 +35,6 @@ fun SharedManualEntryDialog(
     onDismiss: () -> Unit,
     onSwitchToPassword: (() -> Unit)? = null,
     onSwitchToEmail: (() -> Unit)? = null,
-    onSwitchToUriImport: (() -> Unit)? = null,
     submitNotice: String? = null,
     thumbnailNames: List<String> = emptyList(),
     artwork: VaultArtwork? = null,
@@ -117,14 +116,6 @@ fun SharedManualEntryDialog(
                             if (EntryEditorActionPolicy.creationNavigation(editing, busy)) {
                                 input = PortableEntryDraft()
                                 onSwitchToEmail()
-                            }
-                        })
-                    }
-                    if (onSwitchToUriImport != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
-                        ForestTextAction(text = strings.switchToUriImport, onClick = {
-                            if (EntryEditorActionPolicy.creationNavigation(editing, busy)) {
-                                input = PortableEntryDraft()
-                                onSwitchToUriImport()
                             }
                         })
                     }

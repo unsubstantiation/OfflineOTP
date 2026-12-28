@@ -9,7 +9,6 @@ package com.fairuniversal.offlineotp.ui.portable
 enum class StoredSetting(val key: String, val default: String) {
     PANIC("ui_panic", ""),
     ALLOW_SCREENSHOTS("ui_allow_screenshots", "false"),
-    HIDE_IN_APP_SWITCHER("ui_hide_in_app_switcher", "false"),
     RELOCK_ON_SCREEN_OFF("ui_relock_screen_off", "true"),
     BLOCK_ACCESSIBILITY("ui_block_accessibility", "false"),
     BLOCK_AUTOFILL("ui_block_autofill", "false"),

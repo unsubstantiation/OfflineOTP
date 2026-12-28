@@ -42,7 +42,6 @@ class PortableActionNavigationTest {
         assertTrue(assertNotNull(route("qrCamera", "editor")).closeCurrent)
         val image = assertNotNull(route("qrImageFromTools"))
         assertEquals("uriImport", image.surface); assertEquals("qrImage", image.picker); assertTrue(image.cancelPayload)
-        assertTrue(assertNotNull(route("switchToUriImport")).cancelPayload)
         assertTrue(assertNotNull(route("qrImageDiscard")).cancelPayload)
         assertNull(assertNotNull(route("qrImageDiscard")).picker)
     }

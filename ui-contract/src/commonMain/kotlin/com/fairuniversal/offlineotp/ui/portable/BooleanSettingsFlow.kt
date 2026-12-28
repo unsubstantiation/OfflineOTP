@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.ui.portable
 
 /** Semantic preference fields, not native preference keys or presentation indices. */
-enum class BooleanSetting(val policyValue: String? = null) { ALLOW_SCREENSHOTS, HIDE_IN_APP_SWITCHER, RELOCK_ON_SCREEN_OFF, BLOCK_ACCESSIBILITY, BLOCK_AUTOFILL, AUTO_UNLOCK_AFTER_AUTOFILL, MINIMIZE_ON_COPY, FOCUS_SEARCH_ON_START, HIDE_GLOBAL_TIMEOUT, APPEND_DATE_TIME, ASK_FOR_DESTINATION, PANIC_WIPE_ACCOUNTS("accounts"), PANIC_RESET_SETTINGS("settings") }
+enum class BooleanSetting(val policyValue: String? = null) { ALLOW_SCREENSHOTS, RELOCK_ON_SCREEN_OFF, BLOCK_ACCESSIBILITY, BLOCK_AUTOFILL, AUTO_UNLOCK_AFTER_AUTOFILL, MINIMIZE_ON_COPY, FOCUS_SEARCH_ON_START, HIDE_GLOBAL_TIMEOUT, APPEND_DATE_TIME, ASK_FOR_DESTINATION, PANIC_WIPE_ACCOUNTS("accounts"), PANIC_RESET_SETTINGS("settings") }
 
 /** Shared field order, message composition and capability-specific form identity. */
 enum class BooleanSettingsKind(val route: String, val title: BooleanSettingsText,
@@ -10,7 +10,7 @@ enum class BooleanSettingsKind(val route: String, val title: BooleanSettingsText
         listOf(BooleanSetting.PANIC_WIPE_ACCOUNTS, BooleanSetting.PANIC_RESET_SETTINGS),
         listOf(BooleanSettingsText.PANIC_INTRO)),
     SCREEN_PRIVACY("screenPrivacy", BooleanSettingsText.SCREEN_PRIVACY_TITLE,
-        listOf(BooleanSetting.ALLOW_SCREENSHOTS, BooleanSetting.HIDE_IN_APP_SWITCHER, BooleanSetting.RELOCK_ON_SCREEN_OFF),
+        listOf(BooleanSetting.ALLOW_SCREENSHOTS, BooleanSetting.RELOCK_ON_SCREEN_OFF),
         listOf(BooleanSettingsText.SCREEN_PRIVACY_INTRO)),
     INPUT_PROTECTION("inputProtection", BooleanSettingsText.INPUT_PROTECTION_TITLE,
         listOf(BooleanSetting.BLOCK_ACCESSIBILITY, BooleanSetting.BLOCK_AUTOFILL, BooleanSetting.AUTO_UNLOCK_AFTER_AUTOFILL),

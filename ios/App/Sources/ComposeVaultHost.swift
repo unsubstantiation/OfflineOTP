@@ -375,11 +375,8 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         switch action {
         case "lock": closeSurface(); store.lock()
         case "add":
-            if EntryEditorRouting.shared.qrImportForAdd(category: store.category.rawValue) {
-                _ = surfaceAction("uriImport")
-            } else {
-                openCreator(EntryEditorRouting.shared.creation(category: store.category.rawValue))
-            }
+            // A form, always: an otpauth:// link is imported from the tools menu.
+            openCreator(EntryEditorRouting.shared.creation(category: store.category.rawValue))
         case "dismissToast":
             if automaticBackup.failed { automaticBackup.dismissNotice() } else { toast = "" }
             refresh()

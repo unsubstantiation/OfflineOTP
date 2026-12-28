@@ -108,7 +108,6 @@ object PreferencesExport {
         Setting("pref_auth_inactivity_timeout", Kind.INTEGER),
         Setting("pref_relock_screen_off", Kind.BOOLEAN),
         Setting("pref_relock_background", Kind.BOOLEAN),
-        Setting("pref_hide_in_app_switcher", Kind.BOOLEAN),
         Setting("pref_block_accessibility", Kind.BOOLEAN),
         Setting("pref_block_autofill", Kind.BOOLEAN),
         Setting("pref_auto_unlock_after_autofill", Kind.BOOLEAN),
@@ -189,7 +188,6 @@ object PreferencesExport {
         Setting(UI_LANGUAGE, Kind.STRING),
         Setting(UI_PANIC, Kind.STRING_SET),
         Setting(UI_ALLOW_SCREENSHOTS, Kind.BOOLEAN),
-        Setting(UI_HIDE_IN_APP_SWITCHER, Kind.BOOLEAN),
         Setting(UI_BLOCK_ACCESSIBILITY, Kind.BOOLEAN),
         Setting(UI_BLOCK_AUTOFILL, Kind.BOOLEAN),
         Setting(UI_AUTO_UNLOCK_AFTER_AUTOFILL, Kind.BOOLEAN),
@@ -247,7 +245,6 @@ object PreferencesExport {
     /** Desktop key for allowing screenshots of the window. */
     const val UI_ALLOW_SCREENSHOTS = "ui_allow_screenshots"
     /** Desktop key for hiding the window from the OS task switcher. */
-    const val UI_HIDE_IN_APP_SWITCHER = "ui_hide_in_app_switcher"
     /** Desktop key for blocking accessibility-service inspection of credential fields. */
     const val UI_BLOCK_ACCESSIBILITY = "ui_block_accessibility"
     /** Desktop key for blocking autofill access to credential fields. */

@@ -45,13 +45,13 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertIn("text = counterText", code_branch)
 
     def test_shared_tools_close_before_dispatch(self):
-        # One tool surface for all three hosts: the bar closes its sheet, then dispatches, so a
+        # One tool surface for all three hosts: the screen closes the dialog, then dispatches, so a
         # native picker never opens behind an open menu. Android used to wrap this in a dialog.
-        dialog = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
-                          "SharedVaultToolsDialog.kt").read_text()
-        bar = dialog.split("fun SharedVaultToolsBar(", 1)[1].split("fun SharedVaultToolsDialog(", 1)[0]
-        self.assertIn("expanded = false\n                onSelectTool(key)", bar)
-        self.assertIn("groups.filter { it.items.isNotEmpty() }", bar)
+        screen = (FOUNDATION / "SharedVaultScreenContent.kt").read_text()
+        self.assertIn("onSelectTool = { pageKey -> toolsOpen = false; onTool(pageKey) }", screen)
+        self.assertIn("toolGroups.filter { it.items.isNotEmpty() }", screen)
+        dialog = (FOUNDATION / "SharedVaultToolsDialog.kt").read_text()
+        self.assertNotIn("SharedVaultToolsBar", dialog)
         self.assertNotIn("VaultToolsComposeView", (ROOT / "ui-foundation/src/androidMain/kotlin/com/fairuniversal/"
                                                           "offlineotp/ui/host/ComposeDialogViews.kt").read_text())
         self.assertIn("vaultToolGroups(actions, appearance, state, settingsSnapshot, settingsSurfaces, backupAppendDateTime)", (UI / "VaultView.kt").read_text())
@@ -283,7 +283,6 @@ class SharedUiFeedbackTest(unittest.TestCase):
         # still re-apply on save (asserted in the form above).
         adapter = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/ui/AndroidSettingsFlows.kt").read_text()
         for setting, key in (("ALLOW_SCREENSHOTS", "settings_key_enable_screenshot"),
-                             ("HIDE_IN_APP_SWITCHER", "settings_key_hide_in_app_switcher"),
                              ("RELOCK_ON_SCREEN_OFF", "settings_key_relock_screen_off")):
             self.assertIn("StoredSetting.%s to R.string.%s" % (setting, key), adapter)
         self.assertEqual(1, adapter.count("editor.commit()"))
