@@ -6,6 +6,32 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Fix: the desktop screen-region selector draws its rectangle again.** "Capture QR screen
+  region…" opened a selector that re-fitted *and* re-dimmed the whole snapshot inside every
+  `paint`, so a single frame cost seconds on a large or remote desktop: the window arrived as a
+  rolling grey band, the "Drag around the QR code…" instructions only landed once the snapshot had
+  finished blitting, and the rectangle could never keep up with the pointer — reported as "no
+  rectangle gets created, then the feature crashes" with the grey partially disappearing on each
+  drag. Compositing now happens once, when the overlay opens:
+  `ScreenRegionOverlay` (`:desktop`'s `qr` package, plain Java2D and covered headlessly by
+  `ScreenRegionOverlayTest`) fits the snapshot into two accelerated layers — clear and dimmed — and
+  every paint is a 1:1 blit inside the repaint clip, with a drag repainting only the union of the
+  old and the new rectangle (`dirtyArea`) and the size readout kept inside the rectangle so it
+  needs no area of its own. The host puts its instructions on screen in the first, cheap paint, the
+  snapshot at 1:1 in the second (a whole-screen blit is the next thing the event thread has to do,
+  so the words are readable before it), builds the fitted layers on a daemon thread, and — if they
+  cannot be built (a
+  surface too large to allocate) — keeps the rectangle, the instructions and the capture itself,
+  which crops the snapshot the session owns rather than the display layers. The rectangle is a 2 px
+  white outline over the cleared selection, a paint that throws is contained instead of leaving the
+  window half drawn, and the same mouse and key handlers are now attached to the frame as to its
+  canvas, so a platform that hands the press to the heavyweight window still draws the rectangle.
+  Only the primary button starts a drag, and a right click cancels — an undecorated full-screen
+  window has no close button, so the mouse needs a way out that does not depend on key focus.
+  `scripts/tests/test_desktop_screen_region_selector.py` pins the ordering and the repaint rule;
+  the desktop suite is 484 tests — 481 passed, 3 skipped, seven of them the new
+  `ScreenRegionOverlayTest` — and the guard suite is 2276 checks.
+
 - **Fix: a category-filtered add opens that category's own form.** The shared manual entry
   dialog drew its full add-by-type menu (TOTP/HOTP/mOTP/Steam/Note/SSH key) on every creation,
   so pressing add with, say, the Notes filter selected still landed on the legacy OTP-type
