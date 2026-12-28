@@ -29,8 +29,12 @@ class OperationNoticeOwnershipTest(unittest.TestCase):
             self.assertIn('PlaintextExportStatus.' + phase + ' -> SettingsExportPhase.' + phase, host)
         self.assertIn('PlaintextExportStatus.SELECT, PlaintextExportStatus.CONFIRM -> SettingsExportPhase.PREPARING', host)
         self.assertIn('outcome = transactionResult?.toNoticeOutcome(), onDismiss = { presenter.lock() }', host)
-        for kind in ('WRITE_PENDING', 'SSHBOSS_SAVED', 'BACKUP_SAVED', 'MOVE_FAILED'):
+        for kind in ('WRITE_PENDING', 'SSHBOSS_SAVED', 'BACKUP_SAVED'):
             self.assertIn('kind = VaultAcknowledgementKind.' + kind, host)
+        # A move's two refusals are chosen from the engine's outcome, not from a boolean flag.
+        self.assertIn('DesktopEntryMove.Outcome.NOT_SAVED -> VaultAcknowledgementKind.MOVE_NOT_SAVED', host)
+        self.assertIn('else -> VaultAcknowledgementKind.MOVE_FAILED', host)
+        self.assertIn('VaultAcknowledgementKind.MOVE_NOT_SAVED -> moveNotSaved', (COMMON / 'VaultOperationNoticeStrings.kt').read_text())
         for prose in ('Saving the confirmed change in the background', 'No vault entries, passwords or authentication material',
                       'SSHBoss Key/Sessions saved in the selected format.', 'Could not move the entry. Its position or filter changed'):
             self.assertNotIn(prose, host)

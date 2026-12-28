@@ -2,6 +2,9 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import com.fairuniversal.offlineotp.Database.Entry
 import com.fairuniversal.offlineotp.Database.EntryList
+import com.fairuniversal.offlineotp.domain.EntryListSelection
+import com.fairuniversal.offlineotp.domain.EntryMovePolicy
+import com.fairuniversal.offlineotp.domain.EntryMoveRow
 import com.fairuniversal.offlineotp.View.EntryListPresentation
 import com.fairuniversal.offlineotp.ui.portable.VaultRolloverProjection
 import com.fairuniversal.offlineotp.ui.portable.VaultEmptyStateKind
@@ -84,9 +87,13 @@ class VaultProjection(
             appliedFilter?.let { applyFilter(it) }
         }
         val nowSeconds = nowMillis / 1000L
+        // One answer per frame, from the rule a press will be decided by: the arrows a host draws
+        // and the move it accepts are the same predicate (`EntryMovePolicy.canMove`), so no client
+        // can offer a move another one refuses.
+        val canMove = canMoveNow()
         val cards = ArrayList<VaultCardState>(presentation.size())
         for (index in 0 until presentation.size()) {
-            cards.add(card(presentation.get(index), nowSeconds, appearance, index, presentation.size()))
+            cards.add(card(presentation.get(index), nowSeconds, appearance, index, presentation.size(), canMove))
         }
         val all = entries.getEntries()
         val empty = emptyMessages(all.size, filter, strings)
@@ -119,15 +126,24 @@ class VaultProjection(
      * take the whole list down with it, hence the `runCatching`.
      */
     private fun card(entry: Entry, nowSeconds: Long, appearance: VaultAppearance,
-        index: Int, count: Int): VaultCardState {
+        index: Int, count: Int, canMove: Boolean): VaultCardState {
         if (VaultCards.hasCode(entry)) runCatching { entry.updateOTPAt(nowSeconds, false) }
-        // The shared reorder rule decides whether a row may move, so the frame answers the
-        // question once instead of every host re-deriving it from its own presentation.
-        val canMove = presentation.canDrag()
         return VaultCards.of(entry, nowSeconds * 1000L, appearance).copy(
             canMoveUp = canMove && index > 0,
             canMoveDown = canMove && index < count - 1
         )
+    }
+
+    /**
+     * The shared reorder predicate, fed with what this frame is about to draw: the rows in the
+     * vault's own order and the same rows in the order the presentation shows them.
+     */
+    private fun canMoveNow(): Boolean {
+        val current = presentation.selection()
+        val stored = entries.getEntries().map { EntryMoveRow(it.getListId(), it.getType().name) }
+        val displayed = (0 until presentation.size()).map { presentation.get(it).getListId() }
+        return EntryMovePolicy.canMove(stored, displayed,
+            EntryListSelection(current.category?.name, current.query, current.includes.map { it.name }))
     }
 
     /**

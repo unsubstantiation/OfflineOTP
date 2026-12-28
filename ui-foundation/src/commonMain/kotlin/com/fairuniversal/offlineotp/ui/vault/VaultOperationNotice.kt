@@ -4,7 +4,8 @@ import androidx.compose.runtime.Composable
 
 enum class VaultTransactionOutcome { DELETED, COUNTER_ADVANCED, PIN_SAVED, ADDED, SAVE_FAILED }
 enum class SettingsExportPhase { PREPARING, WRITING, SAVED, EXISTS, FAILED }
-enum class VaultAcknowledgementKind { WRITE_PENDING, WRITE_RECOVERY, SSHBOSS_SAVED, BACKUP_SAVED, MOVE_FAILED }
+enum class VaultAcknowledgementKind { WRITE_PENDING, WRITE_RECOVERY, SSHBOSS_SAVED, BACKUP_SAVED,
+    MOVE_FAILED, MOVE_NOT_SAVED }
 
 /** Ephemeral operation metadata, with no paths, entries, credentials or write callbacks.
  * Even a progress notice only acknowledges/cancels/locks through its host-owned close effect.

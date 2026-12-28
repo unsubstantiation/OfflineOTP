@@ -38,6 +38,13 @@ data class SharedManualEntryStrings(
     // Fields.
     val issuerField: String = "Issuer",
     val accountField: String = "Account",
+    /**
+     * The note form shows the same two stored fields (issuer and account) but names them by what a
+     * note holds, so notes are not described as one-time-password accounts. No stored value, key,
+     * search field or export column changes: only the two labels on the note form.
+     */
+    val nameField: String = "Name",
+    val subtitleField: String = "Subtitle",
     val secretField: String = "Secret",
     val hiddenNoteField: String = "Hidden Note",
     val privateKeyField: String = "Private key",

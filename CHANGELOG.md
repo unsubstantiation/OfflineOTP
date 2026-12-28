@@ -6,6 +6,100 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Shared: one manual-move rule for every client.** The desktop-only "could not move the entry"
+  was not in the engine, the list or the commit path: all three were shared and correct. It lived in
+  `DesktopEntryMove`, the one adapter that decided a move for itself. The iPhone decided the same
+  thing again in `VaultStore`/`SharedEntryListAdapter` and the Android controller a third time in
+  `AndroidVaultController.onItemMove`, and the frame drew its arrows from a fourth expression
+  (`EntryListPresentation.canDrag()`). Three implementations of one rule disagree at the edges, and
+  a disagreement can only ever be seen on the device someone is holding — which is how a
+  desktop-only refusal survived with everything under it behaving correctly. The decision now lives
+  once, in `:shared-domain`'s `EntryMovePolicy` (`EntryManualMove.kt`): it states the preconditions
+  in one place — the selection may reorder at all (no query), the rows on screen are exactly the
+  slice the selection shows of the vault's own order, the press names a row that is still shown,
+  there is a row that way, and the neighbour the press was drawn with is still that row — and
+  answers `Swap(fromDisplayed, toDisplayed, fromSource, toSource)` or
+  `Refused(FILTERED | EDGE | MISSING | STALE_VIEW | POSITION_CHANGED)`. A host keeps only what is
+  genuinely its own: which row instances it drew (`DesktopEntryMove`'s identity frame), how it
+  persists the swap (desktop's leased commit and readback, Android's `swapEntries` + save, the
+  iPhone's `commit`), and what it says when the write fails. The arrows a host draws are the same
+  predicate (`EntryMovePolicy.canMove`, now read by `VaultProjection`), so an arrow a client offers
+  is a move every client accepts. The shared rule has no host type in it and no second copy of the
+  gate: `scripts/tests/test_entry_move_is_shared.py` fails if the desktop adapter, the Android
+  controller or the frame grows one back, and `EntryMovePolicyTest` (in the shared JVM lane, which
+  now *executes* the shared module's own tests instead of only compiling them) pins every refusal
+  reason and asserts that the iPhone's destination-permutation shape and the two-position swap are
+  the same rule. The iPhone still reaches the policy through Swift; moving `VaultStore.moveDisplayed`
+  onto `EntryMovePolicy` itself is the remaining slice and needs a macOS build to verify.
+
+- **Fix: the note form labels its two fields Name and Subtitle.** A note is not an OTP account,
+  but its form is the shared manual entry form, so it drew "Issuer" and "Account" over the two
+  stored fields it writes. `SharedManualEntryStrings` gains `nameField` ("Name") and
+  `subtitleField` ("Subtitle"), and `SharedManualEntryDialog` picks them when the draft's kind is
+  `NOTE`; every other kind keeps the issuer/account labels. Nothing stored moves: a note's name is
+  still the entry's issuer and its subtitle still the label, so search, copy, export, the card and
+  the other clients read the same entry, and existing notes open with their values in the two rows.
+  `scripts/tests/test_manual_entry_strings.py` pins the wording and that the dialog swaps only the
+  labels, not the fields.
+
+- **Fix: a press on a row that outlived its frame is re-planned instead of refused.** Moving an
+  entry reported "Could not move the entry. Its position or filter changed, or the vault could not
+  be saved." whenever the frame the press was rendered from no longer matched the vault — a press
+  that arrives before the next frame (a second press on the arrow, a fast drag) was refused
+  outright even though the row it names is still there. `DesktopEntryMove` now reports *why* a
+  press did not move a row (`Outcome.MOVED`, `POSITION_CHANGED`, `NOT_ALLOWED`, `NOT_SAVED`), binds
+  the row a gesture is carrying when the host rebuilds its frame (`bind(cards, pressed)`), and the
+  host re-plans the same swap against the live rows once before calling the press stale — the row
+  is named by its stable list id, so the re-plan can only swap the row the user pressed with the
+  neighbour it has now. The one refusal that is not about the list moving — the write itself — is
+  now worded as one (`MOVE_NOT_SAVED`: the order is unchanged, check that the vault file can be
+  written), so a save failure no longer reads as a stale position. `DesktopEntryMoveHostTest`
+  covers the re-plan against the host's own presenter and filter, and `DesktopEntryMoveKindsTest`
+  moves TOTP, note, email, SSH-key, password, mOTP and HOTP rows through a real vault file and
+  reopens it to check the order persisted.
+
+- **The iPhone's move path is Kotlin, not Swift.** The iPhone was the last client deciding a move
+  for itself: `VaultStore.moveDisplayed` asked `SharedEntryListAdapter.reorderedIndices` for a
+  destination permutation computed in Swift, and `VaultStore.canReorder` asked a Swift gate in
+  `OfflineOTPKit` (`EntryListQuery.canReorder`). Both are gone. `EntryMovePolicy` gains `answer(...)`
+  — `plan` flattened to `moved` plus the two vault positions, because a Kotlin sealed interface
+  reaches Swift only as a protocol — and `SharedEntryListAdapter` now just marshals the ids and
+  kinds the vault already has into `EntryMovePolicy.shared.answer(...)`/`canMove(...)`. The store
+  applies the swap it is given (`proposed.swapAt(fromSource, toSource)`) and saves; the arrows it
+  offers come from `canMove`, the same predicate a press is decided by. No reorder rule is left in
+  the shipped Swift library, and the Swift comparison the tests still need lives in the test
+  target as `EntryListQuery.canReorderOracle`, where nothing shipped can call it.
+  `EntryMovePolicyTest` asserts the flat answer and the sealed decision agree for every request,
+  `SharedEntryListAdapterTests` reads the answers Kotlin gives on an interleaved vault, and
+  `scripts/tests/test_entry_move_is_shared.py` fails if a reorder rule reappears in
+  `ios/App/Sources` or `ios/Sources`.
+
+- **Fix: the desktop screen-region selector draws its rectangle again.** "Capture QR screen
+  region…" opened a selector that re-fitted *and* re-dimmed the whole snapshot inside every
+  `paint`, so a single frame cost seconds on a large or remote desktop: the window arrived as a
+  rolling grey band, the "Drag around the QR code…" instructions only landed once the snapshot had
+  finished blitting, and the rectangle could never keep up with the pointer — reported as "no
+  rectangle gets created, then the feature crashes" with the grey partially disappearing on each
+  drag. Compositing now happens once, when the overlay opens:
+  `ScreenRegionOverlay` (`:desktop`'s `qr` package, plain Java2D and covered headlessly by
+  `ScreenRegionOverlayTest`) fits the snapshot into two accelerated layers — clear and dimmed — and
+  every paint is a 1:1 blit inside the repaint clip, with a drag repainting only the union of the
+  old and the new rectangle (`dirtyArea`) and the size readout kept inside the rectangle so it
+  needs no area of its own. The host puts its instructions on screen in the first, cheap paint, the
+  snapshot at 1:1 in the second (a whole-screen blit is the next thing the event thread has to do,
+  so the words are readable before it), builds the fitted layers on a daemon thread, and — if they
+  cannot be built (a
+  surface too large to allocate) — keeps the rectangle, the instructions and the capture itself,
+  which crops the snapshot the session owns rather than the display layers. The rectangle is a 2 px
+  white outline over the cleared selection, a paint that throws is contained instead of leaving the
+  window half drawn, and the same mouse and key handlers are now attached to the frame as to its
+  canvas, so a platform that hands the press to the heavyweight window still draws the rectangle.
+  Only the primary button starts a drag, and a right click cancels — an undecorated full-screen
+  window has no close button, so the mouse needs a way out that does not depend on key focus.
+  `scripts/tests/test_desktop_screen_region_selector.py` pins the ordering and the repaint rule;
+  the desktop suite is 484 tests — 481 passed, 3 skipped, seven of them the new
+  `ScreenRegionOverlayTest` — and the guard suite is 2276 checks.
+
 - **Fix: a category-filtered add opens that category's own form.** The shared manual entry
   dialog drew its full add-by-type menu (TOTP/HOTP/mOTP/Steam/Note/SSH key) on every creation,
   so pressing add with, say, the Notes filter selected still landed on the legacy OTP-type

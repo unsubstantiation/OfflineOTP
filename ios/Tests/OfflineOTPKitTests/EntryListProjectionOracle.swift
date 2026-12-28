@@ -10,6 +10,15 @@ import OfflineOTPKit
 // audit: a second engine inside the shipped library is a second answer waiting for a caller, and one
 // appeared in the test that claimed to check it away.
 
+extension EntryListQuery {
+    /// The reorder gate as this oracle states it, for comparison with the Kotlin one. Nothing
+    /// shipped reads this: production asks `EntryMovePolicy.canMove` through
+    /// `SharedEntryListAdapter.canMove`, and `SharedEntryListAdapterTests` asserts the two agree.
+    var canReorderOracle: Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
 /// The list projection: category and live search in stored order.
 ///
 /// A pure function over the vault's entries, returning **source indices** rather than copies. That
@@ -22,7 +31,7 @@ public enum EntryListProjection {
     public static func visibleIndices(_ entries: [Entry], query: EntryListQuery) -> [Int] {
         var candidates: [Int]
         // Blank searches do not filter or suspend reordering. Nonblank text stays literal.
-        if !query.canReorder {
+        if !query.canReorderOracle {
             let text = query.text
             let includes = query.includes
             candidates = entries.indices.filter {

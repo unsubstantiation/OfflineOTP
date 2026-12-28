@@ -1,6 +1,7 @@
 package com.fairuniversal.offlineotp.desktop.compose
 
 import com.fairuniversal.offlineotp.desktop.qr.ScreenRegionCaptureSession
+import com.fairuniversal.offlineotp.desktop.qr.ScreenRegionOverlay
 import com.fairuniversal.offlineotp.desktop.qr.ScreenRegionQrCapture
 import com.fairuniversal.offlineotp.desktop.qr.ScreenRegionSelector
 import java.awt.Canvas
@@ -10,6 +11,7 @@ import java.awt.EventQueue
 import java.awt.Frame
 import java.awt.Graphics
 import java.awt.Graphics2D
+import java.awt.GraphicsConfiguration
 import java.awt.Point
 import java.awt.Rectangle
 import java.awt.Toolkit
@@ -63,20 +65,33 @@ internal class WindowVisibilityGuard(private val root: Window) {
 /**
  * A lightweight AWT selector over the captured snapshot. No Swing component or second Compose
  * application window is introduced; the snapshot is disposed by [ScreenRegionCaptureSession] after selection.
+ *
+ * The window opens immediately and the pointer works from the first frame. The snapshot is fitted
+ * and dimmed once, on a worker thread, into the layers [ScreenRegionOverlay] paints; every paint is
+ * then a 1:1 blit inside the repaint clip, and a drag repaints only the union of the old and the new
+ * rectangle. That ordering matters: painting the scaled, dimmed snapshot per frame made each drag
+ * frame take seconds on a large or remote desktop, which left the window showing a rolling grey band
+ * with no rectangle following the pointer — reported as "the drag does nothing, then it crashes".
+ * Until the layers land the window already shows the instructions, and if they cannot be built at
+ * all (a snapshot too large for the surface) the selection still draws, crops and decodes.
  */
 internal class AwtScreenRegionSelector(
     bounds: Rectangle,
     private val snapshot: BufferedImage,
     private val onRegion: (Rectangle?) -> Unit
 ) : ScreenRegionSelector {
-    private val frame = Frame("OfflineOTP QR capture")
+    private val frame = Frame(FRAME_TITLE)
     private val canvas = object : Canvas() {
         override fun paint(graphics: Graphics) = draw(graphics)
         override fun update(graphics: Graphics) = paint(graphics)
     }
     private var anchor: Point? = null
     private var selection: Rectangle? = null
-    private var finished = false
+    private var overlay: ScreenRegionOverlay? = null
+
+    /** False until the first, cheap paint has put the instructions on screen. */
+    private var showSnapshot = false
+    @Volatile private var closed = false
 
     init {
         frame.bounds = bounds
@@ -92,18 +107,27 @@ internal class AwtScreenRegionSelector(
 
         val mouse = object : MouseAdapter() {
             override fun mousePressed(event: MouseEvent) {
-                if (finished) return
+                if (closed) return
+                if (event.button == MouseEvent.BUTTON3) {
+                    // An undecorated full-screen window has no close button, so the mouse needs its
+                    // own way out even when the key focus was never granted.
+                    finish(null)
+                    return
+                }
+                // Only the primary button draws; anything else leaves the anchor unset and is
+                // ignored by the drag and release arms below.
+                if (event.button != MouseEvent.BUTTON1) return
                 anchor = event.point
-                selection = null
+                changeSelection(null)
                 canvas.requestFocusInWindow()
-                canvas.repaint()
             }
             override fun mouseDragged(event: MouseEvent) {
+                if (closed) return
                 val start = anchor ?: return
-                selection = ScreenRegionQrCapture.normalize(start, event.point, displayBounds())
-                canvas.repaint()
+                changeSelection(ScreenRegionQrCapture.normalize(start, event.point, displayBounds()))
             }
             override fun mouseReleased(event: MouseEvent) {
+                if (closed) return
                 val start = anchor ?: return
                 anchor = null
                 val region = ScreenRegionQrCapture.normalize(start, event.point, displayBounds())
@@ -111,8 +135,7 @@ internal class AwtScreenRegionSelector(
                     // A click or a sub-pixel jitter never drew a visible rectangle; ending the
                     // session here looked like a dead drag. Keep the selector open so the drag can
                     // be retried — Esc (or the window close) remains the way to cancel.
-                    selection = null
-                    canvas.repaint()
+                    changeSelection(null)
                     return
                 }
                 // A release that drew a rectangle ends this one-shot selector with that rectangle.
@@ -121,7 +144,13 @@ internal class AwtScreenRegionSelector(
         }
         canvas.addMouseListener(mouse)
         canvas.addMouseMotionListener(mouse)
-        canvas.addKeyListener(object : KeyAdapter() {
+        // The same handlers on the window: a platform that hands the press to the heavyweight
+        // frame instead of its canvas child still draws the rectangle, at the same coordinates the
+        // canvas would have reported (the canvas sits at the frame's origin).
+        frame.addMouseListener(mouse)
+        frame.addMouseMotionListener(mouse)
+
+        val keys = object : KeyAdapter() {
             override fun keyPressed(event: KeyEvent) {
                 when (event.keyCode) {
                     KeyEvent.VK_ESCAPE -> finish(null)
@@ -130,61 +159,125 @@ internal class AwtScreenRegionSelector(
                     KeyEvent.VK_ENTER -> selection?.let(::finish)
                 }
             }
-        })
+        }
+        canvas.addKeyListener(keys)
+        frame.addKeyListener(keys)
         frame.addWindowListener(object : WindowAdapter() {
             override fun windowClosing(event: WindowEvent) { finish(null) }
         })
+
         frame.isVisible = true
         frame.toFront()
         EventQueue.invokeLater {
-            if (!finished) canvas.requestFocusInWindow()
+            if (!closed) runCatching {
+                frame.requestFocus()
+                canvas.requestFocusInWindow()
+            }
         }
-        canvas.repaint()
+        // One cheap paint first — the instructions and nothing else — so the selector is readable
+        // while a whole-screen blit is still the next thing the event thread has to do.
+        EventQueue.invokeLater {
+            if (!closed) {
+                showSnapshot = true
+                canvas.repaint()
+            }
+        }
+        // Read on the event thread; the worker only needs the surface the layers are built for.
+        buildOverlay(bounds, try { frame.graphicsConfiguration } catch (_: Exception) { null })
     }
 
     override fun close() {
-        if (finished) return
-        finished = true
+        if (closed) return
+        closed = true
+        anchor = null
+        selection = null
+        val layers = overlay
+        overlay = null
         frame.isVisible = false
         frame.dispose()
+        layers?.discard()
     }
 
     private fun displayBounds() = Rectangle(0, 0, canvas.width, canvas.height)
 
+    /**
+     * Fit the snapshot once, off the event thread, so neither the first paint nor a drag pays for
+     * scaling the whole screen. The window is already usable meanwhile: the instructions are its
+     * own paint, and the pointer does not wait for the layers.
+     */
+    private fun buildOverlay(bounds: Rectangle, configuration: GraphicsConfiguration?) {
+        val thread = Thread({
+            val built = try {
+                ScreenRegionOverlay(snapshot, HINTS, bounds.width, bounds.height, configuration)
+            } catch (_: Throwable) {
+                // Out of memory on a very large desktop, or a refused surface: the instructions and
+                // the rectangle stay, and the crop below still comes from the snapshot itself.
+                null
+            } ?: return@Thread
+            EventQueue.invokeLater {
+                if (closed) built.discard() else {
+                    overlay = built
+                    canvas.repaint()
+                }
+            }
+        }, "OfflineOTP QR capture overlay")
+        thread.isDaemon = true
+        thread.start()
+    }
+
+    /** Move the rectangle and repaint only the pixels the old and the new one can touch. */
+    private fun changeSelection(next: Rectangle?) {
+        val previous = selection
+        if (previous == next) return
+        selection = next
+        val dirty = ScreenRegionOverlay.dirtyArea(previous, next, displayBounds()) ?: return
+        canvas.repaint(dirty.x, dirty.y, dirty.width, dirty.height)
+    }
+
     private fun finish(region: Rectangle?) {
-        if (finished) return
-        finished = true
+        if (closed) return
+        closed = true
         anchor = null
+        selection = null
+        val layers = overlay
+        overlay = null
         frame.isVisible = false
         frame.dispose()
+        layers?.discard()
         onRegion(region)
     }
 
     private fun draw(graphics: Graphics) {
-        val g = graphics.create() as Graphics2D
+        val layered = (graphics as? Graphics2D)?.create() as? Graphics2D ?: return
         try {
-            g.drawImage(snapshot, 0, 0, canvas.width, canvas.height, null)
-            val selected = selection
-            g.color = Color(0, 0, 0, 150)
-            if (selected == null) {
-                g.fillRect(0, 0, canvas.width, canvas.height)
+            val ready = overlay
+            if (ready != null) {
+                ready.paint(layered, selection)
             } else {
-                g.fillRect(0, 0, canvas.width, selected.y)
-                g.fillRect(0, selected.y + selected.height, canvas.width,
-                    canvas.height - selected.y - selected.height)
-                g.fillRect(0, selected.y, selected.x, selected.height)
-                g.fillRect(selected.x + selected.width, selected.y,
-                    canvas.width - selected.x - selected.width, selected.height)
+                // The layers are still being fitted, or could not be fitted at all: show the
+                // snapshot itself at 1:1 — no scaling, no compositing — so the screen is on view
+                // from the first frame instead of arriving after the whole capture is recomposited.
+                val area = layered.clipBounds ?: Rectangle(0, 0, canvas.width, canvas.height)
+                layered.color = Color.BLACK
+                layered.fillRect(area.x, area.y, area.width, area.height)
+                if (showSnapshot) layered.drawImage(snapshot, 0, 0, null)
+                ScreenRegionOverlay.paintChrome(layered, selection, HINTS)
             }
-            if (selected != null) {
-                g.color = Color.WHITE
-                g.drawRect(selected.x, selected.y, selected.width, selected.height)
-            }
-            g.color = Color.WHITE
-            g.drawString("Drag around the QR code; release to capture. Esc cancels.", 16, 28)
-            g.drawString("Enter captures the current rectangle.", 16, 48)
+        } catch (_: Exception) {
+            // A paint that throws would leave the selector half drawn and read as a freeze. The
+            // next repaint is allowed to try again instead of the window being torn down by it.
         } finally {
-            g.dispose()
+            layered.dispose()
         }
+    }
+
+    private companion object {
+        const val FRAME_TITLE = "OfflineOTP QR capture"
+
+        /** The selector's instructions, in the words this surface has always used. */
+        val HINTS = listOf(
+            "Drag around the QR code; release to capture. Esc cancels.",
+            "Enter captures the current rectangle."
+        )
     }
 }

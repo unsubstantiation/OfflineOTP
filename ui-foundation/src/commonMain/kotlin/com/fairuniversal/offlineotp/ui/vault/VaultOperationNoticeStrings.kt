@@ -27,6 +27,12 @@ class VaultOperationNoticeStrings(
     val backupSaved: String = "Encrypted backup saved.",
     val moveTitle: String = "Move entry",
     val moveFailed: String = "Could not move the entry. Its position or filter changed, or the vault could not be saved.",
+    /**
+     * The one refusal that is not about the list moving: the write itself did not report success.
+     * Saying so is the difference between "press it again" and "your vault may not be writable".
+     */
+    val moveNotSaved: String = "Could not move the entry: the vault could not be saved, so the order is unchanged. " +
+        "Check that the vault file can be written, then try again.",
     val ok: String = "OK",
     val close: String = "Close",
     val cancel: String = "Cancel",
@@ -40,7 +46,7 @@ class VaultOperationNoticeStrings(
             VaultAcknowledgementKind.WRITE_RECOVERY -> writeRecoveryTitle
             VaultAcknowledgementKind.SSHBOSS_SAVED -> sshBossTitle
             VaultAcknowledgementKind.BACKUP_SAVED -> backupTitle
-            VaultAcknowledgementKind.MOVE_FAILED -> moveTitle
+            VaultAcknowledgementKind.MOVE_FAILED, VaultAcknowledgementKind.MOVE_NOT_SAVED -> moveTitle
         }
     }
 
@@ -66,6 +72,7 @@ class VaultOperationNoticeStrings(
             VaultAcknowledgementKind.SSHBOSS_SAVED -> sshBossSaved
             VaultAcknowledgementKind.BACKUP_SAVED -> backupSaved
             VaultAcknowledgementKind.MOVE_FAILED -> moveFailed
+            VaultAcknowledgementKind.MOVE_NOT_SAVED -> moveNotSaved
         }
     }
 

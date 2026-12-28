@@ -9,7 +9,7 @@ APP = ROOT / 'ios/App/Sources'
 class SharedEntryListTest(unittest.TestCase):
     def test_live_ios_projection_and_counts_use_shared_kotlin(self):
         store = (APP / 'VaultStore.swift').read_text()
-        for operation in ('visibleIndices', 'canReorder', 'count', 'category', 'reorderedIndices'):
+        for operation in ('visibleIndices', 'canMove', 'count', 'category', 'moveAnswer'):
             self.assertIn('SharedEntryListAdapter.' + operation + '(', store)
         for retired in ('EntryListProjection.visibleIndices(', 'EntryTagFilter.sortedNames(', 'EntryCategory.of(', 'listQuery.canReorder'):
             self.assertNotIn(retired, store)
@@ -37,12 +37,16 @@ class SharedEntryListTest(unittest.TestCase):
         self.assertTrue((ROOT / 'ios/App/Tests/SharedEntryListAdapterTests.swift').exists())
         self.assertTrue((ROOT / 'shared-domain/src/commonTest/kotlin/com/fairuniversal/offlineotp/domain/EntryListPolicyTest.kt').exists())
 
-    def test_live_reorder_only_applies_shared_permutation_then_commits(self):
+    def test_live_move_only_applies_the_shared_answer_then_commits(self):
+        """The store applies what `EntryMovePolicy` answers; it decides nothing about the move."""
         store = (APP / 'VaultStore.swift').read_text()
         block = store.split('public func moveDisplayed(', 1)[1].split('\n    }', 1)[0]
-        self.assertIn('SharedEntryListAdapter.reorderedIndices(entries, query: listQuery,', block)
-        self.assertIn('commit(permutation.map { entries[$0] })', block)
+        self.assertIn('SharedEntryListAdapter.moveAnswer(', block)
+        self.assertIn('proposed.swapAt(Int(answer.fromSource), Int(answer.toSource))', block)
+        self.assertIn('return commit(proposed)', block)
+        self.assertNotIn('permutation', block)
         self.assertNotIn('reorderedSlice', block)
         adapter = (APP / 'SharedEntryListAdapter.swift').read_text()
-        self.assertIn('Int32(exactly: origin)', adapter)
-        self.assertIn('Int32(exactly: destination)', adapter)
+        self.assertIn('EntryMovePolicy.shared.answer(', adapter)
+        self.assertIn('EntryMovePolicy.shared.canMove(', adapter)
+        self.assertNotIn('reorderedIndices', adapter)

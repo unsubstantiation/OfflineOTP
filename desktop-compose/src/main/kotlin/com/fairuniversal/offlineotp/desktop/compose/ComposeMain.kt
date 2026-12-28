@@ -779,7 +779,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         val opened = preferencesDisclosure
         onDispose { opened?.close() }
     }
-    var moveFailed by remember(vault) { mutableStateOf(false) }
+    var moveFailure by remember(vault) { mutableStateOf<VaultAcknowledgementKind?>(null) }
     var copyNotice by remember(vault) { mutableStateOf<String?>(null) }
     // A transient notice is transient on the desktop too: the same lifetime as the phone and the
     // iPhone, from the shared contract. A failure that offers its own dismissal keeps it.
@@ -857,7 +857,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 }
             }
         }
-        override fun clearFeedback() { copyNotice = null; moveFailed = false }
+        override fun clearFeedback() { copyNotice = null; moveFailure = null }
     }) }
     DisposableEffect(modalNavigation) { onDispose { modalNavigation.close() } }
     val hardwareNavigationHolder = remember(vault) { arrayOfNulls<HardwareLaunchNavigation>(1) }
@@ -1359,9 +1359,19 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         revision++
     }, moveEntry = { card, delta ->
         autoLock.pending?.let { autoLock.dismiss(it) }
-        val moved = mover.move(moveFrame, card, delta, lifetime::checkActive)
+        var outcome = mover.moveOutcome(moveFrame, card, delta, lifetime::checkActive)
+        if (outcome == DesktopEntryMove.Outcome.POSITION_CHANGED && lifetime.checkActive() && !vault.isLocked) {
+            // The press carries a row the vault may have already rebuilt (a tick, an edit, a
+            // reveal write). Re-plan the same swap against the live rows before calling it stale:
+            // the row is identified by its stable id, so this is the swap the user asked for.
+            outcome = mover.moveOutcome(mover.bind(state.cards, card), card, delta, lifetime::checkActive)
+        }
         if (lifetime.checkActive() && !vault.isLocked) {
-            moveFailed = !moved
+            moveFailure = when (outcome) {
+                DesktopEntryMove.Outcome.MOVED -> null
+                DesktopEntryMove.Outcome.NOT_SAVED -> VaultAcknowledgementKind.MOVE_NOT_SAVED
+                else -> VaultAcknowledgementKind.MOVE_FAILED
+            }
             revision++
         }
         revision++
@@ -2244,8 +2254,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             strings = autoLockStrings,
             relockOnBackgroundLabel = "Lock immediately when window is minimized")
     }
-    if (moveFailed) VaultOperationNoticeContent(VaultOperationNotice.Acknowledgement(
-        kind = VaultAcknowledgementKind.MOVE_FAILED, onDismiss = { moveFailed = false }))
+    moveFailure?.let { kind -> VaultOperationNoticeContent(VaultOperationNotice.Acknowledgement(
+        kind = kind, onDismiss = { moveFailure = null })) }
     val copyRequest = copier.pending
     if (copyRequest != null) ActionChooserSurfaceContent(ActionChooserSurface(
         fields = if (copyRequest.passwordChoiceLabels.isNotEmpty()) copyRequest.passwordChoiceLabels
