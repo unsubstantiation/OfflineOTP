@@ -1276,6 +1276,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("EntryKindPolicy.manualCreationKindNames", form)
         self.assertIn("EntryKindPolicy.otpKindNames", form)
         self.assertNotIn("PORTABLE_OFFERABLE_KINDS = listOf(", form)
+        # The add-by-type menu is an OTP creation feature: a category-specific add (notes, SSH
+        # keys) opens its own form, so the gate must guard both the creation and the edit menus.
+        self.assertEqual(2, form.count("if (initial.kind in PORTABLE_OTP_KINDS)"),
+                         "the kind menu must be gated on the OTP kind in creation and editing")
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryEditing.kt").read_text()
         self.assertIn("it === request.target", owner)
         self.assertIn("release = { if (!state.containsEntry(it)) it.destroy() }", owner)

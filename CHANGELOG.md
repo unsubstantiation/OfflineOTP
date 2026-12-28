@@ -6,6 +6,16 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Fix: a category-filtered add opens that category's own form.** The shared manual entry
+  dialog drew its full add-by-type menu (TOTP/HOTP/mOTP/Steam/Note/SSH key) on every creation,
+  so pressing add with, say, the Notes filter selected still landed on the legacy OTP-type
+  menu. The menu is now gated on the dialog being opened for an OTP kind — the OTP filter's
+  manual route and the manual-editor mode switch, whose defaults seed an OTP kind — while a
+  Notes or SSH-key add opens that category's own form directly (`initial.kind in
+  PORTABLE_OTP_KINDS` guards the creation menu, as the editing branch already did). The
+  switch-to-password/email/URI-import rows stay on every creation form, and the editing
+  behavior is unchanged. `test_compose_ui_module` pins the two-sided gate.
+
 - **Fix: drag-to-reorder no longer races.** Two shared changes calm the long-press reorder that
   every build draws. The edge auto-scroll (`sharedVaultViewportScroll`) ramps linearly from zero
   at the edge boundary to a full step (now 10px, down from a constant 12px every tick) at the
