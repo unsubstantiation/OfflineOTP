@@ -6,6 +6,48 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Change: the vault header is one line, the add menu stops repeating the tools menu, and the app
+  switcher keeps its preview.** Three complaints with one cause — the header had grown a second row of
+  text buttons, and one of those buttons offered the same actions as another. `SharedVaultScreenContent`
+  now draws `title … [Lock] [+] [⋮]` on the title's own row: the `+` and the `⋮` are
+  `SharedVaultHeaderIconAction`s with a `SharedVaultHeaderGlyph` (drawn on a `Canvas`, because Inter
+  carries neither character and a fallback font would have made the same button look different on each
+  build), each described for a screen reader by the words the catalogue already carried
+  (`addEntryDescription`, `toolsDescription`) and each washing on hover like every other click target.
+  `SharedVaultToolsBar` — the horizontally scrolling band under the search field — is deleted, with the
+  `tools` slot of `SharedVaultScreenRoot`/`SharedVaultPage` and the `hasTools`/`showTools` policy that
+  gated it; the open state lives in the screen, and the overflow opens the same
+  `SharedVaultToolsDialog` the band used to open, closing it before dispatching so a native picker never
+  opens behind an open menu. A host that supplies no catalogue still gets its fallback rows in the
+  overflow's place, and the overflow is drawn only when a group has items.
+
+  The duplicate itself: the global Add action was *QR-first* for OTP categories — `openAddEntry` routed
+  them through `EntryEditorRouting.qrImportForAdd` to the camera/file importer, which is also a row of
+  the tools menu's Imports group, so the same import appeared twice and the ordinary form was reachable
+  only from the other tab. `qrImportForAdd` is gone: add always opens the category's creation form on
+  all three hosts (Android `openAddEntry`, the desktop's `addEntry` closure, the iPhone's `case "add"`), and
+  `otpauth://` links are imported from the tools menu only. The editor's own "Import otpauth:// link"
+  switch is deleted with it — `onSwitchToUriImport` from `EntryEditorSurface` (manual, email and
+  password), `SharedEntryEditorDialog`, the three shared dialogs, the JVM adapters, `VaultView`'s
+  `onOpenUriImport`, the portable `switchToUriImport` route, the `R.string` face and the wording field —
+  because it was a third path to the same row, this one reachable mid-form. The editors keep their
+  manual/password/email switches, which lead to forms rather than to imports.
+
+  The third: Android's single `FLAG_SECURE` covers screenshots and the recents thumbnail alike, and the
+  "Hide in the app switcher" setting opted into blanking the second — which hid the app in the one place
+  people switch back to it from. The setting is removed end to end (`BooleanSetting`,
+  `BooleanSettingsKind.SCREEN_PRIVACY`, `BooleanSettingsText`, `StoredSetting`, the Android preference
+  key and its seeded default, `Settings.getHideInAppSwitcher`, the shared and desktop storage faces,
+  `PreferencesExport`'s two catalog entries and the `pref_`/`ui_` keys), `ScreenshotPolicy` keeps only
+  the foreground rule, and `Tools.applyAppSwitcherPolicy(window)` releases the flag for every pause with
+  no parameters to disagree about. "Allow screenshots" survives untouched as the opt-in that makes the
+  window capturable, and the scanner still forces the flag in both phases. A preference a previous build
+  wrote is simply inert. Guards: `scripts/tests/test_app_switcher_setting.py` was rewritten around the
+  removal, `test_vault_header_actions.py` is new (header order, drawn glyphs, add-is-a-form on the three
+  hosts, imports only in the catalogue, no tools band anywhere), and the entries that asserted the old
+  band, the editor switch and the retired route were rewritten. Kotlin was not compiled locally — no
+  Gradle or toolchain in this environment — so CI's compile and device jobs are the check.
+
 - **Fix: a failed biometric unlock keeps the app open, and the desktop offers the option at all.** Two
   reports, one missing decision. On the phone a refused, cancelled or locked-out fingerprint could
   still cost the app: the unlock page itself stayed, but the optional *enrollment* prompt beside it

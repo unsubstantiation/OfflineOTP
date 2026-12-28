@@ -298,7 +298,6 @@
     <string name="compose_email_account_title_edit">Edit email account</string>
     <string name="compose_email_account_switch_manual">OTP, note, or key</string>
     <string name="compose_email_account_switch_password">Website password</string>
-    <string name="compose_email_account_switch_uri">Import otpauth:// link</string>
     <string name="compose_email_account_name">Account name (optional)</string>
     <string name="compose_email_account_address">Email address</string>
     <string name="compose_email_account_protocol">Incoming protocol</string>

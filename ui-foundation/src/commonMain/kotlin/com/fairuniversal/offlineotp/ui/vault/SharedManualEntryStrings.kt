@@ -25,7 +25,6 @@ data class SharedManualEntryStrings(
     // The create-mode switch links to the other entry forms.
     val switchToPassword: String = "Website password",
     val switchToEmail: String = "Email account",
-    val switchToUriImport: String = "Import otpauth:// link",
 
     // Artwork row.
     val keepCurrent: String = "Keep current",

@@ -18,7 +18,6 @@ fun EmailEntryDialog(
     artwork: VaultArtwork? = null,
     onSwitchToManual: (() -> Unit)? = null,
     onSwitchToPassword: (() -> Unit)? = null,
-    onSwitchToUriImport: (() -> Unit)? = null,
     strings: SharedEmailAccountStrings = SharedEmailAccountWording.of()
 ) {
     EntryEditorSurfaceContent(EntryEditorSurface.Email(
@@ -31,7 +30,6 @@ fun EmailEntryDialog(
         artwork = artwork,
         onSwitchToManual = onSwitchToManual,
         onSwitchToPassword = onSwitchToPassword,
-        onSwitchToUriImport = onSwitchToUriImport,
         onSubmit = { draft -> onSubmit(draft.toEntryInput()) },
         onDismiss = onDismiss,
         strings = strings,

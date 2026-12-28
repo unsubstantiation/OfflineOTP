@@ -36,10 +36,7 @@ class PlatformLimits(
                 BooleanSetting.ALLOW_SCREENSHOTS to FixedSetting(true, BooleanSettingsText.SYSTEM_DECIDES),
                 BooleanSetting.AUTO_UNLOCK_AFTER_AUTOFILL to FixedSetting(false, BooleanSettingsText.SYSTEM_DECIDES),
                 BooleanSetting.MINIMIZE_ON_COPY to FixedSetting(false, BooleanSettingsText.SYSTEM_DECIDES)),
-                setOf(PortableTapMode.COPY_BACKGROUND),
-                // Android starts with screenshots blocked, which hides the preview too. An iPhone cannot
-                // block them, so it starts with the preview hidden.
-                mapOf(StoredSetting.HIDE_IN_APP_SWITCHER to "true"))
+                setOf(PortableTapMode.COPY_BACKGROUND))
             AppPlatform.WINDOWS, AppPlatform.MACOS, AppPlatform.LINUX -> PlatformLimits(noPanicTrigger + mapOf(
                 BooleanSetting.ALLOW_SCREENSHOTS to FixedSetting(true, BooleanSettingsText.SYSTEM_DECIDES),
                 BooleanSetting.BLOCK_AUTOFILL to FixedSetting(true, BooleanSettingsText.NO_AUTOFILL),

@@ -419,7 +419,6 @@ object SharedEmailAccountWording {
             editTitle = words("compose_email_account_title_edit") ?: d.editTitle,
             switchManual = words("compose_email_account_switch_manual") ?: d.switchManual,
             switchPassword = words("compose_email_account_switch_password") ?: d.switchPassword,
-            switchUriImport = words("compose_email_account_switch_uri") ?: d.switchUriImport,
             nameField = words("compose_email_account_name") ?: d.nameField,
             addressField = words("compose_email_account_address") ?: d.addressField,
             protocolField = words("compose_email_account_protocol") ?: d.protocolField,

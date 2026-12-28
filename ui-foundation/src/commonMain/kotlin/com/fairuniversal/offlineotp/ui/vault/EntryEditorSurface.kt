@@ -28,7 +28,6 @@ sealed interface EntryEditorSurface {
         val onDismiss: () -> Unit,
         val onSwitchToPassword: (() -> Unit)? = null,
         val onSwitchToEmail: (() -> Unit)? = null,
-        val onSwitchToUriImport: (() -> Unit)? = null,
         val submitNotice: String? = null,
         override val thumbnailNames: List<String> = emptyList(),
         override val artwork: VaultArtwork? = null,
@@ -56,7 +55,6 @@ sealed interface EntryEditorSurface {
         override val artwork: VaultArtwork? = null,
         val onSwitchToManual: (() -> Unit)? = null,
         val onSwitchToEmail: (() -> Unit)? = null,
-        val onSwitchToUriImport: (() -> Unit)? = null,
 
         val onViewDetails: (() -> Unit)? = null,
         val onExportArchive: (() -> Unit)? = null,
@@ -81,7 +79,6 @@ sealed interface EntryEditorSurface {
         override val artwork: VaultArtwork? = null,
         val onSwitchToManual: (() -> Unit)? = null,
         val onSwitchToPassword: (() -> Unit)? = null,
-        val onSwitchToUriImport: (() -> Unit)? = null,
         override val busy: Boolean = false,
         val strings: SharedEmailAccountStrings = SharedEmailAccountWording.of(),
         override val pickerStrings: SharedThumbnailPickerStrings = SharedThumbnailPickerWording.of()
@@ -101,7 +98,6 @@ fun EntryEditorSurfaceContent(surface: EntryEditorSurface) {
             onDismiss = surface.onDismiss,
             onSwitchToPassword = if (surface.switchesEnabled) surface.onSwitchToPassword else null,
             onSwitchToEmail = if (surface.switchesEnabled) surface.onSwitchToEmail else null,
-            onSwitchToUriImport = if (surface.switchesEnabled) surface.onSwitchToUriImport else null,
             submitNotice = surface.submitNotice,
             thumbnailNames = surface.thumbnailNames,
             artwork = surface.artwork,
@@ -131,7 +127,6 @@ fun EntryEditorSurfaceContent(surface: EntryEditorSurface) {
             artwork = surface.artwork,
             onSwitchToManual = if (surface.switchesEnabled) surface.onSwitchToManual else null,
             onSwitchToEmail = if (surface.switchesEnabled) surface.onSwitchToEmail else null,
-            onSwitchToUriImport = if (surface.switchesEnabled) surface.onSwitchToUriImport else null,
 
             onViewDetails = if (EntryEditorActionPolicy.passwordDetails(surface.editing, surface.initial.archiveMode, surface.busy))
                 surface.onViewDetails else null,
@@ -159,7 +154,6 @@ fun EntryEditorSurfaceContent(surface: EntryEditorSurface) {
             artwork = surface.artwork,
             onSwitchToManual = if (surface.switchesEnabled) surface.onSwitchToManual else null,
             onSwitchToPassword = if (surface.switchesEnabled) surface.onSwitchToPassword else null,
-            onSwitchToUriImport = if (surface.switchesEnabled) surface.onSwitchToUriImport else null,
             busy = surface.busy,
             strings = surface.strings,
             artworkPicker = if (!surface.artworkAvailable) null else { selected, onSelect, onCancel ->

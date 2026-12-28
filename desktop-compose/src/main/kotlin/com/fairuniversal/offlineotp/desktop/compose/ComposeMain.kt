@@ -1017,16 +1017,8 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             initialFilter = initialFilter,
             appearance = VaultAppearance.from(storedDisplay),
             addEntry = {
-                val category = presenterHolder[0]?.filter?.category
-                if (EntryEditorRouting.qrImportForAdd(category?.name.orEmpty())) {
-                    transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
-                        cancelScreenRegionCapture()
-                        uriImporter.open()
-                        uriImporter.pending?.let { request -> screenRegionCaptureStarter[0]?.invoke(request) }
-                    }
-                } else {
-                    modalNavigation.open(VaultModalKind.CREATE) { creation.open(category) }
-                }
+                // A form, always: an otpauth:// link is imported from the tools menu.
+                modalNavigation.open(VaultModalKind.CREATE) { creation.open(presenterHolder[0]?.filter?.category) }
                 revision++
             },
             editEntry = { card ->
@@ -2397,13 +2389,6 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             },
             error = com.fairuniversal.offlineotp.ui.portable.VaultFailureStrings().entry(addRequest.failure?.toPresentationFailure(), editing = false),
             onDismiss = { creation.dismiss(addRequest); revision++ },
-            onSwitchToUriImport = {
-                creation.dismiss(addRequest)
-                if (lifetime.checkActive() && !vault.isLocked) {
-                    uriImporter.open()
-                }
-                revision++
-            },
             onSubmit = { input ->
                 creation.prepare(addRequest, input, lifetime::checkActive, ::beginCreation)
                 revision++

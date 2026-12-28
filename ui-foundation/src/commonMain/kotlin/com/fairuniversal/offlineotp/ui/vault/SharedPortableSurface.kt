@@ -947,7 +947,6 @@ fun RenderSharedSurface(
             artwork = artwork,
             onSwitchToManual = { onAction("switchToManualEditor") },
             onSwitchToPassword = { onAction("switchToPasswordEditor") },
-            onSwitchToUriImport = { onAction("switchToUriImport") },
             onSubmit = { draft ->
                 surfaceActions.change("name", draft.name)
                 surfaceActions.change("address", draft.address)
@@ -987,7 +986,6 @@ fun RenderSharedSurface(
             artwork = artwork,
             onSwitchToManual = { onAction("switchToManualEditor") },
             onSwitchToEmail = { onAction("switchToEmailEditor") },
-            onSwitchToUriImport = { onAction("switchToUriImport") },
             onSubmit = { draft ->
                 surfaceActions.change("issuer", draft.issuer)
                 surfaceActions.change("url", draft.url)
@@ -1028,7 +1026,6 @@ fun RenderSharedSurface(
                 error = dialog.message.ifEmpty { null },
                 onSwitchToPassword = { onAction("switchToPasswordEditor") },
                 onSwitchToEmail = { onAction("switchToEmailEditor") },
-                onSwitchToUriImport = { onAction("switchToUriImport") },
                 thumbnailNames = rowValue("thumbnailCatalog").split(",").filter { it.isNotEmpty() },
                 artwork = artwork,
                 onShowQrCode = if (rowValue("canShowQr") == "true") {

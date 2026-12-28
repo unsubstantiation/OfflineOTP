@@ -600,8 +600,10 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertNotIn('SharedVaultToolsDialog(', ios_vc)
         self.assertIn('PortableSurfaceStack()', ios_vc)
         self.assertIn('VaultWorkspacePage(', ios_vc)
-        self.assertIn('onSwitchToUriImport = { onAction("switchToUriImport") }', ios_vc)
-        self.assertIn("onSwitchToUriImport = if (surface.switchesEnabled) surface.onSwitchToUriImport else null", ios_vc)
+        # The editor has no URI-import switch on any host: the tools menu's Imports group is the one
+        # path to the otpauth:// importer, and no surface re-offers it.
+        self.assertNotIn('switchToUriImport', ios_vc)
+        self.assertNotIn('onSwitchToUriImport', ios_vc)
         self.assertIn("strings.storageDetail", ios_vc)
         wording = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/PortableSurfaceRendererStrings.kt").read_text()
         self.assertIn("private iOS sandbox container", wording)
@@ -611,26 +613,30 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertNotIn('PortableRow("backupPassword"', backup_section)
         self.assertNotIn('passwordPromptSurface', host)
         navigation = (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortableActionNavigation.kt').read_text()
-        self.assertIn('"switchToUriImport" -> PortableActionRoute(surface = VaultSurfaceKeys.URI_IMPORT, cancelPayload = true)', navigation)
+        # The route an editor switch would have used is gone; the importer itself is still a
+        # tools row, which opens the URI import surface from the catalogue.
+        self.assertNotIn('switchToUriImport', navigation)
+        self.assertIn('"qrImageFromTools" -> PortableActionRoute(surface = VaultSurfaceKeys.URI_IMPORT, picker = "qrImage", cancelPayload = true)', navigation)
         self.assertIn('PortableActionNavigation.shared.route(action: command,', host)
         self.assertIn('if route.cancelPayload { payloadImport.cancel() }', host)
 
         shared_manual = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedManualEntryDialog.kt').read_text(encoding='utf-8')
-        self.assertIn('onSwitchToUriImport: (() -> Unit)? = null', shared_manual)
-        self.assertIn('text = strings.switchToUriImport', shared_manual)
+        self.assertNotIn('onSwitchToUriImport', shared_manual)
+        self.assertNotIn('switchToUriImport', shared_manual)
         shared_manual_wording = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedManualEntryStrings.kt').read_text(encoding='utf-8')
-        self.assertIn('val switchToUriImport: String = "Import otpauth:// link"', shared_manual_wording)
+        self.assertNotIn('switchToUriImport', shared_manual_wording)
 
         ui_manual = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/ManualEntryDialog.kt').read_text(encoding='utf-8')
-        self.assertIn('onSwitchToUriImport: (() -> Unit)? = null', ui_manual)
+        self.assertNotIn('onSwitchToUriImport', ui_manual)
 
         android_vault = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text(encoding='utf-8')
-        self.assertIn('var onOpenUriImport: (() -> Unit)? = null', android_vault)
-        self.assertIn('onSwitchToUriImport = onOpenUriImport?.let', android_vault)
+        self.assertNotIn('onOpenUriImport', android_vault)
         self.assertIn("if (!ended && editor === request)", android_vault)
 
         desktop_main = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text(encoding='utf-8')
-        self.assertIn('onSwitchToUriImport =', desktop_main)
+        self.assertNotIn('onSwitchToUriImport', desktop_main)
+        # Its tools catalogue still carries the row, so the importer is reachable on the desktop.
+        self.assertIn('"uriImport"', (ROOT / 'ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/VaultSettingsSurfaces.kt').read_text())
 
     def test_portable_vault_and_busy_progress_share_geometry_countdown_counter_and_email_details(self):
         busy = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/BusyProgressDialog.kt').read_text(encoding='utf-8')
@@ -774,9 +780,14 @@ class NativeComposeFoundationTest(unittest.TestCase):
 
     def test_unified_vault_tools_bar_hideable_notice_and_tabbed_about_libraries_parity(self):
         portable_screen = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/PortableVaultScreen.kt').read_text(encoding='utf-8') + card_render_chain()
-        self.assertIn('SharedVaultToolsBar(', portable_screen)
+        # The band is gone: the catalogue is the header's overflow dialog, opened from the title
+        # row and gated on there being any non-empty group.
+        self.assertNotIn('SharedVaultToolsBar(', portable_screen)
         self.assertIn('toolGroups = state.toolGroups', portable_screen)
-        self.assertIn('hasTools = toolGroups.isNotEmpty()', portable_screen)
+        self.assertIn('toolsLabel = strings.tools', portable_screen)
+        screen_file = (COMMON / 'com/fairuniversal/offlineotp/ui/vault/SharedVaultScreenContent.kt').read_text()
+        self.assertIn('val menuGroups = remember(toolGroups) { toolGroups.filter { it.items.isNotEmpty() } }', screen_file)
+        self.assertIn('if (menuGroups.isNotEmpty()) {', screen_file)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
         self.assertIn('toolGroups: settingsSurfaces.toolGroups(state: settingsSnapshot()', host)

@@ -981,11 +981,15 @@ class ComposeUiWiringTest(unittest.TestCase):
         shared_tools = (UI_FOUNDATION / "vault/SharedVaultToolsDialog.kt").read_text()
         self.assertIn("VaultTool.unavailablePageKeys(actions)", tools)
         self.assertIn("toolGroups(resolvedSnapshot, backupAppendDateTime", tools)
-        self.assertIn("SharedVaultToolsBar(", screen)
+        self.assertNotIn("SharedVaultToolsBar(", screen)
         self.assertIn("actions.onAddEntry", screen)
         self.assertIn("SharedDialogFrame(", shared_tools)
-        self.assertIn("horizontalScroll", shared_tools)
-        self.assertIn("expanded = false\n                onSelectTool(key)", shared_tools)
+        # The rows live in the dialog frame's scroll column: the band that scrolled sideways is gone.
+        dialog_frame = (UI_FOUNDATION / "vault/DialogComponents.kt").read_text()
+        self.assertIn("verticalScroll(rememberScrollState())", dialog_frame)
+        self.assertNotIn("horizontalScroll", shared_tools)
+        # The dialog is the header's overflow now, so the screen closes it before dispatching.
+        self.assertIn("onSelectTool = { pageKey -> toolsOpen = false; onTool(pageKey) }", screen)
         self.assertNotIn("rememberSaveable", tools)
         self.assertNotIn("rememberSaveable", shared_tools)
 
@@ -1771,10 +1775,10 @@ class ComposeUiWiringTest(unittest.TestCase):
 
         desktop_host = (COMPOSE_HOST / "ComposeMain.kt").read_text(encoding="utf-8")
         self.assertIn("creation.preparePassword(addRequest, input, lifetime::checkActive, ::beginCreation)", desktop_host)
-        self.assertIn("val category = presenterHolder[0]?.filter?.category", desktop_host)
-        self.assertIn("EntryEditorRouting.qrImportForAdd(category?.name.orEmpty())", desktop_host)
-        self.assertIn("transferNavigation.launch(VaultTransferRoute.URI_IMPORT)", desktop_host)
-        self.assertIn("creation.open(category)", desktop_host)
+        # Adding opens the creation form; the otpauth:// route is a tools row, so the add action
+        # does not launch the URI importer any more.
+        self.assertIn("creation.open(presenterHolder[0]?.filter?.category)", desktop_host)
+        self.assertNotIn("EntryEditorRouting.qrImportForAdd", desktop_host)
 
         android_controller = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/View/AndroidVaultController.kt").read_text(encoding="utf-8")
         self.assertIn("fun openPasswordCreation(): Boolean", android_controller)
@@ -1823,7 +1827,8 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onSwitchToEmail = creatingPassword.onSwitchToEmail?.let", android_vault)
 
         main_activity = read_main_activity()
-        self.assertIn("onAddEntry = { controller.openAddEntry { openUriImportDialog() } }", main_activity)
+        self.assertIn("onAddEntry = { controller.openAddEntry() }", main_activity)
+        self.assertNotIn("controller.openAddEntry {", main_activity)
         self.assertIn("fun MainActivity.openPasswordChangeDialog()", main_activity)
         self.assertIn("PasswordChangeComposeView(", main_activity)
         self.assertIn("passwordChangePrompt?.dismiss()", main_activity)

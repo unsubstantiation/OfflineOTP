@@ -1,10 +1,12 @@
 /*
  * Copyright (c) 2026 unsubstantiation (fairuniversal.com)
  *
- * The app switcher blackout is opt-in. Android's FLAG_SECURE hides the recents preview and blocks
- * screenshots alike, so the app releases the flag while it is paused unless the user turned on
- * "Hide in the app switcher". These tests drive the real lifecycle of a window that applies the
- * shared policy and read the flag back from the platform.
+ * The app switcher always keeps its preview. Android's single FLAG_SECURE hides the recents
+ * thumbnail and blocks screenshots alike, so the app releases the flag while it is paused and
+ * re-arms it only for the time the window is visible. Blanking the preview used to be a second
+ * setting; it is gone, and the last test holds that no stored value can bring it back. These tests
+ * drive the real lifecycle of a window that applies the shared policy and read the flag back from
+ * the platform.
  */
 package com.fairuniversal.offlineotp
 
@@ -19,7 +21,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import com.fairuniversal.offlineotp.Activities.IntroScreenActivity
-import com.fairuniversal.offlineotp.Utilities.Settings
 
 @RunWith(AndroidJUnit4::class)
 class AppSwitcherPolicyDeviceTest {
@@ -27,20 +28,6 @@ class AppSwitcherPolicyDeviceTest {
 
     private fun IntroScreenActivity.isSecure(): Boolean =
         (getWindow().attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
-
-    @Test
-    fun theSettingDefaultsToShowingTheAppSwitcherPreview() {
-        val preferences = DeviceTestSupport.freshPreferences(context)
-        assertFalse(
-            "hiding the app switcher preview must stay opt-in",
-            Settings(context).getHideInAppSwitcher(),
-        )
-        assertFalse(
-            "the stored default must be off",
-            preferences.getBoolean(
-                context.getString(R.string.settings_key_hide_in_app_switcher), false),
-        )
-    }
 
     @Test
     fun thePreviewIsKeptOnceTheWindowIsPaused() {
@@ -52,29 +39,42 @@ class AppSwitcherPolicyDeviceTest {
             }
             scenario.moveToState(Lifecycle.State.CREATED)
             scenario.onActivity { activity ->
-                assertFalse(
-                    "the app switcher keeps its preview unless the user opts out",
-                    activity.isSecure(),
-                )
+                assertFalse("the app switcher keeps its preview", activity.isSecure())
             }
         }
     }
 
     @Test
-    fun enablingTheSettingBlanksThePreview() {
+    fun allowingScreenshotsKeepsTheWindowCapturableInEveryPhase() {
         val preferences = DeviceTestSupport.freshPreferences(context)
-        assertTrue(
-            "the setting could not be stored",
-            preferences.edit().putBoolean(
-                context.getString(R.string.settings_key_hide_in_app_switcher), true).commit(),
-        )
+        preferences.edit()
+            .putBoolean(context.getString(R.string.settings_key_enable_screenshot), true)
+            .commit()
+        ActivityScenario.launch(IntroScreenActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertFalse("an allowed screenshot must not be blocked while visible",
+                    activity.isSecure())
+            }
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.onActivity { activity ->
+                assertFalse("an allowed screenshot must not be blocked while paused",
+                    activity.isSecure())
+            }
+        }
+    }
+
+    @Test
+    fun aStoredValueForTheRetiredSettingCannotBlankThePreview() {
+        // The preference a previous build wrote is inert: nothing reads it any more.
+        val preferences = DeviceTestSupport.freshPreferences(context)
+        assertTrue("the stale preference could not be stored",
+            preferences.edit().putBoolean("pref_hide_in_app_switcher", true).commit())
+        assertTrue("the stale preference was not stored",
+            preferences.getBoolean("pref_hide_in_app_switcher", false))
         ActivityScenario.launch(IntroScreenActivity::class.java).use { scenario ->
             scenario.moveToState(Lifecycle.State.CREATED)
             scenario.onActivity { activity ->
-                assertTrue(
-                    "the paused window must stay secure so the switcher shows a blank card",
-                    activity.isSecure(),
-                )
+                assertFalse("a retired preference blanked the preview", activity.isSecure())
             }
         }
     }

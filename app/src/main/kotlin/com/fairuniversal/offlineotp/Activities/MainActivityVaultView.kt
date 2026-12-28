@@ -81,7 +81,6 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             )
         }
         deliverBackupFeedback()
-        view.onOpenUriImport = { openUriImportDialog() }
         controller.attachComposeEditor(view)
         // One modal owner per app: an editor the vault raises retires the Activity's prompts
         // instead of leaving a settings dialog behind it, exactly as the desktop form does.
@@ -125,7 +124,7 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
             onQueryChange = { setFilterString(it) },
             onSelectCategory = { category -> controller.setCategory(category) },
             onClearFilters = { clearSharedFilters() },
-            onAddEntry = { controller.openAddEntry { openUriImportDialog() } },
+            onAddEntry = { controller.openAddEntry() },
             onCopyToken = { published.perform(it.id, AndroidCardCommand.COPY) },
             onCopyAccount = { published.perform(it.id, AndroidCardCommand.COPY_ACCOUNT) },
             onCopyPassword = { published.perform(it.id, AndroidCardCommand.COPY_PASSWORD) },

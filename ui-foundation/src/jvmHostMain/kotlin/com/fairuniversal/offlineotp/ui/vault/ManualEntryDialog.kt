@@ -20,7 +20,6 @@ fun ManualEntryDialog(
     artwork: VaultArtwork? = null,
     onPasswordSubmit: ((PasswordEntryInput) -> Unit)? = null,
     onEmailSubmit: ((EmailEntryInput) -> Unit)? = null,
-    onSwitchToUriImport: (() -> Unit)? = null,
     onModeChanged: (() -> Unit)? = null,
     submitNotice: String? = null,
     onShowQrCode: (() -> Unit)? = null,
@@ -35,8 +34,7 @@ fun ManualEntryDialog(
         editing = editing, initialCreationMode = initialCreationMode, artwork = artwork,
         onPasswordSubmit = onPasswordSubmit?.let { submit -> { draft -> submit(draft.toEntryInput()) } },
         onEmailSubmit = onEmailSubmit?.let { submit -> { draft -> submit(draft.toEntryInput()) } },
-        onSwitchToUriImport = onSwitchToUriImport, onModeChanged = onModeChanged,
-        submitNotice = submitNotice, onShowQrCode = onShowQrCode, onShareKeystrokes = onShareKeystrokes,
+        onModeChanged = onModeChanged, submitNotice = submitNotice, onShowQrCode = onShowQrCode, onShareKeystrokes = onShareKeystrokes,
          onViewDetails = onViewDetails, onDelete = onDelete
     )
 }

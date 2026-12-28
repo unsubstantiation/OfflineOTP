@@ -1,10 +1,10 @@
 """Guards for the add surface after the native menu was retired.
 
 The Android speed dial, its `menu_fab.xml`, the hidden toolbar menu and the native
-`Dialogs.ManualEntryDialog` are gone. The vault screen now shows the shared tools bar
-(`SharedVaultToolsBar`) over the shared entry form (`SharedManualEntryDialog`), and every action is
-a `VaultActions` callback the Activity builds once per published frame. These checks read text;
-they do not run Android or Compose.
+`Dialogs.ManualEntryDialog` are gone. The vault screen's header carries the add action and the tools
+overflow, the tools catalogue opens in `SharedVaultToolsDialog`, and the add action opens the shared
+entry form (`SharedManualEntryDialog`). Every action is a `VaultActions` callback the Activity builds
+once per published frame. These checks read text; they do not run Android or Compose.
 """
 from pathlib import Path
 import re
@@ -46,13 +46,20 @@ class AddEntrySurfaceTest(unittest.TestCase):
                      "IMPORT_SSHBOSS", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_THUNDERBIRD",
                      "EXPORT_SSHBOSS", "EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED"):
             self.assertIn(tool, tools, tool)
-        bar = (UI_FOUNDATION / "SharedVaultToolsDialog.kt").read_text(encoding="utf-8")
-        self.assertIn("fun SharedVaultToolsBar(", bar)
-        self.assertIn("fun SharedVaultToolsDialog(", bar)
+        dialogs = (UI_FOUNDATION / "SharedVaultToolsDialog.kt").read_text(encoding="utf-8")
+        # The catalogue has one presentation: the dialog the header's overflow opens.
+        self.assertIn("fun SharedVaultToolsDialog(", dialogs)
+        self.assertNotIn("SharedVaultToolsBar", dialogs)
         adapter = (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt").read_text()
         self.assertIn("VaultTool.unavailablePageKeys(actions)", adapter)
         self.assertIn("toolGroups(resolvedSnapshot, backupAppendDateTime", adapter)
-        self.assertIn("SharedVaultToolsBar(", (UI_FOUNDATION / "SharedVaultScreenContent.kt").read_text())
+        screen = (UI_FOUNDATION / "SharedVaultScreenContent.kt").read_text()
+        # The header, on the title's line: the add glyph and the overflow that opens the tools.
+        self.assertIn("SharedVaultHeaderIconAction(", screen)
+        self.assertIn("SharedVaultHeaderGlyph.ADD", screen)
+        self.assertIn("SharedVaultHeaderGlyph.OVERFLOW", screen)
+        self.assertIn("SharedVaultToolsDialog(", screen)
+        self.assertNotIn("SharedVaultToolsBar(", screen)
         self.assertIn("toolGroups = vaultToolGroups(actions, appearance, state, settingsSnapshot, settingsSurfaces, backupAppendDateTime)", (ROOT / "ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt").read_text())
 
     def test_every_action_is_wired_once_and_stays_behind_the_session_guard(self):

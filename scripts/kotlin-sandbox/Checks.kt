@@ -3118,42 +3118,37 @@ fun main() {
         }
     }
 
-    check("the app switcher preview is shown by default and blanked only on request") {
+    check("the app switcher preview is always shown and only a visible window is secured") {
         val fixture = SettingsFixture()
         val secure = WindowManager.LayoutParams.FLAG_SECURE
 
-        // Default: screenshots are blocked while the app is visible, but the switcher keeps its
-        // preview, so the window releases FLAG_SECURE as the activity pauses.
+        // Default: screenshots are blocked while the app is visible, and the switcher keeps its
+        // preview because the paused window releases the flag.
         expect(!fixture.settings.getScreenshotsEnabled(), { "screenshots must stay blocked by default" })
-        expect(!fixture.settings.getHideInAppSwitcher(), { "the app switcher preview must be shown by default" })
         val foreground = Window()
         Tools.applyScreenshotPolicy(foreground, fixture.settings.getScreenshotsEnabled())
         expect(foreground.flagCalls.map { it.first }.contains(secure),
                 { "the visible window was left capturable" })
         val paused = Window()
-        Tools.applyAppSwitcherPolicy(paused, fixture.settings.getScreenshotsEnabled(),
-                fixture.settings.getHideInAppSwitcher())
-        expect(paused.clearedFlags.contains(secure), { "the preview was blanked without being asked for" })
-        expect(!paused.flagCalls.map { it.first }.contains(secure),
-                { "the preview was blanked without being asked for" })
+        Tools.applyAppSwitcherPolicy(paused)
+        expect(paused.clearedFlags.contains(secure), { "the preview was blanked" })
+        expect(!paused.flagCalls.map { it.first }.contains(secure), { "the preview was blanked" })
 
-        // Opt-in: the paused window keeps FLAG_SECURE, so the switcher shows a blank card.
-        fixture.seed(R.string.settings_key_hide_in_app_switcher, true)
-        expect(fixture.settings.getHideInAppSwitcher(), { "the setting was not read back" })
-        val hidden = Window()
-        Tools.applyAppSwitcherPolicy(hidden, fixture.settings.getScreenshotsEnabled(),
-                fixture.settings.getHideInAppSwitcher())
-        expect(hidden.flagCalls.map { it.first }.contains(secure), { "the preview was not blanked" })
-        expect(hidden.clearedFlags.isEmpty(), { "the preview was not blanked" })
-
-        // Allowing screenshots wins over the switcher setting: nothing is hidden anywhere.
+        // Allowing screenshots leaves nothing blocked in either phase.
         fixture.seed(R.string.settings_key_enable_screenshot, true)
         val open = Window()
-        Tools.applyAppSwitcherPolicy(open, fixture.settings.getScreenshotsEnabled(),
-                fixture.settings.getHideInAppSwitcher())
-        expect(open.clearedFlags.contains(secure), { "allowing screenshots must also show the preview" })
-        expect(!open.flagCalls.map { it.first }.contains(secure),
-                { "allowing screenshots must also show the preview" })
+        Tools.applyScreenshotPolicy(open, fixture.settings.getScreenshotsEnabled())
+        expect(open.clearedFlags.contains(secure), { "allowing screenshots must clear the visible window" })
+        val openPaused = Window()
+        Tools.applyAppSwitcherPolicy(openPaused)
+        expect(openPaused.clearedFlags.contains(secure), { "allowing screenshots must keep the preview" })
+
+        // The retired preference is inert: nothing reads it, so it cannot blank anything.
+        fixture.seed(R.string.settings_key_enable_screenshot, false)
+        fixture.store.edit().putBoolean("pref_hide_in_app_switcher", true).commit()
+        val stale = Window()
+        Tools.applyAppSwitcherPolicy(stale)
+        expect(stale.clearedFlags.contains(secure), { "a retired preference blanked the preview" })
     }
 
     check("About page hosts shared content and preserves generated library licenses and flavor actions") {
@@ -6199,8 +6194,6 @@ fun main() {
         val composeView = com.fairuniversal.offlineotp.ui.vault.VaultViewHost(com.fairuniversal.offlineotp.ui.vault.VaultStrings.English,
             com.fairuniversal.offlineotp.ui.vault.VaultActions()
         )
-        var uriImportOpened = 0
-        composeView.onOpenUriImport = { uriImportOpened++ }
         controller.attachComposeEditor(composeView)
 
         val editorGetter = composeView.javaClass.getDeclaredMethod("getEditor").apply { isAccessible = true }
@@ -6258,7 +6251,6 @@ fun main() {
             expect(editorGetter.invoke(composeView) != null && emailCreateGetter.invoke(composeView) == null,
                 { "EmailCreation onSwitchToManual did not open ManualEntryDialog" })
             composeView.clearEntryEditor()
-            expect(uriImportOpened == 0, { "unexpected URI import trigger" })
 
             // 2. The password change dialog validates before it does any work.
             openPasswordChange.invokeFor(activity)
@@ -6763,23 +6755,23 @@ fun main() {
                 { "dismissed language form changed locale" })
             overview.selectTool("screenPrivacy")
             val privacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
-            expect(booleanInitialSelected(privacy) == setOf(2), { "privacy form did not preserve secure defaults" })
+            expect(booleanInitialSelected(privacy) == setOf(1), { "privacy form did not preserve secure defaults" })
             privacy.submit(setOf(9))
             expect(!fixture.settings.getScreenshotsEnabled(), { "invalid privacy index changed settings" })
-            privacy.submit(setOf(0, 1, 2))
-            expect(fixture.settings.getScreenshotsEnabled() && fixture.settings.getHideInAppSwitcher() && fixture.settings.getRelockOnScreenOff(),
+            privacy.submit(setOf(0, 1))
+            expect(fixture.settings.getScreenshotsEnabled() && fixture.settings.getRelockOnScreenOff(),
                 { "privacy selection failed to persist all policies" })
             privacy.submit(emptySet())
             expect(fixture.settings.getScreenshotsEnabled(), { "consumed privacy prompt saved twice" })
             overview.selectTool("screenPrivacy")
             val emptyPrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
             emptyPrivacy.submit(emptySet())
-            expect(!fixture.settings.getScreenshotsEnabled() && !fixture.settings.getHideInAppSwitcher() && !fixture.settings.getRelockOnScreenOff(),
+            expect(!fixture.settings.getScreenshotsEnabled() && !fixture.settings.getRelockOnScreenOff(),
                 { "privacy form must allow all options unchecked" })
             overview.selectTool("screenPrivacy")
             val canceledPrivacy = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.SettingsFlowComposeView
             canceledPrivacy.dismiss()
-            canceledPrivacy.submit(setOf(0, 1, 2))
+            canceledPrivacy.submit(setOf(0, 1))
             expect(!fixture.settings.getScreenshotsEnabled(), { "dismissed privacy form wrote settings" })
             overview.selectTool("revealTimeout")
             val reveal = field("settingsConfirmationPrompt").get(activity) as com.fairuniversal.offlineotp.ui.host.CardDisplayComposeView
@@ -9404,19 +9396,16 @@ fun main() {
     }
 
     check("one header policy answers for every host's vault screen") {
-        fun p(hasTools: Boolean = true, hideGlobalTimeout: Boolean = false, hasEntries: Boolean = true,
+        fun p(hideGlobalTimeout: Boolean = false, hasEntries: Boolean = true,
               globalProgress: Float = 0.5f) =
-            com.fairuniversal.offlineotp.ui.vault.SharedVaultHeaderPolicy.of(hasTools,
+            com.fairuniversal.offlineotp.ui.vault.SharedVaultHeaderPolicy.of(
                 hideGlobalTimeout, hasEntries, globalProgress)
 
-        val everything = p()
-        expect(everything.showTools && everything.showProgress, { "a populated vault lost a region" })
+        expect(p().showProgress, { "a populated vault lost its progress region" })
         // Progress is about the data: no entries or no progress means no bar.
         expect(!p(globalProgress = 0f).showProgress, { "a zero total still drew progress" })
         expect(!p(hasEntries = false).showProgress, { "an empty vault still drew progress" })
         expect(!p(hideGlobalTimeout = true).showProgress, { "a hidden global timeout still drew progress" })
-        // Absent data never draws its band.
-        expect(!p(hasTools = false).showTools, { "a band with nothing in it was drawn" })
     }
 
     check("a fatal trace is kept under the app's own crash directory and never raises") {

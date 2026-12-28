@@ -24,7 +24,6 @@ data class SharedEmailAccountStrings(
 
     val switchManual: String = "OTP, note, or key",
     val switchPassword: String = "Website password",
-    val switchUriImport: String = "Import otpauth:// link",
 
     val nameField: String = "Account name (optional)",
     val addressField: String = "Email address",

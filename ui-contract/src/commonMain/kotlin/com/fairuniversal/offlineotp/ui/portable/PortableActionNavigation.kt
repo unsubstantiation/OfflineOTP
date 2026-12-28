@@ -32,7 +32,6 @@ object PortableActionNavigation {
             // The card display form on these hosts is where the tap gestures and reveal timeout are edited.
             "revealTimeout", "singleTap", "doubleTap" -> PortableActionRoute(surface = VaultSurfaceKeys.CARD_LAYOUT)
             "backupExport" -> PortableActionRoute(surface = VaultSurfaceKeys.BACKUP_EXPORT_DIALOG, clearDraft = true, keepDraft = true)
-            "switchToUriImport" -> PortableActionRoute(surface = VaultSurfaceKeys.URI_IMPORT, cancelPayload = true)
             "qrCamera" -> PortableActionRoute(picker = "qrCamera", closeCurrent = currentSurface != VaultSurfaceKeys.URI_IMPORT)
             "qrImageFromTools" -> PortableActionRoute(surface = VaultSurfaceKeys.URI_IMPORT, picker = "qrImage", cancelPayload = true)
             "qrImage" -> PortableActionRoute(picker = "qrImage", cancelPayload = true)

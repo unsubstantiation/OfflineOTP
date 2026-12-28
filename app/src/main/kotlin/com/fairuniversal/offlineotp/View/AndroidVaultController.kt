@@ -260,18 +260,13 @@ class AndroidVaultController(
         return true
     }
 
-    /** Opens the global Add action. OTP accounts start at the shared QR camera/image importer;
-     * the other categories retain their dedicated creation forms. */
+    /**
+     * The add action opens the category's creation form, on every category. Importing an
+     * otpauth:// link is a tools row, so add and tools no longer offer the same thing twice.
+     */
     fun openAddEntry(
-        category: EntryListPresentation.Category? = presentation.selection().category,
-        openQrImport: () -> Unit
-    ): Boolean {
-        if (EntryEditorRouting.qrImportForAdd(category?.name.orEmpty())) {
-            openQrImport()
-            return true
-        }
-        return openCreationForCategory(category)
-    }
+        category: EntryListPresentation.Category? = presentation.selection().category
+    ): Boolean = openCreationForCategory(category)
 
     fun openCreationForCategory(
         category: EntryListPresentation.Category? = presentation.selection().category

@@ -71,8 +71,8 @@ class ScreenshotAndCardRefreshTest(unittest.TestCase):
         self.assertIn("Tools.applyScreenshotPolicy(getWindow(), settings?.getScreenshotsEnabled() == true)", base)
         self.assertIn("Tools.applyScreenshotPolicy(getWindow(), Settings(this).getScreenshotsEnabled())", intro)
         self.assertIn("settings_key_enable_screenshot", settings)
-        # Both screenshot switches decide the same window flag, so either one re-applies the policy.
-        self.assertIn("settings_key_hide_in_app_switcher", settings)
+        # The screenshot switch is the only one left for the flag, and it re-applies the policy.
+        self.assertNotIn("settings_key_hide_in_app_switcher", settings)
         self.assertIn("applyScreenshotPolicyForForeground()", settings)
 
     def test_individual_timeouts_rebind_cards_and_keep_one_timeout_draw_loop(self):

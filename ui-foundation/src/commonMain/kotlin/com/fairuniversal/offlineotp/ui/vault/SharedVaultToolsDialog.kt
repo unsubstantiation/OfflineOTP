@@ -1,76 +1,13 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
-
-/**
- * Shared vault secondary-tools bar across platforms: primary Add button plus grouped Tools modal.
- *
- * Only ephemeral menu visibility is local; closing the modal happens before dispatching [onSelectTool]
- * so native file pickers or nested dialogs never stack behind an open tools sheet.
- */
-@Composable
-fun SharedVaultToolsBar(
-    addLabel: String,
-    onAdd: (() -> Unit)?,
-    toolsLabel: String,
-    closeLabel: String,
-    groups: List<PortableToolGroup>,
-    onSelectTool: (String) -> Unit,
-    horizontalPaddingDp: Int = 16,
-    addContentDescription: String? = null,
-    toolsContentDescription: String? = null
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val nonEmptyGroups = remember(groups) { groups.filter { it.items.isNotEmpty() } }
-    Row(modifier = Modifier.padding(horizontal = horizontalPaddingDp.dp).horizontalScroll(rememberScrollState())) {
-        onAdd?.let { add ->
-            ForestTextAction(
-                text = addLabel,
-                onClick = {
-                    expanded = false
-                    add()
-                },
-                contentDescription = addContentDescription
-            )
-        }
-        if (nonEmptyGroups.isNotEmpty()) {
-            ForestTextAction(
-                text = toolsLabel,
-                onClick = { expanded = true },
-                contentDescription = toolsContentDescription
-            )
-        }
-    }
-    if (expanded && nonEmptyGroups.isNotEmpty()) {
-        SharedVaultToolsDialog(
-            title = toolsLabel,
-            groups = nonEmptyGroups,
-            closeLabel = closeLabel,
-            onSelectTool = { key ->
-                expanded = false
-                onSelectTool(key)
-            },
-            onDismiss = { expanded = false }
-        )
-    }
-}
 
 /** Shared grouped tools/settings dialog across Android, Desktop and iOS. */
 @Composable

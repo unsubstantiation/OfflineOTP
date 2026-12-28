@@ -60,7 +60,10 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertNotIn('actions.onCycleTagRule', screen)
         self.assertIn('add = actions.onAddEntry?.let', screen)
         self.assertNotIn('SharedVaultTagBar(', common)
-        self.assertIn('onAdd = add?.invoke', common)
+        # Add is the header's glyph now, drawn beside the lock and the tools overflow.
+        self.assertIn('add?.let { action ->', common)
+        self.assertIn('SharedVaultHeaderGlyph.ADD', common)
+        self.assertNotIn('onAdd = add?.invoke', common)
 
     def test_the_single_android_frame_supplies_every_secondary_callback(self):
         # There is one tool surface on Android now (the shared tools bar), so the secondary
@@ -150,7 +153,10 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         self.assertIn("scanQr = {", desktop)
         self.assertIn("importQrImage = {", desktop)
         self.assertIn("beginScreenRegionCapture", desktop)
-        self.assertIn("screenRegionCaptureStarter[0]?.invoke", desktop)
+        # The starter is installed once and invoked by the URI import dialog's pending request,
+        # which is also where the add action's old QR shortcut now goes through the tools menu.
+        self.assertIn("screenRegionCaptureStarter[0] = { request -> beginScreenRegionCapture(request) }", desktop)
+        self.assertIn("uriImporter.pending?.let { beginScreenRegionCapture(it) }", desktop)
         self.assertIn("onScanRegion =", desktop)
         self.assertIn("imageReader.submitImage", desktop)
         self.assertIn("it.qrRegionCapture = true", desktop)

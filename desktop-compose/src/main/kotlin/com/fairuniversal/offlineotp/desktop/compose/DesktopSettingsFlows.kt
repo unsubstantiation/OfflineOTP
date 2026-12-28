@@ -98,7 +98,6 @@ internal fun desktopBooleanSettingsFlow(
                 BooleanSetting.PANIC_RESET_SETTINGS to ("settings" in tokens)) }
             BooleanSettingsKind.SCREEN_PRIVACY -> mapOf(
                 BooleanSetting.ALLOW_SCREENSHOTS to controller.savedAllowScreenshots(),
-                BooleanSetting.HIDE_IN_APP_SWITCHER to controller.savedHideInAppSwitcher(),
                 BooleanSetting.RELOCK_ON_SCREEN_OFF to controller.savedRelockOnBackground())
             BooleanSettingsKind.INPUT_PROTECTION -> mapOf(
                 BooleanSetting.BLOCK_ACCESSIBILITY to controller.savedBlockAccessibility(),
@@ -120,7 +119,6 @@ internal fun desktopBooleanSettingsFlow(
                     values.filterValues { it }.keys.mapNotNull { it.policyValue }.toSet())
                 BooleanSettingsKind.SCREEN_PRIVACY ->
                     controller.trySaveAllowScreenshots(values.getValue(BooleanSetting.ALLOW_SCREENSHOTS)) &&
-                        controller.trySaveHideInAppSwitcher(values.getValue(BooleanSetting.HIDE_IN_APP_SWITCHER)) &&
                         controller.trySaveRelockOnBackground(values.getValue(BooleanSetting.RELOCK_ON_SCREEN_OFF))
                 BooleanSettingsKind.INPUT_PROTECTION ->
                     controller.trySaveBlockAccessibility(values.getValue(BooleanSetting.BLOCK_ACCESSIBILITY)) &&

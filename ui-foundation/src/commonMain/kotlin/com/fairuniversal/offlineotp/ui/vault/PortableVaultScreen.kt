@@ -35,8 +35,9 @@ fun PortableVaultScreen(
         onCardCommand = { card, command -> onCard(card.index, command) },
         title = strings.appName,
         lock = VaultScreenAction(strings.lock, strings.lockDescription) { onTool("lock") },
+        // Only what the header cannot show as a glyph: add is the `+` button, and these two are
+        // drawn as text buttons only when the catalogue has nothing to put behind the overflow.
         fallbackActions = listOf(
-            VaultScreenAction(strings.add, strings.addEntryDescription) { onTool("add") },
             VaultScreenAction(strings.importAction, strings.backupsDescription) { onTool("backups") },
             VaultScreenAction(strings.settings) { onTool("settings") }
         ),
@@ -50,9 +51,6 @@ fun PortableVaultScreen(
         query = state.query, searchHint = strings.searchHint,
         focusSearchOnStart = state.focusSearchOnStart, onQuery = onQuery,
         tabs = state.tabs.map { strings.countText(it.label, it.count) to it.selected }, onTab = onTab,
-
-
-
         clearFilters = if (state.hasActiveFilter) VaultScreenAction(strings.clear, strings.clearDescription, onClearFilters) else null,
         reorder = SharedReorderStrings(strings.moveUp, strings.moveDown),
         emptyTitle = state.emptyTitle, emptyMessage = state.emptyMessage,

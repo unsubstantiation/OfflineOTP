@@ -45,7 +45,6 @@ object AppPreferences {
         putStringSet(R.string.settings_key_panic, context.resources.getStringArray(R.array.settings_empty_array).toSet())
         putBoolean(R.string.settings_key_relock_screen_off, true)
         putBoolean(R.string.settings_key_relock_background, false)
-        putBoolean(R.string.settings_key_hide_in_app_switcher, false)
         putBoolean(R.string.settings_key_auth_inactivity, true)
         putInt(R.string.settings_key_auth_inactivity_delay, context.resources.getInteger(R.integer.settings_default_auth_inactivity_delay))
         putBoolean(R.string.settings_key_block_accessibility, false)

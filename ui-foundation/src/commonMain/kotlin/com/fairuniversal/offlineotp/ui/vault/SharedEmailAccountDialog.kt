@@ -35,7 +35,6 @@ fun SharedEmailAccountDialog(
     artworkPicker: (@Composable (selected: String, onSelect: (String) -> Unit, onCancel: () -> Unit) -> Unit)? = null,
     onSwitchToManual: (() -> Unit)? = null,
     onSwitchToPassword: (() -> Unit)? = null,
-    onSwitchToUriImport: (() -> Unit)? = null,
     busy: Boolean = false,
     strings: SharedEmailAccountStrings = SharedEmailAccountWording.of()
 ) {
@@ -76,9 +75,6 @@ fun SharedEmailAccountDialog(
                     }
                     if (onSwitchToPassword != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
                         ForestTextAction(text = strings.switchPassword, enabled = !busy, onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToPassword() } })
-                    }
-                    if (onSwitchToUriImport != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
-                        ForestTextAction(text = strings.switchUriImport, enabled = !busy, onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToUriImport() } })
                     }
                 }
                 Text(text = strings.warning)

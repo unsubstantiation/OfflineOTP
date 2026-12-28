@@ -513,12 +513,6 @@ class VaultController(private val vault: PasswordVault) {
     fun trySaveAllowScreenshots(enabled: Boolean): Boolean = trySaveDesktopBoolean(
         com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_ALLOW_SCREENSHOTS, enabled)
 
-    fun savedHideInAppSwitcher(): Boolean = savedDesktopBoolean(
-        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIDE_IN_APP_SWITCHER, false)
-
-    fun trySaveHideInAppSwitcher(enabled: Boolean): Boolean = trySaveDesktopBoolean(
-        com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_HIDE_IN_APP_SWITCHER, enabled)
-
     fun savedBlockAccessibility(): Boolean = savedDesktopBoolean(
         com.fairuniversal.offlineotp.Utilities.PreferencesExport.UI_BLOCK_ACCESSIBILITY, false)
 
