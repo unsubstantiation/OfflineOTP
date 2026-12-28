@@ -61,7 +61,28 @@ class ManualEntryStringsTest(unittest.TestCase):
         self.assertEqual([], prose, "visible prose left: %s" % prose)
         self.assertIn("strings.typeLine(", text)
         self.assertIn("strings.algorithmLine(input.algorithm)", text)
-        self.assertIn("EntryInputField(strings.issuerField,", text)
+        # The note form names the same two stored fields by what a note holds.
+        self.assertIn("EntryInputField(if (note) strings.nameField else strings.issuerField,", text)
+        self.assertIn("EntryInputField(if (note) strings.subtitleField else strings.accountField,", text)
+
+    def test_the_note_form_names_its_two_fields_for_a_note(self):
+        """
+        A note is not an OTP account. Its form still writes the issuer and label fields, because
+        that is where a note's name and subtitle are stored on every client, so the two labels a
+        note's form draws are Name and Subtitle while no stored key, search field, export column or
+        card moves: only the wording of those two rows differs.
+        """
+        source = STRINGS.read_text(encoding="utf-8")
+        self.assertIn('val nameField: String = "Name"', source)
+        self.assertIn('val subtitleField: String = "Subtitle"', source)
+        dialog = DIALOG.read_text(encoding="utf-8")
+        self.assertEqual(1, dialog.count('val note = input.kind == "NOTE"'))
+        self.assertIn("strings.nameField else strings.issuerField", dialog)
+        self.assertIn("strings.subtitleField else strings.accountField", dialog)
+        # The stored field names stay the shared ones: a note's name still lands in `issuer` and
+        # its subtitle in `label`, so search, copy, export and the other clients read one entry.
+        self.assertIn("input = input.copy(issuer = it)", dialog)
+        self.assertIn("input = input.copy(label = it)", dialog)
 
     def test_every_field_is_referenced(self):
         text = DIALOG.read_text(encoding="utf-8")

@@ -148,10 +148,15 @@ fun SharedManualEntryDialog(
                         )
                     }
                 }
-                EntryInputField(strings.issuerField, input.issuer, limit = PortableInputBounds.MAX_TEXT_CHARS) {
+                // A note holds a name and a subtitle in the same two stored fields every other kind
+                // labels as issuer and account; only the wording differs, never the value.
+                val note = input.kind == "NOTE"
+                EntryInputField(if (note) strings.nameField else strings.issuerField,
+                    input.issuer, limit = PortableInputBounds.MAX_TEXT_CHARS) {
                     input = input.copy(issuer = it)
                 }
-                EntryInputField(strings.accountField, input.label, limit = PortableInputBounds.MAX_TEXT_CHARS) {
+                EntryInputField(if (note) strings.subtitleField else strings.accountField,
+                    input.label, limit = PortableInputBounds.MAX_TEXT_CHARS) {
                     input = input.copy(label = it)
                 }
                 if (canChooseArtwork) {
@@ -161,7 +166,6 @@ fun SharedManualEntryDialog(
                     Text(text = strings.artworkLine(artworkSummary))
                     ForestTextAction(text = strings.chooseArtwork, onClick = { pickingThumbnail = true })
                 }
-                val note = input.kind == "NOTE"
                 val ssh = input.kind == "SSH_KEY"
                 EntryInputField(
                     label = if (note) strings.hiddenNoteField else if (ssh) {

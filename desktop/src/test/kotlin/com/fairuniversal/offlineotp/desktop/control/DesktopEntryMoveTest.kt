@@ -112,6 +112,7 @@ class DesktopEntryMoveTest {
             assertFalse(mover.move(frame, cards[0], 1))
             state.replace(b, entry("new neighbor"))
             assertFalse(mover.move(frame, cards[0], 1))
+
             state.lock()
             assertFalse(mover.move(frame, cards[0], 1))
             assertEquals(0, saves)
@@ -128,11 +129,14 @@ class DesktopEntryMoveTest {
             val editor = EntryEditor(controller, state)
             val a = entry("a"); val b = entry("b")
             state.addSaved(controller, a); state.addSaved(controller, b)
+            state.ui().reapply() // The host builds a frame before it binds the visible rows.
             val mover = DesktopEntryMove(state, editor::move)
             val cards = listOf(a, b).map { VaultCards.of(it, 0L) }
             val frame = mover.bind(cards)
             assertTrue(BlockedVaultDirectory.block(dir))
             assertFalse(mover.move(frame, cards[0], 1))
+            // A refused write is not a stale press: the host words it as a save failure.
+            assertEquals(DesktopEntryMove.Outcome.NOT_SAVED, mover.moveOutcome(frame, cards[0], 1))
             assertEquals(listOf("a", "b"), state.entries().map { it.getLabel() })
         } finally { BlockedVaultDirectory.restore(dir); state.lock(); dir.deleteRecursively() }
     }

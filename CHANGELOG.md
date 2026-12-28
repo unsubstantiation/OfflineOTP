@@ -6,6 +6,32 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Fix: the note form labels its two fields Name and Subtitle.** A note is not an OTP account,
+  but its form is the shared manual entry form, so it drew "Issuer" and "Account" over the two
+  stored fields it writes. `SharedManualEntryStrings` gains `nameField` ("Name") and
+  `subtitleField` ("Subtitle"), and `SharedManualEntryDialog` picks them when the draft's kind is
+  `NOTE`; every other kind keeps the issuer/account labels. Nothing stored moves: a note's name is
+  still the entry's issuer and its subtitle still the label, so search, copy, export, the card and
+  the other clients read the same entry, and existing notes open with their values in the two rows.
+  `scripts/tests/test_manual_entry_strings.py` pins the wording and that the dialog swaps only the
+  labels, not the fields.
+
+- **Fix: a press on a row that outlived its frame is re-planned instead of refused.** Moving an
+  entry reported "Could not move the entry. Its position or filter changed, or the vault could not
+  be saved." whenever the frame the press was rendered from no longer matched the vault — a press
+  that arrives before the next frame (a second press on the arrow, a fast drag) was refused
+  outright even though the row it names is still there. `DesktopEntryMove` now reports *why* a
+  press did not move a row (`Outcome.MOVED`, `POSITION_CHANGED`, `NOT_ALLOWED`, `NOT_SAVED`), binds
+  the row a gesture is carrying when the host rebuilds its frame (`bind(cards, pressed)`), and the
+  host re-plans the same swap against the live rows once before calling the press stale — the row
+  is named by its stable list id, so the re-plan can only swap the row the user pressed with the
+  neighbour it has now. The one refusal that is not about the list moving — the write itself — is
+  now worded as one (`MOVE_NOT_SAVED`: the order is unchanged, check that the vault file can be
+  written), so a save failure no longer reads as a stale position. `DesktopEntryMoveHostTest`
+  covers the re-plan against the host's own presenter and filter, and `DesktopEntryMoveKindsTest`
+  moves TOTP, note, email, SSH-key, password, mOTP and HOTP rows through a real vault file and
+  reopens it to check the order persisted.
+
 - **Fix: the desktop screen-region selector draws its rectangle again.** "Capture QR screen
   region…" opened a selector that re-fitted *and* re-dimmed the whole snapshot inside every
   `paint`, so a single frame cost seconds on a large or remote desktop: the window arrived as a
