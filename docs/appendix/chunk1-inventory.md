@@ -209,7 +209,7 @@ in the plan's appendix under C20/DV-23. Nothing else here changed.
 | `debian.yml` | dispatch, push to `master`, path-filtered PRs | Debian package build |
 | `windows.yml` | dispatch, push to `master`, path-filtered PRs | Windows package build |
 | `macos.yml` | dispatch only | ARM64 desktop package |
-| `ios.yml` | dispatch only (`runner`, `run-tests` inputs) | unsigned device build; the SwiftPM and simulator XCTest jobs are opt-in and still await a first validated run |
+| `ios.yml` | dispatch only (`runner` input) | unsigned device build; CI runs no SwiftPM or simulator XCTest jobs — those suites run by hand on a Mac (see `ios/README.md`) |
 
 **Sandbox evidence re-run for this document on 2026-12-27** (non-authoritative; no Gradle, no
 Android SDK, no display, no macOS):

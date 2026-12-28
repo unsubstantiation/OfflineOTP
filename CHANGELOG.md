@@ -6,6 +6,17 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Build: the Apple-runner test jobs are deleted; the iOS and macOS builds stay.** Following
+  the trigger removal below, `ios.yml` lost its `simulator-tests` and `swift-package-tests`
+  jobs and the `run-tests` dispatch input — the workflow is the unsigned device build alone —
+  and its helper scripts went with it (`scripts/ios/select-simulator.py`,
+  `scripts/ios/report-test-failures.py` and the two guard files that pinned them). The XCTest
+  and Swift package suites themselves remain in `ios/App/Tests` and `ios/Tests` for hand runs
+  on a Mac, which `ios/README.md` now states plainly; CI runs no test that uses a macOS/iOS
+  runner, and the device build job's steps, caches, diagnostics and artifact uploads are
+  unchanged. `test_android_sdk_packages` now counts one `ios.yml` job and
+  `test_ios_framework_cache` pins the workflow to the device slice only.
+
 - **Build: pull requests no longer run the macOS lanes.** `macos.yml` and `ios.yml` lost their
   path-filtered `pull_request` triggers and are dispatch-only now. Every PR already validates the
   shared desktop code on the Debian and Windows runners and the Android code on the emulator

@@ -2,10 +2,10 @@
 """Accept a cached XCFramework only when the requested slice is complete.
 
 Each iOS job links only the slice its destination needs — the unsigned IPA
-job the device slice, the simulator-tests job the simulator slice (see
-build-ci-framework.sh and build-compose-framework.sh) — so the cache is
-checked for that slice, not for whichever slices happen to be present. The
-default, with no argument, is the device slice the IPA links.
+job the device slice (see build-ci-framework.sh), while local simulator
+work links the simulator slice through build-compose-framework.sh — so the
+cache is checked for that slice, not for whichever slices happen to be
+present. The default, with no argument, is the device slice the IPA links.
 
 """
 
