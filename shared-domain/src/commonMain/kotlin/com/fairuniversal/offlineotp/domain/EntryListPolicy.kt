@@ -34,20 +34,14 @@ class EntryListSelection(val category: String?, val text: String, includes: List
  * No clocks, sessions, native objects, document serialization or secret-bearing entry copies.
  */
 class EntryListPolicy(private val text: EntryTextPolicy) {
-    fun category(kind: String): String = when (kind) {
-        "NOTE" -> "NOTES"
-        "SSH_KEY" -> "SSH_KEYS"
-        "PASSWORD", "PASSWORD_ARCHIVE" -> "PASSWORDS"
-        "EMAIL" -> "EMAILS"
-        else -> "OTP"
-    }
+    fun category(kind: String): String = categoryOfKind(kind)
 
     /**
      * Whether rows may be moved by hand. The only precondition left is the search: while a query
      * narrows the list, a row's neighbours are not its neighbours in the vault, so a move would
      * land somewhere the user did not point at.
      */
-    fun canReorder(selection: EntryListSelection): Boolean = selection.text.isBlank()
+    fun canReorder(selection: EntryListSelection): Boolean = canReorderSelection(selection)
 
     /** The rows this selection shows, in stored order. */
     fun visibleIndices(rows: List<EntryListRow>, selection: EntryListSelection): List<Int> =
@@ -75,6 +69,24 @@ class EntryListPolicy(private val text: EntryTextPolicy) {
     }
 
     fun count(rows: List<EntryListRow>, category: String): Int = rows.count { this.category(it.kind) == category }
+
+    /**
+     * The two rules above are pure functions of their argument, so they are reachable without a text
+     * policy: a host that only decides a move (no search of its own) reads the same mapping and the
+     * same gate instead of writing a second copy of either.
+     */
+    companion object {
+        fun categoryOfKind(kind: String): String = when (kind) {
+            "NOTE" -> "NOTES"
+            "SSH_KEY" -> "SSH_KEYS"
+            "PASSWORD", "PASSWORD_ARCHIVE" -> "PASSWORDS"
+            "EMAIL" -> "EMAILS"
+            else -> "OTP"
+        }
+
+        fun canReorderSelection(selection: EntryListSelection): Boolean = selection.text.isBlank()
+    }
+
     private fun matchesSearch(metadata: EntryMetadata, selection: EntryListSelection): Boolean {
         val needle = selection.text
         return ("LABEL" in selection.includes && (text.contains(metadata.label, needle) || text.contains(metadata.hiddenLabel, needle))) ||

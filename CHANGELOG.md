@@ -6,6 +6,32 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Shared: one manual-move rule for every client.** The desktop-only "could not move the entry"
+  was not in the engine, the list or the commit path: all three were shared and correct. It lived in
+  `DesktopEntryMove`, the one adapter that decided a move for itself. The iPhone decided the same
+  thing again in `VaultStore`/`SharedEntryListAdapter` and the Android controller a third time in
+  `AndroidVaultController.onItemMove`, and the frame drew its arrows from a fourth expression
+  (`EntryListPresentation.canDrag()`). Three implementations of one rule disagree at the edges, and
+  a disagreement can only ever be seen on the device someone is holding — which is how a
+  desktop-only refusal survived with everything under it behaving correctly. The decision now lives
+  once, in `:shared-domain`'s `EntryMovePolicy` (`EntryManualMove.kt`): it states the preconditions
+  in one place — the selection may reorder at all (no query), the rows on screen are exactly the
+  slice the selection shows of the vault's own order, the press names a row that is still shown,
+  there is a row that way, and the neighbour the press was drawn with is still that row — and
+  answers `Swap(fromDisplayed, toDisplayed, fromSource, toSource)` or
+  `Refused(FILTERED | EDGE | MISSING | STALE_VIEW | POSITION_CHANGED)`. A host keeps only what is
+  genuinely its own: which row instances it drew (`DesktopEntryMove`'s identity frame), how it
+  persists the swap (desktop's leased commit and readback, Android's `swapEntries` + save, the
+  iPhone's `commit`), and what it says when the write fails. The arrows a host draws are the same
+  predicate (`EntryMovePolicy.canMove`, now read by `VaultProjection`), so an arrow a client offers
+  is a move every client accepts. The shared rule has no host type in it and no second copy of the
+  gate: `scripts/tests/test_entry_move_is_shared.py` fails if the desktop adapter, the Android
+  controller or the frame grows one back, and `EntryMovePolicyTest` (in the shared JVM lane, which
+  now *executes* the shared module's own tests instead of only compiling them) pins every refusal
+  reason and asserts that the iPhone's destination-permutation shape and the two-position swap are
+  the same rule. The iPhone still reaches the policy through Swift; moving `VaultStore.moveDisplayed`
+  onto `EntryMovePolicy` itself is the remaining slice and needs a macOS build to verify.
+
 - **Fix: the note form labels its two fields Name and Subtitle.** A note is not an OTP account,
   but its form is the shared manual entry form, so it drew "Issuer" and "Account" over the two
   stored fields it writes. `SharedManualEntryStrings` gains `nameField` ("Name") and

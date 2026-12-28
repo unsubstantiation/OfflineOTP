@@ -43,6 +43,11 @@ import com.fairuniversal.offlineotp.Utilities.NewEntries
 import com.fairuniversal.offlineotp.Utilities.Settings
 import com.fairuniversal.offlineotp.Utilities.currentCardDisplaySelection
 import com.fairuniversal.offlineotp.Utilities.Tools
+import com.fairuniversal.offlineotp.domain.EntryListSelection
+import com.fairuniversal.offlineotp.domain.EntryMoveDecision
+import com.fairuniversal.offlineotp.domain.EntryMovePolicy
+import com.fairuniversal.offlineotp.domain.EntryMoveRequest
+import com.fairuniversal.offlineotp.domain.EntryMoveRow
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.Utilities.VaultWriteResult
@@ -699,9 +704,11 @@ class AndroidVaultController(
                     if (!openEmailDetailsDialog(target, entry)) return false
                 }
                 AndroidCardCommand.MOVE_UP, AndroidCardCommand.MOVE_DOWN -> {
+                    // The gate, the identity and the refusal are `EntryMovePolicy`'s: this branch
+                    // may not pre-screen the press, or Android would refuse moves the desktop and
+                    // the iPhone accept, which is the divergence this whole arrangement removes.
                     val to = position + if (command == AndroidCardCommand.MOVE_UP) -1 else 1
-                    if (!presentation.canDrag() || !validDisplayedPosition(to)) return false
-                    onItemMove(position, to)
+                    return onItemMove(position, to)
                 }
                 // The frame carries a tap only when the shared projection makes it exist
                 // (VaultCardTapProjection/DV-05). The stored mode is read here, inside the
@@ -1398,18 +1405,38 @@ class AndroidVaultController(
         })
     }
 
-    /** Swaps two entries within the selected tab, only in the unsorted, unfiltered view. */
+    /**
+     * Swaps two entries within the selected tab, only in the unsorted, unfiltered view.
+     *
+     * The decision is `EntryMovePolicy` in `:shared-domain` — the same rule the desktop's
+     * `DesktopEntryMove` and the iPhone's `VaultStore` run — so this controller does not carry a
+     * second opinion about when a row may move, which row a press names or what a refusal is. What
+     * stays here is Android's own persistence: swap the live list, publish the reorder, save.
+     */
     fun onItemMove(fromPosition: Int, toPosition: Int): Boolean {
-        if (presentation.canDrag() && validDisplayedPosition(fromPosition) && validDisplayedPosition(toPosition)) {
-            entries.swapEntries(presentation.sourceIndex(fromPosition), presentation.sourceIndex(toPosition))
+        if (!validDisplayedPosition(fromPosition) || !validDisplayedPosition(toPosition)) return false
+        val displayed = (0 until presentation.size()).map { presentation.get(it).getListId() }
+        val decision = EntryMovePolicy.plan(
+            stored = entries.getEntries().map { EntryMoveRow(it.getListId(), it.getType().name) },
+            displayed = displayed,
+            selection = currentSelection(),
+            request = EntryMoveRequest(displayed[fromPosition], toPosition - fromPosition)
+        )
+        if (decision !is EntryMoveDecision.Swap) return false
+        entries.swapEntries(decision.fromSource, decision.toSource)
 
-            presentation.showReorderedEntries()
-            notifyDataSetChanged()
+        presentation.showReorderedEntries()
+        notifyDataSetChanged()
 
-            saveEntries(false)
-        }
-
+        saveEntries(false)
         return true
+    }
+
+    /** This host's selection in the shared model, so the move gate is the shared gate. */
+    private fun currentSelection(): EntryListSelection {
+        val selection = presentation.selection()
+        return EntryListSelection(selection.category?.name, selection.query,
+            selection.includes.map { it.name })
     }
 
     fun establishPIN(position: Int) {

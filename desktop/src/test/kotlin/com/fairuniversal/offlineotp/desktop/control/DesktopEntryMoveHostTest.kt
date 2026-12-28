@@ -76,6 +76,34 @@ class DesktopEntryMoveHostTest {
         }
     }
 
+    /**
+     * A view that may not be reordered is not a press that arrived late. The two used to share one
+     * sentence ("its position or filter changed"), which is how a filtered list was reported as a
+     * stale position; the shared rule answers `canMove` before the frame is consulted, so the host
+     * words the two differently.
+     */
+    @Test fun aFilteredViewIsNotWordedAsAPressThatArrivedLate() {
+        val dir = Files.createTempDirectory("compose-move-filtered-").toFile()
+        val controller = VaultController(DesktopStorage.open(dir))
+        val loaded = controller.createVault("test-password") as VaultController.Session.Loaded
+        val state = DesktopVaultState(loaded.key)
+        try {
+            listOf(entry("alpha"), entry("beta"), entry("gamma")).forEach { assertTrue(state.addSaved(controller, it)) }
+            val presenter = state.host(VaultFilter(
+                query = "a", searchIncludes = controller.savedSearchIncludes(),
+                category = EntryListPresentation.Category.OTP))
+            val frame = presenter.frame(0L)
+            val mover = DesktopEntryMove(state, EntryEditor(controller, state)::move)
+            val bound = mover.bind(frame.cards)
+            assertTrue("a filtered view binds no move target", bound.targets.isEmpty())
+            assertEquals(DesktopEntryMove.Outcome.NOT_ALLOWED, mover.moveOutcome(bound, frame.cards[0], 1))
+            assertEquals(listOf("alpha", "beta", "gamma"), state.entries().map { it.getLabel() })
+        } finally {
+            state.lock()
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun movingTheRowsTheOtpTabShowsIsPersisted() {
         val dir = Files.createTempDirectory("compose-move-host-").toFile()
         val controller = VaultController(DesktopStorage.open(dir))

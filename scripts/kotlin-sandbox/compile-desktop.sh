@@ -95,3 +95,10 @@ echo "phase 2: desktop (${#DESKTOP_SOURCES[@]} files, Swing/AWT from the JDK)"
 
 echo "headless desktop tests:"
 "$JAVA_BIN" -Djava.awt.headless=true -cp "$OUT/desktop:$OUT/jvm-adapters:$DESKTOP_RESOURCES:$STDLIB" JvmTestRunnerKt "$OUT/desktop"
+# The shared module's own tests (`:jvm-adapters` plus the `:shared-domain` sources it compiles)
+# are not the desktop's private business: `EntryMovePolicy`, the commit admission and the list
+# policy are what every client runs, so a change there has to be executed here, not merely
+# compiled. They were compile-only in this lane, which is how a shared rule can be broken and
+# still be reported green by the gate that was supposed to catch it.
+echo "headless shared-module tests:"
+"$JAVA_BIN" -Djava.awt.headless=true -cp "$OUT/desktop:$OUT/jvm-adapters:$DESKTOP_RESOURCES:$STDLIB" JvmTestRunnerKt "$OUT/jvm-adapters"

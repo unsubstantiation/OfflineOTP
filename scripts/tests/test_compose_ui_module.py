@@ -1176,7 +1176,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("val moveFrame = mover.bind(state.cards)", host)
         # Move affordances come from the shared frame, not from a host-side mapping of the rows.
         projection = (ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultProjection.kt").read_text()
-        self.assertIn("val canMove = presentation.canDrag()", projection)
+        # The affordance is the shared reorder predicate, the same one a press is decided by.
+        self.assertIn("val canMove = canMoveNow()", projection)
+        self.assertIn("EntryMovePolicy.canMove(", projection)
+        self.assertNotIn("presentation.canDrag()", projection)
         self.assertIn("canMoveUp = canMove && index > 0", projection)
         self.assertNotIn("canMoveUp = vault.presentation.canDrag()", host)
         self.assertIn("var outcome = mover.moveOutcome(moveFrame, card, delta, lifetime::checkActive)", host)
@@ -1186,8 +1189,10 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("DesktopEntryMove.Outcome.NOT_SAVED -> VaultAcknowledgementKind.MOVE_NOT_SAVED", host)
         self.assertIn("else -> VaultAcknowledgementKind.MOVE_FAILED", host)
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryMove.kt").read_text()
-        self.assertIn("shown.getOrNull(from + delta) !== neighbor", owner)
-        self.assertIn("state.isLocked || !state.presentation.canDrag()", owner)
+        # The decision itself is shared: this adapter may not carry a second copy of the gate, the
+        # neighbour check or the position arithmetic (see test_entry_move_is_shared.py).
+        self.assertIn("EntryMovePolicy.plan(", owner)
+        self.assertNotIn("presentation.canDrag()", owner)
         self.assertIn("enum class Outcome { MOVED, POSITION_CHANGED, NOT_ALLOWED, NOT_SAVED }", owner)
 
     def test_unlock_keyboard_buttons_and_enrollment_visibility(self):
