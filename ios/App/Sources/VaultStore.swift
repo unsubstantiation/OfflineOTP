@@ -542,10 +542,14 @@ public final class VaultStore: ObservableObject {
                 }
             case .failure(let error):
                 _ = self.biometricAttempt.complete(ticket: ticket, generation: Int64(self.generation), permitted: true, authenticated: false)
-                if error == .missing { self.disableBiometricUnlock(announcing: false) }
-                // A failed, cancelled or locked-out prompt is retryable on the shared rule: this page
-                // stays, the stored key stays unless it no longer fits, and the sentence is the only
-                // thing that changes. The host has nothing to close here by design.
+                // Whether the button is offered again is the shared quick-unlock rule, not this
+                // host's `if`: a dismissal, a lockout or a refusal keeps it (the person retries),
+                // while a device that cannot answer and a key that no longer fits withdraw it. The
+                // page itself always stays — `QuickUnlockPolicy.retryable` says so for every outcome,
+                // which is the phone's half of "a failed prompt is an attempt, not a verdict".
+                if QuickUnlockPolicy.companion.shared.offer(failure: error.quickUnlock) == .withdraw {
+                    self.disableBiometricUnlock(announcing: false)
+                }
                 self.message = error.message
             }
         }

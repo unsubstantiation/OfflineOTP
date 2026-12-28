@@ -5850,18 +5850,25 @@ fun main() {
     }
 
     check("shared vault viewport drag scroll and Android editor Password details hooks work end-to-end") {
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(56f, 0, 400) == 0f,
-            { "expected zero viewport scroll at the edge boundary" })
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(28f, 0, 400) == -5f,
-            { "expected half-speed upward viewport scroll mid-zone" })
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(-4f, 0, 400) == -10f,
-            { "expected full-speed upward viewport scroll at the edge" })
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(200f, 0, 400) == 0f,
-            { "expected zero viewport scroll in middle" })
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(372f, 0, 400) == 5f,
-            { "expected half-speed downward viewport scroll mid-zone" })
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(404f, 0, 400) == 10f,
-            { "expected full-speed downward viewport scroll at the edge" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(56f, 0, 400) == 0f,
+            { "expected zero viewport pull at the edge boundary" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(28f, 0, 400) == -0.5f,
+            { "expected half pull upward mid-zone" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(-4f, 0, 400) == -1f,
+            { "expected full pull upward at the edge" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(200f, 0, 400) == 0f,
+            { "expected zero viewport pull in middle" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(372f, 0, 400) == 0.5f,
+            { "expected half pull downward mid-zone" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(404f, 0, 400) == 1f,
+            { "expected full pull downward at the edge" })
+        // A pointer that has only just arrived cannot move the list, and one resting at the edge
+        // travels a couple of card heights a second rather than a fixed hop per frame.
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(-1f, 100f, 125L, 100L, 0L) == 0f,
+            { "expected no viewport scroll before the dwell is spent" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(
+            -1f, 100f, 125L, 500L, 0L, maxStepMs = 500L) == -31.25f,
+            { "expected a time-budgeted viewport scroll at the edge" })
 
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_tap_single, "reveal")
@@ -6934,6 +6941,16 @@ fun main() {
                 { "stopping enrollment did not revoke persistence and wipe key" })
             deliver!!.invoke(true, null)
             expect(callbacks == 1, { "late biometric result completed a cancelled unlock" })
+            // The unlock page's owner (keepVerifiedKey): cancelling the optional enrollment is not
+            // cancelling the unlock, because the password already opened the vault.
+            var unlockDelivered: Boolean? = null
+            val unlockEnrollment = com.fairuniversal.offlineotp.Utilities.PasswordBiometricEnrollment(
+                activity, keepVerifiedKey = true) { _, _, _, _ -> }
+            val keptKey = ByteArray(32) { 5 }
+            unlockEnrollment.start(keptKey, VaultSession.generation()) { key -> unlockDelivered = key?.all { it == 5.toByte() } }
+            unlockEnrollment.cancel()
+            expect(!unlockEnrollment.pending && unlockDelivered == true && keptKey.all { it == 0.toByte() },
+                { "a cancelled optional enrollment threw away a verified unlock" })
             val acceptedKey = ByteArray(32) { 9 }
             enrollment.start(acceptedKey, VaultSession.generation()) { key ->
                 callbacks++

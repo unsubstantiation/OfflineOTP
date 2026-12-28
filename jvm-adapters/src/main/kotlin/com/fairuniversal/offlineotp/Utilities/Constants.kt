@@ -72,6 +72,16 @@ object Constants {
     const val EXTRA_AUTH_MESSAGE = "message"
     const val EXTRA_AUTH_ALLOW_HARDWARE = "allow_hardware_unlock"
 
+    /**
+     * Why the unlock page ended without a key, for the frame behind it.
+     *
+     * Both are written by `AuthenticateActivity` and read by `MainActivity` through the shared
+     * `UnlockRetryPolicy.frameFate`; an absent pair means the page did not get to say goodbye (the
+     * system finished it, a prompt outlived it), which keeps the app open on the password page.
+     */
+    const val EXTRA_AUTH_DELIBERATE_EXIT = "auth_deliberate_exit"
+    const val EXTRA_AUTH_DEAD_END = "auth_dead_end"
+
     const val EXTRA_BACKUP_PENDING_ACTION = "backup_pending_action"
     const val EXTRA_BACKUP_PENDING_REPLACE = "backup_pending_replace"
 

@@ -76,26 +76,70 @@ fun SharedVaultScaffold(
     }
 }
 
-/** Shared viewport auto-scroll step used while dragging a vault entry near the top or bottom edge.
- *
- * The step ramps linearly from zero at the edge boundary to [stepPx] at the viewport's very edge,
- * so a finger resting just inside the zone scrolls gently instead of bolting at full speed — the
- * way a normal sorter behaves. [stepPx] is therefore the maximum step, not a constant one.
+/** How hard the pointer asks the viewport to scroll while a card is lifted: 0 outside the edge
+ * zones, then a linear ramp that reaches ±1 at the viewport's very edge — negative near the top
+ * edge, positive near the bottom. A pointer resting just inside a zone therefore asks for a crawl,
+ * and only a pointer pushed against the edge asks for the full step.
  */
-fun sharedVaultViewportScroll(
+fun sharedVaultViewportPull(
     pointerY: Float,
     viewportStartOffset: Int,
     viewportEndOffset: Int,
-    edgePx: Float = 56f,
-    stepPx: Float = 10f
+    edgePx: Float = 56f
 ): Float {
     val overStart = (viewportStartOffset + edgePx) - pointerY
     val overEnd = pointerY - (viewportEndOffset - edgePx)
     return when {
-        overStart > 0f -> -stepPx * minOf(1f, overStart / edgePx)
-        overEnd > 0f -> stepPx * minOf(1f, overEnd / edgePx)
+        overStart > 0f -> -minOf(1f, overStart / edgePx)
+        overEnd > 0f -> minOf(1f, overEnd / edgePx)
         else -> 0f
     }
+}
+
+/**
+ * Shared viewport auto-scroll step, in pixels, for one frame of a card drag.
+ *
+ * The step is a speed rather than a fixed hop: [elapsedMs] is the time that really passed since the
+ * previous step, so the viewport travels the same distance per second on a 60 Hz phone, a 120 Hz
+ * one and a desktop window drawing at whatever rate it likes. [maxStepMs] bounds what a stalled
+ * frame may spend, so a hitch cannot turn into a jump.
+ *
+ * Three things keep the scroll from running away once a row has moved — the state a user reports as
+ * the entry being carried off at speed:
+ *
+ * * nothing moves until the pointer has rested inside the zone for [dwellMs], so a drag that merely
+ *   *ends* near an edge — which is most one-row drags, since an edge zone is shorter than a card —
+ *   never scrolls at all;
+ * * the speed then eases in over [easeMs] instead of arriving at full strength on the first frame;
+ * * nothing moves for [settleAfterSwapMs] after a swap has landed, so a row that was moved one
+ *   place stays there and the next one needs a fresh rest.
+ *
+ * The ceiling is [rowsPerSecond] card heights per second, [rowHeightPx] being the lifted card's own
+ * height: a tall card and a short one then read the same, and one continuous gesture cannot travel
+ * faster than a couple of rows a second however the host draws.
+ *
+ * [zoneMs] is how long the pointer has rested in the zone, and [settleMs] how long since the last
+ * swap landed — 0 when this drag has not swapped anything yet. Both are the caller's bookkeeping;
+ * this rule stays a pure function of them.
+ */
+fun sharedVaultViewportScroll(
+    pull: Float,
+    rowHeightPx: Float,
+    elapsedMs: Long,
+    zoneMs: Long,
+    settleMs: Long,
+    rowsPerSecond: Float = 2.5f,
+    dwellMs: Long = 200L,
+    easeMs: Long = 300L,
+    settleAfterSwapMs: Long = 140L,
+    maxStepMs: Long = 64L
+): Float {
+    if (pull == 0f || rowHeightPx <= 0f || elapsedMs <= 0L) return 0f
+    if (zoneMs < dwellMs || settleMs in 1L until settleAfterSwapMs) return 0f
+    val ease = minOf(1f, (zoneMs - dwellMs).toFloat() / easeMs.coerceAtLeast(1L))
+    if (ease <= 0f) return 0f
+    val seconds = minOf(elapsedMs, maxStepMs).toFloat() / 1000f
+    return pull * rowsPerSecond * rowHeightPx * ease * seconds
 }
 
 /** Shared lifted-item container used by reorderable vault lists across Android, Desktop and iOS. */

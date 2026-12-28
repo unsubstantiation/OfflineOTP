@@ -39,6 +39,15 @@ object VaultSentences {
     /** What the hardware surfaces say. */
     val hardware: VaultHardwareStrings = VaultHardwareStrings()
 
+    /**
+     * What a refused unlock says: the failure kinds and the quick unlock's five sentences.
+     *
+     * The phones carried the quick-unlock sentences as their own constants and the desktop had none
+     * at all, so a refused Hello prompt told a desktop user to check a FIDO PIN. The five are here
+     * now, and each phone's translated `R.string` face stays a face of the same sentence.
+     */
+    val failure: VaultFailureStrings = VaultFailureStrings()
+
     fun controllerStrings(): VaultControllerStrings = controller
 
     fun preferenceStrings(): VaultPreferenceStrings = preferences
@@ -46,4 +55,6 @@ object VaultSentences {
     fun exportStrings(): VaultExportStrings = export
 
     fun hardwareStrings(): VaultHardwareStrings = hardware
+
+    fun failureStrings(): VaultFailureStrings = failure
 }

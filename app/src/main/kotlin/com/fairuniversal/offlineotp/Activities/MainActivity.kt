@@ -41,6 +41,9 @@ import com.fairuniversal.offlineotp.Utilities.ScreenTimerController
 import com.fairuniversal.offlineotp.Utilities.SessionCommandResult
 import com.fairuniversal.offlineotp.Utilities.StorageAccessHelper
 import com.fairuniversal.offlineotp.domain.SessionLockReason
+import com.fairuniversal.offlineotp.ui.portable.UnlockFrameFate
+import com.fairuniversal.offlineotp.ui.portable.UnlockPageExit
+import com.fairuniversal.offlineotp.ui.portable.UnlockRetryPolicy
 import com.fairuniversal.offlineotp.Utilities.VaultReadResult
 import com.fairuniversal.offlineotp.Utilities.VaultSession
 import com.fairuniversal.offlineotp.View.AndroidVaultController
@@ -746,12 +749,29 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 sessionGenerationCurrent = VaultSession.isCurrent(authenticationGeneration)
             )
             if (!accepted) {
-                // Cancellation, stale callbacks, and results without an outstanding challenge all
-                // fail closed; the auth activity never receives permission to expose the vault.
+                // The page ended without a key. What that costs is the shared rule's decision, not
+                // this frame's: a page that simply went away — a platform prompt outlived it, the
+                // system finished it, a result arrived for no outstanding challenge — means the
+                // person is still standing in front of a locked vault, so the app stays open and the
+                // password page comes back. Only a deliberate leave and an acknowledged dead end
+                // ("nothing here can open this vault") end the app.
                 authenticationPending = false
                 clearPendingBackupAction(discardCreatedDocument = true)
                 VaultSession.lock(SessionLockReason.AUTHENTICATION)
-                showTerminalAuthenticationFailure()
+                val exit = when {
+                    intent?.getBooleanExtra(Constants.EXTRA_AUTH_DELIBERATE_EXIT, false) == true ->
+                        UnlockPageExit.DELIBERATE
+                    intent?.getBooleanExtra(Constants.EXTRA_AUTH_DEAD_END, false) == true ->
+                        UnlockPageExit.DEAD_END
+                    else -> UnlockPageExit.UNFINISHED
+                }
+                when (UnlockRetryPolicy.shared.frameFate(exit)) {
+                    // onResume opens the page again; the vault never became readable, so nothing
+                    // was exposed by failing closed here.
+                    UnlockFrameFate.REOPEN_PAGE -> requireAuthentication = true
+                    UnlockFrameFate.SHOW_DEAD_END,
+                    UnlockFrameFate.LEAVE_APP -> showTerminalAuthenticationFailure()
+                }
             } else {
                 authenticationPending = false
                 requireAuthentication = false

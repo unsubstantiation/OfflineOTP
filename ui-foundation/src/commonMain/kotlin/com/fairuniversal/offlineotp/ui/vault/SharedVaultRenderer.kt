@@ -18,6 +18,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.*
 import kotlinx.coroutines.delay
+import kotlin.time.TimeSource
 
 /** Sole card/action/code renderer. Native/JVM adapters supply values and commands, not widgets. */
 @Composable
@@ -86,10 +87,14 @@ fun <T> SharedVaultList(
     val latestCanMove by rememberUpdatedState(canMove)
     val latestOnMove by rememberUpdatedState(onMove)
     val drag = remember { VaultDragSession() }
+    val dragScroll = remember { VaultDragScrollClock() }
     var draggingId by remember { mutableStateOf<Long?>(null) }
     var pointerY by remember { mutableStateOf(0f) }
     var grabOffset by remember { mutableStateOf(0f) }
-    fun endDrag() { drag.cancel(); draggingId = null }
+    // A long press alone is not a drag: until the pointer has actually moved, resting inside an edge
+    // zone — where the top row's own press usually starts — must not scroll anything.
+    var dragged by remember { mutableStateOf(false) }
+    fun endDrag() { drag.cancel(); dragScroll.reset(); dragged = false; draggingId = null }
     // One answer for the arrows and for the drag: the row may move that way only if the host authorizes
     // it *and* there is a row to swap with. Asking the host alone would offer a first row an up arrow.
     fun movable(item: T, direction: Int): Boolean {
@@ -105,24 +110,47 @@ fun <T> SharedVaultList(
         val held = listState.layoutInfo.visibleItemsInfo.firstOrNull { (it.key as? Long) == draggingId }
         return if (held == null) pointerY else pointerY - grabOffset + held.size / 2f
     }
-    fun moveIfNeeded() {
-        val id = draggingId ?: return
+    fun moveIfNeeded(): Boolean {
+        val id = draggingId ?: return false
         val current = latestCards
-        val item = current.firstOrNull { key(it) == id } ?: run { endDrag(); return }
+        val item = current.firstOrNull { key(it) == id } ?: run { endDrag(); return false }
         val order = current.map(key)
-        if (!drag.adopt(order)) { if (drag.held == null) endDrag(); return }
+        if (!drag.adopt(order)) { if (drag.held == null) endDrag(); return false }
         val visible = listState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
             (info.key as? Long)?.let { PortableEntryDragBounds(it, info.offset.toFloat(), info.size.toFloat()) }
         }
         val direction = portableEntryDragDirection(id, heldCenterY(), order, visible)
-        if (direction != 0 && movable(item, direction) && drag.request(direction, order)) latestOnMove(item, direction)
+        if (direction == 0 || !movable(item, direction) || !drag.request(direction, order)) return false
+        // A swap restarts the settle pause: the row the user just moved must not be carried on.
+        dragScroll.swapped()
+        latestOnMove(item, direction)
+        return true
     }
     LaunchedEffect(filterKey) { endDrag() }
+    // The viewport auto-scroll used to be a fixed hop of up to ten pixels per iteration, decided
+    // only by where the pointer was: the moment a drag ended inside an edge zone — which most
+    // one-row drags do, since a zone is shorter than a card — the list bolted. It is now a speed
+    // with a dwell, an ease-in and a pause after every swap, budgeted by the time that actually
+    // passed, and it stops as soon as the held row has nowhere further to go.
     LaunchedEffect(draggingId) {
+        var last = TimeSource.Monotonic.markNow()
         while (draggingId != null) {
             val info = listState.layoutInfo
-            val scroll = sharedVaultViewportScroll(pointerY, info.viewportStartOffset, info.viewportEndOffset)
-            if (!drag.waiting && scroll != 0f) listState.scrollBy(scroll)
+            val elapsedMs = last.elapsedNow().inWholeMilliseconds.coerceAtLeast(0L)
+            last = TimeSource.Monotonic.markNow()
+            val pull = sharedVaultViewportPull(pointerY, info.viewportStartOffset, info.viewportEndOffset)
+            dragScroll.advance(elapsedMs, inZone = dragged && pull != 0f)
+            val held = info.visibleItemsInfo.firstOrNull { (it.key as? Long) == draggingId }
+            val rowHeight = held?.size?.toFloat()
+                ?: (info.viewportEndOffset - info.viewportStartOffset).coerceAtLeast(1) / 8f
+            val scroll = sharedVaultViewportScroll(
+                pull = pull, rowHeightPx = rowHeight, elapsedMs = elapsedMs,
+                zoneMs = dragScroll.zoneMs, settleMs = dragScroll.settleMs
+            )
+            val item = latestCards.firstOrNull { key(it) == draggingId }
+            if (scroll != 0f && !drag.waiting && item != null && movable(item, if (scroll < 0f) -1 else 1)) {
+                listState.scrollBy(scroll)
+            }
             moveIfNeeded(); delay(16)
         }
     }
@@ -133,10 +161,18 @@ fun <T> SharedVaultList(
                     val hit = listState.layoutInfo.visibleItemsInfo.firstOrNull { position.y >= it.offset && position.y < it.offset + it.size }
                     val item = latestCards.firstOrNull { key(it) == hit?.key }
                     if (item != null && (movable(item, -1) || movable(item, 1)) && drag.start(key(item), latestCards.map(key))) {
+                        dragScroll.reset(); dragged = false
                         draggingId = key(item); pointerY = position.y; grabOffset = position.y - checkNotNull(hit).offset
                     }
                 },
-                onDrag = { change, amount -> if (draggingId != null) { change.consume(); pointerY += amount.y; moveIfNeeded() } },
+                onDrag = { change, amount ->
+                    if (draggingId != null) {
+                        change.consume()
+                        if (amount.y != 0f) dragged = true
+                        pointerY += amount.y
+                        moveIfNeeded()
+                    }
+                },
                 onDragEnd = { endDrag() }, onDragCancel = { endDrag() }
             )
         }
@@ -163,4 +199,26 @@ fun <T> SharedVaultList(
             }
         }
     }
+}
+
+/**
+ * The bookkeeping the shared auto-scroll rule deliberately does not keep, because it is a pure
+ * function of it: how long the pointer has rested inside an edge zone, and how long the swap that
+ * landed last has had to settle.
+ *
+ * The clock counts only the time handed to it, so a stalled frame earns neither a longer rest nor a
+ * bigger step, and [settleMs] stays 0 until this drag has swapped something — which the rule reads
+ * as nothing to settle yet.
+ */
+internal class VaultDragScrollClock {
+    var zoneMs: Long = 0L; private set
+    var settleMs: Long = 0L; private set
+    fun reset() { zoneMs = 0L; settleMs = 0L }
+    fun advance(elapsedMs: Long, inZone: Boolean) {
+        if (elapsedMs <= 0L) return
+        zoneMs = if (inZone) zoneMs + elapsedMs else 0L
+        if (settleMs > 0L) settleMs += elapsedMs
+    }
+    /** A swap just landed: the pointer must rest a moment before the next row is carried. */
+    fun swapped() { settleMs = 1L }
 }

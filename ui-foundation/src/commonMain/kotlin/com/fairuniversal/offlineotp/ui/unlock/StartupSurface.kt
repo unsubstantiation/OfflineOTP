@@ -37,7 +37,22 @@ sealed class StartupSurface {
         val onBiometric: (() -> Unit)? = null,
         val biometricLabel: String? = null,
         val credentialOptions: (@Composable () -> Unit)? = null
-    ) : StartupSurface()
+    ) : StartupSurface() {
+
+        /**
+         * The same page with [options] under the credential field.
+         *
+         * A host value, not a render branch: the desktop's projection is a plain function that
+         * cannot build a composable (that is what keeps it a value), so it states the page and the
+         * host that *can* compose puts the choice on it. Android and the iPhone construct the leaf
+         * with their options directly.
+         */
+        fun withCredentialOptions(options: (@Composable () -> Unit)?): Unlock = Unlock(
+            strings = strings, onSubmit = onSubmit, modifier = modifier, error = error, busy = busy,
+            hint = hint, onSecurityKeyUnlock = onSecurityKeyUnlock, title = title, message = message,
+            credentialInput = credentialInput, hostCanSubmit = hostCanSubmit,
+            onBiometric = onBiometric, biometricLabel = biometricLabel, credentialOptions = options)
+    }
 }
 
 /** Native initialization projects a value, not its own setup-versus-unlock render branch.
