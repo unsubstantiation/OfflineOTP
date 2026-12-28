@@ -6,6 +6,17 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Fix: drag-to-reorder no longer races.** Two shared changes calm the long-press reorder that
+  every build draws. The edge auto-scroll (`sharedVaultViewportScroll`) ramps linearly from zero
+  at the edge boundary to a full step (now 10px, down from a constant 12px every tick) at the
+  viewport's very edge, so a finger resting just inside the zone scrolls gently instead of
+  bolting at 750px/s. Swap timing follows the lifted card's centre
+  (`heldCenterY()` feeds `portableEntryDragDirection`) instead of the raw finger: a swap commits
+  when the card arrives at the neighbour — the same travel for a top-grab and a bottom-grab —
+  instead of swapping up to half a row early or late depending on where the card was grabbed.
+  `SharedFrameRulesTest` and the sandbox `Checks` block pin the ramp; the drag-geometry contract
+  tests are unchanged.
+
 - **Build: the Apple-runner test jobs are deleted; the iOS and macOS builds stay.** Following
   the trigger removal below, `ios.yml` lost its `simulator-tests` and `swift-package-tests`
   jobs and the `run-tests` dispatch input — the workflow is the unsigned device build alone —

@@ -5850,12 +5850,18 @@ fun main() {
     }
 
     check("shared vault viewport drag scroll and Android editor Password details hooks work end-to-end") {
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(10f, 0, 400) == -12f,
-            { "expected upward viewport scroll near top edge" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(56f, 0, 400) == 0f,
+            { "expected zero viewport scroll at the edge boundary" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(28f, 0, 400) == -5f,
+            { "expected half-speed upward viewport scroll mid-zone" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(-4f, 0, 400) == -10f,
+            { "expected full-speed upward viewport scroll at the edge" })
         expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(200f, 0, 400) == 0f,
             { "expected zero viewport scroll in middle" })
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(390f, 0, 400) == 12f,
-            { "expected downward viewport scroll near bottom edge" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(372f, 0, 400) == 5f,
+            { "expected half-speed downward viewport scroll mid-zone" })
+        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(404f, 0, 400) == 10f,
+            { "expected full-speed downward viewport scroll at the edge" })
 
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_tap_single, "reveal")
