@@ -53,7 +53,7 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
 fun SharedVaultTopBar(
     title: String,
     horizontalPaddingDp: Int = 16,
-    verticalPaddingDp: Int = 12,
+    verticalPaddingDp: Int = 6,
     trailingActions: (@Composable RowScope.() -> Unit)? = null
 ) {
     Row(
@@ -94,7 +94,7 @@ fun SharedVaultHeaderIconAction(
             .forestHover(hover)
             .clickable { onClick() }
             .semantics { contentDescription = description }
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
             .size(GLYPH_SIZE_DP.dp)
     ) {
         // Both measurements are fractions of the box, so the glyph keeps its weight at any density
@@ -164,11 +164,11 @@ fun SharedVaultTab(label: String, selected: Boolean, onClick: () -> Unit) {
             .clip(ForestShape.chip)
             .forestHover(hover)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(text = label, style = ForestType.tab, color = color)
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Box(
             modifier = Modifier
                 .width(18.dp)
@@ -210,8 +210,8 @@ fun SharedVaultCategoryBar(
 @Composable
 fun SharedVaultFilterHeader(
     horizontalPaddingDp: Int = 16,
-    verticalPaddingDp: Int = 10,
-    itemSpacingDp: Int = 10,
+    verticalPaddingDp: Int = 5,
+    itemSpacingDp: Int = 5,
     searchContent: @Composable () -> Unit,
     categoryContent: @Composable () -> Unit
 ) {
@@ -252,7 +252,7 @@ fun SharedVaultReorderColumn(
 ) {
     Column(
         modifier = modifier.padding(end = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         SharedReorderArrow("▲", canMoveUp, strings.moveUp, onMoveUp)
@@ -272,7 +272,7 @@ private fun SharedReorderArrow(glyph: String, enabled: Boolean, description: Str
             .forestHover(hover, enabled = enabled)
             .clickable(enabled = enabled) { onClick() }
             .semantics { contentDescription = description }
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
     )
 }
 
@@ -288,7 +288,7 @@ fun SharedVaultEmptyState(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(32.dp),
+            .padding(horizontal = 32.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -296,11 +296,11 @@ fun SharedVaultEmptyState(
             Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
         }
         if (description.isNotEmpty()) {
-            if (title.isNotEmpty()) Spacer(modifier = Modifier.height(6.dp))
+            if (title.isNotEmpty()) Spacer(modifier = Modifier.height(3.dp))
             Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
         }
         if (actionLabel != null && onAction != null) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             ForestTextAction(
                 text = actionLabel,
                 onClick = onAction,
@@ -324,7 +324,7 @@ fun SharedVaultEntryCard(
     scrollLabels: Boolean = false,
     labelSizeSp: Int? = null,
     labelMaxLines: Int = 1,
-    verticalPaddingDp: Int = 12,
+    verticalPaddingDp: Int = 6,
     outerVerticalPaddingDp: Int = 0,
     codeBelowIdentity: Boolean = false,
     showCodeArea: Boolean = false,
@@ -414,11 +414,11 @@ fun SharedVaultEntryCard(
             }
         }
         if (showCodeArea && codeBelowIdentity && codeAreaContent != null) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             codeAreaContent()
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(2.dp),

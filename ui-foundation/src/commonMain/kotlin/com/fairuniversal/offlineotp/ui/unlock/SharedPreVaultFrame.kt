@@ -24,8 +24,11 @@ object PreVaultMetrics {
     /** Inside the card, and therefore the inset every line of it shares. */
     const val CARD_PADDING_DP = 24
 
+    /** The vertical half of [CARD_PADDING_DP], so the card wastes less height. */
+    const val CARD_VERTICAL_PADDING_DP = 12
+
     /** Between one card element and the next. */
-    const val CONTENT_SPACING_DP = 12
+    const val CONTENT_SPACING_DP = 6
 }
 
 /**
@@ -59,7 +62,8 @@ fun SharedPreVaultFrame(
                 .align(Alignment.Center)
                 .widthIn(max = PreVaultMetrics.CARD_MAX_WIDTH_DP.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(PreVaultMetrics.CARD_PADDING_DP.dp),
+                .padding(horizontal = PreVaultMetrics.CARD_PADDING_DP.dp,
+                    vertical = PreVaultMetrics.CARD_VERTICAL_PADDING_DP.dp),
             horizontalAlignment = horizontalAlignment,
             verticalArrangement = Arrangement.spacedBy(PreVaultMetrics.CONTENT_SPACING_DP.dp),
             content = content

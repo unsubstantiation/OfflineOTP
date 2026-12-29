@@ -49,7 +49,7 @@ fun MultiChoiceSelectionDialog(
         content = {
             if (message.isNotEmpty()) {
                 Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
             }
             if (busy) Text(text = strings.saving)
             items.forEachIndexed { index, label ->

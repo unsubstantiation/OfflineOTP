@@ -14,7 +14,7 @@ class VaultCardContent(
     val scrollLabels: Boolean = false,
     val labelSizeSp: Int? = null,
     val labelMaxLines: Int = 1,
-    val verticalPaddingDp: Int = 12,
+    val verticalPaddingDp: Int = 6,
     val outerVerticalPaddingDp: Int = 0,
     val codeBelowIdentity: Boolean = false,
     val showCodeArea: Boolean = false,

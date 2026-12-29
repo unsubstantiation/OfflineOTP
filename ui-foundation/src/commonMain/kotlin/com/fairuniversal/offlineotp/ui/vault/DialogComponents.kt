@@ -58,7 +58,7 @@ fun ForestTextAction(
             .clip(ForestShape.chip)
             .forestHover(hover, enabled = enabled)
             .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 10.dp, vertical = 3.dp)
             .then(if (contentDescription == null) Modifier else Modifier.semantics {
                 this.contentDescription = contentDescription
             })
@@ -137,12 +137,14 @@ fun SharedDialogFrame(
     ) {
         Column(
             Modifier
-                .padding(SurfaceRowMetrics.DIALOG_INSET_DP.dp)
+                .padding(horizontal = SurfaceRowMetrics.DIALOG_INSET_DP.dp,
+                    vertical = SurfaceRowMetrics.DIALOG_INSET_VERTICAL_DP.dp)
                 .widthIn(max = SurfaceRowMetrics.DIALOG_MAX_WIDTH_DP.dp)
                 .clip(ForestShape.dialog)
                 .background(ForestPalette.surfaceElevated)
                 .combinedClickable(onClick = {})
-                .padding(SurfaceRowMetrics.DIALOG_CARD_PADDING_DP.dp),
+                .padding(horizontal = SurfaceRowMetrics.DIALOG_CARD_PADDING_DP.dp,
+                    vertical = SurfaceRowMetrics.DIALOG_CARD_VERTICAL_PADDING_DP.dp),
             verticalArrangement = Arrangement.spacedBy(SurfaceRowMetrics.DIALOG_CONTENT_SPACING_DP.dp)
         ) {
             Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)

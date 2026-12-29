@@ -44,7 +44,7 @@ class OneRowListTest(unittest.TestCase):
                 for number in ("padding(16.dp)", "spacedBy(12.dp)", "backgroundDeep"):
                     self.assertNotIn(number, body, name)
         self.assertIn("PAGE_INSET_DP = 16", rows)
-        self.assertIn("PAGE_SPACING_DP = 12", rows)
+        self.assertIn("PAGE_SPACING_DP = 6", rows)
         self.assertIn("SurfaceRowMetrics.SECTION_SPACING_DP.dp", rows)
 
     def test_every_page_and_dialog_goes_through_the_shared_body(self):

@@ -110,34 +110,40 @@ fun PortableRow.asSurfaceRow(): SurfaceRow = SurfaceRow(
  */
 object SurfaceRowMetrics {
     /** Between two sections. */
-    const val SECTION_SPACING_DP = 12
+    const val SECTION_SPACING_DP = 6
 
     /** Between a section's title and its first row. */
-    const val TITLE_SPACING_DP = 4
+    const val TITLE_SPACING_DP = 2
 
     /** Between two rows of one section. */
-    const val ROW_SPACING_DP = 2
+    const val ROW_SPACING_DP = 1
 
     /** Inside a row that carries a detail or a value. */
-    const val ROW_VERTICAL_PADDING_DP = 4
+    const val ROW_VERTICAL_PADDING_DP = 2
 
     /** Inside a row that only shows text. */
-    const val INFO_VERTICAL_PADDING_DP = 2
+    const val INFO_VERTICAL_PADDING_DP = 1
 
     /** Around an inline field. */
-    const val FIELD_VERTICAL_PADDING_DP = 2
+    const val FIELD_VERTICAL_PADDING_DP = 1
 
     /** A sheet's scroll window: the tallest a row list may grow before it scrolls inside the dialog. */
     const val DIALOG_MAX_HEIGHT_DP = 400
 
     /** Between a dialog body's own elements: a paragraph, then the field or row under it. */
-    const val DIALOG_CONTENT_SPACING_DP = 8
+    const val DIALOG_CONTENT_SPACING_DP = 4
 
     /** Between the scrim and the card, and around the card's own content. */
     const val DIALOG_INSET_DP = 24
 
     /** The card's padding. Material's dialog uses the same 24 dp; the frame states it once. */
     const val DIALOG_CARD_PADDING_DP = 20
+
+    /** The vertical half of [DIALOG_CARD_PADDING_DP]. */
+    const val DIALOG_CARD_VERTICAL_PADDING_DP = 10
+
+    /** The vertical half of [DIALOG_INSET_DP]. */
+    const val DIALOG_INSET_VERTICAL_DP = 12
 
     /**
      * The card's reading width. Material's dialog grew to whatever the window allowed, so the same
@@ -175,7 +181,8 @@ fun SharedSurfacePage(
     SharedPageNavigation(onBack = onBack, enabled = !busy, strings = navigation) {
         Column(
             modifier = Modifier.fillMaxSize().background(ForestPalette.backgroundDeep)
-                .verticalScroll(rememberScrollState()).padding(PAGE_INSET_DP.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = PAGE_INSET_DP.dp, vertical = PAGE_INSET_VERTICAL_DP.dp),
             verticalArrangement = Arrangement.spacedBy(PAGE_SPACING_DP.dp)
         ) {
             Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
@@ -191,7 +198,8 @@ fun SharedSurfacePage(
 
 /** The inset and spacing every secondary page uses; named here, not at each page. */
 const val PAGE_INSET_DP = 16
-const val PAGE_SPACING_DP = 12
+const val PAGE_INSET_VERTICAL_DP = 8
+const val PAGE_SPACING_DP = 6
 
 /**
  * Draws [sections] as one list: section title, its rows, [SurfaceRowMetrics] apart, then [message].

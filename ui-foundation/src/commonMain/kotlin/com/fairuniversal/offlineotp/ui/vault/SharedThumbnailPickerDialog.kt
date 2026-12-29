@@ -52,7 +52,7 @@ fun SharedThumbnailPickerContent(
     val filtered = remember(catalogNames, trimmed) {
         filterThumbnailNames(catalogNames, trimmed)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedTextField(
             value = query,
             enabled = enabled,
@@ -75,7 +75,7 @@ fun SharedThumbnailPickerContent(
                         .fillMaxWidth()
                         .forestHover(hover, enabled = enabled)
                         .clickable(enabled = enabled) { onSelect(name) }
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -120,7 +120,7 @@ fun SharedThumbnailPickerDialog(
         onConfirm = onDismiss,
         message = message.ifEmpty { null },
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (busy) Text(text = strings.saving)
                 SharedThumbnailPickerContent(
                     selected = selected,

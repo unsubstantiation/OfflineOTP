@@ -6,6 +6,27 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Change: vertical padding is half of what it was, so screens waste less height; horizontal
+  insets are untouched.** Every all-sided `padding(...)` in the shared Compose UI became
+  `padding(horizontal = X, vertical = X/2)` with the vertical half named beside the old constant
+  (`PreVaultMetrics.CARD_VERTICAL_PADDING_DP`, `SurfaceRowMetrics.DIALOG_INSET_VERTICAL_DP` /
+  `DIALOG_CARD_VERTICAL_PADDING_DP`, `PAGE_INSET_VERTICAL_DP`, `ScannerOverlayMetrics.INSET_VERTICAL_DP`),
+  and every vertical-only number was halved in place: the pre-vault card (24 → 12 vertical, spacing
+  12 → 6), the page frame (inset 16 → 8 vertical, spacing 12 → 6, section/title/row spacing 12/4/2 →
+  6/2/1, row/info/field vertical 4/2/2 → 2/1/1, dialog content spacing 8 → 4), dialogs (inset 24 → 12
+  vertical, card 20 → 10 vertical, action button 6 → 3 vertical, About rows 6 → 3, tab row 8 → 4,
+  paragraph 6 → 3, group and library 4 → 2), the vault list (top 4 → 2, bottom 24 → 12, spacing 8 →
+  4), the filter header (vertical padding and item spacing 10 → 5), the top bar and entry card
+  defaults (12 → 6), the scanner overlay (top 12 → 6, inset 8 → 4 vertical), the feedback banner
+  (32 → 16 and 10 → 5 vertical), and the card's `cardVerticalPaddingDp` (8/12 → 4/6). Widths, sizes,
+  radii, the 1 dp border, the 3 dp progress bar, the 240 dp picker window, the 400/480/380 dp dialog
+  and card caps and the 72 dp scanner control height are unchanged, as is every horizontal inset.
+  The four layout profiles' `verticalPaddingDp` (`ForestLayout.kt`: 24/20/16/12 → 12/10/8/6) halved
+  with them. The guards that pinned the old numbers — `test_pre_vault_frame.py`, `test_page_frame.py`,
+  `test_shared_surface_rows.py`, `test_shared_vault_page.py`, `test_shared_dialog_frame.py`, the
+  sandbox drift check in `scripts/kotlin-sandbox/Checks.kt` and `VaultAppearanceTest.kt` — pin the
+  new ones.
+
 - **Change: the shared type scale is two sizes — 22 sp for the code and the title, 16 sp for
   everything else.** `shared/theme/forest.json`'s `typeSp` now reads `code` 22 (was 26), `title` 22
   (was 20), and `section`, `navAction`, `body`, `tab`, `previousCode`, `subtitle`, `mono` and

@@ -32,8 +32,8 @@ class VaultAppearanceTest {
     fun fullStacksTheCodeAndCompactReducesPadding() {
         assertFalse(VaultAppearance().codeBelowIdentity)
         assertTrue(VaultAppearance(cardLayout = Constants.CardLayouts.FULL).codeBelowIdentity)
-        assertEquals(8, VaultAppearance(cardLayout = Constants.CardLayouts.COMPACT).cardVerticalPaddingDp)
-        assertEquals(12, VaultAppearance().cardVerticalPaddingDp)
+        assertEquals(4, VaultAppearance(cardLayout = Constants.CardLayouts.COMPACT).cardVerticalPaddingDp)
+        assertEquals(6, VaultAppearance().cardVerticalPaddingDp)
     }
 
     @Test

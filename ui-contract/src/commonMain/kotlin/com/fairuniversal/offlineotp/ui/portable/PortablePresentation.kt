@@ -330,7 +330,7 @@ enum class PortableCardLayout {
     FULL;
 
     val cardVerticalPaddingDp: Int
-        get() = if (this == COMPACT) 8 else 12
+        get() = if (this == COMPACT) 4 else 6
 
     val codeBelowIdentity: Boolean
         get() = this == FULL

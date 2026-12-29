@@ -78,8 +78,8 @@ fun <T> SharedVaultList(
     cards: List<T>, key: (T) -> Long, filterKey: Any?,
     canMove: (T, Int) -> Boolean, onMove: (T, Int) -> Unit,
     reorder: SharedReorderStrings? = null,
-    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-    spacingDp: Int = 8, shadow: Float = 8f,
+    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 12.dp),
+    spacingDp: Int = 4, shadow: Float = 8f,
     cardContent: @Composable (T) -> Unit
 ) {
     val listState = rememberLazyListState()

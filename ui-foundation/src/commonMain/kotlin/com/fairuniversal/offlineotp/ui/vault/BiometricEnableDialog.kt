@@ -47,7 +47,7 @@ fun BiometricEnableDialog(
         confirmEnabled = !busy && password.isNotEmpty(),
         message = operationError ?: error,
         content = {
-            Text(detail, modifier = Modifier.padding(bottom = 12.dp))
+            Text(detail, modifier = Modifier.padding(bottom = 6.dp))
             OutlinedTextField(
                 value = password,
                 enabled = !busy,
