@@ -3,14 +3,14 @@ package com.fairuniversal.offlineotp.ui.theme
 
 /** Text sizes in sp for the shared Compose theme. */
 object ForestTypeScale {
-    const val code = 26
-    const val title = 20
+    const val code = 22
+    const val title = 22
     const val section = 16
     const val navAction = 16
-    const val body = 14
-    const val tab = 14
-    const val previousCode = 14
-    const val subtitle = 13
-    const val mono = 13
-    const val label = 13
+    const val body = 16
+    const val tab = 16
+    const val previousCode = 16
+    const val subtitle = 16
+    const val mono = 16
+    const val label = 16
 }

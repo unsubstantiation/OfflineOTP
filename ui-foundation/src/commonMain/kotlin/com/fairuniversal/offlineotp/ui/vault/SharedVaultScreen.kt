@@ -214,10 +214,10 @@ fun SharedFeedbackBanner(message: String, onDismiss: (() -> Unit)?) {
                 style = ForestType.body,
                 color = ForestPalette.textPrimary,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    .padding(horizontal = 24.dp, vertical = 32.dp)
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
                     .clip(ForestShape.card)
                     .background(ForestPalette.surfaceElevated)
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(horizontal = 16.dp, vertical = 5.dp)
                     .let { base ->
                         if (onDismiss != null) base.then(Modifier.clickable(onClick = onDismiss)) else base
                     }

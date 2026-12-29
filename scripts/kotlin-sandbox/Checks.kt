@@ -4945,9 +4945,9 @@ fun main() {
             ForestType.previousCode.fontFeatureSettings == "tnum" &&
             ForestType.mono.fontFeatureSettings == "tnum",
             { "the tabular figures are missing from the digits that must not jog" })
-        expect(ForestTypeScale.title == 20 && ForestTypeScale.navAction == 16 &&
-            ForestTypeScale.body == 14 && ForestTypeScale.label == 13,
-            { "the generated type scale drifted from 20/16/14/12" })
+        expect(ForestTypeScale.code == 22 && ForestTypeScale.title == 22 &&
+            ForestTypeScale.navAction == 16 && ForestTypeScale.body == 16 && ForestTypeScale.label == 16,
+            { "the generated type scale drifted from 22/16" })
 
         // Colour: every role is a palette entry. A role left to Material's baseline is a purple-grey
         // dialog, dropdown or field outline inside a green app.
@@ -7833,10 +7833,10 @@ fun main() {
             { "a plain field was masked" })
         // The numbers a page and a dialog share are named once.
         val metrics = com.fairuniversal.offlineotp.ui.vault.SurfaceRowMetrics
-        expect(metrics.SECTION_SPACING_DP == 12 && metrics.TITLE_SPACING_DP == 4 && metrics.ROW_SPACING_DP == 2,
+        expect(metrics.SECTION_SPACING_DP == 6 && metrics.TITLE_SPACING_DP == 2 && metrics.ROW_SPACING_DP == 1,
             { "row metrics drifted" })
         expect(com.fairuniversal.offlineotp.ui.vault.PAGE_INSET_DP == 16 &&
-            com.fairuniversal.offlineotp.ui.vault.PAGE_SPACING_DP == 12, { "page metrics drifted" })
+            com.fairuniversal.offlineotp.ui.vault.PAGE_SPACING_DP == 6, { "page metrics drifted" })
     }
 
     check("filtered-empty portable vault retains the common global countdown") {

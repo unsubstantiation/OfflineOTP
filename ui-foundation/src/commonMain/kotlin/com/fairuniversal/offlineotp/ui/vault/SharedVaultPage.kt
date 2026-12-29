@@ -59,7 +59,7 @@ fun SharedVaultPage(
                     categoryContent = categories ?: {}
                 )
             }
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(1.dp))
         },
         emptyContent = empty,
         listContent = { list() }
@@ -84,7 +84,7 @@ fun vaultPageSlot(show: Boolean, content: @Composable () -> Unit): (@Composable 
 const val VAULT_PAGE_FILTER_HORIZONTAL_PADDING_DP = 16
 
 /** The filter band's vertical inset, identical on every build. */
-const val VAULT_PAGE_FILTER_VERTICAL_PADDING_DP = 10
+const val VAULT_PAGE_FILTER_VERTICAL_PADDING_DP = 5
 
 /** The gap between the filter band's regions, identical on every build. */
-const val VAULT_PAGE_FILTER_ITEM_SPACING_DP = 10
+const val VAULT_PAGE_FILTER_ITEM_SPACING_DP = 5

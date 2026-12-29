@@ -31,22 +31,22 @@ import com.fairuniversal.offlineotp.ui.theme.ForestType
 object AboutMetrics {
     /** Around the standalone About link above the vault, before and after unlock. */
     const val NAVIGATION_ROW_HORIZONTAL_DP = 12
-    const val NAVIGATION_ROW_VERTICAL_DP = 6
+    const val NAVIGATION_ROW_VERTICAL_DP = 3
 
     /** Between the tab row and the content under it. */
-    const val TAB_ROW_BOTTOM_DP = 8
+    const val TAB_ROW_BOTTOM_DP = 4
 
     /** Between the About and Libraries tabs. */
     const val TAB_SPACING_DP = 4
 
     /** Between two paragraphs — denser than a page's sections, because these are one section. */
-    const val PARAGRAPH_SPACING_DP = 6
+    const val PARAGRAPH_SPACING_DP = 3
 
     /** Above the credits heading and above the disclaimer. */
-    const val GROUP_SPACING_DP = 4
+    const val GROUP_SPACING_DP = 2
 
     /** Around one library notice. */
-    const val LIBRARY_SPACING_DP = 4
+    const val LIBRARY_SPACING_DP = 2
 
     /**
      * A dialog's body window: the tallest About may grow before it scrolls inside [SharedDialogFrame].

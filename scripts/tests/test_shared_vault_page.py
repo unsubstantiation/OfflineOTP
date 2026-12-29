@@ -72,8 +72,8 @@ class SharedVaultPageTest(unittest.TestCase):
         self.assertIn("backgroundColor = ForestPalette.backgroundDeep", page)
         self.assertIn("centerEmpty = true", page)
         self.assertIn("const val VAULT_PAGE_FILTER_HORIZONTAL_PADDING_DP = 16", page)
-        self.assertIn("const val VAULT_PAGE_FILTER_VERTICAL_PADDING_DP = 10", page)
-        self.assertIn("const val VAULT_PAGE_FILTER_ITEM_SPACING_DP = 10", page)
+        self.assertIn("const val VAULT_PAGE_FILTER_VERTICAL_PADDING_DP = 5", page)
+        self.assertIn("const val VAULT_PAGE_FILTER_ITEM_SPACING_DP = 5", page)
 
     def test_neither_screen_decides_the_frame(self):
         for path in (JVM_SCREEN, PORTABLE):

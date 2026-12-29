@@ -6,6 +6,43 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Change: vertical padding is half of what it was, so screens waste less height; horizontal
+  insets are untouched.** Every all-sided `padding(...)` in the shared Compose UI became
+  `padding(horizontal = X, vertical = X/2)` with the vertical half named beside the old constant
+  (`PreVaultMetrics.CARD_VERTICAL_PADDING_DP`, `SurfaceRowMetrics.DIALOG_INSET_VERTICAL_DP` /
+  `DIALOG_CARD_VERTICAL_PADDING_DP`, `PAGE_INSET_VERTICAL_DP`, `ScannerOverlayMetrics.INSET_VERTICAL_DP`),
+  and every vertical-only number was halved in place: the pre-vault card (24 → 12 vertical, spacing
+  12 → 6), the page frame (inset 16 → 8 vertical, spacing 12 → 6, section/title/row spacing 12/4/2 →
+  6/2/1, row/info/field vertical 4/2/2 → 2/1/1, dialog content spacing 8 → 4), dialogs (inset 24 → 12
+  vertical, card 20 → 10 vertical, action button 6 → 3 vertical, About rows 6 → 3, tab row 8 → 4,
+  paragraph 6 → 3, group and library 4 → 2), the vault list (top 4 → 2, bottom 24 → 12, spacing 8 →
+  4), the filter header (vertical padding and item spacing 10 → 5), the top bar and entry card
+  defaults (12 → 6), the scanner overlay (top 12 → 6, inset 8 → 4 vertical), the feedback banner
+  (32 → 16 and 10 → 5 vertical), and the card's `cardVerticalPaddingDp` (8/12 → 4/6). Widths, sizes,
+  radii, the 1 dp border, the 3 dp progress bar, the 240 dp picker window, the 400/480/380 dp dialog
+  and card caps and the 72 dp scanner control height are unchanged, as is every horizontal inset.
+  The four layout profiles' `verticalPaddingDp` (`ForestLayout.kt`: 24/20/16/12 → 12/10/8/6) halved
+  with them. The guards that pinned the old numbers — `test_pre_vault_frame.py`, `test_page_frame.py`,
+  `test_shared_surface_rows.py`, `test_shared_vault_page.py`, `test_shared_dialog_frame.py`, the
+  sandbox drift check in `scripts/kotlin-sandbox/Checks.kt` and `VaultAppearanceTest.kt` — pin the
+  new ones.
+
+- **Change: the shared type scale is two sizes — 22 sp for the code and the title, 16 sp for
+  everything else.** `shared/theme/forest.json`'s `typeSp` now reads `code` 22 (was 26), `title` 22
+  (was 20), and `section`, `navAction`, `body`, `tab`, `previousCode`, `subtitle`, `mono` and
+  `label` all 16 (were 16 for the first two and 14/14/14/13/13/13 for the rest).
+  `scripts/generate-theme.py` regenerated `ForestTypeScale.kt`, so every named style in
+  `ForestType` — code, previous code, title, section heading, body copy, tabs, subtitle, tabular
+  digits and small-print labels — reads the new numbers on Android, desktop and iOS alike; no
+  component was edited, because every style already names the generated scale. The sandbox drift
+  guard in `scripts/kotlin-sandbox/Checks.kt` ("every Material element reads the one palette, type
+  scale and corner scale") pinned the old 20/16/14/13 and now pins 22/16 (with 22 for `code`).
+  `scripts/generate-theme.py --check` is clean and the theme guards
+  (`test_shared_theme_consistency.py`, `test_android_dark_forest_theme.py`,
+  `test_card_display_defaults.py`) pass. The vault card's separate user-chosen label size
+  (`PortableCardDisplayDefaults.labelSizeSp`, default 18 sp, offered 14–24 sp) is a setting, not
+  part of the theme scale, and is unchanged.
+
 - **Change: the vault header is one line, the add menu stops repeating the tools menu, and the app
   switcher keeps its preview.** Three complaints with one cause — the header had grown a second row of
   text buttons, and one of those buttons offered the same actions as another. `SharedVaultScreenContent`

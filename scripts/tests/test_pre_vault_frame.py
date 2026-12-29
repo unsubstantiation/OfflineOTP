@@ -45,10 +45,10 @@ class PreVaultFrameTest(unittest.TestCase):
         text = FRAME.read_text(encoding="utf-8")
         self.assertIn("const val CARD_MAX_WIDTH_DP = 380", text)
         self.assertIn("const val CARD_PADDING_DP = 24", text)
-        self.assertIn("const val CONTENT_SPACING_DP = 12", text)
+        self.assertIn("const val CONTENT_SPACING_DP = 6", text)
         self.assertIn("background(ForestPalette.backgroundDeep)", text)
         self.assertIn("widthIn(max = PreVaultMetrics.CARD_MAX_WIDTH_DP.dp)", text)
-        self.assertIn("padding(PreVaultMetrics.CARD_PADDING_DP.dp)", text)
+        self.assertIn("padding(horizontal = PreVaultMetrics.CARD_PADDING_DP.dp,", text)
         self.assertIn("verticalScroll(rememberScrollState())", text)
 
     def test_the_wizard_pages_do_not_inset_themselves(self):

@@ -73,7 +73,7 @@ fun NewVaultRestoreDialog(
             }
             Text(strings.newVaultNote)
             if (allowChooseBackup) ForestTextAction(strings.chooseFullBackup, enabled = !busy, onClick = onChooseBackup)
-            Text(backupName ?: strings.noBackupSelected, modifier = Modifier.padding(vertical = 6.dp))
+            Text(backupName ?: strings.noBackupSelected, modifier = Modifier.padding(vertical = 3.dp))
             // Every readable backup is encrypted, so the password field is never optional.
             OutlinedTextField(backupPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) backupPassword = it }, enabled = !busy,
                 label = { Text(strings.backupPasswordField) }, singleLine = true,

@@ -100,7 +100,7 @@ fun SharedCardLayoutDialog(
             if (labelDisplay != null) {
                 Text(
                     text = strings.labelDisplay,
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
                 for (mode in PortableLabelDisplay.values()) {
                     val label = when (mode) {
@@ -117,7 +117,7 @@ fun SharedCardLayoutDialog(
             if (labelSizeSp != null) {
                 Text(
                     text = strings.labelSize,
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
                 val sizeOptions = buildList {
                     addAll(PortableTapMode.LABEL_SIZE_OPTIONS)
@@ -135,7 +135,7 @@ fun SharedCardLayoutDialog(
             }
             Text(
                 text = strings.tokenGrouping,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = 4.dp)
             )
             val groupOptions = listOf(0 to strings.dontSplit, 2 to strings.afterTwo, 3 to strings.afterThree)
             for ((size, label) in groupOptions) {
@@ -147,7 +147,7 @@ fun SharedCardLayoutDialog(
             if (tapSingle != null) {
                 Text(
                     text = strings.singleTap,
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
                 for (mode in PortableTapMode.values()) {
                     val label = strings.tap(mode)
@@ -161,7 +161,7 @@ fun SharedCardLayoutDialog(
             if (tapDouble != null) {
                 Text(
                     text = strings.doubleTap,
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
                 for (mode in PortableTapMode.values()) {
                     val label = strings.tap(mode)
@@ -175,7 +175,7 @@ fun SharedCardLayoutDialog(
             if (tapToRevealTimeoutSeconds != null) {
                 Text(
                     text = strings.autoHide,
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
                 val timeoutOptions = buildList {
                     addAll(PortableTapMode.REVEAL_TIMEOUT_OPTIONS)
@@ -222,7 +222,7 @@ fun SharedCardLayoutDialog(
             if (thumbnailSizeDp != null && showThumbnailsChecked) {
                 Text(
                     text = strings.thumbnailSize,
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
                 val thumbSizeOptions = buildList {
                     addAll(PortableCardLayout.THUMBNAIL_SIZE_OPTIONS)

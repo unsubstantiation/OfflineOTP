@@ -15,9 +15,10 @@ import androidx.compose.ui.unit.dp
  */
 object ScannerOverlayMetrics {
     const val HEIGHT_DP = 72
-    const val TOP_DP = 12
+    const val TOP_DP = 6
     const val TRAILING_DP = 16
     const val INSET_DP = 8
+    const val INSET_VERTICAL_DP = 4
 }
 
 @Composable
@@ -27,7 +28,8 @@ fun SharedScannerControls(onCancel: () -> Unit, strings: CameraCaptureStrings = 
             end = ScannerOverlayMetrics.TRAILING_DP.dp),
         horizontalArrangement = Arrangement.End
     ) {
-        Row(Modifier.background(ForestPalette.surface).padding(ScannerOverlayMetrics.INSET_DP.dp)) {
+        Row(Modifier.background(ForestPalette.surface).padding(horizontal = ScannerOverlayMetrics.INSET_DP.dp,
+                vertical = ScannerOverlayMetrics.INSET_VERTICAL_DP.dp)) {
             ForestTextAction(strings.cancel, onClick = onCancel)
         }
     }

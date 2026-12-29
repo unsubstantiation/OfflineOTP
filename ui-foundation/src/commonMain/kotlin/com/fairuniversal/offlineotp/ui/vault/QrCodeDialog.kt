@@ -93,14 +93,14 @@ private fun QrCodeDialogShell(
         // The code itself is content: the frame owns the chrome, never the matrix.
         content = {
             Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
                         .clip(ForestShape.card)
                         .background(Color(0xFFFFFFFF))
-                        .padding(12.dp),
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     content()

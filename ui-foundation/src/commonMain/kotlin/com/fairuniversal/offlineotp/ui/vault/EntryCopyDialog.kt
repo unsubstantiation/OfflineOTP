@@ -30,7 +30,7 @@ fun EntryCopyDialog(
         content = {
             if (!message.isNullOrEmpty()) {
                 Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
             }
             fields.forEachIndexed { index, field ->
                 val enabled = !busy && (enabledIndices == null || index in enabledIndices)

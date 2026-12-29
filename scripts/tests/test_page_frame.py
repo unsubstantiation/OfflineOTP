@@ -42,10 +42,10 @@ class PageFrameTest(unittest.TestCase):
     def test_the_frame_states_the_inset_and_rhythm_once(self):
         text = FRAME.read_text(encoding="utf-8")
         self.assertIn("const val PAGE_INSET_DP = 16", text)
-        self.assertIn("const val PAGE_SPACING_DP = 12", text)
+        self.assertIn("const val PAGE_SPACING_DP = 6", text)
         # A busy page disables its Back row with the other rows, not only inside the host handler.
         self.assertIn("SharedPageNavigation(onBack = onBack, enabled = !busy, strings = navigation)", text)
-        self.assertIn(".padding(PAGE_INSET_DP.dp)", text)
+        self.assertIn(".padding(horizontal = PAGE_INSET_DP.dp, vertical = PAGE_INSET_VERTICAL_DP.dp)", text)
         self.assertIn("Arrangement.spacedBy(PAGE_SPACING_DP.dp)", text)
 
     def test_a_page_has_no_body_window(self):
