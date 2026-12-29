@@ -16,8 +16,12 @@ object ImageLimits {
     /** Longer side, in pixels. */
     const val MAX_DIMENSION = 8192
 
-    /** Total decoded pixels; `dimension²` alone would admit 67 million. */
-    const val MAX_PIXELS = 4_000_000L
+    /**
+     * Total decoded pixels; `dimension²` alone would admit 67 million. Sized so an ordinary phone
+     * photograph (about 12 MP) and a high-resolution screenshot are readable, while still bounding
+     * the decoded bitmap (about 64 MB as ARGB_8888).
+     */
+    const val MAX_PIXELS = 16_000_000L
 
     /** True when an image of this size may be decoded. */
     fun valid(width: Int, height: Int): Boolean =

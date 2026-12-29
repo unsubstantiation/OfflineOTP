@@ -65,7 +65,8 @@ class InputPolicyTest {
         assertFalse(InputPolicy.validImage(0, 1))
         assertFalse(InputPolicy.validImage(-1, 1))
         assertFalse(InputPolicy.validImage(InputPolicy.MAX_IMAGE_DIMENSION + 1, 1))
-        assertFalse(InputPolicy.validImage(4000, 1001))  // 4_004_000 > 4_000_000 pixels
+        assertTrue(InputPolicy.validImage(4032, 3024))  // ~12 MP phone photograph
+        assertFalse(InputPolicy.validImage(4000, 4001))  // 16_004_000 > 16_000_000 pixels
     }
 
     @Test

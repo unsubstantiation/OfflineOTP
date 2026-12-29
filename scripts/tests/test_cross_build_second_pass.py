@@ -125,7 +125,7 @@ class InputPolicyMirrorTest(unittest.TestCase):
         """
         shared = read(ROOT / "shared-domain/src/commonMain/kotlin/com/fairuniversal/offlineotp/domain/ImageLimits.kt")
         self.assertIn("const val MAX_DIMENSION = 8192", shared)
-        self.assertIn("const val MAX_PIXELS = 4_000_000L", shared)
+        self.assertIn("const val MAX_PIXELS = 16_000_000L", shared)
         self.assertIn("fun valid(width: Int, height: Int): Boolean", shared)
         # `:jvm-adapters` delegates instead of restating; the iPhone's reader applies the shared Kotlin bounds.
         policy = read(ROOT / "jvm-adapters/src/main/kotlin/com/fairuniversal/offlineotp/Utilities/InputPolicy.kt")
