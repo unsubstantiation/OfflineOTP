@@ -4945,9 +4945,9 @@ fun main() {
             ForestType.previousCode.fontFeatureSettings == "tnum" &&
             ForestType.mono.fontFeatureSettings == "tnum",
             { "the tabular figures are missing from the digits that must not jog" })
-        expect(ForestTypeScale.title == 20 && ForestTypeScale.navAction == 16 &&
-            ForestTypeScale.body == 14 && ForestTypeScale.label == 13,
-            { "the generated type scale drifted from 20/16/14/12" })
+        expect(ForestTypeScale.code == 22 && ForestTypeScale.title == 22 &&
+            ForestTypeScale.navAction == 16 && ForestTypeScale.body == 16 && ForestTypeScale.label == 16,
+            { "the generated type scale drifted from 22/16" })
 
         // Colour: every role is a palette entry. A role left to Material's baseline is a purple-grey
         // dialog, dropdown or field outline inside a green app.

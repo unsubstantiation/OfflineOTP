@@ -6,6 +6,22 @@ feature status are maintained in the project documentation.
 
 #### Unreleased
 
+- **Change: the shared type scale is two sizes — 22 sp for the code and the title, 16 sp for
+  everything else.** `shared/theme/forest.json`'s `typeSp` now reads `code` 22 (was 26), `title` 22
+  (was 20), and `section`, `navAction`, `body`, `tab`, `previousCode`, `subtitle`, `mono` and
+  `label` all 16 (were 16 for the first two and 14/14/14/13/13/13 for the rest).
+  `scripts/generate-theme.py` regenerated `ForestTypeScale.kt`, so every named style in
+  `ForestType` — code, previous code, title, section heading, body copy, tabs, subtitle, tabular
+  digits and small-print labels — reads the new numbers on Android, desktop and iOS alike; no
+  component was edited, because every style already names the generated scale. The sandbox drift
+  guard in `scripts/kotlin-sandbox/Checks.kt` ("every Material element reads the one palette, type
+  scale and corner scale") pinned the old 20/16/14/13 and now pins 22/16 (with 22 for `code`).
+  `scripts/generate-theme.py --check` is clean and the theme guards
+  (`test_shared_theme_consistency.py`, `test_android_dark_forest_theme.py`,
+  `test_card_display_defaults.py`) pass. The vault card's separate user-chosen label size
+  (`PortableCardDisplayDefaults.labelSizeSp`, default 18 sp, offered 14–24 sp) is a setting, not
+  part of the theme scale, and is unchanged.
+
 - **Change: the vault header is one line, the add menu stops repeating the tools menu, and the app
   switcher keeps its preview.** Three complaints with one cause — the header had grown a second row of
   text buttons, and one of those buttons offered the same actions as another. `SharedVaultScreenContent`

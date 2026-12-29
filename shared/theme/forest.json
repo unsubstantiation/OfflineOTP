@@ -88,16 +88,16 @@
     "dialog": 16
   },
   "typeSp": {
-    "code": 26,
-    "title": 20,
+    "code": 22,
+    "title": 22,
     "section": 16,
     "navAction": 16,
-    "body": 14,
-    "tab": 14,
-    "previousCode": 14,
-    "subtitle": 13,
-    "mono": 13,
-    "label": 13
+    "body": 16,
+    "tab": 16,
+    "previousCode": 16,
+    "subtitle": 16,
+    "mono": 16,
+    "label": 16
   },
   "letterTileColors": [
     "FF2E7D32",
