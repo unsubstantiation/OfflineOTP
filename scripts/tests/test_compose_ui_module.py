@@ -429,7 +429,7 @@ class FrameLayerBoundaryTest(unittest.TestCase):
         for guard in ("SharedVaultList(", "detectDragGesturesAfterLongPress", "rememberUpdatedState(cards)",
                       "rememberUpdatedState(onMove)", "onDragCancel = { endDrag() }", "current == awaiting",
                       "current != expected", "current != order", "LaunchedEffect(filterKey)",
-                      "listState.scrollBy(step)", "latestOnMove(item, direction)"):
+                      "latestOnMove(item, direction)"):
             self.assertIn(guard, screen)
         portable = (ROOT / "ui-contract/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/portable/PortablePresentation.kt").read_text()
         self.assertIn("val canReorder: Boolean = false", portable)
@@ -1560,32 +1560,29 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("onExportArchive: (() -> Unit)? = null", password_edit)
         self.assertIn("text = strings.exportArchive,", password_edit)
 
-    def test_the_drag_carry_walks_one_card_and_a_swap_starts_the_rest_over(self):
-        """Two reports of a dragged row running away; the second on the merged first fix.
-
-        The rule is a pure function, so the numbers that decide the pace are asserted here as
-        source and behaviourally in `SharedFrameRulesTest`: a walking pace of 1.2 card heights a
-        second, and a clock whose swap clears the rest so the next row has to earn it again.
-        """
-        shared_screen = (UI_FOUNDATION / "vault/SharedVaultScreen.kt").read_text(encoding="utf-8")
-        self.assertIn("rowsPerSecond: Float = 1.2f,", shared_screen)
+    def test_the_drag_swaps_one_gap_and_never_cycles_the_list(self):
+        """A dragged row swaps into the next gap only when the finger crosses a neighbour's
+        midpoint. There is no edge auto-scroll, so holding still or resting inside an edge
+        zone never cycles the row through the list: it moves only as far as the drag takes it."""
         renderer = (UI_FOUNDATION / "vault/SharedVaultRenderer.kt").read_text(encoding="utf-8")
-        self.assertIn("fun swapped() { zoneMs = 0L; settleMs = 1L }", renderer)
-        self.assertIn("dragScroll.swapped()", renderer)
-        # A crawl is a fraction of a pixel a frame, and the list moves in whole pixels: the
-        # remainder has to be carried to the next frame rather than rounded away every frame.
-        self.assertIn("pendingPx.toInt().toFloat()", renderer)
-        self.assertIn("listState.scrollBy(step)", renderer)
+        # The swap rule is the one decision per crossing: ask the shared direction helper, then
+        # request exactly one move from the drag session and hand it to the host.
+        self.assertIn("portableEntryDragDirection(id, heldCenterY(), order, visible)", renderer)
+        self.assertIn("latestOnMove(item, direction)", renderer)
+        # No viewport auto-scroll: the edge-zone clock, the carry and the scroll-by loop are gone.
+        self.assertNotIn("VaultDragScrollClock", renderer)
+        self.assertNotIn("sharedVaultViewportScroll", renderer)
+        self.assertNotIn("sharedVaultViewportPull", renderer)
+        self.assertNotIn("listState.scrollBy(step)", renderer)
+        self.assertNotIn("LaunchedEffect(draggingId)", renderer)
 
     def test_cross_platform_manage_tags_password_details_and_portable_sort_bar_parity(self):
         shared_screen = (UI_FOUNDATION / "vault/SharedVaultScreen.kt").read_text(encoding="utf-8")
-        self.assertIn("fun sharedVaultViewportScroll(", shared_screen)
         self.assertIn("fun SharedVaultDraggedItemBox(", shared_screen)
 
-        vault_screen = (UI_MAIN / "vault/VaultView.kt").read_text(encoding="utf-8") + card_render_chain()
-        portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text(encoding="utf-8") + card_render_chain()
+        vault_screen = (UI_MAIN / "vault/VaultView.kt").read_text() + card_render_chain()
+        portable_screen = (UI_FOUNDATION / "vault/PortableVaultScreen.kt").read_text() + card_render_chain()
         for screen in (vault_screen, portable_screen):
-            self.assertIn("sharedVaultViewportScroll(", screen)
             self.assertIn("SharedVaultDraggedItemBox(", screen)
         # There is no sort bar and no order chip left to draw: the rows carry the arrows instead.
         self.assertNotIn("SharedVaultSortBar(", portable_screen)

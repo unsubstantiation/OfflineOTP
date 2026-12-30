@@ -359,7 +359,7 @@ fun SharedVaultEntryCard(
             .forestHover(hover, enabled = clickMod !== Modifier)
             .border(1.dp, ForestPalette.divider, shape)
             .let { base -> if (clickMod === Modifier) base else base.then(clickMod) }
-            .padding(horizontal = 14.dp, vertical = verticalPaddingDp.dp)
+            .padding(horizontal = 11.2.dp, vertical = verticalPaddingDp.dp)
     ) {
         Row(verticalAlignment = Alignment.Top) {
             if (showThumbnail) {
@@ -420,8 +420,8 @@ fun SharedVaultEntryCard(
 
         Spacer(modifier = Modifier.height(3.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(1.6.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = actionsContent
         )
