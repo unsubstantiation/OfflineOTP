@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -21,19 +20,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawAbove
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -338,7 +341,17 @@ fun SharedVaultEntryCard(
     codeAreaContent: (@Composable () -> Unit)? = null,
     actionsContent: @Composable RowScope.() -> Unit
 ) {
-    val shape = ForestShape.card
+    // Rounded on the left, straight to the right: the card's right side meets its neighbour with a
+    // flat edge, so it neither curves nor takes a border or inset on that side.
+    val shape = RoundedCornerShape(
+        topStart = ForestShape.cardDp.dp,
+        topEnd = 0.dp,
+        bottomStart = ForestShape.cardDp.dp,
+        bottomEnd = 0.dp
+    )
+    val density = LocalDensity.current
+    // Read the role in composition: the Compose compiler rejects a palette read inside a draw lambda.
+    val divider = ForestPalette.divider
     val textModifier = if (scrollLabels) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier
     val hover = rememberForestHover()
     val clickMod = when {
@@ -357,9 +370,35 @@ fun SharedVaultEntryCard(
             .clip(shape)
             .background(if (revealed) ForestPalette.surfaceElevated else ForestPalette.surface)
             .forestHover(hover, enabled = clickMod !== Modifier)
-            .border(1.dp, ForestPalette.divider, shape)
+            .drawAbove {
+                // Border on the top, left and bottom only. The right edge is left bare so the
+                // card's flat right side meets its neighbour with no line. The path is inset by
+                // half the stroke so the full 1 dp width stays inside the clipped shape, and the
+                // left corners follow the shape's rounded arc.
+                val strokePx = density.toPx(1.dp)
+                val half = strokePx / 2f
+                val r = density.toPx(ForestShape.cardDp.dp)
+                val w = size.width
+                val h = size.height
+                val path = Path()
+                // Top edge: from the top-left corner arc to the top-right corner (sharp).
+                path.moveTo(r, half)
+                path.lineTo(w - half, half)
+                // Bottom edge: from the bottom-left corner arc to the bottom-right corner (sharp).
+                path.moveTo(r, h - half)
+                path.lineTo(w - half, h - half)
+                // Left side: top-left arc, straight left edge, bottom-left arc.
+                // Top-left arc: (r, half) -> (half, r), quadratic control (half, half).
+                path.moveTo(r, half)
+                path.quadraticTo(half, half, half, r)
+                // Left edge: (half, r) -> (half, h - r).
+                path.lineTo(half, h - r)
+                // Bottom-left arc: (half, h - r) -> (r, h - half), control (half, h - half).
+                path.quadraticTo(half, h - half, r, h - half)
+                drawPath(path, color = divider, style = Stroke(width = strokePx))
+            }
             .let { base -> if (clickMod === Modifier) base else base.then(clickMod) }
-            .padding(horizontal = 11.2.dp, vertical = verticalPaddingDp.dp)
+            .padding(start = 11.2.dp, top = verticalPaddingDp.dp, bottom = verticalPaddingDp.dp)
     ) {
         Row(verticalAlignment = Alignment.Top) {
             if (showThumbnail) {
@@ -421,7 +460,7 @@ fun SharedVaultEntryCard(
         Spacer(modifier = Modifier.height(3.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(1.6.dp),
+            horizontalArrangement = Arrangement.spacedBy(1.2.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = actionsContent
         )

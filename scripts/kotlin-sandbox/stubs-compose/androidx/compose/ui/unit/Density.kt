@@ -9,4 +9,7 @@ package androidx.compose.ui.unit
 class Density(
     val density: Float,
     val fontScale: Float
-)
+) {
+    fun toPx(value: Dp): Float = value.value * density
+    fun toDp(value: Float): Dp = Dp(value / density)
+}

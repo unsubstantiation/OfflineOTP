@@ -87,7 +87,12 @@ fun <T> SharedVaultList(
     var draggingId by remember { mutableStateOf<Long?>(null) }
     var pointerY by remember { mutableStateOf(0f) }
     var grabOffset by remember { mutableStateOf(0f) }
-    fun endDrag() { drag.cancel(); draggingId = null }
+    // After a swap the lifted card must return to its own band before another swap may fire. A drag
+    // that keeps crossing midpoints — because the finger is still past one, or the layout drifted
+    // under it — would otherwise commit a swap on every event and cycle the whole list; one
+    // crossing means one swap.
+    var awaitingSettle by remember { mutableStateOf(false) }
+    fun endDrag() { drag.cancel(); draggingId = null; awaitingSettle = false }
     // One answer for the arrows and for the drag: the row may move that way only if the host authorizes
     // it *and* there is a row to swap with. Asking the host alone would offer a first row an up arrow.
     fun movable(item: T, direction: Int): Boolean {
@@ -113,11 +118,19 @@ fun <T> SharedVaultList(
             (info.key as? Long)?.let { PortableEntryDragBounds(it, info.offset.toFloat(), info.size.toFloat()) }
         }
         val direction = portableEntryDragDirection(id, heldCenterY(), order, visible)
+        // Settle gate: once a swap has committed, hold the list still until the lifted card comes
+        // back to its own band (direction 0). Until then, refuse any further swap — the finger is
+        // still past a midpoint, and letting it commit here is what cycles the list.
+        if (awaitingSettle) {
+            if (direction == 0) awaitingSettle = false
+            else return false
+        }
         if (direction == 0 || !movable(item, direction) || !drag.request(direction, order)) return false
         // One swap per finger crossing: the row the user just moved is not carried on, and the
         // next one is a fresh decision. There is no edge auto-scroll, so holding still — or resting
         // inside an edge zone — never cycles the list; a row moves only as far as the drag takes it.
         latestOnMove(item, direction)
+        awaitingSettle = true
         return true
     }
     LaunchedEffect(filterKey) { endDrag() }
@@ -129,6 +142,7 @@ fun <T> SharedVaultList(
                     val item = latestCards.firstOrNull { key(it) == hit?.key }
                     if (item != null && (movable(item, -1) || movable(item, 1)) && drag.start(key(item), latestCards.map(key))) {
                         draggingId = key(item); pointerY = position.y; grabOffset = position.y - checkNotNull(hit).offset
+                        awaitingSettle = false
                     }
                 },
                 onDrag = { change, amount ->
