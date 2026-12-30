@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.EncryptedExportInput
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /** Only collects a new backup password. Neither password nor confirmation is saveable. */
 @Composable
@@ -39,20 +39,20 @@ fun EncryptedExportDialog(inputKey: Any, busy: Boolean, error: String?,
         message = error,
         content = {
             if (onSnapshot != null) {
-                Text(strings.fullVaultCopyNote)
+                ForestText(strings.fullVaultCopyNote)
                 ForestTextAction(strings.saveFullVaultCopy, enabled = !busy, onClick = {
                     if (!busy) { clear(); onSnapshot() }
                 })
-                Text(strings.orSeparateExport)
+                ForestText(strings.orSeparateExport)
             }
-            Text(text = description ?: strings.exportDescription)
-            OutlinedTextField(value = password,
+            ForestText(text = description ?: strings.exportDescription)
+            ForestTextField(value = password,
                 onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it }, enabled = !busy,
-                singleLine = true, label = { Text(text = strings.backupPasswordField) }, visualTransformation = PasswordVisualTransformation())
-            OutlinedTextField(value = confirmation,
+                singleLine = true, label = { ForestText(text = strings.backupPasswordField) }, visualTransformation = PasswordVisualTransformation())
+            ForestTextField(value = confirmation,
                 onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
-                singleLine = true, label = { Text(text = strings.confirmPasswordField) }, visualTransformation = PasswordVisualTransformation())
-            if (busy) Text(text = strings.exportWorking)
+                singleLine = true, label = { ForestText(text = strings.confirmPasswordField) }, visualTransformation = PasswordVisualTransformation())
+            if (busy) ForestText(text = strings.exportWorking)
         }
     )
 }

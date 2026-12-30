@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -47,6 +45,8 @@ import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplayDefaults
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /** Shared app bar across Android, Desktop and iOS vault screens. */
 @Composable
@@ -64,7 +64,7 @@ fun SharedVaultTopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+            ForestText(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
         }
         trailingActions?.invoke(this)
     }
@@ -144,12 +144,12 @@ fun SharedVaultSearchField(
             runCatching { focusRequester.requestFocus() }
         }
     }
-    OutlinedTextField(
+    ForestTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth().focusRequester(focusRequester),
         singleLine = true,
-        placeholder = { Text(text = hint, style = ForestType.body, color = ForestPalette.textHint) },
+        placeholder = { ForestText(text = hint, style = ForestType.body, color = ForestPalette.textHint) },
         shape = ForestShape.card
     )
 }
@@ -167,7 +167,7 @@ fun SharedVaultTab(label: String, selected: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = label, style = ForestType.tab, color = color)
+        ForestText(text = label, style = ForestType.tab, color = color)
         Spacer(modifier = Modifier.height(2.dp))
         Box(
             modifier = Modifier
@@ -263,7 +263,7 @@ fun SharedVaultReorderColumn(
 @Composable
 private fun SharedReorderArrow(glyph: String, enabled: Boolean, description: String, onClick: () -> Unit) {
     val hover = rememberForestHover()
-    Text(
+    ForestText(
         text = glyph,
         style = ForestType.label,
         color = if (enabled) ForestPalette.textSecondary else ForestPalette.textHint,
@@ -293,11 +293,11 @@ fun SharedVaultEmptyState(
         verticalArrangement = Arrangement.Center
     ) {
         if (title.isNotEmpty()) {
-            Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+            ForestText(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
         }
         if (description.isNotEmpty()) {
             if (title.isNotEmpty()) Spacer(modifier = Modifier.height(3.dp))
-            Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
+            ForestText(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
         }
         if (actionLabel != null && onAction != null) {
             Spacer(modifier = Modifier.height(4.dp))
@@ -371,7 +371,7 @@ fun SharedVaultEntryCard(
                 Spacer(modifier = Modifier.width(10.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                ForestText(
                     text = title,
                     modifier = textModifier,
                     fontSize = labelSizeSp?.sp ?: TextUnit.Unspecified,
@@ -381,7 +381,7 @@ fun SharedVaultEntryCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 if (subtitle.isNotEmpty()) {
-                    Text(
+                    ForestText(
                         text = subtitle,
                         modifier = textModifier,
                         fontSize = labelSizeSp?.sp ?: TextUnit.Unspecified,
@@ -393,13 +393,13 @@ fun SharedVaultEntryCard(
                 }
 
                 if (!customPeriodLabel.isNullOrEmpty()) {
-                    Text(text = customPeriodLabel, style = ForestType.label, color = ForestPalette.textHint)
+                    ForestText(text = customPeriodLabel, style = ForestType.label, color = ForestPalette.textHint)
                 }
                 if (!detailLabel.isNullOrEmpty()) {
-                    Text(text = detailLabel, style = ForestType.label, color = ForestPalette.textSecondary)
+                    ForestText(text = detailLabel, style = ForestType.label, color = ForestPalette.textSecondary)
                 }
                 if (!revealedContent.isNullOrEmpty()) {
-                    Text(
+                    ForestText(
                         text = revealedContent,
                         style = ForestType.mono,
                         color = ForestPalette.textSecondary,
@@ -451,7 +451,7 @@ fun SharedVaultCodeArea(
     Column(horizontalAlignment = Alignment.End) {
         when {
             displayedToken != null -> {
-                Text(
+                ForestText(
                     text = displayedToken,
                     style = ForestType.code,
                     color = if (tokenVisible) codeColor else ForestPalette.textHint,
@@ -467,7 +467,7 @@ fun SharedVaultCodeArea(
                     val prevModifier = previousSemanticsModifier ?: Modifier.semantics {
                         this.contentDescription = strings.previousTokenDescription(previousToken.toCharArray().joinToString(" "))
                     }
-                    Text(
+                    ForestText(
                         text = previousToken,
                         style = ForestType.previousCode,
                         color = ForestPalette.otpAmberMuted,
@@ -484,7 +484,7 @@ fun SharedVaultCodeArea(
                         )
                         if (showSecondsText) {
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(
+                            ForestText(
                                 text = strings.secondsRemaining(remainingSeconds),
                                 style = ForestType.label,
                                 color = ForestPalette.textSecondary,
@@ -494,7 +494,7 @@ fun SharedVaultCodeArea(
                     }
                 }
                 if (!showCountdown && tokenVisible && !counterText.isNullOrEmpty()) {
-                    Text(
+                    ForestText(
                         text = counterText,
                         style = ForestType.mono,
                         color = ForestPalette.textSecondary,
@@ -502,19 +502,19 @@ fun SharedVaultCodeArea(
                     )
                 }
             }
-            pinRequired -> Text(
+            pinRequired -> ForestText(
                 text = pinRequiredLabel ?: strings.pinRequired,
                 style = ForestType.label,
                 color = ForestPalette.warning,
                 maxLines = 1
             )
-            counterText != null -> Text(
+            counterText != null -> ForestText(
                 text = counterText,
                 style = ForestType.mono,
                 color = ForestPalette.textSecondary,
                 maxLines = 1
             )
-            noCodeLabel.isNotEmpty() -> Text(
+            noCodeLabel.isNotEmpty() -> ForestText(
                 text = noCodeLabel,
                 style = ForestType.label,
                 color = ForestPalette.textHint,
@@ -583,7 +583,7 @@ fun VaultLetterTile(seed: String, title: String, sizeDp: Float) {
             .background(ForestPalette.letterTileTint(seed)),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        ForestText(
             text = vaultLetterInitial(title),
             style = ForestType.title,
             color = ForestPalette.thumbnailBackground

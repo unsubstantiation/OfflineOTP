@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.HardwareInteractionPolicy
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 @Composable
 fun HardwareOathDialog(
@@ -65,10 +65,10 @@ fun HardwareOathDialog(
         dismissLabel = strings.close,
         message = message,
         content = {
-            Text(text = strings.introNote)
-            OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it }, enabled = !busy,
-                singleLine = true, label = { Text(text = strings.passwordField) }, visualTransformation = PasswordVisualTransformation())
-            if (busy && strings.waiting.isNotEmpty()) Text(text = strings.waiting)
+            ForestText(text = strings.introNote)
+            ForestTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it }, enabled = !busy,
+                singleLine = true, label = { ForestText(text = strings.passwordField) }, visualTransformation = PasswordVisualTransformation())
+            if (busy && strings.waiting.isNotEmpty()) ForestText(text = strings.waiting)
             if (transportControls != null) {
                 SharedToggleRow(label = transportControls.counterConsentLabel, checked = counterConsent,
                     enabled = !busy, onCheckedChange = { if (!busy) counterConsent = it })
@@ -84,8 +84,8 @@ fun HardwareOathDialog(
             }
             labels.forEachIndexed { index, label ->
                 val currentCode = codes.getOrNull(index)
-                Text(text = label)
-                if (transportControls == null) Text(text = currentCode ?: strings.hiddenOrExpired)
+                ForestText(text = label)
+                if (transportControls == null) ForestText(text = currentCode ?: strings.hiddenOrExpired)
                 if (currentCode != null && onCopyCode != null) {
                     ForestTextAction(text = strings.copyCode, enabled = !busy, onClick = { onCopyCode(index) })
                 }
@@ -93,11 +93,11 @@ fun HardwareOathDialog(
                 ForestTextAction(text = account?.calculateLabel ?: if (counters.getOrNull(index) == true) strings.advanceHotp else strings.calculate,
                     enabled = !busy && (transportControls?.canCalculate(index, counterConsent) ?: true), onClick = { submit(index) })
                 if (account != null) {
-                    if (account.calculateDetail.isNotEmpty()) Text(account.calculateDetail)
+                    if (account.calculateDetail.isNotEmpty()) ForestText(account.calculateDetail)
                     ForestTextAction(account.renameLabel, enabled = !busy && account.canRename, onClick = {
                         if (!busy && account.canRename) { pin = ""; counterConsent = false; transportControls?.selectRename(index) }
                     })
-                    if (account.renameDetail.isNotEmpty()) Text(account.renameDetail)
+                    if (account.renameDetail.isNotEmpty()) ForestText(account.renameDetail)
                     ForestTextAction(account.deleteLabel, enabled = !busy && account.canDelete, onClick = {
                         if (!busy && account.canDelete) { pin = ""; counterConsent = false; transportControls?.selectDelete(index) }
                     })
@@ -107,8 +107,8 @@ fun HardwareOathDialog(
                 }
             }
             if (transportControls != null && !transportControls.code.isNullOrEmpty()) {
-                if (transportControls.codeLabel.isNotEmpty()) Text(transportControls.codeLabel)
-                Text(transportControls.code)
+                if (transportControls.codeLabel.isNotEmpty()) ForestText(transportControls.codeLabel)
+                ForestText(transportControls.code)
                 ForestTextAction(transportControls.copyLabel, enabled = !busy && transportControls.copyEnabled,
                     onClick = { transportControls.copy() })
             }
@@ -141,12 +141,12 @@ fun HardwareOathDeleteDialog(inputKey: Any, label: String, busy: Boolean = false
         dismissLabel = strings.cancel,
         message = errorText,
         content = {
-            Text(strings.deleteNote(label))
-            OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
-                enabled = !busy, singleLine = true, label = { Text(strings.deletePasswordField) },
+            ForestText(strings.deleteNote(label))
+            ForestTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
+                enabled = !busy, singleLine = true, label = { ForestText(strings.deletePasswordField) },
                 visualTransformation = PasswordVisualTransformation())
-            OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= 6) confirmation = it },
-                enabled = !busy, singleLine = true, label = { Text(strings.deleteConfirmField) })
+            ForestTextField(value = confirmation, onValueChange = { if (it.length <= 6) confirmation = it },
+                enabled = !busy, singleLine = true, label = { ForestText(strings.deleteConfirmField) })
         }
     )
 }
@@ -178,16 +178,16 @@ fun HardwareOathRenameDialog(inputKey: Any, label: String, busy: Boolean = false
         dismissLabel = strings.cancel,
         message = errorText,
         content = {
-            Text(strings.renameNote(label))
-            OutlinedTextField(value = issuer, onValueChange = { if (it.length <= 64) issuer = it }, enabled = !busy,
-                singleLine = true, label = { Text(strings.newIssuerField) })
-            OutlinedTextField(value = name, onValueChange = { if (it.length <= 64) name = it }, enabled = !busy,
-                singleLine = true, label = { Text(strings.newNameField) })
-            OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
-                enabled = !busy, singleLine = true, label = { Text(strings.renamePasswordField) },
+            ForestText(strings.renameNote(label))
+            ForestTextField(value = issuer, onValueChange = { if (it.length <= 64) issuer = it }, enabled = !busy,
+                singleLine = true, label = { ForestText(strings.newIssuerField) })
+            ForestTextField(value = name, onValueChange = { if (it.length <= 64) name = it }, enabled = !busy,
+                singleLine = true, label = { ForestText(strings.newNameField) })
+            ForestTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
+                enabled = !busy, singleLine = true, label = { ForestText(strings.renamePasswordField) },
                 visualTransformation = PasswordVisualTransformation())
-            OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= 6) confirmation = it }, enabled = !busy,
-                singleLine = true, label = { Text(strings.renameConfirmField) })
+            ForestTextField(value = confirmation, onValueChange = { if (it.length <= 6) confirmation = it }, enabled = !busy,
+                singleLine = true, label = { ForestText(strings.renameConfirmField) })
         }
     )
 }

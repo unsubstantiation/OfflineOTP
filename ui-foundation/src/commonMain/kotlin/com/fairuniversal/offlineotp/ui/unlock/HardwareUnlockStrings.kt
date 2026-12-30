@@ -4,7 +4,7 @@ package com.fairuniversal.offlineotp.ui.unlock
  * Wording for the shared FIDO2 PRF unlock form.
  *
  * Every string in this dialog used to live in the parameter list — one title literal and six defaults — which is
- * why it had no visible literal at all and six hidden ones: nothing was inside a `Text(...)` call for the narrow
+ * why it had no visible literal at all and six hidden ones: nothing was inside a `ForestText(...)` call for the narrow
  * pattern to find. The parameters stay, because the Android host passes its own transport paragraph and its own
  * button wording, but they are now nullable overrides with this value behind them.
  *

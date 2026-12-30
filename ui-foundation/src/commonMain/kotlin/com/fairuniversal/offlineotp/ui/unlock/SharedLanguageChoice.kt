@@ -3,9 +3,6 @@ package com.fairuniversal.offlineotp.ui.unlock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +15,9 @@ import com.fairuniversal.offlineotp.ui.portable.PortableLocale
 import com.fairuniversal.offlineotp.ui.portable.PortablePageChrome
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestDropdownMenu
+import com.fairuniversal.offlineotp.ui.vault.ForestDropdownMenuItem
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 import com.fairuniversal.offlineotp.ui.vault.ForestTextAction
 import com.fairuniversal.offlineotp.ui.vault.SharedWordingLocale
 
@@ -104,16 +104,16 @@ fun SharedLanguageRow(
     var expanded by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(text = strings.label, style = ForestType.body, color = ForestPalette.textSecondary)
+        ForestText(text = strings.label, style = ForestType.body, color = ForestPalette.textSecondary)
         Box {
             ForestTextAction(
                 text = SharedLanguageChoice.labelOf(selection.selected, rows),
                 onClick = { expanded = true },
                 enabled = selection.enabled)
             // One menu, opened by the language currently in force, with every row in its own words.
-            DropdownMenu(expanded = expanded && selection.enabled, onDismissRequest = { expanded = false }) {
+            ForestDropdownMenu(expanded = expanded && selection.enabled, onDismissRequest = { expanded = false }) {
                 rows.forEach { row ->
-                    DropdownMenuItem(enabled = selection.enabled, text = { Text(row.label) },
+                    ForestDropdownMenuItem(enabled = selection.enabled, text = { ForestText(row.label) },
                         onClick = { expanded = false; selection.onChoose(row.tag) })
                 }
             }

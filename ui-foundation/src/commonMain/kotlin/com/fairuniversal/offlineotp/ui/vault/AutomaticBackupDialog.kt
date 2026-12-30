@@ -1,15 +1,15 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.portable.PortableAutomaticBackupPolicy
+import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /** Session-scoped credentials must never enter saveable state or portable preferences. */
 @Composable
@@ -58,34 +58,34 @@ fun AutomaticBackupDialog(inputKey: Any, initialFolder: String, enabled: Boolean
         dismissLabel = strings.close,
         message = status,
         content = {
-            Text(strings.policyNote)
-            Text(strings.destinationNote)
+            ForestText(strings.policyNote)
+            ForestText(strings.destinationNote)
             if (!enabled) {
                 if (onChooseFolder == null) {
-                    OutlinedTextField(enabled = !busy, value = folder, onValueChange = { if (it.length <= 4096) folder = it }, label = { Text(strings.folderField) })
+                    ForestTextField(enabled = !busy, value = folder, onValueChange = { if (it.length <= 4096) folder = it }, label = { ForestText(strings.folderField) })
                 } else {
-                    Text(strings.destinationLine(initialFolder))
+                    ForestText(strings.destinationLine(initialFolder))
                     ForestTextAction(strings.chooseDestination, enabled = !busy, onClick = { clear(); onChooseFolder() })
                 }
                 if (onEnableSnapshots != null) {
                     ForestTextAction(if (useSnapshots) strings.useSeparateExport else strings.useFullVaultCopies, enabled = !busy,
                         onClick = { clear(); invalid = false; useSnapshots = !useSnapshots })
-                    if (useSnapshots) Text(strings.vaultCopyNote)
+                    if (useSnapshots) ForestText(strings.vaultCopyNote)
                 }
                 if (!useSnapshots) {
-                    OutlinedTextField(enabled = !busy, value = password, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it }, label = { Text(strings.passwordField) }, visualTransformation = PasswordVisualTransformation())
-                    OutlinedTextField(enabled = !busy, value = confirmation, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, label = { Text(strings.confirmPasswordField) }, visualTransformation = PasswordVisualTransformation())
+                    ForestTextField(enabled = !busy, value = password, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it }, label = { ForestText(strings.passwordField) }, visualTransformation = PasswordVisualTransformation())
+                    ForestTextField(enabled = !busy, value = confirmation, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, label = { ForestText(strings.confirmPasswordField) }, visualTransformation = PasswordVisualTransformation())
                 }
-                OutlinedTextField(enabled = !busy, value = minutes, onValueChange = { if (it.length <= 4) minutes = it }, label = { Text(strings.intervalField) })
-                OutlinedTextField(enabled = !busy, value = keep, onValueChange = { if (it.length <= 3) keep = it }, label = { Text(strings.retentionField) })
+                ForestTextField(enabled = !busy, value = minutes, onValueChange = { if (it.length <= 4) minutes = it }, label = { ForestText(strings.intervalField) })
+                ForestTextField(enabled = !busy, value = keep, onValueChange = { if (it.length <= 3) keep = it }, label = { ForestText(strings.retentionField) })
             }
-            if (invalid) Text(strings.invalidMessage)
+            if (invalid) ForestText(strings.invalidMessage)
             if (enabled) {
-                Text(strings.encryptionLine(
+                ForestText(strings.encryptionLine(
                     if (vaultCopyEnabled) strings.encryptionVaultCopy else strings.encryptionPassword
                 ))
-                Text(strings.destinationLine(initialFolder))
-                Text(strings.intervalLine(initialMinutes, initialRetention))
+                ForestText(strings.destinationLine(initialFolder))
+                ForestText(strings.intervalLine(initialMinutes, initialRetention))
                 ForestTextAction(strings.backUpNow, enabled = !busy, onClick = onRunNow)
             }
             if (enabled || remembered) ForestTextAction(strings.disableAndForget, enabled = disableEnabled, onClick = { clear(); onDisable() })

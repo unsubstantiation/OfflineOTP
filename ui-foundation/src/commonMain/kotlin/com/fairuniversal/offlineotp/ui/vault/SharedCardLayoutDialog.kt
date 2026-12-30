@@ -1,7 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +12,7 @@ import com.fairuniversal.offlineotp.ui.portable.PortableCardDisplaySelection
 import com.fairuniversal.offlineotp.ui.portable.PortableCardLayout
 import com.fairuniversal.offlineotp.ui.portable.PortableLabelDisplay
 import com.fairuniversal.offlineotp.ui.portable.PortableTapMode
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /** Shared Compose vault card layout and display selector across Desktop and iOS. */
 @Composable
@@ -85,7 +85,7 @@ fun SharedCardLayoutDialog(
         dismissLabel = strings.cancel,
         message = if (failed) error ?: strings.saveFailed else null,
         content = {
-            Text(text = strings.note)
+            ForestText(text = strings.note)
             for (layout in PortableCardLayout.values()) {
                 val label = when (layout) {
                     PortableCardLayout.DEFAULT -> strings.defaultOption
@@ -98,7 +98,7 @@ fun SharedCardLayoutDialog(
                 )
             }
             if (labelDisplay != null) {
-                Text(
+                ForestText(
                     text = strings.labelDisplay,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -115,7 +115,7 @@ fun SharedCardLayoutDialog(
                 }
             }
             if (labelSizeSp != null) {
-                Text(
+                ForestText(
                     text = strings.labelSize,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -133,7 +133,7 @@ fun SharedCardLayoutDialog(
                     )
                 }
             }
-            Text(
+            ForestText(
                 text = strings.tokenGrouping,
                 modifier = Modifier.padding(top = 4.dp)
             )
@@ -145,7 +145,7 @@ fun SharedCardLayoutDialog(
                 )
             }
             if (tapSingle != null) {
-                Text(
+                ForestText(
                     text = strings.singleTap,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -159,7 +159,7 @@ fun SharedCardLayoutDialog(
                 }
             }
             if (tapDouble != null) {
-                Text(
+                ForestText(
                     text = strings.doubleTap,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -173,7 +173,7 @@ fun SharedCardLayoutDialog(
                 }
             }
             if (tapToRevealTimeoutSeconds != null) {
-                Text(
+                ForestText(
                     text = strings.autoHide,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -220,7 +220,7 @@ fun SharedCardLayoutDialog(
                 )
             }
             if (thumbnailSizeDp != null && showThumbnailsChecked) {
-                Text(
+                ForestText(
                     text = strings.thumbnailSize,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -260,7 +260,7 @@ fun SharedCardLayoutDialog(
                     onCheckedChange = { focusSearchChecked = it }
                 )
             }
-            if (busy) Text(text = strings.saving)
+            if (busy) ForestText(text = strings.saving)
         }
     )
 }

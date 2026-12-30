@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.unlock
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,8 +7,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
-import com.fairuniversal.offlineotp.ui.vault.SharedDialogFrame
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 import com.fairuniversal.offlineotp.ui.vault.ForestTextAction
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
+import com.fairuniversal.offlineotp.ui.vault.SharedDialogFrame
 
 /** A host capability, not a device handle or enrollment authority. */
 class HardwareEnrollmentAction(val id: String, val label: String, val enabled: Boolean)
@@ -72,13 +72,13 @@ fun HardwareEnrollmentDialog(
         dismissEnabled = !busy || cancelWhileBusy,
         message = message,
         content = {
-            Text(text = primaryWarning ?: strings.primaryWarning)
-            if (!secondary.isNullOrEmpty()) Text(text = secondary)
-            if (busy) Text(text = busyLabel ?: strings.busyLabel)
-            else if (enrolled) Text(text = result)
+            ForestText(text = primaryWarning ?: strings.primaryWarning)
+            if (!secondary.isNullOrEmpty()) ForestText(text = secondary)
+            if (busy) ForestText(text = busyLabel ?: strings.busyLabel)
+            else if (enrolled) ForestText(text = result)
             else if (hidePinField) Unit
-            else OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
-                singleLine = true, label = { Text(text = pinLabel ?: strings.pinLabel) }, visualTransformation = PasswordVisualTransformation())
+            else ForestTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
+                singleLine = true, label = { ForestText(text = pinLabel ?: strings.pinLabel) }, visualTransformation = PasswordVisualTransformation())
             if (!enrolled) transportActions?.forEach { action ->
                 ForestTextAction(text = action.label, enabled = !busy && action.enabled, onClick = {
                     if (!busy && action.enabled && onTransportSubmit != null) {

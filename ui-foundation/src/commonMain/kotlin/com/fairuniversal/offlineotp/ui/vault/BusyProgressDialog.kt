@@ -1,9 +1,9 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * Shared modal busy/status dialog across Android, Desktop and iOS (for example while re-encrypting
@@ -25,6 +25,6 @@ fun BusyProgressDialog(
         // the dialog may close.
         onDismiss = { onCancel?.invoke() },
         dismissLabel = if (cancelLabel != null && onCancel != null) cancelLabel else null,
-        content = { Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary) }
+        content = { ForestText(text = message, style = ForestType.body, color = ForestPalette.textSecondary) }
     )
 }

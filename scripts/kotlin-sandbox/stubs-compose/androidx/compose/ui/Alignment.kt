@@ -15,5 +15,11 @@ interface Alignment {
         val Center: Alignment = object : Alignment {}
         val TopCenter: Alignment = object : Alignment {}
         val BottomCenter: Alignment = object : Alignment {}
+        val TopStart: Alignment = object : Alignment {}
+        val TopEnd: Alignment = object : Alignment {}
+        val CenterStart: Alignment = object : Alignment {}
+        val CenterEnd: Alignment = object : Alignment {}
+        val BottomStart: Alignment = object : Alignment {}
+        val BottomEnd: Alignment = object : Alignment {}
     }
 }

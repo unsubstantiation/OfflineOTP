@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 @Composable
 fun SshBossImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean,
@@ -35,16 +35,16 @@ fun SshBossImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boole
         dismissLabel = strings.cancel,
         message = if (failed) (if (count == null) strings.readFailed else strings.saveFailed) else null,
         content = {
-            Text(text = strings.note)
+            ForestText(text = strings.note)
             if (count == null) {
-                OutlinedTextField(value = password,
+                ForestTextField(value = password,
                     onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it }, enabled = !busy,
-                    singleLine = true, label = { Text(text = secretLabel ?: strings.secretLabel) },
+                    singleLine = true, label = { ForestText(text = secretLabel ?: strings.secretLabel) },
                     visualTransformation = PasswordVisualTransformation())
             }
-            if (busy) Text(text = strings.reading)
+            if (busy) ForestText(text = strings.reading)
             if (count != null) SshBossChoices(choices, selected, !busy) { selected = it }
-            if (count != null) Text(text = strings.readyLine(count))
+            if (count != null) ForestText(text = strings.readyLine(count))
         }
     )
 }

@@ -2,8 +2,6 @@ package com.fairuniversal.offlineotp.ui.unlock
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 import com.fairuniversal.offlineotp.ui.vault.ForestTextAction
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 import com.fairuniversal.offlineotp.ui.vault.SharedDialogFrame
 
 /** First-run full restore: decrypt a portable backup, then protect the new local vault with a new password. */
@@ -71,20 +71,20 @@ fun NewVaultRestoreDialog(
             if (onRestoreSelected != null) com.fairuniversal.offlineotp.ui.vault.FullBackupFormatSelection(format, busy, strings) { selected ->
                 format = selected; backupPassword = ""
             }
-            Text(strings.newVaultNote)
+            ForestText(strings.newVaultNote)
             if (allowChooseBackup) ForestTextAction(strings.chooseFullBackup, enabled = !busy, onClick = onChooseBackup)
-            Text(backupName ?: strings.noBackupSelected, modifier = Modifier.padding(vertical = 3.dp))
+            ForestText(backupName ?: strings.noBackupSelected, modifier = Modifier.padding(vertical = 3.dp))
             // Every readable backup is encrypted, so the password field is never optional.
-            OutlinedTextField(backupPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) backupPassword = it }, enabled = !busy,
-                label = { Text(strings.backupPasswordField) }, singleLine = true,
+            ForestTextField(backupPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) backupPassword = it }, enabled = !busy,
+                label = { ForestText(strings.backupPasswordField) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
             // The host's password is used as typed; only the backup's password is asked for again.
             if (knownNewPassword == null) {
-                OutlinedTextField(newPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) newPassword = it }, enabled = !busy,
-                    label = { Text(strings.newVaultPasswordField) }, singleLine = true,
+                ForestTextField(newPassword, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) newPassword = it }, enabled = !busy,
+                    label = { ForestText(strings.newVaultPasswordField) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(confirmation, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
-                    label = { Text(strings.confirmNewVaultPasswordField) }, singleLine = true,
+                ForestTextField(confirmation, { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
+                    label = { ForestText(strings.confirmNewVaultPasswordField) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
             }
         }

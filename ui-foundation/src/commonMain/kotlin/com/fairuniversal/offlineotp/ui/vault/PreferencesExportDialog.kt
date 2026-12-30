@@ -1,11 +1,11 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /** Export disclosure shared by all hosts. Only Android can opt in to a saved backup password.
  * Hosts revalidate the live session before serialising settings or opening a native picker.
@@ -36,8 +36,8 @@ fun PreferencesExportDialog(
         dismissLabel = strings.dismissLabel,
         message = errorText,
         content = {
-            Text(text = strings.message)
-            if (detail.isNotEmpty()) Text(text = detail)
+            ForestText(text = strings.message)
+            if (detail.isNotEmpty()) ForestText(text = detail)
             if (allowBackupPassword) {
                 SharedToggleRow(
                     label = strings.backupPasswordLabel,
@@ -46,7 +46,7 @@ fun PreferencesExportDialog(
                     onCheckedChange = { includeBackupPassword = it }
                 )
             }
-            if (busy) Text(text = progress.exporting)
+            if (busy) ForestText(text = progress.exporting)
         }
     )
 }

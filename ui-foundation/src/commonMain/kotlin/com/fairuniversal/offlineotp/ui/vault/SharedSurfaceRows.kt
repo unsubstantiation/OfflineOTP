@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +20,10 @@ import com.fairuniversal.offlineotp.ui.portable.PortableRow
 import com.fairuniversal.offlineotp.ui.portable.PortableToolItem
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestCheckbox
+import com.fairuniversal.offlineotp.ui.vault.ForestLinearProgressIndicator
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /**
  * The one layout for a list of settings, backup and operation rows — on every build, in a page and
@@ -185,12 +185,12 @@ fun SharedSurfacePage(
                 .padding(horizontal = PAGE_INSET_DP.dp, vertical = PAGE_INSET_VERTICAL_DP.dp),
             verticalArrangement = Arrangement.spacedBy(PAGE_SPACING_DP.dp)
         ) {
-            Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+            ForestText(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
             if (description.isNotEmpty()) {
-                Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
+                ForestText(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
             }
             fields?.invoke()
-            if (busy) LinearProgressIndicator()
+            if (busy) ForestLinearProgressIndicator()
             SharedSurfaceBody(sections = sections, enabled = !busy, message = warning, onAction = onAction)
         }
     }
@@ -220,7 +220,7 @@ fun SharedSurfaceBody(
             if (section.rows.isEmpty()) continue
             Column(verticalArrangement = Arrangement.spacedBy(SurfaceRowMetrics.TITLE_SPACING_DP.dp)) {
                 if (section.title.isNotEmpty()) {
-                    Text(text = section.title, style = ForestType.label, color = ForestPalette.accent)
+                    ForestText(text = section.title, style = ForestType.label, color = ForestPalette.accent)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(SurfaceRowMetrics.ROW_SPACING_DP.dp)) {
                     for (row in section.rows) SharedSurfaceRow(row, enabled, onChange, onAction)
@@ -271,12 +271,12 @@ fun SharedSurfaceRow(
         SurfaceRowKind.INFO -> Column(
             modifier = Modifier.fillMaxWidth().padding(vertical = SurfaceRowMetrics.INFO_VERTICAL_PADDING_DP.dp)
         ) {
-            Text(text = row.title, style = ForestType.body, color = ForestPalette.textPrimary)
+            ForestText(text = row.title, style = ForestType.body, color = ForestPalette.textPrimary)
             if (row.detail.isNotEmpty()) {
-                Text(text = row.detail, style = ForestType.label, color = ForestPalette.textSecondary)
+                ForestText(text = row.detail, style = ForestType.label, color = ForestPalette.textSecondary)
             }
             if (row.value.isNotEmpty()) {
-                Text(text = row.value, style = ForestType.label, color = ForestPalette.textSecondary)
+                ForestText(text = row.value, style = ForestType.label, color = ForestPalette.textSecondary)
             }
         }
 
@@ -286,22 +286,22 @@ fun SharedSurfaceRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = row.title, style = ForestType.body,
+                ForestText(text = row.title, style = ForestType.body,
                     color = if (active) ForestPalette.textPrimary else ForestPalette.textHint)
                 if (row.detail.isNotEmpty()) {
-                    Text(text = row.detail, style = ForestType.label, color = ForestPalette.textSecondary)
+                    ForestText(text = row.detail, style = ForestType.label, color = ForestPalette.textSecondary)
                 }
             }
-            Checkbox(checked = row.checked, onCheckedChange = null, enabled = active)
+            ForestCheckbox(checked = row.checked, onCheckedChange = null, enabled = active)
         }
 
-        SurfaceRowKind.FIELD -> OutlinedTextField(
+        SurfaceRowKind.FIELD -> ForestTextField(
             value = row.value,
             onValueChange = { text -> if (active) onChange(row.key, text) },
             modifier = Modifier.fillMaxWidth().padding(vertical = SurfaceRowMetrics.FIELD_VERTICAL_PADDING_DP.dp),
             singleLine = true,
             enabled = active,
-            label = { Text(row.title, style = ForestType.label) },
+            label = { ForestText(row.title, style = ForestType.label) },
             visualTransformation = if (row.secure) PasswordVisualTransformation() else VisualTransformation.None
         )
 
@@ -316,14 +316,14 @@ fun SharedSurfaceRow(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = row.title, style = ForestType.body,
+                    ForestText(text = row.title, style = ForestType.body,
                         color = if (active) ForestPalette.textPrimary else ForestPalette.textHint)
                     if (row.detail.isNotEmpty()) {
-                        Text(text = row.detail, style = ForestType.label, color = ForestPalette.textSecondary)
+                        ForestText(text = row.detail, style = ForestType.label, color = ForestPalette.textSecondary)
                     }
                 }
                 if (row.value.isNotEmpty()) {
-                    Text(text = row.value, style = ForestType.label, color = ForestPalette.textSecondary)
+                    ForestText(text = row.value, style = ForestType.label, color = ForestPalette.textSecondary)
                 }
             }
         }

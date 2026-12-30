@@ -113,9 +113,11 @@ class SharedThemeConsistencyTest(unittest.TestCase):
             for number, line in enumerate(path.read_text().splitlines(), 1):
                 if re.search(r"fontSize\s*=|RoundedCornerShape\(", line):
                     sizes.append(f"{path.relative_to(ROOT)}:{number}")
-        # A card's label size is a user preference (Settings → label size), and one artwork carries
-        # its own corner radius with the entry. Everything else is the theme's.
-        allowed = ("ui/vault/SharedVaultComponents.kt", "ui/vault/SharedVectorArtwork.kt")
+        # A card's label size is a user preference (Settings → label size), one artwork carries
+        # its own corner radius with the entry, and ForestWidgets.kt only passes a `fontSize`
+        # argument through to the style (it does not choose a size). Everything else is the theme's.
+        allowed = ("ui/vault/SharedVaultComponents.kt", "ui/vault/SharedVectorArtwork.kt",
+                   "ui/vault/ForestWidgets.kt")
         self.assertEqual([], [entry for entry in sizes if not any(name in entry for name in allowed)], sizes)
 
     def test_standalone_forest_theme_has_no_material_theme_bridge(self):

@@ -1,8 +1,8 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.fairuniversal.offlineotp.ui.portable.PortableDetailRow
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * Shared read-only FairEmail connection details dialog across Android, Desktop and iOS.
@@ -25,13 +25,13 @@ fun SharedEmailDetailsDialog(
         confirmLabel = strings.close,
         onConfirm = onDismiss,
         content = {
-            Text(text = strings.warning)
+            ForestText(text = strings.warning)
             if (rows == null) {
-                Text(text = strings.unavailable)
+                ForestText(text = strings.unavailable)
             } else {
                 for (row in rows) {
-                    Text(text = row.label)
-                    Text(text = row.value)
+                    ForestText(text = row.label)
+                    ForestText(text = row.value)
                 }
                 if (onEditSettings != null) {
                     ForestTextAction(text = strings.editSettings, onClick = onEditSettings)

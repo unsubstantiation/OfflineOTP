@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * Shared read-only entry detail dialog. Nothing is stored in saved state; dismissing or
@@ -23,7 +23,7 @@ fun EntryDetailsDialog(
         onConfirm = onDismiss,
         content = {
             if (body.isNotEmpty()) {
-                Text(text = body)
+                ForestText(text = body)
             }
             if (onAction != null) {
                 actions.forEachIndexed { index, label ->

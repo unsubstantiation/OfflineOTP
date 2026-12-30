@@ -167,7 +167,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         # The overview is the shared page, and its groups are projected onto the one row list.
         self.assertIn("SurfaceSection(group.title, group.items.map { it.asSurfaceRow() })", screen)
         self.assertIn("SharedSurfaceBody(", tools)
-        self.assertIn("if (busy) LinearProgressIndicator()", rows)
+        self.assertIn("if (busy) ForestLinearProgressIndicator()", rows)
 
     def test_hardware_management_is_visible_compose_and_clears_credentials(self):
         import xml.etree.ElementTree as ET
@@ -343,7 +343,7 @@ class SharedUiFeedbackTest(unittest.TestCase):
         self.assertNotIn(".delete", retention)
         shared = (FOUNDATION / "MultiChoiceSelectionDialog.kt").read_text().split("fun SingleChoiceSelectionDialog", 1)[1]
         self.assertIn('message: String = ""', shared)
-        self.assertIn("if (message.isNotEmpty()) Text(text = message)", shared)
+        self.assertIn("if (message.isNotEmpty()) ForestText(text = message)", shared)
 
     def test_vault_behavior_and_tag_mode_use_shared_forms_and_typed_values(self):
         settings = (ROOT / "app/src/main/kotlin/com/fairuniversal/offlineotp/Activities/SettingsActivity.kt").read_text()

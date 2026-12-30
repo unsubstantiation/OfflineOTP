@@ -1,8 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +12,8 @@ import com.fairuniversal.offlineotp.ui.portable.PortableEmailField
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.portable.PortablePasswordEditDraft
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /**
  * Shared password / archive entry creation and editing form across Android, Desktop and iOS.
@@ -103,73 +103,73 @@ fun SharedPasswordEntryDialog(
                                 onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToEmail() } }
                             )
                         }
-                        OutlinedTextField(
+                        ForestTextField(
                             enabled = !busy,
                             value = input.issuer,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(issuer = it) },
-                            label = { Text(text = strings.issuerField) }
+                            label = { ForestText(text = strings.issuerField) }
                         )
-                        OutlinedTextField(
+                        ForestTextField(
                             enabled = !busy,
                             value = input.url,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(url = it) },
-                            label = { Text(text = strings.urlField) }
+                            label = { ForestText(text = strings.urlField) }
                         )
-                        OutlinedTextField(
+                        ForestTextField(
                             enabled = !busy,
                             value = input.username,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(username = it) },
-                            label = { Text(text = strings.usernameField) }
+                            label = { ForestText(text = strings.usernameField) }
                         )
-                        OutlinedTextField(
+                        ForestTextField(
                             enabled = !busy,
                             value = input.password,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(password = it) },
-                            label = { Text(text = strings.passwordField) },
+                            label = { ForestText(text = strings.passwordField) },
                             visualTransformation = if (revealPassword) VisualTransformation.None else PasswordVisualTransformation()
                         )
                         ForestTextAction(
                             text = if (revealPassword) strings.hidePassword else strings.showPassword,
                             onClick = { revealPassword = !revealPassword }
                         )
-                        OutlinedTextField(
+                        ForestTextField(
                             enabled = !busy,
                             value = input.note,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(note = it) },
                             singleLine = false,
-                            label = { Text(text = strings.noteField) }
+                            label = { ForestText(text = strings.noteField) }
                         )
                     } else if (input.archiveMode) {
-                        Text(text = strings.archiveSize(input.archiveSizeBytes))
-                        OutlinedTextField(
+                        ForestText(text = strings.archiveSize(input.archiveSizeBytes))
+                        ForestTextField(
                             enabled = !busy,
                             value = input.issuer,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(issuer = it) },
-                            label = { Text(text = strings.issuerOnlyField) }
+                            label = { ForestText(text = strings.issuerOnlyField) }
                         )
-                        OutlinedTextField(
+                        ForestTextField(
                             enabled = !busy,
                             value = input.label,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(label = it) },
-                            label = { Text(text = strings.accountField) }
+                            label = { ForestText(text = strings.accountField) }
                         )
                     } else if (input.customColumnsMode) {
-                        Text(text = strings.blankFieldsNote)
-                        OutlinedTextField(
+                        ForestText(text = strings.blankFieldsNote)
+                        ForestTextField(
                             enabled = !busy,
                             value = input.issuer,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(issuer = it) },
-                            label = { Text(text = strings.issuerOnlyField) }
+                            label = { ForestText(text = strings.issuerOnlyField) }
                         )
-                        OutlinedTextField(
+                        ForestTextField(
                             enabled = !busy,
                             value = input.label,
                             onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) input = input.copy(label = it) },
-                            label = { Text(text = strings.accountField) }
+                            label = { ForestText(text = strings.accountField) }
                         )
                         input.extraFields.forEachIndexed { idx, field ->
                             val isSecret = field.kind == PortableEmailField.KIND_SECRET
-                            OutlinedTextField(
+                            ForestTextField(
                                 enabled = !busy,
                                 value = field.value,
                                 onValueChange = { next ->
@@ -182,7 +182,7 @@ fun SharedPasswordEntryDialog(
                                     }
                                 },
                                 label = {
-                                    Text(text = if (isSecret) strings.secretFieldLabel(field.name) else field.name)
+                                    ForestText(text = if (isSecret) strings.secretFieldLabel(field.name) else field.name)
                                 },
                                 visualTransformation = if (isSecret && !revealPassword) {
                                     PasswordVisualTransformation()
@@ -196,24 +196,24 @@ fun SharedPasswordEntryDialog(
                             onClick = { revealPassword = !revealPassword }
                         )
                     } else {
-                        Text(text = strings.keepBlankNote)
-                        OutlinedTextField(
+                        ForestText(text = strings.keepBlankNote)
+                        ForestTextField(
                             enabled = !busy,
                             value = input.url,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(url = it) },
-                            label = { Text(text = strings.urlField) }
+                            label = { ForestText(text = strings.urlField) }
                         )
-                        OutlinedTextField(
+                        ForestTextField(
                             enabled = !busy,
                             value = input.username,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(username = it) },
-                            label = { Text(text = strings.usernameField) }
+                            label = { ForestText(text = strings.usernameField) }
                         )
-                        OutlinedTextField(
+                        ForestTextField(
                             enabled = !busy,
                             value = input.password,
                             onValueChange = { if (it.length <= maxFieldChars) input = input.copy(password = it) },
-                            label = { Text(text = strings.passwordKeepBlankField) },
+                            label = { ForestText(text = strings.passwordKeepBlankField) },
                             visualTransformation = if (revealPassword) VisualTransformation.None else PasswordVisualTransformation()
                         )
                         ForestTextAction(
@@ -222,7 +222,7 @@ fun SharedPasswordEntryDialog(
                         )
                         input.extraFields.forEachIndexed { idx, field ->
                             val maskedExtra = field.name.trim().equals("otpauth", ignoreCase = true) && !revealPassword
-                            OutlinedTextField(
+                            ForestTextField(
                                 enabled = !busy,
                                 value = field.value,
                                 onValueChange = { next ->
@@ -234,7 +234,7 @@ fun SharedPasswordEntryDialog(
                                         )
                                     }
                                 },
-                                label = { Text(text = field.name) },
+                                label = { ForestText(text = field.name) },
                                 visualTransformation = if (maskedExtra) PasswordVisualTransformation() else VisualTransformation.None
                             )
                         }
@@ -243,7 +243,7 @@ fun SharedPasswordEntryDialog(
                         val artworkSummary = input.thumbnail.ifEmpty {
                             if (editing) strings.keepCurrent else strings.automaticFromIssuer
                         }
-                        Text(text = strings.artworkLine(artworkSummary))
+                        ForestText(text = strings.artworkLine(artworkSummary))
                         ForestTextAction(
                             text = strings.chooseArtwork,
                             onClick = { pickingThumbnail = true }
@@ -287,7 +287,7 @@ fun SharedPasswordEntryDialog(
                             }
                         )
                     }
-                    if (busy) Text(text = strings.saving)
+                    if (busy) ForestText(text = strings.saving)
                 }
             }
         }

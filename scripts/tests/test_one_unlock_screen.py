@@ -70,7 +70,7 @@ class OneUnlockScreenTest(unittest.TestCase):
     def test_the_biometric_action_exists_once_and_is_offered_only_when_available(self):
         screen = (FOUNDATION / "SharedUnlockScreen.kt").read_text(encoding="utf-8")
         self.assertEqual(1, screen.count("onBiometric()"))
-        self.assertIn("if (onBiometric != null && biometricLabel != null) Button(", screen)
+        self.assertIn("if (onBiometric != null && biometricLabel != null) ForestButton(", screen)
         # The JVM adapter forwards the action and its label (desktop offers it when a platform
         # quick-unlock record is enrolled; the host's null is what keeps the button away).
         # Chunk C15 converged the slots: the iPhone's biometric quick unlock now travels the

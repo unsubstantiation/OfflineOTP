@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /** Only group counts/dialects, never columns or credential values, enter the chooser. */
 @Composable
@@ -13,9 +13,9 @@ fun PasswordExportDialog(groups: List<String>, foreign: Int, archives: Int,
         onDismiss = onDismiss,
         dismissLabel = strings.cancel,
         content = {
-            Text(text = strings.note)
-            Text(text = strings.excludedLine(foreign, archives))
-            if (groups.isEmpty()) Text(text = strings.empty)
+            ForestText(text = strings.note)
+            ForestText(text = strings.excludedLine(foreign, archives))
+            if (groups.isEmpty()) ForestText(text = strings.empty)
             groups.forEachIndexed { index, label -> ForestTextAction(text = label, onClick = { onSelect(index) }) }
         }
     )

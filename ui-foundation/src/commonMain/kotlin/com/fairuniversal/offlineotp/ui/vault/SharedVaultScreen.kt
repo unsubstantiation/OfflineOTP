@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -33,6 +32,7 @@ import androidx.compose.ui.zIndex
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * Shared unlocked-vault screen scaffold across Android, Desktop and iOS.
@@ -138,7 +138,7 @@ fun SharedPageNavigation(onBack: (() -> Unit)?, enabled: Boolean = true,
 fun SharedFeedbackBanner(message: String, onDismiss: (() -> Unit)?) {
     if (message.isNotEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            Text(
+            ForestText(
                 text = message,
                 style = ForestType.body,
                 color = ForestPalette.textPrimary,

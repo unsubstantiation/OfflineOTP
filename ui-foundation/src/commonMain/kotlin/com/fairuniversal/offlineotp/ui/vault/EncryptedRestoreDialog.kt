@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 @Composable
 fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean,
@@ -37,18 +37,18 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
                 if (onDecodeSelected != null) FullBackupFormatSelection(format, busy, strings) { selected ->
                     format = selected; password = ""
                 }
-                Text(text = decodeDescription ?: if (onDecodeSelected != null) strings.decodeSelectedDescription else strings.decodeDescription)
-                Text(if (format == "vault-copy") strings.vaultCopyPasswordHint else strings.exportPasswordHint)
+                ForestText(text = decodeDescription ?: if (onDecodeSelected != null) strings.decodeSelectedDescription else strings.decodeDescription)
+                ForestText(if (format == "vault-copy") strings.vaultCopyPasswordHint else strings.exportPasswordHint)
                 // Every source this app can read is encrypted, so the password is always required.
-                OutlinedTextField(value = password,
+                ForestTextField(value = password,
                     onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it },
-                    enabled = !busy, singleLine = true, label = { Text(text = strings.backupPasswordField) },
+                    enabled = !busy, singleLine = true, label = { ForestText(text = strings.backupPasswordField) },
                     visualTransformation = PasswordVisualTransformation())
             } else {
-                Text(text = strings.entryCount(count))
+                ForestText(text = strings.entryCount(count))
                 RestoreModeSelection(replace = replace, busy = busy, strings = strings, onReplaceChange = { replace = it })
             }
-            if (busy) Text(text = strings.decrypting)
+            if (busy) ForestText(text = strings.decrypting)
         }
     )
 }
@@ -67,7 +67,7 @@ fun EncryptedRestoreDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Bo
 fun FullBackupFormatSelection(format: String, busy: Boolean,
                               strings: BackupDialogStrings = BackupDialogWording.of(),
                               onSelect: (String) -> Unit) {
-    Text(strings.sourceFormatTitle)
+    ForestText(strings.sourceFormatTitle)
     listOf("auto" to strings.formatAuto,
         "vault-copy" to strings.formatCurrent,
         "andotp" to strings.formatAndOtp).forEach { (id, title) ->

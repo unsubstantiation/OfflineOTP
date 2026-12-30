@@ -1,8 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /**
  * Masked, bounded mOTP entry PIN input shared across Android, desktop and native hosts.
@@ -49,16 +49,16 @@ fun SharedEntryPinDialog(
         dismissLabel = dismissLabel,
         message = error,
         content = {
-            OutlinedTextField(
+            ForestTextField(
                 value = pin,
                 enabled = !busy,
                 onValueChange = { if (it.length <= maxLength) pin = it },
-                label = { Text(text = inputLabel) },
+                label = { ForestText(text = inputLabel) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 visualTransformation = PasswordVisualTransformation()
             )
-            if (busy) Text(text = strings.saving)
+            if (busy) ForestText(text = strings.saving)
         }
     )
 }

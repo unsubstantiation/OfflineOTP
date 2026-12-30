@@ -1,13 +1,13 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 @Composable
 fun PasswordChangeDialog(inputKey: Any, busy: Boolean, result: String?, invalid: Boolean,
@@ -40,9 +40,9 @@ fun PasswordChangeDialog(inputKey: Any, busy: Boolean, result: String?, invalid:
             else -> null
         },
         content = {
-            Text(text = if (requiresUnlock) strings.noteLocked else strings.noteRekey)
-            if (busy) Text(text = strings.busy)
-            else if (done) Text(text = result)
+            ForestText(text = if (requiresUnlock) strings.noteLocked else strings.noteRekey)
+            if (busy) ForestText(text = strings.busy)
+            else if (done) ForestText(text = result)
             else {
                 RekeyField(strings.currentField, current, maxFieldChars) { current = it }
                 RekeyField(strings.nextField, next, maxFieldChars) { next = it }
@@ -54,6 +54,6 @@ fun PasswordChangeDialog(inputKey: Any, busy: Boolean, result: String?, invalid:
 
 @Composable
 private fun RekeyField(label: String, value: String, maxFieldChars: Int, change: (String) -> Unit) {
-    OutlinedTextField(value = value, onValueChange = { if (it.length <= maxFieldChars) change(it) },
-        singleLine = true, label = { Text(text = label) }, visualTransformation = PasswordVisualTransformation())
+    ForestTextField(value = value, onValueChange = { if (it.length <= maxFieldChars) change(it) },
+        singleLine = true, label = { ForestText(text = label) }, visualTransformation = PasswordVisualTransformation())
 }

@@ -56,7 +56,10 @@ class ToggleRowTest(unittest.TestCase):
     def test_only_the_row_renderer_draws_a_checkbox(self):
         offenders = []
         for path in FOUNDATION.rglob("*.kt"):
-            if path == ROWS or str(path.relative_to(FOUNDATION)) == ENROLLMENT_OPTION[0]:
+            rel = str(path.relative_to(FOUNDATION))
+            # The row renderer draws the row; the enrollment option is its own checkbox; and
+            # ForestWidgets.kt only *defines* the ForestCheckbox widget the row renderer uses.
+            if path == ROWS or rel == ENROLLMENT_OPTION[0] or rel == "vault/ForestWidgets.kt":
                 continue
             if "Checkbox(" in path.read_text(encoding="utf-8"):
                 offenders.append(str(path.relative_to(ROOT)))

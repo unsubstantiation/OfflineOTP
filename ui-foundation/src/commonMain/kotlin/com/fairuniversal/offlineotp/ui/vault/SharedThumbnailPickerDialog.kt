@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /** Locale-independent filtering shared by the live picker and its executable contract checks. */
 fun filterThumbnailNames(catalogNames: List<String>, query: String): List<String> {
@@ -53,18 +53,18 @@ fun SharedThumbnailPickerContent(
         filterThumbnailNames(catalogNames, trimmed)
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedTextField(
+        ForestTextField(
             value = query,
             enabled = enabled,
             onValueChange = { if (it.length <= PortableInputBounds.MAX_SHORT_TEXT_CHARS) query = it },
             singleLine = true,
-            label = { Text(text = strings.searchField) },
+            label = { ForestText(text = strings.searchField) },
             modifier = Modifier.fillMaxWidth()
         )
         ForestTextAction(text = unchangedLabel ?: strings.automatic, enabled = enabled, onClick = { onSelect("") })
-        Text(text = strings.defaultNote)
+        ForestText(text = strings.defaultNote)
         if (filtered.isEmpty()) {
-            Text(text = strings.noMatch)
+            ForestText(text = strings.noMatch)
         }
         // Explicit height avoids nesting an unbounded scrollable inside AlertDialog content.
         LazyColumn(modifier = Modifier.height(240.dp)) {
@@ -84,7 +84,7 @@ fun SharedThumbnailPickerContent(
                     } else {
                         SharedCatalogArtworkIcon(name = name, artwork = artwork)
                     }
-                    Text(
+                    ForestText(
                         text = if (name == selected) strings.selectedName(name) else name,
                         color = if (name == selected) ForestPalette.accent else ForestPalette.textPrimary
                     )
@@ -121,7 +121,7 @@ fun SharedThumbnailPickerDialog(
         message = message.ifEmpty { null },
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (busy) Text(text = strings.saving)
+                if (busy) ForestText(text = strings.saving)
                 SharedThumbnailPickerContent(
                     selected = selected,
                     catalogNames = catalogNames,

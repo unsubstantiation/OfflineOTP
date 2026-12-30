@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +9,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailAccountDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /**
  * Shared ephemeral email account form across Desktop, Android and iOS.
@@ -77,7 +77,7 @@ fun SharedEmailAccountDialog(
                         ForestTextAction(text = strings.switchPassword, enabled = !busy, onClick = { if (EntryEditorActionPolicy.creationNavigation(editing, busy)) { clearState(); onSwitchToPassword() } })
                     }
                 }
-                Text(text = strings.warning)
+                ForestText(text = strings.warning)
                 SharedEmailField(strings.nameField, input.name, enabled = !busy, limit = maxTextChars) {
                     input = input.copy(name = it)
                 }
@@ -132,7 +132,7 @@ fun SharedEmailAccountDialog(
                     val artworkSummary = input.thumbnail.ifEmpty {
                         if (editing) strings.keepCurrent else strings.automatic
                     }
-                    Text(text = strings.artworkLine(artworkSummary))
+                    ForestText(text = strings.artworkLine(artworkSummary))
                     ForestTextAction(text = strings.chooseArtwork, enabled = !busy, onClick = { pickingThumbnail = true })
                 }
                 SharedStatusMessage(error)
@@ -175,12 +175,12 @@ private fun SharedEmailField(
     enabled: Boolean = true,
     change: (String) -> Unit
 ) {
-    OutlinedTextField(
+    ForestTextField(
         enabled = enabled,
         value = value,
         onValueChange = { if (it.length <= limit) change(it) },
         singleLine = !multiline,
-        label = { Text(text = label) },
+        label = { ForestText(text = label) },
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None
     )
 }

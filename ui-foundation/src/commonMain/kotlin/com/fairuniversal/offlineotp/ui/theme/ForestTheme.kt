@@ -3,14 +3,13 @@ package com.fairuniversal.offlineotp.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -210,6 +209,19 @@ fun forestAppearanceFrom(mode: String?): ForestAppearance =
  * (a window background, a title bar) from the same value the Compose surfaces use.
  */
 val LocalForestAppearance = androidx.compose.runtime.compositionLocalOf { ForestAppearance.System }
+
+/**
+ * The default content colour for text drawn without an explicit colour, provided by
+ * [ForestTheme] as the active appearance's bright `textPrimary`. This is the app's own local,
+ * replacing the one Material 3 supplied; text widgets read it to paint typed and static text.
+ */
+val LocalContentColor = staticCompositionLocalOf { ForestDarkColors.textPrimary }
+
+/**
+ * The default [TextStyle] for text drawn without an explicit style, provided by [ForestTheme] as
+ * the app's body typeface. This is the app's own local, replacing the one Material 3 supplied.
+ */
+val LocalTextStyle = staticCompositionLocalOf { ForestType.body }
 
 /** The selection colour a text field paints a dragged-over range with. */
 private fun forestSelectionColorsFor(colors: ForestColors) = TextSelectionColors(

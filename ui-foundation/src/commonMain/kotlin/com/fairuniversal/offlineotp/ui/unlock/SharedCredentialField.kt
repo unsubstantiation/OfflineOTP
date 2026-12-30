@@ -3,8 +3,6 @@ package com.fairuniversal.offlineotp.ui.unlock
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -24,6 +22,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /**
  * Common application credential renderer. The owner keeps transient state and clears it before
@@ -47,7 +47,7 @@ fun SharedCredentialField(
     imeAction: ImeAction = ImeAction.Done,
     onAutofill: ((String) -> Boolean)? = null
 ) {
-    OutlinedTextField(
+    ForestTextField(
         value = value,
         enabled = enabled,
         onValueChange = { if (enabled && it.length <= maxChars) onValueChange(it) },
@@ -72,7 +72,7 @@ fun SharedCredentialField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
         keyboardActions = KeyboardActions(onDone = { if (enabled) onSubmit() }, onNext = { if (enabled) onSubmit() }),
         singleLine = true,
-        label = { Text(text = label, style = ForestType.label) },
+        label = { ForestText(text = label, style = ForestType.label) },
         visualTransformation = if (revealed) VisualTransformation.None else PasswordVisualTransformation(),
         shape = ForestShape.card
     )

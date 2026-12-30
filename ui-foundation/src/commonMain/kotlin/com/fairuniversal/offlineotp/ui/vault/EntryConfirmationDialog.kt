@@ -1,11 +1,11 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * Shared entry-action confirmation chrome. The host owns the pending action and validates its
@@ -34,8 +34,8 @@ fun EntryConfirmationDialog(
         confirmEnabled = !busy,
         message = error,
         content = {
-            Text(text = message)
-            if (busy) Text(text = strings.working)
+            ForestText(text = message)
+            if (busy) ForestText(text = strings.working)
         }
     )
 }
@@ -61,7 +61,7 @@ fun CheckboxConfirmationDialog(
         confirmLabel = confirmLabel,
         onConfirm = { onConfirm(checked) },
         content = {
-            Text(text = message)
+            ForestText(text = message)
             SharedToggleRow(label = checkboxLabel, checked = checked, onCheckedChange = { checked = it })
         }
     )

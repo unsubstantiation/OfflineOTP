@@ -1,13 +1,13 @@
 package com.fairuniversal.offlineotp.ui.unlock
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestTheme
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestButton
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * Fatal startup UI, usable before a vault/controller exists. Hosts supply failure wording and
@@ -23,10 +23,10 @@ fun SharedStartupFailureScreen(
 ) {
     ForestTheme {
         SharedPreVaultFrame {
-            Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
-            Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
-            Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
-                Text(text = closeLabel)
+            ForestText(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+            ForestText(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
+            ForestButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
+                ForestText(text = closeLabel)
             }
         }
     }

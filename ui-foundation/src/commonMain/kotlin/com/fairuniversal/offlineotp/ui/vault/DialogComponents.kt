@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestShape
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /** A clickable label, the only button style the shared UI uses. */
 @Composable
@@ -49,7 +49,7 @@ fun ForestTextAction(
     style: TextStyle = ForestType.label
 ) {
     val hover = rememberForestHover()
-    Text(
+    ForestText(
         text = text,
         style = style,
         color = if (enabled) color else ForestPalette.textHint,
@@ -147,7 +147,7 @@ fun SharedDialogFrame(
                     vertical = SurfaceRowMetrics.DIALOG_CARD_VERTICAL_PADDING_DP.dp),
             verticalArrangement = Arrangement.spacedBy(SurfaceRowMetrics.DIALOG_CONTENT_SPACING_DP.dp)
         ) {
-            Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+            ForestText(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
             Column(
                 Modifier
                     .heightIn(max = SurfaceRowMetrics.DIALOG_MAX_HEIGHT_DP.dp)

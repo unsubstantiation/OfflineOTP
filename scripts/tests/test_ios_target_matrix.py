@@ -36,5 +36,7 @@ class IosTargetMatrixTest(unittest.TestCase):
         build = (ROOT / 'ui-foundation/build.gradle').read_text()
         dependencies = build.split('commonMain.dependencies {', 1)[1].split('\n        }', 1)[0]
         for coordinate in ('runtime:runtime:1.12.2', 'ui:ui:1.12.2',
-                           'foundation:foundation:1.12.2', 'material3:material3:1.12.0-alpha03'):
+                           'foundation:foundation:1.12.2'):
             self.assertIn('org.jetbrains.compose.' + coordinate, dependencies)
+        # Material 3 was removed; the shared UI uses its own Forest* widgets on foundation/ui.
+        self.assertNotIn('material3', dependencies)

@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /**
  * Whether a copied account starts out requiring a touch on the key for every future code.
@@ -68,13 +68,13 @@ fun HardwareCopyDialog(
         message = message,
         content = {
             if (selecting) {
-                Text(text = strings.chooseNote)
-                if (!selectionNotice.isNullOrEmpty()) Text(text = selectionNotice)
-                if (labels.isEmpty()) Text(text = strings.empty)
+                ForestText(text = strings.chooseNote)
+                if (!selectionNotice.isNullOrEmpty()) ForestText(text = selectionNotice)
+                if (labels.isEmpty()) ForestText(text = strings.empty)
                 labels.forEachIndexed { index, label -> ForestTextAction(text = label, enabled = !busy, onClick = { if (!busy) onSelect(index) }) }
             } else {
-                Text(text = labels.getOrNull(selected).orEmpty())
-                Text(text = transportNotice ?: strings.transportNotice)
+                ForestText(text = labels.getOrNull(selected).orEmpty())
+                ForestText(text = transportNotice ?: strings.transportNotice)
                 if (confirming && requireTouchLabel != null) {
                     SharedToggleRow(
                         label = requireTouchLabel,
@@ -87,8 +87,8 @@ fun HardwareCopyDialog(
                     label = consentLabel, checked = consent, enabled = !busy,
                     onCheckedChange = { if (!busy) consent = it }
                 )
-                if (confirming) OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
-                    enabled = !busy, singleLine = true, label = { Text(text = strings.passwordLabel) }, visualTransformation = PasswordVisualTransformation())
+                if (confirming) ForestTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
+                    enabled = !busy, singleLine = true, label = { ForestText(text = strings.passwordLabel) }, visualTransformation = PasswordVisualTransformation())
                 if (confirming) transportActions?.forEach { action ->
                     ForestTextAction(text = action.label,
                         enabled = !busy && action.enabled && (consentLabel == null || consent), onClick = {

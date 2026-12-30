@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +9,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailPasswordDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /**
  * Shared masked credential-only email password/token editor across Android, Desktop and iOS.
@@ -45,8 +45,8 @@ fun SharedEmailPasswordDialog(
         dismissLabel = strings.cancel,
         message = errorText ?: if (failed) strings.passwordFailure else null,
         content = {
-            Text(strings.warning)
-            Text(strings.passwordHint)
+            ForestText(strings.warning)
+            ForestText(strings.passwordHint)
             SharedCredentialField(strings.incomingCredential, input.incoming, visualTransformation, !busy) {
                 input = input.copy(incoming = it)
             }
@@ -70,12 +70,12 @@ private fun SharedCredentialField(
     enabled: Boolean,
     change: (String) -> Unit
 ) {
-    OutlinedTextField(
+    ForestTextField(
         value = value,
         onValueChange = { if (it.length <= PortableInputBounds.MAX_EMAIL_CREDENTIAL_CHARS) change(it) },
         enabled = enabled,
         singleLine = true,
-        label = { Text(label) },
+        label = { ForestText(label) },
         visualTransformation = visualTransformation
     )
 }

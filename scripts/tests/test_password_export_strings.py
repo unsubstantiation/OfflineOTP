@@ -114,7 +114,7 @@ class PasswordExportDialogTest(unittest.TestCase):
 
     def test_the_no_group_message_is_separate_from_the_excluded_line(self):
         text = DIALOG.read_text(encoding="utf-8")
-        self.assertIn("if (groups.isEmpty()) Text(text = strings.empty)", text)
+        self.assertIn("if (groups.isEmpty()) ForestText(text = strings.empty)", text)
 
 
 if __name__ == "__main__":

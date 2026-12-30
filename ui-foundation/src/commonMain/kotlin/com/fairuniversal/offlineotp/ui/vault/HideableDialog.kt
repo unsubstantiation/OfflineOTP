@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * Shared Compose notice dialog with a "don't show again" toggle.
@@ -38,7 +38,7 @@ fun HideableDialog(
         confirmLabel = confirmLabel,
         onConfirm = { finish() },
         content = {
-            Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
+            ForestText(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
             SharedToggleRow(
                 label = dontShowAgainLabel,
                 checked = isHidden,

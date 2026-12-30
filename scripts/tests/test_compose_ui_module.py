@@ -1220,7 +1220,7 @@ class ComposeUiWiringTest(unittest.TestCase):
         # security key, biometric), gated alike. Chunk C15 deleted the fourth, host-ambiguous
         # hardware slot; the security-key dialog is onSecurityKeyUnlock everywhere.
         self.assertGreaterEqual(screen.count("colors = buttonColors"), 3)
-        self.assertIn("if (onSecurityKeyUnlock != null) Button(", screen)
+        self.assertIn("if (onSecurityKeyUnlock != null) ForestButton(", screen)
         self.assertNotIn("strings.restoreAction", screen)
         self.assertLess(screen.index("strings.unlockAction"),
                         screen.index("Text(text = strings.securityKeyUnlockAction)"))

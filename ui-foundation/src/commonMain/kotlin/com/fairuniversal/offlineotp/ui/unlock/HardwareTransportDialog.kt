@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.unlock
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,7 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 import com.fairuniversal.offlineotp.ui.vault.ForestTextAction
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 import com.fairuniversal.offlineotp.ui.vault.SharedDialogFrame
 
 /** Explicit transport and PIN handoff; no key material or transport authority belongs to Compose. */
@@ -32,12 +32,12 @@ fun HardwareTransportDialog(busy: Boolean, error: String?, nfcAvailable: Boolean
         dismissLabel = strings.cancel,
         message = error,
         content = {
-            Text(strings.note)
-            OutlinedTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
-                enabled = !busy, singleLine = true, label = { Text(strings.pinField) }, visualTransformation = PasswordVisualTransformation())
-            Text(if (nfcAvailable) strings.nfcAvailable else strings.nfcUnavailable)
-            Text(if (usbAvailable) strings.usbAvailable else strings.usbUnavailable)
-            if (busy) Text(strings.waiting)
+            ForestText(strings.note)
+            ForestTextField(value = pin, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) pin = it },
+                enabled = !busy, singleLine = true, label = { ForestText(strings.pinField) }, visualTransformation = PasswordVisualTransformation())
+            ForestText(if (nfcAvailable) strings.nfcAvailable else strings.nfcUnavailable)
+            ForestText(if (usbAvailable) strings.usbAvailable else strings.usbUnavailable)
+            if (busy) ForestText(strings.waiting)
             ForestTextAction(strings.useNfc, enabled = !busy && nfcAvailable, onClick = { submit(false) })
             ForestTextAction(strings.useUsb, enabled = !busy && usbAvailable, onClick = { submit(true) })
         }
