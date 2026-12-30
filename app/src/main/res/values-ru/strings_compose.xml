@@ -25,4 +25,9 @@
     <string name="compose_cancel">Отмена</string>
     <!-- compose_auto_lock_save <- button_save -->
     <string name="compose_auto_lock_save">Сохранить</string>
+
+    <!-- compose_copy_account <- label_label -->
+    <string name="compose_copy_account">Ярлык</string>
+    <!-- compose_copy_password <- auth_hint_password -->
+    <string name="compose_copy_password">Пароль</string>
 </resources>

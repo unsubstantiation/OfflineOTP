@@ -1012,7 +1012,7 @@ class IosAppTest(unittest.TestCase):
                                "SharedCodeAreaStrings.kt").read_text(encoding="utf-8"))
         self.assertIn('if (facts.hasCode) VaultCardCommandWord.COPY_TOKEN else VaultCardCommandWord.COPY_CONTENT, facts.copyable)', renderer)
         self.assertIn('if (facts.editable) addCommand(PortableCardCommands.EDIT, VaultCardCommandWord.EDIT)', renderer)
-        self.assertIn('COPY_TOKEN("Copy Token"), COPY_CONTENT("Copy")', renderer)
+        self.assertIn('COPY_TOKEN("Token"), COPY_CONTENT("Copy")', renderer)
         self.assertIn('EDIT("Edit")', renderer)
         self.assertNotIn('onCard(card.index, "details")', renderer)
         self.assertNotIn('onCard(card.index, "more")', renderer)

@@ -24,4 +24,9 @@
     <string name="compose_cancel">취소</string>
     <!-- compose_auto_lock_save <- button_save -->
     <string name="compose_auto_lock_save">저장</string>
+
+    <!-- compose_copy_account <- label_label -->
+    <string name="compose_copy_account">계정</string>
+    <!-- compose_copy_password <- auth_hint_password -->
+    <string name="compose_copy_password">비밀번호</string>
 </resources>

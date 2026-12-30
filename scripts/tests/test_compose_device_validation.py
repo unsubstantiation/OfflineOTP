@@ -73,7 +73,7 @@ class ComposeDeviceValidationTest(unittest.TestCase):
             self.assertEqual(methods, {method for name, method in results.EXPECTED if name == classname})
         self.assertNotIn("settleTheApp", {method for _, method in results.EXPECTED})
 
-    def test_gate_is_unsigned_pr_and_manual_and_runs_both_flavors(self):
+    def test_gate_is_unsigned_pr_and_manual_and_runs_the_play_flavor(self):
         workflow = (ROOT / ".github/workflows/android.yml").read_text()
         # Stop at the next job, not signing-preflight: backup-validation sits between them and its
         # manual-only condition must not make this compose-job assertion pass by accident.
@@ -86,10 +86,10 @@ class ComposeDeviceValidationTest(unittest.TestCase):
         self.assertNotIn("secrets.", job)
         self.assertNotIn("environment:", job)
         self.assertNotIn("continue-on-error", job)
-        self.assertIn("flavor: Fdroid", job)
+        self.assertNotIn("flavor: Fdroid", job)
         self.assertIn("flavor: Play", job)
-        self.assertIn("api: 28", job)
         self.assertIn("api: 36", job)
+        self.assertNotIn("api: 28", job)
         self.assertIn("DebugAndroidTest", job)
         self.assertIn("check_compose_device_results.py", job)
         self.assertIn("if: always()", job)
@@ -119,8 +119,8 @@ class BackupOnlyValidationTest(unittest.TestCase):
         text = (ROOT / '.github/workflows/android.yml').read_text()
         job = text.split('  backup-validation:', 1)[1].split('  signing-preflight:', 1)[0]
         self.assertIn("github.event_name == 'workflow_dispatch' && inputs.backup-only", job)
-        self.assertIn('flavor: Fdroid', job)
-        self.assertIn('api: 28', job)
+        self.assertNotIn('flavor: Fdroid', job)
+        self.assertNotIn('api: 28', job)
         self.assertIn('flavor: Play', job)
         self.assertIn('api: 36', job)
         self.assertIn('RunnerArguments.class=com.fairuniversal.offlineotp.AutomaticBackupDeviceTest ', job)

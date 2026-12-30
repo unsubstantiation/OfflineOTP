@@ -8,7 +8,7 @@ logic and Compose Multiplatform UI. The iOS engine/host conversion is still in p
 
 ## Status and platforms
 
-- **Android:** Android 9/API 28 minimum; compile SDK 37, target SDK 35; F-Droid and Play flavors.
+- **Android:** Android 9/API 28 minimum; compile SDK 37, target SDK 35; Play flavor.
 - **Desktop:** Compose/JVM; Debian and Windows artifacts target x86-64, macOS targets ARM64.
 - **iOS:** iOS 17 deployment minimum; shared Compose UI with remaining Swift production
   dependencies. Only a thin YubiKit SDK bridge is intended to remain in Swift.
@@ -130,14 +130,13 @@ request spends an Apple runner, because the Debian and Windows lanes already val
 shared code on every PR. Android signed release APKs
 require configured signing and the permitted branch; missing credentials do not produce a
 replacement debug release.
-A manual Android dispatch can run the Compose/instrumentation matrix across F-Droid
-(API 28) and Play (API 36), or select the backup-only emulator suite with `backup-only`.
+A manual Android dispatch can run the Compose/instrumentation matrix on Play
+(API 36), or select the backup-only emulator suite with `backup-only`.
 The iOS build produces an unsigned device IPA and does not run simulator tests.
 
 Artifacts use the displayed build version in their lowercase filenames:
 
 - `offlineotp-android-play-YY-MM-DD-HH.apk`
-- `offlineotp-android-fdroid-YY-MM-DD-HH.apk`
 - `offlineotp-ios-unsigned-YY-MM-DD-HH.ipa`
 - `offlineotp-debian12-x64-YY-MM-DD-HH.zip`
 - `offlineotp-windows-x64-YY-MM-DD-HH.zip`

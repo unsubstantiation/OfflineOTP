@@ -25,4 +25,9 @@
     <string name="compose_cancel">لغو</string>
     <!-- compose_auto_lock_save <- button_save -->
     <string name="compose_auto_lock_save">ذخیره</string>
+
+    <!-- compose_copy_account <- label_label -->
+    <string name="compose_copy_account">برچسب</string>
+    <!-- compose_copy_password <- auth_hint_password -->
+    <string name="compose_copy_password">گذرواژه</string>
 </resources>

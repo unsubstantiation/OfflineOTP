@@ -11,8 +11,8 @@ class PortableVaultWordingTest {
 
 
     @Test
-    fun aCountIsOnlyShownWhenThereIsOne() {
-        assertEquals("OTP (4)", PortableVaultWording.counted("OTP", 4))
+    fun theCountIsNeverShown() {
+        assertEquals("OTP", PortableVaultWording.counted("OTP", 4))
         assertEquals("OTP", PortableVaultWording.counted("OTP", 0))
         assertEquals("OTP", PortableVaultWording.counted("OTP", -1))
     }

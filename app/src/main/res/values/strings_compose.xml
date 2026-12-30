@@ -25,6 +25,10 @@
     <string name="compose_clear_filters_description">Clear the search</string>
     <!-- closeTools -->
     <string name="compose_close_tools">Close</string>
+    <!-- copyAccount -->
+    <string name="compose_copy_account">Account</string>
+    <!-- copyPassword -->
+    <string name="compose_copy_password">Password</string>
     <!-- counterLabel -->
     <string name="compose_counter_label">Counter</string>
     <!-- deleteAction -->
