@@ -460,7 +460,7 @@ fun SharedVaultEntryCard(
         Spacer(modifier = Modifier.height(3.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(1.6.dp),
+            horizontalArrangement = Arrangement.spacedBy(1.2.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = actionsContent
         )
