@@ -634,7 +634,6 @@ private fun DesktopUnlockContent(controller: VaultController, location: DesktopS
             unlockPresentation(strings = DesktopStrings.vault, locale = DesktopStrings.locale,
                 error = if (hardwareDialog) null else failure,
                 busy = busy || hardwareDialog,
-                hint = location.dataDirectory,
                 hostCanSubmit = !terminalFailure,
                 onSecurityKeyUnlock = if (hardwareEnrolled) ({ if (!busy && storageAvailable()) { failure = null; hardwareDialog = true } }) else null,
                 onBiometric = if (quickUnlockPolicy.offered(platformAvailable, platformEnrolled) &&

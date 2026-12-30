@@ -39,7 +39,7 @@ final class UnlockCoordinator: NSObject, UnlockActions {
                              quickUnlockLabel: store.canUnlockWithBiometrics
                                  ? UnlockWordingResolver.shared.biometricUnlockLabel(
                                      title: store.biometryTitle, locale: Locale.preferredLanguages.first) : nil,
-                             hint: store.folderPath,
+                             hint: nil,
                              biometricEnrollAvailable: store.biometry.isAvailable && !store.biometricUnlockEnabled)
     }
 
