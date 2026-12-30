@@ -948,6 +948,7 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         when (key) {
             "qrCamera" -> { scanQRCode(); Unit }
             "qrImageFromTools" -> { showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE); Unit }
+            "uriImport" -> { openUriImportDialog(); Unit }
             else -> when (com.fairuniversal.offlineotp.ui.portable.VaultSurfaceCatalogue.toolKey(key)) {
                 VaultTool.EXPORT_ENCRYPTED.name -> launchBackupTool(Constants.INTENT_BACKUP_SAVE_DOCUMENT_CRYPT)
                 VaultTool.RESTORE_ENCRYPTED.name -> launchBackupTool(Constants.INTENT_BACKUP_OPEN_DOCUMENT_CRYPT)
@@ -956,7 +957,6 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
                 VaultTool.EXPORT_EMAIL.name -> chooseEmailExport()
                 VaultTool.EXPORT_THUNDERBIRD.name -> chooseThunderbirdExport()
                 VaultTool.EXPORT_SSHBOSS.name -> chooseSshBossExport()
-                VaultTool.IMPORT_URI.name -> openUriImportDialog()
                 VaultTool.IMPORT_PASSWORDS.name -> choosePasswordImport()
                 VaultTool.IMPORT_EMAIL.name -> chooseEmailImport()
                 VaultTool.IMPORT_THUNDERBIRD.name -> chooseThunderbirdImport()

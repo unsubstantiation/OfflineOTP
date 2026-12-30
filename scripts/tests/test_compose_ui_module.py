@@ -782,7 +782,9 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn('if (note) strings.hiddenNoteField', form)
         self.assertIn('if (note) strings.subtitleField else strings.accountField', form)
         self.assertIn('strings.passwordField, input.hiddenLabel', form)
-        self.assertIn("for (type in PORTABLE_OTP_KINDS)", form)
+        # OTPs are added by QR codes only: the kind menu (totp/hotp/motp/steam) is gone from the form.
+        self.assertNotIn("PORTABLE_OTP_KINDS", form)
+        self.assertNotIn("PORTABLE_OFFERABLE_KINDS", form)
         # The note field's label is the shared one; the native dialog that had a second copy is gone.
         self.assertIn("hiddenNoteField", strings := (UI_FOUNDATION / "vault/SharedManualEntryStrings.kt").read_text())
 
@@ -1287,14 +1289,14 @@ class ComposeUiWiringTest(unittest.TestCase):
         self.assertIn("editing.close()", host)
         form = (UI_FOUNDATION / "vault/SharedManualEntryDialog.kt").read_text()
         self.assertIn("if (!editing)", form)
-        self.assertIn("for (type in PORTABLE_OFFERABLE_KINDS)", form)
-        self.assertIn("EntryKindPolicy.manualCreationKindNames", form)
-        self.assertIn("EntryKindPolicy.otpKindNames", form)
+        # OTPs are added by QR codes only: the add-time kind menu and the edit-form type switcher are
+        # both gone. OTP type is whatever the QR payload declares. The hash-algorithm rows remain.
+        self.assertNotIn("PORTABLE_OTP_KINDS", form)
+        self.assertNotIn("PORTABLE_OFFERABLE_KINDS", form)
+        self.assertNotIn("EntryKindPolicy.manualCreationKindNames", form)
+        self.assertNotIn("EntryKindPolicy.otpKindNames", form)
         self.assertNotIn("PORTABLE_OFFERABLE_KINDS = listOf(", form)
-        # The add-by-type menu is an OTP creation feature: a category-specific add (notes, SSH
-        # keys) opens its own form, so the gate must guard both the creation and the edit menus.
-        self.assertEqual(2, form.count("if (initial.kind in PORTABLE_OTP_KINDS)"),
-                         "the kind menu must be gated on the OTP kind in creation and editing")
+        self.assertIn("for (algorithm in PORTABLE_HASH_ALGORITHMS)", form)
         owner = (ROOT / "desktop/src/main/kotlin/com/fairuniversal/offlineotp/desktop/control/DesktopEntryEditing.kt").read_text()
         self.assertIn("it === request.target", owner)
         self.assertIn("release = { if (!state.containsEntry(it)) it.destroy() }", owner)

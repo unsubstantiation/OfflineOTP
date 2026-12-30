@@ -136,6 +136,8 @@ import com.fairuniversal.offlineotp.desktop.control.DesktopEntryCopy
 import com.fairuniversal.offlineotp.Utilities.ExpiringClipboard
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryDialog
 import com.fairuniversal.offlineotp.ui.vault.ManualEntryInput
+import com.fairuniversal.offlineotp.ui.vault.SharedAddOtpMenu
+import com.fairuniversal.offlineotp.ui.portable.AddEntryMenu
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1431,6 +1433,40 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
             }
     }
 
+    val openUriImport: () -> Unit = {
+        transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
+            cancelScreenRegionCapture()
+            uriImporter.open(); revision++
+        }
+    }
+    // The backups page's QR rows (chunk C16): the same import dialog, with the source already
+    // chosen — the camera form up, or the image picker open — instead of a row that drew
+    // enabled and did nothing, because no JVM host wired these tools.
+    val scanQrAction: () -> Unit = {
+        transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
+            cancelScreenRegionCapture()
+            uriImporter.open()
+            uriImporter.pending?.let { beginScreenRegionCapture(it) }
+            revision++
+        }
+    }
+    val importQrImageAction: () -> Unit = {
+        transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
+            cancelScreenRegionCapture()
+            uriImporter.open()
+            val request = uriImporter.pending
+            if (request != null && lifetime.checkActive()) {
+                cameraInput = false
+                imageReader.clear()
+                selectFile(FilePickerPurpose.OPEN_QR_IMAGE, { DesktopSavePicker.openQrImage(window) },
+                    { uriImporter.pending === request }) { file ->
+                    imageReader.submit(file) { lifetime.checkActive() && !vault.isLocked && uriImporter.pending === request }
+                }
+            }
+            revision++
+        }
+    }
+
     val vaultActions = presenter.actions(copyEntry = { card ->
         modalNavigation.open(VaultModalKind.COPY) {
             val request = copier.open(copyFrame, card)
@@ -1514,35 +1550,18 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 { DesktopSavePicker.openEncryptedBackup(window) }) { restorer.open(it) }
             revision++
         }
-    }, importUri = {
-        transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
-            cancelScreenRegionCapture()
-            uriImporter.open(); revision++
-        }
+    }, importUri = openUriImport,
     // The backups page's QR rows (chunk C16): the same import dialog, with the source already
     // chosen — the camera form up, or the image picker open — instead of a row that drew
     // enabled and did nothing, because no JVM host wired these tools.
-    }, scanQr = {
-        transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
-            cancelScreenRegionCapture()
-            uriImporter.open()
-            uriImporter.pending?.let { beginScreenRegionCapture(it) }
-            revision++
-        }
-    }, importQrImage = {
-        transferNavigation.launch(VaultTransferRoute.URI_IMPORT) {
-            cancelScreenRegionCapture()
-            uriImporter.open()
-            val request = uriImporter.pending
-            if (request != null && lifetime.checkActive()) {
-                cameraInput = false
-                imageReader.clear()
-                selectFile(FilePickerPurpose.OPEN_QR_IMAGE, { DesktopSavePicker.openQrImage(window) },
-                    { uriImporter.pending === request }) { file ->
-                    imageReader.submit(file) { lifetime.checkActive() && !vault.isLocked && uriImporter.pending === request }
-                }
-            }
-            revision++
+    scanQr = scanQrAction,
+    importQrImage = importQrImageAction,
+    addOtpTool = { key ->
+        when (key) {
+            com.fairuniversal.offlineotp.ui.portable.OtpAddOption.SCAN_QR.key -> scanQrAction()
+            com.fairuniversal.offlineotp.ui.portable.OtpAddOption.LOAD_QR_FILE.key -> importQrImageAction()
+            com.fairuniversal.offlineotp.ui.portable.OtpAddOption.SCREENSHOT_QR.key -> scanQrAction()
+            com.fairuniversal.offlineotp.ui.portable.OtpAddOption.IMPORT_LINK.key -> openUriImport()
         }
     }, importPasswords = {
         transferNavigation.launch(VaultTransferRoute.PASSWORD_IMPORT) {
@@ -2370,6 +2389,21 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
         onDismiss = { copier.dismiss(copyRequest); revision++ }))
     val addRequest = creation.pending
     if (addRequest != null) {
+        // OTPs are added by QR codes only: an OTP category opens the QR-tool menu instead of the
+        // manual form (which carried the now-removed totp/hotp/motp type picker).
+        if (AddEntryMenu.isOtpCategory(addRequest.initialCategory?.name)) {
+            SharedAddOtpMenu(
+                inputKey = addRequest,
+                options = AddEntryMenu.otpOptions,
+                onSelect = { key ->
+                    if (creation.pending === addRequest) {
+                        vaultActions.onAddOtpTool?.invoke(key)
+                        creation.dismiss(addRequest); revision++
+                    }
+                },
+                onDismiss = { if (creation.pending === addRequest) { creation.dismiss(addRequest); revision++ } }
+            )
+        } else {
         val defaults = EntryEditorRouting.creation(addRequest.initialCategory?.name.orEmpty())
         val addMode = defaults.mode
         val addInitialType = com.fairuniversal.offlineotp.Database.Entry.OTPType.valueOf(defaults.kind)
@@ -2394,6 +2428,7 @@ private fun VaultContent(controller: VaultController, vault: DesktopVaultState, 
                 revision++
             }
         )
+        }
     }
     val editRequest = editing.pending
     if (editRequest != null) EntryEditPresentationContent(EntryEditPresentation(

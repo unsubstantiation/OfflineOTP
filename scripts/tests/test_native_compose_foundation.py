@@ -815,7 +815,8 @@ class NativeComposeFoundationTest(unittest.TestCase):
         self.assertIn('onAction("switchToManualEditor")', bridge)
 
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text(encoding='utf-8')
-        self.assertIn('EntryEditorRouting.shared.creation(category: store.category.rawValue)', host)
+        self.assertIn('let category = store.category.rawValue', host)
+        self.assertIn('EntryEditorRouting.shared.creation(category: category)', host)
         self.assertIn('case .password: openPasswordCreator()', host)
         self.assertIn('private func submitPasswordEntry() -> String?', host)
         self.assertIn('store.addPasswordEntry(', host)

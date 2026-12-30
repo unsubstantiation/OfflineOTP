@@ -113,6 +113,18 @@ class VaultOperationSurfaces {
             ) + if (migrationNotice == null) emptyList() else listOf(info("migrationNotice", text.migration, migrationNotice)), text.import)
     }
 
+    /** The add-OTP QR-tool menu. OTPs are added by QR codes only; [keys] are the option keys the host can run. */
+    fun addOtpMenu(keys: List<String>): PortableSurfaceState =
+        PortableSurfaceState(
+            key = VaultSurfaceKeys.ADD_OTP_MENU,
+            title = "",
+            sections = listOf(PortableSection("", listOf(
+                info("otpOptions", "", keys.joinToString(",")))
+            )),
+            showConfirm = false,
+            dismissLabel = ""
+        )
+
     /** A separate, explicit review step for a complete Google Authenticator export batch. */
     fun migrationReview(preview: String?): PortableSurfaceState {
         val text = strings

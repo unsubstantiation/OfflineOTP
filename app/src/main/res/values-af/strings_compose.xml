@@ -29,4 +29,6 @@
     <string name="compose_copy_account">Rekening</string>
     <!-- compose_copy_password <- auth_hint_password -->
     <string name="compose_copy_password">Wagwoord</string>
+    <!-- compose_add_otp_scan_qr <- button_scan_qr -->
+    <string name="compose_add_otp_scan_qr">Skandeer QR-kode</string>
 </resources>

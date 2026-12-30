@@ -271,6 +271,23 @@ class AndroidVaultController(
     fun openCreationForCategory(
         category: EntryListPresentation.Category? = presentation.selection().category
     ): Boolean {
+        // OTPs are added by QR codes only: an OTP category opens the QR-tool menu instead of the
+        // manual form (which carried the now-removed totp/hotp/motp type picker). Notes, SSH keys,
+        // passwords and emails keep their own creation form.
+        if (com.fairuniversal.offlineotp.ui.portable.AddEntryMenu.isOtpCategory(category?.name)) {
+            val view = composeEditorView ?: return false
+            if (encryptionKey == null || VaultSession.getKey() !== encryptionKey) return false
+            // Android has no screen-region capture, so the screenshot tool is not offered.
+            view.showAddOtpMenu(
+                Any(),
+                listOf(
+                    com.fairuniversal.offlineotp.ui.portable.OtpAddOption.SCAN_QR,
+                    com.fairuniversal.offlineotp.ui.portable.OtpAddOption.LOAD_QR_FILE,
+                    com.fairuniversal.offlineotp.ui.portable.OtpAddOption.IMPORT_LINK
+                )
+            )
+            return true
+        }
         val defaults = com.fairuniversal.offlineotp.ui.portable.EntryEditorRouting.creation(category?.name.orEmpty())
         return when (defaults.mode) {
             com.fairuniversal.offlineotp.ui.vault.EntryCreationMode.PASSWORD -> openPasswordCreation()

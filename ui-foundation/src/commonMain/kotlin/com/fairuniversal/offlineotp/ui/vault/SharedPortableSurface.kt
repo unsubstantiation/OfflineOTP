@@ -688,6 +688,20 @@ fun RenderSharedSurface(
                 onDismiss = onDismiss
             ))
         }
+        "addOtpMenu" -> {
+            // OTPs are added by QR codes only: the add button opens this menu instead of a type
+            // picker. Each option dispatches its key; the host's shared router opens the tool.
+            val keys = rowValue("otpOptions").split(",").filter { it.isNotEmpty() }
+            val options = keys.mapNotNull { key ->
+                com.fairuniversal.offlineotp.ui.portable.OtpAddOption.values().firstOrNull { it.key == key }
+            }
+            SharedAddOtpMenu(
+                inputKey = dialogKey,
+                options = options,
+                onSelect = { key -> onAction(key) },
+                onDismiss = onDismiss
+            )
+        }
         "qr", "qrFromEdit" -> {
             val matrixSize = rowValue("matrixSize").toIntOrNull() ?: 0
             val matrixBits = rowValue("matrixBits")

@@ -46,6 +46,8 @@ class VaultActions(
     val onImportUri: (() -> Unit)? = null,
     val onScanQr: (() -> Unit)? = null,
     val onImportQrImage: (() -> Unit)? = null,
+    /** Launch an add-OTP QR tool by its key (qrCamera/qrImageFromTools/qrScreenshot/uriImport). */
+    val onAddOtpTool: ((String) -> Unit)? = null,
     /** Turn quick unlock on or off. */
     val onQuickUnlock: (() -> Unit)? = null,
     val onImportPasswords: (() -> Unit)? = null,
@@ -117,6 +119,7 @@ class VaultActions(
         onImportUri = onImportUri?.let { action -> { if (isActive()) action() } },
         onScanQr = onScanQr?.let { action -> { if (isActive()) action() } },
         onImportQrImage = onImportQrImage?.let { action -> { if (isActive()) action() } },
+        onAddOtpTool = onAddOtpTool?.let { action -> { if (isActive()) action(it) } },
         onQuickUnlock = onQuickUnlock?.let { action -> { if (isActive()) action() } },
         onRestoreEncrypted = onRestoreEncrypted?.let { action -> { if (isActive()) action() } },
         onExportEncrypted = onExportEncrypted?.let { action -> { if (isActive()) action() } },

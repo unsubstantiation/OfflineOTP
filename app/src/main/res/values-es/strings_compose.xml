@@ -30,4 +30,6 @@
     <string name="compose_copy_account">Nombre</string>
     <!-- compose_copy_password <- auth_hint_password -->
     <string name="compose_copy_password">Contraseña</string>
+    <!-- compose_add_otp_scan_qr <- button_scan_qr -->
+    <string name="compose_add_otp_scan_qr">Escanear código QR</string>
 </resources>

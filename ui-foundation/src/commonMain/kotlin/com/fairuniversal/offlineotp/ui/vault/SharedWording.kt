@@ -36,6 +36,21 @@ object AboutWording {
     }
 }
 
+object SharedAddOtpMenuWording {
+    fun of(locale: String? = SharedWordingLocale.tag): SharedAddOtpMenuStrings {
+        val d = SharedAddOtpMenuStrings()
+        val words = CatalogueWords(locale)
+        return SharedAddOtpMenuStrings(
+            title = words("compose_add_otp_title") ?: d.title,
+            scanQr = words("compose_add_otp_scan_qr") ?: d.scanQr,
+            loadQrImage = words("compose_add_otp_load_qr_image") ?: d.loadQrImage,
+            screenshotQr = words("compose_add_otp_screenshot_qr") ?: d.screenshotQr,
+            importLink = words("compose_add_otp_import_link") ?: d.importLink,
+            close = words("compose_add_otp_close") ?: d.close,
+        )
+    }
+}
+
 object AppearanceWording {
     fun of(locale: String? = SharedWordingLocale.tag): AppearanceStrings {
         val d = AppearanceStrings()

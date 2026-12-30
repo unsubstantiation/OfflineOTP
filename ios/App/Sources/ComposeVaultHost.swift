@@ -375,8 +375,15 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         switch action {
         case "lock": closeSurface(); store.lock()
         case "add":
-            // A form, always: an otpauth:// link is imported from the tools menu.
-            openCreator(EntryEditorRouting.shared.creation(category: store.category.rawValue))
+            // OTPs are added by QR codes only: an OTP category opens the QR-tool menu instead of the
+            // manual form (which carried the now-removed totp/hotp/motp type picker). Notes, SSH
+            // keys, passwords and emails keep their own creation form.
+            let category = store.category.rawValue
+            if EntryEditorRouting.shared.isOtpCategory(category: category) {
+                openSurface("addOtpMenu")
+            } else {
+                openCreator(EntryEditorRouting.shared.creation(category: category))
+            }
         case "dismissToast":
             if automaticBackup.failed { automaticBackup.dismissNotice() } else { toast = "" }
             refresh()
@@ -778,6 +785,7 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         case "hardwareOath":
             return controller.hardwareOathSurface(summary: hardwareSummary())
         case "editor": return editorSurface()
+        case "addOtpMenu": return addOtpMenuSurface()
         case "autoLock":
             return controller.autoLockSurface(currentSeconds: Int64(store.inactivityLockSeconds),
                 currentRelock: store.relockOnBackground)
@@ -1043,6 +1051,13 @@ final class VaultCoordinator: NSObject, PortableVaultActions, PortableSurfaceAct
         }
         return controller.manualEntrySurface(editing: index != nil, catalog: ThumbnailCatalog.shared.names,
             canShowQr: payload != nil, qrSize: Int32(qrSize), qrBits: qrBits)
+    }
+
+    /// The add-OTP QR-tool menu. iOS has no screen-region capture, so the screenshot tool is not offered.
+    private func addOtpMenuSurface() -> PortableSurfaceState {
+        controller.addOtpMenuSurface(keys: [
+            "qrCamera", "qrImageFromTools", "uriImport"
+        ])
     }
 
     private func qrSurface(key: String = "qr") -> PortableSurfaceState {

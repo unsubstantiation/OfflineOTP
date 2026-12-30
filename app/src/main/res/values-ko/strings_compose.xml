@@ -29,4 +29,6 @@
     <string name="compose_copy_account">계정</string>
     <!-- compose_copy_password <- auth_hint_password -->
     <string name="compose_copy_password">비밀번호</string>
+    <!-- compose_add_otp_scan_qr <- button_scan_qr -->
+    <string name="compose_add_otp_scan_qr">QR 코드 스캔</string>
 </resources>

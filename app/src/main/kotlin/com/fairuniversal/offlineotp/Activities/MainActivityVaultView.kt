@@ -87,6 +87,14 @@ import com.fairuniversal.offlineotp.Utilities.VaultSession
         controller.retireActivityPrompts = { retireSettingsPrompts() }
         val actions = VaultActions(
             onImportUri = { openUriImportDialog() },
+            onAddOtpTool = { key ->
+                when (key) {
+                    com.fairuniversal.offlineotp.ui.portable.OtpAddOption.SCAN_QR.key -> scanQRCode()
+                    com.fairuniversal.offlineotp.ui.portable.OtpAddOption.LOAD_QR_FILE.key ->
+                        showOpenFileSelector(Constants.INTENT_MAIN_QR_OPEN_IMAGE)
+                    com.fairuniversal.offlineotp.ui.portable.OtpAddOption.IMPORT_LINK.key -> openUriImportDialog()
+                }
+            },
             onImportPasswords = { choosePasswordImport() },
             onImportEmail = { chooseEmailImport() },
             onImportThunderbird = { chooseThunderbirdImport() },

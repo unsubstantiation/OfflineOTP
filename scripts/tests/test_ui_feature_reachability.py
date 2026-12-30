@@ -50,8 +50,10 @@ class UiFeatureReachabilityTest(unittest.TestCase):
         constructor = (MODEL / 'VaultActions.kt').read_text().split(') {', 1)[0]
         optional = set(re.findall(r'val (on\w+): \(\(\) -> Unit\)\?', constructor))
         tools = set(re.findall(r'-> actions\.(on\w+)', (MODEL / 'VaultTools.kt').read_text()))
-        # Add is primary; all other optional actions live in Tools.
-        self.assertEqual(optional, tools | {'onAddEntry'})
+        # Add is primary; all other optional actions live in Tools, except `onImportUri`: the
+        # otpauth:// link left the tools bar and is now a backups-page surface action only,
+        # dispatched by the page (the new add-OTP menu's import-link option launches it too).
+        self.assertEqual(optional, tools | {'onAddEntry', 'onImportUri'})
         screen = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultView.kt').read_text()
         toolbar = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultToolsBar.kt').read_text()
         components = (ROOT / 'ui-foundation/src/jvmHostMain/kotlin/com/fairuniversal/offlineotp/ui/vault/VaultComponents.kt').read_text()
@@ -150,8 +152,11 @@ class UiFeatureReachabilityTest(unittest.TestCase):
     def test_desktop_qr_tools_open_region_capture_and_keep_other_sources(self):
         """Desktop QR-first actions use one-shot region capture; image and FFmpeg routes remain."""
         desktop = (ROOT / 'desktop-compose/src/main/kotlin/com/fairuniversal/offlineotp/desktop/compose/ComposeMain.kt').read_text()
-        self.assertIn("scanQr = {", desktop)
-        self.assertIn("importQrImage = {", desktop)
+        # The QR-first actions are extracted once and reused by both the tools and the add-OTP menu.
+        self.assertIn("scanQrAction: () -> Unit", desktop)
+        self.assertIn("importQrImageAction: () -> Unit", desktop)
+        self.assertIn("scanQr = scanQrAction", desktop)
+        self.assertIn("importQrImage = importQrImageAction", desktop)
         self.assertIn("beginScreenRegionCapture", desktop)
         # The starter is installed once and invoked by the URI import dialog's pending request,
         # which is also where the add action's old QR shortcut now goes through the tools menu.

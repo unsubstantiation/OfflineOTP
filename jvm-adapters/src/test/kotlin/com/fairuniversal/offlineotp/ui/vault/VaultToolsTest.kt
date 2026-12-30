@@ -35,14 +35,12 @@ class VaultToolsTest {
         // Availability is snapshot state now (DV-09/C4): a tool whose callback a host did not
         // wire is stated by its page key, and the shared projection keeps it out of the menu.
         assertEquals(VaultTool.values().map { it.pageKey() }.toSet(), VaultTool.unavailablePageKeys(VaultActions()))
-        assertTrue(VaultTool.unavailablePageKeys(VaultActions(onAddEntry = {})).contains("uriImport"))
-        val partial = VaultTool.unavailablePageKeys(VaultActions(onImportUri = {}, onConfigureAutoLock = {}))
-        assertTrue(!partial.contains("uriImport"))
+        assertTrue(VaultTool.unavailablePageKeys(VaultActions(onAddEntry = {})).contains("settings"))
+        val partial = VaultTool.unavailablePageKeys(VaultActions(onOpenSettings = {}, onConfigureAutoLock = {}))
+        assertTrue(!partial.contains("settings"))
         assertTrue(!partial.contains("autoLock"))
-        assertTrue(partial.contains("settings"))
         assertTrue(partial.contains("backups"))
         assertTrue(partial.contains("about"))
-        assertEquals("uriImport", VaultTool.IMPORT_URI.pageKey())
         assertEquals("settings", VaultTool.SETTINGS.pageKey())
     }
     @Test fun everyToolRoutesOnceInStableGroupedOrderWithoutInvokingAdd() {
@@ -50,24 +48,25 @@ class VaultToolsTest {
         val actions = actions(calls)
         val tools = VaultTool.values().toList()
         tools.forEach { it.invoke(actions) }
-        assertEquals(listOf("backups", "uri", "scan-qr", "qr-image", "passwords", "email", "thunderbird", "sshboss", "automatic-backup", "archive-export", "password-export", "email-export", "thunderbird-export", "export", "restore", "sshboss-export", "hardware-enroll", "hardware-remove", "hardware-copy", "hardware", "storage", "rekey", "layout", "search-fields", "hide-issuer", "quick-unlock", "lock", "backup-timestamp", "preferences", "preferences-import", "appearance", "language", "settings", "about"), calls)
+        assertEquals(listOf("backups", "scan-qr", "qr-image", "passwords", "email", "thunderbird", "sshboss", "automatic-backup", "archive-export", "password-export", "email-export", "thunderbird-export", "export", "restore", "sshboss-export", "hardware-enroll", "hardware-remove", "hardware-copy", "hardware", "storage", "rekey", "layout", "search-fields", "hide-issuer", "quick-unlock", "lock", "backup-timestamp", "preferences", "preferences-import", "appearance", "language", "settings", "about"), calls)
     }
     @Test fun storedToolIdsDoNotRetainCallbacksAndRespectTerminalGuards() {
         val old = ArrayList<String>(); val current = ArrayList<String>(); var active = true
         val ids = VaultTool.values().toList()
         val guarded = actions(current).guarded { active }
         ids.forEach { it.invoke(guarded) }
-        assertEquals(34, current.size); assertTrue(old.isEmpty())
+        assertEquals(33, current.size); assertTrue(old.isEmpty())
         active = false
         ids.forEach { it.invoke(guarded) }
-        assertEquals(34, current.size)
+        assertEquals(33, current.size)
         ids.forEach { it.invoke(VaultActions()) }
     }
     @Test fun menuProjectionMatchesThePortableSurfacesForEquivalentSnapshots() {
         // DV-08/DV-09/C4 parity: the JVM menu is the portable surfaces' projection. For an
         // equivalent snapshot the keys, order, groups and labels are the projection's, and an
-        // unwired callback (stated as its page key) is exactly what leaves the menu.
-        val partial = VaultActions(onImportUri = {}, onOpenSettings = {})
+        // unwired callback (stated as its page key) is exactly what leaves the menu. The
+        // otpauth:// link is no longer a tools-bar row: it is a backups-page surface only.
+        val partial = VaultActions(onOpenSettings = {}, onOpenBackups = {}, onAutomaticBackup = {})
         val snapshot = VaultSettingsSnapshot(
             biometricAvailable = false, biometricEnabled = false, biometricTitle = "", inactivitySeconds = 60,
             cardLayout = "DEFAULT", searchFields = listOf("LABEL"), hideIssuer = false, entryCount = 3,
@@ -76,8 +75,11 @@ class VaultToolsTest {
             unavailable = VaultTool.unavailablePageKeys(partial) + setOf("qrCamera", "qrImageFromTools", "biometricUnlock")
         )
         val groups = VaultSettingsSurfaces().toolGroups(snapshot, false)
-        assertEquals(listOf("uriImport", "settings"), groups.flatMap { it.items }.map { it.key })
-        assertEquals(listOf(VaultToolHeadings.IMPORT, VaultToolHeadings.SETTINGS), groups.map { it.title })
+        val menuKeys = groups.flatMap { it.items }.map { it.key }
+        // Only the wired tools stay; the unwired ones are stated unavailable and leave the menu,
+        // and the otpauth:// link is not a tools row at all.
+        assertTrue(menuKeys.containsAll(listOf("settings", "backups", "automaticBackup")), menuKeys)
+        assertTrue(!menuKeys.contains("uriImport"), "the otpauth:// link is not a tools-bar row")
         assertTrue(groups.flatMap { it.items }.all { it.label.isNotBlank() })
 
         // With every callback wired the menu carries the portable catalogue's own words — the
@@ -94,7 +96,6 @@ class VaultToolsTest {
         assertEquals(VaultSettingsStrings().csvExport, "Export passwords as browser CSV…")
         assertEquals(VaultSettingsStrings().csvExport, items.getValue("csvExport").label)
         assertEquals(VaultSettingsStrings().timestampLabel(true), items.getValue("backupTimestamp").label)
-        assertEquals(VaultSettingsStrings().uriImport, items.getValue("uriImport").label)
         // Every tool key is in the menu except the three this snapshot states as unavailable:
         // the QR imports and quick unlock leave it exactly as an unwired callback does.
         assertEquals(VaultTool.values().map { it.pageKey() }.toSet() + setOf("backups") -

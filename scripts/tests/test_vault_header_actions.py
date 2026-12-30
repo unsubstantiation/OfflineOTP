@@ -83,7 +83,10 @@ class VaultHeaderActionsTest(unittest.TestCase):
         swift = (ROOT / "ios/App/Sources/ComposeVaultHost.swift").read_text(encoding="utf-8")
         self.assertNotIn("qrImportForAdd", swift)
         add_case = swift.split('case "add":', 1)[1].split('case "dismissToast":', 1)[0]
-        self.assertIn("openCreator(EntryEditorRouting.shared.creation(category: store.category.rawValue))", add_case)
+        # OTP categories open the QR-tool menu; every other category still opens its creation form.
+        self.assertIn("EntryEditorRouting.shared.isOtpCategory(category: category)", add_case)
+        self.assertIn('openSurface("addOtpMenu")', add_case)
+        self.assertIn("openCreator(EntryEditorRouting.shared.creation(category: category))", add_case)
         self.assertNotIn("surfaceAction(", add_case)
 
     def test_imports_live_in_the_tools_catalogue_only(self):
@@ -100,8 +103,10 @@ class VaultHeaderActionsTest(unittest.TestCase):
                 self.assertNotIn("switchUriImport", text, path.name)
         navigation = (PORTABLE / "PortableActionNavigation.kt").read_text(encoding="utf-8")
         self.assertNotIn('"switchToUriImport"', navigation)
-        # The row itself survives, and the phone still dispatches it by page key.
-        self.assertIn("VaultTool.IMPORT_URI.name -> openUriImportDialog()", read_main_activity())
+        # The otpauth:// link left the tools bar: it is a backups-page surface row only, and the
+        # phone dispatches it through the backups page's own action, not through a tools-bar tool.
+        self.assertNotIn("VaultTool.IMPORT_URI.name", read_main_activity())
+        self.assertIn('"uriImport"', (PORTABLE / "VaultSurfaceCatalogue.kt").read_text(encoding="utf-8"))
 
     def test_the_overflow_is_hidden_when_there_is_nothing_to_open(self):
         screen = (FOUNDATION / "SharedVaultScreenContent.kt").read_text(encoding="utf-8")

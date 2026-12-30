@@ -30,4 +30,6 @@
     <string name="compose_copy_account">Ярлык</string>
     <!-- compose_copy_password <- auth_hint_password -->
     <string name="compose_copy_password">Пароль</string>
+    <!-- compose_add_otp_scan_qr <- button_scan_qr -->
+    <string name="compose_add_otp_scan_qr">Сканировать QR-код</string>
 </resources>

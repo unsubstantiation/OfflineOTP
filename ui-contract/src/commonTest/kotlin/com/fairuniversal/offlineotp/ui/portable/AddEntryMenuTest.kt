@@ -6,13 +6,18 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AddEntryMenuTest {
-    @Test fun otpMenuHasExactThreeQrOptions() {
+    @Test fun otpMenuHasTheFourQrOptions() {
         assertEquals(
-            listOf("Scan QR code", "Load QR code from file", "Screenshot QR Code"),
-            AddEntryMenu.otpOptions.map { it.defaultLabel }
+            listOf(
+                OtpAddOption.SCAN_QR,
+                OtpAddOption.LOAD_QR_FILE,
+                OtpAddOption.SCREENSHOT_QR,
+                OtpAddOption.IMPORT_LINK
+            ),
+            AddEntryMenu.otpOptions
         )
         assertEquals(
-            listOf("qrCamera", "qrImageFromTools", "qrScreenshot"),
+            listOf("qrCamera", "qrImageFromTools", "qrScreenshot", "uriImport"),
             AddEntryMenu.otpOptions.map { it.key }
         )
     }

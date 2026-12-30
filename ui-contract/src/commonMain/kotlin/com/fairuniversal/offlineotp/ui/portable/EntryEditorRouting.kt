@@ -34,6 +34,9 @@ object EntryEditorRouting {
         "SSH_KEYS" -> EntryCreationDefaults(EntryCreationMode.MANUAL, "SSH_KEY")
         else -> EntryCreationDefaults(EntryCreationMode.MANUAL, "TOTP")
     }
+
+    /** Whether a category opens the QR-tool add menu (OTPs are added by QR codes only). */
+    fun isOtpCategory(category: String?): Boolean = AddEntryMenu.isOtpCategory(category)
 }
 
 /** Credential-free immutable projection; no draft, identity, session or callbacks. */

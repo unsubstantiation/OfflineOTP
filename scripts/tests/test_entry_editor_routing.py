@@ -28,10 +28,12 @@ class EntryEditorRoutingTest(unittest.TestCase):
 
     def test_apple_creation_projects_the_same_stable_category_identifier(self):
         host = (ROOT / 'ios/App/Sources/ComposeVaultHost.swift').read_text()
-        # `case "add"` asks the shared routing for the defaults; `openCreator` projects them. With the
-        # sort menu gone this is the tool switch's only branch besides lock and the toast dismissal.
+        # `case "add"` asks the shared routing for the defaults; `openCreator` projects them. OTP
+        # categories open the QR-tool menu instead, so only non-OTP categories reach the creator.
         dispatch = host.split('case "add":', 1)[1].split('case "dismissToast":', 1)[0]
-        self.assertIn('openCreator(EntryEditorRouting.shared.creation(category: store.category.rawValue))', dispatch)
+        self.assertIn('openCreator(EntryEditorRouting.shared.creation(category: category))', dispatch)
+        self.assertIn('EntryEditorRouting.shared.isOtpCategory(category: category)', dispatch)
+        self.assertIn('openSurface("addOtpMenu")', dispatch)
         self.assertNotIn('qrImportForAdd', dispatch)
         self.assertNotIn('surfaceAction("uriImport")', dispatch)
         self.assertNotIn('qrImportForAdd', host)
