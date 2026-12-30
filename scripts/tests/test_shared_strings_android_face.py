@@ -80,6 +80,9 @@ ANDROID_FACE = {
     "SharedEmailDetailsStrings": (
         MAPPED, "AndroidEmailDetailsStrings",
         "the FairEmail connection-details dialog, mapped under a shorter name"),
+    "SharedAddOtpMenuStrings": (
+        MAPPED, "AndroidAddOtpMenuStrings",
+        "the add-OTP tool menu, mapped under a shorter name"),
     "SharedSetupWizardStrings": (
         MAPPED, "AndroidSetupWizardStrings",
         "the first-run wizard, mapped under a shorter name"),

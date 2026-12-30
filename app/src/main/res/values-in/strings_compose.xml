@@ -30,4 +30,6 @@
     <string name="compose_copy_account">Label</string>
     <!-- compose_copy_password <- auth_hint_password -->
     <string name="compose_copy_password">Kata sandi</string>
+    <!-- compose_add_otp_scan_qr <- button_scan_qr -->
+    <string name="compose_add_otp_scan_qr">Pindai Kode QR</string>
 </resources>

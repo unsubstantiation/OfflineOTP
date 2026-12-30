@@ -34,6 +34,8 @@ object VaultSurfaceKeys {
 
     // Entry editing and per-entry actions.
     const val EDITOR = "editor"
+    /** The add-OTP QR-tool menu: OTPs are added by QR codes only, so the add button opens this menu. */
+    const val ADD_OTP_MENU = "addOtpMenu"
     const val DELETE = "delete"
     const val PIN_EDIT = "pinEdit"
     const val COUNTER_EDIT = "counterEdit"
@@ -81,7 +83,7 @@ object VaultSurfaceKeys {
     val ALL: Set<String> = setOf(
         CARD_LAYOUT, SEARCH_INCLUDES, AUTO_LOCK,
         SETTINGS, APPEARANCE, BACKUPS, BACKUP_EXPORT_DIALOG, AUTOMATIC_BACKUP, BACKUP_RETENTION, STORAGE_LOCATION,
-        EDITOR, DELETE, PIN_EDIT, COUNTER_EDIT, THUMBNAIL_EDIT, QR, QR_FROM_EDIT,
+        EDITOR, DELETE, PIN_EDIT, COUNTER_EDIT, THUMBNAIL_EDIT, QR, QR_FROM_EDIT, ADD_OTP_MENU,
         PASSWORD_CHANGE, PASSWORD_CREATE, PASSWORD_EXPORT, PASSWORD_IMPORT_CHOICE, ARCHIVE_EXPORT, PLAINTEXT_EXPORT_CONFIRM,
         BIOMETRIC_ENABLE,
         EMAIL_EDIT, EMAIL_PASSWORD_EDIT, EMAIL_SETTINGS_EDIT, EMAIL_EDITOR,

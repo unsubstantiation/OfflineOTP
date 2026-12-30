@@ -10,13 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import com.fairuniversal.offlineotp.domain.EntryKindPolicy
 import com.fairuniversal.offlineotp.ui.portable.PortableEntryDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 
-private val PORTABLE_OFFERABLE_KINDS = EntryKindPolicy.manualCreationKindNames
-private val PORTABLE_OTP_KINDS = EntryKindPolicy.otpKindNames
 private val PORTABLE_HASH_ALGORITHMS = listOf("SHA1", "SHA256", "SHA512")
 
 /**
@@ -79,30 +76,10 @@ fun SharedManualEntryDialog(
                     Text(text = strings.editingNote)
                 }
                 if (!editing) {
-                    // The kind menu is the add-by-type feature of an OTP creation — opened for the
-                    // OTP filter or the manual-editor mode switch, whose defaults seed an OTP kind.
-                    // A category-specific add (notes, SSH keys) opens that category's own form; the
-                    // family-switch rows below stay available either way.
-                    if (initial.kind in PORTABLE_OTP_KINDS) {
-                        for (type in PORTABLE_OFFERABLE_KINDS) {
-                            ForestTextAction(
-                                text = if (type == "SSH_KEY") strings.keysKind else type,
-                                enabled = input.kind != type,
-                                onClick = {
-                                    input = PortableEntryDraft(
-                                        kind = type,
-                                        issuer = input.issuer,
-                                        label = input.label,
-                                        thumbnail = input.thumbnail,
-                                        digits = if (type == "STEAM") "5" else "6",
-                                        period = "30",
-                                        counter = "0",
-                                        algorithm = "SHA1"
-                                    )
-                                }
-                            )
-                        }
-                    }
+                    // OTPs are added by QR codes only, so the add form carries no type picker: the
+                    // entry type is whatever the QR payload declares. The family-switch rows below
+                    // stay available either way. A category-specific add (notes, SSH keys) opens
+                    // that category's own form.
                     if (onSwitchToPassword != null && EntryEditorActionPolicy.creationNavigation(editing, busy)) {
                         ForestTextAction(text = strings.switchToPassword, onClick = {
                             if (EntryEditorActionPolicy.creationNavigation(editing, busy)) {
@@ -118,25 +95,6 @@ fun SharedManualEntryDialog(
                                 onSwitchToEmail()
                             }
                         })
-                    }
-                } else if (initial.kind in PORTABLE_OTP_KINDS) {
-                    for (type in PORTABLE_OTP_KINDS) {
-                        ForestTextAction(
-                            text = type,
-                            enabled = input.kind != type,
-                            onClick = {
-                                input = input.copy(
-                                    kind = type,
-                                    secret = "",
-                                    pin = "",
-                                    digits = if (type == "STEAM") "5" else "6",
-                                    period = "30",
-                                    counter = "0",
-                                    algorithm = "SHA1",
-                                    clearPin = false
-                                )
-                            }
-                        )
                     }
                 }
                 // A note holds a name and a subtitle in the same two stored fields every other kind

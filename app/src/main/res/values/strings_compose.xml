@@ -256,6 +256,14 @@
     <string name="compose_uri_import_collecting_note">Issuer policy is fixed for this batch. Cancel discards all buffered parts.</string>
     <string name="compose_uri_import_action">Import</string>
     <string name="compose_uri_import_close_batch">Close / cancel batch</string>
+    <!-- The shared add-OTP tool menu (`SharedAddOtpMenuStrings`). OTPs are added by QR codes
+         only, so the add button opens this menu of QR-based tools instead of a type picker. -->
+    <string name="compose_add_otp_title">Add OTP entry</string>
+    <string name="compose_add_otp_scan_qr">Scan QR code</string>
+    <string name="compose_add_otp_load_qr_image">Load QR image</string>
+    <string name="compose_add_otp_screenshot_qr">Screenshot QR code</string>
+    <string name="compose_add_otp_import_link">Import an otpauth:// link</string>
+    <string name="compose_add_otp_close">Close</string>
     <!-- The shared SSHBoss import prompt (`SshBossImportStrings`), and the first shared `Cancel`. -->
     <string name="compose_sshboss_import_title">Import SSHBoss Key/Sessions</string>
     <string name="compose_sshboss_import_secret_label">Backup password</string>

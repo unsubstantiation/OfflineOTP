@@ -5844,29 +5844,9 @@ fun main() {
         }
     }
 
-    check("shared vault viewport drag scroll and Android editor Password details hooks work end-to-end") {
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(56f, 0, 400) == 0f,
-            { "expected zero viewport pull at the edge boundary" })
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(28f, 0, 400) == -0.5f,
-            { "expected half pull upward mid-zone" })
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(-4f, 0, 400) == -1f,
-            { "expected full pull upward at the edge" })
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(200f, 0, 400) == 0f,
-            { "expected zero viewport pull in middle" })
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(372f, 0, 400) == 0.5f,
-            { "expected half pull downward mid-zone" })
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportPull(404f, 0, 400) == 1f,
-            { "expected full pull downward at the edge" })
-        // A pointer that has only just arrived cannot move the list, and one resting at the edge
-        // walks the row rather than a fixed hop per frame: under two card heights a second.
-        expect(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(-1f, 100f, 125L, 100L, 0L) == 0f,
-            { "expected no viewport scroll before the dwell is spent" })
-        expect(kotlin.math.abs(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(
-            -1f, 100f, 125L, 500L, 0L, maxStepMs = 500L) + 15f) < 0.01f,
-            { "expected a time-budgeted viewport scroll at the edge" })
-        expect(kotlin.math.abs(com.fairuniversal.offlineotp.ui.vault.sharedVaultViewportScroll(
-            -1f, 100f, 1_000L, 10_000L, 0L, maxStepMs = 1_000L) + 120f) < 0.01f,
-            { "expected the carry to walk the row at about a card a second" })
+    check("shared vault drag swap and Android editor Password details hooks work end-to-end") {
+        // The card drag swaps one gap per finger crossing with no edge auto-scroll (see
+        // SharedVaultRenderer); there is no viewport-scroll rule left to exercise here.
 
         val fixture = SettingsFixture()
         fixture.seed(R.string.settings_key_tap_single, "reveal")

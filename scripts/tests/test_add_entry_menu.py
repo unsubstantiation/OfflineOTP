@@ -42,7 +42,8 @@ class AddEntrySurfaceTest(unittest.TestCase):
     def test_the_shared_tool_bar_owns_the_add_and_import_actions(self):
         tools = (ADAPTERS / "VaultTools.kt").read_text(encoding="utf-8")
         # One ordered catalogue feeds the bar on Android and desktop; the add menu duplicated it.
-        for tool in ("IMPORT_URI", "IMPORT_PASSWORDS", "IMPORT_EMAIL", "IMPORT_THUNDERBIRD",
+        # The otpauth:// link left the tools bar (it is a backups-page surface now); the QR tools stay.
+        for tool in ("SCAN_QR", "IMPORT_QR_IMAGE", "IMPORT_PASSWORDS", "IMPORT_EMAIL", "IMPORT_THUNDERBIRD",
                      "IMPORT_SSHBOSS", "EXPORT_PASSWORDS", "EXPORT_EMAIL", "EXPORT_THUNDERBIRD",
                      "EXPORT_SSHBOSS", "EXPORT_ENCRYPTED", "RESTORE_ENCRYPTED"):
             self.assertIn(tool, tools, tool)

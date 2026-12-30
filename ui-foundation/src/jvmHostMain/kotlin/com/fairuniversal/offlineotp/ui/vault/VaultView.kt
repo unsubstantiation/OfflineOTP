@@ -277,6 +277,30 @@ class VaultViewHost(
     )
     private var editor by mutableStateOf<Editor?>(null)
     private var editError by mutableStateOf<String?>(null)
+    private var addOtpMenu by mutableStateOf<AddOtpMenuRequest?>(null)
+
+    /** Opens the add-OTP tool menu for OTP adds; OTPs are added by QR codes only. */
+    fun showAddOtpMenu(key: Any, options: List<com.fairuniversal.offlineotp.ui.portable.OtpAddOption>) {
+        if (ended) return
+        clearAddOtpMenu()
+        addOtpMenu = AddOtpMenuRequest(key, options)
+    }
+
+    fun clearAddOtpMenu() {
+        addOtpMenu = null
+    }
+
+    fun ownsAddOtpMenu(key: Any): Boolean = !ended && addOtpMenu?.key === key
+
+    /** Dispatches a chosen add-OTP tool key to the host's QR-import callback. */
+    private fun dispatchAddOtp(key: String) {
+        renderedActions.onAddOtpTool?.invoke(key)
+    }
+
+    private class AddOtpMenuRequest(
+        val key: Any,
+        val options: List<com.fairuniversal.offlineotp.ui.portable.OtpAddOption>
+    )
 
     /** Uses the same form and draft validation as desktop; the host owns save authority. */
     fun showEntryEditor(
@@ -324,6 +348,7 @@ class VaultViewHost(
         passwordEditor = null
         sshBossExport = null
         editError = null
+        clearAddOtpMenu()
     }
 
     @Composable
@@ -347,6 +372,22 @@ class VaultViewHost(
 
     @Composable
     private fun EntryEditors() {
+        val addOtpMenu = addOtpMenu
+        if (addOtpMenu != null) {
+            // OTPs are added by QR codes only: the add button opens this menu instead of a type
+            // picker. The host passes only the tools it can actually run.
+            SharedAddOtpMenu(
+                inputKey = addOtpMenu.key,
+                options = addOtpMenu.options,
+                onSelect = { key ->
+                    if (ownsAddOtpMenu(addOtpMenu.key)) {
+                        dispatchAddOtp(key)
+                        clearAddOtpMenu()
+                    }
+                },
+                onDismiss = { if (ownsAddOtpMenu(addOtpMenu.key)) clearAddOtpMenu() }
+            )
+        }
         val reading = sshBossRead
         if (reading != null) {
             ImportSurfaceContent(ImportSurface.SshBoss(reading.key, busy = false, count = null, failed = editError != null,

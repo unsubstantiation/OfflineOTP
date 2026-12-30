@@ -1076,6 +1076,10 @@ class PortableVaultController {
                            qrSize: Int = 0, qrBits: String = ""): PortableSurfaceState =
         withSubmissionState(operations().manualEntry(draft, editing, catalog, canShowQr, qrSize, qrBits))
 
+    /** The add-OTP QR-tool menu; [keys] are the option keys the host can run. */
+    fun addOtpMenuSurface(keys: List<String>): PortableSurfaceState =
+        withSubmissionState(operations().addOtpMenu(keys))
+
     fun emailEditSurface(initial: PortableEmailEditDraft, catalog: List<String>): PortableSurfaceState =
         withSubmissionState(operations().emailEdit(initial, draft, catalog))
 
