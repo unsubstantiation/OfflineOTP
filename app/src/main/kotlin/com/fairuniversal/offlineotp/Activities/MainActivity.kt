@@ -334,6 +334,15 @@ open class MainActivity : BaseActivity(), SharedPreferences.OnSharedPreferenceCh
         screenTimers?.pause()
         val cards = findViewById<View>(R.id.cardList)
         cards?.visibility = View.INVISIBLE
+        // Open the login screen now, not on the next resume. The inactivity lock can fire while the
+        // app is still in the foreground, and without this the frame is left blank — cardList
+        // invisible, no auth activity — until the user leaves and returns, which is the only path
+        // that used to call authenticate(). Opening it here makes the lock take effect immediately.
+        // The background-lock path (ProcessLifecycleObserver.onStop) leaves feedbackForeground
+        // false, so it still relies on onResume to open the page.
+        if (feedbackForeground && !isFinishing()) {
+            authenticate(R.string.auth_msg_authenticate)
+        }
     }
 
     private fun afterAuthentication() {
