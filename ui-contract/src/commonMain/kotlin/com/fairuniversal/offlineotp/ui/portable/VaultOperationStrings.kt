@@ -158,9 +158,9 @@ data class VaultOperationStrings(
     // Entry actions, copy pickers, details and the password editor. These were the last surfaces a host
     // built itself, and every word here was English inside the iOS host's builder.
     val entryActions: String = "Entry actions",
-    val copyToken: String = "Copy token",
-    val copyAccount: String = "Copy account",
-    val copyPasswordRow: String = "Copy password",
+    val copyToken: String = "Token",
+    val copyAccount: String = "Account",
+    val copyPasswordRow: String = "Password",
     val revealOrHide: String = "Reveal or hide",
     val details: String = "Details",
     val passwordDetailsTitle: String = "Password details",

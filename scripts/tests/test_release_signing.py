@@ -151,7 +151,8 @@ class ReleaseSigningTest(unittest.TestCase):
         # No job may build/sign release APKs without the keystore preflight gate; a backup-only
         # dispatch must never schedule the signed-release job.
         self.assertNotIn("backup-only", self.job_block("sign-release:"))
-        self.assertEqual(1, workflow.count("assembleFdroidRelease"))
+        self.assertEqual(0, workflow.count("assembleFdroidRelease"))
+        self.assertEqual(1, workflow.count("assemblePlayRelease"))
 
     # -- preflight --------------------------------------------------------------------------
 

@@ -40,7 +40,7 @@
     <string name="menu_popup_establish_pin">Enter PIN</string>
 
     <!-- Buttons -->
-    <string name="button_card_copy">Copy Token</string>
+    <string name="button_card_copy">Token</string>
     <string name="button_add">Add entry</string>
 
     <!-- Toast messages -->
@@ -147,8 +147,6 @@
     <string name="sshboss_export_success">SSHBoss Key/Sessions exported</string>
     <string name="sshboss_export_failed">Could not export SSHBoss Key/Sessions</string>
     <string name="compose_copy_content">Copy</string>
-    <string name="compose_copy_account">Copy Account</string>
-    <string name="compose_copy_password">Copy Password</string>
     <string name="compose_move_up">Move up</string>
     <string name="compose_move_down">Move down</string>
     <string name="compose_reveal_token">Reveal</string>

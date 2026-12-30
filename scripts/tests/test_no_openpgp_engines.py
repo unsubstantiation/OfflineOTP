@@ -55,7 +55,8 @@ class NoOpenPgpEnginesTest(unittest.TestCase):
                          'xcodebuild -project', 'report-ipa-contents.py'):
             self.assertIn(required, ios)
         android = (ROOT / '.github/workflows/android.yml').read_text()
-        self.assertIn(':app:assembleFdroidDebug', android)
+        self.assertIn(':app:assemblePlayDebug', android)
+        self.assertNotIn(':app:assembleFdroidDebug', android)
         self.assertIn(':app:assemblePlayRelease', android)
 
     def test_sshboss_uses_independent_crypto_and_preserves_expanded_fields(self):

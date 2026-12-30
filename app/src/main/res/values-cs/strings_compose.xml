@@ -25,4 +25,9 @@
     <string name="compose_cancel">Zrušit</string>
     <!-- compose_auto_lock_save <- button_save -->
     <string name="compose_auto_lock_save">Uložit</string>
+
+    <!-- compose_copy_account <- label_label -->
+    <string name="compose_copy_account">Popis</string>
+    <!-- compose_copy_password <- auth_hint_password -->
+    <string name="compose_copy_password">Heslo</string>
 </resources>

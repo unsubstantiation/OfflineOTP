@@ -25,4 +25,9 @@
     <string name="compose_cancel">Mégse</string>
     <!-- compose_auto_lock_save <- button_save -->
     <string name="compose_auto_lock_save">Mentés</string>
+
+    <!-- compose_copy_account <- label_label -->
+    <string name="compose_copy_account">Cím</string>
+    <!-- compose_copy_password <- auth_hint_password -->
+    <string name="compose_copy_password">Jelszó</string>
 </resources>

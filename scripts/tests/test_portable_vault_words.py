@@ -33,7 +33,7 @@ class PortableVaultWordingTest(unittest.TestCase):
     def test_the_rules_have_a_shared_test(self):
         # `:ui-contract`'s own source set: Gradle runs it for every target, including both iOS ones.
         text = read(CONTRACT_TEST)
-        for expected in ('assertEquals("OTP (4)", PortableVaultWording.counted("OTP", 4))',
+        for expected in ('assertEquals("OTP", PortableVaultWording.counted("OTP", 4))',
                          'assertEquals("OTP", PortableVaultWording.counted("OTP", 0))',
                          'assertEquals("OTP", PortableVaultWording.counted("OTP", -1))',
                          'assertEquals("Untitled entry", PortableVaultWording.cardTitle(issuer = "", label = ""))',

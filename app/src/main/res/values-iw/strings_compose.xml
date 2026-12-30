@@ -25,4 +25,9 @@
     <string name="compose_cancel">בטל</string>
     <!-- compose_auto_lock_save <- button_save -->
     <string name="compose_auto_lock_save">שמור</string>
+
+    <!-- compose_copy_account <- label_label -->
+    <string name="compose_copy_account">תווית</string>
+    <!-- compose_copy_password <- auth_hint_password -->
+    <string name="compose_copy_password">סיסמה</string>
 </resources>

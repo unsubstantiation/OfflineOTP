@@ -107,7 +107,7 @@ class NoGithubAutomationTest(unittest.TestCase):
 
     def test_release_downloads_have_no_outer_archive_or_checksum(self):
         expected = {
-            "android": ["offlineotp-android-fdroid-${{ env.BUILD_VERSION }}.apk", "offlineotp-android-play-${{ env.BUILD_VERSION }}.apk"],
+            "android": ["offlineotp-android-play-${{ env.BUILD_VERSION }}.apk"],
             "windows": ["offlineotp-windows-x64-${{ env.BUILD_VERSION }}.zip", "SHA256SUMS.txt"],
             "debian": ["offlineotp-debian12-x64-${{ env.BUILD_VERSION }}.zip", "SHA256SUMS.txt"],
             "macos": ["offlineotp-macos-arm64-${{ env.BUILD_VERSION }}.zip", "SHA256SUMS.txt"],
@@ -137,8 +137,8 @@ class NoGithubAutomationTest(unittest.TestCase):
         android = (workflows / "android.yml").read_text(encoding="utf-8")
         windows = (workflows / "windows.yml").read_text(encoding="utf-8")
         debian = (workflows / "debian.yml").read_text(encoding="utf-8")
-        self.assertIn(":app:assembleFdroidRelease", android)
         self.assertIn(":app:assemblePlayRelease", android)
+        self.assertNotIn(":app:assembleFdroidRelease", android)
         self.assertIn("apksigner", android)
         setup_pin = "android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4"
         setups = android.count("android-actions/setup-android@")

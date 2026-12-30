@@ -389,7 +389,7 @@ open class Entry {
         this.hiddenLabel = hiddenLabel ?: ""
     }
 
-    /** Account identifier for Copy Account (empty when inapplicable, such as notes or archives). */
+    /** Account identifier the Account action copies (empty when inapplicable, such as notes or archives). */
     fun accountToCopy(): String = when {
         isNote() || isPasswordArchive() -> ""
         isPassword() -> runCatching { getPasswordFields().value("username") }.getOrDefault("").ifEmpty { getLabel() }
@@ -401,7 +401,7 @@ open class Entry {
         else -> getLabel()
     }
 
-    /** Labeled password candidate(s) for Copy Password (empty when inapplicable or unset). */
+    /** Labeled password candidate(s) the Password action copies (empty when inapplicable or unset). */
     fun passwordChoicesToCopy(): List<Pair<String, String>> = when {
         isNote() || isPasswordArchive() -> emptyList()
         isPassword() -> {

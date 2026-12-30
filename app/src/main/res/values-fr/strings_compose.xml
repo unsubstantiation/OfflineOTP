@@ -27,4 +27,9 @@
     <string name="compose_cancel">Annuler</string>
     <!-- compose_auto_lock_save <- button_save -->
     <string name="compose_auto_lock_save">Enregistrer</string>
+
+    <!-- compose_copy_account <- label_label -->
+    <string name="compose_copy_account">Titre</string>
+    <!-- compose_copy_password <- auth_hint_password -->
+    <string name="compose_copy_password">Mot de passe</string>
 </resources>

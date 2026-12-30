@@ -19,7 +19,7 @@
     <string name="menu_popup_edit">Edit</string>
     <string name="menu_popup_establish_pin">Enter pin</string>
     <!-- Buttons -->
-    <string name="button_card_copy">Copy token</string>
+    <string name="button_card_copy">Token</string>
     <string name="button_add">Add new account</string>
     <!-- Toast messages -->
     <string name="toast_auth_failed_fatal">Preverjanje pristnosti ni uspelo, OfflineOTP se zapira!</string>

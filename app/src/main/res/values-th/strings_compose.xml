@@ -24,4 +24,9 @@
     <string name="compose_cancel">ยกเลิก</string>
     <!-- compose_auto_lock_save <- button_save -->
     <string name="compose_auto_lock_save">บันทึก</string>
+
+    <!-- compose_copy_account <- label_label -->
+    <string name="compose_copy_account">บัญชี</string>
+    <!-- compose_copy_password <- auth_hint_password -->
+    <string name="compose_copy_password">รหัสผ่าน</string>
 </resources>

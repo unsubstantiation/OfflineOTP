@@ -9,8 +9,8 @@ object PortableVaultWording {
     /** A row whose issuer is hidden and whose label is absent, so there is nothing to show. */
     const val CONCEALED: String = "Concealed"
 
-    /** `Name (3)`, or the bare name when there is nothing to count. */
-    fun counted(name: String, count: Int): String = if (count <= 0) name else "$name ($count)"
+    /** The entry type's label; the entry count is no longer shown beside it. */
+    fun counted(name: String, count: Int): String = name
 
     /** What a card's title line reads: the issuer, else the label, else that the entry has no name. */
     fun cardTitle(issuer: String, label: String): String =

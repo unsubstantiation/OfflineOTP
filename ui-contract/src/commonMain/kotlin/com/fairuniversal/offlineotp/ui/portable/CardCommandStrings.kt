@@ -3,7 +3,7 @@ package com.fairuniversal.offlineotp.ui.portable
 /** Wording identities for a card command; a host maps each to its own catalogue. */
 enum class VaultCardCommandWord(val fallback: String) {
     MOVE_UP("Move up"), MOVE_DOWN("Move down"),
-    COPY_TOKEN("Copy Token"), COPY_CONTENT("Copy"), COPY_ACCOUNT("Copy Account"), COPY_PASSWORD("Copy Password"),
+    COPY_TOKEN("Token"), COPY_CONTENT("Copy"), COPY_ACCOUNT("Account"), COPY_PASSWORD("Password"),
     PIN("Enter PIN"), STEP("Next code"), HIDE("Hide"), REVEAL("Reveal"), EMAIL_DETAILS("Connection details"), EDIT("Edit")
 }
 

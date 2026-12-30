@@ -56,7 +56,7 @@ class BuildArtifactVersionsTest(unittest.TestCase):
 
     def test_all_deliverables_use_exact_requested_versioned_upload_paths(self):
         expected = {
-            'android': ['offlineotp-android-fdroid', 'offlineotp-android-play'],
+            'android': ['offlineotp-android-play'],
             'ios': ['offlineotp-ios-unsigned'],
             'windows': ['offlineotp-windows-x64'],
             'debian': ['offlineotp-debian12-x64'],
@@ -80,7 +80,7 @@ class BuildArtifactVersionsTest(unittest.TestCase):
                     self.assertIn('scripts/versioning/prepare-build-version.py', frozen['run'])
                     self.assertLess(steps.index(frozen), next(i for i, s in enumerate(steps)
                                     if ':packageDesktop' in s.get('run', '')
-                                    or ':app:assembleFdroidRelease' in s.get('run', '')
+                                    or ':app:assemblePlayRelease' in s.get('run', '')
                                     or 'build-ci-framework.sh' in s.get('run', '')))
             self.assertEqual(sorted(f'artifacts/{s}-${{{{ env.BUILD_VERSION }}}}.{ext}' for s in stems), sorted(uploads))
 

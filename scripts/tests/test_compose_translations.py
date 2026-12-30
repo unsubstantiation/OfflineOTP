@@ -27,6 +27,8 @@ TRANSLATED = {
     "compose_sshboss_confirm_field",
     "compose_cancel",
     "compose_auto_lock_save",
+    "compose_copy_account",
+    "compose_copy_password",
 }
 
 LOCALE = re.compile(r"values-[a-z]{2,3}(-r[A-Z]{2})?$")
