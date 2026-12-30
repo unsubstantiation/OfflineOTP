@@ -95,7 +95,7 @@ class OtpAmberColorTest(unittest.TestCase):
         palette = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/theme/"
                    "ForestColors.kt").read_text(encoding="utf-8")
         self.assertIn("    otpAmber = Color(0xFFFFC857)", palette)
-        self.assertIn("    otpAmberMuted = Color(0xFF7A5C22)", palette)
+        self.assertIn("    otpAmberMuted = Color(0xFFE0A84A)", palette)
         card = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/vault/"
                 "SharedVaultComponents.kt").read_text(encoding="utf-8")
         self.assertIn("val codeColor = if (showsExpiry) ForestPalette.warning else ForestPalette.otpAmber", card)

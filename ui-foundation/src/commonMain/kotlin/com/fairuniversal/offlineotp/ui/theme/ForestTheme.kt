@@ -172,8 +172,12 @@ object ForestThemeState {
     /** The active colour set, for window chrome a host paints behind the composition. */
     fun colors(systemDark: Boolean): ForestColors = forestColorsFor(resolve(systemDark))
 
-    /** Whether that chrome needs light glyphs (a status bar's clock) over it. */
-    fun usesDarkChrome(systemDark: Boolean): Boolean = resolve(systemDark) != ForestAppearance.Light
+    /**
+     * Whether that chrome needs light glyphs (a status bar's clock) over it. Every appearance now
+     * paints a dark-green background, so the chrome always needs light glyphs over it — there is no
+     * light surface for dark glyphs to sit on.
+     */
+    fun usesDarkChrome(systemDark: Boolean): Boolean = true
 }
 
 /** One resolution rule for the composition, the Android window and the iOS chrome. */
