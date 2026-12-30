@@ -1,8 +1,6 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +11,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableEntryDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 private val PORTABLE_HASH_ALGORITHMS = listOf("SHA1", "SHA256", "SHA512")
 
@@ -71,9 +71,9 @@ fun SharedManualEntryDialog(
                     { pickingThumbnail = false }
                 )
             } else Column {
-                Text(text = strings.typeLine(if (input.kind == "SSH_KEY") strings.keysKind else input.kind))
+                ForestText(text = strings.typeLine(if (input.kind == "SSH_KEY") strings.keysKind else input.kind))
                 if (editing) {
-                    Text(text = strings.editingNote)
+                    ForestText(text = strings.editingNote)
                 }
                 if (!editing) {
                     // OTPs are added by QR codes only, so the add form carries no type picker: the
@@ -112,7 +112,7 @@ fun SharedManualEntryDialog(
                     val artworkSummary = input.thumbnail.ifEmpty {
                         if (editing) strings.keepCurrent else strings.automaticFromIssuer
                     }
-                    Text(text = strings.artworkLine(artworkSummary))
+                    ForestText(text = strings.artworkLine(artworkSummary))
                     ForestTextAction(text = strings.chooseArtwork, onClick = { pickingThumbnail = true })
                 }
                 val ssh = input.kind == "SSH_KEY"
@@ -141,7 +141,7 @@ fun SharedManualEntryDialog(
                         }
                     }
                     if (input.kind == "TOTP" || input.kind == "HOTP") {
-                        Text(text = strings.algorithmLine(input.algorithm))
+                        ForestText(text = strings.algorithmLine(input.algorithm))
                         for (algorithm in PORTABLE_HASH_ALGORITHMS) {
                             ForestTextAction(
                                 text = algorithm,
@@ -152,7 +152,7 @@ fun SharedManualEntryDialog(
                     }
                 }
                 if (input.kind == "MOTP") {
-                    Text(text = strings.motpNote)
+                    ForestText(text = strings.motpNote)
                 }
                 if (!note && !ssh) {
                     if (editing) {
@@ -260,11 +260,11 @@ private fun EntryInputField(
     limit: Int = PortableInputBounds.MAX_URI_CHARS,
     change: (String) -> Unit
 ) {
-    OutlinedTextField(
+    ForestTextField(
         value = value,
         onValueChange = { if (it.length <= limit) change(it) },
         singleLine = !multiline,
-        label = { Text(text = label) },
+        label = { ForestText(text = label) },
         visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None
     )
 }

@@ -1,17 +1,17 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
-import com.fairuniversal.offlineotp.ui.portable.UnicodeWellFormed
 import com.fairuniversal.offlineotp.ui.portable.SshBossExportInput
+import com.fairuniversal.offlineotp.ui.portable.UnicodeWellFormed
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 @Composable
 fun SshBossChoices(choices: List<String>, selected: Set<Int>, enabled: Boolean,
                   strings: SshBossExportStrings = SshBossExportWording.of(), change: (Set<Int>) -> Unit) {
-    Text(strings.choicesNote)
+    ForestText(strings.choicesNote)
     choices.forEachIndexed { index, label ->
         SharedToggleRow(
             label = label,
@@ -49,7 +49,7 @@ fun SshBossExportDialog(inputKey: Any, choices: List<String>, busy: Boolean, err
         dismissLabel = strings.cancel,
         message = error ?: if (passwordBroken) strings.passwordBrokenCharacter else null,
         content = {
-            if (choices.isEmpty()) Text(strings.nothingToExport)
+            if (choices.isEmpty()) ForestText(strings.nothingToExport)
             SshBossChoices(choices, selected, !busy, strings = strings) { selected = it }
             SharedToggleRow(
                 label = strings.plainTextOption,
@@ -57,15 +57,15 @@ fun SshBossExportDialog(inputKey: Any, choices: List<String>, busy: Boolean, err
                 enabled = !busy,
                 onCheckedChange = { plainText = it; password = ""; confirmation = "" }
             )
-            Text(strings.plainWarning)
-            Text(if (plainText) strings.plainWriteNote else strings.encryptedWriteNote)
+            ForestText(strings.plainWarning)
+            ForestText(if (plainText) strings.plainWriteNote else strings.encryptedWriteNote)
             if (!plainText) {
-                OutlinedTextField(value = password, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it }, enabled = !busy,
-                    label = { Text(strings.exportPasswordField) }, visualTransformation = PasswordVisualTransformation())
-                OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
-                    label = { Text(strings.confirmPasswordField) }, visualTransformation = PasswordVisualTransformation())
+                ForestTextField(value = password, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it }, enabled = !busy,
+                    label = { ForestText(strings.exportPasswordField) }, visualTransformation = PasswordVisualTransformation())
+                ForestTextField(value = confirmation, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) confirmation = it }, enabled = !busy,
+                    label = { ForestText(strings.confirmPasswordField) }, visualTransformation = PasswordVisualTransformation())
             }
-            if (busy) Text(strings.working)
+            if (busy) ForestText(strings.working)
         }
     )
 }

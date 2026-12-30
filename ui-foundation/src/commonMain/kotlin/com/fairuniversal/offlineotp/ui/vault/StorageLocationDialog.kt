@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /** Plain text only: paths are not URLs, markup, shell commands or automatic clipboard payloads. */
 @Composable
@@ -19,11 +19,11 @@ fun StorageLocationDialog(
         confirmLabel = strings.close,
         onConfirm = onDismiss,
         content = {
-            Text(text = strings.currentDirectoryLabel)
-            Text(text = directory)
-            Text(text = strings.filenamesLabel)
-            filenames.forEach { Text(text = it) }
-            (guidance ?: strings.guidance).forEach { Text(text = it) }
+            ForestText(text = strings.currentDirectoryLabel)
+            ForestText(text = directory)
+            ForestText(text = strings.filenamesLabel)
+            filenames.forEach { ForestText(text = it) }
+            (guidance ?: strings.guidance).forEach { ForestText(text = it) }
         }
     )
 }

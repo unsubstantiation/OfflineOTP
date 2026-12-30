@@ -1,12 +1,12 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import com.fairuniversal.offlineotp.ui.portable.BackupPasswordFlow
 import com.fairuniversal.offlineotp.ui.portable.BackupPasswordPolicy
 import com.fairuniversal.offlineotp.ui.portable.BackupPasswordText
 import com.fairuniversal.offlineotp.ui.unlock.CredentialPairState
 import com.fairuniversal.offlineotp.ui.unlock.SharedCredentialPair
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /** Common form owner, including transient fields, retry guidance and completion cleanup. */
 class BackupPasswordForm(val flow: BackupPasswordFlow) {
@@ -43,8 +43,8 @@ fun BackupPasswordFlowContent(form: BackupPasswordForm, onSaved: () -> Unit, onD
         onConfirm = { if (form.confirm()) onSaved() },
         confirmEnabled = form.input.valid && !flow.submitting,
         dismissLabel = flow.text(BackupPasswordText.CANCEL), content = {
-            Text(flow.text(BackupPasswordText.DESCRIPTION))
+            ForestText(flow.text(BackupPasswordText.DESCRIPTION))
             protectedFields()
-            if (flow.error.isNotEmpty()) Text(flow.error)
+            if (flow.error.isNotEmpty()) ForestText(flow.error)
         })
 }

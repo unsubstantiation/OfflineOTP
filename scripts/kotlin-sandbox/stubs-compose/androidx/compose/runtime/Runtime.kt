@@ -16,6 +16,11 @@ annotation class Composable
 @Retention(AnnotationRetention.BINARY)
 annotation class ReadOnlyComposable
 
+/** Marks a type as immutable, so the runtime can skip recomposing its consumers. Compile-only. */
+@Target(AnnotationTarget.CLASS, AnnotationTarget.PROPERTY_GETTER)
+@Retention(AnnotationRetention.BINARY)
+annotation class Immutable
+
 interface State<out T> {
     val value: T
 }

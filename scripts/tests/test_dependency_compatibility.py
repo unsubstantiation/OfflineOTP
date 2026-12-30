@@ -19,8 +19,11 @@ class DependencyCompatibilityTest(unittest.TestCase):
         for module in ("ui-foundation",):
             text = (ROOT / module / "build.gradle").read_text()
             for coordinate in ("runtime:runtime:1.12.2", "foundation:foundation:1.12.2",
-                               "ui:ui:1.12.2", "material3:material3:1.12.0-alpha03"):
+                               "ui:ui:1.12.2"):
                 self.assertIn("org.jetbrains.compose." + coordinate, text)
+            # Material 3 was removed: the shared UI now renders through its own Forest* widgets
+            # built on the foundation/ui primitives, so no material3 artifact is declared.
+            self.assertNotIn("material3", text)
             self.assertNotIn("implementation compose.", text)
         desktop = (ROOT / "desktop-compose/build.gradle").read_text()
         self.assertIn("implementation(compose.desktop.currentOs) { version { strictly '1.12.2' } }", desktop)

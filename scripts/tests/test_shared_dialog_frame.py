@@ -48,7 +48,7 @@ class SharedDialogFrameTest(unittest.TestCase):
             self.assertIn(marker, body, f"the frame stopped drawing {marker}")
         # The card swallows the scrim's tap, or every tap inside a dialog would close it.
         card = body.split("Column(", 1)[1]
-        self.assertLess(card.index("combinedClickable(onClick = {})"), card.index("Text(text = title"))
+        self.assertLess(card.index("combinedClickable(onClick = {})"), card.index("ForestText(text = title"))
         metrics = (VAULT / "SharedSurfaceRows.kt").read_text()
         for constant in ("DIALOG_MAX_WIDTH_DP", "DIALOG_CARD_PADDING_DP", "DIALOG_INSET_DP",
                          "DIALOG_ACTION_SPACING_DP"):

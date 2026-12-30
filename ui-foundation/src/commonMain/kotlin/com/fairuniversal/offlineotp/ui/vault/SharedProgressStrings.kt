@@ -4,8 +4,8 @@ package com.fairuniversal.offlineotp.ui.vault
  * The three in-flight verbs the shared generic dialogs show while a host works.
  *
  * These dialogs take every other word from their caller — title, message, button labels — so they had nowhere to
- * put a value except a single hardcoded verb: `Text(text = "Saving…")` appeared in three of them and
- * `Text(text = "Working…")` in a fourth, each invisible to a caller-supplied `strings` parameter because there
+ * put a value except a single hardcoded verb: `ForestText(text = "Saving…")` appeared in three of them and
+ * `ForestText(text = "Working…")` in a fourth, each invisible to a caller-supplied `strings` parameter because there
  * wasn't one.
  *
  * One value for all four rather than one each, because these are verbs, not dialog chrome: the same action should

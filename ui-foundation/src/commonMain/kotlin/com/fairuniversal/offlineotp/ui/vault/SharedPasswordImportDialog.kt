@@ -1,12 +1,12 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.fairuniversal.offlineotp.ui.portable.PortablePasswordImportMode
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * Shared browser/password-file import dialog across Android, Desktop and iOS.
@@ -34,7 +34,7 @@ fun SharedPasswordImportDialog(
         dismissLabel = strings.cancel,
         message = if (failed) strings.failure else null,
         content = {
-            Text(text = strings.note)
+            ForestText(text = strings.note)
             if (count == null && !busy) {
                 ForestTextAction(
                     text = if (mode == PortablePasswordImportMode.INDIVIDUAL) strings.individualSelected else strings.individual,
@@ -44,10 +44,10 @@ fun SharedPasswordImportDialog(
                     text = if (mode == PortablePasswordImportMode.ARCHIVE) strings.archiveSelected else strings.archive,
                     onClick = { mode = PortablePasswordImportMode.ARCHIVE }
                 )
-                Text(text = strings.modesNote)
+                ForestText(text = strings.modesNote)
             }
-            if (busy) Text(text = strings.reading)
-            if (count != null) Text(text = strings.readyLine(count))
+            if (busy) ForestText(text = strings.reading)
+            if (count != null) ForestText(text = strings.readyLine(count))
         }
     )
 }

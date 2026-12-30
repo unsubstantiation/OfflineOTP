@@ -1,6 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -9,6 +8,7 @@ import androidx.compose.ui.semantics.semantics
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /** Shared grouped tools/settings dialog across Android, Desktop and iOS. */
 @Composable
@@ -51,7 +51,7 @@ fun SharedVaultToolGroups(groups: List<PortableToolGroup>, message: String = "",
 @Composable
 fun SharedStatusMessage(message: String?, modifier: Modifier = Modifier, warning: Boolean = true) {
     if (!message.isNullOrEmpty()) {
-        Text(text = message, style = ForestType.body,
+        ForestText(text = message, style = ForestType.body,
             color = if (warning) ForestPalette.warning else ForestPalette.textPrimary,
             modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }

@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * Portable-preferences import confirmation, shared by every Compose host.
@@ -29,11 +29,11 @@ fun PreferencesImportDialog(busy: Boolean, count: Int?, skipped: Int, failed: Bo
         dismissLabel = strings.cancel,
         message = if (failed) failureText ?: strings.failureLine(platformName) else retryError,
         content = {
-            Text(text = strings.onlyLine(platformName))
-            if (busy) Text(text = strings.reading)
+            ForestText(text = strings.onlyLine(platformName))
+            if (busy) ForestText(text = strings.reading)
             if (count != null) {
-                Text(text = strings.readyLine(count, skipped))
-                Text(text = applyDetail ?: strings.applyDetail)
+                ForestText(text = strings.readyLine(count, skipped))
+                ForestText(text = applyDetail ?: strings.applyDetail)
             }
         }
     )

@@ -1,14 +1,14 @@
 package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /**
  * Shared HOTP counter editor. Validation stays host-supplied ([isValid]) so the dialog never
@@ -46,15 +46,15 @@ fun EntryCounterDialog(
         dismissLabel = dismissLabel,
         message = error,
         content = {
-            OutlinedTextField(
+            ForestTextField(
                 value = value,
                 enabled = !busy,
                 onValueChange = { if (it.length <= 20) value = it },
-                label = { Text(text = inputLabel) },
+                label = { ForestText(text = inputLabel) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
-            if (busy) Text(text = strings.saving)
+            if (busy) ForestText(text = strings.saving)
         }
     )
 }

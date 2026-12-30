@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -16,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /**
  * Controlled, non-saveable credential form. Hosts own validation and clear both field values.
@@ -43,30 +43,30 @@ fun SharedSetupCredentialsScreen(
     // up with the unlock screen's.
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PreVaultMetrics.CONTENT_SPACING_DP.dp)) {
         topSlot?.invoke()
-        Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
-        Text(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
+        ForestText(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+        ForestText(text = description, style = ForestType.body, color = ForestPalette.textSecondary)
         // The welcome text and the password section share one page, so the fields keep their own
         // heading: a form that starts directly under a greeting reads as part of the paragraph.
-        if (sectionTitle.isNotEmpty()) Text(text = sectionTitle, style = ForestType.section, color = ForestPalette.textPrimary)
-        if (sectionDescription.isNotEmpty()) Text(text = sectionDescription, style = ForestType.body, color = ForestPalette.textSecondary)
+        if (sectionTitle.isNotEmpty()) ForestText(text = sectionTitle, style = ForestType.section, color = ForestPalette.textPrimary)
+        if (sectionDescription.isNotEmpty()) ForestText(text = sectionDescription, style = ForestType.body, color = ForestPalette.textSecondary)
         choices.forEachIndexed { index, label ->
             com.fairuniversal.offlineotp.ui.vault.ForestTextAction(
                 text = if (index == selected) "Selected: $label" else label, enabled = index in enabledChoices,
                 onClick = { onSelect(index) })
         }
-        if (rootWarning.isNotEmpty()) Text(rootWarning, style = ForestType.body, color = ForestPalette.warning)
+        if (rootWarning.isNotEmpty()) ForestText(rootWarning, style = ForestType.body, color = ForestPalette.warning)
         if (passwordRequired) {
-            OutlinedTextField(value = password, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) onPassword(it) },
-                label = { Text(passwordLabel) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
+            ForestTextField(value = password, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) onPassword(it) },
+                label = { ForestText(passwordLabel) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-            OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) onConfirmation(it) },
-                label = { Text(confirmationLabel) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
+            ForestTextField(value = confirmation, onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) onConfirmation(it) },
+                label = { ForestText(confirmationLabel) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onNext() }))
             credentialOptions?.invoke()
-            if (passwordHint.isNotEmpty()) Text(passwordHint, style = ForestType.body, color = ForestPalette.textSecondary)
+            if (passwordHint.isNotEmpty()) ForestText(passwordHint, style = ForestType.body, color = ForestPalette.textSecondary)
         }
         // The wizard's validation warning replaces the native warning row: it carries its own
         // colour so a blocked step is not mistaken for body copy.
-        if (warning.isNotEmpty()) Text(warning, style = ForestType.body, color = ForestPalette.warning)
+        if (warning.isNotEmpty()) ForestText(warning, style = ForestType.body, color = ForestPalette.warning)
     }
 }

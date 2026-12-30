@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +10,8 @@ import com.fairuniversal.offlineotp.ui.portable.PortableEmailEditDraft
 import com.fairuniversal.offlineotp.ui.portable.PortableEmailField
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /**
  * Shared comprehensive multi-identity email editor across Android, Desktop and iOS.
@@ -65,12 +65,12 @@ fun SharedEmailEditDialog(
                     { pickingThumbnail = false }
                 )
             } else {
-                Text(strings.warning)
+                ForestText(strings.warning)
                 SharedEmailEditText(strings.issuer, input.issuer, !busy) { if (!busy) input = input.copy(issuer = it) }
                 SharedEmailEditText(strings.account, input.label, !busy) { if (!busy) input = input.copy(label = it) }
                 SharedEmailEditText(strings.passwordField, input.hiddenLabel, !busy) { if (!busy) input = input.copy(hiddenLabel = it) }
                 if (canChooseArtwork) {
-                    Text(strings.artworkLabel(input.thumbnail.ifEmpty { strings.keepCurrent }))
+                    ForestText(strings.artworkLabel(input.thumbnail.ifEmpty { strings.keepCurrent }))
                     ForestTextAction(strings.chooseArtwork, enabled = !busy, onClick = { pickingThumbnail = true })
                 }
                 SharedEmailRecordFields(strings, strings.incomingAccount, input.account, !busy) {
@@ -134,7 +134,7 @@ private fun SharedEmailRecordFields(
     enabled: Boolean,
     change: (List<PortableEmailField>) -> Unit
 ) {
-    Text(title)
+    ForestText(title)
     fields.forEachIndexed { index, field ->
         fun update(value: String) {
             change(PortableEmailField.updated(fields, index, value))
@@ -158,11 +158,11 @@ private fun SharedEmailRecordFields(
                 if (show) {
                     SharedEmailEditText(strings.passwordToken, field.value, enabled, ::update)
                 } else {
-                    OutlinedTextField(
+                    ForestTextField(
                         enabled = enabled,
                         value = field.value,
                         onValueChange = { if (it.length <= PortableInputBounds.MAX_EMAIL_BYTES) update(it) },
-                        label = { Text(strings.passwordToken) },
+                        label = { ForestText(strings.passwordToken) },
                         visualTransformation = PasswordVisualTransformation()
                     )
                 }
@@ -179,10 +179,10 @@ private fun SharedEmailRecordFields(
 
 @Composable
 private fun SharedEmailEditText(label: String, value: String, enabled: Boolean, change: (String) -> Unit) {
-    OutlinedTextField(
+    ForestTextField(
         enabled = enabled,
         value = value,
         onValueChange = { if (it.length <= PortableInputBounds.MAX_EMAIL_BYTES) change(it) },
-        label = { Text(label) }
+        label = { ForestText(label) }
     )
 }

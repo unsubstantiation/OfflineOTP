@@ -187,16 +187,19 @@ class AndroidDarkForestThemeTest(unittest.TestCase):
         # The theme now provides three locals, so they are written one per line.
         self.assertIn("LocalContentColor provides colors.textPrimary,", theme)
         self.assertIn("LocalTextStyle provides ForestType.body,", theme)
-        self.assertIn("import androidx.compose.material3.LocalContentColor", theme)
+        # LocalContentColor/LocalTextStyle are the app's own locals now, defined in this package
+        # rather than imported from Material 3.
+        self.assertNotIn("import androidx.compose.material3.LocalContentColor", theme)
+        self.assertIn("val LocalContentColor = staticCompositionLocalOf", theme)
         unlock = (ROOT / "ui-foundation/src/commonMain/kotlin/com/fairuniversal/offlineotp/ui/unlock")
         # Every wizard page names the colour on every line.
         for name, count in (("SharedSetupCompletionScreen.kt", 1), ("SharedSetupCredentialsScreen.kt", 1)):
             text = (unlock / name).read_text()
             self.assertNotIn("wizardTitle", text, name)
             self.assertNotIn("wizardBody", text, name)
-            self.assertNotIn("Text(text = title, style = ForestType.title)", text, name)
-            self.assertNotIn("Text(text = description)", text, name)
-            self.assertIn("Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)",
+            self.assertNotIn("ForestText(text = title, style = ForestType.title)", text, name)
+            self.assertNotIn("ForestText(text = description)", text, name)
+            self.assertIn("ForestText(text = title, style = ForestType.title, color = ForestPalette.textPrimary)",
                           text, name)
             self.assertGreaterEqual(text.count("ForestPalette.textPrimary"), count, name)
         completion = (unlock / "SharedSetupCompletionScreen.kt").read_text()

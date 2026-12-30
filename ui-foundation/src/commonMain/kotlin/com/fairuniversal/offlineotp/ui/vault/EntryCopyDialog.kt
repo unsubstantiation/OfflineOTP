@@ -2,12 +2,12 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /** Only field names enter the chooser, never their secret values. */
 @Composable
@@ -29,7 +29,7 @@ fun EntryCopyDialog(
         dismissLabel = cancelLabel ?: strings.cancel,
         content = {
             if (!message.isNullOrEmpty()) {
-                Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
+                ForestText(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
                 Spacer(Modifier.height(4.dp))
             }
             fields.forEachIndexed { index, field ->

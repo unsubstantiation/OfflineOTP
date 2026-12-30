@@ -78,8 +78,9 @@ class VaultToolsTest {
         val menuKeys = groups.flatMap { it.items }.map { it.key }
         // Only the wired tools stay; the unwired ones are stated unavailable and leave the menu,
         // and the otpauth:// link is not a tools row at all.
-        assertTrue(menuKeys.containsAll(listOf("settings", "backups", "automaticBackup")), menuKeys)
-        assertTrue(!menuKeys.contains("uriImport"), "the otpauth:// link is not a tools-bar row")
+        assertTrue("expected settings/backups/automaticBackup in $menuKeys",
+                   menuKeys.containsAll(listOf("settings", "backups", "automaticBackup")))
+        assertTrue("the otpauth:// link is not a tools-bar row", !menuKeys.contains("uriImport"))
         assertTrue(groups.flatMap { it.items }.all { it.label.isNotBlank() })
 
         // With every callback wired the menu carries the portable catalogue's own words — the

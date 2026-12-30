@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.portable.PortableLibraryNotice
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * The numbers About draws with. They were literals inside the composable, which is how the page ended
@@ -84,49 +84,49 @@ fun AboutContent(
         }
         val body: @Composable () -> Unit = {
             if (selectedTab == 0) {
-                Text(text = strings.description, style = ForestType.body, color = ForestPalette.textPrimary)
-                Text(text = strings.cryptographyLine(strings.cryptographyValue), style = ForestType.label, color = ForestPalette.textSecondary)
-                Text(text = strings.networkLine(strings.networkValue), style = ForestType.label, color = ForestPalette.textSecondary)
-                Text(text = strings.versionLine(version), style = ForestType.label, color = ForestPalette.accent)
-                Text(text = strings.buildTimeLine(strings.buildTimeValue), style = ForestType.label, color = ForestPalette.textSecondary)
-                Text(text = AboutInfo.copyright, style = ForestType.body, color = ForestPalette.textPrimary)
-                Text(text = AboutInfo.attribution, style = ForestType.body, color = ForestPalette.textSecondary)
+                ForestText(text = strings.description, style = ForestType.body, color = ForestPalette.textPrimary)
+                ForestText(text = strings.cryptographyLine(strings.cryptographyValue), style = ForestType.label, color = ForestPalette.textSecondary)
+                ForestText(text = strings.networkLine(strings.networkValue), style = ForestType.label, color = ForestPalette.textSecondary)
+                ForestText(text = strings.versionLine(version), style = ForestType.label, color = ForestPalette.accent)
+                ForestText(text = strings.buildTimeLine(strings.buildTimeValue), style = ForestType.label, color = ForestPalette.textSecondary)
+                ForestText(text = AboutInfo.copyright, style = ForestType.body, color = ForestPalette.textPrimary)
+                ForestText(text = AboutInfo.attribution, style = ForestType.body, color = ForestPalette.textSecondary)
                 (AboutInfo.links + extraLinks).forEach { link ->
                     if (link.id == "author1") {
                         Spacer(modifier = Modifier.height(AboutMetrics.GROUP_SPACING_DP.dp))
-                        Text(text = strings.credits, style = ForestType.label, color = ForestPalette.accent)
+                        ForestText(text = strings.credits, style = ForestType.label, color = ForestPalette.accent)
                     }
                     ForestTextAction(text = link.label, onClick = { failedLink = if (onOpenLink(link.url)) null else link.url })
                 }
                 failedLink?.let {
-                    Text(
+                    ForestText(
                         text = strings.linkFailed(it),
                         style = ForestType.label,
                         color = ForestPalette.warning
                     )
                 }
                 Spacer(modifier = Modifier.height(AboutMetrics.GROUP_SPACING_DP.dp))
-                Text(text = strings.thumbnailDisclaimerHeading, style = ForestType.label, color = ForestPalette.accent)
+                ForestText(text = strings.thumbnailDisclaimerHeading, style = ForestType.label, color = ForestPalette.accent)
                 strings.thumbnailDisclaimer.forEach {
-                    Text(text = it, style = ForestType.label, color = ForestPalette.textSecondary)
+                    ForestText(text = it, style = ForestType.label, color = ForestPalette.textSecondary)
                 }
-                Text(
+                ForestText(
                     text = strings.thirdPartyNote,
                     style = ForestType.label,
                     color = ForestPalette.textHint
                 )
             } else {
-                Text(
+                ForestText(
                     text = strings.librariesIntro,
                     style = ForestType.body,
                     color = ForestPalette.textSecondary
                 )
                 libraries.forEach { lib ->
                     Column(modifier = Modifier.fillMaxWidth().padding(vertical = AboutMetrics.LIBRARY_SPACING_DP.dp)) {
-                        Text(text = lib.name, style = ForestType.body, color = ForestPalette.textPrimary)
-                        Text(text = lib.license, style = ForestType.label, color = ForestPalette.accent)
+                        ForestText(text = lib.name, style = ForestType.body, color = ForestPalette.textPrimary)
+                        ForestText(text = lib.license, style = ForestType.label, color = ForestPalette.accent)
                         if (lib.scope.isNotEmpty()) {
-                            Text(text = lib.scope, style = ForestType.label, color = ForestPalette.textHint)
+                            ForestText(text = lib.scope, style = ForestType.label, color = ForestPalette.textHint)
                         }
                     }
                 }

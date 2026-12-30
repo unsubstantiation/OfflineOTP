@@ -1,7 +1,7 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * One merge/replace disclosure for password-encrypted and native-picker restore flows.
@@ -15,10 +15,10 @@ import androidx.compose.runtime.Composable
 fun RestoreModeSelection(replace: Boolean, busy: Boolean,
                          strings: BackupDialogStrings = BackupDialogWording.of(),
                          onReplaceChange: (Boolean) -> Unit) {
-    Text(text = strings.mergeDisclosure)
+    ForestText(text = strings.mergeDisclosure)
     ForestTextAction(text = if (!replace) strings.mergeSelected else strings.merge, enabled = !busy,
         onClick = { if (!busy) onReplaceChange(false) })
     ForestTextAction(text = if (replace) strings.replaceSelected else strings.replaceAllCurrent, enabled = !busy,
         onClick = { if (!busy) onReplaceChange(true) })
-    if (replace) Text(text = strings.replaceWarning)
+    if (replace) ForestText(text = strings.replaceWarning)
 }

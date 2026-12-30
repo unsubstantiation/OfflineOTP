@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 @Composable
 fun EmailImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean,
@@ -28,13 +28,13 @@ fun EmailImportDialog(inputKey: Any, busy: Boolean, count: Int?, failed: Boolean
         dismissLabel = strings.cancel,
         message = if (failed) strings.failure else null,
         content = {
-            Text(text = strings.note)
-            if (count == null) OutlinedTextField(value = password,
+            ForestText(text = strings.note)
+            if (count == null) ForestTextField(value = password,
                 onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it }, enabled = !busy,
-                singleLine = true, label = { Text(text = strings.passwordField) },
+                singleLine = true, label = { ForestText(text = strings.passwordField) },
                 visualTransformation = PasswordVisualTransformation())
-            if (busy) Text(text = strings.reading)
-            if (count != null) Text(text = strings.readyLine(count))
+            if (busy) ForestText(text = strings.reading)
+            if (count != null) ForestText(text = strings.readyLine(count))
         }
     )
 }

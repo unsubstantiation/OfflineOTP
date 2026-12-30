@@ -1,9 +1,6 @@
 package com.fairuniversal.offlineotp.ui.unlock
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +10,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestButton
+import com.fairuniversal.offlineotp.ui.vault.ForestButtonDefaults
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * Password unlock, shared by every Compose host.
@@ -69,16 +69,16 @@ fun SharedUnlockScreen(
             }
         }
     }
-    val buttonColors = ButtonDefaults.buttonColors(
+    val buttonColors = ForestButtonDefaults.buttonColors(
         containerColor = ForestPalette.surfaceVariant,
         contentColor = ForestPalette.textPrimary,
         disabledContainerColor = ForestPalette.surfaceVariant,
         disabledContentColor = ForestPalette.textPrimary
     )
     SharedPreVaultFrame(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
+            ForestText(text = title, style = ForestType.title, color = ForestPalette.textPrimary)
             if (message != null) {
-                Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
+                ForestText(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
             }
             if (hostField != null) hostField() else SharedCredentialField(
                 value = password,
@@ -92,23 +92,23 @@ fun SharedUnlockScreen(
                 com.fairuniversal.offlineotp.ui.vault.SharedStatusMessage(error)
             }
             if (hint != null) {
-                Text(text = hint, style = ForestType.label, color = ForestPalette.textHint)
+                ForestText(text = hint, style = ForestType.label, color = ForestPalette.textHint)
             }
-            Button(
+            ForestButton(
                 modifier = Modifier.fillMaxWidth(),
                 colors = buttonColors,
                 enabled = canSubmit,
                 onClick = submitPassword
             ) {
-                Text(text = if (busy) strings.unlocking else strings.unlockAction)
+                ForestText(text = if (busy) strings.unlocking else strings.unlockAction)
             }
-            if (onSecurityKeyUnlock != null) Button(
+            if (onSecurityKeyUnlock != null) ForestButton(
                 modifier = Modifier.fillMaxWidth(), colors = buttonColors, enabled = !busy,
                 onClick = { password = ""; onSecurityKeyUnlock() }
-            ) { Text(text = strings.securityKeyUnlockAction) }
-            if (onBiometric != null && biometricLabel != null) Button(
+            ) { ForestText(text = strings.securityKeyUnlockAction) }
+            if (onBiometric != null && biometricLabel != null) ForestButton(
                 modifier = Modifier.fillMaxWidth(), colors = buttonColors, enabled = !busy,
                 onClick = { password = ""; onBiometric() }
-            ) { Text(text = biometricLabel) }
+            ) { ForestText(text = biometricLabel) }
     }
 }

@@ -1,12 +1,12 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /** App-owned capture consent/configuration; the host owns the actual camera and cancellation. */
 @Composable
@@ -21,10 +21,10 @@ fun CameraCaptureDialog(inputKey: Any, defaultDevice: String, onCapture: (String
         confirmEnabled = CameraCapturePolicy.validDevice(device),
         dismissLabel = strings.cancel,
         content = {
-            Text(strings.note)
-            Text(strings.requirements)
-            OutlinedTextField(value = device, onValueChange = { if (it.length <= 256 && it.none(Char::isISOControl)) device = it },
-                label = { Text(strings.deviceField) }, singleLine = true)
+            ForestText(strings.note)
+            ForestText(strings.requirements)
+            ForestTextField(value = device, onValueChange = { if (it.length <= 256 && it.none(Char::isISOControl)) device = it },
+                label = { ForestText(strings.deviceField) }, singleLine = true)
         }
     )
 }

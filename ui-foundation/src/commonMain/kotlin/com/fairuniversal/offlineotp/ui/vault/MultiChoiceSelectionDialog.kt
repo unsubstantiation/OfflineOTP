@@ -2,7 +2,6 @@ package com.fairuniversal.offlineotp.ui.vault
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fairuniversal.offlineotp.ui.theme.ForestPalette
 import com.fairuniversal.offlineotp.ui.theme.ForestType
+import com.fairuniversal.offlineotp.ui.vault.ForestText
 
 /**
  * Shared multi-choice checklist dialog for account/record export selection.
@@ -48,10 +48,10 @@ fun MultiChoiceSelectionDialog(
         message = error,
         content = {
             if (message.isNotEmpty()) {
-                Text(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
+                ForestText(text = message, style = ForestType.body, color = ForestPalette.textSecondary)
                 Spacer(Modifier.height(4.dp))
             }
-            if (busy) Text(text = strings.saving)
+            if (busy) ForestText(text = strings.saving)
             items.forEachIndexed { index, label ->
                 val checked = index in selected
                 val toggle = {
@@ -60,7 +60,7 @@ fun MultiChoiceSelectionDialog(
                 val reason = fixed[index]
                 SharedToggleRow(label = label, checked = checked, enabled = !busy && reason == null,
                     onCheckedChange = { toggle() })
-                if (reason != null) Text(text = reason, style = ForestType.label, color = ForestPalette.textSecondary)
+                if (reason != null) ForestText(text = reason, style = ForestType.label, color = ForestPalette.textSecondary)
             }
         }
     )
@@ -93,7 +93,7 @@ fun SingleChoiceSelectionDialog(
         message = error,
         dismissLabel = dismissLabel,
         content = {
-            if (message.isNotEmpty()) Text(text = message)
+            if (message.isNotEmpty()) ForestText(text = message)
             items.forEachIndexed { index, label ->
                 ForestTextAction(text = if (index == selected) "Selected: $label" else label,
                     enabled = !busy && (enabledIndices == null || index in enabledIndices),

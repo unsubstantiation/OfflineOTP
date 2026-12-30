@@ -1,7 +1,5 @@
 package com.fairuniversal.offlineotp.ui.vault
 
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.fairuniversal.offlineotp.ui.portable.PortableInputBounds
 import com.fairuniversal.offlineotp.ui.portable.PortableToolGroup
+import com.fairuniversal.offlineotp.ui.vault.ForestText
+import com.fairuniversal.offlineotp.ui.vault.ForestTextField
 
 /** Engine-free hardware management page. Native hosts own discovery, expiry and device authority. */
 @Composable
@@ -38,11 +38,11 @@ fun SharedHardwareKeysScreen(
             try { onSelectTool(key, submitted) } finally { submitted.fill('\u0000') }
         },
         fields = {
-            OutlinedTextField(
+            ForestTextField(
                 value = password,
                 onValueChange = { if (it.length <= PortableInputBounds.MAX_TEXT_CHARS) password = it },
                 enabled = !busy,
-                label = { Text(text = passwordLabel) },
+                label = { ForestText(text = passwordLabel) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation()
             )
