@@ -122,7 +122,16 @@ class SessionController(private val mutationLock: Any) {
             backupHandoff = null
             clearBackupKey()
             next()
-            state to (listeners + changes + backupChanges).toList()
+            // Lock listeners fire only on a transition to Locked; change listeners fire on every
+            // transition. Notifying lock listeners on the unlock and fail paths is wrong — the
+            // vault is not locked — and, through the UI lock listener, re-enters the lock handler:
+            // authenticate() calls beginUnlock(), whose notification runs onVaultLocked()
+            // synchronously, which resets the pending-auth guard and calls authenticate() again,
+            // recursing until the stack overflows.
+            val nextState = state
+            val callbacks = (if (nextState is SessionState.Locked) listeners else emptyList()) +
+                changes + backupChanges
+            nextState to callbacks.toList()
         }
     }
     private fun notifyListeners(callbacks: List<Runnable>) {
