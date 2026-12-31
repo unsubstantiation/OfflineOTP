@@ -20,6 +20,7 @@ class Fill : DrawStyle {
 class Stroke(
     val width: Float = 0f,
     val miter: Float = 4.0f,
+    val color: Color = Color.Unspecified,
     val cap: androidx.compose.ui.graphics.StrokeCap = androidx.compose.ui.graphics.StrokeCap.Butt,
     val join: androidx.compose.ui.graphics.StrokeJoin = androidx.compose.ui.graphics.StrokeJoin.Miter
 ) : DrawStyle
@@ -74,7 +75,7 @@ interface DrawScope {
 
     fun drawPath(
         path: Path,
-        color: Color,
+        color: Color = Color.Unspecified,
         alpha: Float = 1f,
         style: DrawStyle = Fill.Default
     )

@@ -395,7 +395,7 @@ fun SharedVaultEntryCard(
                 path.lineTo(half, h - r)
                 // Bottom-left arc: (half, h - r) -> (r, h - half), control (half, h - half).
                 path.quadraticTo(half, h - half, r, h - half)
-                drawPath(path, color = divider, style = Stroke(width = strokePx))
+                drawPath(path, style = Stroke(width = strokePx, color = divider))
             }
             .let { base -> if (clickMod === Modifier) base else base.then(clickMod) }
             .padding(start = 11.2.dp, top = verticalPaddingDp.dp, bottom = verticalPaddingDp.dp)
