@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -349,7 +348,6 @@ fun SharedVaultEntryCard(
         bottomStart = ForestShape.cardDp.dp,
         bottomEnd = 0.dp
     )
-    val density = LocalDensity.current
     // Read the role in composition: the Compose compiler rejects a palette read inside a draw lambda.
     val divider = ForestPalette.divider
     val textModifier = if (scrollLabels) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier
@@ -376,9 +374,10 @@ fun SharedVaultEntryCard(
                 // card's flat right side meets its neighbour with no line. The path is inset by
                 // half the stroke so the full 1 dp width stays inside the clipped shape, and the
                 // left corners follow the shape's rounded arc.
-                val strokePx = density.toPx(1.dp)
+                // toPx() resolves on the draw scope's Density receiver (DrawScope : Density).
+                val strokePx = 1.dp.toPx()
                 val half = strokePx / 2f
-                val r = density.toPx(ForestShape.cardDp.dp)
+                val r = ForestShape.cardDp.dp.toPx()
                 val w = size.width
                 val h = size.height
                 val path = Path()
