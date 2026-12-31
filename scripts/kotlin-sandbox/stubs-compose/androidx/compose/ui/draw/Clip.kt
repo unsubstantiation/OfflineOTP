@@ -12,5 +12,10 @@ fun Modifier.alpha(alpha: Float): Modifier = this
 /** Compile-only: the real one draws [onDraw] behind the element's own content. */
 fun Modifier.drawBehind(onDraw: DrawScope.() -> Unit): Modifier = this
 
-/** Compile-only: the real one draws [onDraw] above the element's own content. */
-fun Modifier.drawAbove(onDraw: DrawScope.() -> Unit): Modifier = this
+/** Draw scope that exposes the element's own content via [drawContent]. */
+interface ContentDrawScope : DrawScope {
+    fun drawContent()
+}
+
+/** Compile-only: the real one draws [onDraw] with [drawContent] rendering the element's own content first. */
+fun Modifier.drawWithContent(onDraw: ContentDrawScope.() -> Unit): Modifier = this

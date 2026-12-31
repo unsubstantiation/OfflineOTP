@@ -27,7 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawAbove
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -370,7 +370,8 @@ fun SharedVaultEntryCard(
             .clip(shape)
             .background(if (revealed) ForestPalette.surfaceElevated else ForestPalette.surface)
             .forestHover(hover, enabled = clickMod !== Modifier)
-            .drawAbove {
+            .drawWithContent {
+                drawContent()
                 // Border on the top, left and bottom only. The right edge is left bare so the
                 // card's flat right side meets its neighbour with no line. The path is inset by
                 // half the stroke so the full 1 dp width stays inside the clipped shape, and the

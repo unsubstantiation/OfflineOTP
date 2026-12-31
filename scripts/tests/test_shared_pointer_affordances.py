@@ -60,7 +60,7 @@ class SharedPointerAffordancesTest(unittest.TestCase):
         # The wash belongs on the surface, under the border, only when the card actually clicks.
         background = card.index("background(if (revealed)")
         hover = card.index(".forestHover(")
-        border = card.index(".drawAbove")
+        border = card.index(".drawWithContent")
         self.assertLess(background, hover)
         self.assertLess(hover, border)
 

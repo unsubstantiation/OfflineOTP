@@ -95,8 +95,10 @@ class VaultPreferenceSurfacesTest {
         // Capability-disabled shortcuts stay in the menu disabled, like hardwareRemove; only a
         // row the host states as unavailable leaves the menu (the JVM hosts state these three).
         assertFalse(items.single { it.key == "biometricUnlock" }.enabled)
+        // uriImport is a backups-page surface only, not a tools-bar row, so it stays on the page and
+        // out of the shortcut menu (see menuProjectionMatchesThePortableSurfacesForEquivalentSnapshots).
         val backups = menus.backups(false, state.message).sections.flatMap { it.rows }
-            .filter { it.kind != PortableRow.KIND_INFO }.map { it.key }
+            .filter { it.kind != PortableRow.KIND_INFO && it.key != "uriImport" }.map { it.key }
         // Settings contributes the phone tools bar's shortcuts, not every row of its page.
         val shortcuts = listOf("biometricUnlock", "autoLock", "passwordChange", "cardLayout", "searchIncludes", "hideIssuer",
             "storageLocation", "hardwareOath", "hardwareSeedCopy", "hardwareEnroll", "hardwareRemove",
