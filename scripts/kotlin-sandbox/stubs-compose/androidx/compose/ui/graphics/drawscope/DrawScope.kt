@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.unit.Density
 
 sealed interface DrawStyle
 
@@ -24,7 +25,7 @@ class Stroke(
     val join: androidx.compose.ui.graphics.StrokeJoin = androidx.compose.ui.graphics.StrokeJoin.Miter
 ) : DrawStyle
 
-interface DrawScope {
+interface DrawScope : Density {
     val size: Size
 
     fun drawArc(
