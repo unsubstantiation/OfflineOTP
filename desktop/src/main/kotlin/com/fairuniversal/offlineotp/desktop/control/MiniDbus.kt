@@ -6,6 +6,9 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.StandardProtocolFamily
 import java.net.UnixDomainSocketAddress
+import java.nio.ByteBuffer
+import java.nio.channels.SelectionKey
+import java.nio.channels.Selector
 import java.nio.channels.SocketChannel
 import java.nio.file.Paths
 import java.util.concurrent.CompletableFuture
@@ -113,10 +116,13 @@ private fun encodeValue(sig: Sig, value: Any?, out: java.io.ByteArrayOutputStrea
             'u' -> { pad(4); u32(value as Long) }
             's', 'o' -> { pad(4); string(value as String) }
             'v' -> {
+                // variant = struct(byte signature, value): the one-byte signature, then the
+                // value aligned to its own alignment (the variant's alignment is the value's).
                 val variant = value as DBusVariant
-                encodeValue(Sig.Basic('s'), variant.signature, out, base)
                 val nodes = parseSignature(variant.signature)
                 require(nodes.size == 1) { "variant holds one value" }
+                pad(nodes[0].alignment())
+                encodeValue(Sig.Basic('y'), variant.signature.first().code.toByte(), out, base)
                 encodeValue(nodes[0], variant.value, out, base)
             }
             else -> throw IllegalArgumentException("unsupported signature '${sig.c}'")
@@ -249,12 +255,11 @@ private class Reader(private val bytes: ByteArray, private val base: Int) {
 
     fun variant(): DBusVariant {
         align(4)
-        val len = u32().toInt()
-        val signature = String(bytes(len), Charsets.UTF_8)
-        u8()
-        val nodes = parseSignature(signature)
+        // A variant's signature is a single byte, not a length-prefixed string.
+        val signature = u8().toChar()
+        val nodes = parseSignature(signature.toString())
         require(nodes.size == 1) { "variant holds one value" }
-        return DBusVariant(signature, value(nodes[0]))
+        return DBusVariant(signature.toString(), value(nodes[0]))
     }
 }
 
@@ -280,6 +285,51 @@ private fun readExact(input: InputStream, count: Int): ByteArray {
         at += read
     }
     return buffer
+}
+
+/**
+ * An [InputStream] over a [SocketChannel]'s read side, in blocking mode. A Unix-domain channel
+ * has no [java.net.Socket] adapter, so the byte flow is driven straight through NIO buffers.
+ */
+private class ChannelInputStream(private val channel: SocketChannel) : InputStream() {
+    private val buffer = ByteBuffer.allocate(1)
+
+    override fun read(): Int {
+        buffer.clear()
+        while (buffer.hasRemaining()) {
+            if (channel.read(buffer) < 0) return -1
+        }
+        return buffer.get(0).toInt() and 0xFF
+    }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int {
+        if (len == 0) return 0
+        var read = 0
+        while (read < len) {
+            val chunk = channel.read(ByteBuffer.wrap(b, off + read, len - read))
+            if (chunk < 0) return if (read > 0) read else -1
+            read += chunk
+        }
+        return read
+    }
+}
+
+/** An [OutputStream] over a [SocketChannel]'s write side, in blocking mode. */
+private class ChannelOutputStream(private val channel: SocketChannel) : OutputStream() {
+    override fun write(b: Int) {
+        val buffer = ByteBuffer.allocate(1)
+        buffer.put((b and 0xFF).toByte())
+        buffer.flip()
+        while (buffer.hasRemaining()) channel.write(buffer)
+    }
+
+    override fun write(b: ByteArray, off: Int, len: Int) {
+        val buffer = ByteBuffer.wrap(b, off, len)
+        while (buffer.hasRemaining()) channel.write(buffer)
+    }
+
+    override fun flush() { /* a Unix-domain channel has no buffered write layer */ }
+    override fun close() { channel.close() }
 }
 
 /**
@@ -399,7 +449,7 @@ class SocketDBusConnection private constructor(
             val variant = headerReader.variant()
             fields[code] = variant.value
         }
-        val signature = fields[6] as? String ?: ""
+        val signature = fields[FIELD_SIGNATURE] as? String ?: ""
         val values = try { decodeTop(signature, body, bodyStart) } catch (_: Exception) { emptyList() }
         return Incoming(type, messageSerial, fields, signature, values)
     }
@@ -456,10 +506,12 @@ class SocketDBusConnection private constructor(
         }
         for ((code, value) in fields) {
             // Each header field is a struct(byte, variant): pad to 8, the code, then the
-            // variant signature "s" and the string value.
+            // variant — a struct of a one-byte signature and the string value. The signature
+            // is a single byte (standard D-Bus), not a length-prefixed string.
             hpad(8)
             headerOut.write(code)
-            hpad(4); hu32(1); headerOut.write('s'.code); headerOut.write(0)
+            hpad(4)
+            headerOut.write('s'.code)
             hstring(value as String)
         }
         val headerFields = headerOut.toByteArray()
@@ -489,6 +541,7 @@ class SocketDBusConnection private constructor(
         private const val FIELD_SIGNATURE = 8
         private const val MAX_HEADER_BYTES = 1024 * 1024
         private const val MAX_BODY_BYTES = 16 * 1024 * 1024
+        private const val AUTH_TIMEOUT_MS = 1_000L
 
         private fun alignUp(value: Int, alignment: Int) = value + (alignment - value % alignment) % alignment
 
@@ -534,27 +587,21 @@ class SocketDBusConnection private constructor(
         fun connect(socketPath: String, uid: Int): SocketDBusConnection {
             val channel = SocketChannel.open(StandardProtocolFamily.UNIX)
             channel.connect(UnixDomainSocketAddress.of(Paths.get(socketPath)))
-            val socket = channel.socket()
-            socket.soTimeout = 1000
-            val input = socket.getInputStream()
-            val output = socket.getOutputStream()
-            val auth = "\u0000AUTH EXTERNAL " + uid.toString().toByteArray(Charsets.US_ASCII)
+            // A Unix-domain channel has no Socket adapter (channel.socket() throws), so the byte
+            // flow goes through NIO buffers directly.
+            val auth = "AUTH EXTERNAL " + uid.toString().toByteArray(Charsets.US_ASCII)
                 .joinToString("") { "%02x".format(it.toInt() and 0xFF) } + "\r\n"
-            output.write(auth.toByteArray(Charsets.US_ASCII)); output.flush()
-            val reply = StringBuilder()
-            while (true) {
-                val b = input.read()
-                if (b < 0) throw IOException("bus closed during auth")
-                if (b == '\n'.code) break
-                if (reply.length < 256) reply.append(b.toChar())
-            }
-            if (!reply.startsWith("OK")) throw IOException("bus refused auth")
-            output.write("BEGIN\r\n".toByteArray(Charsets.US_ASCII)); output.flush()
-            // The 1s timeout above only bounds the auth exchange. The reader thread must then
-            // block indefinitely — a fingerprint wait sits idle far longer than that, and a
-            // timeout there would tear the connection down mid-verify. close() ends the read.
-            socket.soTimeout = 0
-            val connection = SocketDBusConnection(channel, input, output)
+            writeAll(channel, auth.toByteArray(Charsets.US_ASCII))
+            // The auth exchange is the only phase with a deadline: a bus that never answers must
+            // not hold the caller. A Unix channel has no SO_TIMEOUT, so the read is bounded with
+            // a selector.
+            readAuthReply(channel)
+            writeAll(channel, "BEGIN\r\n".toByteArray(Charsets.US_ASCII))
+            // The reader thread must then block indefinitely — a fingerprint wait sits idle far
+            // longer than any timeout, and a timeout there would tear the connection down
+            // mid-verify. close() ends the read.
+            val connection = SocketDBusConnection(channel, ChannelInputStream(channel),
+                ChannelOutputStream(channel))
             connection.readerThread.start()
             try {
                 connection.call("org.freedesktop.DBus", "/org/freedesktop/DBus",
@@ -564,6 +611,45 @@ class SocketDBusConnection private constructor(
                 throw IOException(error)
             }
             return connection
+        }
+
+        private fun writeAll(channel: SocketChannel, bytes: ByteArray) {
+            val buffer = ByteBuffer.wrap(bytes)
+            while (buffer.hasRemaining()) channel.write(buffer)
+        }
+
+        private fun readAuthReply(channel: SocketChannel) {
+            channel.configureBlocking(false)
+            val selector = Selector.open()
+            try {
+                channel.register(selector, SelectionKey.OP_READ)
+                val deadline = System.nanoTime() + AUTH_TIMEOUT_MS * 1_000_000L
+                val reply = StringBuilder()
+                var done = false
+                val buffer = ByteBuffer.allocate(256)
+                while (!done) {
+                    val remaining = deadline - System.nanoTime()
+                    if (remaining <= 0) throw IOException("bus auth timed out")
+                    // Once the selector reports readable, drain every byte already buffered: a
+                    // one-byte read would leave the rest of the reply in the socket, and the
+                    // selector will not report readable again for it.
+                    if (selector.select(remaining / 1_000_000L) == 0) continue
+                    while (!done) {
+                        buffer.clear()
+                        val count = channel.read(buffer)
+                        if (count <= 0) break
+                        for (i in 0 until count) {
+                            val b = buffer.get(i).toInt() and 0xFF
+                            if (b == '\n'.code) { done = true; break }
+                            if (reply.length < 256) reply.append(b.toChar())
+                        }
+                    }
+                }
+                if (!reply.startsWith("OK")) throw IOException("bus refused auth")
+            } finally {
+                selector.close()
+                channel.configureBlocking(true)
+            }
         }
     }
 }
