@@ -112,6 +112,14 @@ fun <T> SharedVaultList(
         val visible = listState.layoutInfo.visibleItemsInfo.mapNotNull { info ->
             (info.key as? Long)?.let { PortableEntryDragBounds(it, info.offset.toFloat(), info.size.toFloat()) }
         }
+        // The frame that carries the host's adopted order composes before the column re-lays out, so for
+        // one pass the rows still sit at their previous offsets while [order] already reflects the swap.
+        // Comparing the lifted card's centre against those stale midpoints computes a direction that
+        // reverses the swap just committed — the card moves back, the host re-adopts, and the pair swaps
+        // back and forth forever. Wait for the laid-out rows to agree with the order before a direction
+        // may drive a swap; once they agree the geometry is consistent and a fast drag still crosses each
+        // midpoint in turn.
+        if (!layoutMatchesOrder(visible, order)) return false
         val direction = portableEntryDragDirection(id, heldCenterY(), order, visible)
         // Each midpoint the lifted card's centre crosses commits one swap, so a drag carried far or
         // fast moves the row as many places as it crosses. The session's request/adopt pair already

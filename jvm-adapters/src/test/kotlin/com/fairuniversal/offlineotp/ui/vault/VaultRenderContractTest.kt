@@ -225,6 +225,52 @@ class VaultRenderContractTest {
         assertEquals(listOf(10L, 30L, 40L, 20L), order)
         assertEquals(3, order.indexOf(20L))
     }
+    @Test fun layoutMatchesOrderAcceptsConsistentAndRejectsStaleGeometry() {
+        val heights = 60f; val step = 68f
+        fun bounds(ids: List<Long>) = ids.mapIndexed { i, id -> PortableEntryDragBounds(id, i * step, heights) }
+        // Empty and consistent layouts agree with the order.
+        assertTrue(layoutMatchesOrder(emptyList(), listOf(1L, 2L)))
+        assertTrue(layoutMatchesOrder(bounds(listOf(1L, 2L, 3L)), listOf(1L, 2L, 3L)))
+        // A partial visible window agrees when its rows appear in the order in the same order.
+        assertTrue(layoutMatchesOrder(bounds(listOf(2L, 3L)), listOf(1L, 2L, 3L, 4L)))
+        // Stale geometry: the order has swapped two rows but the laid-out offsets have not re-laid out,
+        // so the rows still appear in the previous order. The gate must reject this and hold the swap.
+        assertFalse(layoutMatchesOrder(bounds(listOf(1L, 2L, 3L)), listOf(1L, 3L, 2L)))
+        // The same rows offset by a leading item still agree once they match the order.
+        assertTrue(layoutMatchesOrder(bounds(listOf(3L, 1L, 2L)), listOf(3L, 1L, 2L)))
+    }
+    @Test fun firstEntryMovedDownOneSpaceStopsAtOneSwapInsteadOfCycling() {
+        // The reported bug: moving the FIRST entry down one space scrolls infinitely. After the renderer
+        // fires the down-swap and the host adopts it, the column re-composes with the new order but has not
+        // re-laid out yet — the rows still sit at their previous offsets. Computing a direction against that
+        // stale geometry can drive a reverse swap that undoes the move, and because the finger still sits past
+        // the midpoint the pair swaps back and forth forever. The consistency gate must skip direction
+        // computation on the stale frame, so the move stops at exactly one swap.
+        val heights = 60f; val step = 68f
+        // The first entry (id 10) was dragged down one space; the host adopted [20,10,30,40]. The layout is
+        // still stale at the previous offsets [10@0, 20@step, 30@2step, 40@3step].
+        val order = listOf(20L, 10L, 30L, 40L)
+        val staleVisible = listOf(
+            PortableEntryDragBounds(10L, 0f, heights),
+            PortableEntryDragBounds(20L, step, heights),
+            PortableEntryDragBounds(30L, 2f * step, heights),
+            PortableEntryDragBounds(40L, 3f * step, heights),
+        )
+        // The gate rejects the stale geometry: no direction may drive a swap until the layout re-lays out.
+        assertFalse(layoutMatchesOrder(staleVisible, order))
+        // The renderer's down-swap was the one the host adopted; the session has now landed it.
+        val drag = VaultDragSession()
+        assertTrue(drag.start(10L, listOf(10L, 20L, 30L, 40L)))
+        assertTrue(drag.request(1, listOf(10L, 20L, 30L, 40L)))
+        assertTrue(drag.adopt(order))
+        // The column then re-lays out to the new order. The lifted first entry's centre, one row down, sits
+        // within its own row, so no direction is produced and the move settles at a single swap.
+        val heldCenterY = step + heights / 2f // the lifted first entry's centre, one row down
+        val freshVisible = order.mapIndexed { i, id -> PortableEntryDragBounds(id, i * step, heights) }
+        assertTrue(layoutMatchesOrder(freshVisible, order))
+        assertEquals("a settled first entry one row down must not re-cross a midpoint", 0,
+            portableEntryDragDirection(10L, heldCenterY, order, freshVisible))
+    }
     @Test fun unexpectedOrdersDuplicatesDeletionAndCanceledGesturesCannotIssueMoves() {
         val drag = VaultDragSession()
         assertFalse(drag.start(7, listOf(7, 7)))
