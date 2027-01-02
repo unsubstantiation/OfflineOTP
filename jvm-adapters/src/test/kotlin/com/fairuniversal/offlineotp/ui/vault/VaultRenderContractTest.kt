@@ -200,6 +200,31 @@ class VaultRenderContractTest {
         assertTrue(drag.adopt(listOf(8, 9, 7)))
         assertFalse(drag.request(1, listOf(8, 9, 7)))
     }
+    @Test fun aDragCarriedPastSeveralMidpointsMovesTheRowOnePlacePerCrossing() {
+        // Models the renderer's onDrag loop: adopt the host's current order, compute the direction from
+        // the lifted card's centre against the neighbours' midpoints, and commit one swap per non-zero
+        // direction. A drag carried past two midpoints moves the row two places. The settle gate that
+        // required the card to return to its own band between swaps capped this at a single place — the
+        // card was drawn at the finger but the list reordered only one row, so releasing it lost the
+        // position it appeared to reach.
+        val heights = 60f; val step = 68f
+        var order = listOf(10L, 20L, 30L, 40L)
+        fun visible() = order.mapIndexed { i, id -> PortableEntryDragBounds(id, i * step, heights) }
+        val drag = VaultDragSession()
+        assertTrue(drag.start(20L, order))
+        // Cross the midpoints of the two rows below the held card, one swap per crossing.
+        for (row in 2..3) {
+            val pointerY = row * step + heights / 2f + 1f
+            assertTrue(drag.adopt(order)) // the host has applied the previous swap
+            val dir = portableEntryDragDirection(20L, pointerY, order, visible())
+            assertEquals("crossing row $row should request a down swap", 1, dir)
+            assertTrue(drag.request(dir, order))
+            val index = order.indexOf(20L)
+            order = order.toMutableList().also { it[index] = order[index + 1]; it[index + 1] = order[index] }
+        }
+        assertEquals(listOf(10L, 30L, 40L, 20L), order)
+        assertEquals(3, order.indexOf(20L))
+    }
     @Test fun unexpectedOrdersDuplicatesDeletionAndCanceledGesturesCannotIssueMoves() {
         val drag = VaultDragSession()
         assertFalse(drag.start(7, listOf(7, 7)))
