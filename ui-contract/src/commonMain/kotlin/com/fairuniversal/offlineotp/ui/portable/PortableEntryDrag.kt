@@ -22,28 +22,3 @@ fun portableEntryDragDirection(
         else -> 0
     }
 }
-
-/**
- * True when the laid-out rows are in the same order as [order]: the column has re-laid out to match
- * the host's published order.
- *
- * The frame that carries a host's adopted order composes before the [LazyColumn] re-lays out, so for
- * one pass the rows still sit at their previous offsets while [order] already reflects the swap.
- * Comparing the lifted card's centre against those stale midpoints computes a direction that reverses
- * the swap just committed — the card moves back, the host re-adopts, and the pair swaps back and forth
- * forever (the "first entry moved down one space scrolls infinitely" report). Wait for the laid-out
- * rows to agree with the order before a direction may drive a swap; once they agree the geometry is
- * consistent and a fast drag still crosses each midpoint in turn. An empty layout agrees (nothing to
- * compare), and a partial visible window agrees when its rows appear in [order] in the same order.
- */
-fun layoutMatchesOrder(visible: List<PortableEntryDragBounds>, order: List<Long>): Boolean {
-    val byOffset = visible.sortedBy { it.top }.map { it.id }
-    if (byOffset.isEmpty()) return true
-    var i = 0
-    for (id in byOffset) {
-        while (i < order.size && order[i] != id) i++
-        if (i >= order.size) return false
-        i++
-    }
-    return true
-}
